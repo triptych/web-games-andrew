@@ -2,8 +2,8 @@
 
 **Genre:** Turn-Based RPG (Early Final Fantasy style)
 **Engine:** Plain HTML/CSS and ES modules; no game framework
-**Target Resolution:** 1280 × 720
-**Status:** v2.0.0 — framework-free interface and RPG engine
+**Target:** Responsive desktop and mobile layouts
+**Status:** v2.1.0 — responsive interface and polished combat
 
 ---
 
@@ -11,7 +11,7 @@
 
 A classic turn-based RPG in the vein of early Final Fantasy titles. Lead a party of four heroes — Warrior, Mage, Healer, and Rogue — through a darkening land, battling monsters in encounter-based combat. Collect gold, purchase items, gain XP, and level up your party across a series of escalating battles culminating in two boss encounters: the Dragon and the Lich King.
 
-The game emphasises strategic party management: each class has unique abilities, MP constraints force decision-making between spells and basic attacks, and status effects create tension. There is no overworld exploration — the game is a curated sequence of battles with shop breaks in between, letting the design focus on combat depth and satisfying progression.
+The game emphasises strategic party management: each class has unique abilities, MP constraints force decision-making between spells and basic attacks, and status effects create tension. A branching journey map connects battles, rest stops, shops, and the boss path, keeping the focus on combat depth and satisfying progression.
 
 ---
 
@@ -55,19 +55,18 @@ Between battles, a travelling merchant appears (every 2–3 encounters). Spend g
 ## Game Loop
 
 ```
-Splash Screen
+Title Screen
     ↓
-Start Game (party initialised at level 1)
+Start or continue journey
     ↓
-[Battle] ← encounter from ENCOUNTERS list
+Choose a connected map node
+    ├─ Battle → victory and rewards → journey map
+    ├─ Rest → recover HP → journey map
+    └─ Shop → buy supplies → journey map
     ↓
-Victory screen (XP + Gold awarded) — or — Game Over (party wiped, lose 1 life)
+Dragon and Lich King boss battles
     ↓
-[Shop] (every 2–3 encounters) — optional spending
-    ↓
-Next encounter (repeat until all 12 encounters complete)
-    ↓
-Win screen (you defeated the Lich King)
+Win screen (the Ember Crown is restored)
 ```
 
 If the party is wiped and lives reach 0 → Game Over with final score.
@@ -76,14 +75,14 @@ If the party is wiped and lives reach 0 → Game Over with final score.
 
 ## Player Controls
 
-| Action          | Key(s)                      |
-|-----------------|-----------------------------|
-| Navigate menus  | Arrow Keys / WASD           |
-| Confirm         | Space / Enter               |
-| Back / Cancel   | Escape / Backspace          |
-| Pause           | P                           |
-| Restart         | R                           |
-| Return to menu  | Escape (from pause)         |
+| Action          | Input                                  |
+|-----------------|----------------------------------------|
+| Navigate menus  | Tab or Arrow Keys                      |
+| Confirm         | Tap/click, Space, or Enter             |
+| Back / Cancel   | Escape during target selection         |
+| Pause           | Pause button or P                      |
+| Auto battle     | Auto battle toggle                     |
+| Return to title | Save & title button from the game UI   |
 
 ---
 
@@ -129,11 +128,11 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 └───────────────────────┴─────────────────────────────┘
 ```
 
-- **Command panel** (bottom-left): current actor's action choices; cursor highlights active option
-- **Status panel** (bottom-right): all party members with HP/MP bars; KO shown in red
+- **Action panel**: current actor's actions and target selection, with keyboard and touch support
+- **Party panel**: all party members with HP/MP bars and status text; stacks below battle on phones
 - **Battle message log**: one-line text descriptions of actions ("Warrior attacks! 28 damage.")
-- **Enemy area** (upper-right): enemy sprites with HP bars shown when damaged
-- **Victory / defeat overlays**: full-screen dim with stats
+- **Battle field**: existing enemy artwork, HP bars, hit flashes, and floating damage/healing values
+- **Pause / help overlays**: resume, save-and-title, and control instructions
 
 ---
 
@@ -170,7 +169,7 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 - [x] Shop item definitions and economy constants
 - [x] Sound stubs: 20+ procedural sounds
 - [x] Status panel UI with HP/MP bars
-- [x] Static analysis clean — no Kaplay gotchas in generated code
+- [x] Framework-free implementation reviewed for obsolete engine assumptions
 - [x] Fix: border entity used `opacity(0)` which hides outline; changed to opaque panel fill
 - [x] Launcher entry added to gamedata.js
 
@@ -200,13 +199,13 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 - [x] Shop overlay between encounters (after encounters 2, 5, 8, 10 — pre-boss Dragon)
 - [x] Inventory management in shop (keyboard-navigable buy menu, affordability check)
 
-### Phase 5 — Polish & Feel (current)
-- [ ] Battle animations: hit flash, shake, floating damage numbers
-- [ ] Transition effects: battle start flash, victory fanfare delay
-- [ ] Region/background art per area (drawn with Kaplay primitives)
-- [ ] Enemy and party sprite art (Kaplay primitive shapes, distinct silhouettes)
-- [ ] Boss intro text cards
-- [ ] Sound trigger integration for all actions
+### Phase 5 — Polish & Feel
+- [x] Preserve and display the existing party and enemy illustration assets.
+- [x] Add mobile-first responsive layout, safe-area spacing, larger touch targets, and reduced-motion support.
+- [x] Add damage/healing numbers, hit flashes, party/enemy HP bars, pause/help overlays, and automatic saves on actions.
+- [x] Add optional auto battle with basic attacks, class abilities, and healing decisions.
+- [ ] Add region-specific backgrounds and boss intro cards.
+- [ ] Add sound trigger integration for all actions.
 
 ### Phase 6 — End Game & Ship
 - [ ] Win screen after Lich King defeat
@@ -243,16 +242,12 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 
 | File                | Responsibility                              |
 |---------------------|---------------------------------------------|
-| `main.js`           | Kaplay init, scene definitions              |
-| `config.js`         | Constants: party, enemies, abilities, shop  |
-| `events.js`         | EventBus singleton                          |
-| `state.js`          | GameState: party, gold, inventory, XP       |
-| `sounds.js`         | Web Audio API sound effects (20+ stubs)     |
-| `ui.js`             | HUD, status panel, overlays                 |
-| `battle.js`         | Turn management, action resolution (Phase 2)|
-| `battleRenderer.js` | Sprite drawing, damage numbers (Phase 2)    |
-| `commandMenu.js`    | Keyboard-navigable action menu (Phase 2)    |
-| `overworld.js`      | Encounter sequencer, shop trigger (Phase 4) |
+| `js/app.js`         | Semantic interface, saves, input, battle UI |
+| `js/config.js`      | Party, enemies, abilities, encounters, shop |
+| `js/sim/game.js`    | Combat actions, turns, progression, economy |
+| `js/mapGen.js`      | Journey map generation                      |
+| `js/sounds.js`      | Procedural Web Audio effects                |
+| `style.css`         | Responsive layout and combat feedback       |
 
 ---
 
@@ -267,8 +262,13 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 
 ## Changelog
 
+### v2.1.0 — Responsive UI and combat polish (2026-11-29)
+- Added responsive mobile layout, safe-area spacing, touch-friendly controls, pause/help overlays, and reduced-motion support.
+- Restored the basic Attack target flow and added optional auto battle with healing and class ability choices.
+- Added hit/heal flashes, floating combat numbers, enemy health bars, and preserved existing character art and Liora's avatar.
+
 ### v2.0.0 — Framework-free rewrite (2026-11-29)
-- Replaced the Kaplay canvas interface with semantic HTML/CSS and a plain JavaScript RPG engine.
+- Replaced the canvas-based interface with semantic HTML/CSS and a plain JavaScript RPG engine.
 - Reworked battle flow around the journey map, selectable actions, and responsive party and scene panels.
 - New journeys use a v2 save slot; existing v1 saves can be imported.
 - Launcher listing is version 2.0.0.
@@ -282,7 +282,7 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 - main.js: `_gameWon` flag prevents the scene-level R handler firing while the win screen is active
 
 ### v0.4.0 — Journey Map (2026-02-23)
-- mapGen.js: new module — pure map graph generator with no Kaplay dependency
+- mapGen.js: new module — pure map graph generator
 - mapGen.js: generates 7-column branching network (Village → 5 mid cols → Boss) each run
 - mapGen.js: node types per column: start, battle×3, battle×2+rest, battle×2+shop, battle×3, battle, boss
 - mapGen.js: edges respect row order to avoid crossings; every destination node guaranteed at least one incoming edge
@@ -341,7 +341,7 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 - battle.js: Defend action (half incoming damage for one round), poison tick at end of each round
 - battle.js: Per-kill gold award, total XP distributed on victory, encounter sequencing with _advanceEncounter
 - battle.js: State machine (idle → player → enemy → resolving → victory/defeat) prevents concurrent turns
-- battleRenderer.js: Party and enemy sprites drawn with Kaplay primitives (coloured rects + letter initials)
+- battleRenderer.js: Initial party and enemy stand-ins used coloured shapes and letter initials
 - battleRenderer.js: Enemy HP bars with live width/text update on damage; hit-flash and floating damage numbers
 - battleRenderer.js: Region background panel per encounter; enemy sprites destroyed on death with brief delay
 - commandMenu.js: Keyboard-nav main menu (Attack / Magic / Item / Defend / Run)

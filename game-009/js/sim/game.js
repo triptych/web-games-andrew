@@ -236,6 +236,11 @@ export function act(g, cmd) {
         g.message = 'Escape failed!';
     } else if (cmd.type === 'defend') {
         p.buffs.defending = 1; g.message = `${p.name} defends.`;
+    } else if (cmd.type === 'attack') {
+        const target = g.battle.enemies.find(e => e.id === cmd.target && e.hp > 0);
+        if (!target) return false;
+        const amount = damage(g, p, target, 1);
+        g.message = `${p.name} attacks ${target.name} for ${amount} damage.`;
     } else if (cmd.type === 'ability') {
         const a = ABILITY_DEFS[cmd.id];
         if (!a || !CLASS_ABILITIES[p.classId].includes(cmd.id) || p.mp < a.mp) return false;

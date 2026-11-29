@@ -51,6 +51,29 @@ try {
         await ctx.close();
         console.log(`${name}: journey, battle, ${blocked ? 'blocked storage' : 'save and continue'} passed`);
     }
+    {
+        const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+        const page = await ctx.newPage();
+        await page.goto(url);
+        await page.locator('#new').click();
+        await page.evaluate(() => {
+            window.__sawDamage = false;
+            new MutationObserver(() => { if (document.querySelector('.damage-float')) window.__sawDamage = true; })
+                .observe(document.querySelector('#scene'), { childList: true, subtree: true });
+        });
+        await page.locator('#scene .actions button').first().click();
+        await page.locator('#auto').click();
+        assert.equal(await page.locator('#auto').getAttribute('aria-pressed'), 'true');
+        await page.waitForFunction(() => document.querySelector('#scene h2')?.textContent === 'Victory', null, { timeout: 20000 });
+        assert.equal(await page.evaluate(() => window.__sawDamage), true, 'auto battle shows combat feedback');
+        await page.locator('#pause').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Resume' }).click();
+        await page.locator('#help').click();
+        await page.getByRole('dialog').getByRole('button', { name: 'Got it' }).click();
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'mobile UI has no sideways overflow');
+        await ctx.close();
+        console.log('mobile: auto battle, combat feedback, pause and help passed');
+    }
     const old = newGame(12);
     const legacy = { score: 9, gold: 70, lives: 2, inventory: old.inventory, party: old.party, mapGraph: old.mapGraph, currentNodeId: 'start' };
     const ctx = await browser.newContext();

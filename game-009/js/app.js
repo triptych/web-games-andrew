@@ -4,7 +4,7 @@ import { initAudio, toggleSound, isSoundEnabled, playMenuSelect, playPhysicalHit
 
 const KEY = 'emberCrown_save_v2', OLD_KEY = 'emberCrown_save_v1';
 const $ = id => document.getElementById(id);
-let game = null, pending = null, storageAvailable = true, keyboardNavigation = false;
+let game = null, pending = null, storageAvailable = true, keyboardNavigation = false, autoBattle = false, autoTimer = 0;
 const images = { warrior: 'warrior_1', mage: 'wizard_1', healer: 'healer_1', rogue: 'rogue_1',
     goblin: 'goblin_1', skeleton: 'skeleton_1', orc: 'orc_1', darkElf: 'dark_elf_1',
     golem: 'stone_golem_1', dragon: 'dragon_boss_1', lichKing: 'lich_king_1' };
@@ -20,6 +20,7 @@ function save() {
     catch (e) { storageAvailable = false; $('notice').textContent = 'Could not save progress; this journey will not persist.'; }
 }
 function title() {
+    clearTimeout(autoTimer);
     $('game').hidden = true; $('title').hidden = false;
     $('continue').hidden = !read(KEY);
     $('import').hidden = !read(OLD_KEY);
@@ -38,27 +39,60 @@ function button(text, fn, disabled = false) {
 }
 function dispatch(cmd) {
     const before = game.phase;
+    const oldHp = [...(game.party || []), ...(game.battle?.enemies || [])].map(u => ({ id: u.id || u.classId, hp: u.hp }));
     if (!act(game, cmd)) { $('notice').textContent = 'That action is not available.'; return; }
     pending = null; $('notice').textContent = storageAvailable ? '' : 'Storage is unavailable; progress cannot be saved.';
     if (game.phase === 'victory' && before !== 'victory') playVictoryFanfare();
     else if (cmd.type === 'ability') cmd.id.startsWith('cure') ? playHeal() : playPhysicalHit();
     else playMenuSelect();
-    save(); render();
+    save(); render(); showCombatFeedback(oldHp);
     if (keyboardNavigation) $('scene').querySelector('.actions button:not(:disabled)')?.focus();
+}
+function showCombatFeedback(oldHp) {
+    if (!game.battle) return;
+    for (const u of [...game.party, ...game.battle.enemies]) {
+        const id = u.id || u.classId, old = oldHp.find(o => o.id === id);
+        if (!old || old.hp === u.hp) continue;
+        const card = $('scene').querySelector(`[data-unit="${id}"]`); if (!card) continue;
+        const delta = u.hp - old.hp; card.classList.remove('hit','healed'); void card.offsetWidth; card.classList.add(delta < 0 ? 'hit' : 'healed');
+        const pop = document.createElement('span'); pop.className = `damage-float${delta > 0 ? ' heal' : ''}`; pop.textContent = `${delta > 0 ? '+' : ''}${delta}`; card.append(pop); setTimeout(() => pop.remove(), 900);
+    }
+}
+function scheduleAuto() {
+    clearTimeout(autoTimer);
+    if (!autoBattle || game?.phase !== 'battle' || pending || !$('overlay').hidden || $('game').hidden) return;
+    autoTimer = setTimeout(() => {
+        if (!game || game.phase !== 'battle') return;
+        const p = actor(game); if (!p) return;
+        const enemies = game.battle.enemies.filter(e => e.hp > 0), allies = game.party.filter(u => u.hp > 0);
+        let cmd = { type: 'attack', target: enemies[0]?.id };
+        const missing = allies.filter(u => u.hp < u.maxHp * .62).sort((a,b) => a.hp/a.maxHp - b.hp/b.maxHp);
+        if (p.classId === 'healer' && p.mp >= 24 && missing.length >= 2) cmd = {type:'ability',id:'cureAll'};
+        else if (p.classId === 'healer' && p.mp >= 12 && missing.length) cmd = {type:'ability',id:'cure',target:missing[0].classId};
+        else if (p.classId === 'mage' && p.mp >= 22 && enemies.length > 1) cmd = {type:'ability',id:'blizzard'};
+        else if (p.classId === 'mage' && p.mp >= 18) cmd = {type:'ability',id:'fireball',target:enemies[0]?.id};
+        else if (p.classId === 'rogue' && p.mp >= 12) cmd = {type:'ability',id:'doubleStrike',target:enemies[0]?.id};
+        else if (p.classId === 'warrior' && p.mp >= 8) cmd = {type:'ability',id:'powerSlash',target:enemies[0]?.id};
+        if (cmd.target === undefined && cmd.type === 'attack') return;
+        dispatch(cmd);
+    }, 520);
 }
 function renderParty() {
     const el = $('party'); el.replaceChildren();
     const heading = document.createElement('h2'); heading.textContent = 'The fellowship'; el.append(heading);
     for (const p of game.party) {
-        const row = document.createElement('div'); row.className = 'member';
+        const row = document.createElement('div'); row.className = 'member'; row.dataset.unit = p.classId;
         const img = document.createElement('img'); img.src = image(p.classId); img.alt = '';
         const details = document.createElement('div');
         const title = document.createElement('strong'); title.textContent = `${p.name} · Lv ${p.level}${p.hp <= 0 ? ' · KO' : ''}`;
         const hp = document.createElement('div'); hp.className = 'small'; hp.textContent = `HP ${p.hp}/${p.maxHp}`;
         const hpBar = document.createElement('div'); hpBar.className = 'bar'; const h = document.createElement('span'); h.style.width = `${100 * p.hp / p.maxHp}%`; hpBar.append(h);
-        const mp = document.createElement('div'); mp.className = 'small'; mp.textContent = `MP ${p.mp}/${p.maxMp}${p.statusEffects.some(s => s.type === 'poison') ? ' · Poison' : ''}`;
+        const mp = document.createElement('div'); mp.className = 'small'; mp.textContent = `MP ${p.mp}/${p.maxMp}`;
         const mpBar = document.createElement('div'); mpBar.className = 'bar mana'; const m = document.createElement('span'); m.style.width = `${100 * p.mp / p.maxMp}%`; mpBar.append(m);
-        details.append(title, hp, hpBar, mp, mpBar); row.append(img, details); el.append(row);
+        details.append(title, hp, hpBar, mp, mpBar);
+        const statuses = [...p.statusEffects.map(s => s.type), ...Object.keys(p.buffs || {}).filter(k => p.buffs[k] > 0 && k !== 'defending')];
+        if (statuses.length) { const status = document.createElement('div'); status.className = 'small status-tag'; status.textContent = statuses.join(' · '); details.append(status); }
+        row.append(img, details); el.append(row);
     }
 }
 function render() {
@@ -85,10 +119,11 @@ function render() {
     if (game.phase === 'battle' || game.phase === 'victory' || game.phase === 'defeat') {
         const field = document.createElement('div'); field.className = 'fighters';
         for (const e of game.battle.enemies) {
-            const unit = document.createElement('div'); unit.className = `fighter${e.hp <= 0 ? ' ko' : ''}`;
+            const unit = document.createElement('div'); unit.className = `fighter${e.hp <= 0 ? ' ko' : ''}`; unit.dataset.unit = e.id;
             const img = document.createElement('img'); img.src = image(e.type); img.alt = '';
             const label = document.createElement('div'); label.textContent = `${e.name} · ${e.hp}/${e.maxHp} HP`;
-            unit.append(img, label); field.append(unit);
+            const track = document.createElement('div'); track.className = 'hp-track'; const fill = document.createElement('i'); fill.style.width = `${100*e.hp/e.maxHp}%`; track.append(fill);
+            unit.append(img, label, track); field.append(unit);
         }
         scene.append(field);
     }
@@ -101,15 +136,17 @@ function render() {
         actions.append(button('Leave', () => dispatch({ type: 'leave' })));
     } else if (game.phase === 'battle') {
         const p = actor(game);
-        const label = document.createElement('h3'); label.textContent = pending ? `Choose ${pending.kind === 'ability' && ABILITY_DEFS[pending.id].target.includes('enem') ? 'an enemy' : 'a hero'}` : `${p.name}'s turn`;
+        const label = document.createElement('h3'); label.textContent = pending ? `Choose ${pending.kind === 'attack' || (pending.kind === 'ability' && ABILITY_DEFS[pending.id].target.includes('enem')) ? 'an enemy' : 'a hero'}` : `${p.name}'s turn`;
         scene.insertBefore(label, actions);
         if (pending) {
-            const isEnemy = pending.kind === 'ability' && ABILITY_DEFS[pending.id].target === 'enemy';
+            const isEnemy = pending.kind === 'attack' || (pending.kind === 'ability' && ABILITY_DEFS[pending.id].target === 'enemy');
             const targets = isEnemy ? game.battle.enemies.filter(e => e.hp > 0) : game.party.filter(u => pending.kind === 'item' && pending.id === 'revive' ? u.hp <= 0 : u.hp > 0);
             for (const t of targets) actions.append(button(`${t.name} · ${t.hp}/${t.maxHp} HP`, () => dispatch({ type: pending.kind, id: pending.id, target: t.id || t.classId })));
             actions.append(button('Back', () => { pending = null; render(); }));
         } else {
+            actions.append(button('Attack', () => { pending = {kind:'attack'}; render(); }));
             for (const id of CLASS_ABILITIES[p.classId]) {
+                if (id === 'attack') continue;
                 const ability = ABILITY_DEFS[id];
                 actions.append(button(`${ability.name}${ability.mp ? ` · ${ability.mp} MP` : ''}`, () => {
                     if (ability.target === 'allEnemies' || ability.target === 'allAllies') dispatch({ type: 'ability', id });
@@ -124,6 +161,8 @@ function render() {
     else if (game.phase === 'defeat') actions.append(button('Retry battle', () => dispatch({ type: 'retry' })));
     else if (game.phase === 'won') actions.append(button('New Game+', () => dispatch({ type: 'newPlus' })), button('Title', title));
     else if (game.phase === 'gameover') actions.append(button('Title', title));
+    $('auto').textContent = `Auto battle: ${autoBattle ? 'on' : 'off'}`; $('auto').setAttribute('aria-pressed', String(autoBattle));
+    scheduleAuto();
 }
 $('new').addEventListener('click', () => { startAudio(); begin(newGame(seed())); });
 $('continue').addEventListener('click', () => {
@@ -139,11 +178,30 @@ $('import').addEventListener('click', () => {
     try { begin(importLegacy(JSON.parse(read(OLD_KEY)), seed())); }
     catch (e) { console.warn('Could not import old save:', e); $('notice').textContent = 'Could not import the old save; it has not been changed.'; }
 });
-$('mute').addEventListener('click', () => { toggleSound(); $('mute').textContent = `Sound: ${isSoundEnabled() ? 'on' : 'off'}`; });
+$('mute').addEventListener('click', () => { toggleSound(); $('mute').textContent = `Sound: ${isSoundEnabled() ? 'on' : 'off'}`; $('mute').setAttribute('aria-pressed', String(!isSoundEnabled())); });
+$('mute').setAttribute('aria-pressed', String(!isSoundEnabled()));
+$('auto').addEventListener('click', () => { autoBattle = !autoBattle; render(); });
 $('quit').addEventListener('click', () => { save(); title(); });
+$('pause').addEventListener('click', () => openOverlay('Paused', '<p>Your journey is saved after every action.</p>', [['Resume', closeOverlay], ['Save & title', () => { closeOverlay(); save(); title(); }]]));
+$('help').addEventListener('click', () => openOverlay('How to play', '<p>Choose a path on the journey map. In battle, select a hero’s action, then choose a target when asked. Abilities spend MP; items are shared by the party. Defend to reduce incoming damage. Auto battle chooses attacks, stronger skills, and healing for you.</p><p><b>Keyboard:</b> Tab to move between buttons, Enter or Space to select, Escape to cancel a target or close this panel. Press P to pause.</p><p><b>Mobile:</b> Tap the large action buttons. Scroll the page when needed; the party status stays below the battle scene.</p>', [['Got it', closeOverlay]]));
+$('close-overlay').addEventListener('click', closeOverlay);
+function openOverlay(title, html, actions) {
+    clearTimeout(autoTimer);
+    $('overlay-title').textContent = title; $('overlay-content').innerHTML = html; const el = $('overlay-actions'); el.replaceChildren();
+    for (const [text, fn] of actions) el.append(button(text, fn)); $('game').inert = true; $('overlay').hidden = false; $('close-overlay').focus();
+}
+function closeOverlay() { $('overlay').hidden = true; $('game').inert = false; $('help').focus(); scheduleAuto(); }
 document.addEventListener('keydown', e => {
     keyboardNavigation = true;
+    if (e.key.startsWith('Arrow')) {
+        const group = !$('overlay').hidden ? $('overlay') : (document.activeElement.closest('.buttons') || $('scene').querySelector('.actions'));
+        const controls = [...(group?.querySelectorAll('button:not(:disabled)') || [])];
+        if (controls.length) { e.preventDefault(); const at = controls.indexOf(document.activeElement); const step = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : -1; controls[(at + step + controls.length) % controls.length].focus(); return; }
+    }
+    if (e.key === 'Escape' && !$('overlay').hidden) { closeOverlay(); return; }
     if (e.key === 'Escape' && pending) { pending = null; render(); $('scene').querySelector('.actions button:not(:disabled)')?.focus(); }
+    else if ((e.key.toLowerCase() === 'p' || e.key === 'Escape') && game && !$('game').hidden && $('overlay').hidden) { $('pause').click(); }
 });
+document.addEventListener('visibilitychange', () => { if (document.hidden && game && !$('game').hidden) { clearTimeout(autoTimer); save(); if (game.phase === 'battle' && $('overlay').hidden) $('pause').click(); } });
 document.addEventListener('pointerdown', () => { keyboardNavigation = false; });
 title();
