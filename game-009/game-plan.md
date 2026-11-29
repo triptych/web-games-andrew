@@ -271,7 +271,7 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 - Replaced the canvas-based interface with semantic HTML/CSS and a plain JavaScript RPG engine.
 - Reworked battle flow around the journey map, selectable actions, and responsive party and scene panels.
 - New journeys use a v2 save slot; existing v1 saves can be imported.
-- Launcher listing is version 2.0.0.
+- Launcher listing is version 2.1.0.
 
 ### v0.5.0 — New Game+ (2026-02-23)
 - state.js: added `ngPlusMultiplier` field (default 1.0); increases ×1.35 per NG+ cycle

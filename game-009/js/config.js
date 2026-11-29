@@ -2,6 +2,8 @@
 // Chronicles of the Ember Crown — Configuration
 // ============================================================
 
+export const VERSION = '2.1.0';
+
 // --- Canvas ---
 export const GAME_WIDTH  = 1280;
 export const GAME_HEIGHT = 720;

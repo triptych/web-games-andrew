@@ -291,6 +291,12 @@ button.primary {
   min-height:1.2em;
   font:.8rem Arial,sans-serif
 }
+.version {
+  margin:12px 0 0;
+  color:#bfaaa0;
+  font:12px Arial,sans-serif;
+  letter-spacing:.08em
+}
 .status-tag {
   color:#d39df0
 }

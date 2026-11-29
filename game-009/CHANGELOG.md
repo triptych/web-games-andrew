@@ -1,5 +1,14 @@
 # Game 009 — Chronicles of the Ember Crown: Changelog
 
+## v2.1.0 — 2026-11-29
+
+### Added
+- Responsive mobile interface with safe-area spacing, touch-sized actions, keyboard navigation, and reduced-motion support.
+- Basic Attack targeting, optional auto battle, damage/healing feedback, enemy HP bars, and pause/help overlays.
+
+### Changed
+- Updated the launcher listing to version `2.1.0`.
+
 ## v2.0.0 — 2026-11-29
 
 ### Changed

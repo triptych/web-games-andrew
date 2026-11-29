@@ -133,7 +133,7 @@ const games = [
         description: 'Classic party-based turn-based RPG. Lead a party of four heroes — Warrior, Mage, Healer, and Rogue — through 12 escalating battles. Manage MP, use status effects, level up your party, and defeat the Lich King.',
         icon: '👑',
         folder: 'game-009',
-        version: '2.0.0',
+        version: '2.1.0',
         cssClass: 'ember-crown',
         genre: 'rpg',
         tags: [

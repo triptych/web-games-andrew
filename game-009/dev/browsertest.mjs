@@ -32,6 +32,7 @@ try {
         page.on('pageerror', e => errors.push(e.message));
         page.on('response', r => { if (r.url().startsWith(url.replace('/game-009/index.html', '')) && r.status() >= 400) errors.push(`${r.status()} ${r.url()}`); });
         await page.goto(url);
+        assert.equal(await page.locator('#version').textContent(), 'v2.1.0', `${name}: displayed game version`);
         await page.locator('#new').click();
         assert.equal(await page.locator('#scene h2').textContent(), 'The journey');
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${name}: no sideways overflow`);

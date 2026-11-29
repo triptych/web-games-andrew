@@ -1,4 +1,4 @@
-import { ABILITY_DEFS, CLASS_ABILITIES, SHOP_ITEMS } from './config.js';
+import { VERSION, ABILITY_DEFS, CLASS_ABILITIES, SHOP_ITEMS } from './config.js';
 import { newGame, importLegacy, choices, actor, act } from './sim/game.js';
 import { initAudio, toggleSound, isSoundEnabled, playMenuSelect, playPhysicalHit, playHeal, playVictoryFanfare } from './sounds.js';
 
@@ -22,6 +22,7 @@ function save() {
 function title() {
     clearTimeout(autoTimer);
     $('game').hidden = true; $('title').hidden = false;
+    $('version').textContent = `v${VERSION}`;
     $('continue').hidden = !read(KEY);
     $('import').hidden = !read(OLD_KEY);
 }
