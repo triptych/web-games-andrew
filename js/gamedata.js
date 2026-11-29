@@ -25,15 +25,15 @@ const games = [
     {
         id: 'game-002',
         title: 'Match-3 Puzzle',
-        description: 'Match three or more gems of the same color to score points! You have 30 moves to get the highest score possible. Strategic puzzle fun!',
+        description: 'Swap sparkling gems, chain cascades, forge radiant line blasters, and reach the crystal goal. Swipe on phones or play with mouse and keyboard.',
         icon: '💎',
         folder: 'game-002',
-        version: '1.3.2',
+        version: '2.0.0',
         cssClass: 'match-3',
         genre: 'puzzle',
         tags: [
             { emoji: '🧩', label: 'Puzzle' },
-            { emoji: '🖱️', label: 'Mouse' },
+            { emoji: '👆', label: 'Touch' },
             { emoji: '💡', label: 'Strategy' }
         ]
     },

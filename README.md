@@ -42,7 +42,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | # | Game | Genre | Engine |
 |---|------|-------|--------|
 | 001 | [Space Shooter](game-001/) | Arcade shooter | Canvas |
-| 002 | [Match-3 Puzzle](game-002/) | Puzzle | Kaplay |
+| 002 | [Gemcore — Match-3 Puzzle](game-002/) | Puzzle | Canvas 2D |
 | 003 | [Procedural Roguelike](game-003/) | Roguelike dungeon crawler | Kaplay |
 | 004 | [Tower Defense](game-004/) | Strategy / tower defense | Kaplay |
 | 005 | [Bullet Heaven](game-005/) | Survivor-style auto-shooter action RPG | Kaplay |

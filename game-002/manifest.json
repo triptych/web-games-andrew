@@ -1,45 +1,38 @@
 {
-  "name": "Match-3 Puzzle",
-  "short_name": "Match-3",
-  "description": "Match three or more gems of the same color to score points! You have 30 moves to get the highest score possible. Strategic puzzle fun!",
-  "version": "1.0.1",
+  "name": "Gemcore — Match-3 Puzzle",
+  "short_name": "Gemcore",
+  "description": "An energetic match-three puzzle with cascading combos, gem missions, and touch-friendly play.",
+  "version": "2.0.0",
   "game_type": "puzzle",
-  "tags": ["puzzle", "match-3", "strategy", "casual"],
+  "tags": ["puzzle", "match-3", "casual", "arcade"],
   "controls": {
-    "type": "mouse",
-    "description": "Click gems to select and swap adjacent pieces"
+    "type": "touch, pointer, keyboard",
+    "description": "Swipe or drag adjacent gems to swap; tap two adjacent gems; use arrow keys and Enter. R shuffles, P pauses."
   },
   "display": {
-    "width": 600,
-    "height": 700,
-    "orientation": "portrait"
+    "width": 1180,
+    "height": 900,
+    "orientation": "any"
   },
   "start_url": "index.html",
   "icon": "💎",
-  "theme_color": "#764ba2",
-  "background_color": "#667eea",
+  "theme_color": "#10142c",
+  "background_color": "#10142c",
   "features": [
-    "8x8 grid gameplay",
-    "Score tracking",
-    "Move counter",
-    "Cascade matching",
-    "Smooth animations",
-    "Game over screen"
+    "Responsive canvas board with touch, pointer, and keyboard controls",
+    "Match-three cascades and line-blaster special gems",
+    "Six color collection missions and combo scoring",
+    "Hints, board shuffle, pause, sound effects, and saved best score"
   ],
-  "engine": "Kaplay",
+  "engine": "Vanilla HTML, CSS, Canvas 2D, and JavaScript",
   "changelog": [
     {
-      "version": "1.0.1",
-      "date": "2026-02-03",
+      "version": "2.0.0",
+      "date": "2026-11-29",
       "changes": [
-        "Fixed scoring bug where score would continuously increase after first match",
-        "Synchronized gemcore.config.json with manifest.json (updated game name and version)"
-      ]
-    },
-    {
-      "version": "1.0.0",
-      "changes": [
-        "Initial release"
+        "Rebuilt without the Kaplay framework",
+        "Added responsive touch and keyboard play, animated cascades, special gems, missions, hints, and sound",
+        "Updated application and install metadata"
       ]
     }
   ]

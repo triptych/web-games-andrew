@@ -3,12 +3,15 @@
 import tracks from '../music-library.json' with { type: 'json' };
 import { ListView, gameArt } from './views.js';
 import { esc } from './util.js';
+import { genreOf } from '../../garden/js/genres.js';
 
 const FAVS = 'console.music.favorites';
 const LISTS = 'console.music.playlists';
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 let player;
+let currentTrackId = null;
+let playbackRequested = false;
 
 export class MusicView extends ListView {
     constructor(app, games, mode = 'all', playlist = '') {
@@ -31,27 +34,43 @@ export class MusicView extends ListView {
     play(t) {
         if (!player) player = new Audio();
         const src = new URL(`../../${t.game.folder}/audio/${t.file}`, import.meta.url);
-        if (player.src === src.href && !player.paused) player.pause();
+        const pausing = currentTrackId === t.id && playbackRequested;
+        if (pausing) {
+            playbackRequested = false;
+            player.pause();
+        }
         else {
+            currentTrackId = t.id;
+            playbackRequested = true;
             player.src = src.href;
             player.loop = true;
             player.play()
                 .then(() => this.app.messenger?.musicBoost(t.game.id))
-                .catch(() => this.app.toast('Tap play to start audio'));
+                .catch((error) => {
+                    // Switching tracks aborts the previous pending play request.
+                    if (error?.name !== 'AbortError') {
+                        if (currentTrackId === t.id) playbackRequested = false;
+                        this.app.toast('Tap play to start audio');
+                    }
+                });
         }
-        this.app.toast(`${player.paused ? 'Paused' : 'Playing'} · ${t.game.title}: ${t.title}`);
-        this.app.say(`${player.paused ? 'Paused' : 'Playing'} ${t.title} from ${t.game.title}`);
+        this.app.toast(`${pausing ? 'Paused' : 'Playing'} · ${t.game.title}: ${t.title}`);
+        this.app.say(`${pausing ? 'Paused' : 'Playing'} ${t.title} from ${t.game.title}`);
         this.renderPreview();
     }
     renderPreview() {
         const playing = player && !player.paused ? this.songs.find((t) => new URL(`../../${t.game.folder}/audio/${t.file}`, import.meta.url).href === player.src) : null;
-        if (playing) this.index = Math.max(0, this.items.findIndex((it) => it.track?.id === playing.id));
-        super.renderPreview();
-        if (this.pvEl && playing) {
+        if (playing && this.pvEl) {
             // Preview follows the playing song even when it is outside the current filter.
             const g = playing.game;
+            this.pvEl.style.setProperty('--accent', genreOf(g).accent);
             this.pvEl.innerHTML = `<figure class="pv-art">${gameArt(g)}</figure><div class="pv-text"><p class="pv-genre">♫ NOW PLAYING</p><h3>${esc(g.title)}</h3><p class="pv-meta">${esc(playing.title)}</p><p class="pv-desc">${esc(g.description || '')}</p></div>`;
+            // This preview is playback driven; clear the list preview cache so
+            // pausing can immediately restore the currently highlighted row.
+            this.pvGame = null;
+            return;
         }
+        super.renderPreview();
     }
     onHold() {
         const t = this.items[this.index]?.track;
@@ -62,7 +81,6 @@ export class MusicView extends ListView {
         this.refresh();
     }
     refresh() { this.items = this.makeItems(); this.renderRows(); }
-    onSelect() { const it = this.items[this.index]; if (it?.track) this.play(it.track); else super.onSelect(); }
 }
 
 export function musicMenu(app, games) {

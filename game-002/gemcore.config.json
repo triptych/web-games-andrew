@@ -1,23 +1,23 @@
 {
   "_comment": "GemShell config - Edit this file to customize your game build",
   "app": {
-    "app_name": "m3game",
+    "app_name": "gemcore",
     "debug": false,
     "entrypoint": "index.html",
-    "icon": null,
-    "name": "Match-3 Puzzle",
+    "icon": "icons/icon-512.png",
+    "name": "Gemcore — Match-3 Puzzle",
     "splash": true,
-    "version": "1.0.1"
+    "version": "2.0.0"
   },
   "build": {
-    "author": null,
+    "author": "Andrew Wooldridge",
     "optimization": {
       "asset_compression": false,
       "bundle_cdn": false,
       "code_minification": false,
       "remove_console_logs": false
     },
-    "output_path": "C:\\Users\\andre\\OneDrive\\Documents\\gem-shell-builds",
+    "output_path": "builds",
     "platforms": {
       "linux": false,
       "mac": false,
@@ -37,12 +37,12 @@
   "window": {
     "always_on_top": false,
     "frameless": false,
-    "height": 720,
+    "height": 900,
     "min_height": 600,
-    "min_width": 800,
-    "resizable": false,
+    "min_width": 360,
+    "resizable": true,
     "start_fullscreen": false,
-    "title": "Match-3 Puzzle",
+    "title": "Gemcore — Match-3 Puzzle",
     "width": 1280
   }
 }
