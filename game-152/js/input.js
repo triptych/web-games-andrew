@@ -60,16 +60,18 @@ export class Input {
         canvas.addEventListener('pointermove', (e) => {
             if (e.pointerType === 'mouse') update(e);
         });
-        canvas.addEventListener('pointerdown', (e) => {
-            if (e.pointerType !== 'mouse' || e.button > 2) return;
+        // Mouse emits mousedown for each button in a chord; pointerdown only fires when the
+        // pointer goes from no buttons to one, so it misses right-click while left is held.
+        canvas.addEventListener('mousedown', (e) => {
+            if (e.button > 2) return;
             update(e);
             e.preventDefault();
             this.lastDevice = 'mouse';
             if (e.button === 0) { this.mouse.fire = true; this.edges.fire = true; }
             if (e.button === 2) this.edges.missile = true;
         });
-        window.addEventListener('pointerup', (e) => {
-            if (e.pointerType === 'mouse' && e.button === 0) {
+        window.addEventListener('mouseup', (e) => {
+            if (e.button === 0) {
                 this.mouse.fire = false;
                 this.mouse.active = false;
             }

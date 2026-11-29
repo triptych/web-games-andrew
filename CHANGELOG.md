@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **HAYATE RIVER STRIKE** (game-152) v1.0.2: right-click now launches a missile while left-click is held to fire. Mouse button presses use `mousedown`, which reports each button in a chord ([js/input.js](game-152/js/input.js)).
+
+### Fixed
 - **HAYATE RIVER STRIKE** (game-152) v1.0.1: improved keyboard and touch controls, corrected tank placement and firing visuals, and refined terrain and tank rendering ([js/input.js](game-152/js/input.js), [js/sim/enemies.js](game-152/js/sim/enemies.js), [js/view/terrain.js](game-152/js/view/terrain.js), [js/view/view.js](game-152/js/view/view.js)).
 
 ### Added
