@@ -16,7 +16,7 @@ const BOSS_ENEMY_KEYS = new Set(['dragon', 'lichKing']);
  * Node shape:
  *   { id, col, row, type, encounterIdx, region, label, visited, available }
  */
-export function generateMapGraph() {
+export function generateMapGraph(random = Math.random) {
     const { NODES_PER_COL, NODE_TYPES_PER_COL } = MAP_CONFIG;
     const nodes = [];
     const edges = [];
@@ -31,7 +31,7 @@ export function generateMapGraph() {
     function tierPool(lo, hi) {
         // Returns a shuffled pool of encounter indices in [lo, hi], repeated to fill 4 slots
         const base = allEncs.filter(e => e.originalIndex >= lo && e.originalIndex <= hi);
-        const shuffled = base.slice().sort(() => Math.random() - 0.5);
+        const shuffled = _shuffle(base, random);
         // Repeat so we always have enough picks
         let pool = shuffled.slice();
         while (pool.length < 4) pool = [...pool, ...shuffled];
@@ -54,7 +54,7 @@ export function generateMapGraph() {
     for (let col = 0; col < NODES_PER_COL.length; col++) {
         const count    = NODES_PER_COL[col];
         // Shuffle the type pool so rest/shop land at random rows
-        const typePool = NODE_TYPES_PER_COL[col].slice().sort(() => Math.random() - 0.5);
+        const typePool = _shuffle(NODE_TYPES_PER_COL[col], random);
         const pool     = colPools[col];
 
         for (let row = 0; row < count; row++) {
@@ -119,8 +119,9 @@ export function generateMapGraph() {
             const f = fromSorted[fi];
             // Pick targets in the same row band (adjacent rows only)
             const candidates = toSorted.filter((_, ti) => Math.abs(ti - fi) <= 1);
-            const count      = 1 + (Math.random() < 0.4 ? 1 : 0);
-            const picks      = _pickRandom(candidates, count);
+            if (!candidates.length) candidates.push(toSorted[toSorted.length - 1]);
+            const count      = 1 + (random() < 0.4 ? 1 : 0);
+            const picks      = _shuffle(candidates, random).slice(0, count);
             for (const t of picks) {
                 edges.push([f.id, t.id]);
                 reached.add(t.id);
@@ -152,6 +153,11 @@ function _nodeLabel(type) {
     }
 }
 
-function _pickRandom(arr, n) {
-    return arr.slice().sort(() => Math.random() - 0.5).slice(0, Math.min(n, arr.length));
+function _shuffle(arr, random) {
+    const result = arr.slice();
+    for (let i = result.length - 1; i > 0; i--) {
+        const j = Math.floor(random() * (i + 1));
+        [result[i], result[j]] = [result[j], result[i]];
+    }
+    return result;
 }
