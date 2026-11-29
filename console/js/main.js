@@ -16,6 +16,7 @@ import { Messenger, MessagesView, NameView, FREQ, openThread } from './messages.
 import { LoungeView, loungeCaption } from './lounge.js';
 import { pendingOrders } from './lounge-data.js';
 import { Cloud, CloudView } from './cloud.js';
+import { musicMenu } from './music.js';
 import { playerCounts, cachedCounts, playersLabel } from '../../lib/core/stats.js';
 import { esc, excerpt, gameNo, thumbUrl, playUrl, sortKey, timeAgo, shuffled } from './util.js';
 
@@ -1019,6 +1020,11 @@ class App {
                         meta: favs.length,
                         hero: { pool: () => favs, glyph: ICONS.fav, caption: favs.length ? 'Shared with the Garden' : 'Hold ● on a game to star it' },
                         action: () => this.push(this.favoritesView()),
+                    },
+                    {
+                        label: 'Music', icon: '♫', meta: '97 tracks',
+                        hero: { glyph: '♫', caption: 'Music from across the Garden' },
+                        action: () => this.push(new ListView(this, { title: 'Music', preview: 'hero', items: musicMenu(this, ALL) })),
                     },
                     (() => {
                         const m = currentMem();

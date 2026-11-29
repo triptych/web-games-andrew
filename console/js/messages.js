@@ -271,6 +271,7 @@ export class Messenger {
         this.avatars = new Map();
         this.loading = new Map();
         this.state = readState() || freshState();
+        this.state.musicBoosts ||= {};
         this.persist = true;
         this.ringed = new Set();
         this.updates = null;
@@ -413,7 +414,7 @@ export class Messenger {
             f.day = today;
             f.today = {};
         }
-        const caps = { talk: 12, heart: 3, answer: 15, play: 16, serve: 24 };
+        const caps = { talk: 12, heart: 3, answer: 15, play: 16, serve: 24, music: 12 };
         const used = f.today[kind] || 0;
         const add = Math.max(0, Math.min(pts, (caps[kind] ?? 99) - used));
         if (!add) return;
@@ -452,6 +453,23 @@ export class Messenger {
             else this.remind(id);
             this.changed();
         });
+        return true;
+    }
+
+    /** A first listen to a game's soundtrack gives its character a friendship boost. */
+    musicBoost(id) {
+        if (!this.byId.has(id) || this.state.musicBoosts[id]) return false;
+        this.state.musicBoosts[id] = true;
+        if (!this.isFriend(id)) this.befriend(id, { why: 'music', quiet: true });
+        this.grow(id, 12, 'music');
+        const game = this.gameOf(id);
+        this.load(id).then(() => {
+            this.deliver(id, {
+                x: `🎵 Thanks for listening to ${game.title}'s music! I feel our friendship growing already. 💖`,
+                k: 'music',
+            });
+        });
+        this.changed();
         return true;
     }
 
