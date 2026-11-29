@@ -51,7 +51,7 @@
  *
  * Env: BASE (default http://127.0.0.1:8077; BASE=disk answers from the repo on disk, no server
  * needed, and skips the installable-app checks, which need one),
- * PW_CHROMIUM_PATH, ONLY=desktop|pwa|calm|phones|storage|dragonfly|messages|lounge|cloud.
+ * PW_CHROMIUM_PATH, ONLY=desktop|pwa|calm|phones|storage|dragonfly|messages|lounge|cloud|music.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -1350,6 +1350,98 @@ async function cloudScenario() {
     await ctx.close();
 }
 
+// ------------------------------------------------------------------ music
+
+async function musicScenario() {
+    console.log('\nMusic player (Recently Played & Most Played)');
+    const { ctx, page } = await open({ width: 1280, height: 800 });
+    await boot(page);
+    await pick(page, 'Music');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    let t = await top(page);
+    check(t.title === 'Music', 'opens Music menu');
+
+    // Empty states for Recently Played and Most Played
+    await pick(page, 'Recently Played');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    check((await page.locator('.view.is-top .empty').textContent()).includes('No songs played yet'), 'Recently Played explains when empty');
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    await pick(page, 'Most Played');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    check((await page.locator('.view.is-top .empty').textContent()).includes('No songs played yet'), 'Most Played explains when empty');
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // Play songs from All Songs
+    await pick(page, 'All Songs');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    const songs = await page.evaluate(() => window.pocketGarden.top.items.slice(0, 2).map((it) => ({ id: it.track.id, title: it.track.title })));
+    check(songs.length === 2, 'All Songs has tracks to play');
+
+    // Play song 0, then pause it (pause must not increment play count)
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => (JSON.parse(localStorage.getItem('console.music.plays') || '{}')[id] || 0) === 1, songs[0].id);
+    await page.keyboard.press('Enter');
+    await settle(page, 150);
+    check((await stored(page, 'console.music.plays'))[songs[0].id] === 1, 'pausing does not increment play count');
+
+    // Play song 1, then song 0 again -> song 0 has 2 plays (most recent), song 1 has 1 play
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => (JSON.parse(localStorage.getItem('console.music.plays') || '{}')[id] || 0) === 1, songs[1].id);
+    await page.keyboard.press('ArrowUp');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => (JSON.parse(localStorage.getItem('console.music.plays') || '{}')[id] || 0) === 2, songs[0].id);
+
+    // Back to Music menu: check updated counts
+    await page.keyboard.press('Escape');
+    await settle(page);
+    const menuMeta = await page.evaluate(() => Object.fromEntries(window.pocketGarden.top.items.map((it) => [it.label, it.meta])));
+    check(menuMeta['Recently Played'] === 2 && menuMeta['Most Played'] === 2, 'Music menu shows counts for Recently Played and Most Played');
+
+    // Open Recently Played: newest first
+    await pick(page, 'Recently Played');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    let rows = await page.evaluate(() => window.pocketGarden.top.items.map((it) => ({ id: it.track.id, meta: it.meta })));
+    check(rows.length === 2 && rows[0].id === songs[0].id && rows[1].id === songs[1].id && rows[0].meta === 'just now', 'Recently Played orders newest first with timeAgo');
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // Open Most Played: sorted by play count descending, updates in place when played
+    await pick(page, 'Most Played');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    rows = await page.evaluate(() => window.pocketGarden.top.items.map((it) => ({ id: it.track.id, meta: it.meta })));
+    check(rows.length === 2 && rows[0].id === songs[0].id && rows[0].meta === '2 plays' && rows[1].id === songs[1].id && rows[1].meta === '1 play', 'Most Played sorts by play count with counts in meta');
+
+    // Play song 1 inside Most Played -> updates in place to "2 plays"
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction((id) => (JSON.parse(localStorage.getItem('console.music.plays') || '{}')[id] || 0) === 2, songs[1].id);
+    await settle(page, 100);
+    const updatedRowMeta = await page.evaluate(() => window.pocketGarden.top.el.querySelectorAll('.row .r-meta')[1]?.textContent);
+    check(updatedRowMeta === '2 plays', 'Most Played row count updates in place on play');
+
+    // Persistence across reload
+    await boot(page);
+    await pick(page, 'Music');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await pick(page, 'Most Played');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    rows = await page.evaluate(() => window.pocketGarden.top.items.map((it) => ({ id: it.track.id, meta: it.meta })));
+    check(rows.length === 2 && rows[0].id === songs[1].id && rows[0].meta === '2 plays' && rows[1].id === songs[0].id && rows[1].meta === '2 plays', 'Most Played persists across reload and breaks ties by most recent');
+    await ctx.close();
+}
+
 try {
     if (!ONLY || ONLY === 'dragonfly') await dragonfly();
     if (!ONLY || ONLY === 'desktop') await desktop();
@@ -1367,6 +1459,7 @@ try {
     if (!ONLY || ONLY === 'messages') await messages();
     if (!ONLY || ONLY === 'lounge') await lounge();
     if (!ONLY || ONLY === 'cloud') await cloudScenario();
+    if (!ONLY || ONLY === 'music') await musicScenario();
     if (errors.length) throw new Error('errors:\n' + errors.join('\n'));
     console.log('\nAll console checks passed.');
 } catch (e) {

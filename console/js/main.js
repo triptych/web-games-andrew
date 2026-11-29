@@ -1024,7 +1024,7 @@ class App {
                     {
                         label: 'Music', icon: '♫', meta: '97 tracks',
                         hero: { glyph: '♫', caption: 'Music from across the Garden' },
-                        action: () => this.push(new ListView(this, { title: 'Music', preview: 'hero', items: musicMenu(this, ALL) })),
+                        action: () => this.push(new ListView(this, { title: 'Music', preview: 'hero', getItems: () => musicMenu(this, ALL) })),
                     },
                     (() => {
                         const m = currentMem();
