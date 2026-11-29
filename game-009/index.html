@@ -35,22 +35,23 @@
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <script src="../lib/pwa.js" defer></script>
     <!-- pwa:end -->
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            background: #000;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100vw;
-            height: 100vh;
-        }
-        canvas { display: block; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <a href="../index.html" style="position:fixed;top:8px;left:8px;z-index:99999;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#fff;background:rgba(0,0,0,0.55);padding:6px 12px;border-radius:6px;text-decoration:none;pointer-events:auto;border:1px solid rgba(255,255,255,0.25);" onmouseover="this.style.background='rgba(0,0,0,0.8)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'">← Games</a>
-    <script type="module" src="js/main.js"></script>
+    <main id="app">
+        <header><p class="eyebrow">A turn-based adventure</p><h1>Chronicles of the <span>Ember Crown</span></h1></header>
+        <div id="notice" role="status" aria-live="polite"></div>
+        <section id="title" class="panel">
+            <h2>The Crown is shattered</h2>
+            <p>Four heroes answer the call. Cross a darkened land, gather your strength, and face the Dragon and the Lich King.</p>
+            <div class="buttons"><button id="new">New journey</button><button id="continue" hidden>Continue</button><button id="import" hidden>Import old save</button></div>
+        </section>
+        <div id="game" hidden>
+            <div class="topbar"><div id="resources"></div><div class="buttons"><button id="mute">Sound: on</button><button id="quit">Save &amp; title</button></div></div>
+            <div class="layout"><section id="scene" class="panel"></section><aside id="party" class="panel"></aside></div>
+        </div>
+    </main>
+    <script type="module" src="js/app.js"></script>
 </body>
 </html>
