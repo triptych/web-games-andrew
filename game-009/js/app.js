@@ -4,7 +4,7 @@ import { initAudio, toggleSound, isSoundEnabled, playMenuSelect, playPhysicalHit
 
 const KEY = 'emberCrown_save_v2', OLD_KEY = 'emberCrown_save_v1';
 const $ = id => document.getElementById(id);
-let game = null, pending = null, storageAvailable = true;
+let game = null, pending = null, storageAvailable = true, keyboardNavigation = false;
 const images = { warrior: 'warrior_1', mage: 'wizard_1', healer: 'healer_1', rogue: 'rogue_1',
     goblin: 'goblin_1', skeleton: 'skeleton_1', orc: 'orc_1', darkElf: 'dark_elf_1',
     golem: 'stone_golem_1', dragon: 'dragon_boss_1', lichKing: 'lich_king_1' };
@@ -44,6 +44,7 @@ function dispatch(cmd) {
     else if (cmd.type === 'ability') cmd.id.startsWith('cure') ? playHeal() : playPhysicalHit();
     else playMenuSelect();
     save(); render();
+    if (keyboardNavigation) $('scene').querySelector('.actions button:not(:disabled)')?.focus();
 }
 function renderParty() {
     const el = $('party'); el.replaceChildren();
@@ -112,11 +113,11 @@ function render() {
                 const ability = ABILITY_DEFS[id];
                 actions.append(button(`${ability.name}${ability.mp ? ` · ${ability.mp} MP` : ''}`, () => {
                     if (ability.target === 'allEnemies' || ability.target === 'allAllies') dispatch({ type: 'ability', id });
-                    else { pending = { kind: 'ability', id }; render(); }
+                    else { pending = { kind: 'ability', id }; render(); if (keyboardNavigation) $('scene').querySelector('.actions button:not(:disabled)')?.focus(); }
                 }, p.mp < ability.mp));
             }
             actions.append(button('Defend', () => dispatch({ type: 'defend' })));
-            for (const [id, item] of Object.entries(SHOP_ITEMS)) if (game.inventory[id]) actions.append(button(`${item.name} ×${game.inventory[id]}`, () => { pending = { kind: 'item', id }; render(); }));
+            for (const [id, item] of Object.entries(SHOP_ITEMS)) if (game.inventory[id]) actions.append(button(`${item.name} ×${game.inventory[id]}`, () => { pending = { kind: 'item', id }; render(); if (keyboardNavigation) $('scene').querySelector('.actions button:not(:disabled)')?.focus(); }));
             actions.append(button('Flee', () => dispatch({ type: 'flee' }), game.battle.index >= 10));
         }
     } else if (game.phase === 'victory') actions.append(button('Continue', () => dispatch({ type: 'continue' })));
@@ -141,6 +142,8 @@ $('import').addEventListener('click', () => {
 $('mute').addEventListener('click', () => { toggleSound(); $('mute').textContent = `Sound: ${isSoundEnabled() ? 'on' : 'off'}`; });
 $('quit').addEventListener('click', () => { save(); title(); });
 document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && pending) { pending = null; render(); }
+    keyboardNavigation = true;
+    if (e.key === 'Escape' && pending) { pending = null; render(); $('scene').querySelector('.actions button:not(:disabled)')?.focus(); }
 });
+document.addEventListener('pointerdown', () => { keyboardNavigation = false; });
 title();

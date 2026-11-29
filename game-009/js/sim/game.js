@@ -46,6 +46,14 @@ export function importLegacy(data, seed) {
         party: data.party.map(p => ({ ...p, buffs: p.buffs || {}, statusEffects: p.statusEffects || [] })),
         message: 'Old save imported. Your current encounter will restart.',
     });
+    for (const n of g.mapGraph.nodes) {
+        if (n.col < 6 && !g.mapGraph.edges.some(([from]) => from === n.id)) {
+            const next = g.mapGraph.nodes.filter(other => other.col === n.col + 1);
+            if (!next.length) throw new Error('The old map is incomplete.');
+            next.sort((a, b) => Math.abs(a.row - n.row) - Math.abs(b.row - n.row));
+            g.mapGraph.edges.push([n.id, next[0].id]);
+        }
+    }
     const node = g.mapGraph.nodes.find(n => n.id === g.currentNodeId);
     if (node.type === 'battle' || node.type === 'boss') startBattle(g, node.encounterIdx);
     return g;
@@ -65,6 +73,7 @@ function startBattle(g, index) {
             atk: Math.round(d.atk * mult), def: Math.round(d.def * mult), mag: Math.round(d.mag * mult),
             buffs: {}, statusEffects: [], isKO: false };
     });
+    for (const p of g.party) p.buffs = {};
     g.battle = { index, enemies, order: [], turn: 0 };
     g.phase = 'battle';
     g.message = `${enc.region}: battle begins!`;

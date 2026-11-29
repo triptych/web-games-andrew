@@ -30,6 +30,14 @@ for (let seed = 0; seed < 100; seed++) {
     assert.equal(imported.battle.index, g.mapGraph.nodes.find(n => n.id === g.currentNodeId).encounterIdx);
     assert.throws(() => importLegacy({}, 1));
 }
+{
+    const g = newGame(7);
+    const n = g.mapGraph.nodes.find(n => n.id === 'n_4_2');
+    const legacy = { ...g, mapGraph: JSON.parse(JSON.stringify(g.mapGraph)), currentNodeId: n.id };
+    legacy.mapGraph.edges = legacy.mapGraph.edges.filter(([from]) => from !== n.id);
+    const restored = importLegacy(legacy, 7);
+    assert.ok(restored.mapGraph.edges.some(([from]) => from === n.id), 'repair old dead-end map');
+}
 
 function play(seed) {
     const g = newGame(seed);
@@ -65,4 +73,11 @@ function play(seed) {
     return g;
 }
 const results = Array.from({ length: 20 }, (_, i) => play(i + 10));
+assert.ok(results.filter(g => g.phase === 'won').length >= 15, 'a careful bot wins most runs');
+const won = results.find(g => g.phase === 'won');
+const level = won.party[0].level;
+act(won, { type: 'newPlus' });
+assert.equal(won.phase, 'map');
+assert.equal(won.party[0].level, level);
+assert.equal(won.ngPlusMultiplier, 1.35);
 console.log(`Sim checks passed. Bot won ${results.filter(g => g.phase === 'won').length}/20 journeys; final battles: ${results.map(g => ENCOUNTERS[g.battle?.index]?.region || g.phase).join(', ')}.`);
