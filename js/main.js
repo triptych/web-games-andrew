@@ -374,8 +374,18 @@ class SearchFilter {
     }
 
     bindEvents() {
-        this.searchInput?.addEventListener('input', () => this.applyFilters());
-        this.categoryInput?.addEventListener('input', () => this.applyFilters());
+        const onFilterInput = () => {
+            // Search results live in the game list, so bring that panel into
+            // view as soon as the user starts filtering from the carousel.
+            const hasFilter = Boolean(
+                (this.searchInput?.value || '').trim() ||
+                (this.categoryInput?.value || '').trim()
+            );
+            if (hasFilter) document.querySelector('#game-list-tab')?.click();
+            this.applyFilters();
+        };
+        this.searchInput?.addEventListener('input', onFilterInput);
+        this.categoryInput?.addEventListener('input', onFilterInput);
     }
 
     init() {

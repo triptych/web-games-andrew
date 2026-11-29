@@ -6,7 +6,7 @@
 - **Framework-free migration** — replaced the Kaplay canvas game with a semantic HTML/CSS interface and a pure JavaScript RPG engine
 - **Battle flow** — battles now use the journey map, selectable actions, and responsive party and scene panels
 - **Save compatibility** — new journeys use the v2 save slot; existing v1 saves can be imported
-- **Launcher version** — bumped the Pocket Garden listing to `2.0.0` for the major engine and interface rewrite
+- **Launcher version** — bumped the Chronicles of the Ember Crown listing to `2.0.0` for the major engine and interface rewrite
 
 ### Removed
 - Removed the Kaplay runtime, canvas battle renderer, and their associated scene, menu, and map modules

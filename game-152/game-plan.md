@@ -3,7 +3,7 @@
 **Genre:** 3D top-down arcade river shooter with a jump, fuel and a roguelite skill tree
 **Engine:** three.js r165 (CDN import map), plain HTML / CSS / ES modules, no build step
 **Media:** 14 Meshy models, ElevenLabs art, music, effects and voices (see [dev/meshy](dev/meshy/README.md), [dev/art](dev/art/README.md), [dev/audio](dev/audio/README.md))
-**Status:** v1.0.0
+**Status:** v1.0.2
 
 ---
 
@@ -188,6 +188,12 @@ line now checks no part hides behind a shielded core.
 - Endless mode after the credits; a boss rush.
 
 ## Changelog
+
+### v1.0.2 (2026-11-29)
+- Right-click launches a missile while left-click is held to fire; mouse input now handles each button in a chord.
+
+### v1.0.1 (2026-11-29)
+- Improved keyboard and touch controls, corrected tank placement and firing visuals, and refined terrain and tank rendering.
 
 ### v1.0.0 (2026-11-27)
 - First release: three sectors, 8 enemy kinds, 3 mid-bosses, 3 three-phase bosses, the jump, fuel, six boosts, combos,

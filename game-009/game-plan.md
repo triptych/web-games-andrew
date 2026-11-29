@@ -1,9 +1,9 @@
 # Chronicles of the Ember Crown
 
 **Genre:** Turn-Based RPG (Early Final Fantasy style)
-**Engine:** Kaplay v4000 (ES6 modules)
+**Engine:** Plain HTML/CSS and ES modules; no game framework
 **Target Resolution:** 1280 × 720
-**Status:** Active — Phase 5
+**Status:** v2.0.0 — framework-free interface and RPG engine
 
 ---
 
@@ -266,6 +266,12 @@ Difficulty increases through: higher enemy HP/ATK/DEF, multi-enemy encounters, a
 ---
 
 ## Changelog
+
+### v2.0.0 — Framework-free rewrite (2026-11-29)
+- Replaced the Kaplay canvas interface with semantic HTML/CSS and a plain JavaScript RPG engine.
+- Reworked battle flow around the journey map, selectable actions, and responsive party and scene panels.
+- New journeys use a v2 save slot; existing v1 saves can be imported.
+- Launcher listing is version 2.0.0.
 
 ### v0.5.0 — New Game+ (2026-02-23)
 - state.js: added `ngPlusMultiplier` field (default 1.0); increases ×1.35 per NG+ cycle
