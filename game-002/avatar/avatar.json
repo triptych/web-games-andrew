@@ -4,23 +4,24 @@
  "role": "Gem fairy",
  "emoji": "💎",
  "color": "#b24cff",
- "bio": "A tiny sparkle fairy who lives inside the gem board of Match-3 Puzzle. Loves things in threes.",
+ "bio": "A tiny sparkle fairy who lives inside the gem board of Gemcore. Loves things in threes.",
  "portrait": {
   "subject": "a tiny cute gem fairy girl with purple crystal hair, sparkling translucent wings and a glowing red, blue and green gem necklace",
   "background": "royal purple radial glow with sparkles"
  },
- "request": "Sparkle sparkle! I'm Jewel from Match-3 Puzzle. Be my friend? Three's company! 💎",
+ "request": "Sparkle sparkle! I'm Jewel from Gemcore. Be my friend? Three's company! 💎",
  "hello": [
   "Yay! Now we're two. We just need one more to make a match! 😄",
   "I'll send you sparkly thoughts. Matching ones."
  ],
- "about": "I'm Jewel, the gem fairy. I live between the rubies and sapphires and I polish every gem you match!",
- "how": "Swap two neighbouring gems to make a line of three or more of the same colour. You get 30 moves, so make each one count!",
+ "about": "I'm Jewel, the gem fairy. I live between the rubies and sapphires, and now I live next to the board too, so I can cheer for every cascade!",
+ "how": "Swap two neighbouring gems to line up three or more. Match four for a line blaster, five in a line for a prism, an L or T for a bomb. Melt the ice, smash the crates and fill my wish meter!",
  "tips": [
   "Look near the bottom first: matches there make gems fall and can cascade for free!",
-  "A line of four or five is worth way more than two threes.",
-  "Before you swap, check if the new gem makes a second match too.",
-  "Save your last moves for the biggest match on the board."
+  "A line of four makes a blaster. Swap two specials together for a HUGE combo.",
+  "Crates break when you match right beside them. So do I, sometimes.",
+  "Do the daily quests! Three a day, and a chest when you finish them all.",
+  "Save your hammer for the last stubborn ice tile."
  ],
  "chat": [
   "I polished 300 rubies today. My arms are tired but they're SO shiny.",
@@ -31,8 +32,8 @@
   "Everything is better in threes. Like... cookies. Or naps."
  ],
  "nudge": [
-  "The gems are all lined up and waiting for you! 💎",
-  "30 fresh moves, just for you. Want them?",
+  "The daily run is waiting. Same board for everybody today! 💎",
+  "Your daily quests are ready. Want to see?",
   "I set up a juicy board. Come see!"
  ],
  "idle": [
@@ -58,7 +59,7 @@
    ]
   }
  ],
- "update": "Ooh! Match-3 Puzzle just got updated to v{version}! New sparkle to see! ✨",
+ "update": "Ooh! Gemcore just got updated to v{version}! New sparkle to see! ✨",
  "bye": [
   "Sparkle on! 💎",
   "Bye bye! Match you later!"
@@ -76,5 +77,20 @@
    "n"
   ],
   "frames": 3
+ },
+ "progress": [
+  "You're on level {level}! Let's get to {level+1}!",
+  "{stars} stars collected! Sparkly!",
+  "{gems} gems in the pouch. Shopping trip?"
+ ],
+ "save": {
+  "keys": [
+   "gemcore.save.v2"
+  ],
+  "stats": {
+   "stars": [
+    "starTotal"
+   ]
+  }
  }
 }

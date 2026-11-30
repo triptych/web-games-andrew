@@ -1,40 +1,408 @@
-const canvas=document.querySelector('#board'),ctx=canvas.getContext('2d');
-const N=8,TYPES=['ruby','blue','green','yellow','purple','orange'],COLORS=['#ff627f','#56bfff','#5be194','#ffd05c','#b481ff','#ff9b55'];
-const $=s=>document.querySelector(s), sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let grid=[],score=0,moves=30,selected=null,busy=false,paused=false,started=false,muted=false,combo=0,particles=[],floaters=[],toastTimer,seed=Date.now()>>>0,counts=Array(6).fill(0);
-let audio;
-function rand(){seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296}
-function sound(freq=480,dur=.11,type='sine',vol=.055){if(muted)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();let o=audio.createOscillator(),g=audio.createGain(),now=audio.currentTime;o.type=type;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(Math.max(80,freq*.65),now+dur);g.gain.setValueAtTime(vol,now);g.gain.exponentialRampToValueAtTime(.001,now+dur);o.connect(g);g.connect(audio.destination);o.start(now);o.stop(now+dur)}catch{}}
-function dimensions(){let rect=canvas.getBoundingClientRect();let dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);ctx.setTransform(dpr,0,0,dpr,0,0)}
-new ResizeObserver(dimensions).observe(canvas);window.visualViewport?.addEventListener('resize',dimensions);dimensions();
-function newGem(type,x,y){return{type,x,y,tx:x,ty:y,special:false,scale:0,phase:rand()*6.28}}
-function matchCells(){let found=new Set();for(let y=0;y<N;y++)for(let x=0;x<N;x++){let t=grid[y][x]?.type;if(t==null)continue;let run=[{x,y}];for(let a=x+1;a<N&&grid[y][a]?.type===t;a++)run.push({x:a,y});if(run.length>=3)run.forEach(p=>found.add(`${p.x},${p.y}`));run=[{x,y}];for(let a=y+1;a<N&&grid[a][x]?.type===t;a++)run.push({x,y:a});if(run.length>=3)run.forEach(p=>found.add(`${p.x},${p.y}`))}return[...found].map(k=>{let[x,y]=k.split(',').map(Number);return{x,y}})}
-function seedBoard(){grid=Array.from({length:N},()=>Array(N));for(let y=0;y<N;y++)for(let x=0;x<N;x++){let opts=TYPES.map((_,i)=>i).filter(t=>!(x>=2&&grid[y][x-1]?.type===t&&grid[y][x-2]?.type===t)&&!(y>=2&&grid[y-1][x]?.type===t&&grid[y-2][x]?.type===t));grid[y][x]=newGem(opts[Math.floor(rand()*opts.length)],x,y)}if(!hasMove())shuffle(false,true)}
-function hasMove(){for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(let [dx,dy] of [[1,0],[0,1]]){let a=grid[y][x],b=grid[y+dy]?.[x+dx];if(!b)continue;grid[y][x]=b;grid[y+dy][x+dx]=a;let ok=matchCells().length>0;grid[y][x]=a;grid[y+dy][x+dx]=b;if(ok)return true}return false}
-function resizeBoardPositions(){let w=canvas.clientWidth,cell=w/N;for(let y=0;y<N;y++)for(let x=0;x<N;x++){let g=grid[y]?.[x];if(g){g.tx=x;g.ty=y;if(!g._placed){g.x=x;g.y=y;g._placed=true}}}}
-function rounded(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,Math.max(0,w),Math.max(0,h),Math.max(0,r))}
-function drawGem(g,cell,now){let cx=(g.x+.5)*cell,cy=(g.y+.5)*cell,s=Math.max(0,cell*.39*Math.min(1.12,g.scale??1)),color=COLORS[g.type],pulse=1+Math.sin(now*.004+g.phase)*.018; s*=pulse;if(g.special){ctx.save();ctx.shadowColor='#fff4a6';ctx.shadowBlur=18;ctx.strokeStyle='#fff3a7';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,s*1.15,now*.001,now*.001+Math.PI*1.6);ctx.stroke();ctx.restore()}
-ctx.save();ctx.translate(cx,cy);ctx.scale(s,s);ctx.shadowColor=color;ctx.shadowBlur=10;let grad=ctx.createLinearGradient(-.7,-.85,.65,.9);grad.addColorStop(0,'#ffffff');grad.addColorStop(.17,color);grad.addColorStop(1,shade(color,-.48));ctx.fillStyle=grad;ctx.strokeStyle='#ffffff9c';ctx.lineWidth=.075;ctx.beginPath();ctx.moveTo(0,-.94);ctx.lineTo(.72,-.53);ctx.lineTo(.91,.13);ctx.lineTo(.48,.78);ctx.lineTo(-.45,.8);ctx.lineTo(-.9,.15);ctx.lineTo(-.67,-.54);ctx.closePath();ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#ffffffa8';ctx.beginPath();ctx.moveTo(-.5,-.48);ctx.lineTo(-.05,-.68);ctx.lineTo(.35,-.45);ctx.lineTo(-.06,-.31);ctx.closePath();ctx.fill();ctx.globalAlpha=.42;ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(-.37,-.08,.07,0,7);ctx.fill();if(g.special){ctx.globalAlpha=1;ctx.fillStyle='#fff7d5';ctx.font='bold .5px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('✦',0,.12)}ctx.restore()}
-function shade(hex,amt){let n=parseInt(hex.slice(1),16);return`#${[16,8,0].map(s=>Math.max(0,Math.min(255,((n>>s)&255)*(1+amt)|0)).toString(16).padStart(2,'0')).join('')}`}
-function render(now=0){let w=canvas.clientWidth,h=canvas.clientHeight,cell=w/N;ctx.clearRect(0,0,w,h);let bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,'#171a39');bg.addColorStop(1,'#11152f');ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);for(let y=0;y<N;y++)for(let x=0;x<N;x++){ctx.fillStyle=(x+y)%2?'#ffffff08':'#0000000b';rounded(x*cell+2,y*cell+2,cell-4,cell-4,cell*.15);ctx.fill()}if(started){for(let y=0;y<N;y++)for(let x=0;x<N;x++){let g=grid[y][x];if(!g)continue;g.x+=(g.tx-g.x)*.24;g.y+=(g.ty-g.y)*.24;g.scale+=(1-g.scale)*.22;if(Math.abs(g.x-g.tx)<.001)g.x=g.tx;if(Math.abs(g.y-g.ty)<.001)g.y=g.ty;drawGem(g,cell,now)}}for(let i=particles.length-1;i>=0;i--){let p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=.025;if(p.life<=0){particles.splice(i,1);continue}ctx.globalAlpha=p.life;ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,Math.max(0,p.r*p.life),0,7);ctx.fill()}ctx.globalAlpha=1;for(let i=floaters.length-1;i>=0;i--){let f=floaters[i];f.y-=.8;f.life-=.018;if(f.life<=0){floaters.splice(i,1);continue}ctx.globalAlpha=f.life;ctx.font=`800 ${f.size}px Outfit,system-ui`;ctx.textAlign='center';ctx.shadowColor='#fff';ctx.shadowBlur=12;ctx.fillStyle='#fff2a5';ctx.fillText(f.text,f.x,f.y);ctx.shadowBlur=0}ctx.globalAlpha=1;if(selected){ctx.strokeStyle='#fff8ad';ctx.lineWidth=3;ctx.shadowColor='#fff6a1';ctx.shadowBlur=14;rounded(selected.x*cell+3,selected.y*cell+3,cell-6,cell-6,cell*.17);ctx.stroke();ctx.shadowBlur=0}requestAnimationFrame(render)}requestAnimationFrame(render);
-function burst(x,y,type,count=9){let cell=canvas.clientWidth/N,cx=(x+.5)*cell,cy=(y+.5)*cell;for(let i=0;i<count;i++){let a=rand()*Math.PI*2,v=1+rand()*4;particles.push({x:cx,y:cy,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,life:.75+rand()*.4,r:2+rand()*4,color:COLORS[type]})}}
-function floatText(x,y,text,size=22){let cell=canvas.clientWidth/N;floaters.push({x:(x+.5)*cell,y:(y+.5)*cell,text,size,life:1})}
-function clearUi(){const ids=['ruby','blue','green','yellow','purple','orange'];for(let i=0;i<6;i++){$(`#${ids[i]}-count`).textContent=counts[i];$(`#${ids[i]}-progress`).style.width=Math.min(100,counts[i]/12*100)+'%'}$('#score').textContent=String(score).padStart(6,'0');$('#moves').textContent=moves;$('#goal-value').textContent=`${Math.min(score,2400).toLocaleString()} / 2,400`;$('#goal-progress').style.width=Math.min(100,score/24)+'%';let best=0;try{best=Number(localStorage.getItem('gemcore.best')||0)}catch{}$('#best').textContent=best.toLocaleString();document.querySelectorAll('#combo-dots i').forEach((e,i)=>e.classList.toggle('on',i<Math.min(combo,5)));$('#combo-label').textContent=combo>1?`${combo}× cascade!`:'Build your streak'}
-function resetCounters(){counts=Array(6).fill(0)}
-function toast(text){let t=$('#toast');t.textContent=text;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),1300)}
-function showIntro(){panel('Ready to shine?','Match three or more gems. Match four to forge a radiant line blaster. Chain cascades to multiply your score!','Let’s Play')}
-function panel(title,copy,primary,secondary){$('#modal-title').textContent=title;$('#modal-copy').textContent=copy;$('#modal-actions').innerHTML='';let p=document.createElement('button');p.className='primary-button';p.textContent=primary;p.onclick=()=>{hidePanel();if(primary==='Resume')paused=false;else startGame()};$('#modal-actions').append(p);if(secondary){let s=document.createElement('button');s.className='secondary-button';s.textContent=secondary;s.onclick=()=>{if(secondary==='Back to title')showIntro();else{hidePanel();paused=false}};$('#modal-actions').append(s)}$('#overlay').hidden=false}
-function hidePanel(){$('#overlay').hidden=true}
-function startGame(){seed=(Date.now()^Math.floor(rand()*1e9))>>>0;score=0;moves=30;combo=0;selected=null;busy=false;paused=false;started=true;particles.length=0;floaters.length=0;resetCounters();seedBoard();resizeBoardPositions();clearUi();sound(520,.22);toast('Here we go! ✨')}
-async function activateMatches(matches){if(!matches.length)return false;combo++;let cells=new Set(matches.map(p=>`${p.x},${p.y}`));let activated=matches.some(p=>grid[p.y][p.x]?.special);for(const p of matches){let g=grid[p.y][p.x];if(g?.special){for(let i=0;i<N;i++){cells.add(`${i},${p.y}`);cells.add(`${p.x},${i}`)}}}let list=[...cells].map(s=>{let[x,y]=s.split(',').map(Number);return{x,y}}).filter(p=>grid[p.y][p.x]);let specialSpot=!activated&&matches.length>=4?matches[Math.floor(matches.length/2)]:null;let gained=0;for(let p of list){let g=grid[p.y][p.x];if(specialSpot&&p.x===specialSpot.x&&p.y===specialSpot.y){g.special=true;g.scale=.1;continue}burst(p.x,p.y,g.type,Math.min(14,6+list.length));counts[g.type]++;gained+=60;grid[p.y][p.x]=null}score+=gained*(combo>1?combo:1);let first=matches[0];floatText(first.x,first.y,combo>1?`+${gained*combo}  ${combo}×`:`+${gained}`,combo>1?26:21);sound(440+Math.min(combo,5)*95,.16,'triangle',.07);if(combo>=3)sound(880,.25,'sine',.06);clearUi();await sleep(170);for(let x=0;x<N;x++){let col=[];for(let y=N-1;y>=0;y--)if(grid[y][x])col.push(grid[y][x]);for(let y=N-1;y>=0;y--){let g=col[N-1-y];if(g){grid[y][x]=g;g.ty=y}else{let ng=newGem(Math.floor(rand()*6),x,y-N);ng.ty=y;grid[y][x]=ng}}}await sleep(260);return true}
-async function cascade(initialSpecials=[]){if(initialSpecials.length)await activateMatches(initialSpecials);let loop=0;while(loop++<12){let m=matchCells();if(!m.length)break;await activateMatches(m)}combo=0;clearUi();if(!hasMove()){toast('No moves left — board shuffled!');await sleep(150);shuffle(false,true)}if(score>=2400||moves<=0){finish()}}
-async function swap(a,b){if(busy||paused||!started)return;busy=true;selected=null;let g1=grid[a.y][a.x],g2=grid[b.y][b.x];if(!g1||!g2){busy=false;return}grid[a.y][a.x]=g2;grid[b.y][b.x]=g1;g1.tx=b.x;g1.ty=b.y;g2.tx=a.x;g2.ty=a.y;sound(290,.08,'sine');await sleep(150);let m=matchCells();if(!m.length&&!g1.special&&!g2.special){grid[a.y][a.x]=g1;grid[b.y][b.x]=g2;g1.tx=a.x;g1.ty=a.y;g2.tx=b.x;g2.ty=b.y;combo=0;sound(160,.14,'triangle');canvas.classList.remove('shake');void canvas.offsetWidth;canvas.classList.add('shake');await sleep(170);busy=false;return}let initialSpecials=!m.length?[...(g1.special?[b]:[]),...(g2.special?[a]:[])]:[];moves--;combo=0;clearUi();await cascade(initialSpecials);busy=false}
-function point(e){let r=canvas.getBoundingClientRect(),cell=r.width/N;return{x:Math.max(0,Math.min(N-1,Math.floor((e.clientX-r.left)/cell))),y:Math.max(0,Math.min(N-1,Math.floor((e.clientY-r.top)/cell)))}}
-let down=null;canvas.addEventListener('pointerdown',e=>{if(!started||paused||busy)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);down=point(e)});canvas.addEventListener('pointercancel',()=>{down=null});canvas.addEventListener('pointerup',e=>{if(!down)return;let p=point(e),a=down;down=null;if(p.x!==a.x||p.y!==a.y){let dx=p.x-a.x,dy=p.y-a.y;let target=Math.abs(dx)>=Math.abs(dy)?{x:a.x+Math.sign(dx),y:a.y}:{x:a.x,y:a.y+Math.sign(dy)};if(target.x>=0&&target.x<N&&target.y>=0&&target.y<N)swap(a,target);return}if(!selected)selected=p;else if(selected.x===p.x&&selected.y===p.y)selected=null;else if(Math.abs(selected.x-p.x)+Math.abs(selected.y-p.y)===1){swap(selected,p);return}else selected=p;sound(600,.045,'sine',.025)});
-function shuffle(notify=true,force=false){if(busy&&!force)return;let vals=grid.flat().map(g=>g.type);for(let i=vals.length-1;i>0;i--){let j=Math.floor(rand()*(i+1));[vals[i],vals[j]]=[vals[j],vals[i]]}grid.forEach((row,y)=>row.forEach((g,x)=>{g.type=vals[y*N+x];g.special=false}));if(matchCells().length||!hasMove()){seedBoard()}grid.forEach((row,y)=>row.forEach((g,x)=>{g.x=x;g.y=y;g.tx=x;g.ty=y}));if(notify){sound(380,.22,'triangle');toast('Board remixed! ✨')}}
-function useShuffle(){if(!started||paused||busy)return;moves--;shuffle();clearUi();if(moves<=0)finish()}
-function finish(){started=false;let won=score>=2400,best=score;try{best=Math.max(score,Number(localStorage.getItem('gemcore.best')||0));localStorage.setItem('gemcore.best',best)}catch{}clearUi();panel(won?'Stunning! ✨':'One more round?',won?`You reached ${score.toLocaleString()} points and completed the crystal challenge!`:`You scored ${score.toLocaleString()} points. Chase a bigger cascade next time!`,'Play Again','Back to title')}
-$('#pause').addEventListener('click',()=>{if(!started||busy)return;paused=true;panel('Take a breather','Your board is waiting right here.','Resume')});$('#sound').addEventListener('click',()=>{muted=!muted;$('#sound').textContent=muted?'♫̸':'♫';toast(muted?'Sound off':'Sound on');if(!muted)sound(620)});$('#shuffle').addEventListener('click',useShuffle);$('#hint').addEventListener('click',()=>{if(!started||busy)return;for(let y=0;y<N;y++)for(let x=0;x<N;x++)for(let [dx,dy]of[[1,0],[0,1]])if(x+dx<N&&y+dy<N){[grid[y][x],grid[y+dy][x+dx]]=[grid[y+dy][x+dx],grid[y][x]];let ok=matchCells().length>0;[grid[y][x],grid[y+dy][x+dx]]=[grid[y+dy][x+dx],grid[y][x]];if(ok){selected={x,y};setTimeout(()=>{selected=null},800);toast('Try this swap! ✨');sound(740);return}}shuffle(false);toast('A fresh board is ready!')});$('#modal-primary')?.addEventListener('click',startGame);
-window.addEventListener('keydown',e=>{if(e.key==='Escape'||e.key.toLowerCase()==='p'){if(started&&!paused){paused=true;panel('Take a breather','Your board is waiting right here.','Resume')}else if(paused){hidePanel();paused=false}return}if(e.key.toLowerCase()==='r'){useShuffle();return}if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(e.key))e.preventDefault();if(!started||busy||paused)return;if(!selected){selected={x:3,y:3};return}let dx=e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0,dy=e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0;if(dx||dy){let p={x:selected.x+dx,y:selected.y+dy};if(p.x>=0&&p.x<N&&p.y>=0&&p.y<N)swap(selected,p)}else if(e.key==='Enter'||e.key===' '){selected=null}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&started&&!paused){paused=true;panel('Game paused','You stepped away, so we paused your run.','Resume')}});window.addEventListener('pagehide',()=>{try{localStorage.setItem('gemcore.best',Math.max(score,Number(localStorage.getItem('gemcore.best')||0)))}catch{}});
-seedBoard();clearUi();showIntro();
+// main.js — the controller. Owns the current level, runs moves through the sim and the board, and keeps
+// the save, the quests, Jewel and the screens in step.
+
+import { createState, resolveMove, findHint, useHammer, useShuffle, usePlus5, usePrism, useWish, starsFor, goalsSnapshot, hashSeed, POWER_MAX } from './sim.js';
+import { LEVELS, levelById, worldOf, dailyLevel, STARS_TO_OPEN } from './levels.js';
+import * as Save from './save.js';
+import * as Q from './quests.js';
+import { audio } from './audio.js';
+import { art } from './art.js';
+import { createBoard } from './board.js';
+import { createScreenFx } from './screenfx.js';
+import { ui, $, hud, jewel, toast, srSay, callout, setScreen, setWorld, renderTitle, renderMap, levelIntroModal, resultModal, pauseModal, questsModal, shopModal, settingsModal, closeModal, modalOpen, BOOSTERS, TIPS } from './ui.js';
+
+const sv = Save.load();
+Q.ensureQuests(sv);
+Q.touchStreak(sv);
+Save.save();
+
+const fx = createScreenFx($('#fx'));
+let cur = null;                       // { level, st, seed, committed, lastCallout }
+let busy = false, armed = null, hintTimer = 0;
+
+// ---------------------------------------------------------------- the board and its hooks
+const board = createBoard($('#board'), {
+  busy: () => busy || !cur || cur.st.status !== 'play' || modalOpen(),
+  requestSwap: (a, b) => doSwap(a, b),
+  requestTap: (c) => doHammer(c),
+  mood: (n, ms) => jewel.mood(n, ms),
+  hud(p) {
+    if (!cur) return;
+    if (p.moves !== undefined) hud.setMoves(p.moves);
+    if (p.score !== undefined) { hud.setScore(p.score); hud.setStars(cur.level, p.score, scoreOnly()); }
+    if (p.goals) hud.setGoals(p.goals);
+    if (p.power !== undefined) updatePower(p.power);
+    if (p.starsNow !== undefined && p.starsNow > (cur.starsNow || 0)) { cur.starsNow = p.starsNow; audio.play('star'); }
+  },
+  callout(casc, text) {
+    if (text) { callout(text, true); return; }
+    if (!cur || casc <= cur.lastCallout) return;
+    cur.lastCallout = casc;
+    const [txt, v] = casc >= 5 ? ['Gem-tastic!', 'gemtastic'] : casc === 4 ? ['Dazzling!', 'dazzling'] : casc === 3 ? ['Sparkly!', 'sparkly'] : ['Sweet!', 'sweet'];
+    callout(txt); audio.voice(v); audio.duck(1.2, 0.5);
+  },
+  fly(kind, t, x, y, delay) {
+    const chip = hud.goalChip(kind, t);
+    if (!chip) return;
+    const col = kind === 'ice' ? '#bdeeff' : kind === 'rock' ? '#c98f52' : '#fff';
+    fx.fly(kind === 'gem' ? t : -1, x, y, chip, delay, () => { chip.classList.remove('hit'); void chip.offsetWidth; chip.classList.add('hit'); }, col);
+  },
+});
+
+const scoreOnly = () => cur.level.goals.length === 1 && cur.level.goals[0].kind === 'score';
+
+function updatePower(p) {
+  const was = $('#power-ring').classList.contains('full');
+  const ready = p >= POWER_MAX;
+  hud.setPower(Math.min(1, p / POWER_MAX), ready);
+  if (ready && !was) { jewel.say('My wish is ready! Tap me for three special gems!'); jewel.mood('cheer', 1500); audio.play('star'); }
+}
+
+// ---------------------------------------------------------------- starting a level
+function startLevel(level, pre = []) {
+  audio.unlock();
+  const seed = level.daily ? hashSeed('daily' + Q.today()) : (Date.now() ^ (level.id * 7919) ^ Math.floor(Math.random() * 1e9)) >>> 0;
+  const st = createState(level, seed);
+  for (const b of pre) {
+    if (!sv.boosters[b]) continue;
+    sv.boosters[b]--;
+    if (b === 'plus5') st.moves += 5;
+    if (b === 'prism') usePrism(st);
+  }
+  cur = { level, st, seed, committed: false, lastCallout: 0, starsNow: 0 };
+  busy = false; armed = null;
+  if (level.daily) {
+    Q.record(sv, { dailyRun: 1 });
+    if (sv.daily.date !== Q.today()) { sv.daily.date = Q.today(); sv.daily.best = 0; }
+    sv.daily.plays++;
+  }
+  if (sv.totals.lastDay !== Q.today()) { sv.totals.lastDay = Q.today(); Q.record(sv, { daysPlayed: 1 }); }
+  sv.totals.plays++;
+  Save.save();
+
+  setWorld(level.world);
+  setScreen('game');
+  $('#g-world').textContent = level.daily ? 'Daily Run' : worldOf(level).name;
+  $('#g-level').textContent = level.daily ? Q.today() : `Level ${level.id} · ${level.name}`;
+  $('#lc-name').textContent = level.name;
+  $('#lc-intro').textContent = level.intro || 'Reach the goals before you run out of moves.';
+  hud.renderGoals(goalsSnapshot(st));
+  hud.setMoves(st.moves); hud.setScore(0, true); hud.setStars(level, 0, scoreOnly());
+  hud.setBest(level.daily ? sv.daily.best : sv.best[level.id] || 0);
+  hud.setPower(0, false);
+  hud.renderBoosters(sv, null); hud.renderQuestPeek(sv);
+  board.setReduce(sv.settings.reduce);
+  board.setState(st);
+  audio.music('play');
+  jewel.mood('idle');
+  jewel.say(level.intro || TIPS[Math.floor(Math.random() * TIPS.length)], 9000);
+  srSay(`${level.name}. ${st.moves} moves.`);
+  scheduleIdle();
+}
+
+// ---------------------------------------------------------------- playing a move
+async function doSwap(a, b) {
+  if (busy || !cur || cur.st.status !== 'play') return;
+  busy = true; clearHint();
+  disarm();
+  cur.lastCallout = 0;
+  const r = resolveMove(cur.st, a, b);
+  if (!r.valid) {
+    if (r.steps.length) await board.play(r.steps);
+    busy = false; scheduleIdle();
+    return;
+  }
+  await board.play(r.steps);
+  await afterMove();
+}
+
+async function afterMove() {
+  const st = cur.st;
+  hud.setMoves(st.moves); hud.setScore(st.score); hud.setGoals(goalsSnapshot(st)); hud.setStars(cur.level, st.score, scoreOnly());
+  updatePower(st.power);
+  srSay(`Score ${st.score.toLocaleString()}. ${st.moves} moves left.`);
+  if (st.status !== 'play') { await finishLevel(); return; }
+  busy = false; scheduleIdle();
+}
+
+// ---------------------------------------------------------------- boosters
+function disarm() { if (armed) { armed = null; board.setMode(null); hud.renderBoosters(sv, null); } }
+
+async function useBooster(name) {
+  if (!cur || busy || cur.st.status !== 'play' || modalOpen()) return;
+  audio.unlock();
+  if (!(sv.boosters[name] > 0)) { audio.play('ui'); shopModal(sv, () => hud.renderBoosters(sv, armed)); return; }
+  clearHint();
+  if (name === 'hammer') {
+    if (armed) { disarm(); return; }
+    armed = 'hammer'; board.setMode('hammer'); hud.renderBoosters(sv, armed);
+    audio.play('ui'); jewel.say('Tap any gem or crate to smash it!', 7000);
+    return;
+  }
+  disarm();
+  busy = true;
+  const r = name === 'shuffle' ? useShuffle(cur.st) : name === 'plus5' ? usePlus5(cur.st) : usePrism(cur.st);
+  if (!r.valid) { busy = false; return; }
+  sv.boosters[name]--; Save.save();
+  hud.renderBoosters(sv, null);
+  if (name === 'plus5') { audio.play('claim'); hud.setMoves(cur.st.moves); }
+  await board.play(r.steps);
+  await afterMove();
+}
+
+async function doHammer(c) {
+  if (busy || !cur || armed !== 'hammer') return;
+  const r = useHammer(cur.st, c.x, c.y);
+  if (!r.valid) { toast('Nothing to smash there!'); return; }
+  busy = true; clearHint();
+  sv.boosters.hammer--; Save.save();
+  disarm();
+  cur.lastCallout = 0;
+  await board.play(r.steps);
+  await afterMove();
+}
+
+async function wish() {
+  if (!cur || busy || cur.st.status !== 'play' || modalOpen()) return;
+  const r = useWish(cur.st);
+  if (!r.valid) { jewel.say('Keep matching! My wish is still charging.'); return; }
+  busy = true; clearHint(); disarm();
+  jewel.say('Sparkle sparkle! Three special gems, coming up!');
+  hud.setPower(0, false);
+  await board.play(r.steps);
+  await afterMove();
+}
+
+// ---------------------------------------------------------------- hints
+function clearHint() { clearTimeout(hintTimer); board.showHint(null); }
+function scheduleIdle() {
+  clearTimeout(hintTimer);
+  if (!sv.settings.hints) return;
+  hintTimer = setTimeout(() => showHint(true), 9000);
+}
+function showHint(auto = false) {
+  if (!cur || busy || modalOpen() || cur.st.status !== 'play') { if (auto) scheduleIdle(); return; }
+  const h = findHint(cur.st, Math.random);
+  if (!h) return;
+  board.showHint(h);
+  jewel.mood('hint', 3500);
+  jewel.say(auto ? 'Psst… try swapping these two!' : 'Try this swap!', 5000);
+  audio.play('ui', { vol: 0.6, rate: 1.4 });
+}
+
+// ---------------------------------------------------------------- finishing
+function commitStats(extra = {}) {
+  if (!cur || cur.committed) return;
+  cur.committed = true;
+  const st = cur.st;
+  const done = Q.record(sv, Q.statsFromBoard(st, extra));
+  sv.totals.specials += st.stats.created.h + st.stats.created.v + st.stats.created.bomb + st.stats.created.rainbow;
+  sv.totals.gems += st.stats.cleared.reduce((a, b) => a + b, 0);
+  sv.totals.bestCascade = Math.max(sv.totals.bestCascade, st.stats.maxCascade);
+  Save.save();
+  done.forEach((q, i) => setTimeout(() => toast(`Quest complete: ${q.text}`), 600 + i * 2400));
+}
+
+async function finishLevel() {
+  const st = cur.st, lv = cur.level;
+  const won = st.status === 'won';
+  const stars = starsFor(st);
+  let gems = 0, firstClear = false, newBest = false;
+  let best = lv.daily ? sv.daily.best : sv.best[lv.id] || 0;
+  if (won) {
+    const prev = lv.daily ? 0 : sv.stars[lv.id] || 0;
+    firstClear = !lv.daily && !prev;
+    gems = 12 + stars * 6 + (firstClear ? 25 : 0) + (lv.boss && firstClear ? 20 : 0) + (lv.daily ? 14 : 0);
+    sv.gems += gems;
+    if (!lv.daily) sv.stars[lv.id] = Math.max(prev, stars);
+    sv.totals.levels++;
+    commitStats({ wins: 1, starsEarned: lv.daily ? 0 : Math.max(0, stars - prev), bosses: lv.boss ? 1 : 0 });
+  } else commitStats({});
+  if (st.score > best) { newBest = best > 0; best = st.score; if (lv.daily) sv.daily.best = best; else sv.best[lv.id] = best; hud.setBest(best); }
+  Save.save();
+  renderTitle(sv);
+
+  if (won) {
+    audio.duck(2.6, 0.2); audio.play('win'); audio.voice('yay', { delay: 0.5 });
+    jewel.mood('cheer', 4000); jewel.say('We did it! You’re amazing!');
+    callout(stars === 3 ? 'Perfect!' : 'Level Complete!');
+    const r = $('#board').getBoundingClientRect();
+    fx.confetti(r.left + r.width / 2, r.top + r.height * 0.6, 90);
+    setTimeout(() => fx.confetti(r.left + r.width * 0.2, r.top + r.height * 0.7, 40, 0.6), 250);
+    setTimeout(() => fx.confetti(r.left + r.width * 0.8, r.top + r.height * 0.7, 40, 0.6), 400);
+  } else {
+    audio.play('lose'); audio.voice('ohno', { delay: 0.3 });
+    jewel.mood('sad', 4000); jewel.say('Aww. So close! Want a few more moves?');
+  }
+  busy = true;
+  await new Promise((res) => setTimeout(res, won ? 1500 : 900));
+  const next = lv.daily ? null : levelById(lv.id + 1);
+  const canNext = won && next && Save.totalStars(sv) >= STARS_TO_OPEN[next.world];
+  resultModal({
+    won, level: lv, score: st.score, stars, best, newBest, gems, firstClear, canNext,
+    canContinue: !won && sv.gems >= 30, continueCost: 30, gemsHave: sv.gems,
+  });
+}
+
+// ---------------------------------------------------------------- screens
+function showTitle() {
+  closeModal(true);
+  commitStats();
+  cur = null; busy = false; clearHint();
+  setWorld(0); setScreen('title'); renderTitle(sv);
+  audio.music('menu');
+  greet();
+}
+/** A waiting daily gift is offered once per visit, on the title screen. */
+let greeted = false;
+function greet() {
+  if (greeted || sv.streak.claimed) return;
+  greeted = true;
+  setTimeout(() => { if (document.body.dataset.screen === 'title' && !modalOpen()) openQuests('gifts'); }, 700);
+}
+function showMap() {
+  closeModal(true);
+  commitStats();
+  cur = null; busy = false; clearHint();
+  const hi = Math.min(LEVELS.length, Save.highestUnlocked(sv));
+  setScreen('map'); renderMap(sv, levelById(hi).world);
+  audio.music('menu');
+}
+function playLevel(id) {
+  const lv = levelById(id);
+  if (!lv) return;
+  audio.unlock();
+  levelIntroModal(lv, sv, (pre) => startLevel(lv, pre), () => {});
+}
+function playDaily() {
+  audio.unlock();
+  const lv = dailyLevel(Q.today());
+  levelIntroModal(lv, sv, (pre) => startLevel(lv, pre), () => {});
+}
+function openQuests(tab, back) {
+  Q.ensureQuests(sv);
+  questsModal(sv, tab, () => { Save.save(); renderTitle(sv); if (cur) hud.renderQuestPeek(sv); back?.(); });
+}
+function openPause() {
+  if (!cur || modalOpen() || cur.st.status !== 'play') return;
+  disarm();
+  pauseModal(() => { scheduleIdle(); });
+}
+
+// ---------------------------------------------------------------- actions the UI asks for
+ui.actions = {
+  playLevel, playDaily,
+  next() { const n = levelById(cur.level.id + 1); if (n) playLevel(n.id); else showMap(); },
+  retry() { startLevel(cur.level); },
+  toMap: showMap,
+  continuePlay() {
+    if (sv.gems < 30) return;
+    sv.gems -= 30; Save.save();
+    cur.st.moves += 5; cur.st.status = 'play';
+    cur.committed = false;
+    hud.setMoves(cur.st.moves); busy = false;
+    jewel.mood('cheer', 1500); jewel.say('Five more moves. Make them count!');
+    audio.play('claim'); scheduleIdle();
+  },
+  booster: useBooster,
+  pause: openPause,
+  quests: (back) => openQuests(undefined, back),
+  shop: (back) => shopModal(sv, () => { if (cur) hud.renderBoosters(sv, armed); back?.(); }),
+  settings: (back) => settingsModal(sv, () => { Save.save(); back?.(); }),
+  starBurst(el) { const r = el.getBoundingClientRect(); fx.starBurst(r.left + r.width / 2, r.top + r.height / 2, 80); },
+  claimQuest(q) {
+    const r = Q.claim(sv, q);
+    if (!r) return;
+    audio.play('claim'); toast(`+${r.gems} gems${r.booster ? ` and a ${BOOSTERS[r.booster].name}` : ''}!`);
+    Save.save(); renderTitle(sv);
+  },
+  claimChest() {
+    const r = Q.claimChest(sv);
+    if (!r) return;
+    audio.play('claim'); audio.voice('sparkly'); toast(`Daily chest: +${r.gems} gems and a ${BOOSTERS[r.booster].name}!`);
+    Save.save(); renderTitle(sv);
+  },
+  claimGift() {
+    const g = Q.claimGift(sv);
+    if (!g) return;
+    audio.play('claim'); audio.voice('sweet');
+    toast(`Day ${sv.streak.day} gift: ${g.gems ? `+${g.gems} gems` : ''}${g.gems && g.booster ? ' and ' : ''}${g.booster ? `a ${BOOSTERS[g.booster].name}` : ''}!`);
+    Save.save(); renderTitle(sv);
+  },
+  buy(b) {
+    const m = BOOSTERS[b];
+    if (sv.gems < m.price) return;
+    sv.gems -= m.price; sv.boosters[b] = (sv.boosters[b] || 0) + 1;
+    audio.play('claim'); Save.save(); renderTitle(sv);
+    if (cur) hud.renderBoosters(sv, armed);
+  },
+  setSetting(k, v) {
+    sv.settings[k] = v;
+    audio.configure(sv.settings);
+    if (k === 'reduce') { board.setReduce(v); document.body.classList.toggle('reduce', v); }
+    Save.save();
+  },
+  resetAll() { Save.reset(); location.reload(); },
+};
+
+// ---------------------------------------------------------------- wiring
+function bind() {
+  $('#btn-play').addEventListener('click', () => { audio.unlock(); audio.play('ui'); playLevel(Math.min(LEVELS.length, Save.highestUnlocked(sv))); });
+  $('#btn-daily').addEventListener('click', () => { audio.unlock(); audio.play('ui'); playDaily(); });
+  $('#btn-quests').addEventListener('click', () => { audio.unlock(); audio.play('ui'); openQuests(); });
+  $('#btn-map').addEventListener('click', () => { audio.unlock(); audio.play('ui'); showMap(); });
+  $('#btn-settings').addEventListener('click', () => { audio.unlock(); audio.play('ui'); settingsModal(sv, () => Save.save()); });
+  $('#map-back').addEventListener('click', () => { audio.play('ui'); showTitle(); });
+  $('#btn-leave').addEventListener('click', () => { audio.play('ui'); showMap(); });
+  $('#btn-pause').addEventListener('click', () => { audio.play('ui'); openPause(); });
+  $('#btn-hint').addEventListener('click', () => { clearHint(); showHint(false); });
+  $('#btn-wish').addEventListener('click', wish);
+  $('#nav-quests').addEventListener('click', () => { audio.play('ui'); openQuests(); });
+  $('#nav-shop').addEventListener('click', () => { audio.play('ui'); ui.actions.shop(); });
+  $('#nav-settings').addEventListener('click', () => { audio.play('ui'); ui.actions.settings(); });
+  $('#btn-sound').addEventListener('click', () => {
+    sv.settings.muted = !sv.settings.muted; audio.setMuted(sv.settings.muted);
+    const b = $('#btn-sound'); b.textContent = sv.settings.muted ? '✕' : '♫'; b.setAttribute('aria-pressed', String(sv.settings.muted));
+    Save.save(); toast(sv.settings.muted ? 'Sound off' : 'Sound on');
+    if (!sv.settings.muted) audio.play('ui');
+  });
+  $('#jewel-img').addEventListener('click', () => {
+    audio.unlock();
+    const img = $('#jewel-img'); img.classList.remove('spin'); void img.offsetWidth; img.classList.add('spin'); setTimeout(() => img.classList.remove('spin'), 900);
+    audio.voice('sparkly'); jewel.say(TIPS[Math.floor(Math.random() * TIPS.length)], 8000);
+  });
+
+  window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
+  window.addEventListener('keydown', (e) => {
+    audio.unlock();
+    if (e.target.matches?.('input, select, textarea')) return;
+    if (document.body.dataset.screen !== 'game' || modalOpen() || !cur) return;
+    const k = e.key.toLowerCase();
+    if (k === 'escape') { if (armed) { disarm(); e.preventDefault(); return; } if (!board.key(e)) openPause(); return; }
+    if (k === 'p') { openPause(); return; }
+    if (k === 'h') { clearHint(); showHint(false); return; }
+    if (k === 'r') { useBooster('shuffle'); return; }
+    if (k === 'b' && !e.repeat) { useBooster('hammer'); return; }
+    if (['1', '2', '3', '4'].includes(k)) { useBooster(['hammer', 'shuffle', 'plus5', 'prism'][Number(k) - 1]); return; }
+    if (board.key(e)) e.preventDefault();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && cur && cur.st.status === 'play' && !modalOpen() && document.body.dataset.screen === 'game') openPause();
+  });
+}
+
+bind();
+board.setReduce(sv.settings.reduce);
+document.body.classList.toggle('reduce', sv.settings.reduce);
+audio.configure(sv.settings); audio.setMuted(sv.settings.muted);
+if (sv.settings.muted) { $('#btn-sound').textContent = '✕'; $('#btn-sound').setAttribute('aria-pressed', 'true'); }
+renderTitle(sv);
+audio.music('menu');
+
+// dev and test entry points (?level=7 jumps straight in; ?screen=map; ?date=2026-12-01 pretends it is that day)
+const params = new URLSearchParams(location.search);
+if (params.get('level')) { const lv = levelById(Number(params.get('level'))); if (lv) startLevel(lv); }
+else if (params.get('screen') === 'map') showMap();
+else if (params.get('screen') === 'quests') setTimeout(() => openQuests(), 100);
+else greet();
+window.__gemcore = { get cur() { return cur; }, get busy() { return busy; }, sv, startLevel, showMap, showTitle, board, art, Q, Save, fx, afterMove: () => afterMove() };
