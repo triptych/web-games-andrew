@@ -76,7 +76,7 @@
           <img id="jewel-img" src="art/jewel-idle.webp" alt="Jewel the gem fairy" width="324" height="420" draggable="false">
         </div>
         <div class="jewel-bubble" id="jewel-bubble" role="status" aria-live="polite">Hi! I’m Jewel. Let’s make some sparkle!</div>
-        <button id="btn-wish" class="btn small wish" disabled><span>✦ Jewel’s Wish</span><small id="wish-note">Charging…</small></button>
+        <button id="btn-wish" class="btn small wish" disabled><span>✦ <span class="wish-long">Jewel’s </span>Wish</span><small id="wish-note">Charging…</small></button>
       </aside>
 
       <section class="board-col">
@@ -88,7 +88,7 @@
           </div>
         </div>
         <ul class="goals" id="goals" aria-label="Level goals"></ul>
-        <div class="board-frame"><canvas id="board" aria-label="Match three gems by swapping neighbours" role="application" tabindex="0"></canvas></div>
+        <div class="board-slot"><div class="board-frame"><canvas id="board" aria-label="Match three gems by swapping neighbours" role="application" tabindex="0"></canvas></div></div>
         <div class="boosters" id="boosters"></div>
         <p class="board-foot"><span><kbd>← ↑ ↓ →</kbd> move</span><span><kbd>Enter</kbd> pick</span><span class="swipe-hint">Swipe a gem to swap</span><button id="btn-hint" class="btn small ghost">✧ Hint</button></p>
       </section>

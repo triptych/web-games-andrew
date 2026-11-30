@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Gemcore** (game-002) v3.0.6: on a portrait phone the board was small next to everything above it (reported by the owner with a screenshot: about 277 px wide on a 412 px screen). The board's size came from a guess at how tall the rest of the screen is (`100dvh - 422px`, later `- 440px` and `- 488px` with a goal row), so every row above it pushed it smaller, and the guess was still wrong for some screens. Now the game screen is exactly one screen tall, every other row takes only the height it needs, and the board takes the largest square left in `.board-slot`, a CSS size container (`min(100cqw, 100cqh)`), on every screen ([style.css](game-002/style.css)). On a phone the rows are slimmer too: "← Games" sits in the top bar's row instead of its own (the ☰ button goes, since the pause menu's Leave level does the same), Jewel is a single strip with a compact ✦ Wish button and a fixed two- or three-line bubble, and the HUD, goal chips and boosters are tighter.
+  - Board width at 412×744: 322 → 376 px (91% of the screen's width, 46% of its area, was 34%); 360×640: 250 → 324 px.
+  - A phone held sideways had no board at all (0 px tall); the board now runs down the left at full height (302 px at 844×390) with the controls beside it.
+  - Desktop at 1280×800 scrolled by 50 px; it now fits.
+  - "← Games" was covered by the daily-gift dialog on a first visit (the repo's smoke test failed on `main`); it now sits above dialogs.
+  - [dev/browsertest.mjs](game-002/dev/browsertest.mjs) checks six phone sizes, portrait and sideways, score-only and goal levels: no scrolling, the board at least 85–88% of the screen's width (72% of its height sideways), "← Games" clear of the title, and the board not moving when Jewel talks; and that the desktop game screen fits the window.
+
+### Fixed
 - **Gemcore** (game-002) v3.0.5: the whole layout shifted up and down during play. Jewel's speech bubble was as tall as her words (one line for "Psst… try swapping these two!", three for a level introduction, longer on desktop), so every time she spoke the HUD, board and boosters moved. The bubble now has a fixed height (`.jewel-bubble`: five lines on desktop, three on a phone, with a line clamp) and the title block a fixed minimum height. Levels with a goal row (ice, crates, collect) also overflowed a phone screen by about 28px because the board was sized for one row less; `#game.goalrow` sizes it for the extra row, and the desktop board leaves room for the goal row, boosters and key hints in an 800px window. [dev/browsertest.mjs](game-002/dev/browsertest.mjs) now changes the bubble text and fails if the board's top edge moves, and checks the boosters end inside a 412×740 screen on a score-only and a goal level.
 
 ### Fixed
