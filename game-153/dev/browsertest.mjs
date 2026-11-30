@@ -47,7 +47,8 @@ async function open(viewport, { touch = false, nostorage = false, keep = false }
         else if (!sessionStorage.getItem('booted')) { try { localStorage.clear(); } catch { /* */ } sessionStorage.setItem('booted', '1'); }
     }, nostorage);
     const page = await ctx.newPage();
-    await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    // real web fonts by default: the pixel font is far wider than the fallback, and a stub hid a cut-off logo (v1.2.0)
+    if (process.env.NOFONTS) await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -106,6 +107,21 @@ async function desktop() {
     check(await Q(page, () => !document.getElementById('title').hidden && document.getElementById('btn-continue').hidden), 'title screen up, no Continue without a save');
     const L = await layout(page);
     check(L.noHScroll && L.canvas, 'no sideways scroll; the canvas fills the window');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    const fit = await Q(page, () => {
+        const logo = document.querySelector('#title .logo');
+        const sheets = ['title', 'howto', 'settings', 'pause', 'away', 'launch', 'confirm'].map((id) => {
+            const el = document.getElementById(id), sh = el.querySelector('.sheet'), was = el.hidden;
+            el.hidden = false;
+            const over = sh.scrollWidth > sh.clientWidth + 1;
+            el.hidden = was;
+            return over ? id : null;
+        }).filter(Boolean);
+        return { logo: logo.scrollWidth <= logo.clientWidth + 1, sheets, font: getComputedStyle(logo).fontFamily };
+    });
+    check(fit.logo, `the whole SPIKEFALL logo fits its dialog once the web font loads (${fit.font.split(',')[0]})`);
+    check(!fit.sheets.length, `no dialog scrolls sideways${fit.sheets.length ? ' (' + fit.sheets.join(', ') + ')' : ''}`);
     await shot(page, 'desktop-title');
 
     await realClick(page, '#btn-new');
@@ -148,6 +164,18 @@ async function desktop() {
     for (let i = 0; i < 12; i++) { await page.mouse.click(box.x + i, box.y); await page.waitForTimeout(40); }
     await until(page, (c) => __sf.G.life.clicks >= c + 8 && __sf.G.nanites > 0, 'real clicks on empty ground harvest nanites', 10000, nan0);
     check(await Q(page, () => __sf.G.life.maxCombo >= 6), 'and fast clicks build a combo');
+    check(await Q(page, () => __sf.view.fx.some((f) => f.k === 'zap') || (__sf.seen.click || 0) > 0), 'each click fires a bolt from the probe');
+
+    // the probe flashes when hit, a red haze closes in when it is low, and going down plays out before the rewind
+    await Q(page, () => { const g = __sf.G; g.up.u_regen = 0; g._dirty = true; g.probe.hp = __sf.G._s.maxHp * 0.08; });
+    await until(page, () => __sf.view.haze > 0.4, 'low integrity: the red haze closes in');
+    await Q(page, () => { const g = __sf.G; g.probe.hp = -1e300; });
+    await until(page, () => __sf.G.broken > 0, 'zero integrity: the probe breaks and the world freezes');
+    const frozenWave = await Q(page, () => __sf.G.wave);
+    await shot(page, 'desktop-broken');
+    check(await Q(page, (w) => __sf.G.broken > 0 && __sf.G.wave === w, frozenWave), 'no instant jump: the broken probe is shown first');
+    await until(page, (w) => __sf.G.broken <= 0 && __sf.G.wave === Math.max(1, w - 3) && (__sf.seen.down || 0) >= 1, 'then the time rewind takes it back three waves', 30000, frozenWave);
+    await Q(page, () => { const g = __sf.G; g.up.u_regen = 1; g._dirty = true; });
 
     // tabs by click and by key
     await realClick(page, '.tab[data-tab="skills"]');
@@ -226,7 +254,7 @@ async function desktop() {
     // sound and picture
     await until(page, () => __sf.audio.ok, 'the audio context runs after a gesture');
     await until(page, () => __sf.audio.playing(), 'the planet theme is playing', 20000);
-    await until(page, () => Object.keys(__sf.audio.buffers).length >= 15, 'the effects and voice lines decoded', 20000);
+    await until(page, () => Object.keys(__sf.audio.buffers).length >= 37 && __sf.audio.buffers['sfx-rewind'] && __sf.audio.buffers['vo-rewind'], 'every effect and voice line decoded, the rewind ones included', 20000);
     let peak = 0;
     for (let i = 0; i < 30 && peak < 0.01; i++) { peak = await Q(page, () => __sf.audio.level()); await page.waitForTimeout(100); }
     check(peak > 0.01, `sound reaches the master bus (peak ${peak.toFixed(3)})`);

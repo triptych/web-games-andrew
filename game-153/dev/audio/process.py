@@ -17,6 +17,7 @@ TAKES = {
     'vo-probe': ['landed', 'hostiles', 'boss', 'warden', 'assimilated', 'takeover', 'launch', 'down', 'comet', 'protocol',
                  'welcome', 'research', 'level', 'orbital', 'adapt'],
 }
+SINGLES = ['vo-rewind']          # one line per take: trimmed and normalised whole
 LOOP = {'title', 'ferrum', 'verdance', 'mirefen', 'glacia', 'neonprime', 'aurelith', 'boss'}
 
 
@@ -84,6 +85,11 @@ def main(raw):
         for name, (a, b) in zip(lines, parts):
             voice(src, os.path.join(OUT, f'vo-{name}.mp3'), a, b)
         print(take, [(n, round(b - a, 2)) for n, (a, b) in zip(lines, parts)])
+    for take in SINGLES:
+        src = p(take + '.mp3')
+        if os.path.exists(src):
+            voice(src, os.path.join(OUT, take + '.mp3'), 0, duration(src))
+            print(take, round(duration(os.path.join(OUT, take + '.mp3')), 2))
     print('wrote', OUT)
 
 
