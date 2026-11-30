@@ -24,7 +24,7 @@ What it does:
 
 It stops with an error if any path in the game's HTML, JS or CSS still leaves the game folder and is not under `/lib`, because that file would 404 on itch.io. It warns, and carries on, for script-built links to `../index.html` (game-043, game-051: a dead "Games list" button on itch.io) and for `../` paths to files that do not exist, which are usually comments.
 
-Plain `<script src="https://...">` tags and Google Fonts are left alone: they still load from their CDN on itch.io. game-014 and game-072 load three.js r128 from cdnjs that way.
+Plain `<script src="https://...">` tags are left alone: they still load from their CDN on itch.io. Fonts are self-hosted under `lib/fonts/` (see `dev/localize-fonts.mjs`), so the build carries the `.css` and the `.woff2` files it names. game-014 and game-072 load three.js r128 from cdnjs that way.
 
 three.js is copied from the first of these that exists: `THREE_PKG`, `game-NNN/dev/package/`, or the repo's `dev/package/` (the one the smoke test uses). Otherwise the exporter downloads files from the CDN named in the game's import map. The local package must be the version the import map names. To avoid network access, fetch three.js once:
 

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Fonts are self-hosted.** All 109 pages that loaded Google Fonts (every game that has a typeface, the Garden launcher and the console page) now load them from a shared `lib/fonts/` instead: one stylesheet per family (51 families) plus the `.woff2` files (3.4 MB, Latin and Latin Extended only; the Japanese families keep all their slices). No game makes a request to `fonts.googleapis.com` or `fonts.gstatic.com` any more, so they render the same offline, behind a firewall and on itch.io. `node dev/localize-fonts.mjs` does the conversion and can be re-run for a new game's pasted Google Fonts link. The itch exporter now carries a copied stylesheet's `url(...)` files, so exported zips include the fonts. The Bindery's downloadable books (game-087) still link Google Fonts on purpose, because a saved book has no `lib/` beside it.
 ### Fixed
 - **Gemcore** (game-002) v3.0.7: the preview picture was never updated. [garden/img/games/game-002.jpg](garden/img/games/game-002.jpg), which the Pocket Garden library shows, was still the old screenshot; it is now a 1200×630 shot of the new title screen with Jewel (taken in Chromium with the daily-gift pop-up dismissed and the red quest dot and the Games link hidden, the way [dev/screenshots.mjs](dev/screenshots.mjs) hides the link). The rewrite of `index.html` in v3.0.0 had also dropped the `share-meta` block, so a shared link had no picture, title or card at all: [dev/add-meta.mjs](dev/add-meta.mjs) wrote it back (title "Gemcore") and the duplicate hand-written Open Graph and canonical tags were removed.
 

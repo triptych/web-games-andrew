@@ -35,6 +35,6 @@ npm pack three@0.165.0 && tar xzf three-0.165.0.tgz && mv package dev/package
 npm pack three@0.128.0 && tar xzf three-0.128.0.tgz && mv package dev/package-r128
 ```
 
-Google Fonts requests are answered with an empty stylesheet, because every game falls back to a system font.
+Fonts are self-hosted in `lib/fonts/` (`node dev/localize-fonts.mjs` converts a pasted Google Fonts link), so the harnesses load the real fonts. Any leftover Google Fonts request is still answered with an empty stylesheet.
 
 The smoke test is a floor, not a playtest. It catches a game that crashes on boot or on its first input, a 404 on an asset, a broken way back to the launcher, and a layout that does not fit a phone. It does not check that a game is fun or winnable.

@@ -208,7 +208,7 @@ As the game grows, split by layer, not by feature: `js/sim/world.js`,
 
 ### File: `GAME_DIR/index.html`
 
-For `RENDERER = canvas`, delete the `<script type="importmap">` block; nothing else changes. Add a Google Fonts `<link>` (with `preconnect`) if the game has a typeface; the harnesses answer font requests with an empty stylesheet, so always give a system fallback.
+For `RENDERER = canvas`, delete the `<script type="importmap">` block; nothing else changes. If the game has a typeface, self-host it: paste the Google Fonts `<link>` into the page, run `node dev/localize-fonts.mjs`, and it downloads the files into the shared `lib/fonts/` and rewrites the page to `<link rel="stylesheet" href="../lib/fonts/<family>.css">`. Never leave a `fonts.googleapis.com` link in a game. Always give a system fallback in the `font-family` stack anyway.
 
 ```html
 <!DOCTYPE html>
