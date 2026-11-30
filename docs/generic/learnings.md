@@ -7934,3 +7934,12 @@ prestige, 42 protocols), six worlds, offline pay. Sim/view, Canvas 2D, ElevenLab
   (stub only on request, `NOFONTS=1`), wait for `document.fonts.ready`, and assert `scrollWidth <= clientWidth` for
   the logo and every sheet. Fit display text to its box in code (shrink until it fits, after the font loads and on
   resize) and give sheets `overflow-x: hidden`, so no font can make a dialog scroll sideways.
+- **Measure threat, not just progress (v1.3.0).** The balance table (minutes per takeover, downs) said the game was
+  fine while a player reported taking no damage with creatures clustered round the probe. `dev/pressure.mjs` printed
+  what the table hid: 0% of enemy damage reached the probe on most waves (drones and defenders soaked every bite) and
+  its lowest integrity per wave averaged 93–100%. The fixes that mattered were rules, not numbers: only tanks and melee
+  units hold creatures, and only a few each; repair slows under fire; momentum skips waves that never scratched the
+  probe so play lands where it is tested. Then assert the band (average lowest integrity on the first world 45–90% for
+  an active bot). Two traps it surfaced: a momentum skip means fewer kills before a wall, so *easier* waves gave a
+  casual bot *more* deaths; and raising max integrity without scaling current integrity made every big Integrity
+  purchase look like near-death.

@@ -233,8 +233,8 @@ export class Audio {
                     this.clip('down', { vol: 0.9 }) || this.tone({ freq: 600, to: 60, dur: 1, type: 'sawtooth', vol: 0.1 });
                     this.clip('bosskill', { vol: 0.35, rate: 0.7 });
                     this.duck(0.2);
-                    this.say('down', { force: true });
-                    setTimeout(() => this.say('rewind', { force: true }), 1750);
+                    // at most once every 90 s: farming a wall shouldn't mean hearing the same lines every minute
+                    if (this.say('down', { gap: 90 })) setTimeout(() => this.say('rewind', { force: true }), 1750);
                     break;
                 case 'down':
                     this.clip('rewind', { vol: 0.9 }) || this.tone({ freq: 120, to: 1800, dur: 0.8, type: 'sawtooth', vol: 0.08 });
@@ -242,6 +242,7 @@ export class Audio {
                     break;
                 case 'wave': if (!e.boss) this.clip('wave', { vol: 0.35, gap: 4 }); if (e.wave === 1) this.say('hostiles', { once: true }); break;
                 case 'boss': this.clip('boss', { vol: 0.8 }) || this.tone({ freq: 90, to: 70, dur: 1.2, type: 'sawtooth', vol: 0.12 }); this.say(e.tier === 2 ? 'warden' : 'boss', { gap: 20 }); break;
+                case 'wallbroken': this.clip('level', { vol: 0.9, rate: 1.1 }); this.clip('comet', { vol: 0.6, rate: 0.9 }); this.say('level', { gap: 45 }); break;
                 case 'protocol': this.say('protocol', { gap: 40 }); break;
                 case 'research': this.clip('level', { vol: 0.4 }); this.say('research', { gap: 40 }); break;
                 case 'adapt': this.say('adapt', { gap: 60 }); break;

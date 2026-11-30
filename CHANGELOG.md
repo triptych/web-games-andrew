@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **SPIKEFALL** (game-153) v1.3.0: cloud saves, creature intel, and a fail-then-claw-back loop.
+  - **Cloud saves**: ☁️ Cloud Save on the title and in the pause menu, the site's shared sign-in by emailed link (one sign-in for every game), Save and Load from cloud, quiet cloud autosaves alongside local saves, on Save & Quit and when the tab closes. Loading a cloud save pays for the time since it was made. [dev/cloudtest.mjs](dev/cloudtest.mjs) passes for game-153.
+  - **Creature intel**: the first creature of each kind slides in a card with its sprite, health, damage per second, shields, what its traits mean and how to answer them, and about how many probe shots it takes; every boss and Warden gets one too, with what it does once assimilated.
+  - **Walls and failure analysis**: the wave that broke the probe is marked in the HUD ("wall 25") and named in the rewind toast; each failure at the same wall teaches the probe +8% damage and integrity (up to six times); clearing the wall plays "WALL BROKEN!", clears the lesson and counts towards the new Comeback achievements.
+  - **Momentum**: a wave that leaves the probe above 90% integrity skips the next normal wave (never a boss), so easy stretches pass quickly and play lands where the probe is tested.
+
+### Changed
+- **SPIKEFALL** (game-153) v1.3.0: rebalanced so the probe keeps failing and clawing back with upgrades (reported: "after a few upgrades I'm taking no damage at all and the monsters are all clustered around me"). Measured with the new [dev/pressure.mjs](game-153/dev/pressure.mjs): for an active bot 0% of enemy damage reached the probe on most waves and its lowest integrity per wave averaged 93–100%.
+  - Drones and defenders soaked every bite: only tanks (4 at once), melee units (2) and mites (1) now hold creatures; everything else walks past to the probe.
+  - Repair runs at 35% while the probe has been hit in the last two seconds.
+  - Enemy damage: base 4 → 7, growth 1.11 → 1.13 a wave; tap damage 0.35 → 0.25 of a shot (taps made active players untouchable); Neon Prime and Aurelith toughness re-tuned (9,000 and 60,000) so Aurelith stays the finale.
+  - Result (bot, seed 1): an active player's first world 31 min with ~10 downs a world and all six in ~3.4 h; a casual player's first world 110 min (was 160) and all six in ~5 h. [dev/simtest.mjs](game-153/dev/simtest.mjs) asserts the first world's waves scratch the probe (average lowest integrity 45–90% for an active bot, lower but above 35% for a casual one).
+
+### Fixed
+- **SPIKEFALL** (game-153) v1.3.0: buying Integrity (or anything that raises max integrity) left current integrity where it was, so a big purchase made the probe look nearly dead: the red haze, the heartbeat and a lost momentum skip. Current integrity now keeps its fraction when the maximum rises. The broken-probe and rewind voice lines play at most every 90 s, so farming a wall doesn't repeat them every minute.
+
 ### Changed
 - **Fonts are self-hosted.** All 109 pages that loaded Google Fonts (every game that has a typeface, the Garden launcher and the console page) now load them from a shared `lib/fonts/` instead: one stylesheet per family (51 families) plus the `.woff2` files (3.4 MB, Latin and Latin Extended only; the Japanese families keep all their slices). No game makes a request to `fonts.googleapis.com` or `fonts.gstatic.com` any more, so they render the same offline, behind a firewall and on itch.io. `node dev/localize-fonts.mjs` does the conversion and can be re-run for a new game's pasted Google Fonts link. The itch exporter now carries a copied stylesheet's `url(...)` files, so exported zips include the fonts. The Bindery's downloadable books (game-087) still link Google Fonts on purpose, because a saved book has no `lib/` beside it.
 ### Fixed

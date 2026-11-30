@@ -127,6 +127,7 @@ async function desktop() {
     await realClick(page, '#btn-new');
     await until(page, () => __sf.mode === 'play' && document.getElementById('title').hidden, 'a real click on New Probe starts play');
     await until(page, () => __sf.G.life.kills >= 3 && __sf.G.nanites > 0, 'waves arrive and the probe shoots them down on its own', 60000);
+    await until(page, () => [...document.querySelectorAll('#intel .intel')].some((c) => /NEW CREATURE/.test(c.textContent) && /♥/.test(c.textContent) && /⚔/.test(c.textContent)), 'the first creature is announced with its health and damage');
     await until(page, () => __sf.view.sprites.ready && __sf.view.sprites.has('probe') && __sf.view.sprites.icons, 'the sprite atlas and icons loaded');
 
     // a real click on an enemy zaps it
@@ -175,6 +176,7 @@ async function desktop() {
     await shot(page, 'desktop-broken');
     check(await Q(page, (w) => __sf.G.broken > 0 && __sf.G.wave === w, frozenWave), 'no instant jump: the broken probe is shown first');
     await until(page, (w) => __sf.G.broken <= 0 && __sf.G.wave === Math.max(1, w - 3) && (__sf.seen.down || 0) >= 1, 'then the time rewind takes it back three waves', 30000, frozenWave);
+    await until(page, (w) => !document.getElementById('wall').hidden && document.getElementById('wall').textContent.includes(String(w)), 'the HUD marks the wall to push past', 10000, frozenWave);
     await Q(page, () => { const g = __sf.G; g.up.u_regen = 1; g._dirty = true; });
 
     // tabs by click and by key
@@ -184,6 +186,7 @@ async function desktop() {
     await page.waitForTimeout(400);
     await realClick(page, '#panel-body .card .buy');
     await until(page, () => (__sf.G.skills.k_dmg | 0) >= 1, 'a skill is learned by click');
+    check(await Q(page, () => [...document.querySelectorAll('#pause-menu [data-act="cloud"], #title-menu [data-act="cloud"]')].length === 2), 'a Cloud Save button on the title and in the pause menu');
     await realClick(page, '.tab[data-tab="awards"]');
     await until(page, () => document.querySelectorAll('#panel-body .card.ach').length >= 60 && /Achievements/.test(document.querySelector('#panel-body .ph')?.textContent || ''), 'the Awards tab lists the achievements with progress');
     await Q(page, () => { __sf.G.life.clicks = Math.max(__sf.G.life.clicks, 49); });
@@ -216,6 +219,7 @@ async function desktop() {
     // a sturdy probe, so the boss can't send it down (which would clear the field) before the test is done
     await Q(page, () => { const g = __sf.G; g.up.u_hp = 200; g.up.u_dmg = 120; g._dirty = true; g.probe.hp = 1e300; g.wave = 10; g.enemies = []; g.queue = []; g.phase = 'break'; g.phaseT = 0.01; });
     await until(page, () => __sf.G.enemies.some((e) => e.boss), 'wave 10 brings a boss');
+    await until(page, () => [...document.querySelectorAll('#intel .intel.boss')].some((c) => /BOSS INCOMING/.test(c.textContent)), 'and its intel card');
     await shot(page, 'desktop-boss');
     await Q(page, () => { const b = __sf.G.enemies.find((e) => e.boss); b.hp = 1; b.x = 3; b.y = 0; });
     await until(page, () => !!__sf.G.defenders.oldcrag && (__sf.seen.assimilate || 0) >= 1, 'beating it assimilates Old Crag');

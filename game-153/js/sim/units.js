@@ -51,6 +51,7 @@ export function syncUnits(G) {
             u = { uid: G.uid++, key, kind, ref, x: Math.cos(a) * 2, y: Math.sin(a) * 2, home: a, hp: 0, cd: 0, sigCd: 3, down: 0, hacked: 0, guard: 0, face: 1, tx: 0, ty: 0 };
             u.hp = unitStats(G, u).hp;
         }
+        u.role = u.role || unitStats(G, u).role;
         keep.push(u);
     }
     for (const u of G.units) if (u.kind === 'mite') keep.push(u);
@@ -62,7 +63,7 @@ export function syncUnits(G) {
 
 export function addMite(G) {
     const a = G.rng() * Math.PI * 2;
-    G.units.push({ uid: G.uid++, key: 'mite:' + G.uid, kind: 'mite', ref: 'mite', x: Math.cos(a) * 1.5, y: Math.sin(a) * 1.5, home: a, hp: mite(G).hp, cd: 0, sigCd: 0, down: 0, hacked: 0, guard: 0, face: 1, life: 15, tx: 0, ty: 0 });
+    G.units.push({ uid: G.uid++, key: 'mite:' + G.uid, kind: 'mite', ref: 'mite', role: 'mite', x: Math.cos(a) * 1.5, y: Math.sin(a) * 1.5, home: a, hp: mite(G).hp, cd: 0, sigCd: 0, down: 0, hacked: 0, guard: 0, face: 1, life: 15, tx: 0, ty: 0 });
 }
 
 function pickTarget(G, u, st) {

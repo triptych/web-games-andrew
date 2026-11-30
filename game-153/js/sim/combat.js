@@ -4,6 +4,7 @@ import { ARENA, WAVE, EVENTS_MAX } from '../config.js';
 import { S, waveScale, planetOf } from './stats.js';
 import { BOSS_BY_ID } from './data/planets.js';
 
+export const BLOCK = { tank: 4, melee: 2, mite: 1 };
 export const D2 = (a, b) => (a.x - b.x) ** 2 + (a.y - b.y) ** 2;
 export const live = (G) => G.enemies.filter((e) => !e.dead);
 
@@ -117,8 +118,13 @@ export function spawnEnemy(G, kind, o = {}) {
         stun: 0, slow: 0, corrode: 0, flash: 0, cd: G.rng(), hackT: 3 + G.rng() * 3, face: 1,
     };
     if (t.shield) e.shield = t.shield * e.maxHp * 0.6;
-    if (boss) e.armor *= 1;
     G.enemies.push(e);
+    // the first of a kind is announced with its numbers (bosses every time): the UI shows an intel card
+    G.seen = G.seen || {};
+    if (!o.small && (boss || !G.seen[kind])) {
+        G.seen[kind] = 1;
+        emit(G, { type: 'newenemy', kind, boss, hp: e.maxHp, dps: e.dps, armor: e.armor, shield: e.shield, traits: Object.keys(t) });
+    }
     return e;
 }
 
@@ -133,15 +139,20 @@ function stepEnemy(G, e, dt) {
     if (e.slow > 0) e.slow -= dt;
     if (d < s.range * 0.65) spd *= 1 - s.well;
 
-    // touching a living unit? fight it (fliers pass over ground units)
+    // touching a front-line unit with room to hold it? fight it. Tanks hold four, melee two, a mite one; ranged and
+    // support units are walked past, and fliers pass over everything, so the probe itself always feels the wave.
     let foe = null;
     if (!e.flier) {
         for (const u of G.units) {
             if (u.down) continue;
+            const cap = BLOCK[u.role] || 0;
+            if ((u.held || 0) >= cap && u !== e.foe) continue;
             const r = e.size + 0.55;
             if ((u.x - e.x) ** 2 + (u.y - e.y) ** 2 < r * r) { foe = u; break; }
         }
     }
+    e.foe = foe;
+    if (foe) foe.held = (foe.held || 0) + 1;
     const reach = ARENA.probeR + e.size * 0.8;
     const atProbe = d <= reach;
     const inRange = e.ranged && d <= e.ranged;
@@ -157,7 +168,9 @@ function stepEnemy(G, e, dt) {
     const tick = e.cd <= 0;
     if (tick) e.cd += 1;
     if (foe) {
-        foe.hp -= e.dps * rage * dt * (foe.guard > 0 ? 0.5 : 1);
+        const bite = e.dps * rage * dt * (foe.guard > 0 ? 0.5 : 1);
+        foe.hp -= bite;
+        G.run.soaked = (G.run.soaked || 0) + bite;
         if (tick) emit(G, { type: 'bite', x: foe.x, y: foe.y });
     } else {
         hurtProbe(G, e.dps * rage * dt);
@@ -182,6 +195,7 @@ export function hurtProbe(G, amount) {
     p.calm = 0;
     if (p.shield > 0) { const t = Math.min(p.shield, a); p.shield -= t; a -= t; }
     p.hp -= a;
+    G.run.taken = (G.run.taken || 0) + amount;
 }
 
 // ------------------------------------------------------------------ clouds and black holes
@@ -268,7 +282,8 @@ function stepProbe(G, dt) {
     const s = S(G), p = G.probe;
     if (p.tapCd > 0) p.tapCd -= dt;
     p.calm += dt;
-    p.hp = Math.min(s.maxHp, p.hp + s.regen * dt);
+    // repair slows under fire: 35% while hit in the last two seconds, full speed once calm
+    p.hp = Math.min(s.maxHp, p.hp + s.regen * dt * (p.calm < 2 ? 0.35 : 1));
     if (s.shieldMax && p.calm > 3) p.shield = Math.min(s.shieldMax, p.shield + s.shieldMax * 0.15 * dt);
     p.cd -= dt * s.rate * (G.buffs.overdrive > 0 ? 2 : 1);
     let guard = 0;
@@ -385,6 +400,7 @@ export function stepCombat(G, dt) {
     for (const k in G.ab) if (G.ab[k] > 0) G.ab[k] = Math.max(0, G.ab[k] - dt);
     for (const k in G.buffs) if (G.buffs[k] > 0) G.buffs[k] = Math.max(0, G.buffs[k] - dt);
     stepProbe(G, dt);
+    for (const u of G.units) u.held = 0;
     const n = G.enemies.length;
     for (let i = 0; i < n; i++) if (!G.enemies[i].dead) stepEnemy(G, G.enemies[i], dt);
     stepClouds(G, dt);

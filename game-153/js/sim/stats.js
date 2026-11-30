@@ -30,6 +30,7 @@ export function derive(G) {
     for (const s of SKILLS) { const r = sk(G, s.id); if (r) fx[s.fx] = (fx[s.fx] || 0) + r * s.per; }
     const f = (k) => fx[k] || 0;
     const proto = Object.keys(G.protocols).length;
+    const learn = 1 + WAVE.learnPer * (G.learn || 0);            // failure analysis (game.js probeDown)
     const mod = planetOf(G).mod;
     // each conquered world makes the next seed stronger: most of the new planet's toughness, not all of it
     const pi = G.planet % PLANETS.length, sec = sectorOf(G);
@@ -37,8 +38,8 @@ export function derive(G) {
     const genHp = Math.pow(PLANET_DPS[pi] * Math.pow(SECTOR_DPS, sec), GEN.hp);
 
     const dmgMul = (1 + 0.25 * lv(G, 'u_dmg')) * Math.pow(2, Math.floor(lv(G, 'u_dmg') / 25))
-        * (1 + f('dmgPct')) * (1 + 0.3 * lg(G, 'L_dmg')) * (1 + 0.02 * proto) * genDmg;
-    const hpMul = (1 + 0.25 * lv(G, 'u_hp')) * Math.pow(2, Math.floor(lv(G, 'u_hp') / 25)) * (1 + f('hpPct')) * (1 + 0.3 * lg(G, 'L_hp')) * genHp;
+        * (1 + f('dmgPct')) * (1 + 0.3 * lg(G, 'L_dmg')) * (1 + 0.02 * proto) * genDmg * learn;
+    const hpMul = (1 + 0.25 * lv(G, 'u_hp')) * Math.pow(2, Math.floor(lv(G, 'u_hp') / 25)) * (1 + f('hpPct')) * (1 + 0.3 * lg(G, 'L_hp')) * genHp * learn;
     const s = {
         dmg: PROBE.dmg * dmgMul,
         rate: PROBE.rate * (1 + 0.04 * lv(G, 'u_rate')) * (1 + f('ratePct')) * (mod.rateMul || 1),
@@ -80,6 +81,10 @@ export function derive(G) {
         labs: 1 + lg(G, 'L_labs'),
         lvlCap: UNIT.lvlCap + UNIT.lvlCapPerTakeover * G.life.takeovers,
     };
+    // when max integrity rises (an upgrade, a skill, legacy) current integrity keeps its fraction: buying Integrity
+    // must never make the probe look half dead, raise the danger haze or cost a momentum skip
+    const old = G._s;
+    if (old && G.probe && !(G.broken > 0) && s.maxHp > old.maxHp && old.maxHp > 0) G.probe.hp *= s.maxHp / old.maxHp;
     G._s = s;
     G._dirty = false;
     return s;
