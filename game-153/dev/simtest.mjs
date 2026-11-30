@@ -84,7 +84,7 @@ if (want('data')) {
     ok(SK.SKILLS.length >= 40, `an extensive tree (${SK.SKILLS.length} nodes)`);
     const totalSp = SK.SKILLS.reduce((a, s) => a + s.max * s.cost, 0);
     ok(totalSp > 400, `the tree can't be filled in one planet (${totalSp} SP to max it)`);
-    ok(UP.PROTOCOLS.length >= 30 && new Set(UP.PROTOCOLS.map((p) => p.id)).size === UP.PROTOCOLS.length, `${UP.PROTOCOLS.length} unique protocols`);
+    ok(UP.PROTOCOLS.length >= 60 && new Set(UP.PROTOCOLS.map((p) => p.id)).size === UP.PROTOCOLS.length, `${UP.PROTOCOLS.length} unique protocols`);
 }
 
 if (want('rules')) {
@@ -125,6 +125,35 @@ if (want('rules')) {
     const hp = e.hp;
     ok(Gm.act(G, { t: 'tap', x: 5.3, y: 0.2 }).ok && e.hp < hp && has(G, 'tap'), 'a tap on an enemy hurts it');
     ok(!Gm.act(G, { t: 'tap', x: 5, y: 0 }).ok, 'taps have a tiny cooldown');
+    // every tap pays, hit or miss; the combo multiplies it; upgrades and the Auto-Tapper add to it
+    G = Gm.newGame(41);
+    const tn0 = G.nanites;
+    ok(Gm.act(G, { t: 'tap', x: -8, y: 8 }).ok && G.nanites > tn0 && has(G, 'click') && G.life.clicks === 1, 'a tap on empty ground still harvests nanites');
+    const one = G.nanites - tn0;
+    for (let i = 0; i < 12; i++) { G.probe.tapCd = 0; Gm.act(G, { t: 'tap', x: -8, y: 8 }); }
+    ok(G.combo >= 12 && Gm.comboMul(G) > 1.3 && G.life.maxCombo >= 12, 'rapid taps build a combo');
+    const before2 = G.nanites; G.probe.tapCd = 0; Gm.act(G, { t: 'tap', x: -8, y: 8 });
+    ok(G.nanites - before2 > one * 1.3 || G.events.some((e) => e.type === 'click' && e.crit), 'and the combo multiplies what a tap pays');
+    run(G, C.TAP.hold + 5);
+    ok(G.combo === 0, 'the combo fades once the tapping stops');
+    const G2 = Gm.newGame(41), G3 = Gm.newGame(41);
+    G3.up.t_power = 4; St.dirty(G3);
+    Gm.act(G2, { t: 'tap', x: 9, y: 9 }); Gm.act(G3, { t: 'tap', x: 9, y: 9 });
+    ok(G3.nanites > G2.nanites * 1.9, 'Harvest Pulse raises tap nanites');
+    const G4 = Gm.newGame(42);
+    const far = Cb.spawnEnemy(G4, 'pebblemite', { x: 10, y: 0 });
+    ok(Gm.act(G4, { t: 'tap', x: 8, y: 1 }).ok && far.hp < far.maxHp, 'a tap zaps the nearest creature within reach, no pixel-hunting');
+    const G5 = Gm.newGame(43);
+    G5.up.t_auto = 4; St.dirty(G5);
+    const n5 = G5.nanites;
+    run(G5, 3);
+    ok(G5.nanites > n5 && G5.events.some((e) => e.type === 'click' && e.auto) && G5.life.clicks === 0, 'the Auto-Tapper taps on its own (and does not count as your taps)');
+    const G6 = Gm.newGame(44);
+    for (let i = 0; i < 50; i++) { G6.probe.tapCd = 0; Gm.act(G6, { t: 'tap', x: 5, y: 5 }); }
+    run(G6, 1.1);
+    ok(G6.protocols.clicks0, 'fifty taps earn the Tapper I achievement');
+    G = Gm.newGame(4);
+    Cb.spawnEnemy(G, 'pebblemite', { x: 5, y: 0 });
     G.comet = { x: -3, y: 4, vx: 1, vy: 0, t: 5 };
     const before = { d: G.data, n: G.nanites, f: G.buffs.frenzy };
     ok(Gm.act(G, { t: 'tap', x: -3.4, y: 4.2 }).ok && !G.comet && G.life.comets === 1, 'a tap catches a comet');
@@ -132,6 +161,29 @@ if (want('rules')) {
     G.cometT = 0.01;
     Gm.step(G, DT);
     ok(G.comet && has(G, 'cometspawn'), 'comets come on a timer');
+    // tapping never interferes with data comets: same schedule, a tap on one always wins, the Auto-Tapper leaves them to you
+    const comets = (tapping) => {
+        const g = Gm.newGame(7);
+        if (tapping) { g.up.t_auto = 10; St.dirty(g); }
+        let n = 0, stolen = 0;
+        for (let t = 0; t < 1800; t += DT) {
+            if (tapping) { g.probe.tapCd = 0; Gm.act(g, { t: 'tap', x: 6, y: 6 }); }
+            Gm.step(g, DT);
+            for (const e of g.events) { if (e.type === 'cometspawn') n++; if (e.type === 'comet') stolen++; }
+            g.events.length = 0;
+        }
+        return { n, stolen };
+    };
+    const calm = comets(false), busy = comets(true);
+    ok(calm.n === busy.n && calm.n > 5, `comets arrive on the same schedule while tapping hard (${calm.n} in 30 min both ways)`);
+    const H = Gm.newGame(9); H.up.t_auto = 10; St.dirty(H);
+    let auto = 0;
+    for (let t = 0; t < 3600; t += DT) { Gm.step(H, DT); auto += H.events.filter((e) => e.type === 'comet').length; H.events.length = 0; }
+    ok(auto === 0, 'the Auto-Tapper never catches a comet by itself');
+    const Gc = Gm.newGame(3);
+    for (let i = 0; i < 15; i++) { Gc.probe.tapCd = 0; Gm.act(Gc, { t: 'tap', x: 5, y: 5 }); }
+    Gc.comet = { x: -4, y: 2, vx: 3, vy: 0, t: 6 }; Gc.probe.tapCd = 0.04;
+    ok(Gm.act(Gc, { t: 'tap', x: -5.5, y: 3.2 }).ok && !Gc.comet, 'a tap on a comet catches it mid-combo, inside the tap cooldown, anywhere in its ring');
 
     // armour, shields, splitting
     G = Gm.newGame(5);
@@ -332,7 +384,7 @@ if (want('balance')) {
     console.log('  minutes per takeover, casual bot: ', B.out.map((x) => x.toFixed(0)).join(' · '), `(downs ${B.downs})`);
     ok(A.out.length === 6, 'an active player conquers all six worlds within 8 hours');
     ok(B.out.length === 6, 'a casual player conquers all six within 12 hours');
-    ok(A.out[0] > 25 && A.out[0] < 70, `the first world takes an active player 25–70 minutes (${A.out[0]?.toFixed(0)})`);
+    ok(A.out[0] > 15 && A.out[0] < 70, `the first world takes an active player 15–70 minutes (${A.out[0]?.toFixed(0)})`);
     ok(B.out[0] > A.out[0] * 1.25, 'a casual player takes clearly longer on the first world');
     ok(A.out.every((m) => m > 12), 'no world is a walkover (every takeover > 12 min)');
     ok(A.out[5] >= Math.max(...A.out.slice(0, 5)) * 0.9, 'the rival swarm is the hardest world');

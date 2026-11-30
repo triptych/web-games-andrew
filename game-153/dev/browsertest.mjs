@@ -134,9 +134,20 @@ async function desktop() {
     // buy with a real click
     await Q(page, () => { __sf.G.nanites = 1e4; });
     await page.waitForTimeout(400);
-    const lv0 = await Q(page, () => __sf.G.up.u_dmg | 0);
-    await realClick(page, '#panel-body .card .buy');
-    await until(page, (l) => (__sf.G.up.u_dmg | 0) > l, 'a real click on a Core buy button raises Spike Caliber', 10000, lv0);
+    check(await Q(page, () => /Tap or click anywhere/.test(document.querySelector('#panel-body .tapinfo')?.textContent || '')), 'the Core tab opens with the Tapping section');
+    const lv0 = await Q(page, () => __sf.G.up.t_power | 0);
+    await realClick(page, '#panel-body .card[data-up="t_power"] .buy');
+    await until(page, (l) => (__sf.G.up.t_power | 0) > l, 'a real click buys Harvest Pulse (a tap upgrade)', 10000, lv0);
+    const lv1 = await Q(page, () => __sf.G.up.u_dmg | 0);
+    await realClick(page, '#panel-body .card[data-up="u_dmg"] .buy');
+    await until(page, (l) => (__sf.G.up.u_dmg | 0) > l, 'and Spike Caliber (a core upgrade)', 10000, lv1);
+
+    // every click on the field pays, even on empty ground, and fast clicks build a combo
+    const box = await Q(page, () => { const a = __sf.ui.area; return { x: a.x + a.w * 0.15, y: a.y + a.h * 0.85 }; });
+    const nan0 = await Q(page, () => { __sf.G.nanites = 0; return __sf.G.life.clicks; });
+    for (let i = 0; i < 12; i++) { await page.mouse.click(box.x + i, box.y); await page.waitForTimeout(40); }
+    await until(page, (c) => __sf.G.life.clicks >= c + 8 && __sf.G.nanites > 0, 'real clicks on empty ground harvest nanites', 10000, nan0);
+    check(await Q(page, () => __sf.G.life.maxCombo >= 6), 'and fast clicks build a combo');
 
     // tabs by click and by key
     await realClick(page, '.tab[data-tab="skills"]');
@@ -145,6 +156,15 @@ async function desktop() {
     await page.waitForTimeout(400);
     await realClick(page, '#panel-body .card .buy');
     await until(page, () => (__sf.G.skills.k_dmg | 0) >= 1, 'a skill is learned by click');
+    await realClick(page, '.tab[data-tab="awards"]');
+    await until(page, () => document.querySelectorAll('#panel-body .card.ach').length >= 60 && /Achievements/.test(document.querySelector('#panel-body .ph')?.textContent || ''), 'the Awards tab lists the achievements with progress');
+    await Q(page, () => { __sf.G.life.clicks = Math.max(__sf.G.life.clicks, 49); });
+    for (let i = 0; i < 3; i++) { await page.mouse.click(box.x + 20 + i, box.y); await page.waitForTimeout(80); }
+    await until(page, () => !!__sf.G.protocols.clicks0 && [...document.querySelectorAll('.toast')].some((t) => /Achievement unlocked: Tapper I/.test(t.textContent)), 'the 50th click earns Tapper I, with a toast');
+    await until(page, () => [...document.querySelectorAll('#panel-body .card.ach.on .name')].some((n) => /✓ Tapper I(?![IV])/.test(n.textContent)), 'and its card shows as earned');
+    await page.keyboard.press('KeyQ');
+    await page.keyboard.press('KeyU');
+    await until(page, () => document.querySelector('.tab[data-tab="awards"]').getAttribute('aria-selected') === 'true', 'key U opens Awards');
     await page.keyboard.press('KeyR');
     await until(page, () => document.querySelector('.tab[data-tab="lab"]').getAttribute('aria-selected') === 'true', 'key R opens the Lab');
     await page.keyboard.press('KeyQ');

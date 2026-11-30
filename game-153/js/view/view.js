@@ -3,7 +3,7 @@
 // Sprites are pixel art drawn with smoothing off and animated in code: a waddle and hop for walkers, a float for
 // fliers, squash on spawn, a white flash when hit, a burst of their own colours when they fall.
 
-import { ARENA, PROBE } from '../config.js';
+import { ARENA, PROBE, COMET } from '../config.js';
 import { PLANETS, BOSS_BY_ID } from '../sim/data/planets.js';
 import { S, planetOf } from '../sim/stats.js';
 import { Sprites } from './sprites.js';
@@ -99,6 +99,18 @@ export class View {
                     break;
                 }
                 case 'tap': this.fx.push({ k: 'ring', x: e.x, y: e.y, r0: 0.2, r1: 1.4, c: e.crit ? '#ffe066' : '#7dfff0', t: 0.25, life: 0.25 }); this.burst(e.x, e.y, ['#7dfff0', '#fff'], 5, 5, 0.15, 0.3); if (e.crit) this.num(e.x, e.y - 1, 'CRIT', '#ffe066'); break;
+                case 'click': {
+                    // every tap pays: a ring where the finger landed, the nanites it earned, motes flying home
+                    if (!e.auto) {
+                        this.fx.push({ k: 'ring', x: e.x, y: e.y, r0: 0.3, r1: 1.2 + Math.min(1.5, e.combo * 0.05), c: e.crit ? '#ffe066' : '#7dfff0', t: 0.22, life: 0.22 });
+                        // no tap numbers piled on a passing comet
+                        if (!G.comet || Math.hypot(G.comet.x - e.x, G.comet.y - e.y + 0.6) > COMET.r * 2.2) this.num(e.x + (Math.random() - 0.5) * 0.6, e.y - 0.6, (e.crit ? 'CRIT +' : '+') + fmt(e.n), e.crit ? '#ffe066' : '#9ffff4', e.crit);
+                        if (Math.hypot(e.x, e.y) < 2.6) this.probePulse = 1;
+                        this.tapped = (this.tapped || 0) + 1;
+                    }
+                    if (this.motes.length < 120) this.motes.push({ x: e.x, y: e.y, v: 6, t: 0 });
+                    break;
+                }
                 case 'freeze': this.burst(e.x, e.y, ['#bff6ff', '#fff'], 6, 3, 0.15, 0.4); break;
                 case 'shatter': this.burst(e.x, e.y, ['#8fe6ff', '#e8fbff'], 10, 6, 0.18, 0.5); break;
                 case 'barrage': for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; this.fx.push({ k: 'line', x1: 0, y1: -1, x2: Math.cos(a) * e.r, y2: Math.sin(a) * e.r, c: '#ffb35c', w: 0.2, t: 0.2 }); } break;
@@ -157,11 +169,12 @@ export class View {
             this.drawClouds(G);
             this.drawWorld(G, dt);
             this.drawFx(dt);
-            this.drawComet(G);
             this.drawBossBar(G);
         }
         ctx.restore();
         this.drawNums(dt);
+        // the comet goes over the tap numbers and effects: a tapping frenzy must never hide it
+        if (G) this.drawComet(G);
         if (this.flashT > 0 && !this.calm) {
             ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, this.flashT) * 0.6})`;
             ctx.fillRect(0, 0, this.w, this.h);
@@ -341,7 +354,10 @@ export class View {
         ctx.beginPath(); ctx.ellipse(p.x, p.y, (1.8 + 0.2 * Math.sin(T * 2)) * s, 0.7 * s, 0, 0, TAU); ctx.stroke();
         if (G.buffs.overdrive > 0) { ctx.strokeStyle = 'rgba(255,107,61,0.7)'; ctx.beginPath(); ctx.ellipse(p.x, p.y, 2.4 * s, 0.9 * s, 0, 0, TAU); ctx.stroke(); }
         const h = 3.6 * s;
-        const ok = this.sprites.draw(ctx, 'probe', p.x, p.y + Math.sin(T * 1.5) * 0.05 * s, h, { white: G.probe.calm < 0.08 ? 0.5 : 0 });
+        const pulse = this.probePulse || 0;
+        this.probePulse = Math.max(0, pulse - 0.08);
+        const ok = this.sprites.draw(ctx, 'probe', p.x, p.y + Math.sin(T * 1.5) * 0.05 * s, h, { white: G.probe.calm < 0.08 ? 0.5 : pulse * 0.4, sx: 1 + pulse * 0.12, sy: 1 - pulse * 0.08 });
+        this.drawTapUi(G, p, h);
         if (!ok) this.blob(p.x, p.y - s, 1.2 * s, '#7dfff0', false);
         if (G.probe.shield > 0 && st.shieldMax > 0) {
             ctx.strokeStyle = `rgba(255,224,122,${0.25 + 0.5 * G.probe.shield / st.shieldMax})`;
@@ -351,21 +367,58 @@ export class View {
         this.muzzle = Math.max(0, (this.muzzle || 0) - 0.016);
     }
 
+    /** The combo meter over the probe, and a pulsing hint until the player has tapped a few times. */
+    drawTapUi(G, p, h) {
+        const { ctx } = this, s = this.scale, T = this.t;
+        if ((G.combo || 0) >= 2) {
+            const m = 1 + G.combo * 0.03;
+            ctx.font = `bold ${Math.round(Math.max(12, s * 0.75))}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#000';
+            ctx.fillText(`COMBO ×${m.toFixed(2)}`, p.x + 1, p.y - h - s * 0.4 + 1);
+            ctx.fillStyle = G.combo >= 15 ? '#ffe066' : '#7dfff0';
+            ctx.fillText(`COMBO ×${m.toFixed(2)}`, p.x, p.y - h - s * 0.4);
+        }
+        if ((G.life.clicks || 0) < 8) {
+            const a = 0.55 + 0.45 * Math.sin(T * 5);
+            ctx.strokeStyle = `rgba(255,224,122,${a})`;
+            ctx.lineWidth = Math.max(2, s * 0.12);
+            ctx.beginPath(); ctx.arc(p.x, p.y - h * 0.45, h * (0.55 + 0.08 * Math.sin(T * 5)), 0, Math.PI * 2); ctx.stroke();
+            ctx.font = `bold ${Math.round(Math.max(13, s * 0.8))}px ui-monospace, monospace`;
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#000';
+            ctx.fillText('TAP ANYWHERE TO HARVEST!', p.x + 1, p.y + s * 1.9 + 1);
+            ctx.fillStyle = `rgba(255,224,122,${0.6 + 0.4 * a})`;
+            ctx.fillText('TAP ANYWHERE TO HARVEST!', p.x, p.y + s * 1.9);
+        }
+    }
+
     drawComet(G) {
         const c = G.comet;
         if (!c) return;
         const { ctx } = this, s = this.scale;
         const p = this.toScreen(c.x, c.y), px = Math.max(2, Math.round(s * 0.3));
         const len = Math.hypot(c.vx, c.vy) || 1;
+        // a soft dark halo so it reads over any backdrop or pile of numbers, then the catch ring at the real catch radius
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, COMET.r * s * 1.2);
+        g.addColorStop(0, 'rgba(10,20,40,0.45)'); g.addColorStop(1, 'rgba(10,20,40,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, COMET.r * s * 1.2, 0, TAU); ctx.fill();
         for (let i = 12; i >= 0; i--) {
             const q = this.toScreen(c.x - (c.vx / len) * i * 0.35, c.y - (c.vy / len) * i * 0.35);
             ctx.fillStyle = i === 0 ? '#ffffff' : `rgba(143,216,255,${1 - i / 13})`;
             const sz = px * (i === 0 ? 3 : Math.max(1, 2.4 - i * 0.15));
             ctx.fillRect(Math.round(q.x - sz / 2), Math.round(q.y - sz / 2), sz, sz);
         }
-        ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(this.t * 10)})`;
-        ctx.lineWidth = Math.max(1, s * 0.08);
-        ctx.beginPath(); ctx.arc(p.x, p.y, 1.4 * s, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = `rgba(191,246,255,${0.55 + 0.45 * Math.sin(this.t * 10)})`;
+        ctx.lineWidth = Math.max(2, s * 0.12);
+        ctx.beginPath(); ctx.arc(p.x, p.y, COMET.r * s, 0, TAU); ctx.stroke();
+        ctx.font = `bold ${Math.round(Math.max(11, s * 0.55))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText('DATA', p.x + 1, p.y - COMET.r * s - 3);
+        ctx.fillStyle = '#bff6ff';
+        ctx.fillText('DATA', p.x, p.y - COMET.r * s - 4);
     }
 
     drawFx(dt) {

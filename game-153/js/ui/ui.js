@@ -12,7 +12,7 @@ import { Panels } from './panels.js';
 import { fmt, fmtTime } from '../fmt.js';
 
 const $ = (id) => document.getElementById(id);
-const TAB_KEYS = { KeyQ: 'core', KeyW: 'skills', KeyE: 'units', KeyR: 'lab', KeyT: 'legacy', KeyY: 'planet' };
+const TAB_KEYS = { KeyQ: 'core', KeyW: 'skills', KeyE: 'units', KeyR: 'lab', KeyT: 'legacy', KeyY: 'planet', KeyU: 'awards' };
 
 export class UI {
     constructor({ audio, sprites, settings, onSettings, onDeleteSave, onCmd, onExport, onImport }) {
@@ -223,7 +223,7 @@ export class UI {
         for (const e of events) {
             if (e.type === 'assimilate') { const b = BOSS_BY_ID[e.id]; this.toast(`${b.name} assimilated! It now defends you.`, { img: this.sprites.spriteURL(e.id), big: true }); }
             else if (e.type === 'takeover') this.toast(`Takeover of ${planetOf(G).name} complete! Launch when ready (World tab).`, { big: true });
-            else if (e.type === 'protocol') { const p = PROTOCOLS.find((x) => x.id === e.id); this.toast(`Protocol: ${p.name}`, { img: this.sprites.iconURL(38) }); }
+            else if (e.type === 'protocol') { const p = PROTOCOLS.find((x) => x.id === e.id); this.toast(`Achievement unlocked: ${p.name} (+2%)`, { img: this.sprites.iconURL(p.icon ?? 38), big: true }); }
             else if (e.type === 'research') { const r = RESEARCH.find((x) => x.id === e.id); this.toast(`Research done: ${r.name} ${e.lvl}`, { img: this.sprites.iconURL(r.icon) }); }
             else if (e.type === 'boss' && e.tier === 2) this.toast(`The Warden approaches: ${BOSS_BY_ID[e.id].name}`, { big: true });
             else if (e.type === 'down') this.toast(`Integrity lost. Falling back to wave ${G.wave}.`);

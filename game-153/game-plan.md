@@ -2,7 +2,7 @@
 
 **Genre:** Idle / incremental defence (a "chill but deep" auto-battler with prestige)
 **Engine:** Vanilla JS: Canvas 2D, pixel art. Art, music, sound and voice made with ElevenLabs
-**Status:** v1.0.0
+**Status:** v1.1.0
 
 ---
 
@@ -24,25 +24,38 @@ defence games (the "tower in the middle" genre) and incremental games' prestige 
 ## Core loop
 
 - **Seconds:** creatures walk in; the probe, its drones and defenders shoot them; kills pay nanites and experience.
-  Tap creatures to zap them, tap data comets as they cross, fire four abilities.
+  **Tap or click anywhere**: every tap harvests nanites and zaps the nearest creature, and fast taps build a combo.
+  Tap data comets as they cross, fire four abilities.
 - **Minutes:** buy core upgrades, spend skill points, build and level drones, deploy and train defenders, start
   research. Waves get tougher; every tenth is a boss.
 - **An hour:** reach wave 50, beat the Warden, take the planet, launch. Spend cores on Legacy.
-- **Days:** six worlds and then endless sectors; 18 bosses to assimilate; 42 protocols; research that runs for hours.
+- **Days:** six worlds and then endless sectors; 18 bosses to assimilate; 64 achievements; research that runs for hours.
 
 ## Layers (fastest to slowest)
 
 | Layer | Currency | Reset at launch? | What it is |
 |---|---|---|---|
+| Tap upgrades | nanites | yes | 5 upgrades: Harvest Pulse (tap nanites), Zap Coil (tap damage), Lucky Strike (tap crits), Combo Capacitor, Auto-Tapper |
 | Core upgrades | nanites | yes | 8 upgrades: damage, fire rate, integrity, repair, range, crit, Excavator (passive nanites), Learning Core (xp) |
 | Skill tree | skill points (1 per probe level, 2 every 5th) | yes (free respec any time) | 41 nodes in 6 branches; 4 unlock abilities |
 | Drones | nanites | yes | 4 kinds (Spark, Bulwark, Mender, Harvester), count capped, a level per kind |
 | Defenders | (bosses) | **no** | 18 assimilated bosses; level from kills while deployed; a 5-node tree each; deploy slots |
 | Research | data | **no** | 8 timed projects (90 s × 1.65^level) that keep running while away |
 | Legacy | cores | **no** | 12 permanent upgrades, incl. auto-cast and auto-buy |
-| Protocols | milestones | **no** | 42 achievements, each +2% damage and +2% nanites |
+| Achievements | milestones | **no** | 64 in 17 families (taps, combos, kills, bosses, takeovers, upgrades bought…), each +2% damage and +2% nanites; their own Awards tab |
 
 ## Mechanics (precise enough to test; numbers in `js/config.js` and `js/sim/data/*.js`)
+
+### Tapping (the click mechanic)
+- Every tap or click on the field pays `(0.06 × a kill's nanites + 1) × (1 + 25% per Harvest Pulse)`, hit or miss,
+  and zaps the nearest creature within 3.2 units of it for `0.35 × probe damage × (1 + 25% per Zap Coil)`.
+- Taps within 1.2 s build a **combo**: +3% per tap, up to 20 taps (+5 per Combo Capacitor); it drains once you stop.
+- Lucky Strike: a 3% (+2% a level) chance a tap crits for 4×. A 50 ms cooldown caps taps at 20 a second.
+- **Auto-Tapper**: 0.5 taps a second per level (max 10) at half value and a quarter damage, aimed at the creature
+  nearest the probe; it keeps tapping while you are away. It doesn't count towards tap achievements or the combo.
+- Manual taps are not counted in the "recent rate" that offline pay uses, so a burst of tapping is not paid back
+  while you are away.
+- A pulsing "TAP ANYWHERE TO HARVEST!" ring sits on the probe until the first eight taps.
 
 ### Waves
 - Wave *w* has `min(48, 8 + ⌊0.7w⌋)` creatures (half that on a boss wave), arriving over 11 s from a drifting front.
@@ -50,7 +63,7 @@ defence games (the "tower in the middle" genre) and incremental games' prestige 
 - Each planet has four creatures unlocked at waves 1, 3, 6 and 11 (weights), two bosses (every tenth wave,
   alternating) and a Warden (wave 50, and every 50th after).
 - A cleared wave pays 0.15 × (1 + planet/2) data and moves on (unless "advance" is off: then it repeats).
-- A wave that lasts more than 75 s starts to **rage** (enemy damage +5%/s), so a stalemate always ends.
+- A wave that lasts more than 75 s starts to **rage** (enemy damage ×1.06 a second, compounding), so a stalemate always ends.
 - **Going down:** the field clears, the wave falls back 3, integrity refills. Never a game over.
 
 ### Damage
@@ -62,7 +75,7 @@ defence games (the "tower in the middle" genre) and incremental games' prestige 
 
 ### Creature traits
 armor · regen · fast · ranged (stops and shoots from range) · split (into two smalls) · shield · flier (melee can't
-reach it) · hack (silences a defender for 4 s every 7 s) · heal (mends neighbours 3%/s) · adapt (planet-wide).
+reach it) · hack (silences a defender for 4 s every 7 s) · heal (mends non-boss neighbours 3%/s) · adapt (planet-wide).
 
 ### Planet challenges
 | World | Biome | Challenge |
@@ -95,7 +108,7 @@ Overdrive (×2 fire rate, 60 s), EMP Burst (stun all, strip shields, 45 s), Nani
 - **Offline:** time away (capped at 2 h + 1 h per Cryo Sleep level) pays rates × efficiency (50%, +8% per
   Compression level, +10% per Dream Engine) plus the Excavator's full rate; research advances at full speed; fallen
   units rise. A "While you were away" sheet shows it. A hidden tab is paid the same way when it comes back.
-- **Comets** cross every 70–140 s; a tap catches one for data, a burst of nanites or a 20 s frenzy (×2 damage).
+- **Comets** cross every 70–140 s, drawn above everything with a DATA label; a tap within 2.2 units catches one for data, a burst of nanites or a 20 s frenzy (×2 damage).
 
 ### Launch (prestige)
 Cores = ⌊(4 + 2·planet + 0.4 per wave past 50) × (1 + 12% per Seed Engineering)⌋. A new seed starts at wave 1
@@ -107,7 +120,7 @@ and protocols.
 
 - **State** `G`: plain data with ids, never references (defenders by boss id, units by key). The RNG state is saved.
 - **Commands** (`act(G, cmd)`): `tap`, `buy`, `skill`, `respec`, `drone`, `droneLvl`, `deploy`, `deftree`,
-  `research`, `legacy`, `cast`, `toggle`, `launch`. The UI, the bot and the tests all use them.
+  `research`, `legacy`, `cast`, `toggle`, `launch`. A `tap` emits `click` (always) and `tap` (when it hit a creature). The UI, the bot and the tests all use them.
 - **Events:** `shot rail arc ushot eshot beam swing bite kill tap freeze shatter barrage tesla ion repulse horizon boom
   cast sig heal udie urise hack down emergency assimilate takeover launch level deflevel wave boss bossdown clear
   adapt comet cometspawn cometgone research study protocol buy skill recruit deploy deftree legacy respec away`.
@@ -121,9 +134,10 @@ own description in [js/sim/data/planets.js](js/sim/data/planets.js) (the prompts
 
 | Action | Keyboard | Mouse / touch |
 |---|---|---|
-| Zap a creature / catch a comet | — | tap or click it |
+| Harvest nanites, zap the nearest creature, build a combo | — | tap or click anywhere on the field |
+| Catch a comet | — | tap it |
 | Abilities | 1 2 3 4 | the four buttons under the arena |
-| Panel tabs | Q W E R T Y | the tabs |
+| Panel tabs | Q W E R T Y U | the tabs (Core, Skills, Units, Lab, Legacy, Awards, World) |
 | Pause | P / Esc | ❚❚ |
 
 ## Look and sound
@@ -164,10 +178,15 @@ Tuned with `dev/balance.mjs` (the macro bot plays at dt 0.1 s; ~10 hours of game
 
 | Takeover (minutes) | Ferrum | Verdance | Mirefen | Glacia | Neon Prime | Aurelith | Total |
 |---|---|---|---|---|---|---|---|
-| Active bot (taps, comets, casts, shops every 3 s) | 49 | 27 | 25 | 26 | 55 | 85 | ~4.5 h |
-| Casual bot (shops every 30 s, half the comets) | 70 | 40 | 52 | 31 | 59 | 200 | ~7.5 h |
+| Active bot (taps 3/s, comets, casts, shops every 3 s) | 20 | 15 | 17 | 19 | 29 | 51 | ~2.5 h |
+| Casual bot (no tapping, shops every 30 s, half the comets) | 81 | 32 | 47 | 32 | 79 | 84 | ~6 h |
 
 What the bot found:
+- **Tapping (v1.1.0):** the first tap numbers let both bots clear every world at the wave pace again.
+  Tap *damage* was the culprit: the Auto-Tapper behaved like a second, cheaply upgraded gun. Auto-taps now hit for a
+  quarter and pay half, the Auto-Tapper caps at 10 levels, and a manual tap hits for 0.35× a shot.
+- **A Warden behind three healers could never fall** (a casual bot sat on wave 50 for over four hours with no
+  downs): healers no longer heal bosses, and rage compounds instead of being capped.
 - With the first numbers the bot took every world in ~11 minutes (the wave pace itself): enemy growth too low.
 - New seeds died on wave 1 of later worlds: the planet multiplier needed a share passed into the seed (`GEN`).
 - An Aurelith wave could stall for hours: Assimilators healing Shard Sentinels behind armour out-healed the probe.
@@ -178,7 +197,7 @@ What the bot found:
   saves for its plan.
 
 Asserted in `simtest.mjs`: all six worlds within 8 h (active) and 12 h (casual); the first between 25 and 70 min;
-casual clearly slower; every world over 12 min; Aurelith the hardest; the probe goes down at least once; all 18
+casual clearly slower; the first world 15–70 min for an active bot; every world over 12 min; Aurelith the hardest; the probe goes down at least once; all 18
 bosses assimilated.
 
 ## Open questions / next steps
@@ -188,6 +207,13 @@ bosses assimilated.
 - Sector 2+ reuses the six worlds' art.
 
 ## Changelog
+
+### v1.1.0 (2026-11-30)
+- Tapping: every tap or click pays nanites and zaps the nearest creature, a combo, five tap upgrades with an
+  offline Auto-Tapper, a first-time hint. 64 achievements on their own Awards tab with progress bars.
+- Fixed: a Warden behind healers could never fall; healers skip bosses and rage compounds.
+- Fixed: tap numbers hid passing data comets; the comet now draws on top with a DATA label, its catch ring is
+  wider (2.2), and tests prove tapping never changes the comet schedule or steals one.
 
 ### v1.0.0 (2026-11-30)
 - First release: six worlds, 24 creatures, 18 assimilable bosses with trees, a 41-node skill tree, 4 abilities,

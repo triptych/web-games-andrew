@@ -1,6 +1,6 @@
 // SPIKEFALL — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'spikefall.v1';
 
 export const STEP = 1 / 30;               // fixed simulation step (s); an idle game needs no more
@@ -12,11 +12,11 @@ export const ARENA = { spawnR: 19, viewR: 18.5, probeR: 1.5, leash: 13 };
 
 export const PROBE = {
     hp: 120, regen: 1.5, dmg: 10, rate: 1.4, range: 9.5, crit: 0.05, critMul: 2,
-    tapMul: 2.5, tapCd: 0.07, tapR: 1.8,
+    tapMul: 0.35, tapCd: 0.07, tapR: 1.8,
 };
 
 export const WAVE = {
-    hpGrowth: 1.245,           // enemy hp per wave
+    hpGrowth: 1.25,           // enemy hp per wave
     dmgGrowth: 1.11,          // enemy damage per wave
     rewardGrowth: 1.13,        // nanites per kill, per wave
     xpGrowth: 1.07,
@@ -34,7 +34,7 @@ export const WAVE = {
 };
 
 // Each planet multiplies enemy hp and damage and rewards; past the sixth, sectors repeat the six, tougher.
-export const PLANET_HP = [1, 14, 200, 2000, 12000, 45000];
+export const PLANET_HP = [1, 14, 200, 2000, 12000, 34000];
 export const PLANET_DPS = [1, 3, 9, 25, 60, 150];
 export const PLANET_REWARD = [1, 4, 14, 45, 140, 420];
 export const GEN = { dmg: 0.4, hp: 0.5 };       // a new seed inherits this power of the new world's toughness
@@ -48,7 +48,11 @@ export const UNIT = {
     lvlCap: 10, lvlCapPerTakeover: 6,
 };
 
-export const COMET = { min: 70, max: 140, life: 11, r: 1.6 };
+// Taps and clicks: every one pays `value` of a kill's nanites and zaps the nearest creature within `reach` of it.
+// Rapid taps build a combo (+`per` a tap, up to `max`), which decays once you stop.
+export const TAP = { cd: 0.05, reach: 3.2, value: 0.06, flat: 1, max: 20, per: 0.03, hold: 1.2, decay: 8, critMul: 4, autoDmg: 0.25, autoValue: 0.5 };
+
+export const COMET = { min: 70, max: 140, life: 11, r: 2.2 };   // r: the catch radius, drawn as the ring
 
 export const OFFLINE = { eff: 0.5, capH: 2, minS: 30 };
 

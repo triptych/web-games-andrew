@@ -85,6 +85,7 @@ export function gainXp(G, xp) {
         while (d.xp >= defXpNeed(d.lvl) && d.lvl < s.lvlCap) {
             d.xp -= defXpNeed(d.lvl);
             d.lvl++;
+            G.life.bestDef = Math.max(G.life.bestDef | 0, d.lvl);
             G._dirty = true;
             emit(G, { type: 'deflevel', id: u.ref, level: d.lvl });
         }
@@ -171,7 +172,8 @@ function stepEnemy(G, e, dt) {
             if (targets.length) { const u = G.rng.pick(targets); u.hacked = 4; emit(G, { type: 'hack', x: u.x, y: u.y }); }
         }
     }
-    if (e.heal) for (const o of G.enemies) if (!o.dead && o !== e && D2(o, e) < 9) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.03 * dt);
+    // healers mend their small neighbours, never a boss (a boss behind three healers could never fall)
+    if (e.heal) for (const o of G.enemies) if (!o.dead && o !== e && !o.boss && D2(o, e) < 9) o.hp = Math.min(o.maxHp, o.hp + o.maxHp * 0.03 * dt);
 }
 
 export function hurtProbe(G, amount) {
