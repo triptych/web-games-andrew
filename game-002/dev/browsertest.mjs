@@ -122,9 +122,10 @@ async function run(view) {
   await page.waitForSelector('#game:not([hidden])');
   await sleep(1600);
   await shot(page, `${view}-4-board`);
-  const w0 = await page.evaluate(() => { const r = document.querySelector('#board').getBoundingClientRect(); return { w: r.width, h: r.height, sw: document.documentElement.scrollWidth, iw: innerWidth }; });
+  const w0 = await page.evaluate(() => { const r = document.querySelector('#board').getBoundingClientRect(); return { w: r.width, h: r.height, sw: document.documentElement.scrollWidth, iw: innerWidth, sh: document.documentElement.scrollHeight, ih: innerHeight }; });
   (Math.abs(w0.w - w0.h) < 2) ? ok(`board square ${Math.round(w0.w)}px`) : fail(`board not square ${w0.w}x${w0.h}`);
   (w0.sw <= w0.iw + 1) ? ok('no sideways scroll') : fail(`page scrolls sideways (${w0.sw} > ${w0.iw})`);
+  (w0.sh <= w0.ih + 1) ? ok('the game screen fits the window, no scrolling') : fail(`the game screen scrolls (${w0.sh} > ${w0.ih})`);
 
   let moves = await movesLeft(page);
   for (let i = 0; i < 6; i++) {
@@ -222,33 +223,41 @@ async function run(view) {
     await t.ctx.close();
   }
 
-  // ---- a short portrait phone: the whole board and the boosters fit without scrolling
+  // ---- phone sizes: everything fits without scrolling, and the board gets the room. Level 1 is score-only (no goal
+  // row); level 4 has a goal row. In portrait the board should be nearly the screen's width (v3.0.1 fitted the
+  // board but left it ~70% wide; a player said it was "very small"); held sideways it should be nearly the height.
   if (touch) {
-    for (const [w, h] of [[412, 740], [360, 680]]) {
+    const sizes = [[412, 744, 1, 0.88], [412, 744, 4, 0.88], [360, 640, 4, 0.85], [390, 844, 24, 0.88], [844, 390, 4, 0], [740, 360, 24, 0]];
+    for (const [w, h, lvl, minShare] of sizes) {
       const sp = await newPage(browser, view);
       await sp.page.setViewportSize({ width: w, height: h });
-      await sp.page.goto(`${HOST}/game-002/index.html?level=1`, { waitUntil: 'networkidle' });
+      await sp.page.goto(`${HOST}/game-002/index.html?level=${lvl}`, { waitUntil: 'networkidle' });
       await sleep(1200);
-      const fit = await sp.page.evaluate(() => ({ boosters: document.querySelector('#boosters').getBoundingClientRect().bottom, board: document.querySelector('#board').getBoundingClientRect().bottom, ih: innerHeight, sh: document.documentElement.scrollHeight }));
-      (fit.boosters <= fit.ih + 1 && fit.sh <= fit.ih + 1) ? ok(`${w}x${h}: board and boosters fit (${Math.round(fit.boosters)}px of ${fit.ih})`) : fail(`${w}x${h}: board/boosters spill past the screen (boosters end ${Math.round(fit.boosters)}, page ${fit.sh}, screen ${fit.ih})`);
-      // the layout must not move when Jewel's speech bubble changes length (it used to jump a whole row)
-      for (const lvl of [1, 4]) {
-        await sp.page.goto(`${HOST}/game-002/index.html?level=${lvl}`, { waitUntil: 'networkidle' });
-        await sleep(900);
-        const tops = await sp.page.evaluate(async () => {
-          const out = [];
-          for (const m of ['Hi!', 'Psst… try swapping these two!', 'Match FOUR to forge a line blaster. Match it (or swap it) to zap a whole row or column! And then some more words to make it long.']) {
-            document.querySelector('#jewel-bubble').textContent = m;
-            await new Promise((r) => requestAnimationFrame(() => r()));
-            out.push(Math.round(document.querySelector('#board').getBoundingClientRect().top));
-          }
-          return out;
-        });
-        (new Set(tops).size === 1) ? ok(`${w}x${h} level ${lvl}: board stays put when Jewel talks`) : fail(`${w}x${h} level ${lvl}: board moves with Jewel's bubble (${tops.join(', ')})`);
-        const f2 = await sp.page.evaluate(() => ({ boosters: document.querySelector('#boosters').getBoundingClientRect().bottom, ih: innerHeight }));
-        if (w === 412) (f2.boosters <= f2.ih + 1) ? ok(`412x740 level ${lvl}: boosters on screen`) : fail(`412x740 level ${lvl}: boosters end at ${Math.round(f2.boosters)} of ${f2.ih}`);
-      }
-      if (w === 412) await shot(sp.page, `${view}-short-412x740`);
+      const fit = await sp.page.evaluate(() => {
+        const r = (s) => document.querySelector(s).getBoundingClientRect();
+        const back = r('#back-link'), title = r('.top-title'), board = r('#board');
+        return { boosters: r('#boosters').bottom, board: { w: board.width, h: board.height, top: board.top }, ih: innerHeight, iw: innerWidth, sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, backOverlap: back.right > title.left && back.bottom > title.top && back.top < title.bottom };
+      });
+      const tag = `${w}x${h} level ${lvl}`;
+      (fit.boosters <= fit.ih + 1 && fit.sh <= fit.ih + 1 && fit.sw <= fit.iw + 1) ? ok(`${tag}: board and boosters fit (${Math.round(fit.boosters)}px of ${fit.ih})`) : fail(`${tag}: spills past the screen (boosters end ${Math.round(fit.boosters)}, page ${fit.sw}x${fit.sh}, screen ${fit.iw}x${fit.ih})`);
+      const portrait = h > w;
+      const share = portrait ? fit.board.w / fit.iw : fit.board.h / fit.ih;
+      const want = portrait ? minShare : 0.72;
+      (share >= want) ? ok(`${tag}: board ${Math.round(fit.board.w)}px, ${Math.round(share * 100)}% of the screen's ${portrait ? 'width' : 'height'}`) : fail(`${tag}: board only ${Math.round(fit.board.w)}px, ${Math.round(share * 100)}% of the screen's ${portrait ? 'width' : 'height'} (want ${Math.round(want * 100)}%)`);
+      fit.backOverlap ? fail(`${tag}: ← Games overlaps the level title`) : ok(`${tag}: ← Games clear of the title`);
+      // the layout must not move when Jewel's speech bubble changes length (v3.0.5: it used to jump a whole row)
+      const boxes = await sp.page.evaluate(async () => {
+        const out = [];
+        for (const m of ['Hi!', 'Psst… try swapping these two!', 'Match FOUR to forge a line blaster. Match it (or swap it) to zap a whole row or column! And then some more words to make it long.']) {
+          document.querySelector('#jewel-bubble').textContent = m;
+          await new Promise((r) => requestAnimationFrame(() => r()));
+          const b = document.querySelector('#board').getBoundingClientRect();
+          out.push(`${Math.round(b.top)}/${Math.round(b.width)}`);
+        }
+        return out;
+      });
+      (new Set(boxes).size === 1) ? ok(`${tag}: board stays put when Jewel talks`) : fail(`${tag}: board moves with Jewel's bubble (top/size ${boxes.join(', ')})`);
+      if (lvl === 4 || !portrait) await shot(sp.page, `${view}-fit-${w}x${h}-level-${lvl}`);
       await sp.ctx.close();
     }
   }

@@ -89,7 +89,6 @@ function startLevel(level, pre = []) {
   $('#lc-intro').textContent = level.intro || 'Reach the goals before you run out of moves.';
   hud.renderGoals(goalsSnapshot(st));
   $('#goals').classList.toggle('solo', scoreOnly());
-  $('#game').classList.toggle('goalrow', !scoreOnly());
   hud.setMoves(st.moves); hud.setScore(0, true); hud.setStars(level, 0, scoreOnly());
   hud.setBest(level.daily ? sv.daily.best : sv.best[level.id] || 0);
   hud.setPower(0, false);
