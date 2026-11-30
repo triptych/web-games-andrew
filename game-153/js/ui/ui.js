@@ -49,6 +49,10 @@ export class UI {
         $('set-import').addEventListener('click', () => onImport());
 
         this.buildAbilities();
+        // the logo's pixel font (Silkscreen) is far wider than the fallback: measure once it loads and shrink to fit
+        this.fitLogo();
+        document.fonts?.ready?.then(() => this.fitLogo());
+        window.addEventListener('resize', () => this.fitLogo());
         const fit = () => this.layout();
         window.addEventListener('resize', fit);
         window.visualViewport?.addEventListener('resize', fit);
@@ -90,6 +94,14 @@ export class UI {
         btn.replaceWith(fresh);
         fresh.addEventListener('click', () => { this.closeScreen('confirm'); go(); });
         this.openScreen('confirm');
+    }
+
+    fitLogo() {
+        const el = document.querySelector('#title .logo');
+        if (!el || !el.clientWidth) return;
+        el.style.fontSize = '';
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        while (el.scrollWidth > el.clientWidth && size > 16) { size -= 1; el.style.fontSize = size + 'px'; }
     }
 
     // ------------------------------------------------------------------ layout

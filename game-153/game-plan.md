@@ -215,6 +215,8 @@ bosses assimilated.
 - Every tap fires a bolt from the probe; hit flashes, a low-integrity haze and heartbeat, and a broken-probe and
   time-rewind sequence before falling back (with a new rewind effect and voice line).
 - Fixed: an effect could expire on a slow frame before it was drawn.
+- Fixed: the title's last "L" was cut off by the real pixel font (tests had stubbed the font); the logo now
+  shrinks to fit and the browser test uses real fonts.
 
 ### v1.1.0 (2026-11-30)
 - Tapping: every tap or click pays nanites and zaps the nearest creature, a combo, five tap upgrades with an

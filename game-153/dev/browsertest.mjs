@@ -47,7 +47,8 @@ async function open(viewport, { touch = false, nostorage = false, keep = false }
         else if (!sessionStorage.getItem('booted')) { try { localStorage.clear(); } catch { /* */ } sessionStorage.setItem('booted', '1'); }
     }, nostorage);
     const page = await ctx.newPage();
-    await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    // real web fonts by default: the pixel font is far wider than the fallback, and a stub hid a cut-off logo (v1.2.0)
+    if (process.env.NOFONTS) await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -106,6 +107,21 @@ async function desktop() {
     check(await Q(page, () => !document.getElementById('title').hidden && document.getElementById('btn-continue').hidden), 'title screen up, no Continue without a save');
     const L = await layout(page);
     check(L.noHScroll && L.canvas, 'no sideways scroll; the canvas fills the window');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(300);
+    const fit = await Q(page, () => {
+        const logo = document.querySelector('#title .logo');
+        const sheets = ['title', 'howto', 'settings', 'pause', 'away', 'launch', 'confirm'].map((id) => {
+            const el = document.getElementById(id), sh = el.querySelector('.sheet'), was = el.hidden;
+            el.hidden = false;
+            const over = sh.scrollWidth > sh.clientWidth + 1;
+            el.hidden = was;
+            return over ? id : null;
+        }).filter(Boolean);
+        return { logo: logo.scrollWidth <= logo.clientWidth + 1, sheets, font: getComputedStyle(logo).fontFamily };
+    });
+    check(fit.logo, `the whole SPIKEFALL logo fits its dialog once the web font loads (${fit.font.split(',')[0]})`);
+    check(!fit.sheets.length, `no dialog scrolls sideways${fit.sheets.length ? ' (' + fit.sheets.join(', ') + ')' : ''}`);
     await shot(page, 'desktop-title');
 
     await realClick(page, '#btn-new');
