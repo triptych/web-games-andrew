@@ -2,7 +2,7 @@
 
 **Genre:** Idle / incremental defence (a "chill but deep" auto-battler with prestige)
 **Engine:** Vanilla JS: Canvas 2D, pixel art. Art, music, sound and voice made with ElevenLabs
-**Status:** v1.0.0
+**Status:** v1.1.0
 
 ---
 
@@ -182,7 +182,7 @@ Tuned with `dev/balance.mjs` (the macro bot plays at dt 0.1 s; ~10 hours of game
 | Casual bot (no tapping, shops every 30 s, half the comets) | 81 | 32 | 47 | 32 | 79 | 84 | ~6 h |
 
 What the bot found:
-- **Tapping (v1.0.0, before release):** the first tap numbers let both bots clear every world at the wave pace again.
+- **Tapping (v1.1.0):** the first tap numbers let both bots clear every world at the wave pace again.
   Tap *damage* was the culprit: the Auto-Tapper behaved like a second, cheaply upgraded gun. Auto-taps now hit for a
   quarter and pay half, the Auto-Tapper caps at 10 levels, and a manual tap hits for 0.35× a shot.
 - **A Warden behind three healers could never fall** (a casual bot sat on wave 50 for over four hours with no
@@ -208,8 +208,12 @@ bosses assimilated.
 
 ## Changelog
 
+### v1.1.0 (2026-11-30)
+- Tapping: every tap or click pays nanites and zaps the nearest creature, a combo, five tap upgrades with an
+  offline Auto-Tapper, a first-time hint. 64 achievements on their own Awards tab with progress bars.
+- Fixed: a Warden behind healers could never fall; healers skip bosses and rage compounds.
+
 ### v1.0.0 (2026-11-30)
-- First release: tapping (every tap pays and zaps, combos, 5 tap upgrades and an Auto-Tapper), six worlds, 24
-  creatures, 18 assimilable bosses with trees, a 41-node skill tree, 4 abilities, 4 drone kinds, 8 research projects,
-  12 legacy upgrades, 64 achievements on their own Awards tab, comets, offline progress; ElevenLabs pixel
+- First release: six worlds, 24 creatures, 18 assimilable bosses with trees, a 41-node skill tree, 4 abilities,
+  4 drone kinds, 8 research projects, 12 legacy upgrades, 42 protocols, comets, offline progress; ElevenLabs pixel
   art, music, effects and voice.

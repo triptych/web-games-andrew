@@ -1,6 +1,6 @@
 // SPIKEFALL — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'spikefall.v1';
 
 export const STEP = 1 / 30;               // fixed simulation step (s); an idle game needs no more
