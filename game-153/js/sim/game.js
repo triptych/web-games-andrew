@@ -2,7 +2,7 @@
 // newGame(seed) → G; step(G, dt) runs the world; act(G, cmd) is everything the player (or the bot) can do;
 // offline(G, seconds) pays for time away; serialize/deserialize round-trip through JSON.
 
-import { ARENA, WAVE, COMET, OFFLINE, UNIT } from '../config.js';
+import { ARENA, WAVE, COMET, OFFLINE, UNIT, TAP } from '../config.js';
 import { makeRng } from '../rng.js';
 import { S, derive, dirty, planetOf, waveScale } from './stats.js';
 import { PLANETS, BOSS_BY_ID } from './data/planets.js';
@@ -12,6 +12,8 @@ import { stepCombat, spawnEnemy, hurt, cast, emit, gainXp, D2 } from './combat.j
 import { stepUnits, syncUnits, addMite } from './units.js';
 
 export const SAVE_V = 1;
+const LIFE = { kills: 0, bosses: 0, takeovers: 0, assimilated: 0, comets: 0, casts: 0, research: 0, awayS: 0, tapDmg: 0, bestWave: 1,
+    launches: 0, playS: 0, clicks: 0, tapNanites: 0, maxCombo: 0, buys: 0, skillRanks: 0, recruits: 0, bestDef: 0 };
 
 function freshRun(G, wave = 1) {
     Object.assign(G, {
@@ -35,9 +37,9 @@ export function newGame(seed = 1) {
         v: SAVE_V, seed, rng: makeRng(seed), t: 0, uid: 1, planet: 0,
         data: 0, cores: 0, legacy: {}, research: {}, protocols: {}, defenders: {},
         auto: { cast: true, buy: true },
-        life: { kills: 0, bosses: 0, takeovers: 0, assimilated: 0, comets: 0, casts: 0, research: 0, awayS: 0, tapDmg: 0, bestWave: 1, launches: 0, playS: 0 },
+        life: { ...LIFE },
         rate: { n: 0, x: 0, d: 0 }, win: { t: 0, n: 0, x: 0, d: 0 },
-        comet: null, cometT: 45, protoT: 0,
+        comet: null, cometT: 45, protoT: 0, combo: 0, comboT: 0, autoT: 0,
         events: [], pendingMites: 0, bossDown: null, units: null,
     };
     freshRun(G, 1);
@@ -86,7 +88,8 @@ function stepWave(G, dt) {
     }
     // a wave that drags on (healers, armour) grows impatient, so a stalemate always ends one way or the other
     G.waveT = (G.waveT || 0) + dt;
-    if (G.waveT > WAVE.patience) G.rage = Math.min(50, (G.waveT - WAVE.patience) * 0.05);
+    // grows ×1.06 a second with no ceiling that matters: no probe outlasts it, so no wave can stall forever
+    if (G.waveT > WAVE.patience) G.rage = Math.min(1e12, Math.pow(1.06, G.waveT - WAVE.patience) - 1);
     else G.rage = 0;
     if (G.queue.length) {
         G.spawnT -= dt;
@@ -218,6 +221,7 @@ export function step(G, dt) {
     const s = S(G);
     if (s.rig) { const n = s.rig * waveScale(G).reward * s.nanite * dt; G.nanites += n; G.run.earned += n; }
     stepWave(G, dt);
+    stepTaps(G, dt);
     stepCombat(G, dt);
     stepUnits(G, dt);
     if (G.bossDown) { const b = G.bossDown; G.bossDown = null; onBossDown(G, b); }
@@ -273,6 +277,51 @@ export const droneUnlocked = (G, id) => G.life.bestWave >= DRONE_BY_ID[id].unloc
 export const skillOpen = (G, id) => { const k = SKILL_BY_ID[id]; return !k.req || (G.skills[k.req] | 0) > 0; };
 export const activeResearch = (G) => Object.values(G.research).filter((r) => r.t > 0).length;
 
+// ------------------------------------------------------------------ taps
+export const comboMul = (G) => 1 + (G.combo || 0) * TAP.per;
+
+/** One tap or click: it always pays nanites, and zaps the nearest creature within reach of the point. */
+function tap(G, x, y, auto) {
+    const s = S(G);
+    if (!auto) {
+        G.combo = Math.min(s.comboMax, (G.combo || 0) + 1);
+        G.comboT = TAP.hold;
+        G.life.maxCombo = Math.max(G.life.maxCombo | 0, Math.floor(G.combo));
+        G.life.clicks = (G.life.clicks | 0) + 1;
+    }
+    const mul = auto ? 1 : comboMul(G);
+    const crit = G.rng() < s.tapCrit;
+    const n = (waveScale(G).reward * s.tapValue + s.tapFlat) * s.nanite * mul * (auto ? TAP.autoValue : 1) * (crit ? TAP.critMul : 1) * (G.buffs.surge > 0 ? 3 : 1);
+    G.nanites += n;                // not in run.earned: the offline rate must not pay back a burst of tapping
+    G.life.tapNanites = (G.life.tapNanites || 0) + n;
+    let best = null, bd = 1e9;
+    for (const e of G.enemies) {
+        if (e.dead) continue;
+        const d = (e.x - x) ** 2 + (e.y - y) ** 2, r = TAP.reach + e.size * 0.6;
+        if (d < r * r && d < bd) { bd = d; best = e; }
+    }
+    if (best) {
+        hurt(G, best, s.dmg * s.tapMul * mul * (crit ? TAP.critMul : 1) * (auto ? TAP.autoDmg : 1), 'kinetic', 'tap');
+        emit(G, { type: 'tap', x: best.x, y: best.y, crit, auto });
+    }
+    emit(G, { type: 'click', x, y, n, crit, auto, combo: Math.floor(G.combo || 0), hit: !!best });
+}
+
+function stepTaps(G, dt) {
+    if (G.comboT > 0) G.comboT -= dt;
+    else if (G.combo > 0) G.combo = Math.max(0, G.combo - TAP.decay * dt);
+    const s = S(G);
+    if (!s.autoTap) return;
+    G.autoT = (G.autoT || 0) + s.autoTap * dt;
+    while (G.autoT >= 1) {
+        G.autoT -= 1;
+        // the auto-tapper aims at whatever is closest to the probe, or taps the probe itself
+        let best = null, bd = 1e9;
+        for (const e of G.enemies) { if (e.dead) continue; const d = e.x * e.x + e.y * e.y; if (d < bd) { bd = d; best = e; } }
+        tap(G, best ? best.x : 0, best ? best.y : -0.8, true);
+    }
+}
+
 // ------------------------------------------------------------------ commands
 const no = (why) => ({ ok: false, why });
 const yes = { ok: true };
@@ -283,13 +332,8 @@ export function act(G, cmd) {
         case 'tap': {
             if (G.comet && Math.hypot(G.comet.x - cmd.x, G.comet.y - cmd.y) < COMET.r) { catchComet(G); return yes; }
             if (G.probe.tapCd > 0) return no('cooldown');
-            let best = null, bd = 1e9;
-            for (const e of G.enemies) { if (e.dead) continue; const d = (e.x - cmd.x) ** 2 + (e.y - cmd.y) ** 2; const r = 1.8 + e.size * 0.6; if (d < r * r && d < bd) { bd = d; best = e; } }
-            if (!best) return no('miss');
-            G.probe.tapCd = 0.07;
-            const crit = G.rng() < s.crit;
-            hurt(G, best, s.dmg * s.tapMul * (crit ? s.critMul : 1), 'kinetic', 'tap');
-            emit(G, { type: 'tap', x: best.x, y: best.y, crit });
+            G.probe.tapCd = TAP.cd;
+            tap(G, cmd.x, cmd.y, false);
             return yes;
         }
         case 'buy': {
@@ -299,6 +343,7 @@ export function act(G, cmd) {
             const times = cmd.n === 'max' ? 500 : (cmd.n | 0) || 1;
             while (n < times && (G.up[u.id] | 0) < u.max && G.nanites >= upCost(G, u.id)) { G.nanites -= upCost(G, u.id); G.up[u.id] = (G.up[u.id] | 0) + 1; n++; }
             if (!n) return no('nanites');
+            G.life.buys = (G.life.buys | 0) + n;
             dirty(G);
             if (u.id === 'u_hp') G.probe.hp = Math.min(S(G).maxHp, G.probe.hp + S(G).maxHp * 0.1);
             emit(G, { type: 'buy', id: u.id, n });
@@ -312,6 +357,7 @@ export function act(G, cmd) {
             if (G.sp < k.cost) return no('points');
             G.sp -= k.cost;
             G.skills[k.id] = (G.skills[k.id] | 0) + 1;
+            G.life.skillRanks = (G.life.skillRanks | 0) + 1;
             dirty(G);
             emit(G, { type: 'skill', id: k.id });
             return yes;
@@ -334,6 +380,7 @@ export function act(G, cmd) {
             G.nanites -= c;
             G.drones[D.id] = G.drones[D.id] || { n: 0, lvl: 0 };
             G.drones[D.id].n++;
+            G.life.recruits = (G.life.recruits | 0) + 1;
             syncUnits(G);
             emit(G, { type: 'recruit', id: D.id });
             return yes;
@@ -430,7 +477,9 @@ export function offline(G, seconds) {
     const s = S(G);
     if (!(seconds >= OFFLINE.minS)) return null;
     const sec = Math.min(seconds, s.offCap);
-    const nan = (G.rate.n * s.offEff + s.rig * waveScale(G).reward * s.nanite) * sec;
+    // the Excavator and the Auto-Tapper work at full rate while away; the rest at the offline efficiency
+    const nan = (G.rate.n * s.offEff + s.rig * waveScale(G).reward * s.nanite
+        + s.autoTap * TAP.autoValue * (waveScale(G).reward * s.tapValue + s.tapFlat) * s.nanite) * sec;
     const xp = G.rate.x * s.offEff * sec;
     const data = G.rate.d * s.offEff * sec;
     G.nanites += nan;
@@ -466,6 +515,8 @@ export function deserialize(d) {
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [], bossDown: null, pendingMites: 0 };
     G.rng.setState(rngState);
+    G.life = { ...LIFE, ...G.life };
+    G.combo = G.combo || 0; G.comboT = G.comboT || 0; G.autoT = G.autoT || 0;
     for (const id in G.defenders) if (!BOSS_BY_ID[id]) delete G.defenders[id];
     derive(G);
     return G;

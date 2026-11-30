@@ -5,11 +5,12 @@
 import { UPGRADES, DRONES, RESEARCH, LEGACY, DEF_TREE, PROTOCOLS, SIGS, ROLES } from '../sim/data/upgrades.js';
 import { SKILLS, BRANCHES, ABILITIES } from '../sim/data/skills.js';
 import { PLANETS, ALL_BOSSES, BOSS_BY_ID } from '../sim/data/planets.js';
-import { S, planetOf, sectorOf } from '../sim/stats.js';
-import { upCost, droneBuyCost, droneLvlCost, legacyCost, droneCount, deployedCount, defPoints, launchCores, researchCost, researchTime, activeResearch, droneUnlocked, skillOpen } from '../sim/game.js';
+import { S, planetOf, sectorOf, waveScale } from '../sim/stats.js';
+const waveReward = (G) => waveScale(G).reward;
+import { comboMul, upCost, droneBuyCost, droneLvlCost, legacyCost, droneCount, deployedCount, defPoints, launchCores, researchCost, researchTime, activeResearch, droneUnlocked, skillOpen } from '../sim/game.js';
 import { defXpNeed } from '../sim/combat.js';
 import { defStats } from '../sim/units.js';
-import { WAVE, UNIT } from '../config.js';
+import { WAVE, UNIT, TAP } from '../config.js';
 import { fmt, fmtTime, pct } from '../fmt.js';
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -62,8 +63,9 @@ export class Panels {
             case 'skills': return this.branch + ':' + SKILLS.filter((s) => s.branch === this.branch).map((s) => +skillOpen(G, s.id)).join('') + G.planet;
             case 'units': return DRONES.map((d) => +droneUnlocked(G, d.id)).join('') + Object.keys(G.defenders).join(',') + ':' + this.openDef + Object.values(G.defenders).map((d) => +d.deployed).join('');
             case 'lab': return '';
+            case 'awards': return String(Object.keys(G.protocols).length);
             case 'legacy': return '';
-            case 'planet': return G.planet + ':' + G.taken + ':' + Object.keys(G.protocols).length + (G.legacy.L_autocast | 0) + (G.legacy.L_autobuy | 0);
+            case 'planet': return G.planet + ':' + G.taken + ':' + (G.legacy.L_autocast | 0) + (G.legacy.L_autobuy | 0);
             default: return '';
         }
     }
@@ -95,24 +97,59 @@ export class Panels {
     // ------------------------------------------------------------------ Core
     build_core(G) {
         const seg = h('div', { class: 'seg' }, ...[1, 10, 'max'].map((q) => h('button', { 'aria-pressed': String(this.qty === q), onclick: () => { this.qty = q; this.key = ''; } }, q === 'max' ? 'Max' : '×' + q)));
-        this.body.append(h('div', { class: 'ph' }, h('span', {}, 'Core systems'), seg));
+        this.body.append(h('div', { class: 'ph' }, h('span', {}, 'Tapping'), seg));
+        const tapInfo = h('div', { class: 'tapinfo' });
+        this.body.append(tapInfo);
+        this.ups.push((G) => {
+            const s = S(G);
+            const per = (waveReward(G) * s.tapValue + s.tapFlat) * s.nanite;
+            tapInfo.textContent = `Tap or click anywhere on the field. Each tap: +${fmt(per * comboMul(G))} nanites and zaps the nearest creature for ${fmt(s.dmg * s.tapMul * comboMul(G))}. Combo ×${comboMul(G).toFixed(2)} (max ×${(1 + s.comboMax * TAP.per).toFixed(2)})${s.autoTap ? ` · Auto-Tapper ${s.autoTap.toFixed(1)}/s` : ''}.`;
+        });
+        for (const U of UPGRADES.filter((u) => u.group === 'tap')) this.upCard(U);
+        this.body.append(h('div', { class: 'ph', style: 'margin-top:10px' }, h('span', {}, 'Core systems')));
         const rate = h('div', { class: 'dim' });
         this.body.append(rate);
         this.ups.push((G) => { const s = S(G); rate.textContent = `Damage ${fmt(s.dmg)} · ${s.rate.toFixed(2)} shots/s · range ${s.range.toFixed(1)} · crit ${pct(s.crit)} ×${s.critMul.toFixed(2)} · integrity ${fmt(s.maxHp)} (+${fmt(s.regen)}/s)`; });
-        for (const U of UPGRADES) {
-            const lvl = h('em'), desc = h('div', { class: 'desc' }, U.desc);
-            const b = this.buyBtn('', '', () => this.onCmd({ t: 'buy', id: U.id, n: this.qty }));
-            const card = h('div', { class: 'card' }, this.icon(U.icon), h('div', {}, h('div', { class: 'name' }, U.name, lvl), desc), b);
+        for (const U of UPGRADES.filter((u) => u.group !== 'tap')) this.upCard(U);
+    }
+
+    upCard(U) {
+        const lvl = h('em'), desc = h('div', { class: 'desc' }, U.desc);
+        const b = this.buyBtn('', '', () => this.onCmd({ t: 'buy', id: U.id, n: this.qty }));
+        const card = h('div', { class: 'card', 'data-up': U.id }, this.icon(U.icon), h('div', {}, h('div', { class: 'name' }, U.name, lvl), desc), b);
+        this.body.append(card);
+        this.ups.push((G) => {
+            const l = G.up[U.id] | 0;
+            lvl.textContent = 'Lv ' + l;
+            const maxed = l >= U.max;
+            card.classList.toggle('maxed', maxed);
+            let n = 0, c = 0, lv = l;
+            const want = this.qty === 'max' ? 500 : this.qty;
+            while (n < want && lv < U.max) { const p = U.base * Math.pow(U.growth, lv); if (this.qty === 'max' && c + p > G.nanites && n > 0) break; c += p; lv++; n++; }
+            b.set(fmt(c), maxed ? 'max' : (this.qty === 'max' ? `+${n}` : `×${n}`), G.nanites >= c);
+        });
+    }
+
+    // ------------------------------------------------------------------ Achievements
+    build_awards(G) {
+        const got = Object.keys(G.protocols).length;
+        this.body.append(h('div', { class: 'ph' }, h('span', {}, 'Achievements'), h('span', { class: 'sub' }, `${got} / ${PROTOCOLS.length} · +${got * 2}% damage and nanites`)));
+        this.body.append(h('div', { class: 'dim' }, 'Every achievement is a lasting +2% damage and +2% nanites, kept through every launch.'));
+        // earned ones first, then the nearest unearned tier of each family, then the rest
+        const fam = (p) => p.stat;
+        const next = new Set();
+        for (const p of PROTOCOLS) if (!G.protocols[p.id] && ![...next].some((q) => fam(q) === fam(p))) next.add(p);
+        const order = [...PROTOCOLS.filter((p) => next.has(p)), ...PROTOCOLS.filter((p) => G.protocols[p.id]), ...PROTOCOLS.filter((p) => !G.protocols[p.id] && !next.has(p))];
+        for (const p of order) {
+            const done = !!G.protocols[p.id];
+            const val = h('em'), bar = h('div', { class: 'bar' }, h('div'));
+            const card = h('div', { class: 'card ach' + (done ? ' on' : next.has(p) ? '' : ' locked') }, this.icon(p.icon ?? 38),
+                h('div', {}, h('div', { class: 'name' }, (done ? '✓ ' : '') + p.name, val), h('div', { class: 'desc' }, p.desc)), h('span', { class: 'reward' }, '+2%'), bar);
             this.body.append(card);
             this.ups.push((G) => {
-                const l = G.up[U.id] | 0;
-                lvl.textContent = 'Lv ' + l;
-                const maxed = l >= U.max;
-                card.classList.toggle('maxed', maxed);
-                let n = 0, c = 0, lv = l;
-                const want = this.qty === 'max' ? 500 : this.qty;
-                while (n < want && lv < U.max) { const p = U.base * Math.pow(U.growth, lv); if (this.qty === 'max' && c + p > G.nanites && n > 0) break; c += p; lv++; n++; }
-                b.set(fmt(c), maxed ? 'max' : (this.qty === 'max' ? `+${n}` : `×${n}`), G.nanites >= c);
+                const v = Math.min(p.v, G.life[p.stat] || 0);
+                val.textContent = p.stat === 'awayS' ? `${fmtTime(v)} / ${fmtTime(p.v)}` : `${fmt(v)} / ${fmt(p.v)}`;
+                bar.firstChild.style.width = pct(G.protocols[p.id] ? 1 : v / p.v);
             });
         }
     }
@@ -316,22 +353,11 @@ export class Panels {
         tog('Autonomic Protocols (auto-cast)', 'cast', G.legacy.L_autocast);
         tog('Self-Assembly (auto-buy core)', 'buy', G.legacy.L_autobuy);
 
-        const got = Object.keys(G.protocols).length;
-        this.body.append(h('div', { class: 'tier' }, `PROTOCOLS · ${got} / ${PROTOCOLS.length} · +${got * 2}% damage and nanites`));
-        const pr = h('div', { class: 'protos' });
-        for (const p of PROTOCOLS) {
-            const i = this.icon(38);
-            i.title = `${p.name}: ${p.desc}`;
-            if (G.protocols[p.id]) i.classList.add('got');
-            pr.append(i);
-        }
-        this.body.append(pr);
-
         const st = h('div', { class: 'stat-grid' });
         this.body.append(h('div', { class: 'tier' }, 'RECORDS'), st);
         this.ups.push((G) => {
             const L = G.life;
-            const rows = [['Enemies destroyed', fmt(L.kills)], ['Bosses beaten', fmt(L.bosses)], ['Takeovers', L.takeovers], ['Seeds launched', L.launches],
+            const rows = [['Taps and clicks', fmt(L.clicks || 0)], ['Nanites from taps', fmt(L.tapNanites || 0)], ['Best combo', L.maxCombo || 0], ['Enemies destroyed', fmt(L.kills)], ['Bosses beaten', fmt(L.bosses)], ['Takeovers', L.takeovers], ['Seeds launched', L.launches],
                 ['Best wave', L.bestWave], ['Comets caught', L.comets], ['Abilities used', fmt(L.casts)], ['Research finished', L.research],
                 ['Time played', fmtTime(L.playS)], ['Time away (paid)', fmtTime(L.awayS)], ['Nanites / s lately', fmt(G.rate.n)]];
             const sig = rows.map((r) => r[1]).join('|');

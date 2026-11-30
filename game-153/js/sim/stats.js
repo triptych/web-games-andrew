@@ -1,7 +1,7 @@
 // Derived numbers: everything the combat needs, rebuilt from G whenever something is bought. Pure; never saved
 // (deserialize calls derive again). G._s is the cache; G._dirty marks it stale.
 
-import { PROBE, WAVE, PLANET_HP, PLANET_DPS, PLANET_REWARD, SECTOR_HP, SECTOR_DPS, SECTOR_REWARD, UNIT, OFFLINE, GEN } from '../config.js';
+import { PROBE, WAVE, PLANET_HP, PLANET_DPS, PLANET_REWARD, SECTOR_HP, SECTOR_DPS, SECTOR_REWARD, UNIT, OFFLINE, GEN, TAP } from '../config.js';
 import { SKILLS } from './data/skills.js';
 import { PLANETS } from './data/planets.js';
 import { DRONE_CAP } from './data/upgrades.js';
@@ -57,7 +57,12 @@ export function derive(G) {
         cloudChance: Math.min(0.6, f('cloudChance')), corrode: Math.min(0.9, f('corrode')), swarm: 1 + f('swarmPct'),
         goo: f('goo'), replicate: f('replicate'),
         well: Math.min(0.4, f('well') * 0.04), stasis: Math.min(0.3, f('stasis')), repulse: f('repulse'), horizon: f('horizon'),
-        tapMul: PROBE.tapMul * (1 + f('tapPct')),
+        tapMul: PROBE.tapMul * (1 + f('tapPct')) * (1 + 0.25 * lv(G, 't_dmg')),
+        tapValue: TAP.value * (1 + 0.25 * lv(G, 't_power')),
+        tapFlat: TAP.flat * (1 + 0.25 * lv(G, 't_power')),   // so the very first tap is worth a whole nanite
+        tapCrit: Math.min(0.6, 0.03 + 0.02 * lv(G, 't_crit')),
+        comboMax: TAP.max + 5 * lv(G, 't_combo'),
+        autoTap: 0.5 * lv(G, 't_auto'),
         thorns: f('thorns'), emergency: f('emergency'),
         unitDmg: 1 + f('minionDmgPct'), unitHp: 1 + f('minionHpPct'),
         respawn: Math.max(0.3, 1 - f('respawnPct')),

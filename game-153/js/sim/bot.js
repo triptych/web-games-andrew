@@ -22,7 +22,7 @@ const PLAN = [
     ['c_repulse', 1], ['c_horizon', 2], ['b_thorns', 3], ['b_emergency', 1], ['m_swarm', 2], ['m_slot', 2],
     ['k_dmg', 20], ['b_hp', 20], ['k_rate', 15], ['m_dmg', 20],
 ];
-const UP_W = { u_dmg: 1, u_hp: 1.2, u_regen: 2.2, u_rate: 1.1, u_crit: 1.4, u_range: 2, u_rig: 1.6, u_xp: 2.5 };
+const UP_W = { t_power: 1.6, t_dmg: 2.2, t_crit: 3, t_combo: 3, t_auto: 1.8, u_dmg: 1, u_hp: 1.2, u_regen: 2.2, u_rate: 1.1, u_crit: 1.4, u_range: 2, u_rig: 1.6, u_xp: 2.5 };
 const LEGACY_PLAN = ['L_dmg', 'L_nanite', 'L_hp', 'L_autocast', 'L_slot', 'L_sp', 'L_dmg', 'L_drone', 'L_autobuy', 'L_xp', 'L_start', 'L_offline', 'L_labs', 'L_nanite', 'L_hp'];
 
 export function makeBot({ skill = 1 } = {}) {
@@ -34,13 +34,14 @@ export function botCommands(G, bot, dt) {
     const out = [];
     const sk = bot.skill;
     // taps: an engaged player pokes at the nearest enemies
-    if (sk >= 0.8 && G.enemies.length) {
+    // taps: an engaged player taps about three times a second, at the nearest creature or at the probe
+    if (sk >= 0.8) {
         bot.tapT -= dt;
         while (bot.tapT <= 0) {
-            bot.tapT += 0.2;
+            bot.tapT += 0.33;
             let best = null, bd = 1e9;
             for (const e of G.enemies) { const d = e.x * e.x + e.y * e.y; if (d < bd) { bd = d; best = e; } }
-            if (best) out.push({ t: 'tap', x: best.x, y: best.y });
+            out.push(best ? { t: 'tap', x: best.x, y: best.y } : { t: 'tap', x: 0, y: -0.5 });
         }
     }
     if (G.comet) {

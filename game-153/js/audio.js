@@ -196,7 +196,14 @@ export class Audio {
                 case 'arc': case 'ion': case 'tesla': this.clip('arc', { vol: 0.25, rate: 0.9 + Math.random() * 0.3, gap: 0.15 }); break;
                 case 'kill': if (e.boss) this.clip('bosskill', { vol: 0.9 }) || this.tone({ freq: 180, to: 40, dur: 0.6, type: 'sawtooth', vol: 0.15 });
                     else this.clip('kill', { vol: 0.3, rate: 0.8 + Math.random() * 0.5, gap: 0.05 }) || this.tone({ freq: 600, to: 200, dur: 0.07, type: 'square', vol: 0.03 }); break;
-                case 'tap': this.clip('tap', { vol: 0.5, rate: e.crit ? 1.3 : 1 }) || this.tone({ freq: 1800, to: 900, dur: 0.06, type: 'square', vol: 0.05 }); break;
+                case 'click':
+                    if (e.auto) break;
+                    // pitch climbs with the combo: the satisfying part of tapping fast
+                    this.clip('tap', { vol: e.crit ? 0.6 : 0.4, rate: Math.min(2, 0.85 + e.combo * 0.025) * (e.crit ? 1.25 : 1), gap: 0.03 })
+                        || this.tone({ freq: 900 + e.combo * 30, to: 600 + e.combo * 20, dur: 0.06, type: 'square', vol: 0.04 });
+                    if (e.crit) this.clip('buy', { vol: 0.5, rate: 1.4 });
+                    break;
+                case 'tap': break;
                 case 'comet': this.clip('comet', { vol: 0.8 }) || [1320, 1660, 1980].forEach((f, i) => this.tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.06, delay: i * 0.06 })); break;
                 case 'cometspawn': this.clip('cometspawn', { vol: 0.5 }); this.say('comet', { once: true }); break;
                 case 'cast':

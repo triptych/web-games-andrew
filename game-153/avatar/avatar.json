@@ -29,8 +29,10 @@
   "Hello. My nanites are already humming happier. 💠"
  ],
  "about": "I am a nanotech probe. I land in the middle of a world and fight whatever walks in from the edges, wave after wave. When I beat a boss I assimilate it, and it guards me from then on. When the whole planet is mine, I launch a baby probe to the next one.",
- "how": "I fight on my own, even while you are away. Tap creatures to zap them and catch passing comets. Spend nanites in Core, points in Skills, deploy defenders in Units. Keys 1–4 fire abilities.",
+ "how": "Tap or click anywhere: every tap harvests nanites and zaps the nearest creature. Buy upgrades in Core, skills in Skills, deploy defenders in Units. Keys 1–4 fire abilities.",
  "tips": [
+  "Tap anywhere on the field! Every tap harvests nanites and zaps whatever is closest. Tap fast for a combo.",
+  "The Auto-Tapper at the top of Core keeps tapping while you are away. Worth it once you can afford it.",
   "Every tenth wave brings a boss. Beat it and it becomes a defender who fights beside us forever. Deploy your best ones in Units.",
   "On Ferrum the creatures wear stone armour. Small hits barely scratch it: critical hits, the Railgun and Orbital Strike break through.",
   "Data comets streak across now and then. Tap one for data, a pile of nanites or a damage frenzy!",
@@ -58,7 +60,8 @@
  "progress": [
   "We are on wave {wave}. Wave {wave+1} is already walking in.",
   "My core is at level {level}. One more and I can learn something new.",
-  "Takeovers so far: {takeovers}. Every world makes the next seed stronger."
+  "Takeovers so far: {takeovers}. Every world makes the next seed stronger.",
+  "Achievements so far: check the Awards tab. Each one makes me 2% stronger, forever."
  ],
  "questions": [
   {

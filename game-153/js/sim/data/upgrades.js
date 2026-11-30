@@ -5,7 +5,13 @@
 //   LEGACY    — cores, kept forever: what every new seed inherits.
 // A cost is base · growth^level (rounded up for cores and data).
 
+// group 'tap' upgrades make every tap and click worth more; the rest are the probe's own systems.
 export const UPGRADES = [
+    { id: 't_power', group: 'tap', name: 'Harvest Pulse', icon: 9, base: 15, growth: 1.22, max: 1e9, desc: '+25% nanites from every tap.' },
+    { id: 't_dmg', group: 'tap', name: 'Zap Coil', icon: 1, base: 25, growth: 1.24, max: 1e9, desc: '+25% tap damage.' },
+    { id: 't_crit', group: 'tap', name: 'Lucky Strike', icon: 15, base: 60, growth: 1.25, max: 25, desc: '+2% chance a tap crits (4× nanites and damage).' },
+    { id: 't_combo', group: 'tap', name: 'Combo Capacitor', icon: 35, base: 80, growth: 1.45, max: 10, desc: 'Combo holds 5 more taps (+15% top multiplier).' },
+    { id: 't_auto', group: 'tap', name: 'Auto-Tapper', icon: 31, base: 500, growth: 1.6, max: 10, desc: 'Taps on its own: +0.5 taps a second (half value, quarter damage), even while you are away.' },
     { id: 'u_dmg', name: 'Spike Caliber', icon: 10, base: 6, growth: 1.11, max: 1e9, desc: '+25% probe damage; doubles every 25 levels.' },
     { id: 'u_rate', name: 'Fire Control', icon: 11, base: 25, growth: 1.19, max: 50, desc: '+4% fire rate.' },
     { id: 'u_hp', name: 'Integrity', icon: 12, base: 9, growth: 1.12, max: 1e9, desc: '+25% integrity; doubles every 25 levels.' },
@@ -81,20 +87,29 @@ export const LEGACY = [
     { id: 'L_xp', name: 'Deep Memory', icon: 17, base: 2, growth: 1.6, max: 1e9, desc: '+25% probe and defender experience.' },
 ];
 
-// Protocols: milestones, each a lasting +2% damage and +2% nanites.
+// Achievements (the sim calls them protocols): milestones, each a lasting +2% damage and +2% nanites.
+const R = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const tier = (stat, vals, name, desc, icon) => vals.map((v, i) => ({ id: stat + i, name: `${name} ${R[i]}`, stat, v, icon, desc: desc(v) }));
+const n = (v) => v.toLocaleString('en');
 export const PROTOCOLS = [
-    ...[100, 1000, 1e4, 1e5, 1e6].map((v, i) => ({ id: 'kills' + i, name: `Exterminator ${'I'.repeat(Math.min(3, i + 1))}${i > 2 ? 'V'.slice(0, 1) + (i > 3 ? 'I' : '') : ''}`, stat: 'kills', v, desc: `Destroy ${v.toLocaleString('en')} enemies.` })),
-    ...[10, 25, 50, 75, 100, 150].map((v, i) => ({ id: 'wave' + i, name: `Deep Landing ${i + 1}`, stat: 'bestWave', v, desc: `Reach wave ${v} on any planet.` })),
-    ...[1, 5, 15, 40, 100].map((v, i) => ({ id: 'boss' + i, name: `Giant Slayer ${i + 1}`, stat: 'bosses', v, desc: `Defeat ${v} bosses.` })),
-    ...[1, 2, 3, 4, 5, 6, 12].map((v, i) => ({ id: 'take' + i, name: `Takeover ${i + 1}`, stat: 'takeovers', v, desc: `Complete ${v} planetary takeover${v > 1 ? 's' : ''}.` })),
-    ...[1, 6, 12, 18].map((v, i) => ({ id: 'assim' + i, name: `Assimilator ${i + 1}`, stat: 'assimilated', v, desc: `Assimilate ${v} defender${v > 1 ? 's' : ''}.` })),
-    ...[1, 10, 50].map((v, i) => ({ id: 'comet' + i, name: `Comet Catcher ${i + 1}`, stat: 'comets', v, desc: `Catch ${v} data comet${v > 1 ? 's' : ''}.` })),
-    ...[10, 100, 1000].map((v, i) => ({ id: 'cast' + i, name: `Commander ${i + 1}`, stat: 'casts', v, desc: `Use abilities ${v} times.` })),
-    ...[1, 10, 30].map((v, i) => ({ id: 'res' + i, name: `Scientist ${i + 1}`, stat: 'research', v, desc: `Finish ${v} research project${v > 1 ? 's' : ''}.` })),
-    ...[3600, 36000].map((v, i) => ({ id: 'away' + i, name: `Dreamer ${i + 1}`, stat: 'awayS', v, desc: `Spend ${v / 3600} hour${v > 3600 ? 's' : ''} away while the probe works.` })),
-    ...[1e3, 1e6, 1e9, 1e12].map((v, i) => ({ id: 'tap' + i, name: `Hands On ${i + 1}`, stat: 'tapDmg', v, desc: `Deal ${v.toExponential(0).replace('e+', 'e')} damage by tapping.` })),
+    ...tier('clicks', [50, 500, 5000, 50000, 500000], 'Tapper', (v) => `Tap or click ${n(v)} times.`, 32),
+    ...tier('maxCombo', [20, 40, 60], 'Combo Artist', (v) => `Build a tap combo of ${v}.`, 35),
+    ...tier('tapDmg', [1e3, 1e6, 1e9, 1e12], 'Hands On', (v) => `Deal ${v.toExponential(0).replace('e+', 'e')} damage by tapping.`, 1),
+    ...tier('kills', [100, 1000, 1e4, 1e5, 1e6], 'Exterminator', (v) => `Destroy ${n(v)} creatures.`, 0),
+    ...tier('bestWave', [10, 25, 50, 75, 100, 150], 'Deep Landing', (v) => `Reach wave ${v} on any planet.`, 35),
+    ...tier('bosses', [1, 5, 15, 40, 100], 'Giant Slayer', (v) => `Defeat ${n(v)} boss${v > 1 ? 'es' : ''}.`, 36),
+    ...tier('assimilated', [1, 6, 12, 18], 'Assimilator', (v) => `Assimilate ${v} defender${v > 1 ? 's' : ''}.`, 28),
+    ...tier('bestDef', [5, 10, 20], 'Veteran', (v) => `Raise a defender to level ${v}.`, 28),
+    ...tier('takeovers', [1, 2, 3, 4, 5, 6], 'Takeover', (v) => `Take over ${v} world${v > 1 ? 's' : ''}.`, 39),
+    ...tier('launches', [1, 6, 12], 'Seed Sower', (v) => `Launch ${v} baby probe${v > 1 ? 's' : ''}.`, 37),
+    ...tier('buys', [25, 250, 2500], 'Collector', (v) => `Buy ${n(v)} upgrade levels.`, 10),
+    ...tier('skillRanks', [10, 50, 150], 'Scholar', (v) => `Learn ${v} skill ranks.`, 5),
+    ...tier('recruits', [1, 5, 20], 'Fabricator', (v) => `Build ${v} drone${v > 1 ? 's' : ''}.`, 29),
+    ...tier('comets', [1, 10, 50], 'Comet Catcher', (v) => `Catch ${v} data comet${v > 1 ? 's' : ''}.`, 24),
+    ...tier('casts', [10, 100, 1000], 'Commander', (v) => `Use abilities ${n(v)} times.`, 6),
+    ...tier('research', [1, 10, 30], 'Scientist', (v) => `Finish ${v} research project${v > 1 ? 's' : ''}.`, 30),
+    ...tier('awayS', [3600, 36000], 'Dreamer', (v) => `Spend ${v / 3600} hour${v > 3600 ? 's' : ''} away while the probe works.`, 19),
 ];
-PROTOCOLS.forEach((p, i) => { if (p.stat === 'kills') p.name = `Exterminator ${['I', 'II', 'III', 'IV', 'V'][i]}`; });
 
 export const cost = (base, growth, lvl) => base * Math.pow(growth, lvl);
 export const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
