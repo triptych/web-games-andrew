@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Gemcore** (game-002) v3.0.7: the preview picture was never updated. [garden/img/games/game-002.jpg](garden/img/games/game-002.jpg), which the Pocket Garden library shows, was still the old screenshot; it is now a 1200×630 shot of the new title screen with Jewel (taken in Chromium with the daily-gift pop-up dismissed and the red quest dot and the Games link hidden, the way [dev/screenshots.mjs](dev/screenshots.mjs) hides the link). The rewrite of `index.html` in v3.0.0 had also dropped the `share-meta` block, so a shared link had no picture, title or card at all: [dev/add-meta.mjs](dev/add-meta.mjs) wrote it back (title "Gemcore") and the duplicate hand-written Open Graph and canonical tags were removed.
+
 ### Added
 - **SPIKEFALL** (game-153) v1.0.0: a chill but deep idle defence game in pixel art. A nanotech probe spikes into the middle of an alien world; creatures walk in from every side in waves, and the probe, its drones and its defenders fight on their own, even while you are away. Sim/view layout, Canvas 2D ([game-plan.md](game-153/game-plan.md)).
   - Seven layers: core upgrades (nanites), a 41-node skill tree in six branches with four abilities (Orbital Strike, Overdrive, EMP, Nanite Surge), four drone kinds, 18 bosses assimilated as defenders (levels, a five-node tree each, 13 signature moves, respawn timers), eight timed research projects that run while away, twelve Legacy upgrades from cores, 42 protocols ([js/sim/data/](game-153/js/sim/data/)).
