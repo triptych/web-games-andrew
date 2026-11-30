@@ -21,42 +21,94 @@
   <script src="../lib/pwa.js" defer></script>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-world="0" data-screen="title">
   <a id="back-link" href="../index.html">← Games</a>
-  <main class="game-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Gemcore home"><span class="brand-gem">✦</span><span>GEM<span class="brand-light">CORE</span></span></a>
-      <div class="top-actions"><span class="best-pill">BEST <b id="best">0</b></span><button id="sound" class="icon-button" aria-label="Toggle sound">♫</button><button id="pause" class="icon-button" aria-label="Pause game">Ⅱ</button></div>
+  <div id="bg" aria-hidden="true"><div class="bg-img"></div><div class="bg-tint"></div></div>
+
+  <!-- ============ TITLE ============ -->
+  <section id="title" class="screen" aria-label="Gemcore title">
+    <div class="title-art" aria-hidden="true"></div>
+    <div class="title-body">
+      <h1 class="logo"><span class="logo-gem">✦</span>GEM<span class="logo-light">CORE</span></h1>
+      <p class="tagline">Match. Cascade. Sparkle.</p>
+      <div class="title-actions">
+        <button id="btn-play" class="btn primary big">Play</button>
+        <div class="row">
+          <button id="btn-daily" class="btn">Daily Run</button>
+          <button id="btn-quests" class="btn">Quests<i class="dot" id="quest-dot" hidden></i></button>
+        </div>
+        <div class="row">
+          <button id="btn-map" class="btn ghost">Level Map</button>
+          <button id="btn-settings" class="btn ghost">Settings</button>
+        </div>
+      </div>
+      <p class="title-meta"><span class="meta-gems"><i class="gem-coin"></i><b id="t-gems">0</b></span><span class="meta-stars"><i class="star-ico"></i><b id="t-stars">0</b></span></p>
+    </div>
+  </section>
+
+  <!-- ============ MAP ============ -->
+  <section id="map" class="screen" hidden aria-label="Level map">
+    <header class="map-top">
+      <button id="map-back" class="btn small ghost">← Title</button>
+      <div class="map-wallet"><span><i class="gem-coin"></i><b id="m-gems">0</b></span><span><i class="star-ico"></i><b id="m-stars">0</b></span></div>
     </header>
-    <section class="game-layout" aria-label="Gemcore match three game">
-      <aside class="side-panel left-panel">
-        <div class="eyebrow">YOUR SCORE</div><div class="score" id="score">000000</div>
-        <div class="level-card"><span class="level-icon">✧</span><div><span class="eyebrow">LEVEL 01</span><strong>Starlight Sprint</strong></div></div>
-        <div class="goal-card"><div class="goal-top"><span class="eyebrow">LEVEL GOAL</span><b id="goal-value">0 / 2400</b></div><div class="progress"><i id="goal-progress"></i></div><div class="goal-note">Reach the target before moves run out!</div></div>
-        <div class="combo-card"><span class="eyebrow">COMBO METER</span><div class="combo-dots" id="combo-dots"><i></i><i></i><i></i><i></i><i></i></div><span id="combo-label">Build your streak</span></div>
-        <div class="tip-card"><span class="tip-star">✦</span><span id="tip">Match 4 gems to create a radiant line blaster!</span></div>
+    <nav id="world-tabs" class="world-tabs" aria-label="Worlds"></nav>
+    <div class="map-scroll"><div id="world-head" class="world-head"></div><ol id="level-grid" class="level-grid"></ol></div>
+  </section>
+
+  <!-- ============ GAME ============ -->
+  <main id="game" class="screen" hidden>
+    <header class="topbar">
+      <button id="btn-leave" class="icon-btn" aria-label="Back to the level map">☰</button>
+      <div class="top-title"><span class="eyebrow" id="g-world">Crystal Garden</span><strong id="g-level">Level 1</strong></div>
+      <div class="top-actions">
+        <span class="best-pill">BEST <b id="best">0</b></span>
+        <button id="btn-sound" class="icon-btn" aria-label="Toggle sound" aria-pressed="false">♫</button>
+        <button id="btn-pause" class="icon-btn" aria-label="Pause game">Ⅱ</button>
+      </div>
+    </header>
+
+    <div class="game-layout">
+      <aside class="jewel-card" id="jewel-card" aria-label="Jewel, your gem fairy">
+        <div class="jewel-stage">
+          <div class="power-ring" id="power-ring" style="--p:0"></div>
+          <img id="jewel-img" src="art/jewel-idle.webp" alt="Jewel the gem fairy" width="324" height="420" draggable="false">
+        </div>
+        <div class="jewel-bubble" id="jewel-bubble" role="status" aria-live="polite">Hi! I’m Jewel. Let’s make some sparkle!</div>
+        <button id="btn-wish" class="btn small wish" disabled><span>✦ Jewel’s Wish</span><small id="wish-note">Charging…</small></button>
       </aside>
-      <section class="board-wrap">
-        <div class="board-heading"><div><span class="eyebrow">STAGE 01</span><h1>Crystal Garden</h1></div><div class="moves-badge"><span class="eyebrow">MOVES</span><strong id="moves">30</strong></div></div>
-        <div class="board-frame"><canvas id="board" aria-label="Match three gems by swapping adjacent gems" role="application"></canvas><div class="board-shine"></div></div>
-        <div class="board-footer"><span><kbd>← ↑ ↓ →</kbd> Move</span><span><kbd>Enter</kbd> Swap</span><span class="swipe-hint">Swipe gems to swap</span><button id="hint" class="hint-button">✧ <span>HINT</span></button></div>
+
+      <section class="board-col">
+        <div class="hud">
+          <div class="hud-moves"><span class="eyebrow">MOVES</span><strong id="moves">30</strong></div>
+          <div class="hud-score">
+            <div class="score-row"><span class="eyebrow">SCORE</span><strong id="score">0</strong></div>
+            <div class="star-bar" id="star-bar" aria-hidden="true"><i id="star-fill"></i><b class="st" data-i="0"></b><b class="st" data-i="1"></b><b class="st" data-i="2"></b></div>
+          </div>
+        </div>
+        <ul class="goals" id="goals" aria-label="Level goals"></ul>
+        <div class="board-frame"><canvas id="board" aria-label="Match three gems by swapping neighbours" role="application" tabindex="0"></canvas></div>
+        <div class="boosters" id="boosters"></div>
+        <p class="board-foot"><span><kbd>← ↑ ↓ →</kbd> move</span><span><kbd>Enter</kbd> pick</span><span class="swipe-hint">Swipe a gem to swap</span><button id="btn-hint" class="btn small ghost">✧ Hint</button></p>
       </section>
-      <aside class="side-panel right-panel">
-        <div class="mission-head"><span class="eyebrow">COLLECT TO WIN</span><span class="mission-badge">✦</span></div>
-        <div class="mission"><span class="gem-icon gem-a">◆</span><div class="mission-copy"><b>Ruby</b><span><i id="ruby-count">0</i> / 12</span></div><div class="mini-progress"><i id="ruby-progress"></i></div></div>
-        <div class="mission"><span class="gem-icon gem-b">◆</span><div class="mission-copy"><b>Sapphire</b><span><i id="blue-count">0</i> / 12</span></div><div class="mini-progress"><i id="blue-progress"></i></div></div>
-        <div class="mission"><span class="gem-icon gem-c">◆</span><div class="mission-copy"><b>Emerald</b><span><i id="green-count">0</i> / 12</span></div><div class="mini-progress"><i id="green-progress"></i></div></div>
-        <div class="mission"><span class="gem-icon gem-d">◆</span><div class="mission-copy"><b>Topaz</b><span><i id="yellow-count">0</i> / 12</span></div><div class="mini-progress"><i id="yellow-progress"></i></div></div>
-        <div class="mission"><span class="gem-icon gem-e">◆</span><div class="mission-copy"><b>Amethyst</b><span><i id="purple-count">0</i> / 12</span></div><div class="mini-progress"><i id="purple-progress"></i></div></div>
-        <div class="mission"><span class="gem-icon gem-f">◆</span><div class="mission-copy"><b>Sunstone</b><span><i id="orange-count">0</i> / 12</span></div><div class="mini-progress"><i id="orange-progress"></i></div></div>
-        <div class="powerup-title"><span class="eyebrow">POWER MOVES</span></div>
-        <button class="powerup" id="shuffle"><span class="power-icon">⤨</span><span><b>Starlight Shuffle</b><small>Mix the whole board</small></span><kbd>R</kbd></button>
+
+      <aside class="side-card" id="side-card">
+        <div class="level-card"><span class="eyebrow">THIS LEVEL</span><strong id="lc-name">First Sparkle</strong><p id="lc-intro"></p></div>
+        <div class="quest-peek" id="quest-peek" aria-label="Today’s quests"></div>
+        <div class="nav-buttons">
+          <button id="nav-quests" class="btn small">Quests<i class="dot" id="quest-dot2" hidden></i></button>
+          <button id="nav-shop" class="btn small">Shop</button>
+          <button id="nav-settings" class="btn small ghost">Settings</button>
+        </div>
       </aside>
-    </section>
-    <footer class="footer"><span>✦ <b>GEMCORE</b> <span class="muted">· A little sparkle goes a long way</span></span><span>Made for the love of the match <span class="heart">♥</span></span></footer>
+    </div>
   </main>
-  <div id="toast" aria-live="polite"></div>
-  <div id="overlay" class="overlay" hidden><section class="modal" role="dialog" aria-modal="true"><span class="modal-spark">✦</span><h2 id="modal-title">Ready to shine?</h2><p id="modal-copy">Match three or more gems. Bigger matches create special gems!</p><div class="modal-actions" id="modal-actions"><button class="primary-button" id="modal-primary">Let’s Play</button></div></section></div>
+
+  <canvas id="fx" aria-hidden="true"></canvas>
+  <div id="callout" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <div id="sr-status" class="sr-only" role="status" aria-live="polite"></div>
+  <div id="modal-root"></div>
   <script type="module" src="js/main.js"></script>
 </body>
 </html>

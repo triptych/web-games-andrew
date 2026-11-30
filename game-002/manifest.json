@@ -2,7 +2,7 @@
   "name": "Gemcore — Match-3 Puzzle",
   "short_name": "Gemcore",
   "description": "An energetic match-three puzzle with cascading combos, gem missions, and touch-friendly play.",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "game_type": "puzzle",
   "tags": ["puzzle", "match-3", "casual", "arcade"],
   "controls": {
@@ -27,7 +27,7 @@
   "engine": "Vanilla HTML, CSS, Canvas 2D, and JavaScript",
   "changelog": [
     {
-      "version": "2.0.0",
+      "version": "3.0.0",
       "date": "2026-11-29",
       "changes": [
         "Rebuilt without the Kaplay framework",

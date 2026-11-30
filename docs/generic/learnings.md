@@ -7871,3 +7871,15 @@ layout. What the next game can take from it:
 - **ElevenLabs' image filter blocked a sprite prompt that gave a character's age** ("a 19-year-old … girl"); "an adult
   speedboat racing pilot" went through. Two of five music generations failed server-side and were not charged; rerun
   only those.
+
+## Game 002 Gemcore v3.0.0: a match-3 grown into a full game, a sim that returns steps, bots that set the difficulty, and ElevenLabs for everything (2026-11-30)
+
+The Canvas 2D rebuild of the match-3 became a 30-level, five-world game with quests, boosters, a mascot and generated art, music, effects and voice. What the next match-3 should know:
+
+- **The sim returns steps; the view only animates them.** `resolveMove` mutates the board to its final state and returns `swap`, `clear`, `fall`, `shuffle`, `transform` steps carrying stable gem ids, per-cell delays for chain reactions and the fx to play. Animation timing never touches a rule, the whole game runs in Node, and the view ends every move with a `reconcile()` that snaps sprites to the sim, so a skipped animation can never leave the board wrong.
+- **Calibrate levels with two bots, and measure scores the way the game ends them.** A random-legal-swap bot scored almost the same as a greedy one (cascades dominate), which showed the scores were mostly luck: refills now avoid completing a match on arrival 70% of the time. A goal-aware bot (ice under the match, crates beside it, target colours) set each level's moves so it wins about 85% (70% on bosses); levels that still needed 45+ moves had too much thick ice and were redrawn, not given more moves. Score-only levels play every move (stars from the score); objective levels end when met, so their star scores are measured at that moment, not from full play.
+- **A body background hides a `z-index: -1` backdrop.** The world paintings were invisible until `body { background: transparent }`: body's background paints above negative-z children when `html` has one too.
+- **`font: 800 20px Outfit` with no generic family falls back to serif** when the web font is blocked (as in the tests). Always end a font shorthand with `system-ui, sans-serif`.
+- **Quests must be possible.** "Clear 48 Sunstones" was offered on day one, before sunstones exist. Quest definitions carry the first level that makes them possible, filtered by how far the player has got.
+- **Serve the page to Playwright by routing, not by a server.** `context.route('http://host/**', fulfill from disk)` runs the whole browser test with no listening process; expose a `busy` flag on a debug object and wait on it instead of guessing animation lengths.
+- **ElevenLabs:** a 2×2 pose sheet and a 3×3 gem sheet on flat magenta, keyed with a distance threshold plus despill, cut into clean transparent sprites (190 credits each); wiring the pose sheet in as a reference for the title art kept the character on model but cost 433 credits. Short voice lines cost 14–32 credits each with `eleven_v4`. The account had only 5,866 credits left that month, so everything was estimated first (`estimate_only`) and run as one batch of one take each.
