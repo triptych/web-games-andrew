@@ -9,7 +9,7 @@ Completion audit of all games in this repo, based on each game's own game-plan.m
 | Game | Title | Rating | Notes |
 |---|---|---|---|
 | [game-001](game-001/index.html) | Space Shooter | Solid | Single-file HTML, no design doc. v1.3 fits any screen, runs at the same speed at any refresh rate, plays by touch (relative drag, hold to fire), pauses, and saves a best score; `dev/browsertest.mjs` covers desktop and touch-only phones |
-| [game-002](game-002/index.html) | Gemcore — Match-3 Puzzle | Complete | v3.0.4: 30 levels in five worlds (score, collect, ice and crate goals), line blasters, bombs, prisms and their combos, boosters, Jewel's wish, daily and weekly quests with a gift calendar, a Daily Run, a shop, and ElevenLabs gems, mascot art, music, effects and voice; pure seeded sim with a bot-calibrated difficulty curve |
+| [game-002](game-002/index.html) | Gemcore — Match-3 Puzzle | Complete | v3.0.5: 30 levels in five worlds (score, collect, ice and crate goals), line blasters, bombs, prisms and their combos, boosters, Jewel's wish, daily and weekly quests with a gift calendar, a Daily Run, a shop, and ElevenLabs gems, mascot art, music, effects and voice; pure seeded sim with a bot-calibrated difficulty curve |
 | [game-003](game-003/index.html) | Procedural Roguelike | Near-Complete | Phases 1–4 done; only Phase 5 polish (monster/item variety, hunger, sound) open |
 | [game-004](game-004/index.html) | Tower Defense | Near-Complete | Core (5 towers, 5 enemies, economy) fully done; Phase 5 polish wishlist open |
 | [game-005](game-005/index.html) | Bullet Heaven | Solid | Phases 1–6 done; advanced patterns/meta-progression (7–11) not built |

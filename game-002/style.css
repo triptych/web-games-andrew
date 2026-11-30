@@ -103,7 +103,7 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
 /* ---------- game ---------- */
 #game { max-width: 1160px; margin: 0 auto; padding: calc(50px + var(--safe-t)) 14px calc(10px + var(--safe-b)); display: flex; flex-direction: column; gap: 8px; }
 .topbar { display: flex; align-items: center; gap: 12px; }
-.top-title { flex: 1; min-width: 0; }
+.top-title { flex: 1; min-width: 0; min-height: 3.1em; display: flex; flex-direction: column; justify-content: center; }
 .top-title strong { display: block; font: 800 20px Outfit, system-ui, sans-serif; text-shadow: 0 2px 8px #0008; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
 .hint-top { display: none; }
@@ -139,7 +139,7 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
 .goal-ico.score { background: linear-gradient(180deg, #fff3a0, #ffb81f); clip-path: polygon(50% 0, 62% 35%, 98% 36%, 69% 58%, 80% 94%, 50% 72%, 20% 94%, 31% 58%, 2% 36%, 38% 35%); }
 
 .board-frame { position: relative; border-radius: 24px; padding: clamp(6px, 1.4vw, 12px); background: linear-gradient(160deg, #3c2f86cc, #1a1646cc); border: 2px solid #ffffff2e; box-shadow: 0 24px 60px #0009, 0 0 0 4px #ffffff0a, 0 0 50px color-mix(in srgb, var(--accent) 35%, transparent), inset 0 2px 0 #ffffff33; backdrop-filter: blur(6px); transition: box-shadow .4s; }
-#board { display: block; width: 100%; aspect-ratio: 1; touch-action: none; border-radius: 16px; background: #0c0a2488; outline: none; max-height: calc(100dvh - 340px); max-width: calc(100dvh - 340px); margin: 0 auto; min-width: 270px; }
+#board { display: block; width: 100%; aspect-ratio: 1; touch-action: none; border-radius: 16px; background: #0c0a2488; outline: none; max-height: calc(100dvh - 402px); max-width: calc(100dvh - 402px); margin: 0 auto; min-width: 270px; }
 @media (max-width: 760px) { #board { min-width: 0; } }
 
 .boosters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
@@ -172,7 +172,9 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
 @keyframes hop { 40% { transform: translateY(-16px) scale(1.03, .97); } 60% { transform: translateY(-16px); } }
 @keyframes droop { 50% { transform: translateY(3px) scaleY(.985); } }
 @keyframes spin { to { transform: rotateY(360deg) scale(1.1); } }
-.jewel-bubble { position: relative; padding: 10px 12px; border-radius: 16px; background: #fff; color: #2a1a5c; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif; box-shadow: 0 6px 16px #0005; min-height: 3.4em; }
+.jewel-bubble { position: relative; padding: 10px 12px; border-radius: 16px; background: #fff; color: #2a1a5c; font: 600 13px/1.35 'DM Sans', system-ui, sans-serif; box-shadow: 0 6px 16px #0005;
+  /* a fixed height, whatever Jewel says, or the whole page jumps each time her words change */
+  height: calc(1.35em * 5 + 20px); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; line-clamp: 5; }
 .jewel-bubble::before { content: ''; position: absolute; top: -8px; left: 38px; border: 8px solid transparent; border-top: 0; border-bottom-color: #fff; }
 .jewel-bubble.pop { animation: bubble .35s; }
 @keyframes bubble { from { transform: scale(.9); opacity: 0; } }
@@ -192,7 +194,8 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
 /* ---------- mobile ---------- */
 @media (max-width: 980px) {
   /* a portrait phone: everything must fit the screen, so the board takes what is left */
-  #board { max-width: calc(100dvh - 422px); max-height: calc(100dvh - 422px); min-width: 250px; }
+  #board { max-width: calc(100dvh - 440px); max-height: calc(100dvh - 440px); min-width: 250px; }
+  #game.goalrow #board { max-width: calc(100dvh - 488px); max-height: calc(100dvh - 488px); }
   .board-foot { display: none; }
   .board-frame { width: fit-content; max-width: 100%; margin: 0 auto; }
   .hint-top { display: grid !important; }
@@ -203,7 +206,7 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
   .jewel-stage { min-height: 0; grid-row: span 2; margin: 0; }
   #jewel-img { height: 68px; }
   .power-ring { inset: 0; }
-  .jewel-bubble { font-size: 12px; padding: 8px 10px; min-height: 0; }
+  .jewel-bubble { font-size: 12px; padding: 8px 10px; height: calc(1.35em * 3 + 16px); -webkit-line-clamp: 3; line-clamp: 3; }
   .jewel-bubble::before { top: 50%; left: -8px; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right-color: #fff; }
   .wish { padding: 3px 10px; flex-direction: row; font-size: 12px; }
   .hud { padding: 6px 12px; }
