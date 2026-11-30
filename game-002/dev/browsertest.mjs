@@ -222,6 +222,20 @@ async function run(view) {
     await t.ctx.close();
   }
 
+  // ---- a short portrait phone: the whole board and the boosters fit without scrolling
+  if (touch) {
+    for (const [w, h] of [[412, 740], [360, 680]]) {
+      const sp = await newPage(browser, view);
+      await sp.page.setViewportSize({ width: w, height: h });
+      await sp.page.goto(`${HOST}/game-002/index.html?level=1`, { waitUntil: 'networkidle' });
+      await sleep(1200);
+      const fit = await sp.page.evaluate(() => ({ boosters: document.querySelector('#boosters').getBoundingClientRect().bottom, board: document.querySelector('#board').getBoundingClientRect().bottom, ih: innerHeight, sh: document.documentElement.scrollHeight }));
+      (fit.boosters <= fit.ih + 1 && fit.sh <= fit.ih + 1) ? ok(`${w}x${h}: board and boosters fit (${Math.round(fit.boosters)}px of ${fit.ih})`) : fail(`${w}x${h}: board/boosters spill past the screen (boosters end ${Math.round(fit.boosters)}, page ${fit.sh}, screen ${fit.ih})`);
+      if (w === 412) await shot(sp.page, `${view}-short-412x740`);
+      await sp.ctx.close();
+    }
+  }
+
   // ---- storage blocked: still boots and plays
   const nb = await newPage(browser, view, { noStorage: true });
   await nb.page.goto(`${HOST}/game-002/index.html?level=1`, { waitUntil: 'networkidle' });

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Gemcore** (game-002) v3.0.1: on a portrait phone the bottom of the board was cut off. The board now takes the height left under the Jewel strip and HUD (`#board` max size from `100dvh`), the hint button moves into the top bar, and the goal row is hidden on score-only levels (it repeats the score), so the board and boosters fit without scrolling. [dev/browsertest.mjs](game-002/dev/browsertest.mjs) checks 412×740 and 360×680 phones for the boosters ending inside the screen.
+- Launcher: the card title is now "Gemcore" (it still said "Match-3 Puzzle"), and Jewel's lines say Gemcore too.
+
 ### Added
 - **Gemcore** (game-002) v3.0.0: the revamped match-3 becomes a full game. Plain HTML, CSS and ES modules, Canvas 2D board. See [game-002/game-plan.md](game-002/game-plan.md).
   - **Rules** ([js/sim.js](game-002/js/sim.js)): a pure, seeded simulation that returns a list of steps the view animates. 4 in a line forges a line blaster, an L, T or + a bomb, 5 a prism; swapping a special fires it, and two specials swapped together make a cross, a fat cross, a 7×7 blast or a whole-board clear, a prism with a coloured gem clears that colour (or turns it into blasters or bombs first). Ice (one or two layers), crates (one or two knocks) and holes shape the board; refills avoid completing matches most of the time so scores come from play, not luck. A level with an objective ends when it is met and turns the moves left into a firework bonus round.

@@ -106,6 +106,7 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
 .top-title { flex: 1; min-width: 0; }
 .top-title strong { display: block; font: 800 20px Outfit, system-ui, sans-serif; text-shadow: 0 2px 8px #0008; }
 .top-actions { display: flex; align-items: center; gap: 8px; }
+.hint-top { display: none; }
 .best-pill { height: 38px; padding: 0 12px; display: flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: .14em; color: #c8cbe6; background: #00000044; border: 1px solid var(--line); border-radius: 12px; }
 .best-pill b { font: 800 14px Outfit, system-ui, sans-serif; color: var(--gold); letter-spacing: 0; }
 
@@ -190,15 +191,23 @@ kbd { font: 700 10px 'DM Sans', system-ui, sans-serif; padding: 2px 6px; border:
 
 /* ---------- mobile ---------- */
 @media (max-width: 980px) {
+  /* a portrait phone: everything must fit the screen, so the board takes what is left */
+  #board { max-width: calc(100dvh - 422px); max-height: calc(100dvh - 422px); min-width: 250px; }
+  .board-foot { display: none; }
+  .board-frame { width: fit-content; max-width: 100%; margin: 0 auto; }
+  .hint-top { display: grid !important; }
+  .goals.solo { display: none; }
   .game-layout { grid-template-columns: minmax(0, 560px); }
   .side-card { display: none; }
-  .jewel-card { grid-template-columns: 84px 1fr; align-items: center; gap: 4px 12px; padding: 8px 12px; order: -1; }
+  .jewel-card { grid-template-columns: 68px 1fr; align-items: center; gap: 4px 10px; padding: 6px 10px; order: -1; }
   .jewel-stage { min-height: 0; grid-row: span 2; margin: 0; }
-  #jewel-img { height: 84px; }
+  #jewel-img { height: 68px; }
   .power-ring { inset: 0; }
   .jewel-bubble { font-size: 12px; padding: 8px 10px; min-height: 0; }
   .jewel-bubble::before { top: 50%; left: -8px; margin-top: -8px; border: 8px solid transparent; border-left: 0; border-right-color: #fff; }
-  .wish { padding: 5px 10px; flex-direction: row; }
+  .wish { padding: 3px 10px; flex-direction: row; font-size: 12px; }
+  .hud { padding: 6px 12px; }
+  .hud-moves strong { font-size: 26px; }
   .wish small { display: none; }
   #game { padding-left: 10px; padding-right: 10px; gap: 8px; }
   .best-pill { display: none; }
