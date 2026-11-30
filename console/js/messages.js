@@ -270,6 +270,8 @@ export class Messenger {
         this.store = store;
         this.avatars = new Map();
         this.loading = new Map();
+        /** id → a token for its picture's URL, once ./live.js finds a new avatar for it (so the new painting shows, not the cached one). */
+        this.fresh = new Map();
         this.state = readState() || freshState();
         this.state.musicBoosts ||= {};
         this.persist = true;
@@ -352,6 +354,33 @@ export class Messenger {
         return Promise.all(ids.map((id) => this.load(id)));
     }
 
+    /**
+     * Read these characters again from the site (./live.js): a game that got
+     * its avatar, or a new look or new lines. Returns the ids that changed.
+     */
+    async recheck(ids) {
+        const changed = [];
+        await Promise.all(
+            ids.map(async (id) => {
+                if (this.loading.has(id)) return;
+                const d = await fetch(`${this.dir(id)}avatar.json`, { cache: 'no-cache' })
+                    .then((r) => (r.ok ? r.json() : null))
+                    .catch(() => null);
+                if (!d || typeof d !== 'object' || JSON.stringify(d) === JSON.stringify(this.avatars.get(id))) return;
+                this.avatars.set(id, d);
+                // its picture may be new too: refresh the browser's copy, then point at it with a new URL
+                await Promise.all(['', '-tiny'].map((t) => fetch(`${this.dir(id)}avatar${t}.webp`, { cache: 'reload' }).catch(() => null)));
+                this.fresh.set(id, Date.now().toString(36));
+                changed.push(id);
+            }),
+        );
+        if (changed.length) {
+            for (const fn of this.listeners) fn();
+            for (const v of this.app.stack) if (v.m === this && v.type !== 'thread') v.refresh?.();
+        }
+        return changed;
+    }
+
     /** What a contact is called, looks like and comes from, synchronously (falls back until loaded). */
     contact(id) {
         const d = this.avatars.get(id);
@@ -373,7 +402,8 @@ export class Messenger {
                 /* fall through to the painting */
             }
         }
-        return `${this.dir(id)}avatar${tiny ? '-tiny' : ''}.webp`;
+        const v = this.fresh.get(id);
+        return `${this.dir(id)}avatar${tiny ? '-tiny' : ''}.webp${v ? `?v=${v}` : ''}`;
     }
 
     /** The Garden is drawn as your own 8-bit dragonfly once you've met it on the island (its painting until then). */

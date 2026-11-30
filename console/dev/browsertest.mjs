@@ -44,6 +44,9 @@
  * by email link, the backup made on return (stars, shell; no game saves), an auto
  * backup of a new star, Saved Games backing up a game's save in its own slot, a
  * new device taking the backup by itself, restoring a game's save, signing out.
+ * Live (./js/live.js): with the handheld open, a new game, a new version, a
+ * changed character and a newer console arrive without a reload; the new game
+ * rings and fills the lists, the friend texts the news, the update restarts it.
  * Screenshots → console/dev/shots/.
  *
  *   python3 -m http.server 8077            # from the REPO ROOT
@@ -51,7 +54,7 @@
  *
  * Env: BASE (default http://127.0.0.1:8077; BASE=disk answers from the repo on disk, no server
  * needed, and skips the installable-app checks, which need one),
- * PW_CHROMIUM_PATH, ONLY=desktop|pwa|calm|phones|storage|dragonfly|messages|lounge|cloud|music.
+ * PW_CHROMIUM_PATH, ONLY=desktop|pwa|calm|phones|storage|dragonfly|messages|lounge|cloud|music|live.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -1442,6 +1445,102 @@ async function musicScenario() {
     await ctx.close();
 }
 
+/**
+ * Live (./js/live.js): while the handheld stays open it picks up a new game, a
+ * new version, a changed character and a newer console without a reload.
+ */
+async function liveScenario() {
+    console.log('\nLive updates');
+    const src = fs.readFileSync(path.join(ROOT, 'js/gamedata.js'), 'utf8');
+    const last = games[games.length - 1];
+    const first = games[0];
+    // the collection as it was before the newest game, and as it is now with a new version of the first
+    const before = src.replace(new RegExp(`,\\s*\\{\\s*id: '${last.id}'[\\s\\S]*?\\n    \\}\\n\\];`), '\n];');
+    const bumped = `${first.version.split('.')[0]}.${+first.version.split('.')[1] + 1}.0`;
+    const after = src.replace(`version: '${first.version}'`, `version: '${bumped}'`);
+    check(before !== src && after !== src, `the test can take ${last.id} out and bump ${first.id} to v${bumped}`);
+    let live = false;
+    const seed = () => {
+        try {
+            if (sessionStorage.getItem('seeded')) return;
+            sessionStorage.setItem('seeded', '1');
+            const t = Date.now();
+            localStorage.setItem('console.recent', JSON.stringify([{ id: 'game-001', t: t - 36e5 }]));
+            localStorage.setItem('console.messages', JSON.stringify({ v: 1, me: '', freq: 'off', seen: null, friends: {}, requests: [], declined: {}, threads: {}, unread: {}, lastVisit: t, news: {} }));
+        } catch {
+            /* about:blank */
+        }
+    };
+    const { ctx, page } = await open({ width: 1280, height: 800 }, { messages: true, init: seed });
+    await ctx.route(/\/js\/gamedata\.js$/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: live ? after : before }));
+    const mainSrc = fs.readFileSync(path.join(ROOT, 'console/js/main.js'), 'utf8').replace(/CONSOLE_VERSION = '[^']+'/, "CONSOLE_VERSION = '9.9.9'");
+    await ctx.route(/\/console\/js\/main\.js$/, (r) => (live ? r.fulfill({ status: 200, contentType: 'text/javascript', body: mainSrc }) : r.fallback()));
+    const avatar = JSON.parse(fs.readFileSync(path.join(ROOT, first.folder, 'avatar/avatar.json'), 'utf8'));
+    await ctx.route(new RegExp(`/${first.folder}/avatar/avatar\\.json$`), (r) => (live ? r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...avatar, bio: 'A brand new bio.' }) }) : r.fallback()));
+    await boot(page);
+    const M = (fn, arg) => page.evaluate(fn, arg);
+    check((await M(() => pocketGarden.allGames.length)) === TOTAL - 1, `it boots with the older collection (${TOTAL - 1} games)`);
+    check((await M(() => pocketGarden.live.every)) === 10 * 60 * 1000, 'it looks for changes every ten minutes');
+    await M(() => pocketGarden.messenger.loadAll(pocketGarden.messenger.friendIds()));
+    check(await M((id) => pocketGarden.messenger.isFriend(id), first.id), `${first.id} is a friend (Recently Played)`);
+
+    // nothing changed yet: a check finds nothing
+    let found = await M(() => pocketGarden.live.check());
+    check(found && !found.added.length && !found.updated.length && !found.console, 'a check with nothing new changes nothing');
+
+    // open All Games, highlight a game, then the site changes
+    await pick(page, 'All Games');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    await M(() => pocketGarden.top.setIndex(5));
+    const held = await M(() => pocketGarden.top.currentGame().id);
+    live = true;
+    found = await M(() => pocketGarden.live.run().catch((e) => ({ err: String(e.stack || e) })));
+    if (found?.err) throw new Error(found.err);
+    check(found.added.length === 1 && found.added[0].id === last.id, `the new game arrives (${last.title})`);
+    check(found.updated.length === 1 && found.updated[0].id === first.id && found.updated[0].version === bumped, `${first.id}'s new version arrives (v${bumped})`);
+    check(found.console === '9.9.9', 'the newer console is noticed (v9.9.9)');
+    check(found.avatars.includes(first.id), `${first.id}'s character is read again`);
+    const s = await M(() => ({ n: pocketGarden.allGames.length, rows: pocketGarden.top.items.length, cur: pocketGarden.top.currentGame().id, model: document.getElementById('model').textContent, toast: document.getElementById('toast').textContent }));
+    check(s.n === TOTAL && s.rows === TOTAL, `All Games grows to ${TOTAL} while it is open`);
+    check(s.cur === held, `the highlighted game stays highlighted (${held})`);
+    check(s.model === `PG-${TOTAL}`, `the model number counts it (${s.model})`);
+    check(s.toast.includes(last.title), `a toast says so ("${s.toast}")`);
+    const m = await M((ids) => {
+        const ms = pocketGarden.messenger;
+        const t = ms.state.threads[ids[1]] || [];
+        return { req: ms.state.requests.some((r) => r.id === ids[0]), news: t.some((x) => x.k === 'update' && x.play === ids[1]), bio: ms.avatars.get(ids[1])?.bio, img: ms.img(ids[1]) };
+    }, [last.id, first.id]);
+    check(m.req, `${last.id} sends a friend request`);
+    check(m.news, `${first.id} texts the news of its update, with a play link`);
+    check(m.bio === 'A brand new bio.' && /avatar\.webp\?v=/.test(m.img), `${first.id}'s new character and picture are used (${m.img.split('/').pop()})`);
+
+    // the new game is everywhere the collection is
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await pick(page, 'New Arrivals');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    check((await M(() => pocketGarden.top.items[0].game.id)) === last.id, 'New Arrivals starts with it');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await M((id) => pocketGarden.route(id), last.id);
+    await settle(page);
+    check((await top(page)).game === last.id, 'its cartridge opens from a link');
+    await page.keyboard.press('Escape');
+    await settle(page);
+
+    // the console update: offered on the main menu, applied on select
+    const home = await M(() => pocketGarden.top.items.map((x) => x.label));
+    check(home[0] === 'Update Pocket Garden', 'the main menu offers Update Pocket Garden');
+    await page.screenshot({ path: path.join(OUT, 'live-update.png') });
+    await pick(page, 'Update Pocket Garden');
+    await Promise.all([page.waitForEvent('load'), page.keyboard.press('Enter')]);
+    await page.waitForFunction(() => window.pocketGarden && document.querySelector('.view'));
+    check((await M(() => pocketGarden.version)) === '9.9.9', 'selecting it restarts on the newer console');
+    await ctx.close();
+}
+
 try {
     if (!ONLY || ONLY === 'dragonfly') await dragonfly();
     if (!ONLY || ONLY === 'desktop') await desktop();
@@ -1460,6 +1559,7 @@ try {
     if (!ONLY || ONLY === 'lounge') await lounge();
     if (!ONLY || ONLY === 'cloud') await cloudScenario();
     if (!ONLY || ONLY === 'music') await musicScenario();
+    if (!ONLY || ONLY === 'live') await liveScenario();
     if (errors.length) throw new Error('errors:\n' + errors.join('\n'));
     console.log('\nAll console checks passed.');
 } catch (e) {

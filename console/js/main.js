@@ -16,12 +16,13 @@ import { Messenger, MessagesView, NameView, FREQ, openThread } from './messages.
 import { LoungeView, loungeCaption } from './lounge.js';
 import { pendingOrders } from './lounge-data.js';
 import { Cloud, CloudView } from './cloud.js';
+import { Live } from './live.js';
 import { musicMenu } from './music.js';
 import { playerCounts, cachedCounts, playersLabel } from '../../lib/core/stats.js';
 import { esc, excerpt, gameNo, thumbUrl, playUrl, sortKey, timeAgo, shuffled } from './util.js';
 
 /** Shown in About; bump it with any change to the console. */
-export const CONSOLE_VERSION = '1.7.1';
+export const CONSOLE_VERSION = '1.8.0';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -29,13 +30,27 @@ const wide = matchMedia('(min-width: 760px) and (min-height: 560px)');
 /** Running as an installed app rather than in a browser tab. */
 const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 
-const ALL = games.filter((g) => g && g.id && g.folder);
-const NEWEST = [...ALL].sort((a, b) => gameNo(b) - gameNo(a));
-const ALPHA = [...ALL].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || gameNo(a) - gameNo(b));
+// The collection. ./live.js brings in a newer js/gamedata.js while the console
+// is open, so these are filled in place (fillCollection) and every screen,
+// Messages, the Lounge and the Dragonfly keep the same arrays and map.
+const ALL = [];
+const NEWEST = [];
+const ALPHA = [];
 /** How many games Recently Updated lists. */
 const UPDATED_COUNT = 30;
-const byId = new Map(ALL.map((g) => [g.id, g]));
-const GENRE_GROUPS = GENRES.map((genre) => ({ genre, games: NEWEST.filter((g) => genreOf(g).id === genre.id) })).filter((x) => x.games.length);
+const byId = new Map();
+const GENRE_GROUPS = [];
+const replaceAll = (arr, items) => arr.splice(0, arr.length, ...items);
+function fillCollection(list) {
+    const next = list.filter((g) => g && g.id && g.folder);
+    replaceAll(ALL, next);
+    replaceAll(NEWEST, [...next].sort((a, b) => gameNo(b) - gameNo(a)));
+    replaceAll(ALPHA, [...next].sort((a, b) => sortKey(a).localeCompare(sortKey(b)) || gameNo(a) - gameNo(b)));
+    byId.clear();
+    for (const g of next) byId.set(g.id, g);
+    replaceAll(GENRE_GROUPS, GENRES.map((genre) => ({ genre, games: NEWEST.filter((g) => genreOf(g).id === genre.id) })).filter((x) => x.games.length));
+}
+fillCollection(games);
 const genreText = (g) => {
     const x = genreOf(g);
     return `${x.short} ${x.name} ${x.id}`;
@@ -98,10 +113,10 @@ class App {
         this.messenger.start();
         this.messagesChanged();
         this.cloud.boot();
-        playerCounts().then((c) => {
-            this.counts = c;
-            this.countsChanged();
-        });
+        this.refreshCounts();
+        // new games, versions, characters and console updates while it stays open (./live.js)
+        this.live = new Live(this);
+        this.live.start();
         $('notif').addEventListener('click', () => {
             const id = $('notif').dataset.id;
             this.hideNotif();
@@ -163,7 +178,7 @@ class App {
             new: () => this.push(this.gamesList('New Arrivals', NEWEST), { animate }),
             updated: () => this.push(this.updatedView(), { animate }),
             genres: () => this.push(this.genresView(), { animate }),
-            cover: () => this.push(new CoverFlowView(this, { list: ALPHA, index: 0 }), { animate }),
+            cover: () => this.push(new CoverFlowView(this, { list: [...ALPHA], index: 0 }), { animate }),
             dragonfly: () => this.openPet({ animate }),
             messages: () => this.openMessages({ animate }),
             lounge: () => this.openLounge({ animate }),
@@ -202,10 +217,9 @@ class App {
         this.push(this.installHelpView());
     }
 
-    /** Ask the service worker to keep the console's own files, so it opens offline. */
-    precache() {
-        if (!('serviceWorker' in navigator)) return;
-        const files = [
+    /** The console's own files: kept by the service worker, and refreshed before a console update reloads. */
+    ownFiles() {
+        return [
             './',
             'css/console.css',
             'js/main.js',
@@ -221,6 +235,9 @@ class App {
             'js/lounge.js',
             'js/lounge-data.js',
             'js/cloud.js',
+            'js/live.js',
+            'js/music.js',
+            'music-library.json',
             '../lib/core/cloud.js',
             '../lib/core/stats.js',
             'lounge-cast.json',
@@ -239,6 +256,12 @@ class App {
             '../lib/pwa.js',
             document.querySelector('link[href*="fonts.googleapis"]')?.href,
         ].filter(Boolean);
+    }
+
+    /** Ask the service worker to keep the console's own files, so it opens offline. */
+    precache() {
+        if (!('serviceWorker' in navigator)) return;
+        const files = this.ownFiles();
         navigator.serviceWorker.addEventListener('message', (e) => {
             if (e.data?.type === 'precached') this.offlineReady = e.data.count;
         });
@@ -634,7 +657,8 @@ class App {
 
     openGame(list, index, { animate = true } = {}) {
         if (index < 0 || !list[index]) return this.deny();
-        this.push(new DetailView(this, { list, index }), { animate, url: `#${list[index].id}` });
+        // its own copy: the collection can change under it (./live.js)
+        this.push(new DetailView(this, { list: [...list], index }), { animate, url: `#${list[index].id}` });
     }
 
     /** The Dragonfly screen (already on it: give it a pet). */
@@ -925,9 +949,66 @@ class App {
             .catch(() => ({}))
             .then((games) => {
                 this.updates = games ?? {};
-                for (const v of this.stack) if (v.updatesDriven) v.refresh();
+                this.updatesChanged();
                 this.messenger.gotUpdates(this.updates);
             });
+    }
+
+    /** Recently Updated (and the main menu's preview of it) follow js/updates.json. */
+    updatesChanged() {
+        for (const v of this.stack) if (v.updatesDriven) v.refresh();
+    }
+
+    /** How many players each game has had: the cache is an hour old at most (lib/core/stats.js). */
+    refreshCounts() {
+        playerCounts().then((c) => {
+            if (!c || JSON.stringify(c) === JSON.stringify(this.counts)) return;
+            this.counts = c;
+            this.countsChanged();
+        });
+    }
+
+    /**
+     * A newer js/gamedata.js (./live.js): fill the collection in place and
+     * refresh the screens. Returns { added, removed, updated (new version), changed (anything) }.
+     */
+    setGames(list) {
+        const before = new Map(ALL.map((g) => [g.id, g]));
+        const next = list.filter((g) => g && g.id && g.folder);
+        const diff = { added: [], removed: [], updated: [], changed: [] };
+        for (const g of next) {
+            const old = before.get(g.id);
+            if (!old) diff.added.push(g);
+            else if (JSON.stringify(old) !== JSON.stringify(g)) {
+                diff.changed.push(g);
+                if ((old.version || '') !== (g.version || '')) diff.updated.push(g);
+            }
+        }
+        const ids = new Set(next.map((g) => g.id));
+        for (const g of ALL) if (!ids.has(g.id)) diff.removed.push(g);
+        if (!diff.added.length && !diff.removed.length && !diff.changed.length) return diff;
+        fillCollection(next);
+        this.store.ids = new Set(ALL.map((g) => g.id));
+        this.store.reload();
+        $('model').textContent = `PG-${ALL.length}`;
+        const bootCount = $('boot-count');
+        if (bootCount) bootCount.textContent = ALL.length;
+        for (const v of this.stack) if (v instanceof ListView) v.refresh();
+        if (this.sleeveGame) this.renderSleeve(byId.get(this.sleeveGame.id) || this.sleeveGame);
+        return diff;
+    }
+
+    /** A newer Pocket Garden is on the site: the main menu and About offer it. */
+    consoleUpdateReady(version) {
+        this.toast(`⬆️ Pocket Garden v${version} is ready`);
+        this.stack[0]?.refresh();
+        for (const v of this.stack) if (v.title === 'About') v.refresh();
+    }
+
+    applyConsoleUpdate() {
+        if (!this.live?.ready) return this.deny();
+        this.toast(`⬆️ Updating to v${this.live.ready}…`);
+        this.live.apply();
     }
 
     /** The most recently updated (or added) games, newest first. */
@@ -956,6 +1037,18 @@ class App {
                 const recent = this.recentGames();
                 const updated = this.updatedGames();
                 return [
+                    // a newer console is on the site (./live.js)
+                    this.live?.ready
+                        ? {
+                              label: 'Update Pocket Garden',
+                              icon: ICONS.install,
+                              meta: `v${this.live.ready}`,
+                              chev: false,
+                              say: `Pocket Garden version ${this.live.ready} is ready. Select to update`,
+                              hero: { glyph: ICONS.install, caption: `v${CONSOLE_VERSION} → v${this.live.ready}: restart to update` },
+                              action: () => this.applyConsoleUpdate(),
+                          }
+                        : null,
                     {
                         label: 'All Games',
                         icon: ICONS.all,
@@ -1048,7 +1141,7 @@ class App {
                         label: 'Cover Flow',
                         icon: ICONS.cover,
                         hero: { pool: () => shuffled(ALL).slice(0, 10), caption: 'Flip through the box art' },
-                        action: () => this.push(new CoverFlowView(this, { list: ALPHA, index: 0 })),
+                        action: () => this.push(new CoverFlowView(this, { list: [...ALPHA], index: 0 })),
                     },
                     { label: 'Search', icon: ICONS.search, hero: { glyph: ICONS.search, caption: 'By title or description' }, action: () => this.openSearch('') },
                     { label: 'Shuffle', icon: ICONS.shuffle, chev: false, hero: { glyph: ICONS.shuffle, caption: 'Let the console pick' }, action: () => this.shuffle() },
@@ -1080,14 +1173,14 @@ class App {
         return new ListView(this, {
             title: 'Genres',
             preview: 'hero',
-            items: GENRE_GROUPS.map(({ genre, games: list }) => ({
+            getItems: () => GENRE_GROUPS.map(({ genre, games: list }) => ({
                 label: genre.short,
                 say: `${genre.short}, ${list.length} games`,
                 icon: `<span class="emo">${genre.emoji}</span>`,
                 meta: list.length,
                 accent: genre.accent,
                 hero: { pool: () => list.slice(0, 10), caption: genre.name },
-                action: () => this.push(this.gamesList(genre.short, list)),
+                action: () => this.push(new ListView(this, { title: genre.short, preview: 'game', getItems: () => NEWEST.filter((g) => genreOf(g).id === genre.id).map((g) => ({ game: g })) })),
             })),
         });
     }
@@ -1199,8 +1292,10 @@ class App {
     aboutView() {
         return new ListView(this, {
             title: 'About',
-            items: [
-                { label: 'Pocket Garden', icon: ICONS.chip, meta: `v${CONSOLE_VERSION}`, chev: false, action: () => this.toast('Vanilla HTML, CSS and JS. No cartridges were harmed.') },
+            getItems: () => [
+                this.live?.ready
+                    ? { label: 'Pocket Garden', icon: ICONS.chip, meta: `v${CONSOLE_VERSION} → v${this.live.ready}`, chev: false, say: `Pocket Garden version ${this.live.ready} is ready. Select to update`, action: () => this.applyConsoleUpdate() }
+                    : { label: 'Pocket Garden', icon: ICONS.chip, meta: `v${CONSOLE_VERSION}`, chev: false, action: () => this.toast('Vanilla HTML, CSS and JS. No cartridges were harmed.') },
                 { label: 'Games', icon: ICONS.all, meta: ALL.length, action: () => this.push(this.gamesList('All Games', ALPHA, { az: true })) },
                 { label: 'Newest', icon: ICONS.new, meta: NEWEST[0]?.title, action: () => this.openGame(NEWEST, 0) },
                 { label: 'Controls', icon: ICONS.keys, action: () => this.push(this.helpView()) },
