@@ -54,6 +54,7 @@ export function createScreenFx(canvas) {
       }
     }
     if (items.length) kick();
+    else ctx.clearRect(0, 0, w, h);   // the last frame drew the last gem at its final spot: wipe it, or it stays on screen
   }
 
   const api = {

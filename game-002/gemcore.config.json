@@ -7,7 +7,7 @@
     "icon": "icons/icon-512.png",
     "name": "Gemcore — Match-3 Puzzle",
     "splash": true,
-    "version": "3.0.1"
+    "version": "3.0.2"
   },
   "build": {
     "author": "Andrew Wooldridge",

@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Gemcore** (game-002) v3.0.2: a tiny gem stayed on screen (over menus and dialogs) after a cleared gem had flown up to its goal. [js/screenfx.js](game-002/js/screenfx.js) draws a finishing effect's last frame and stops asking for frames when nothing is left, so that frame was never wiped; the canvas is now cleared when the last effect ends. Checked in Chromium: 232 painted pixels stayed after the landing before, none now.
+
+### Fixed
 - **Pocket Garden** v1.8.1: the home slideshow no longer jumps to a bigger zoom just before the next game fades in. The two Ken Burns zooms alternated by `:nth-child(even)`, so removing the oldest frame moved the outgoing one from even to odd, switched its animation and restarted it zoomed in; each frame now gets its zoom as a class when it is made ([console/js/views.js](console/js/views.js), [console/css/console.css](console/css/console.css)).
 - **Gemcore** (game-002) v3.0.1: on a portrait phone the bottom of the board was cut off. The board now takes the height left under the Jewel strip and HUD (`#board` max size from `100dvh`), the hint button moves into the top bar, and the goal row is hidden on score-only levels (it repeats the score), so the board and boosters fit without scrolling. [dev/browsertest.mjs](game-002/dev/browsertest.mjs) checks 412×740 and 360×680 phones for the boosters ending inside the screen.
 - Launcher: the card title is now "Gemcore" (it still said "Match-3 Puzzle"), and Jewel's lines say Gemcore too.
