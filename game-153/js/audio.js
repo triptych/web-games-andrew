@@ -4,7 +4,7 @@
 // hidden tab, and music plays through <audio> elements routed into a gain node so that still silences it.
 
 const SFX = ['shot', 'kill', 'bosskill', 'tap', 'comet', 'cometspawn', 'orbital', 'overdrive', 'emp', 'surge', 'level',
-    'assimilate', 'takeover', 'launch', 'down', 'buy', 'wave', 'boss', 'arc', 'click'];
+    'assimilate', 'takeover', 'launch', 'down', 'buy', 'wave', 'boss', 'arc', 'click', 'rewind'];
 export const LINES = {
     landed: 'Seed landed. Beginning assimilation.',
     hostiles: 'Hostiles approaching. Defences online.',
@@ -21,6 +21,7 @@ export const LINES = {
     level: 'Systems upgraded.',
     orbital: 'Orbital strike inbound.',
     adapt: 'Warning. The rival swarm is adapting.',
+    rewind: 'Time rewind circuit engaged.',
 };
 const ONCE = new Set(['takeover']);
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -155,6 +156,19 @@ export class Audio {
     }
     playing() { const el = this.tracks[this.current]; return !!el && !el.paused; }
 
+    /** Lower (or restore) the music under a dramatic moment. */
+    duck(k) { if (this.ctx) this.music.gain.setTargetAtTime(this.musicVol * 0.6 * k, this.ctx.currentTime, 0.25); }
+
+    /** A soft heartbeat while integrity is low: faster the lower it gets. Called every frame. */
+    heartbeat(frac, broken) {
+        if (!this.ok || broken || frac >= 0.3) return;
+        const now = this.ctx.currentTime, gap = 0.55 + frac * 2;
+        if (now < (this.beatT || 0) + gap) return;
+        this.beatT = now;
+        this.tone({ freq: 70, to: 45, dur: 0.16, type: 'sine', vol: 0.22 });
+        this.tone({ freq: 62, to: 40, dur: 0.18, type: 'sine', vol: 0.16, delay: 0.2 });
+    }
+
     _pad() {
         // the fallback music: a slow, quiet chord every two seconds
         if (!this.ok || !this.synthMusic || !this.current) return;
@@ -214,7 +228,18 @@ export class Audio {
                 case 'assimilate': this.clip('assimilate', { vol: 0.9 }); this.say('assimilated', { force: true }); break;
                 case 'takeover': this.clip('takeover', { vol: 0.9 }); this.say('takeover', { force: true }); break;
                 case 'launch': this.clip('launch', { vol: 0.9 }); this.say('launch', { force: true }); break;
-                case 'down': this.clip('down', { vol: 0.8 }) || this.tone({ freq: 600, to: 60, dur: 1, type: 'sawtooth', vol: 0.1 }); this.say('down', { gap: 30 }); break;
+                case 'broken':
+                    // the music sinks while the probe smokes, and comes back with the rewind
+                    this.clip('down', { vol: 0.9 }) || this.tone({ freq: 600, to: 60, dur: 1, type: 'sawtooth', vol: 0.1 });
+                    this.clip('bosskill', { vol: 0.35, rate: 0.7 });
+                    this.duck(0.2);
+                    this.say('down', { force: true });
+                    setTimeout(() => this.say('rewind', { force: true }), 1750);
+                    break;
+                case 'down':
+                    this.clip('rewind', { vol: 0.9 }) || this.tone({ freq: 120, to: 1800, dur: 0.8, type: 'sawtooth', vol: 0.08 });
+                    this.duck(1);
+                    break;
                 case 'wave': if (!e.boss) this.clip('wave', { vol: 0.35, gap: 4 }); if (e.wave === 1) this.say('hostiles', { once: true }); break;
                 case 'boss': this.clip('boss', { vol: 0.8 }) || this.tone({ freq: 90, to: 70, dur: 1.2, type: 'sawtooth', vol: 0.12 }); this.say(e.tier === 2 ? 'warden' : 'boss', { gap: 20 }); break;
                 case 'protocol': this.say('protocol', { gap: 40 }); break;

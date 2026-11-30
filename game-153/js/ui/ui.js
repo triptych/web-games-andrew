@@ -49,6 +49,10 @@ export class UI {
         $('set-import').addEventListener('click', () => onImport());
 
         this.buildAbilities();
+        // the logo's pixel font (Silkscreen) is far wider than the fallback: measure once it loads and shrink to fit
+        this.fitLogo();
+        document.fonts?.ready?.then(() => this.fitLogo());
+        window.addEventListener('resize', () => this.fitLogo());
         const fit = () => this.layout();
         window.addEventListener('resize', fit);
         window.visualViewport?.addEventListener('resize', fit);
@@ -90,6 +94,14 @@ export class UI {
         btn.replaceWith(fresh);
         fresh.addEventListener('click', () => { this.closeScreen('confirm'); go(); });
         this.openScreen('confirm');
+    }
+
+    fitLogo() {
+        const el = document.querySelector('#title .logo');
+        if (!el || !el.clientWidth) return;
+        el.style.fontSize = '';
+        let size = parseFloat(getComputedStyle(el).fontSize);
+        while (el.scrollWidth > el.clientWidth && size > 16) { size -= 1; el.style.fontSize = size + 'px'; }
     }
 
     // ------------------------------------------------------------------ layout
@@ -226,7 +238,7 @@ export class UI {
             else if (e.type === 'protocol') { const p = PROTOCOLS.find((x) => x.id === e.id); this.toast(`Achievement unlocked: ${p.name} (+2%)`, { img: this.sprites.iconURL(p.icon ?? 38), big: true }); }
             else if (e.type === 'research') { const r = RESEARCH.find((x) => x.id === e.id); this.toast(`Research done: ${r.name} ${e.lvl}`, { img: this.sprites.iconURL(r.icon) }); }
             else if (e.type === 'boss' && e.tier === 2) this.toast(`The Warden approaches: ${BOSS_BY_ID[e.id].name}`, { big: true });
-            else if (e.type === 'down') this.toast(`Integrity lost. Falling back to wave ${G.wave}.`);
+            else if (e.type === 'down') this.toast(`Time rewound to wave ${G.wave}. Upgrade, then try again.`);
             else if (e.type === 'adapt') this.toast(`The swarm adapts: it now resists ${e.to} damage.`);
             else if (e.type === 'launch') this.toast(`A new seed lands on ${planetOf(G).name}. +${e.cores} cores.`, { big: true });
         }

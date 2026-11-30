@@ -7927,3 +7927,10 @@ prestige, 42 protocols), six worlds, offline pay. Sim/view, Canvas 2D, ElevenLab
   "While you were away" sheet. `main.js` calls it with the gap from the save's `savedAt` *and* when a hidden tab comes
   back, so a backgrounded tab and a closed one behave the same. The browser test rewinds `savedAt` by an hour and
   checks the pay.
+- **A stubbed web font hides overflow (v1.2.0).** The scaffold's browser tests answer Google Fonts with an empty
+  stylesheet so they run offline, which means they only ever measure the *fallback* font. SPIKEFALL's logo uses
+  Silkscreen, a pixel font far wider than `ui-monospace`: in a real browser the last "L" was cut off and the title
+  dialog scrolled sideways, while every test passed. Load the real fonts in the browser test when the network allows
+  (stub only on request, `NOFONTS=1`), wait for `document.fonts.ready`, and assert `scrollWidth <= clientWidth` for
+  the logo and every sheet. Fit display text to its box in code (shrink until it fits, after the font loads and on
+  resize) and give sheets `overflow-x: hidden`, so no font can make a dialog scroll sideways.

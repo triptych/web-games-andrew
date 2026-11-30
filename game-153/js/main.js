@@ -10,7 +10,7 @@ import { Input } from './input.js';
 import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave, exportSave, importSave } from './save.js';
 import { newGame, step, act, offline, launchCores, bossFor } from './sim/game.js';
-import { planetOf } from './sim/stats.js';
+import { planetOf, S } from './sim/stats.js';
 import { makeBot, botCommands } from './sim/bot.js';
 
 const params = new URLSearchParams(location.search);
@@ -232,6 +232,7 @@ function frame(now) {
     } else { acc = 0; input.takeTaps(); }
     flushEvents();
     view.frame(mode === 'play' ? G : null, dt, time);
+    if (mode === 'play' && G) audio.heartbeat(G.probe.hp / Math.max(1, S(G).maxHp), G.broken > 0);
     if (mode === 'play' && G) ui.frame(G);
 }
 

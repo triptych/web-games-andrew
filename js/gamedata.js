@@ -28,7 +28,7 @@ const games = [
         description: 'Gemcore: a full match-3 with 30 levels across five worlds, ice and crates, line blasters, bombs and prisms, daily and weekly quests, a daily run, boosters, and Jewel the gem fairy cheering you on. Swipe on phones or play with mouse and keyboard.',
         icon: '💎',
         folder: 'game-002',
-        version: '3.0.6',
+        version: '3.0.7',
         cssClass: 'match-3',
         genre: 'puzzle',
         tags: [
@@ -2390,7 +2390,7 @@ const games = [
         description: "A chill but deep idle defence game in pixel art, with art, music, sound and voice made with ElevenLabs. You are a nanotech space probe: you spike down into the middle of an alien world and little animated creatures walk in from every side in waves. The probe fights on its own, even while you are away, and every tap or click on the field harvests nanites and zaps the nearest creature: tap fast to build a combo, and buy tap upgrades up to an Auto-Tapper that keeps tapping while you sleep. Shape the probe with nanites (damage, fire rate, integrity, an Excavator that mines on its own), a 41-node skill tree in six branches of attacks (spike rounds, twin barrels, a railgun and spike barrage; arc lightning, a tesla field and ion storms; nanite clouds, corrosion and grey goo; gravity wells, stasis and black holes; shields and repairs; command of your minions) and four abilities: Orbital Strike, Overdrive, EMP and Nanite Surge. Build drones that move and fight on their own, and beat the boss on every tenth wave to assimilate it: its 18 bosses become defenders that fight beside you forever, level up, have their own skill trees and signature moves, and rise again after a cooldown when they fall. Beat the Warden on wave 50 for a planetary takeover, then launch a baby probe to the next world: rocky Ferrum, jungle Verdance, foggy Mirefen, icy Glacia, high-tech Neon Prime and Aurelith, already eaten by a rival nanotech swarm that adapts to your damage. Data runs research that keeps going while you sleep, cores buy a Legacy every new seed inherits, comets streak by for a tap, 64 achievements on their own Awards tab, and a calm onboard AI tells you what it sees. Nothing is ever lost: going down just costs three waves. Play on a phone or a desktop.",
         icon: '\uD83D\uDEF0\uFE0F',
         folder: 'game-153',
-        version: '1.1.0',
+        version: '1.2.0',
         cssClass: 'spikefall',
         genre: 'strategy',
         tags: [

@@ -1,6 +1,6 @@
 // SPIKEFALL — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
 export const SAVE_KEY = 'spikefall.v1';
 
 export const STEP = 1 / 30;               // fixed simulation step (s); an idle game needs no more
@@ -30,6 +30,7 @@ export const WAVE = {
     bossReward: 25, wardenReward: 80,
     patience: 75,              // seconds before a dragging wave starts to rage
     retreat: 3,                // waves lost when the probe goes down
+    broken: 3.2,               // seconds the broken probe smokes before the time rewind
     farmWaves: 3,              // waves repeated before trying again
 };
 

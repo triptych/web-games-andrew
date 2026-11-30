@@ -37,7 +37,7 @@ zap), `comet` (reward chime), `cometspawn` (shimmering whoosh), `orbital` (whine
 (turbine spin-up), `emp` (thump and spreading static), `surge` (coin cascade), `level` (three rising notes),
 `assimilate` (digital whoosh into a warm chord), `takeover` (short victory fanfare), `launch` (rocket into the sky),
 `down` (power-down whine), `buy` (clunk and ding), `wave` (two calm alert notes), `boss` (ominous horn), `arc`
-(lightning crackle), `click` (UI tap).
+(lightning crackle), `click` (UI tap), `rewind` (tape-rewind whoosh with glitchy chirps, v1.1.0).
 
 ## Voice (`eleven_v4`, one take, audio tags for delivery)
 
@@ -45,7 +45,7 @@ The probe's onboard AI, voiced by **Sigma Centauri – AI Robot** (a calm, futur
 ElevenLabs library): `landed` "Seed landed. Beginning assimilation." · `hostiles` · `boss` · `warden` · `assimilated`
 "Specimen assimilated. It will defend us now." · `takeover` · `launch` "Launching a new seed. Goodbye, little world." ·
 `down` · `comet` · `protocol` · `welcome` "Welcome back. The swarm kept working while you were away." · `research` ·
-`level` · `orbital` · `adapt`. The text of each is in `LINES` in `js/audio.js`.
+`level` · `orbital` · `adapt` · `rewind` "Time rewind circuit engaged." (a take of its own, added in v1.1.0). The text of each is in `LINES` in `js/audio.js`.
 
 ## Networking
 
