@@ -363,10 +363,12 @@ export class ListView extends View {
         if (!this.getItems) return this.favChanged();
         const keep = this.items[this.index];
         this.items = this.getItems();
-        if (keep?.game) {
-            const i = this.items.findIndex((x) => x.game === keep.game);
-            if (i >= 0) this.index = i;
-        }
+        // the same row stays highlighted: the same game (by id: a newer js/gamedata.js brings new objects), or the same label
+        let i = -1;
+        if (keep?.game) i = this.items.findIndex((x) => x.game?.id === keep.game.id);
+        else if (keep?.label && this.items[this.index]?.label !== keep.label) i = this.items.findIndex((x) => x.label === keep.label);
+        if (i >= 0) this.index = i;
+        this.index = Math.min(this.index, Math.max(0, this.items.length - 1));
         this.heroItem = null;
         this.pvGame = null;
         this.renderRows();
