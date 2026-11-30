@@ -24,7 +24,7 @@ const games = [
     },
     {
         id: 'game-002',
-        title: 'Match-3 Puzzle',
+        title: 'Gemcore',
         description: 'Gemcore: a full match-3 with 30 levels across five worlds, ice and crates, line blasters, bombs and prisms, daily and weekly quests, a daily run, boosters, and Jewel the gem fairy cheering you on. Swipe on phones or play with mouse and keyboard.',
         icon: '💎',
         folder: 'game-002',

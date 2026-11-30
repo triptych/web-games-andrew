@@ -4,12 +4,12 @@
  "role": "Gem fairy",
  "emoji": "💎",
  "color": "#b24cff",
- "bio": "A tiny sparkle fairy who lives inside the gem board of Match-3 Puzzle. Loves things in threes.",
+ "bio": "A tiny sparkle fairy who lives inside the gem board of Gemcore. Loves things in threes.",
  "portrait": {
   "subject": "a tiny cute gem fairy girl with purple crystal hair, sparkling translucent wings and a glowing red, blue and green gem necklace",
   "background": "royal purple radial glow with sparkles"
  },
- "request": "Sparkle sparkle! I'm Jewel from Match-3 Puzzle. Be my friend? Three's company! 💎",
+ "request": "Sparkle sparkle! I'm Jewel from Gemcore. Be my friend? Three's company! 💎",
  "hello": [
   "Yay! Now we're two. We just need one more to make a match! 😄",
   "I'll send you sparkly thoughts. Matching ones."
@@ -59,7 +59,7 @@
    ]
   }
  ],
- "update": "Ooh! Match-3 Puzzle just got updated to v{version}! New sparkle to see! ✨",
+ "update": "Ooh! Gemcore just got updated to v{version}! New sparkle to see! ✨",
  "bye": [
   "Sparkle on! 💎",
   "Bye bye! Match you later!"
