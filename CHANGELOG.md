@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Gemcore** (game-002) v3.0.7: the preview picture was never updated. [garden/img/games/game-002.jpg](garden/img/games/game-002.jpg), which the Pocket Garden library shows, was still the old screenshot; it is now a 1200×630 shot of the new title screen with Jewel (taken in Chromium with the daily-gift pop-up dismissed and the red quest dot and the Games link hidden, the way [dev/screenshots.mjs](dev/screenshots.mjs) hides the link). The rewrite of `index.html` in v3.0.0 had also dropped the `share-meta` block, so a shared link had no picture, title or card at all: [dev/add-meta.mjs](dev/add-meta.mjs) wrote it back (title "Gemcore") and the duplicate hand-written Open Graph and canonical tags were removed.
+
 ### Added
 - **SPIKEFALL** (game-153) v1.1.0: tapping, tap upgrades and an Achievements tab. In v1.0.0 a tap only did something if it landed on a creature, the upgrades had no tapping line, and the achievements were hidden at the bottom of the World tab as "protocols".
   - Every tap or click on the field now harvests nanites (a whole nanite at the start, more with upgrades) and zaps the nearest creature within reach, hit or miss. Fast taps build a combo (+3% a tap, shown over the probe) with rising pitch, floating "+N" numbers and nanite motes flying home; a pulsing "TAP ANYWHERE TO HARVEST!" ring until the first eight taps.

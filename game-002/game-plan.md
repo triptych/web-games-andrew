@@ -2,7 +2,7 @@
 
 **Genre:** Match-three puzzle with a level map, obstacles, special gems, boosters and daily and weekly quests
 **Engine:** Vanilla HTML, CSS, Canvas 2D and JavaScript modules; no framework or runtime dependency
-**Status:** v3.0.6 — a full game: 30 levels in five worlds, Jewel the gem fairy as mascot, ElevenLabs art, music, effects and voice
+**Status:** v3.0.7 — a full game: 30 levels in five worlds, Jewel the gem fairy as mascot, ElevenLabs art, music, effects and voice
 
 ## Concept and loop
 
@@ -52,6 +52,7 @@ Jewel, the gem fairy from the Pocket Garden avatar, stands beside the board, rea
 
 ## Version history
 
+- **3.0.7 (2026-11-30):** The game's preview picture (`garden/img/games/game-002.jpg`, shown in the Pocket Garden library) was still the old Kaplay-era screenshot, and the page had no share-image tags at all, so shared links showed no picture either. The picture is now the new title screen with Jewel, and `dev/add-meta.mjs` has restored the Open Graph and Twitter card tags (title "Gemcore").
 - **3.0.6 (2026-11-30):** The board takes all the height the other rows leave (a CSS size container) instead of a guessed `100dvh - Npx`, so it is about 91% of a portrait phone's width; a slimmer phone layout with ← Games in the top bar and Jewel in one strip; a sideways-phone layout; the desktop screen no longer scrolls; ← Games above dialogs.
 - **3.0.5 (2026-11-30):** The whole layout jumped up and down during play. Jewel's speech bubble grew and shrank with her words (one line for a hint, three for a level introduction) and pushed everything below it. The bubble now has a fixed height (five lines on desktop, three on a phone, longer text is clipped), the title block has a fixed height, and the board's size accounts for the goal row, so levels with goals fit a phone screen too.
 - **3.0.4 (2026-11-30):** Tests: a fuzz of every level with each move's steps replayed as the view plays them. Fixed: shuffles that left a match, a continued board with no move, quest stats counted twice after a continue, the result dialog appearing after leaving, a second swap starting mid-animation.
