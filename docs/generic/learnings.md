@@ -7883,3 +7883,47 @@ The Canvas 2D rebuild of the match-3 became a 30-level, five-world game with que
 - **Quests must be possible.** "Clear 48 Sunstones" was offered on day one, before sunstones exist. Quest definitions carry the first level that makes them possible, filtered by how far the player has got.
 - **Serve the page to Playwright by routing, not by a server.** `context.route('http://host/**', fulfill from disk)` runs the whole browser test with no listening process; expose a `busy` flag on a debug object and wait on it instead of guessing animation lengths.
 - **ElevenLabs:** a 2×2 pose sheet and a 3×3 gem sheet on flat magenta, keyed with a distance threshold plus despill, cut into clean transparent sprites (190 credits each); wiring the pose sheet in as a reference for the title art kept the character on model but cost 433 credits. Short voice lines cost 14–32 credits each with `eleven_v4`. The account had only 5,866 credits left that month, so everything was estimated first (`estimate_only`) and run as one batch of one take each.
+
+## Game 153: SPIKEFALL — an idle defence balanced by a macro bot, pixel-art sheets cut without a cut-out model, and a wave that could never end (2026-11-30)
+
+A chill-but-deep idle game: a probe in the middle of the arena, waves walking in, seven progression layers (core
+upgrades, a 41-node tree, drones, 18 assimilated bosses with their own trees, timed research, a Legacy tree from
+prestige, 42 protocols), six worlds, offline pay. Sim/view, Canvas 2D, ElevenLabs for art, music, effects and voice.
+
+- **An idle game is balanced by time, so the bot must run hours of game in seconds.** `dev/balance.mjs` plays the
+  macro bot at `dt = 0.1` (the sim was written to stay stable up to that) and prints a line per takeover; ~10 hours of
+  game takes about a second. `OV='{"WAVE":{"hpGrowth":1.25}}'` overrides `config.js` objects in place for a sweep
+  (config exports are `const`, their properties are not). The bands then went into `simtest.mjs` as asserts: every
+  world within 8 h (active bot) and 12 h (casual), the first 25–70 min, the casual bot clearly slower, the last world
+  the hardest.
+- **The first numbers were paced by the waves, not the economy.** The bot took every world in ~11 minutes, which is
+  50 waves × the spawn time: it never had to wait for anything. If a table's times equal the game's own clock, the
+  difficulty curve isn't doing anything.
+- **Prestige needs a bridge.** A fresh seed on world 2+ died on wave 1, because the planet's hp multiplier dwarfs a
+  level-0 probe. The new seed inherits the new world's toughness to a power (`GEN`: 0.4 into damage, 0.5 into
+  integrity); legacy, research, defenders and protocols cover the rest. Tune the exponent, not each planet.
+- **Healers behind armour made a wave that could never end.** On Aurelith the bot sat on wave 49 for hours with zero
+  deaths: assimilators healed armoured sentinels faster than the probe hurt them, and they didn't hurt the probe
+  enough to send it down. A wave that lasts more than 75 s now *rages* (enemy damage +5 %/s), so every stalemate ends
+  one way or the other. Watch for "no progress *and* no downs" in a balance log: that is a soft-lock, not a wall.
+- **A bot that buys the first affordable thing never saves up.** With 1 SP at a time it bought tier-1 ranks forever
+  and never a 2-point node. It now walks its plan and stops at the first unaffordable item. Then the plan exposed a
+  real design bug: spreading points made the bot *weaker*, because one +damage node beat every attack type. The fix
+  was in the tree (Spike Rounds down, arcs/clouds/tesla/ion up), and the balance table showed the difference at once.
+- **Pixel-art sheets on flat grey need no cut-out model.** Nano Banana 2.1 drew crisp pixel art with a dark outline
+  round every figure on the requested flat grey, so a flood fill from each cell's border (tolerance 26) plus a pass
+  for near-exact grey left inside was enough, and detached bits (spores, ice shards, sparkles) survive as islands.
+  The renders draw an art pixel as ~8 screen pixels, so sampling the centre of every 8×8 block brings a sprite back
+  to its own grid (30–70 px), drawn scaled up with smoothing off. Asking for "every creature facing to the right"
+  worked for all 48 cells; still check a contact sheet.
+- **One pose is enough when the motion is in code.** A waddle (a small rotation in time with the step), a hop scaled
+  by speed, a float for fliers, a squash-in on spawn, a white silhouette baked once per sprite for hit flashes, and a
+  death burst in the sprite's own most common colours make single-pose sprites read as animated.
+- **On a small screen, show less of the ring rather than shrinking it.** The arena's visible radius shrinks with the
+  area (`max(11, 18.5 × min(w, h) / 560)`), so creatures stay big enough to tap on a phone and just appear a moment
+  later.
+- **Time away is one pure function.** `offline(G, seconds)` pays the recent rates (a moving average of nanites, xp and
+  data per second) times an efficiency, advances research timers, raises fallen units and returns a summary for the
+  "While you were away" sheet. `main.js` calls it with the gap from the save's `savedAt` *and* when a hidden tab comes
+  back, so a backgrounded tab and a closed one behave the same. The browser test rewinds `savedAt` by an hour and
+  checks the pay.

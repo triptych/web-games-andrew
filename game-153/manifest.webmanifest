@@ -1,0 +1,39 @@
+{
+  "name": "SPIKEFALL",
+  "short_name": "SPIKEFALL",
+  "description": "SPIKEFALL — a chill, deep idle defence game. You are a nanotech probe spiked into an alien world: fend off waves, grow an extensive skill tree, recruit drones, assimilate bosses as defenders, take over the planet and launch a baby probe to the next.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0d0b18",
+  "theme_color": "#0d0b18",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

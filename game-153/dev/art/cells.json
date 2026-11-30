@@ -1,0 +1,237 @@
+{
+ "pebblemite": [
+  0,
+  0,
+  "enemy"
+ ],
+ "shalebeetle": [
+  0,
+  1,
+  "enemy"
+ ],
+ "cinderskink": [
+  0,
+  2,
+  "enemy"
+ ],
+ "basaltgolem": [
+  0,
+  3,
+  "enemy"
+ ],
+ "oldcrag": [
+  2,
+  0,
+  "boss"
+ ],
+ "quarryworm": [
+  2,
+  1,
+  "boss"
+ ],
+ "colossus": [
+  2,
+  2,
+  "boss"
+ ],
+ "leafhopper": [
+  0,
+  4,
+  "enemy"
+ ],
+ "thornback": [
+  0,
+  5,
+  "enemy"
+ ],
+ "sporepuffer": [
+  0,
+  6,
+  "enemy"
+ ],
+ "vineape": [
+  0,
+  7,
+  "enemy"
+ ],
+ "orchidmantis": [
+  2,
+  3,
+  "boss"
+ ],
+ "canopycat": [
+  2,
+  4,
+  "boss"
+ ],
+ "stranglerfig": [
+  2,
+  5,
+  "boss"
+ ],
+ "bogslime": [
+  0,
+  8,
+  "enemy"
+ ],
+ "mireleech": [
+  0,
+  9,
+  "enemy"
+ ],
+ "marshtoad": [
+  0,
+  10,
+  "enemy"
+ ],
+ "swampwisp": [
+  0,
+  11,
+  "enemy"
+ ],
+ "crocqueen": [
+  2,
+  6,
+  "boss"
+ ],
+ "fenwitch": [
+  2,
+  7,
+  "boss"
+ ],
+ "hydra": [
+  2,
+  8,
+  "boss"
+ ],
+ "frostmite": [
+  0,
+  12,
+  "enemy"
+ ],
+ "yeticub": [
+  0,
+  13,
+  "enemy"
+ ],
+ "shardling": [
+  0,
+  14,
+  "enemy"
+ ],
+ "penguinlancer": [
+  0,
+  15,
+  "enemy"
+ ],
+ "mammoth": [
+  2,
+  9,
+  "boss"
+ ],
+ "frostknight": [
+  2,
+  10,
+  "boss"
+ ],
+ "aurorawyrm": [
+  2,
+  11,
+  "boss"
+ ],
+ "secdrone": [
+  1,
+  0,
+  "enemy"
+ ],
+ "cyberhound": [
+  1,
+  1,
+  "enemy"
+ ],
+ "hacker": [
+  1,
+  2,
+  "enemy"
+ ],
+ "riotmech": [
+  1,
+  3,
+  "enemy"
+ ],
+ "enforcer": [
+  2,
+  12,
+  "boss"
+ ],
+ "siegewalker": [
+  2,
+  13,
+  "boss"
+ ],
+ "overmind": [
+  2,
+  14,
+  "boss"
+ ],
+ "goldmite": [
+  1,
+  4,
+  "enemy"
+ ],
+ "mirrorprobe": [
+  1,
+  5,
+  "enemy"
+ ],
+ "assimilator": [
+  1,
+  6,
+  "enemy"
+ ],
+ "sentinel": [
+  1,
+  7,
+  "enemy"
+ ],
+ "harvester": [
+  1,
+  12,
+  "misc"
+ ],
+ "twinprism": [
+  1,
+  13,
+  "boss"
+ ],
+ "primeprobe": [
+  1,
+  14,
+  "boss"
+ ],
+ "probe": [
+  1,
+  8,
+  "misc"
+ ],
+ "spark": [
+  1,
+  9,
+  "misc"
+ ],
+ "bulwark": [
+  1,
+  10,
+  "misc"
+ ],
+ "mender": [
+  1,
+  11,
+  "misc"
+ ],
+ "seed": [
+  1,
+  15,
+  "misc"
+ ]
+}

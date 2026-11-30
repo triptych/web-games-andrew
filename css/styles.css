@@ -1875,6 +1875,19 @@ h1 {
     box-shadow: 0 0 14px #46e0ff;
 }
 
+.game-preview.spikefall,
+.carousel-slide-bg.spikefall {
+    background: radial-gradient(circle at 50% 62%, #7dfff0 0 4%, #2c8c86 5%, transparent 14%),
+        radial-gradient(circle at 50% 65%, #c4643c 0%, #8a3f2a 38%, #2a1d1a 70%),
+        #160f1f;
+}
+
+.game-card.spikefall .play-button {
+    background: linear-gradient(135deg, #7dfff0, #2fb8a8 55%, #ff9a4d);
+    color: #062024;
+    box-shadow: 0 0 14px rgba(125, 255, 240, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
