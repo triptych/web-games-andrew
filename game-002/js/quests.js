@@ -193,3 +193,14 @@ export function statsFromBoard(st, extra = {}) {
     ...extra,
   };
 }
+
+/**
+ * What a board added since an earlier statsFromBoard() of the same board: running totals are subtracted, best-of
+ * values (the longest cascade, the score) stay as they are, since quests keep the best of those anyway.
+ */
+export function statsSince(now, before) {
+  const out = { ...now };
+  for (const k of ['cleared', 'created', 'combos', 'ice', 'rocks']) out[k] = Math.max(0, (now[k] || 0) - (before[k] || 0));
+  out.colors = (now.colors || []).map((v, i) => Math.max(0, v - (before.colors?.[i] || 0)));
+  return out;
+}

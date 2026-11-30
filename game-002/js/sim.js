@@ -529,13 +529,30 @@ function shuffleStep(st, reason) {
   const gems = [];
   for (let y = 0; y < st.h; y++) for (let x = 0; x < st.w; x++) if (st.grid[y][x]) { cells.push({ x, y }); gems.push(st.grid[y][x]); }
   const from = new Map(gems.map((g) => [g.id, cells[gems.indexOf(g)]]));
-  const recolor = [];
-  for (let attempt = 0; attempt < 300; attempt++) {
-    const order = gems.slice();
-    for (let i = order.length - 1; i > 0; i--) { const j = st.rng.int(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
-    cells.forEach((c, i) => { st.grid[c.y][c.x] = order[i]; });
-    if (attempt > 200) { // stubborn board: re-roll the plain gems' colours
-      for (const g of order) if (g.s === NONE) { g.t = randomColor(st); recolor.push({ id: g.id, t: g.t }); }
+  const recolor = new Map();
+  // Would gem g at (x, y) finish a line of three with the gems already placed to its left or above?
+  // (cells are filled in reading order, so those are the only neighbours placed so far)
+  const col = (x, y) => { const g = inb(st, x, y) ? st.grid[y][x] : null; return g && g.s !== RAINBOW ? g.t : -1; };
+  const makesLine = (g, x, y) => g.s !== RAINBOW && ((col(x - 1, y) === g.t && col(x - 2, y) === g.t) || (col(x, y - 1) === g.t && col(x, y - 2) === g.t));
+  for (let attempt = 0; attempt < 120; attempt++) {
+    const pool = gems.slice();
+    for (let i = pool.length - 1; i > 0; i--) { const j = st.rng.int(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    for (const c of cells) st.grid[c.y][c.x] = null;
+    // place gems one cell at a time, picking from the shuffled pool one that makes no line
+    for (const c of cells) {
+      let i = pool.findIndex((g) => !makesLine(g, c.x, c.y));
+      if (i < 0) {
+        i = 0;
+        // no gem fits here: after a few tries, give a plain one a colour that does (fillBoard does the same)
+        const p = pool.findIndex((g) => g.s === NONE);
+        if (attempt >= 20 && p >= 0) {
+          i = p;
+          const g = pool[p];
+          const opts = st.colors.filter((t) => !makesLine({ t, s: NONE }, c.x, c.y));
+          if (opts.length) { g.t = opts[st.rng.int(opts.length)]; recolor.set(g.id, g.t); }
+        }
+      }
+      st.grid[c.y][c.x] = pool.splice(i, 1)[0];
     }
     if (!findMatches(st).length && hasMove(st)) break;
   }
@@ -546,7 +563,7 @@ function shuffleStep(st, reason) {
     moves.push({ id: g.id, x0: f.x, y0: f.y, x1: c.x, y1: c.y });
   }
   st.stats.shuffles++;
-  return { k: 'shuffle', moves, recolor, reason };
+  return { k: 'shuffle', moves, recolor: [...recolor].map(([id, t]) => ({ id, t })), reason };
 }
 
 /** A level whose only goal is a score plays every move; one with an objective ends the moment it is met. */
@@ -621,6 +638,19 @@ export function usePlus5(st) {
   st.moves += 5;
   st.stats.boosters++;
   return { valid: true, steps: [{ k: 'moves', add: 5, total: st.moves }], status: st.status };
+}
+
+/**
+ * Continue a lost level with `n` more moves. A lost board was never checked for a move (the level ended first),
+ * so it gets the same shuffle a stuck board gets during play.
+ */
+export function continueLevel(st, n = 5) {
+  if (st.status !== 'lost') return { valid: false, steps: [] };
+  st.status = 'play';
+  st.moves += n;
+  const steps = [{ k: 'moves', add: n, total: st.moves }];
+  if (!hasMove(st)) steps.push(shuffleStep(st, 'nomoves'));
+  return { valid: true, steps, status: st.status };
 }
 
 function transform(st, picks) {

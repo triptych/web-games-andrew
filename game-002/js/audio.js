@@ -98,7 +98,7 @@ export const audio = {
       src.start();
       fade(gain, 1, 1.4);
       music = { name, src, gain };
-    });
+    }).catch(() => { /* a closed context: no music, nothing else breaks */ });
   },
 
   /** Dip the music for a moment (a fanfare, a callout). */

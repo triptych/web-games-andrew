@@ -158,11 +158,31 @@ export function createBoard(canvas, hooks) {
   api.play = async (steps) => {
     hint = null; selected = null;
     speed = reduced() ? 0.55 : 1;
-    for (const step of steps) {
-      try { await playStep(step); } catch (e) { console.error('gemcore: step', step.k, e); }
-    }
+    api.playing++;
+    try {
+      for (const step of steps) {
+        try { await playStep(step); } catch (e) { console.error('gemcore: step', step.k, e); }
+      }
+    } finally { api.playing--; }
+    const d = drift();
+    if (d.length) { api.drift += d.length; api.driftLog.push(...d.slice(0, 5)); if (api.driftLog.length > 50) api.driftLog.splice(0, api.driftLog.length - 50); }
     reconcile();
   };
+  // How far the animated board is from the sim's at the end of a move. It should always be nothing: the steps
+  // describe the move exactly. Anything here is a bug that reconcile() then hides; dev/flowtest.mjs reads it.
+  api.drift = 0; api.driftLog = []; api.playing = 0;
+  function drift() {
+    const out = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const g = st.grid[y][x], id = vgrid[y][x];
+      if ((g ? g.id : null) !== id) { out.push(`${x},${y}: view ${id} sim ${g ? g.id : null}`); continue; }
+      if (!g) continue;
+      const s = sprites.get(id);
+      if (!s) out.push(`${x},${y}: no sprite for ${id}`);
+      else if (s.t !== g.t || s.s !== g.s) out.push(`${x},${y}: sprite t${s.t}/s${s.s}, sim t${g.t}/s${g.s}`);
+    }
+    return out;
+  }
 
   async function playStep(step) {
     switch (step.k) {
