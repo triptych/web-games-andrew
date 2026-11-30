@@ -28,7 +28,7 @@ const games = [
         description: 'Gemcore: a full match-3 with 30 levels across five worlds, ice and crates, line blasters, bombs and prisms, daily and weekly quests, a daily run, boosters, and Jewel the gem fairy cheering you on. Swipe on phones or play with mouse and keyboard.',
         icon: '💎',
         folder: 'game-002',
-        version: '3.0.4',
+        version: '3.0.5',
         cssClass: 'match-3',
         genre: 'puzzle',
         tags: [

@@ -231,6 +231,23 @@ async function run(view) {
       await sleep(1200);
       const fit = await sp.page.evaluate(() => ({ boosters: document.querySelector('#boosters').getBoundingClientRect().bottom, board: document.querySelector('#board').getBoundingClientRect().bottom, ih: innerHeight, sh: document.documentElement.scrollHeight }));
       (fit.boosters <= fit.ih + 1 && fit.sh <= fit.ih + 1) ? ok(`${w}x${h}: board and boosters fit (${Math.round(fit.boosters)}px of ${fit.ih})`) : fail(`${w}x${h}: board/boosters spill past the screen (boosters end ${Math.round(fit.boosters)}, page ${fit.sh}, screen ${fit.ih})`);
+      // the layout must not move when Jewel's speech bubble changes length (it used to jump a whole row)
+      for (const lvl of [1, 4]) {
+        await sp.page.goto(`${HOST}/game-002/index.html?level=${lvl}`, { waitUntil: 'networkidle' });
+        await sleep(900);
+        const tops = await sp.page.evaluate(async () => {
+          const out = [];
+          for (const m of ['Hi!', 'Psst… try swapping these two!', 'Match FOUR to forge a line blaster. Match it (or swap it) to zap a whole row or column! And then some more words to make it long.']) {
+            document.querySelector('#jewel-bubble').textContent = m;
+            await new Promise((r) => requestAnimationFrame(() => r()));
+            out.push(Math.round(document.querySelector('#board').getBoundingClientRect().top));
+          }
+          return out;
+        });
+        (new Set(tops).size === 1) ? ok(`${w}x${h} level ${lvl}: board stays put when Jewel talks`) : fail(`${w}x${h} level ${lvl}: board moves with Jewel's bubble (${tops.join(', ')})`);
+        const f2 = await sp.page.evaluate(() => ({ boosters: document.querySelector('#boosters').getBoundingClientRect().bottom, ih: innerHeight }));
+        if (w === 412) (f2.boosters <= f2.ih + 1) ? ok(`412x740 level ${lvl}: boosters on screen`) : fail(`412x740 level ${lvl}: boosters end at ${Math.round(f2.boosters)} of ${f2.ih}`);
+      }
       if (w === 412) await shot(sp.page, `${view}-short-412x740`);
       await sp.ctx.close();
     }
