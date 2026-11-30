@@ -2,7 +2,7 @@
 
 **Genre:** Match-three puzzle with a level map, obstacles, special gems, boosters and daily and weekly quests
 **Engine:** Vanilla HTML, CSS, Canvas 2D and JavaScript modules; no framework or runtime dependency
-**Status:** v3.0.3 — a full game: 30 levels in five worlds, Jewel the gem fairy as mascot, ElevenLabs art, music, effects and voice
+**Status:** v3.0.4 — a full game: 30 levels in five worlds, Jewel the gem fairy as mascot, ElevenLabs art, music, effects and voice
 
 ## Concept and loop
 
@@ -52,6 +52,7 @@ Jewel, the gem fairy from the Pocket Garden avatar, stands beside the board, rea
 
 ## Version history
 
+- **3.0.4 (2026-11-30):** Tests: a fuzz of every level with each move's steps replayed as the view plays them. Fixed: shuffles that left a match, a continued board with no move, quest stats counted twice after a continue, the result dialog appearing after leaving, a second swap starting mid-animation.
 - **3.0.3 (2026-11-30):** After coming back from a pause, tapping a booster could leave the game unresponsive. Any exception in a move (found: a phone's suspended or closed audio context throwing from `createBufferSource`) left the controller's `busy` flag set for good. Audio calls now swallow their own errors, a failing animation step no longer aborts a move, every move is guarded and puts the board right if it fails, and a watchdog frees a move still running after 20 s.
 - **3.0.2 (2026-11-30):** A tiny gem stayed on screen after a gem had flown up to its goal: the page-wide effects canvas was only cleared on the next animation frame, and none came once the last effect had landed. It is now wiped when the last effect finishes.
 - **3.0.1 (2026-11-30):** On a portrait phone the bottom of the board was cut off: the board now shrinks to the height left under the Jewel strip and HUD, the hint button moves to the top bar and the extra goal row is hidden on score-only levels, so the board and boosters fit without scrolling.

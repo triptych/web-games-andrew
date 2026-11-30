@@ -8,6 +8,8 @@ import { LEVELS, dailyLevel } from '../js/levels.js';
 import { play as botPlay } from './bot.mjs';
 import * as Q from '../js/quests.js';
 import * as Save from '../js/save.js';
+import { viewOf, replaySteps, boardProblems, fingerprint } from './invariants.mjs';
+import { continueLevel } from '../js/sim.js';
 
 let pass = 0;
 const t = (name, fn) => { try { fn(); pass++; } catch (e) { console.error('FAIL', name, '\n', e); process.exitCode = 1; } };
@@ -196,6 +198,72 @@ t('gift streak: day 1, consecutive days climb, a gap resets', () => {
   Q.touchStreak(sv); assert.equal(sv.streak.day, 1);
   sv.streak.day = 7; sv.streak.last = Q.yesterdayKey();
   Q.touchStreak(sv); assert.equal(sv.streak.day, 1, 'after day 7 the calendar starts again');
+});
+
+t('a lost board continues with a move (a stuck one is shuffled)', () => {
+  let stuck = 0;
+  for (let s = 1; s <= 400 && stuck < 3; s++) {
+    const st = createState(LEVELS[s % LEVELS.length], s); st.moves = 3;
+    botPlay(st, s, 'casual');
+    if (st.status !== 'lost') continue;
+    const had = hasMove(st), view = viewOf(st);
+    const r = continueLevel(st, 5);
+    assert.ok(r.valid); assert.equal(st.status, 'play'); assert.equal(st.moves, 5);
+    assert.ok(hasMove(st), `seed ${s}: no move after continuing`);
+    assert.deepEqual(replaySteps(view, r.steps, st), []);
+    if (!had) { stuck++; assert.ok(r.steps.some((x) => x.k === 'shuffle')); }
+  }
+  assert.equal(continueLevel(createState(plain(), 1)).valid, false, 'only a lost level continues');
+});
+
+t('a shuffle never leaves a match and always leaves a move', () => {
+  for (const lv of [LEVELS[0], LEVELS[3], LEVELS[23], LEVELS[29]]) for (let s = 1; s <= 150; s++) {
+    const st = createState(lv, s), view = viewOf(st);
+    const r = useShuffle(st);
+    assert.equal(findMatches(st).length, 0, `${lv.name} seed ${s}: a match after shuffling`);
+    assert.ok(hasMove(st), `${lv.name} seed ${s}: no move after shuffling`);
+    assert.deepEqual(replaySteps(view, r.steps, st), []);
+  }
+});
+
+// Fuzz: every level, many seeds, a mix of hinted and random swaps, hammers and every booster. After each
+// action the board must be whole and still, an invalid action must change nothing, and the steps replayed
+// the way board.js plays them must land on the sim's board gem for gem. FUZZ=120 for a long run.
+const FUZZ = Number(process.env.FUZZ || 12);
+t(`fuzz: ${FUZZ} games a level, every action checked`, () => {
+  const problems = [];
+  for (const lv of [...LEVELS, dailyLevel('2026-11-30')]) for (let seed = 1; seed <= FUZZ && problems.length < 5; seed++) {
+    const st = createState(lv, seed * 101 + lv.id);
+    const rng = makeRng(seed * 7 + 3);
+    const p0 = boardProblems(st); if (p0.length) problems.push(`${lv.name}/${seed} start: ${p0[0]}`);
+    for (let k = 0; k < 120 && st.status === 'play'; k++) {
+      const view = viewOf(st), fp = fingerprint(st), score0 = st.score;
+      const roll = rng();
+      let r, kind;
+      if (roll < 0.6) { kind = 'hint'; const h = findHint(st, rng); r = resolveMove(st, h.a, h.b); }
+      else if (roll < 0.8) { kind = 'swap'; const x = rng.int(8), y = rng.int(8); r = resolveMove(st, { x, y }, rng() < 0.5 ? { x: x + 1, y } : { x, y: y + 1 }); }
+      else if (roll < 0.87) { kind = 'hammer'; r = useHammer(st, rng.int(8), rng.int(8)); }
+      else if (roll < 0.9) { kind = 'shuffle'; r = useShuffle(st); }
+      else if (roll < 0.93) { kind = 'plus5'; r = usePlus5(st); }
+      else if (roll < 0.96) { kind = 'prism'; r = usePrism(st); }
+      else { kind = 'wish'; st.power = POWER_MAX; r = useWish(st); }
+      const at = `${lv.name}/${seed} action ${k} (${kind})`;
+      if (!r.valid) { if (fingerprint(st) !== fp) problems.push(`${at}: invalid but the board changed`); continue; }
+      for (const e of replaySteps(view, r.steps, st).slice(0, 2)) problems.push(`${at}: ${e}`);
+      for (const e of boardProblems(st).slice(0, 2)) problems.push(`${at}: ${e}`);
+      if (st.score < score0) problems.push(`${at}: score went down`);
+      const clears = r.steps.filter((x) => x.k === 'clear');
+      if (clears.length && clears.at(-1).total !== st.score) problems.push(`${at}: last clear says ${clears.at(-1).total}, score is ${st.score}`);
+      if (st.status !== 'play' && !r.steps.some((x) => x.k === st.status)) problems.push(`${at}: ${st.status} with no ${st.status} step`);
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+t('stats since an earlier commit count only what is new', () => {
+  const a = { cleared: 10, colors: [5, 5, 0, 0, 0, 0], created: 2, cascade: 3, combos: 1, ice: 4, rocks: 1, score: 900 };
+  const b = { cleared: 25, colors: [9, 10, 6, 0, 0, 0], created: 3, cascade: 2, combos: 1, ice: 6, rocks: 1, score: 1500 };
+  assert.deepEqual(Q.statsSince(b, a), { cleared: 15, colors: [4, 5, 6, 0, 0, 0], created: 1, cascade: 2, combos: 0, ice: 2, rocks: 0, score: 1500 });
 });
 
 // ---------------------------------------------------------------- the bot

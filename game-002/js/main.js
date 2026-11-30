@@ -1,7 +1,7 @@
 // main.js — the controller. Owns the current level, runs moves through the sim and the board, and keeps
 // the save, the quests, Jewel and the screens in step.
 
-import { createState, resolveMove, findHint, useHammer, useShuffle, usePlus5, usePrism, useWish, starsFor, goalsSnapshot, hashSeed, POWER_MAX } from './sim.js';
+import { createState, resolveMove, findHint, useHammer, useShuffle, usePlus5, usePrism, useWish, continueLevel, starsFor, goalsSnapshot, hashSeed, POWER_MAX } from './sim.js';
 import { LEVELS, levelById, worldOf, dailyLevel, STARS_TO_OPEN } from './levels.js';
 import * as Save from './save.js';
 import * as Q from './quests.js';
@@ -140,8 +140,9 @@ function unstick() {
   scheduleIdle();
 }
 // belt and braces: a move never takes more than a few seconds, so a game still "busy" after 20 s is stuck
+// (no unhandledrejection hook: a stray rejection from a sound or a picture loading is not a failed move, and freeing
+// `busy` while a move is still animating let a second swap start on top of it)
 setInterval(() => { if (busy && cur && cur.st.status === 'play' && !modalOpen() && Date.now() - busySince > 20000) { console.warn('gemcore: freeing a stuck move'); unstick(); } }, 2000);
-window.addEventListener('unhandledrejection', () => { if (busy && cur && cur.st.status === 'play') unstick(); });
 
 async function afterMove() {
   const st = cur.st;
@@ -222,15 +223,22 @@ function commitStats(extra = {}) {
   if (!cur || cur.committed) return;
   cur.committed = true;
   const st = cur.st;
-  const done = Q.record(sv, Q.statsFromBoard(st, extra));
-  sv.totals.specials += st.stats.created.h + st.stats.created.v + st.stats.created.bomb + st.stats.created.rainbow;
-  sv.totals.gems += st.stats.cleared.reduce((a, b) => a + b, 0);
+  // a level continued after a loss is committed twice: the second time counts only what happened since the first
+  const all = Q.statsFromBoard(st);
+  const fresh = cur.recorded ? Q.statsSince(all, cur.recorded) : all;
+  cur.recorded = all;
+  const done = Q.record(sv, { ...fresh, ...extra });
+  sv.totals.specials += fresh.created;
+  sv.totals.gems += fresh.cleared;
   sv.totals.bestCascade = Math.max(sv.totals.bestCascade, st.stats.maxCascade);
   Save.save();
   done.forEach((q, i) => setTimeout(() => toast(`Quest complete: ${q.text}`), 600 + i * 2400));
 }
 
 async function finishLevel() {
+  if (!cur || cur.finishing) return;           // once per ending, even if something below throws and unstick() comes back here
+  const mine = cur;
+  mine.finishing = true;
   const st = cur.st, lv = cur.level;
   const won = st.status === 'won';
   const stars = starsFor(st);
@@ -263,12 +271,27 @@ async function finishLevel() {
   }
   setBusy(true);
   await new Promise((res) => setTimeout(res, won ? 1500 : 900));
+  if (cur !== mine) return;                    // left for the map or the title (or restarted) while the fanfare played
   const next = lv.daily ? null : levelById(lv.id + 1);
   const canNext = won && next && Save.totalStars(sv) >= STARS_TO_OPEN[next.world];
   resultModal({
     won, level: lv, score: st.score, stars, best, newBest, gems, firstClear, canNext,
     canContinue: !won && sv.gems >= 30, continueCost: 30, gemsHave: sv.gems,
   });
+}
+
+async function continueRaw() {
+  if (!cur || sv.gems < 30) return;
+  const r = continueLevel(cur.st, 5);
+  if (!r.valid) return;
+  sv.gems -= 30; Save.save();
+  cur.committed = false; cur.finishing = false;
+  setBusy(true);
+  jewel.mood('cheer', 1500); jewel.say('Five more moves. Make them count!');
+  audio.play('claim');
+  await board.play(r.steps);               // +5 on the HUD, and a shuffle if the lost board had no move left
+  hud.setMoves(cur.st.moves);
+  setBusy(false); scheduleIdle();
 }
 
 // ---------------------------------------------------------------- screens
@@ -322,15 +345,7 @@ ui.actions = {
   next() { const n = levelById(cur.level.id + 1); if (n) playLevel(n.id); else showMap(); },
   retry() { startLevel(cur.level); },
   toMap: showMap,
-  continuePlay() {
-    if (sv.gems < 30) return;
-    sv.gems -= 30; Save.save();
-    cur.st.moves += 5; cur.st.status = 'play';
-    cur.committed = false;
-    hud.setMoves(cur.st.moves); setBusy(false);
-    jewel.mood('cheer', 1500); jewel.say('Five more moves. Make them count!');
-    audio.play('claim'); scheduleIdle();
-  },
+  continuePlay: () => guarded(continueRaw),
   booster: useBooster,
   pause: openPause,
   quests: (back) => openQuests(undefined, back),

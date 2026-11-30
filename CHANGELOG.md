@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Gemcore** (game-002) v3.0.4, from a test pass after three fix releases in a day ([dev/simtest.mjs](game-002/dev/simtest.mjs) now fuzzes every level and replays each move's steps the way [board.js](game-002/js/board.js) plays them, with the checks in [dev/invariants.mjs](game-002/dev/invariants.mjs)):
+  - A shuffle (the booster, or the automatic one when no move is left) could leave a ready-made line of three on the board, mostly on four-colour levels, where random reshuffles almost never avoid a match in 300 tries. [sim.js](game-002/js/sim.js) now places gems cell by cell, skipping any that would finish a line (and as a last resort recolouring a plain gem, as the first fill does). The fuzz found 41 in 132,000 actions before; none now.
+  - Buying +5 moves after a loss could leave a board with no legal swap (about 1 lost board in 250), since a level ends before the "no move left" check. Continuing is now `continueLevel()` in the sim, which shuffles such a board.
+  - After continuing, the level's quest progress and gem totals were counted twice when it ended; only what happened since the loss is counted now (`Q.statsSince`).
+  - Leaving for the map during the win or loss fanfare still opened the result dialog over the map, and its buttons then failed. A level's ending is also guarded so it can only pay out once.
+  - The `unhandledrejection` hook that freed a "busy" move could fire for an unrelated failure (a sound or picture loading) and let a second swap start while the first was still animating. It is gone; the 20 s watchdog and the guarded moves stay. A music track that failed to start on a closed audio context no longer throws.
+  - [board.js](game-002/js/board.js) counts any difference between the animated board and the sim at the end of a move (`board.drift`) before reconcile() snaps it back, so browser tests can see it.
+
+### Fixed
 - **Gemcore** (game-002) v3.0.3: after coming back from a pause, tapping a power-up could leave the UI frozen. The cause was any exception inside a move: the controller set `busy` before the move and cleared it after, so a throw skipped the clearing and every later tap was ignored. The one found was audio: a phone's suspended or closed `AudioContext` throws `InvalidStateError` from `createBufferSource`, and nothing caught it. Now every public [audio](game-002/js/audio.js) call swallows its own errors (the worst case is silence), [board.play](game-002/js/board.js) logs a failing step and carries on to the final reconcile, each move in [main.js](game-002/js/main.js) runs inside `guarded()` which resets `busy`, re-syncs the board and HUD and re-offers the hint timer, and a watchdog frees a move still "busy" after 20 s. Checked in Chromium by making `createBufferSource` throw: before, one shuffle froze the game; now it plays on.
 
 ### Fixed
