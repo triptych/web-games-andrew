@@ -108,7 +108,7 @@ Overdrive (×2 fire rate, 60 s), EMP Burst (stun all, strip shields, 45 s), Nani
 - **Offline:** time away (capped at 2 h + 1 h per Cryo Sleep level) pays rates × efficiency (50%, +8% per
   Compression level, +10% per Dream Engine) plus the Excavator's full rate; research advances at full speed; fallen
   units rise. A "While you were away" sheet shows it. A hidden tab is paid the same way when it comes back.
-- **Comets** cross every 70–140 s; a tap catches one for data, a burst of nanites or a 20 s frenzy (×2 damage).
+- **Comets** cross every 70–140 s, drawn above everything with a DATA label; a tap within 2.2 units catches one for data, a burst of nanites or a 20 s frenzy (×2 damage).
 
 ### Launch (prestige)
 Cores = ⌊(4 + 2·planet + 0.4 per wave past 50) × (1 + 12% per Seed Engineering)⌋. A new seed starts at wave 1
@@ -212,6 +212,8 @@ bosses assimilated.
 - Tapping: every tap or click pays nanites and zaps the nearest creature, a combo, five tap upgrades with an
   offline Auto-Tapper, a first-time hint. 64 achievements on their own Awards tab with progress bars.
 - Fixed: a Warden behind healers could never fall; healers skip bosses and rage compounds.
+- Fixed: tap numbers hid passing data comets; the comet now draws on top with a DATA label, its catch ring is
+  wider (2.2), and tests prove tapping never changes the comet schedule or steals one.
 
 ### v1.0.0 (2026-11-30)
 - First release: six worlds, 24 creatures, 18 assimilable bosses with trees, a 41-node skill tree, 4 abilities,

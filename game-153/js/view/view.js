@@ -3,7 +3,7 @@
 // Sprites are pixel art drawn with smoothing off and animated in code: a waddle and hop for walkers, a float for
 // fliers, squash on spawn, a white flash when hit, a burst of their own colours when they fall.
 
-import { ARENA, PROBE } from '../config.js';
+import { ARENA, PROBE, COMET } from '../config.js';
 import { PLANETS, BOSS_BY_ID } from '../sim/data/planets.js';
 import { S, planetOf } from '../sim/stats.js';
 import { Sprites } from './sprites.js';
@@ -103,7 +103,8 @@ export class View {
                     // every tap pays: a ring where the finger landed, the nanites it earned, motes flying home
                     if (!e.auto) {
                         this.fx.push({ k: 'ring', x: e.x, y: e.y, r0: 0.3, r1: 1.2 + Math.min(1.5, e.combo * 0.05), c: e.crit ? '#ffe066' : '#7dfff0', t: 0.22, life: 0.22 });
-                        this.num(e.x + (Math.random() - 0.5) * 0.6, e.y - 0.6, (e.crit ? 'CRIT +' : '+') + fmt(e.n), e.crit ? '#ffe066' : '#9ffff4', e.crit);
+                        // no tap numbers piled on a passing comet
+                        if (!G.comet || Math.hypot(G.comet.x - e.x, G.comet.y - e.y + 0.6) > COMET.r * 2.2) this.num(e.x + (Math.random() - 0.5) * 0.6, e.y - 0.6, (e.crit ? 'CRIT +' : '+') + fmt(e.n), e.crit ? '#ffe066' : '#9ffff4', e.crit);
                         if (Math.hypot(e.x, e.y) < 2.6) this.probePulse = 1;
                         this.tapped = (this.tapped || 0) + 1;
                     }
@@ -168,11 +169,12 @@ export class View {
             this.drawClouds(G);
             this.drawWorld(G, dt);
             this.drawFx(dt);
-            this.drawComet(G);
             this.drawBossBar(G);
         }
         ctx.restore();
         this.drawNums(dt);
+        // the comet goes over the tap numbers and effects: a tapping frenzy must never hide it
+        if (G) this.drawComet(G);
         if (this.flashT > 0 && !this.calm) {
             ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, this.flashT) * 0.6})`;
             ctx.fillRect(0, 0, this.w, this.h);
@@ -397,15 +399,26 @@ export class View {
         const { ctx } = this, s = this.scale;
         const p = this.toScreen(c.x, c.y), px = Math.max(2, Math.round(s * 0.3));
         const len = Math.hypot(c.vx, c.vy) || 1;
+        // a soft dark halo so it reads over any backdrop or pile of numbers, then the catch ring at the real catch radius
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, COMET.r * s * 1.2);
+        g.addColorStop(0, 'rgba(10,20,40,0.45)'); g.addColorStop(1, 'rgba(10,20,40,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(p.x, p.y, COMET.r * s * 1.2, 0, TAU); ctx.fill();
         for (let i = 12; i >= 0; i--) {
             const q = this.toScreen(c.x - (c.vx / len) * i * 0.35, c.y - (c.vy / len) * i * 0.35);
             ctx.fillStyle = i === 0 ? '#ffffff' : `rgba(143,216,255,${1 - i / 13})`;
             const sz = px * (i === 0 ? 3 : Math.max(1, 2.4 - i * 0.15));
             ctx.fillRect(Math.round(q.x - sz / 2), Math.round(q.y - sz / 2), sz, sz);
         }
-        ctx.strokeStyle = `rgba(255,255,255,${0.5 + 0.5 * Math.sin(this.t * 10)})`;
-        ctx.lineWidth = Math.max(1, s * 0.08);
-        ctx.beginPath(); ctx.arc(p.x, p.y, 1.4 * s, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = `rgba(191,246,255,${0.55 + 0.45 * Math.sin(this.t * 10)})`;
+        ctx.lineWidth = Math.max(2, s * 0.12);
+        ctx.beginPath(); ctx.arc(p.x, p.y, COMET.r * s, 0, TAU); ctx.stroke();
+        ctx.font = `bold ${Math.round(Math.max(11, s * 0.55))}px ui-monospace, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText('DATA', p.x + 1, p.y - COMET.r * s - 3);
+        ctx.fillStyle = '#bff6ff';
+        ctx.fillText('DATA', p.x, p.y - COMET.r * s - 4);
     }
 
     drawFx(dt) {

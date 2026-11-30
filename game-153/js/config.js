@@ -52,7 +52,7 @@ export const UNIT = {
 // Rapid taps build a combo (+`per` a tap, up to `max`), which decays once you stop.
 export const TAP = { cd: 0.05, reach: 3.2, value: 0.06, flat: 1, max: 20, per: 0.03, hold: 1.2, decay: 8, critMul: 4, autoDmg: 0.25, autoValue: 0.5 };
 
-export const COMET = { min: 70, max: 140, life: 11, r: 1.6 };
+export const COMET = { min: 70, max: 140, life: 11, r: 2.2 };   // r: the catch radius, drawn as the ring
 
 export const OFFLINE = { eff: 0.5, capH: 2, minS: 30 };
 

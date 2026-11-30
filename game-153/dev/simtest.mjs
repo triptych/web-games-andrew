@@ -161,6 +161,29 @@ if (want('rules')) {
     G.cometT = 0.01;
     Gm.step(G, DT);
     ok(G.comet && has(G, 'cometspawn'), 'comets come on a timer');
+    // tapping never interferes with data comets: same schedule, a tap on one always wins, the Auto-Tapper leaves them to you
+    const comets = (tapping) => {
+        const g = Gm.newGame(7);
+        if (tapping) { g.up.t_auto = 10; St.dirty(g); }
+        let n = 0, stolen = 0;
+        for (let t = 0; t < 1800; t += DT) {
+            if (tapping) { g.probe.tapCd = 0; Gm.act(g, { t: 'tap', x: 6, y: 6 }); }
+            Gm.step(g, DT);
+            for (const e of g.events) { if (e.type === 'cometspawn') n++; if (e.type === 'comet') stolen++; }
+            g.events.length = 0;
+        }
+        return { n, stolen };
+    };
+    const calm = comets(false), busy = comets(true);
+    ok(calm.n === busy.n && calm.n > 5, `comets arrive on the same schedule while tapping hard (${calm.n} in 30 min both ways)`);
+    const H = Gm.newGame(9); H.up.t_auto = 10; St.dirty(H);
+    let auto = 0;
+    for (let t = 0; t < 3600; t += DT) { Gm.step(H, DT); auto += H.events.filter((e) => e.type === 'comet').length; H.events.length = 0; }
+    ok(auto === 0, 'the Auto-Tapper never catches a comet by itself');
+    const Gc = Gm.newGame(3);
+    for (let i = 0; i < 15; i++) { Gc.probe.tapCd = 0; Gm.act(Gc, { t: 'tap', x: 5, y: 5 }); }
+    Gc.comet = { x: -4, y: 2, vx: 3, vy: 0, t: 6 }; Gc.probe.tapCd = 0.04;
+    ok(Gm.act(Gc, { t: 'tap', x: -5.5, y: 3.2 }).ok && !Gc.comet, 'a tap on a comet catches it mid-combo, inside the tap cooldown, anywhere in its ring');
 
     // armour, shields, splitting
     G = Gm.newGame(5);
