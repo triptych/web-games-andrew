@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Fonts are self-hosted.** All 109 pages that loaded Google Fonts (every game that has a typeface, the Garden launcher and the console page) now load them from a shared `lib/fonts/` instead: one stylesheet per family (51 families) plus the `.woff2` files (3.4 MB, Latin and Latin Extended only; the Japanese families keep all their slices). No game makes a request to `fonts.googleapis.com` or `fonts.gstatic.com` any more, so they render the same offline, behind a firewall and on itch.io. `node dev/localize-fonts.mjs` does the conversion and can be re-run for a new game's pasted Google Fonts link. The itch exporter now carries a copied stylesheet's `url(...)` files, so exported zips include the fonts. The Bindery's downloadable books (game-087) still link Google Fonts on purpose, because a saved book has no `lib/` beside it.
+
 ### Added
 - **SPIKEFALL** (game-153) v1.1.0: tapping, tap upgrades and an Achievements tab. In v1.0.0 a tap only did something if it landed on a creature, the upgrades had no tapping line, and the achievements were hidden at the bottom of the World tab as "protocols".
   - Every tap or click on the field now harvests nanites (a whole nanite at the start, more with upgrades) and zaps the nearest creature within reach, hit or miss. Fast taps build a combo (+3% a tap, shown over the probe) with rising pitch, floating "+N" numbers and nanite motes flying home; a pulsing "TAP ANYWHERE TO HARVEST!" ring until the first eight taps.

@@ -107,8 +107,8 @@ Tell the user:
   cloud session, send the zip to them as a file, because the build folder is not
   committed and the container goes away;
 - any warnings from Step 3 and anything odd from Step 4;
-- which CDN files the game still loads at run time (Google Fonts; three.js r128 from
-  cdnjs in game-014 and game-072), since those need the player to be online;
+- which CDN files the game still loads at run time (three.js r128 from
+  cdnjs in game-014 and game-072; fonts are bundled in `lib/fonts/`), since those need the player to be online;
 - the itch.io upload settings:
   - Kind of project: **HTML**; upload the zip and tick **This file will be played in the browser**
   - Embed: a size such as 1280 × 720 (the games fill whatever they are given), **Mobile friendly**, **Fullscreen button**

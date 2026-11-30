@@ -127,6 +127,16 @@ function copyLibFile(libDir, libFile, outDir, copied) {
     const dest = path.join(outDir, 'lib', libFile);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(src, dest);
+    if (libFile.endsWith('.css')) {
+        // a stylesheet brings the files it references (lib/fonts/*.css -> lib/fonts/files/*.woff2)
+        for (const m of fs.readFileSync(src, 'utf8').matchAll(/url\(\s*["']?(?!data:|https?:|\/)([^"')\s?#]+)/g)) {
+            const target = path.resolve(path.dirname(src), m[1]);
+            if (!inside(libDir, target)) throw new Error(`lib/${libFile} references ${m[1]}, outside /lib; the build can't carry it`);
+            if (!fs.existsSync(target)) throw new Error(`lib/${libFile} references ${m[1]}, which does not exist`);
+            copyLibFile(libDir, rel(libDir, target), outDir, copied);
+        }
+        return;
+    }
     if (!/\.m?js$/.test(libFile) || fs.statSync(src).size > 512 * 1024) return;   // skip bundled engines
     // comments out first: a usage example in a header comment is not an import
     const code = fs.readFileSync(src, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"\\])\/\/[^\n]*/g, '$1');
