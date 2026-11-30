@@ -342,9 +342,11 @@ export class ListView extends View {
         const title = P.querySelector('.hero-title');
         let k = 0;
         const show = () => {
-            const g = pool[k++ % pool.length];
+            // the zoom alternates by slide number, set once: an :nth-child rule would flip the
+            // outgoing frame's animation (and restart it, zoomed in) when the oldest is removed
             const f = document.createElement('div');
-            f.className = 'hero-frame';
+            f.className = k % 2 ? 'hero-frame alt' : 'hero-frame';
+            const g = pool[k++ % pool.length];
             f.style.setProperty('--accent', genreOf(g).accent);
             f.innerHTML = gameArt(g);
             frames.append(f);

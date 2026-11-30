@@ -962,7 +962,7 @@ mark {
 .hero-frame img {
     animation: kenburns 7.5s ease-out both;
 }
-.hero-frame:nth-child(even) img {
+.hero-frame.alt img {
     animation-name: kenburns2;
 }
 @keyframes kenburns {
