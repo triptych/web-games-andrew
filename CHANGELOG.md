@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Gemcore** (game-002) v3.0.3: after coming back from a pause, tapping a power-up could leave the UI frozen. The cause was any exception inside a move: the controller set `busy` before the move and cleared it after, so a throw skipped the clearing and every later tap was ignored. The one found was audio: a phone's suspended or closed `AudioContext` throws `InvalidStateError` from `createBufferSource`, and nothing caught it. Now every public [audio](game-002/js/audio.js) call swallows its own errors (the worst case is silence), [board.play](game-002/js/board.js) logs a failing step and carries on to the final reconcile, each move in [main.js](game-002/js/main.js) runs inside `guarded()` which resets `busy`, re-syncs the board and HUD and re-offers the hint timer, and a watchdog frees a move still "busy" after 20 s. Checked in Chromium by making `createBufferSource` throw: before, one shuffle froze the game; now it plays on.
+
+### Fixed
 - **Gemcore** (game-002) v3.0.2: a tiny gem stayed on screen (over menus and dialogs) after a cleared gem had flown up to its goal. [js/screenfx.js](game-002/js/screenfx.js) draws a finishing effect's last frame and stops asking for frames when nothing is left, so that frame was never wiped; the canvas is now cleared when the last effect ends. Checked in Chromium: 232 painted pixels stayed after the landing before, none now.
 
 ### Fixed
