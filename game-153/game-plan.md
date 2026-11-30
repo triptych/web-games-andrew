@@ -2,7 +2,7 @@
 
 **Genre:** Idle / incremental defence (a "chill but deep" auto-battler with prestige)
 **Engine:** Vanilla JS: Canvas 2D, pixel art. Art, music, sound and voice made with ElevenLabs
-**Status:** v1.1.0
+**Status:** v1.2.0
 
 ---
 
@@ -64,7 +64,10 @@ defence games (the "tower in the middle" genre) and incremental games' prestige 
   alternating) and a Warden (wave 50, and every 50th after).
 - A cleared wave pays 0.15 × (1 + planet/2) data and moves on (unless "advance" is off: then it repeats).
 - A wave that lasts more than 75 s starts to **rage** (enemy damage ×1.06 a second, compounding), so a stalemate always ends.
-- **Going down:** the field clears, the wave falls back 3, integrity refills. Never a game over.
+- **Going down:** at zero integrity the probe *breaks*: for 3.2 s nothing moves or earns (research keeps running)
+  while it smokes under "INTEGRITY LOST", then "⟲ TIME REWIND CIRCUIT ENGAGED" runs the wave counter back, the field
+  clears, the wave falls back 3 and integrity refills. Never a game over. Below a third of integrity a red haze and
+  a pulsing red frame close in, with a heartbeat; every hit flashes the probe red.
 
 ### Damage
 - Every hit goes through `hurt()`: boss bonus (Xenobiology), energy and swarm multipliers, Aurelith's adaptation,
@@ -207,6 +210,11 @@ bosses assimilated.
 - Sector 2+ reuses the six worlds' art.
 
 ## Changelog
+
+### v1.2.0 (2026-11-30)
+- Every tap fires a bolt from the probe; hit flashes, a low-integrity haze and heartbeat, and a broken-probe and
+  time-rewind sequence before falling back (with a new rewind effect and voice line).
+- Fixed: an effect could expire on a slow frame before it was drawn.
 
 ### v1.1.0 (2026-11-30)
 - Tapping: every tap or click pays nanites and zaps the nearest creature, a combo, five tap upgrades with an

@@ -8,6 +8,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **SPIKEFALL** (game-153) v1.2.0: taps you can see, and going down that you feel.
+  - Every tap fires a thin jagged bolt from the probe's core to the creature it hit (or to the tap point on empty ground); Auto-Tapper bolts are fainter.
+  - The probe flashes red when it is hit (retriggered at most three times a second, so constant chewing reads as hits, not a solid glow).
+  - Below a third of integrity a dark red haze and a pulsing red frame close in on the field (dark crimson, so it reads on Ferrum's red ground too), with a soft heartbeat that quickens as integrity falls. "Calm visuals" keeps it steady.
+  - At zero integrity the probe no longer jumps straight back: the world freezes for 3.2 s while the broken probe tilts, darkens, sparks and pours smoke under "INTEGRITY LOST", then "⟲ TIME REWIND CIRCUIT ENGAGED" runs the wave counter back with glitch bands. The music dips and returns; a new ElevenLabs tape-rewind effect and a "Time rewind circuit engaged." line for the probe's AI. Taps do nothing while broken; research keeps running.
+
+### Fixed
+- **SPIKEFALL** (game-153) v1.2.0: a short effect (a 0.14 s tap bolt) could expire on a slow frame before it was ever drawn; every effect now draws at least once before it ages. [dev/simtest.mjs](game-153/dev/simtest.mjs) (417 checks) proves the broken phase freezes the world and stops taps before the rewind; [dev/browsertest.mjs](game-153/dev/browsertest.mjs) checks the bolt, the haze, the broken probe, the rewind three waves back, and that the new sounds decode.
+
+### Added
 - **SPIKEFALL** (game-153) v1.1.0: tapping, tap upgrades and an Achievements tab. In v1.0.0 a tap only did something if it landed on a creature, the upgrades had no tapping line, and the achievements were hidden at the bottom of the World tab as "protocols".
   - Every tap or click on the field now harvests nanites (a whole nanite at the start, more with upgrades) and zaps the nearest creature within reach, hit or miss. Fast taps build a combo (+3% a tap, shown over the probe) with rising pitch, floating "+N" numbers and nanite motes flying home; a pulsing "TAP ANYWHERE TO HARVEST!" ring until the first eight taps.
   - Five tap upgrades lead the Core tab: Harvest Pulse, Zap Coil, Lucky Strike (4× crits), Combo Capacitor and an Auto-Tapper that keeps tapping while you are away ([js/sim/data/upgrades.js](game-153/js/sim/data/upgrades.js)).

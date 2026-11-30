@@ -7,6 +7,7 @@ export class Sprites {
         this.rects = {};
         this.img = null;
         this.white = {};
+        this.red = {};
         this.colours = {};
         this.icons = null;
         this.ready = false;
@@ -55,6 +56,14 @@ export class Sprites {
             g.fillStyle = '#fff';
             g.fillRect(0, 0, w, h);
             this.white[id] = c;
+            const r = document.createElement('canvas');
+            r.width = w; r.height = h;
+            const q = r.getContext('2d');
+            q.drawImage(c, 0, 0);
+            q.globalCompositeOperation = 'source-in';
+            q.fillStyle = '#ff3040';
+            q.fillRect(0, 0, w, h);
+            this.red[id] = r;
         }
     }
 
@@ -62,7 +71,7 @@ export class Sprites {
     aspect(id) { const r = this.rects[id]; return r ? r[2] / r[3] : 1; }
 
     /** Draw sprite `id` with its feet at (x, y), `h` px tall, mirrored when flip. */
-    draw(ctx, id, x, y, h, { flip = false, white = 0, alpha = 1, sx = 1, sy = 1, rot = 0 } = {}) {
+    draw(ctx, id, x, y, h, { flip = false, white = 0, red = 0, alpha = 1, sx = 1, sy = 1, rot = 0, filter = '' } = {}) {
         const r = this.rects[id];
         if (!r || !this.img) return false;
         const w = h * r[2] / r[3];
@@ -71,7 +80,10 @@ export class Sprites {
         if (rot) ctx.rotate(rot);
         ctx.scale((flip ? -1 : 1) * sx, sy);
         ctx.globalAlpha = alpha;
+        if (filter) ctx.filter = filter;
         ctx.drawImage(this.img, r[0], r[1], r[2], r[3], -w / 2, -h, w, h);
+        if (filter) ctx.filter = 'none';
+        if (red > 0 && this.red[id]) { ctx.globalAlpha = alpha * red; ctx.drawImage(this.red[id], -w / 2, -h, w, h); }
         if (white > 0 && this.white[id]) { ctx.globalAlpha = alpha * white; ctx.drawImage(this.white[id], -w / 2, -h, w, h); }
         ctx.restore();
         return true;

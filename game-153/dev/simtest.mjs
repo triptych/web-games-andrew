@@ -164,6 +164,7 @@ if (want('rules')) {
     // tapping never interferes with data comets: same schedule, a tap on one always wins, the Auto-Tapper leaves them to you
     const comets = (tapping) => {
         const g = Gm.newGame(7);
+        g.up.u_hp = 300; St.dirty(g);              // a probe that never breaks: this is about comets, not dying
         if (tapping) { g.up.t_auto = 10; St.dirty(g); }
         let n = 0, stolen = 0;
         for (let t = 0; t < 1800; t += DT) {
@@ -208,6 +209,7 @@ if (want('rules')) {
 
     // bosses, assimilation, slots, trees
     G = Gm.newGame(6);
+    G.up.u_hp = 300; St.dirty(G);
     G.wave = 10;
     ok(Gm.bossFor(G, 10)?.def.id === 'oldcrag' && Gm.bossFor(G, 20)?.def.id === 'quarryworm' && Gm.bossFor(G, 50)?.tier === 2, 'bosses on every tenth wave, the warden on the fiftieth');
     until(G, (g) => g.enemies.some((x) => x.boss), 10);
@@ -252,7 +254,14 @@ if (want('rules')) {
     until(G, (g) => g.enemies.length > 2, 20);
     G.probe.hp = -1;
     Gm.step(G, DT);
-    ok(G.wave === 6 && G.enemies.length === 0 && G.probe.hp === S(G).maxHp && has(G, 'down'), 'the probe going down costs three waves, never the game');
+    const frozen = { wave: G.wave, n: G.enemies.length, t: G.enemies[0] && G.enemies[0].x, nan: G.nanites };
+    ok(G.broken > 0 && has(G, 'broken') && !has(G, 'down') && G.wave === 9, 'at zero integrity the probe breaks first: no rewind yet');
+    G.events.length = 0;
+    run(G, C.WAVE.broken * 0.5);
+    ok(G.enemies.length === frozen.n && (G.enemies[0] ? G.enemies[0].x === frozen.t : true) && G.nanites === frozen.nan, 'while broken, the world is frozen: nothing moves, nothing earns');
+    ok(!Gm.act(G, { t: 'tap', x: 1, y: 1 }).ok, 'and taps do nothing');
+    run(G, C.WAVE.broken * 0.5 + 0.1);
+    ok(G.wave === 6 && G.enemies.length === 0 && G.probe.hp === S(G).maxHp && has(G, 'down') && G.broken <= 0, 'then the rewind: three waves back, never the game');
     G = Gm.newGame(9);
     until(G, (g) => g.phase === 'wave', 10);
     G.waveT = C.WAVE.patience + 20;
@@ -290,6 +299,7 @@ if (want('rules')) {
 
     // research and offline
     G = Gm.newGame(12);
+    G.up.u_hp = 300; St.dirty(G);
     ok(!Gm.act(G, { t: 'research', id: 'r_drill' }).ok, 'research needs data');
     G.data = 100;
     ok(Gm.act(G, { t: 'research', id: 'r_drill' }).ok && G.research.r_drill.t > 0, 'a project starts');

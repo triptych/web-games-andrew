@@ -39,7 +39,7 @@ export function newGame(seed = 1) {
         auto: { cast: true, buy: true },
         life: { ...LIFE },
         rate: { n: 0, x: 0, d: 0 }, win: { t: 0, n: 0, x: 0, d: 0 },
-        comet: null, cometT: 45, protoT: 0, combo: 0, comboT: 0, autoT: 0,
+        comet: null, cometT: 45, protoT: 0, combo: 0, comboT: 0, autoT: 0, broken: 0,
         events: [], pendingMites: 0, bossDown: null, units: null,
     };
     freshRun(G, 1);
@@ -142,10 +142,19 @@ function onBossDown(G, e) {
     }
 }
 
+/** Integrity gone: the world freezes while the broken probe smokes, then the time rewind circuit fires. */
+function probeBreaks(G) {
+    G.broken = WAVE.broken;
+    G.probe.hp = 0;
+    G.probe.shield = 0;
+    emit(G, { type: 'broken', wave: G.wave, to: Math.max(1, G.wave - WAVE.retreat) });
+}
+
 function probeDown(G) {
     const s = S(G);
+    G.broken = 0;
     G.run.downs++;
-    emit(G, { type: 'down', wave: G.wave });
+    emit(G, { type: 'down', wave: G.wave, to: Math.max(1, G.wave - WAVE.retreat) });
     G.enemies = [];
     G.clouds = [];
     G.queue = [];
@@ -218,6 +227,13 @@ export function step(G, dt) {
     G.t += dt;
     G.life.playS += dt;
     G.run.t += dt;
+    // broken: nothing moves, nothing earns, until the rewind
+    if (G.broken > 0) {
+        G.broken -= dt;
+        stepResearch(G, dt);        // the lab is real time: it doesn't wait for the rewind
+        if (G.broken <= 0) probeDown(G);
+        return;
+    }
     const s = S(G);
     if (s.rig) { const n = s.rig * waveScale(G).reward * s.nanite * dt; G.nanites += n; G.run.earned += n; }
     stepWave(G, dt);
@@ -227,7 +243,7 @@ export function step(G, dt) {
     if (G.bossDown) { const b = G.bossDown; G.bossDown = null; onBossDown(G, b); }
     while (G.pendingMites > 0) { G.pendingMites--; if (G.units.filter((u) => u.kind === 'mite').length < 12) addMite(G); }
     if (G.enemies.some((e) => e.dead)) G.enemies = G.enemies.filter((e) => !e.dead);
-    if (G.probe.hp <= 0) probeDown(G);
+    if (G.probe.hp <= 0) { probeBreaks(G); return; }
     stepComet(G, dt);
     stepResearch(G, dt);
     // automation
@@ -304,7 +320,7 @@ function tap(G, x, y, auto) {
         hurt(G, best, s.dmg * s.tapMul * mul * (crit ? TAP.critMul : 1) * (auto ? TAP.autoDmg : 1), 'kinetic', 'tap');
         emit(G, { type: 'tap', x: best.x, y: best.y, crit, auto });
     }
-    emit(G, { type: 'click', x, y, n, crit, auto, combo: Math.floor(G.combo || 0), hit: !!best });
+    emit(G, { type: 'click', x, y, n, crit, auto, combo: Math.floor(G.combo || 0), hit: !!best, tx: best ? best.x : x, ty: best ? best.y : y });
 }
 
 function stepTaps(G, dt) {
@@ -330,6 +346,7 @@ export function act(G, cmd) {
     const s = S(G);
     switch (cmd.t) {
         case 'tap': {
+            if (G.broken > 0) return no('broken');
             if (G.comet && Math.hypot(G.comet.x - cmd.x, G.comet.y - cmd.y) < COMET.r) { catchComet(G); return yes; }
             if (G.probe.tapCd > 0) return no('cooldown');
             G.probe.tapCd = TAP.cd;
@@ -516,7 +533,7 @@ export function deserialize(d) {
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [], bossDown: null, pendingMites: 0 };
     G.rng.setState(rngState);
     G.life = { ...LIFE, ...G.life };
-    G.combo = G.combo || 0; G.comboT = G.comboT || 0; G.autoT = G.autoT || 0;
+    G.combo = G.combo || 0; G.comboT = G.comboT || 0; G.autoT = G.autoT || 0; G.broken = G.broken || 0;
     for (const id in G.defenders) if (!BOSS_BY_ID[id]) delete G.defenders[id];
     derive(G);
     return G;

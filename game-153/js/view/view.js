@@ -3,7 +3,7 @@
 // Sprites are pixel art drawn with smoothing off and animated in code: a waddle and hop for walkers, a float for
 // fliers, squash on spawn, a white flash when hit, a burst of their own colours when they fall.
 
-import { ARENA, PROBE, COMET } from '../config.js';
+import { ARENA, PROBE, COMET, WAVE } from '../config.js';
 import { PLANETS, BOSS_BY_ID } from '../sim/data/planets.js';
 import { S, planetOf } from '../sim/stats.js';
 import { Sprites } from './sprites.js';
@@ -23,6 +23,7 @@ export class View {
         this.parts = [];         // square particles
         this.motes = [];         // nanites flying home
         this.nums = [];          // floating numbers
+        this.smoke = [];         // the broken probe's smoke
         this.seen = new Map();   // uid → time first drawn (spawn pop)
         this.area = { x: 0, y: 0, w: 100, h: 100 };
         this.shake = 0;
@@ -106,8 +107,11 @@ export class View {
                         // no tap numbers piled on a passing comet
                         if (!G.comet || Math.hypot(G.comet.x - e.x, G.comet.y - e.y + 0.6) > COMET.r * 2.2) this.num(e.x + (Math.random() - 0.5) * 0.6, e.y - 0.6, (e.crit ? 'CRIT +' : '+') + fmt(e.n), e.crit ? '#ffe066' : '#9ffff4', e.crit);
                         if (Math.hypot(e.x, e.y) < 2.6) this.probePulse = 1;
+                        this.fx.push({ k: 'zap', x2: e.tx, y2: e.ty, t: 0.14, life: 0.14, a: 1, crit: e.crit });
+                        this.muzzle = 0.1;
                         this.tapped = (this.tapped || 0) + 1;
                     }
+                    else if (e.hit) this.fx.push({ k: 'zap', x2: e.tx, y2: e.ty, t: 0.1, life: 0.1, a: 0.45 });
                     if (this.motes.length < 120) this.motes.push({ x: e.x, y: e.y, v: 6, t: 0 });
                     break;
                 }
@@ -125,7 +129,18 @@ export class View {
                 case 'udie': this.burst(e.x, e.y, ['#7dffd8', '#c8d6e0', '#5a6a7a'], 10, 4); break;
                 case 'urise': this.fx.push({ k: 'ring', x: e.x, y: e.y, r0: 1.5, r1: 0.2, c: '#7dffd8', t: 0.4, life: 0.4 }); break;
                 case 'hack': this.burst(e.x, e.y - 1, ['#ff4df0', '#fff'], 8, 3); break;
-                case 'down': this.flashT = 0.6; this.shake = 0.8; this.burst(0, -1, ['#7dfff0', '#fff', '#ff6b6b'], 40, 10); break;
+                case 'broken':
+                    this.brokenInfo = { from: e.wave, to: e.to };
+                    this.shake = 1; this.redFlash = 0.6;
+                    this.burst(0, -1.8, ['#ffd27a', '#ff8a3d', '#ff5a5a', '#fff'], 50, 9, 0.22);
+                    break;
+                case 'down':
+                    // the rewind lands: a cyan flash and a ring pulling back into the probe
+                    this.brokenInfo = null; this.smoke = [];
+                    this.flashT = 0.35; this.flashColour = '125,255,240';
+                    this.fx.push({ k: 'ring', x: 0, y: -1, r0: 16, r1: 0.5, c: '#7dfff0', t: 0.6, life: 0.6 });
+                    this.burst(0, -1.5, ['#7dfff0', '#fff'], 30, 7);
+                    break;
                 case 'emergency': this.fx.push({ k: 'ring', x: 0, y: 0, r0: 0.5, r1: 4, c: '#9dff7a', t: 0.5, life: 0.5 }); break;
                 case 'assimilate': this.fx.push({ k: 'ring', x: 0, y: 0, r0: 10, r1: 1, c: '#7dffd8', t: 1, life: 1 }); break;
                 case 'level': this.fx.push({ k: 'ring', x: 0, y: -1, r0: 0.5, r1: 3, c: '#ffe07a', t: 0.5, life: 0.5 }); break;
@@ -172,14 +187,16 @@ export class View {
             this.drawBossBar(G);
         }
         ctx.restore();
+        if (G) this.drawDanger(G, dt);
         this.drawNums(dt);
         // the comet goes over the tap numbers and effects: a tapping frenzy must never hide it
         if (G) this.drawComet(G);
         if (this.flashT > 0 && !this.calm) {
-            ctx.fillStyle = `rgba(255,255,255,${Math.min(0.5, this.flashT) * 0.6})`;
+            ctx.fillStyle = `rgba(${this.flashColour || '255,255,255'},${Math.min(0.5, this.flashT) * 0.6})`;
             ctx.fillRect(0, 0, this.w, this.h);
         }
         this.flashT = Math.max(0, this.flashT - dt);
+        if (this.flashT <= 0) this.flashColour = null;
     }
 
     drawGround(P) {
@@ -356,15 +373,94 @@ export class View {
         const h = 3.6 * s;
         const pulse = this.probePulse || 0;
         this.probePulse = Math.max(0, pulse - 0.08);
-        const ok = this.sprites.draw(ctx, 'probe', p.x, p.y + Math.sin(T * 1.5) * 0.05 * s, h, { white: G.probe.calm < 0.08 ? 0.5 : pulse * 0.4, sx: 1 + pulse * 0.12, sy: 1 - pulse * 0.08 });
-        this.drawTapUi(G, p, h);
+        // a red flash on every hit, retriggered at most three times a second so constant chewing reads as hits
+        const hp = G.probe.hp;
+        if (this.hpPrev != null && hp < this.hpPrev - st.maxHp * 0.002 && (this.hurtCd || 0) <= 0 && !G.broken) {
+            this.hurtT = 0.2; this.hurtCd = 0.33;
+            this.burst(0, -1.6, ['#ff5a5a', '#ffb0a0'], 3, 4, 0.14, 0.3);
+        }
+        this.hpPrev = hp;
+        this.hurtT = Math.max(0, (this.hurtT || 0) - 0.016);
+        this.hurtCd = Math.max(0, (this.hurtCd || 0) - 0.016);
+        let ok;
+        if (G.broken > 0) {
+            // broken: dark, tilted, sparking, smoke pouring out of the core
+            const shake = (Math.random() - 0.5) * s * 0.06;
+            ok = this.sprites.draw(ctx, 'probe', p.x + shake, p.y + s * 0.25, h, { rot: 0.32, filter: 'brightness(0.45) saturate(0.3)', red: 0.25 + 0.2 * Math.sin(T * 9) });
+            if (Math.random() < 0.5) this.smoke.push({ x: 0.3 + (Math.random() - 0.5) * 0.6, y: -2.2, vx: 0.4 + Math.random() * 0.5, vy: -1.4 - Math.random(), t: 0, life: 1.8 + Math.random(), r: 0.3 + Math.random() * 0.3 });
+            if (Math.random() < 0.08) this.burst(0.4, -2.2, ['#ffd27a', '#ff8a3d', '#fff'], 6, 6, 0.12, 0.35);
+        } else {
+            ok = this.sprites.draw(ctx, 'probe', p.x, p.y + Math.sin(T * 1.5) * 0.05 * s, h, { white: pulse * 0.4, red: this.hurtT / 0.2 * 0.85, sx: 1 + pulse * 0.12, sy: 1 - pulse * 0.08 });
+            this.drawTapUi(G, p, h);
+        }
         if (!ok) this.blob(p.x, p.y - s, 1.2 * s, '#7dfff0', false);
-        if (G.probe.shield > 0 && st.shieldMax > 0) {
+        if (G.probe.shield > 0 && st.shieldMax > 0 && !G.broken) {
             ctx.strokeStyle = `rgba(255,224,122,${0.25 + 0.5 * G.probe.shield / st.shieldMax})`;
             ctx.lineWidth = Math.max(1, s * 0.1);
             ctx.beginPath(); ctx.arc(p.x, p.y - h * 0.45, h * 0.6, 0, TAU); ctx.stroke();
         }
         this.muzzle = Math.max(0, (this.muzzle || 0) - 0.016);
+    }
+
+    /** Low integrity: a red haze closing in. Broken: smoke, then the time rewind. */
+    drawDanger(G, dt) {
+        const { ctx } = this, s = this.scale, T = this.t, A = this.area;
+        const st = S(G);
+        const frac = Math.max(0, G.probe.hp / st.maxHp);
+        const cx = this.cx, cy = this.cy, R = Math.hypot(A.w, A.h) / 2;
+        let k = G.broken > 0 ? 1 : frac < 0.35 ? 1 - frac / 0.35 : 0;
+        this.haze = (this.haze || 0) + (k - (this.haze || 0)) * Math.min(1, dt * 4);
+        if (this.haze > 0.01) {
+            const beat = this.calm ? 1 : 0.7 + 0.3 * Math.pow(Math.abs(Math.sin(T * Math.PI * (1 + this.haze))), 6);
+            // dark crimson, so it reads even on Ferrum's red ground, plus a pulsing red frame at the field's edge
+            const g = ctx.createRadialGradient(cx, cy, R * (0.6 - 0.35 * this.haze), cx, cy, R);
+            g.addColorStop(0, 'rgba(110,0,10,0)');
+            g.addColorStop(0.6, `rgba(110,0,10,${0.35 * this.haze * beat})`);
+            g.addColorStop(1, `rgba(70,0,8,${0.8 * this.haze * beat})`);
+            ctx.fillStyle = g;
+            ctx.fillRect(A.x, A.y, A.w, A.h);
+            ctx.strokeStyle = `rgba(255,40,50,${0.7 * this.haze * beat})`;
+            ctx.lineWidth = Math.max(3, s * 0.3);
+            ctx.strokeRect(A.x + ctx.lineWidth / 2, A.y + ctx.lineWidth / 2, A.w - ctx.lineWidth, A.h - ctx.lineWidth);
+        }
+        if (this.redFlash > 0) { ctx.fillStyle = `rgba(255,40,40,${this.calm ? 0.15 : this.redFlash * 0.5})`; ctx.fillRect(A.x, A.y, A.w, A.h); this.redFlash -= dt; }
+        // smoke from the broken probe (drawn even as it clears)
+        for (const m of this.smoke) {
+            m.t += dt; m.x += m.vx * dt; m.y += m.vy * dt; m.vx *= 0.99;
+            const q = this.toScreen(m.x, m.y), a = Math.max(0, 1 - m.t / m.life), r = (m.r + m.t * 0.6) * s;
+            const px = Math.max(2, Math.round(s * 0.25));
+            ctx.fillStyle = `rgba(70,70,78,${0.55 * a})`;
+            for (let i = 0; i < 6; i++) {
+                const ang = i * 1.05 + m.r * 9, rr = r * (0.4 + 0.6 * ((i * 37) % 10) / 10);
+                ctx.fillRect(Math.round((q.x + Math.cos(ang) * rr) / px) * px, Math.round((q.y + Math.sin(ang) * rr * 0.8) / px) * px, px * 2, px * 2);
+            }
+        }
+        this.smoke = this.smoke.filter((m) => m.t < m.life);
+        if (!(G.broken > 0) || !this.brokenInfo) return;
+        const el = WAVE.broken - G.broken, info = this.brokenInfo;
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillRect(A.x, A.y, A.w, A.h);
+        ctx.textAlign = 'center';
+        const big = Math.round(Math.max(18, Math.min(34, A.w / 18)));
+        const text = (str, y, size, col) => { ctx.font = `bold ${size}px ui-monospace, monospace`; ctx.fillStyle = '#000'; ctx.fillText(str, cx + 2, y + 2); ctx.fillStyle = col; ctx.fillText(str, cx, y); };
+        if (el < WAVE.broken * 0.55) {
+            const blink = this.calm || Math.sin(T * 12) > -0.3;
+            if (blink) text('INTEGRITY LOST', A.y + A.h * 0.72, big, '#ff5a5a');
+            text('core breach · systems failing', A.y + A.h * 0.72 + big, Math.round(big * 0.5), '#ffb0a0');
+        } else {
+            // the rewind: glitch bands, the wave counter running backwards
+            const k2 = Math.min(1, (el - WAVE.broken * 0.55) / (WAVE.broken * 0.4));
+            if (!this.calm) for (let i = 0; i < 7; i++) {
+                const y = A.y + ((T * 900 + i * 137) % A.h), hgt = 3 + (i % 3) * 4;
+                ctx.fillStyle = `rgba(125,255,240,${0.12 + 0.08 * (i % 2)})`;
+                ctx.fillRect(A.x + Math.sin(T * 40 + i) * 12, y, A.w, hgt);
+            }
+            ctx.fillStyle = `rgba(20,60,80,${0.25 * k2})`;
+            ctx.fillRect(A.x, A.y, A.w, A.h);
+            text('⟲ TIME REWIND CIRCUIT ENGAGED', A.y + A.h * 0.72, Math.round(big * 0.8), '#7dfff0');
+            const w = Math.round(info.from - (info.from - info.to) * k2);
+            text(`WAVE ${w}`, A.y + A.h * 0.72 + big * 1.1, big, '#bff6ff');
+        }
     }
 
     /** The combo meter over the probe, and a pulsing hint until the player has tapped a few times. */
@@ -424,7 +520,8 @@ export class View {
     drawFx(dt) {
         const { ctx } = this, s = this.scale;
         for (const f of this.fx) {
-            f.t -= dt;
+            // every effect is drawn at least once before it ages: a slow frame must not swallow a 0.1 s bolt
+            if (f.drawn) f.t -= dt; else f.drawn = 1;
             const a = Math.max(0, Math.min(1, f.t * 8));
             if (f.k === 'line') {
                 const p1 = this.toScreen(f.x1, f.y1), p2 = this.toScreen(f.x2, f.y2);
@@ -444,6 +541,19 @@ export class View {
                     ctx.lineTo(p.x, p.y);
                 });
                 ctx.stroke();
+            } else if (f.k === 'zap') {
+                // a thin jagged bolt from the probe's core to whatever the tap hit
+                const p1 = this.toScreen(0, -2.1), p2 = this.toScreen(f.x2, f.y2);
+                const dx = p2.x - p1.x, dy = p2.y - p1.y, len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+                const pts = [[p1.x, p1.y]];
+                const segs = Math.max(4, Math.round(len / (s * 1.2)));
+                for (let i = 1; i < segs; i++) { const k = i / segs, j = (Math.random() - 0.5) * s * 0.7; pts.push([p1.x + dx * k + nx * j, p1.y + dy * k + ny * j]); }
+                pts.push([p2.x, p2.y]);
+                const fade = Math.max(0, f.t / f.life) * f.a;
+                for (const [w, col] of [[Math.max(3, s * 0.28), `rgba(125,255,240,${0.25 * fade})`], [Math.max(1, s * 0.09), f.crit ? `rgba(255,240,150,${fade})` : `rgba(230,255,255,${fade})`]]) {
+                    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.globalAlpha = 1;
+                    ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.stroke();
+                }
             } else if (f.k === 'ring') {
                 const k = 1 - Math.max(0, f.t) / f.life;
                 const p = this.toScreen(f.x, f.y);

@@ -148,6 +148,18 @@ async function desktop() {
     for (let i = 0; i < 12; i++) { await page.mouse.click(box.x + i, box.y); await page.waitForTimeout(40); }
     await until(page, (c) => __sf.G.life.clicks >= c + 8 && __sf.G.nanites > 0, 'real clicks on empty ground harvest nanites', 10000, nan0);
     check(await Q(page, () => __sf.G.life.maxCombo >= 6), 'and fast clicks build a combo');
+    check(await Q(page, () => __sf.view.fx.some((f) => f.k === 'zap') || (__sf.seen.click || 0) > 0), 'each click fires a bolt from the probe');
+
+    // the probe flashes when hit, a red haze closes in when it is low, and going down plays out before the rewind
+    await Q(page, () => { const g = __sf.G; g.up.u_regen = 0; g._dirty = true; g.probe.hp = __sf.G._s.maxHp * 0.08; });
+    await until(page, () => __sf.view.haze > 0.4, 'low integrity: the red haze closes in');
+    await Q(page, () => { const g = __sf.G; g.probe.hp = -1e300; });
+    await until(page, () => __sf.G.broken > 0, 'zero integrity: the probe breaks and the world freezes');
+    const frozenWave = await Q(page, () => __sf.G.wave);
+    await shot(page, 'desktop-broken');
+    check(await Q(page, (w) => __sf.G.broken > 0 && __sf.G.wave === w, frozenWave), 'no instant jump: the broken probe is shown first');
+    await until(page, (w) => __sf.G.broken <= 0 && __sf.G.wave === Math.max(1, w - 3) && (__sf.seen.down || 0) >= 1, 'then the time rewind takes it back three waves', 30000, frozenWave);
+    await Q(page, () => { const g = __sf.G; g.up.u_regen = 1; g._dirty = true; });
 
     // tabs by click and by key
     await realClick(page, '.tab[data-tab="skills"]');
@@ -226,7 +238,7 @@ async function desktop() {
     // sound and picture
     await until(page, () => __sf.audio.ok, 'the audio context runs after a gesture');
     await until(page, () => __sf.audio.playing(), 'the planet theme is playing', 20000);
-    await until(page, () => Object.keys(__sf.audio.buffers).length >= 15, 'the effects and voice lines decoded', 20000);
+    await until(page, () => Object.keys(__sf.audio.buffers).length >= 37 && __sf.audio.buffers['sfx-rewind'] && __sf.audio.buffers['vo-rewind'], 'every effect and voice line decoded, the rewind ones included', 20000);
     let peak = 0;
     for (let i = 0; i < 30 && peak < 0.01; i++) { peak = await Q(page, () => __sf.audio.level()); await page.waitForTimeout(100); }
     check(peak > 0.01, `sound reaches the master bus (peak ${peak.toFixed(3)})`);
