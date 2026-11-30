@@ -56,7 +56,7 @@
         </div>
         <div id="status">
             <div id="planet-name">Ferrum</div>
-            <div id="wave-line"><span id="wave">Wave 1</span> <span id="farm" hidden title="Waves are not advancing">⟲ farming</span></div>
+            <div id="wave-line"><span id="wave">Wave 1</span> <span id="wall" hidden title="The wave that broke the probe. Upgrade and push past it.">wall</span> <span id="farm" hidden title="Waves are not advancing">⟲ farming</span></div>
             <div class="meter" title="Integrity"><div id="hp-bar"></div><span id="hp-text"></span></div>
             <div class="meter xp" title="Probe level"><div id="xp-bar"></div><span id="lvl-text">Lv 1</span></div>
         </div>
@@ -65,6 +65,7 @@
 
     <div id="abilities" hidden></div>
     <div id="caption" hidden></div>
+    <div id="intel" aria-live="polite"></div>
 
     <!-- The panel: everything you buy -->
     <section id="panel" hidden aria-label="Upgrades">
@@ -91,6 +92,7 @@
                 <button data-act="new" class="btn primary" id="btn-new">New Probe</button>
                 <button data-act="howto" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>
+                <button data-act="cloud" class="btn">☁️ Cloud Save</button>
             </nav>
             <div class="version" id="version"></div>
         </div>
@@ -143,6 +145,7 @@
                 <button data-act="resume" class="btn primary">Resume</button>
                 <button data-act="howto" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>
+                <button data-act="cloud" class="btn">☁️ Cloud Save</button>
                 <button data-act="quit" class="btn">Save &amp; Quit to Title</button>
             </nav>
         </div>

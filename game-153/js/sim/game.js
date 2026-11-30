@@ -13,7 +13,7 @@ import { stepUnits, syncUnits, addMite } from './units.js';
 
 export const SAVE_V = 1;
 const LIFE = { kills: 0, bosses: 0, takeovers: 0, assimilated: 0, comets: 0, casts: 0, research: 0, awayS: 0, tapDmg: 0, bestWave: 1,
-    launches: 0, playS: 0, clicks: 0, tapNanites: 0, maxCombo: 0, buys: 0, skillRanks: 0, recruits: 0, bestDef: 0 };
+    launches: 0, playS: 0, clicks: 0, tapNanites: 0, maxCombo: 0, buys: 0, skillRanks: 0, recruits: 0, bestDef: 0, walls: 0 };
 
 function freshRun(G, wave = 1) {
     Object.assign(G, {
@@ -25,7 +25,7 @@ function freshRun(G, wave = 1) {
         probe: { hp: 1, shield: 0, cd: 0, shots: 0, calm: 0, tapCd: 0, barrageT: 4, teslaT: 0, ionT: 1, repulseT: 0, horizonT: 5, emergencyT: 0 },
         ab: { orbital: 0, overdrive: 0, emp: 0, surge: 0 }, buffs: { overdrive: 0, surge: 0, frenzy: 0 },
         run: { kills: 0, earned: 0, xp: 0, data: 0, dmg: {}, waveDmg: {}, downs: 0, t: 0 },
-        adapt: null,
+        adapt: null, wall: 0, learn: 0,
     });
     dirty(G);
     G.probe.hp = S(G).maxHp;
@@ -105,6 +105,10 @@ function stepWave(G, dt) {
 
 function waveCleared(G) {
     const s = S(G);
+    const easy = (G.waveMinHp ?? 1) >= WAVE.momentumHp;
+    if (G.wall && G.wave >= G.wall) { emit(G, { type: 'wallbroken', wave: G.wall, learn: G.learn || 0 }); G.wall = 0; G.learn = 0; dirty(G); G.life.walls = (G.life.walls | 0) + 1; }
+    emit(G, { type: 'wavestats', wave: G.wave, minHp: G.waveMinHp ?? 1 });
+    G.waveMinHp = 1;
     const d = 0.15 * (1 + (G.planet % PLANETS.length) * 0.5) * s.data;
     G.data += d; G.run.data += d;
     // the rival swarm learns: it resists what hurt it most this wave
@@ -114,7 +118,12 @@ function waveCleared(G) {
         if (best !== G.adapt) { G.adapt = best; emit(G, { type: 'adapt', to: best }); }
     }
     emit(G, { type: 'clear', wave: G.wave });
-    if (G.advance) G.wave++;
+    if (G.advance) {
+        G.wave++;
+        // momentum: a wave that never scratched the probe skips the next normal one (never a boss), so easy stretches
+        // pass quickly and the game spends its time where the probe is actually tested
+        if (easy && WAVE.momentum && !bossFor(G, G.wave) && !bossFor(G, G.wave - 1)) { G.wave++; emit(G, { type: 'momentum', wave: G.wave }); }
+    }
     G.maxWave = Math.max(G.maxWave, G.wave);
     G.life.bestWave = Math.max(G.life.bestWave, G.wave);
     G.phase = 'break';
@@ -154,6 +163,11 @@ function probeDown(G) {
     const s = S(G);
     G.broken = 0;
     G.run.downs++;
+    // the wave to push past (shown in the HUD until it is beaten); breaking against the same wall again teaches the
+    // probe something: failure analysis, +8% damage and integrity a time, up to six, cleared when the wall falls
+    if (G.wall && G.wave <= G.wall) G.learn = Math.min(WAVE.learnMax, (G.learn || 0) + 1);
+    G.wall = Math.max(G.wall || 0, G.wave);
+    dirty(G);
     emit(G, { type: 'down', wave: G.wave, to: Math.max(1, G.wave - WAVE.retreat) });
     G.enemies = [];
     G.clouds = [];
@@ -243,6 +257,7 @@ export function step(G, dt) {
     if (G.bossDown) { const b = G.bossDown; G.bossDown = null; onBossDown(G, b); }
     while (G.pendingMites > 0) { G.pendingMites--; if (G.units.filter((u) => u.kind === 'mite').length < 12) addMite(G); }
     if (G.enemies.some((e) => e.dead)) G.enemies = G.enemies.filter((e) => !e.dead);
+    G.waveMinHp = Math.min(G.waveMinHp ?? 1, Math.max(0, G.probe.hp / s.maxHp));
     if (G.probe.hp <= 0) { probeBreaks(G); return; }
     stepComet(G, dt);
     stepResearch(G, dt);
@@ -362,7 +377,7 @@ export function act(G, cmd) {
             if (!n) return no('nanites');
             G.life.buys = (G.life.buys | 0) + n;
             dirty(G);
-            if (u.id === 'u_hp') G.probe.hp = Math.min(S(G).maxHp, G.probe.hp + S(G).maxHp * 0.1);
+            if (u.id === 'u_hp') G.probe.hp = Math.min(S(G).maxHp, G.probe.hp + S(G).maxHp * 0.1);   // and a small patch-up
             emit(G, { type: 'buy', id: u.id, n });
             return yes;
         }

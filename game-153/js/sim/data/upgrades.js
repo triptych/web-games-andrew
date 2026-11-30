@@ -95,6 +95,7 @@ export const PROTOCOLS = [
     ...tier('clicks', [50, 500, 5000, 50000, 500000], 'Tapper', (v) => `Tap or click ${n(v)} times.`, 32),
     ...tier('maxCombo', [20, 40, 60], 'Combo Artist', (v) => `Build a tap combo of ${v}.`, 35),
     ...tier('tapDmg', [1e3, 1e6, 1e9, 1e12], 'Hands On', (v) => `Deal ${v.toExponential(0).replace('e+', 'e')} damage by tapping.`, 1),
+    ...tier('walls', [1, 10, 50], 'Comeback', (v) => `Push past ${v} wall${v > 1 ? 's' : ''}: a wave that once broke the probe.`, 35),
     ...tier('kills', [100, 1000, 1e4, 1e5, 1e6], 'Exterminator', (v) => `Destroy ${n(v)} creatures.`, 0),
     ...tier('bestWave', [10, 25, 50, 75, 100, 150], 'Deep Landing', (v) => `Reach wave ${v} on any planet.`, 35),
     ...tier('bosses', [1, 5, 15, 40, 100], 'Giant Slayer', (v) => `Defeat ${n(v)} boss${v > 1 ? 'es' : ''}.`, 36),

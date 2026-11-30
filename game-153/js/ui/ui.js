@@ -9,6 +9,21 @@ import { bossFor } from '../sim/game.js';
 import { BOSS_BY_ID } from '../sim/data/planets.js';
 import { PROTOCOLS, RESEARCH } from '../sim/data/upgrades.js';
 import { Panels } from './panels.js';
+import { PLANETS } from '../sim/data/planets.js';
+
+const ENEMY_BY_ID = Object.fromEntries(PLANETS.flatMap((p) => p.enemies).map((e) => [e.id, e]));
+// what a trait means for the player, and how to answer it
+const TRAIT_TEXT = {
+    armor: '<em>Armoured:</em> small hits barely scratch it; crits, the Railgun and Orbital Strike break through.',
+    regen: '<em>Regenerates:</em> burst it down before it mends.',
+    fast: '<em>Fast:</em> it reaches the probe quickly.',
+    ranged: '<em>Ranged:</em> it stops and shoots the probe over your front line.',
+    split: '<em>Splits</em> into two when it bursts.',
+    shield: '<em>Shielded:</em> energy attacks break shields twice as fast.',
+    flier: '<em>Flier:</em> melee units can\'t reach it.',
+    hack: '<em>Hacker:</em> silences a defender for a few seconds.',
+    heal: '<em>Healer:</em> mends the creatures around it.',
+};
 import { fmt, fmtTime } from '../fmt.js';
 
 const $ = (id) => document.getElementById(id);
@@ -133,6 +148,9 @@ export class UI {
         const ab = $('abilities');
         ab.style.left = `${Math.max(8, area.x + 8)}px`;
         ab.style.top = `${area.y + area.h + 6}px`;
+        const intel = $('intel');
+        intel.style.left = `${area.x + 8}px`;
+        intel.style.top = `${area.y + 8}px`;
         const cap = $('caption');
         cap.style.left = `${area.x + area.w / 2}px`;
         cap.style.top = `${area.y + 8}px`;
@@ -200,6 +218,9 @@ export class UI {
         $('planet-name').textContent = P.name + (sec ? ` · S${sec + 1}` : '');
         const boss = bossFor(G, G.wave);
         $('wave').textContent = `Wave ${G.wave}${boss ? (boss.tier === 2 ? ' · WARDEN' : ' · BOSS') : ''}${G.taken ? ' ✓' : ''}`;
+        const wall = $('wall');
+        wall.hidden = !G.wall;
+        if (G.wall) wall.textContent = `wall ${G.wall}`;
         $('farm').hidden = G.advance;
         $('hp-bar').style.width = `${Math.max(0, Math.min(100, (G.probe.hp / s.maxHp) * 100))}%`;
         $('hp-text').textContent = `${fmt(Math.max(0, G.probe.hp))} / ${fmt(s.maxHp)}`;
@@ -235,13 +256,42 @@ export class UI {
         for (const e of events) {
             if (e.type === 'assimilate') { const b = BOSS_BY_ID[e.id]; this.toast(`${b.name} assimilated! It now defends you.`, { img: this.sprites.spriteURL(e.id), big: true }); }
             else if (e.type === 'takeover') this.toast(`Takeover of ${planetOf(G).name} complete! Launch when ready (World tab).`, { big: true });
+            else if (e.type === 'newenemy') this.intel(G, e);
             else if (e.type === 'protocol') { const p = PROTOCOLS.find((x) => x.id === e.id); this.toast(`Achievement unlocked: ${p.name} (+2%)`, { img: this.sprites.iconURL(p.icon ?? 38), big: true }); }
             else if (e.type === 'research') { const r = RESEARCH.find((x) => x.id === e.id); this.toast(`Research done: ${r.name} ${e.lvl}`, { img: this.sprites.iconURL(r.icon) }); }
-            else if (e.type === 'boss' && e.tier === 2) this.toast(`The Warden approaches: ${BOSS_BY_ID[e.id].name}`, { big: true });
-            else if (e.type === 'down') this.toast(`Time rewound to wave ${G.wave}. Upgrade, then try again.`);
+            else if (e.type === 'down') this.toast(`Time rewound to wave ${G.wave}. Upgrade, then push past wave ${G.wall}!`, { big: true });
+            else if (e.type === 'wallbroken') this.toast(`Wall broken! You pushed past wave ${e.wave}. 💪`, { big: true });
             else if (e.type === 'adapt') this.toast(`The swarm adapts: it now resists ${e.to} damage.`);
             else if (e.type === 'launch') this.toast(`A new seed lands on ${planetOf(G).name}. +${e.cores} cores.`, { big: true });
         }
+    }
+
+    /** A new creature (or any boss): its sprite, health, damage and what its traits mean. Tap to dismiss. */
+    intel(G, e) {
+        const box = $('intel');
+        const def = BOSS_BY_ID[e.kind] || ENEMY_BY_ID[e.kind];
+        if (!def) return;
+        const card = document.createElement('div');
+        card.className = 'intel' + (e.boss === 2 ? ' warden' : e.boss ? ' boss' : '');
+        const img = document.createElement('img');
+        img.src = this.sprites.spriteURL(e.kind); img.alt = '';
+        const kick = document.createElement('div');
+        kick.className = 'kick';
+        kick.textContent = e.boss === 2 ? 'THE WARDEN APPROACHES' : e.boss ? 'BOSS INCOMING' : 'NEW CREATURE SIGHTED';
+        const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = def.name;
+        const nums = document.createElement('div'); nums.className = 'nums';
+        const shots = Math.max(1, Math.ceil(e.hp / Math.max(1e-9, S(G).dmg)));
+        nums.innerHTML = `<span class="hp">♥ <b>${fmt(e.hp)}</b></span><span class="dmg">⚔ <b>${fmt(e.dps)}</b>/s</span>${e.shield ? `<span class="sh">◈ <b>${fmt(e.shield)}</b></span>` : ''}`;
+        const tr = document.createElement('div'); tr.className = 'traits';
+        const lines = (e.traits || []).map((t) => TRAIT_TEXT[t]).filter(Boolean);
+        if (e.boss) lines.push(BOSS_BY_ID[e.kind].ability ? `<em>Beat it to assimilate it:</em> ${BOSS_BY_ID[e.kind].ability}` : '');
+        tr.innerHTML = `About ${fmt(shots)} probe shot${shots === 1 ? '' : 's'} to destroy.${lines.length ? ' ' + lines.join(' ') : ''}`;
+        card.append(img, kick, nm, nums, tr);
+        const close = () => { card.classList.add('out'); setTimeout(() => card.remove(), 320); };
+        card.addEventListener('click', close);
+        box.append(card);
+        while (box.children.length > 3) box.firstChild.remove();
+        setTimeout(close, e.boss ? 8000 : 6500);
     }
 
     showAway(sum) {

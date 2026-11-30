@@ -39,7 +39,8 @@
   "Research in the Lab keeps running while you sleep. Start a long project before you close the game.",
   "Respec is free. If a world's challenge needs a different build, rebuild the tree.",
   "On Aurelith the rival swarm resists whatever hurt it most. Mix kinetic, energy and swarm damage.",
-  "If I go down I only fall back three waves. Leave me to farm a little, then try the boss again."
+  "If I go down I only fall back three waves. Leave me to farm a little, then try the boss again.",
+  "If I keep breaking at the same wave, I learn from it: +8% each time. Keep upgrading and we'll push past the wall."
  ],
  "chat": [
   "Old Crag the tortoise naps between waves. The lava on his shell keeps my sensors warm.",
@@ -122,6 +123,7 @@
  "art": "fal",
  "updates": {
   "1.1.0": "Big news: tap anywhere now and I harvest nanites with every tap! Tap fast for a combo, and check the new Awards tab. 💠",
-  "1.2.0": "New firmware: you can see my bolts when you tap now. And if I break, I smoke a little before my time rewind circuit kicks in. Please don't let that happen too often. 💠"
+  "1.2.0": "New firmware: you can see my bolts when you tap now. And if I break, I smoke a little before my time rewind circuit kicks in. Please don't let that happen too often. 💠",
+  "1.3.0": "Upgrade: I can sync to the cloud now, so you can play me on your phone and your computer. And I name every new creature with its numbers. If I break at a wave, I learn from it. 💠"
  }
 }

@@ -268,6 +268,77 @@ if (want('rules')) {
     Gm.step(G, DT);
     ok(G.rage > 0.5, 'a wave that drags on starts to rage');
 
+    // the front line: tanks hold four creatures, melee two; ranged units are walked past; repair slows under fire
+    G = Gm.newGame(31);
+    G.up.u_hp = 100; St.dirty(G);
+    G.defenders.oldcrag = { lvl: 1, xp: 0, tree: {}, deployed: true };
+    Un.syncUnits(G);
+    const tank = G.units.find((u) => u.ref === 'oldcrag');
+    ok(tank.role === 'tank', 'a defender knows its role');
+    tank.x = 6; tank.y = 0;
+    const crowd = [];
+    for (let i = 0; i < 6; i++) crowd.push(Cb.spawnEnemy(G, 'pebblemite', { x: 6.6, y: (i - 2.5) * 0.12 }));
+    for (const e of crowd) { e.dps = 1; e.hp = e.maxHp = 1e12; }
+    G.probe.cd = 1e9;
+    Gm.step(G, DT);
+    const held = crowd.filter((e) => e.foe === tank).length;
+    ok(held === 4, `a tank holds four creatures at once (${held})`);
+    ok(crowd.filter((e) => !e.foe).every((e) => e.x < 6.6), 'the rest walk on past it toward the probe');
+    G = Gm.newGame(32);
+    G.nanites = 1e9; Gm.act(G, { t: 'drone', id: 'spark' });
+    const spark = G.units.find((u) => u.ref === 'spark');
+    spark.x = 6; spark.y = 0;
+    const walker = Cb.spawnEnemy(G, 'pebblemite', { x: 6.4, y: 0 });
+    walker.hp = walker.maxHp = 1e12; G.probe.cd = 1e9;
+    Gm.step(G, DT);
+    ok(!walker.foe && walker.x < 6.4, 'a ranged drone does not block: creatures walk past it');
+    G = Gm.newGame(33);
+    G.probe.hp = S(G).maxHp * 0.5; G.probe.calm = 5;
+    const hp1 = G.probe.hp; Gm.step(G, DT); const calmGain = G.probe.hp - hp1;
+    G.probe.calm = 0; const hp2 = G.probe.hp; Gm.step(G, DT); const fireGain = G.probe.hp - hp2;
+    ok(fireGain > 0 && fireGain < calmGain * 0.5, 'repair slows to about a third under fire');
+    // momentum: an untouched wave skips the next normal one, never a boss
+    G = Gm.newGame(34); G.up.u_hp = 100; G.up.u_dmg = 100; St.dirty(G);
+    G.wave = 3; G.maxWave = 3;
+    until(G, (g) => g.phase === 'wave', 10);
+    until(G, (g) => g.phase === 'break', 200);
+    ok(G.wave === 5 && has(G, 'momentum'), 'momentum: a wave that never scratched the probe skips the next one');
+    G.wave = 9; G.probe.hp = S(G).maxHp; G.events.length = 0;
+    until(G, (g) => g.phase === 'wave', 10);
+    until(G, (g) => g.phase === 'break', 200);
+    ok(G.wave === 10 && !has(G, 'momentum'), 'momentum never skips over a boss wave');
+
+    G = Gm.newGame(35);
+    G.probe.hp = S(G).maxHp * 0.8;
+    G.nanites = 1e9; Gm.act(G, { t: 'buy', id: 'u_hp', n: 'max' });
+    ok(G.probe.hp / S(G).maxHp >= 0.8, 'buying Integrity keeps the probe at least as healthy as before (no fake near-death)');
+
+    // walls: the wave that broke the probe is remembered; failing there again teaches it; beating it clears both
+    G = Gm.newGame(36);
+    G.wave = 7;
+    until(G, (g) => g.phase === 'wave', 10);
+    G.probe.hp = -1e300; Gm.step(G, DT); run(G, C.WAVE.broken + 0.2);
+    ok(G.wall === 7 && !G.learn && G.wave === 4, 'going down at wave 7 marks it as the wall');
+    G.wave = 7; G.phase = 'break'; G.phaseT = 0.01; G.enemies = [];
+    until(G, (g) => g.phase === 'wave', 10);
+    G.probe.hp = -1e300; Gm.step(G, DT); run(G, C.WAVE.broken + 0.2);
+    const base = Gm.newGame(36);
+    ok(G.learn === 1 && Math.abs(S(G).dmg / S(base).dmg - (1 + C.WAVE.learnPer)) < 1e-9, 'failing at the same wall again: failure analysis, +8% damage');
+    G.wave = 7; G.up.u_dmg = 200; G.up.u_hp = 200; St.dirty(G); G.probe.hp = S(G).maxHp; G.phase = 'break'; G.phaseT = 0.01; G.enemies = []; G.events.length = 0;
+    until(G, (g) => g.phase === 'wave', 10);
+    until(G, (g) => g.phase === 'break', 300);
+    ok(has(G, 'wallbroken') && !G.wall && !G.learn && G.life.walls === 1, 'clearing the wall breaks it, clears the lesson and counts a Comeback');
+    // every creature kind is announced once with its numbers, bosses every time
+    G = Gm.newGame(37);
+    until(G, (g) => g.events.some((e) => e.type === 'newenemy'), 30);
+    const ne = G.events.find((e) => e.type === 'newenemy');
+    ok(ne && ne.hp > 0 && ne.dps > 0 && Array.isArray(ne.traits), 'the first creature of a kind is announced with its health and damage');
+    G.events.length = 0;
+    run(G, 20);
+    ok(!G.events.some((e) => e.type === 'newenemy' && e.kind === ne.kind), 'and only once');
+    Cb.spawnEnemy(G, 'oldcrag', { boss: 1, x: 18, y: 0 }); Cb.spawnEnemy(G, 'oldcrag', { boss: 1, x: -18, y: 0 });
+    ok(G.events.filter((e) => e.type === 'newenemy' && e.kind === 'oldcrag').length === 2, 'a boss is announced every time it arrives');
+
     // abilities
     G = Gm.newGame(10);
     for (let i = 0; i < 8; i++) Cb.spawnEnemy(G, 'pebblemite', { x: 8 + i * 0.1, y: 0 });
@@ -319,7 +390,7 @@ if (want('rules')) {
 
     // adaptation
     G = Gm.newGame(13);
-    G.planet = 5; G.up.u_dmg = 70; G.up.u_hp = 70; St.dirty(G); G.probe.hp = S(G).maxHp;
+    G.planet = 5; G.up.u_dmg = 90; G.up.u_hp = 150; St.dirty(G); G.probe.hp = S(G).maxHp;
     until(G, (g) => g.phase === 'wave', 10);
     G.run.dmg.energy = 1e9;
     until(G, (g) => g.phase === 'break', 200);
@@ -394,11 +465,28 @@ if (want('balance')) {
     console.log('  minutes per takeover, casual bot: ', B.out.map((x) => x.toFixed(0)).join(' · '), `(downs ${B.downs})`);
     ok(A.out.length === 6, 'an active player conquers all six worlds within 8 hours');
     ok(B.out.length === 6, 'a casual player conquers all six within 12 hours');
-    ok(A.out[0] > 15 && A.out[0] < 70, `the first world takes an active player 15–70 minutes (${A.out[0]?.toFixed(0)})`);
+    ok(A.out[0] > 10 && A.out[0] < 70, `the first world takes an active player 10–70 minutes (${A.out[0]?.toFixed(0)})`);
     ok(B.out[0] > A.out[0] * 1.25, 'a casual player takes clearly longer on the first world');
     ok(A.out.every((m) => m > 12), 'no world is a walkover (every takeover > 12 min)');
     ok(A.out[5] >= Math.max(...A.out.slice(0, 5)) * 0.9, 'the rival swarm is the hardest world');
     ok(A.downs > 0 && B.downs > 0, 'the probe does go down sometimes: there are walls to farm past');
+    // pressure: the first world's waves must scratch the probe, without being brutal
+    const pressure = (skill) => {
+        const g = Gm.newGame(5), b = Bt.makeBot({ skill });
+        let sum = 0, n = 0, low = 0;
+        while (g.planet === 0 && g.t < 4 * 3600) {
+            for (const c of Bt.botCommands(g, b, 0.1)) Gm.act(g, c);
+            Gm.step(g, 0.1);
+            for (const e of g.events) if (e.type === 'wavestats' && e.wave <= 40) { sum += e.minHp; n++; if (e.minHp < 0.5) low++; }
+            g.events.length = 0;
+        }
+        return { avg: sum / Math.max(1, n), low, n };
+    };
+    const pa = pressure(1), pc = pressure(0.5);
+    console.log(`  first world, waves 1–40, lowest integrity per wave: active ${(pa.avg * 100).toFixed(0)}% (${pa.low} below half), casual ${(pc.avg * 100).toFixed(0)}% (${pc.low} below half)`);
+    ok(pa.avg < 0.9 && pa.avg > 0.45, 'an active player is scratched on ordinary waves, not just at bosses (average lowest integrity 45–90%)');
+    ok(pc.avg < pa.avg && pc.avg > 0.35, 'a casual player feels it more, but is not crushed (above 35%)');
+    ok(pa.low >= 1, 'even an active player sees integrity below half at least once before wave 40');
     ok(A.nodes >= 12, `a late-world build spreads over a dozen nodes or more (${A.nodes} of ${SK.SKILLS.length}); the tree resets at every launch`);
     ok(Object.keys(A.G.defenders).length === 18, 'and has assimilated all 18 bosses');
 }

@@ -2,7 +2,7 @@
 
 **Genre:** Idle / incremental defence (a "chill but deep" auto-battler with prestige)
 **Engine:** Vanilla JS: Canvas 2D, pixel art. Art, music, sound and voice made with ElevenLabs
-**Status:** v1.2.0
+**Status:** v1.3.0
 
 ---
 
@@ -56,6 +56,15 @@ defence games (the "tower in the middle" genre) and incremental games' prestige 
 - Manual taps are not counted in the "recent rate" that offline pay uses, so a burst of tapping is not paid back
   while you are away.
 - A pulsing "TAP ANYWHERE TO HARVEST!" ring sits on the probe until the first eight taps.
+
+### The loop: fail, then claw back (v1.3.0)
+The probe is meant to fail, and the player to claw back with upgrades. Momentum (a wave that leaves the probe above
+90% skips the next normal one) carries it quickly to the wave it can't hold; it breaks, the rewind takes it back three
+waves, and the HUD marks that wave as the **wall**. Each failure at the same wall adds **failure analysis** (+8% damage
+and integrity, up to six); clearing the wall plays "WALL BROKEN!" and clears it. Only tanks (4 at once), melee units (2)
+and mites (1) hold creatures, so the rest reach the probe, and repair runs at 35% under fire.
+`dev/pressure.mjs` prints the lowest integrity per wave and where enemy damage goes; `simtest` asserts the first world
+scratches an active player (average lowest integrity 45–90%).
 
 ### Waves
 - Wave *w* has `min(48, 8 + ⌊0.7w⌋)` creatures (half that on a boss wave), arriving over 11 s from a drifting front.
@@ -181,8 +190,8 @@ Tuned with `dev/balance.mjs` (the macro bot plays at dt 0.1 s; ~10 hours of game
 
 | Takeover (minutes) | Ferrum | Verdance | Mirefen | Glacia | Neon Prime | Aurelith | Total |
 |---|---|---|---|---|---|---|---|
-| Active bot (taps 3/s, comets, casts, shops every 3 s) | 20 | 15 | 17 | 19 | 29 | 51 | ~2.5 h |
-| Casual bot (no tapping, shops every 30 s, half the comets) | 81 | 32 | 47 | 32 | 79 | 84 | ~6 h |
+| Active bot (taps 3/s, comets, casts, shops every 3 s) | 31 | 17 | 26 | 27 | 41 | 60 | ~3.4 h |
+| Casual bot (no tapping, shops every 30 s, half the comets) | 110 | 55 | 30 | 20 | 44 | 37 | ~5 h |
 
 What the bot found:
 - **Tapping (v1.1.0):** the first tap numbers let both bots clear every world at the wave pace again.
@@ -210,6 +219,13 @@ bosses assimilated.
 - Sector 2+ reuses the six worlds' art.
 
 ## Changelog
+
+### v1.3.0 (2026-11-30)
+- Cloud saves (the site's shared sign-in). Creature intel cards with health, damage and traits. Walls marked in the
+  HUD, failure analysis (+8% a failure at the same wall), Comeback achievements, momentum wave skips.
+- Rebalanced for "fail, then claw back with upgrades": only tanks and melee hold creatures (4 and 2 at once), repair
+  slows to 35% under fire, enemy damage base 7 and ×1.13 a wave, tap damage 0.25×. Measured with `dev/pressure.mjs`.
+- Fixed: buying Integrity made the probe look nearly dead (current integrity now keeps its fraction).
 
 ### v1.2.0 (2026-11-30)
 - Every tap fires a bolt from the probe; hit flashes, a low-integrity haze and heartbeat, and a broken-probe and

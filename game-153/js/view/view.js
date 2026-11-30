@@ -146,6 +146,11 @@ export class View {
                 case 'level': this.fx.push({ k: 'ring', x: 0, y: -1, r0: 0.5, r1: 3, c: '#ffe07a', t: 0.5, life: 0.5 }); break;
                 case 'comet': this.burst(e.x, e.y, ['#8fd8ff', '#fff', '#7dfff0'], 24, 8, 0.22); this.num(e.x, e.y - 1.5, e.kind === 'frenzy' ? 'FRENZY!' : '+' + fmt(e.amount) + (e.kind === 'data' ? ' data' : ''), '#bff6ff', true); break;
                 case 'takeover': this.flashT = 1; break;
+                case 'wallbroken':
+                    this.fx.push({ k: 'ring', x: 0, y: -1, r0: 0.5, r1: 9, c: '#ffe07a', t: 0.7, life: 0.7 });
+                    this.burst(0, -2, ['#ffe07a', '#7dfff0', '#fff'], 36, 9, 0.22);
+                    this.num(0, -4.2, 'WALL BROKEN!', '#ffe07a', true);
+                    break;
                 default: break;
             }
         }

@@ -9,6 +9,10 @@ import { Audio, LINES } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave, exportSave, importSave } from './save.js';
+import { makeCloud, snapshot, restore, snapValue } from '../../lib/core/cloud.js';
+import { makeCloudUI } from '../../lib/core/cloud-ui.js';
+import { VERSION, SAVE_KEY } from './config.js';
+import { PLANETS } from './sim/data/planets.js';
 import { newGame, step, act, offline, launchCores, bossFor } from './sim/game.js';
 import { planetOf, S } from './sim/stats.js';
 import { makeBot, botCommands } from './sim/bot.js';
@@ -67,6 +71,27 @@ refreshTitle();
 ui.openScreen('title');
 ui.layout(true);
 
+// cloud saves (lib/core/cloud.js + cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-153'.
+// The save is everything under SAVE_KEY (settings stay on the device); loading writes it back and reloads, and the
+// Continue that follows pays for the time since that save was made, wherever it was made.
+let cloudOpen = false;
+const cloud = makeCloud({ game: 'game-153' });
+const cloudUI = makeCloudUI(cloud, {
+    getSave: () => { save(); return snapshot(SAVE_KEY); },
+    applySave: (snap) => { restore(snap); cloudUI.reload(); },
+    summary: (snap) => {
+        const g = snapValue(snap, SAVE_KEY)?.data;
+        if (!g) return 'A SPIKEFALL probe';
+        const P = PLANETS[g.planet % PLANETS.length];
+        return `${P.name} · wave ${g.wave} · ${g.life?.takeovers || 0} takeover${g.life?.takeovers === 1 ? '' : 's'} · ${Object.keys(g.defenders || {}).length} defenders`;
+    },
+    hasGame: () => mode === 'play' || !!snapshot(SAVE_KEY),
+    version: VERSION,
+    onOpen: () => { cloudOpen = true; },
+    onClose: () => { cloudOpen = false; },
+});
+cloudUI.boot();
+
 const unlock = () => { audio.init(); if (mode === 'title') audio.play('title'); };
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { capture: true });
 
@@ -79,6 +104,7 @@ document.getElementById('title-menu').addEventListener('click', (e) => {
         if (hasSave()) ui.confirm('Start a new probe?', 'Your saved game will be replaced: every planet, defender and core.', () => startGame(newGame((Date.now() % 1e9) | 0), true));
         else startGame(newGame((Date.now() % 1e9) | 0), true);
     } else if (a === 'continue') continueGame();
+    else if (a === 'cloud') cloudUI.open();
     else ui.openScreen(a);
 });
 document.getElementById('pause-menu').addEventListener('click', (e) => {
@@ -87,7 +113,8 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { save(); toTitle(); }
+    else if (a === 'quit') { save(); cloudUI.autosave({ force: true }); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
     else ui.openScreen(a);
 });
 document.getElementById('btn-pause').addEventListener('click', () => pause());
@@ -214,7 +241,7 @@ function frame(now) {
     last = now;
     time += dt;
     handleKeys();
-    const running = mode === 'play' && G && !ui.anyScreen();
+    const running = mode === 'play' && G && !ui.anyScreen() && !cloudOpen;
     if (running && !wasRunning) input.flush();     // the key or tap that closed a menu must not also act (game-078)
     wasRunning = running;
     if (running) {
@@ -228,7 +255,7 @@ function frame(now) {
             n++;
         }
         saveT += dt;
-        if (saveT > 15) { saveT = 0; save(); }
+        if (saveT > 15) { saveT = 0; save(); cloudUI.autosave(); }
     } else { acc = 0; input.takeTaps(); }
     flushEvents();
     view.frame(mode === 'play' ? G : null, dt, time);
@@ -237,7 +264,7 @@ function frame(now) {
 }
 
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { hiddenAt = Date.now(); save(); return; }
+    if (document.hidden) { hiddenAt = Date.now(); save(); cloudUI.autosave({ keepalive: true }); return; }
     // back from a hidden tab: the frames that did not run are paid as time away
     if (hiddenAt && mode === 'play' && G) {
         const gap = (Date.now() - hiddenAt) / 1000;
@@ -247,7 +274,7 @@ document.addEventListener('visibilitychange', () => {
     hiddenAt = 0;
     last = performance.now();
 });
-window.addEventListener('pagehide', () => save());
+window.addEventListener('pagehide', () => { save(); cloudUI.autosave({ keepalive: true }); });
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

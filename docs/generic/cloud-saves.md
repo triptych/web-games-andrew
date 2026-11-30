@@ -100,7 +100,7 @@ is ever renamed, keep sending the old id). Games with several save slots pass `s
 use the default `main`. Locally, each game's own save keys must be unique too: `node dev/check-save-keys.mjs` checks
 all 149 games and fails on a shared key.
 
-**Games with cloud saves:** the 20 newest, game-130 to game-149. Inn Over My Head (game-147) draws the screen in its
+**Games with cloud saves:** game-130 to game-149, and SPIKEFALL (game-153, from v1.3.0). Inn Over My Head (game-147) draws the screen in its
 own sheet and loads in place; the other 19 use the shared dialog with snapshot and reload. Pinch & Place (game-136) and
 Kaboom Keep (game-142) keep data under a second prefix (`pinch-and-place.album.v1`, `kaboom-keep.progress.v1`), so
 they pass both: `snapshot([SAVE_KEY, 'pinch-and-place.album.v1'])`. Lanternhollow (game-138) has no menu, so its
