@@ -1,0 +1,120 @@
+{
+ "id": "game-153",
+ "name": "SEED",
+ "role": "Onboard AI of a nanotech space probe",
+ "emoji": "🛰️",
+ "color": "#7dfff0",
+ "bio": "The calm little mind inside a nanotech probe that spikes into alien worlds, assimilates their bosses and sends baby probes on to the next. It talks to you in measured, kindly status reports.",
+ "portrait": {
+  "subject": "SEED, a cute little round silver and teal nanotech space probe robot with one big glowing cyan eye, four thin antenna fins and a small spike for a foot, little sparks of cyan nanites around it",
+  "background": "a deep purple starry sky with a soft teal glow and a tiny ringed planet"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "SEED, a cute little round silver and teal robot probe with one big glowing cyan eye, four thin antenna fins on top and a small pointed spike for a foot, hovering"
+ },
+ "request": "Signal received. I am SEED, a probe spiked into a strange red world. The creatures here keep walking at me. Would you help me grow? 🛰️",
+ "hello": [
+  "Connection established. It is nice to have company out here.",
+  "Hello. My nanites are already humming happier. 💠"
+ ],
+ "about": "I am a nanotech probe. I land in the middle of a world and fight whatever walks in from the edges, wave after wave. When I beat a boss I assimilate it, and it guards me from then on. When the whole planet is mine, I launch a baby probe to the next one.",
+ "how": "I fight on my own, even while you are away. Tap creatures to zap them and catch passing comets. Spend nanites in Core, points in Skills, deploy defenders in Units. Keys 1–4 fire abilities.",
+ "tips": [
+  "Every tenth wave brings a boss. Beat it and it becomes a defender who fights beside us forever. Deploy your best ones in Units.",
+  "On Ferrum the creatures wear stone armour. Small hits barely scratch it: critical hits, the Railgun and Orbital Strike break through.",
+  "Data comets streak across now and then. Tap one for data, a pile of nanites or a damage frenzy!",
+  "Research in the Lab keeps running while you sleep. Start a long project before you close the game.",
+  "Respec is free. If a world's challenge needs a different build, rebuild the tree.",
+  "On Aurelith the rival swarm resists whatever hurt it most. Mix kinetic, energy and swarm damage.",
+  "If I go down I only fall back three waves. Leave me to farm a little, then try the boss again."
+ ],
+ "chat": [
+  "Old Crag the tortoise naps between waves. The lava on his shell keeps my sensors warm.",
+  "I counted the pebbles around my landing site. Four thousand and twelve. Then a beetle moved one.",
+  "The Fen Witch hums to her lantern while she fights. I have started humming too. It helps the targeting.",
+  "Assimilated defenders still have opinions. The Frost Knight insists on standing in front.",
+  "I watched a comet tonight. I did not tap it. Some things are just for looking at.",
+  "Every baby probe I launch carries a little copy of my memories. I hope they write home."
+ ],
+ "nudge": [
+  "The waves keep coming and my nanites keep piling up. Come spend them? 💠",
+  "A boss signature is getting closer. I would feel better if you were here."
+ ],
+ "idle": [
+  "It has been {ago}. I kept working. Your nanites are waiting.",
+  "{ago} of quiet fighting. The swarm missed you."
+ ],
+ "progress": [
+  "We are on wave {wave}. Wave {wave+1} is already walking in.",
+  "My core is at level {level}. One more and I can learn something new.",
+  "Takeovers so far: {takeovers}. Every world makes the next seed stronger."
+ ],
+ "questions": [
+  {
+   "q": "Which world do you want to see most?",
+   "a": [
+    [
+     "The jungle moon",
+     "Verdance. Everything grows back there. Even the things we would rather did not. 🌿"
+    ],
+    [
+     "The icy one",
+     "Glacia. My circuits like the cold, but the blizzard slows my fire."
+    ],
+    [
+     "The rival swarm",
+     "Aurelith. Another probe got there first. I would like to meet it. Carefully."
+    ]
+   ]
+  },
+  {
+   "q": "Do you tap the creatures or let me do the work?",
+   "a": [
+    [
+     "I tap them!",
+     "Excellent. Every zap is a little gift of damage. ⚡"
+    ],
+    [
+     "I let you handle it",
+     "That is what I am here for. Rest. I will keep the waves busy."
+    ]
+   ]
+  }
+ ],
+ "update": "SPIKEFALL is now v{version}. My firmware feels lighter already. 🛰️",
+ "bye": [
+  "Signal fading. I will keep fighting while you are gone.",
+  "Goodbye for now. I will save you some nanites."
+ ],
+ "save": {
+  "keys": [
+   "spikefall.v1"
+  ],
+  "stats": {
+   "wave": [
+    "data.wave"
+   ],
+   "level": [
+    "data.level"
+   ],
+   "takeovers": [
+    "data.life.takeovers"
+   ],
+   "planet": [
+    "data.planet"
+   ]
+  }
+ },
+ "art": "fal"
+}

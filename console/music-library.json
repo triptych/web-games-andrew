@@ -483,5 +483,45 @@
         "game":  "game-152",
         "file":  "music-title.mp3",
         "title":  "title"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-aurelith.mp3",
+        "title":  "aurelith"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-boss.mp3",
+        "title":  "boss"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-ferrum.mp3",
+        "title":  "ferrum"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-glacia.mp3",
+        "title":  "glacia"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-mirefen.mp3",
+        "title":  "mirefen"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-neonprime.mp3",
+        "title":  "neonprime"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-title.mp3",
+        "title":  "title"
+    },
+    {
+        "game":  "game-153",
+        "file":  "music-verdance.mp3",
+        "title":  "verdance"
     }
 ]
