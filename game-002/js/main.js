@@ -18,7 +18,8 @@ Save.save();
 
 const fx = createScreenFx($('#fx'));
 let cur = null;                       // { level, st, seed, committed, lastCallout }
-let busy = false, armed = null, hintTimer = 0;
+let busy = false, busySince = 0, armed = null, hintTimer = 0;
+function setBusy(v) { busy = v; busySince = Date.now(); }
 
 // ---------------------------------------------------------------- the board and its hooks
 const board = createBoard($('#board'), {
@@ -70,7 +71,7 @@ function startLevel(level, pre = []) {
     if (b === 'prism') usePrism(st);
   }
   cur = { level, st, seed, committed: false, lastCallout: 0, starsNow: 0 };
-  busy = false; armed = null;
+  setBusy(false); armed = null;
   if (level.daily) {
     Q.record(sv, { dailyRun: 1 });
     if (sv.daily.date !== Q.today()) { sv.daily.date = Q.today(); sv.daily.best = 0; }
@@ -102,20 +103,45 @@ function startLevel(level, pre = []) {
 }
 
 // ---------------------------------------------------------------- playing a move
-async function doSwap(a, b) {
+async function doSwapRaw(a, b) {
   if (busy || !cur || cur.st.status !== 'play') return;
-  busy = true; clearHint();
+  setBusy(true); clearHint();
   disarm();
   cur.lastCallout = 0;
   const r = resolveMove(cur.st, a, b);
   if (!r.valid) {
     if (r.steps.length) await board.play(r.steps);
-    busy = false; scheduleIdle();
+    setBusy(false); scheduleIdle();
     return;
   }
   await board.play(r.steps);
   await afterMove();
 }
+
+/** Run a move; whatever goes wrong inside it, the board is put right and the game can be played again. */
+async function guarded(fn, ...args) {
+  try { await fn(...args); } catch (e) {
+    console.error('gemcore: move failed', e);
+    unstick();
+  }
+}
+const doSwap = (a, b) => guarded(doSwapRaw, a, b);
+const useBooster = (n) => guarded(useBoosterRaw, n);
+const doHammer = (c) => guarded(doHammerRaw, c);
+const wish = () => guarded(wishRaw);
+
+function unstick() {
+  setBusy(false);
+  try {
+    board.reconcile();
+    if (cur) { hud.setMoves(cur.st.moves); hud.setScore(cur.st.score, true); hud.setGoals(goalsSnapshot(cur.st)); updatePower(cur.st.power); if (cur.st.status !== 'play' && !modalOpen()) finishLevel(); }
+    hud.renderBoosters(sv, armed);
+  } catch (e) { console.error(e); }
+  scheduleIdle();
+}
+// belt and braces: a move never takes more than a few seconds, so a game still "busy" after 20 s is stuck
+setInterval(() => { if (busy && cur && cur.st.status === 'play' && !modalOpen() && Date.now() - busySince > 20000) { console.warn('gemcore: freeing a stuck move'); unstick(); } }, 2000);
+window.addEventListener('unhandledrejection', () => { if (busy && cur && cur.st.status === 'play') unstick(); });
 
 async function afterMove() {
   const st = cur.st;
@@ -123,13 +149,13 @@ async function afterMove() {
   updatePower(st.power);
   srSay(`Score ${st.score.toLocaleString()}. ${st.moves} moves left.`);
   if (st.status !== 'play') { await finishLevel(); return; }
-  busy = false; scheduleIdle();
+  setBusy(false); scheduleIdle();
 }
 
 // ---------------------------------------------------------------- boosters
 function disarm() { if (armed) { armed = null; board.setMode(null); hud.renderBoosters(sv, null); } }
 
-async function useBooster(name) {
+async function useBoosterRaw(name) {
   if (!cur || busy || cur.st.status !== 'play' || modalOpen()) return;
   audio.unlock();
   if (!(sv.boosters[name] > 0)) { audio.play('ui'); shopModal(sv, () => hud.renderBoosters(sv, armed)); return; }
@@ -141,9 +167,9 @@ async function useBooster(name) {
     return;
   }
   disarm();
-  busy = true;
+  setBusy(true);
   const r = name === 'shuffle' ? useShuffle(cur.st) : name === 'plus5' ? usePlus5(cur.st) : usePrism(cur.st);
-  if (!r.valid) { busy = false; return; }
+  if (!r.valid) { setBusy(false); return; }
   sv.boosters[name]--; Save.save();
   hud.renderBoosters(sv, null);
   if (name === 'plus5') { audio.play('claim'); hud.setMoves(cur.st.moves); }
@@ -151,11 +177,11 @@ async function useBooster(name) {
   await afterMove();
 }
 
-async function doHammer(c) {
+async function doHammerRaw(c) {
   if (busy || !cur || armed !== 'hammer') return;
   const r = useHammer(cur.st, c.x, c.y);
   if (!r.valid) { toast('Nothing to smash there!'); return; }
-  busy = true; clearHint();
+  setBusy(true); clearHint();
   sv.boosters.hammer--; Save.save();
   disarm();
   cur.lastCallout = 0;
@@ -163,11 +189,11 @@ async function doHammer(c) {
   await afterMove();
 }
 
-async function wish() {
+async function wishRaw() {
   if (!cur || busy || cur.st.status !== 'play' || modalOpen()) return;
   const r = useWish(cur.st);
   if (!r.valid) { jewel.say('Keep matching! My wish is still charging.'); return; }
-  busy = true; clearHint(); disarm();
+  setBusy(true); clearHint(); disarm();
   jewel.say('Sparkle sparkle! Three special gems, coming up!');
   hud.setPower(0, false);
   await board.play(r.steps);
@@ -235,7 +261,7 @@ async function finishLevel() {
     audio.play('lose'); audio.voice('ohno', { delay: 0.3 });
     jewel.mood('sad', 4000); jewel.say('Aww. So close! Want a few more moves?');
   }
-  busy = true;
+  setBusy(true);
   await new Promise((res) => setTimeout(res, won ? 1500 : 900));
   const next = lv.daily ? null : levelById(lv.id + 1);
   const canNext = won && next && Save.totalStars(sv) >= STARS_TO_OPEN[next.world];
@@ -249,7 +275,7 @@ async function finishLevel() {
 function showTitle() {
   closeModal(true);
   commitStats();
-  cur = null; busy = false; clearHint();
+  cur = null; setBusy(false); clearHint();
   setWorld(0); setScreen('title'); renderTitle(sv);
   audio.music('menu');
   greet();
@@ -264,7 +290,7 @@ function greet() {
 function showMap() {
   closeModal(true);
   commitStats();
-  cur = null; busy = false; clearHint();
+  cur = null; setBusy(false); clearHint();
   const hi = Math.min(LEVELS.length, Save.highestUnlocked(sv));
   setScreen('map'); renderMap(sv, levelById(hi).world);
   audio.music('menu');
@@ -301,7 +327,7 @@ ui.actions = {
     sv.gems -= 30; Save.save();
     cur.st.moves += 5; cur.st.status = 'play';
     cur.committed = false;
-    hud.setMoves(cur.st.moves); busy = false;
+    hud.setMoves(cur.st.moves); setBusy(false);
     jewel.mood('cheer', 1500); jewel.say('Five more moves. Make them count!');
     audio.play('claim'); scheduleIdle();
   },

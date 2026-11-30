@@ -158,7 +158,9 @@ export function createBoard(canvas, hooks) {
   api.play = async (steps) => {
     hint = null; selected = null;
     speed = reduced() ? 0.55 : 1;
-    for (const step of steps) await playStep(step);
+    for (const step of steps) {
+      try { await playStep(step); } catch (e) { console.error('gemcore: step', step.k, e); }
+    }
     reconcile();
   };
 

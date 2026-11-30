@@ -111,6 +111,13 @@ export const audio = {
   },
 };
 
+// A sound must never be able to break a move: a context the phone has closed or suspended throws from
+// createBufferSource and friends. Every public call is wrapped, so the worst case is silence.
+for (const k of ['unlock', 'configure', 'setMuted', 'play', 'voice', 'music', 'duck']) {
+  const f = audio[k];
+  audio[k] = (...args) => { try { return f.apply(audio, args); } catch { return undefined; } };
+}
+
 function applyVolumes() {
   if (!ctx || !buses) return;
   const t = ctx.currentTime;
