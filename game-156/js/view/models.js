@@ -64,10 +64,25 @@ const BUILD = {
     hazard() { const g = new THREE.Group(); g.add(cyl(0.5, 0.45, 0.9, 0x2d7d46, 8, 0, 0.45, 0), cyl(0.05, 0.3, 0.8, 0xff7a1a, 8, 0, 1.3, 0)); return g; },
     cone() { const g = new THREE.Group(); g.add(cyl(0.4, 0.05, 1.0, 0xff7a1a, 8, 0, 0.5, 0), box(0.9, 0.08, 0.9, 0x333333, 0, 0.04, 0)); return g; },
     ramp() {
+        // A wedge: low at the near (+z) end the courier arrives at, high at the far (-z) lip he launches from.
         const g = new THREE.Group();
-        const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 4.4), lambert(0xffd23f));
-        m.rotation.x = -0.28; m.position.y = 0.45; g.add(m);
-        g.add(box(2.6, 0.06, 0.3, 0xff3b3b, 0, 0.9, 1.8));
+        const sh = new THREE.Shape();
+        sh.moveTo(2.2, 0); sh.lineTo(-2.2, 0); sh.lineTo(-2.2, 1.1); sh.closePath();   // (z, y) profile
+        const geo = new THREE.ExtrudeGeometry(sh, { depth: 2.6, bevelEnabled: false });
+        geo.translate(0, 0, -1.3);                       // centre across x (after the turn below)
+        const wedge = new THREE.Mesh(geo, lambert(0xffd23f));
+        wedge.rotation.y = -Math.PI / 2;                 // shape x (z) -> world z, extrusion -> world x
+        g.add(wedge);
+        // chevrons running up the slope
+        const ang = Math.atan2(1.1, 4.4);
+        for (let i = 0; i < 4; i++) {
+            const c = box(2.62, 0.04, 0.36, i % 2 ? 0x222233 : 0xff3b3b, 0, 0, 0);
+            const t = (i + 0.5) / 4;
+            c.position.set(0, 1.1 * t + 0.03, 2.2 - 4.4 * t);
+            c.rotation.x = ang;
+            g.add(c);
+        }
+        g.add(box(2.64, 0.12, 0.3, 0xffffff, 0, 1.1, -2.1));
         return g;
     },
     oil() {

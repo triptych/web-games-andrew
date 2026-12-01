@@ -34,7 +34,7 @@ let fails = 0;
 let errors = [];
 let browser = null;
 
-async function open(viewport, { touch = false, nostorage = false } = {}) {
+async function open(viewport, { touch = false, nostorage = false, count = false } = {}) {
     if (browser) await browser.close();
     browser = await chromium.launch({
         executablePath: process.env.PW_CHROMIUM_PATH || undefined,
@@ -60,7 +60,7 @@ async function open(viewport, { touch = false, nostorage = false } = {}) {
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('requestfailed', (r) => { if (!r.url().includes('favicon')) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
     page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon')) errors.push(`http ${r.status()}: ${r.url()}`); });
-    await page.goto(`${BASE}/game-156/index.html?debug=1&fast=1`);
+    await page.goto(`${BASE}/game-156/index.html?debug=1&fast=1${count ? '&count=1' : ''}`);
     await page.waitForFunction(() => window.__hh && __hh.mode === 'title', null, { timeout: 60000 });
     return page;
 }
@@ -304,7 +304,26 @@ async function nostorage() {
     reportErrors('nostorage');
 }
 
+async function countdown() {
+    console.log('\n== get-ready countdown');
+    const page = await open({ width: 1280, height: 760 }, { count: true });
+    await page.keyboard.press('ShiftLeft');
+    await click(page, '#title-menu [data-act="new"]');
+    await until(page, () => __hh.mode === 'story', 'Start Delivery opens the story');
+    await click(page, '#story-skip');
+    await until(page, () => !document.getElementById('countdown').hidden && __hh.countdown > 0, 'a 3-2-1 countdown comes up');
+    check(await Q(page, () => document.querySelectorAll('#keys-kb kbd').length >= 6 && getComputedStyle(document.getElementById('keys-kb')).display !== 'none'), 'with the keyboard controls listed');
+    check(await Q(page, () => /^[123]$/.test(document.getElementById('count-num').textContent)), 'and a number showing');
+    const d = await Q(page, () => __hh.G.dist);
+    await page.waitForTimeout(400);
+    check(await Q(page, (d0) => __hh.G.dist === d0 && __hh.countdown > 0, d) || (await Q(page, () => __hh.countdown)) === 0, 'the road does not move during the countdown');
+    await until(page, () => __hh.countdown === 0 && __hh.G.dist > 0, 'then the road starts moving', 60000);
+    await until(page, () => document.getElementById('countdown').hidden, 'and the overlay goes away');
+    reportErrors('countdown');
+}
+
 try {
+    if (want('countdown')) await countdown();
     if (want('desktop')) await desktop();
     if (want('phones')) { await phone(390, 844); await phone(844, 390); }
     if (want('nostorage')) await nostorage();

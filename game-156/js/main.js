@@ -44,6 +44,8 @@ let saveT = 0;
 let bot = makeBot({ skill: 0.9, seed: 7 });   // the title's attract demo; null when a person plays
 let attractN = 0;
 let wasRunning = false;
+let cdT = 0;                 // get-ready countdown left (s); the sim waits for it
+const COUNT_SECS = 2.1;
 let afterT = 0;              // seconds since the district was cleared or lost, for the result / over cards
 let shown = false;
 const seen = {};             // a count of every sim event drained, for the tests
@@ -105,7 +107,7 @@ function beginRun(g, { intro = false, resume: resumed = false } = {}) {
     ui.showHud(false);
     ui.heartsShown = -1;
     view.setLook(DISTRICTS[G.district].look);
-    if (resumed) { mode = 'play'; ui.showHud(true); audio.setMusic(G.mode === 'boss' ? 'boss' : 'stage'); updateTouch(); return; }
+    if (resumed) { mode = 'play'; startCount(); ui.showHud(true); audio.setMusic(G.mode === 'boss' ? 'boss' : 'stage'); updateTouch(); return; }
     mode = 'story';
     audio.setMusic('stage');
     const lines = [...(intro ? INTRO : []), DISTRICT_INTRO[G.district]];
@@ -115,6 +117,7 @@ function beginRun(g, { intro = false, resume: resumed = false } = {}) {
 
 function resume() {
     mode = 'play';
+    startCount();
     afterT = 0; shown = false;       // a retry or the next district must be able to show its own result or game over
     input.flush();
     ui.showHud(true);
@@ -122,11 +125,18 @@ function resume() {
     updateTouch();
     audio.setMusic('stage');
     const D = DISTRICTS[G.district];
-    ui.banner(D.name.toUpperCase(), `DELIVER ${D.quota} ORDERS`);
+    if (cdT <= 0) ui.banner(D.name.toUpperCase(), `DELIVER ${D.quota} ORDERS`);
     saveGame(G);
 }
 
+/** 3, 2, 1, GO before the road moves. The debug harnesses skip it unless ?count=1 asks for it. */
+function startCount() {
+    cdT = DEBUG && params.get('count') !== '1' ? 0 : COUNT_SECS;
+    if (cdT <= 0) ui.count(null);
+}
+
 function toTitle() {
+    cdT = 0; ui.count(null);
     for (const id of [...ui.stack]) ui.closeScreen(id);
     mode = 'title';
     ui.showHud(false);
@@ -277,7 +287,12 @@ function frame(now) {
     handlePresses();
 
     const attract = mode === 'title';
-    const running = (mode === 'play' && !ui.anyScreen()) || attract;
+    if (mode === 'play' && cdT > 0 && !ui.anyScreen()) {
+        cdT -= dt * (DEBUG ? FAST : 1);
+        if (cdT > 0) ui.count(Math.ceil(cdT / (COUNT_SECS / 3)));       // 3, 2, 1
+        else { cdT = 0; input.flush(); ui.count(0); ui.banner(DISTRICTS[G.district].name.toUpperCase(), `DELIVER ${DISTRICTS[G.district].quota} ORDERS`); setTimeout(() => { if (cdT <= 0) ui.count(null); }, 700); }   // GO! while the road moves
+    } else if (mode !== 'play' && ui.countShown != null) ui.count(null);
+    const running = (mode === 'play' && !ui.anyScreen() && cdT <= 0) || attract;
     // back from a menu: the key or tap that closed it must not also act in the game
     if (running && !wasRunning) input.flush();
     wasRunning = running;
@@ -297,7 +312,7 @@ function frame(now) {
             if (saveT > 20) { saveT = 0; saveGame(G); }
         }
     } else acc = 0;
-    if (mode === 'play') { checkAfter(dt); if (!ui.anyScreen()) hints(); }
+    if (mode === 'play') { checkAfter(dt); if (!ui.anyScreen() && cdT <= 0) hints(); }
     if (attract && (G.mode === 'clear' || G.mode === 'dead' || G.mode === 'won')) {
         afterT += dt;
         if (afterT > 1.2) { afterT = 0; attractReset(); }
@@ -318,6 +333,7 @@ if (DEBUG) {
         get G() { return G; },
         get mode() { return mode; },
         get meta() { return meta; },
+        get countdown() { return cdT; },
         seen, view, ui, audio, input, models,
         /** Skip the title and the story and start a district. */
         start(seed = 1, district = 0) {

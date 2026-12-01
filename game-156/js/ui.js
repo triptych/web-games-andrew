@@ -88,6 +88,7 @@ export class UI {
     showHud(on) { $('hud').hidden = !on; this.setTouch(this.touchOn, on); document.body.classList.toggle('heat', false); }
     setTouch(on, playing = !$('hud').hidden) {
         this.touchOn = on;
+        document.body.classList.toggle('touchui', on);
         $('touch').hidden = !(on && playing);
     }
 
@@ -126,6 +127,21 @@ export class UI {
             $('bossname').textContent = G.boss.name.toUpperCase();
             $('bossfill').style.width = `${Math.max(0, (G.boss.hp / G.boss.max) * 100)}%`;
         }
+    }
+
+    /** The get-ready overlay: n = 3, 2, 1, 0 (GO!) or null to hide it. */
+    count(n) {
+        const box = $('countdown');
+        if (n === null) { box.hidden = true; this.countShown = null; return; }
+        box.hidden = false;
+        if (n === this.countShown) return;
+        this.countShown = n;
+        const el = $('count-num');
+        el.textContent = n > 0 ? String(n) : 'GO!';
+        el.classList.remove('beat'); void el.offsetWidth; el.classList.add('beat');
+        this.audio.ui(n > 0 ? 'blip' : 'star');
+        if (n > 0) this.audio.tone?.({ freq: 440, dur: 0.12, type: 'square', vol: 0.12 });
+        else this.audio.tone?.({ freq: 880, to: 1320, dur: 0.35, type: 'square', vol: 0.16 });
     }
 
     banner(title, sub = '') {

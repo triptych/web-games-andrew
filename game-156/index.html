@@ -70,6 +70,25 @@
     </div>
     <div id="popups" aria-hidden="true"></div>
 
+    <!-- Get ready: 3, 2, 1, GO and the controls -->
+    <div id="countdown" hidden>
+        <div id="count-num" aria-live="assertive">3</div>
+        <div id="count-keys">
+            <div class="kt">CONTROLS</div>
+            <ul id="keys-kb">
+                <li><kbd>←</kbd><kbd>→</kbd> or <kbd>A</kbd><kbd>D</kbd><span>Steer</span></li>
+                <li><kbd>Space</kbd> or <kbd>Z</kbd><span>THROW a pizza</span></li>
+                <li><kbd>X</kbd> or <kbd>↑</kbd><span>OLLIE (again in the air: trick)</span></li>
+                <li><kbd>P</kbd> or <kbd>Esc</kbd><span>Pause</span></li>
+            </ul>
+            <ul id="keys-touch">
+                <li><kbd>DRAG</kbd><span>Left half: steer</span></li>
+                <li><kbd>THROW</kbd><span>Red button: pizza at the glowing doorstep</span></li>
+                <li><kbd>OLLIE</kbd><span>Blue button: hop cones, trick in the air</span></li>
+            </ul>
+        </div>
+    </div>
+
     <!-- Touch deck: shown on coarse pointers or after the first touch -->
     <div id="touch" hidden>
         <div id="stick-zone"><div id="stick"><div class="ring"></div><div class="knob"></div></div></div>

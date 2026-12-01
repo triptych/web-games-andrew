@@ -223,3 +223,23 @@ body.calm .stars i.on { animation: none; }
     #flash.go { animation: none; }
     .stars i.on { animation: none; }
 }
+
+/* ---------------------------------------------------------------- get ready */
+#countdown { position: fixed; inset: 0; z-index: 12; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 90px 16px 140px; }
+#count-num {
+    font-family: var(--display); font-size: clamp(90px, 28vw, 190px); line-height: 1; color: var(--accent); transform-origin: center;
+    text-shadow: 6px 0 var(--pink), -6px 0 var(--pink), 0 6px var(--pink), 0 -6px var(--pink), 8px 8px 0 #000;
+}
+#count-num.beat { animation: beat 0.7s ease-out; }
+body.calm #count-num.beat { animation: none; }
+@keyframes beat { 0% { transform: scale(2); opacity: 0; } 25% { transform: scale(0.95); opacity: 1; } 100% { transform: scale(1); } }
+#count-keys { background: rgba(20, 6, 36, 0.82); border: 3px solid #fff; border-radius: 12px; box-shadow: 4px 4px 0 var(--pink); padding: 10px 14px; max-width: min(430px, 100%); }
+#count-keys .kt { font-family: var(--pixel); font-size: 9px; color: var(--cyan); text-align: center; margin-bottom: 6px; letter-spacing: 0.08em; }
+#count-keys ul { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+#count-keys li { display: flex; align-items: center; gap: 6px; padding: 3px 0; flex-wrap: wrap; }
+#count-keys li span { margin-left: auto; color: var(--dim); text-align: right; }
+#count-keys kbd { font-family: var(--pixel); font-size: 10px; background: #fff; color: #1a0a2c; border-radius: 5px; padding: 4px 6px; box-shadow: 0 2px 0 #7a5aa0; }
+#keys-touch { display: none; }
+body.touchui #keys-touch { display: block; }
+body.touchui #keys-kb { display: none; }
+@media (max-height: 460px) { #countdown { flex-direction: row; padding: 40px 12px 12px; gap: 24px; } #count-num { font-size: 90px; } }
