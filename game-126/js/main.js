@@ -10,12 +10,12 @@ import { Input } from './input.js';
 import { UI } from './ui.js';
 import { preload, ART } from './assets.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
-import { newGame, act, step, autoResolve, joined } from './sim/game.js';
+import { newGame, act, step, autoResolve, joined, stopsBefore } from './sim/game.js';
 import { startBattle } from './sim/battle.js';
 import { makeBot, playDay, dayString } from './sim/bot.js';
 import { HERO, CLASSES } from './sim/data/heroes.js';
 import { BLESSINGS } from './sim/data/story.js';
-import { gearName, rankOfFloor } from './sim/stats.js';
+import { gearName } from './sim/stats.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -78,11 +78,15 @@ function today() {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-// Settings: the difficulty of the game in progress (hidden on the title screen, where there is none)
+// Settings: the difficulty and boss stops of the game in progress (hidden on the title screen, where there is none)
 function showDifficulty() {
-    $('row-diff').hidden = !G;
-    if (G) $('set-diff').value = G.difficulty || 'standard';
+    $('row-diff').hidden = $('row-bossstop').hidden = !G;
+    if (G) { $('set-diff').value = G.difficulty || 'standard'; $('set-bossstop').value = G.flags.bossStop || 'always'; }
 }
+$('set-bossstop').addEventListener('change', (e) => {
+    if (!G || !act(G, { t: 'bossStop', mode: e.target.value })) return;
+    save();
+});
 $('set-diff').addEventListener('change', (e) => {
     if (!G || !act(G, { t: 'difficulty', level: e.target.value })) return;
     ui.toast(`Difficulty: ${e.target.selectedOptions[0].textContent}. It applies from the next battle.`);
@@ -308,8 +312,8 @@ function frame(now) {
         const B = G.battle;
         ui.tickAutoNext(dt * FAST);
         if (B && !stage.busy && ['won', 'lost', 'fled'].includes(B.phase) && !ui.stack.includes('victory')) {
-            // auto-climb carries on by itself, except after a defeat and before a mini boss or boss
-            const autoOn = G.autoClimb && (B.phase === 'fled' || (B.phase === 'won' && rankOfFloor(B.floor + 1) === 'normal'));
+            // auto-climb carries on by itself, except after a defeat and before a mini boss or boss (see stopsBefore)
+            const autoOn = G.autoClimb && (B.phase === 'fled' || (B.phase === 'won' && !stopsBefore(G, B.floor + 1)));
             if (!autoOn) { ui.renderAfter(G); save(); }
         }
         if (B && B.phase === 'won' && !stage.busy && pendingWatcher && !ui.stack.includes('scene')) {

@@ -93,6 +93,7 @@ export function assetPx(key, col = 0, row = 0) {
 // ---------------------------------------------------------------------------------------------------- pets
 const PET_COL = { idle: 0, happy: 1, sad: 2, blink: 3 };
 // where an accessory sits on a pet, from the pet's head [x, top] and neck [x, y, width] in the pet's own sprite pixels
+// (a pet's geometry can also name a spot for one accessory outright, as the cat does for its bow)
 const ACC_AT = {
     bow: (g) => [g.head[0] + 4.5, g.head[1] + 2.5],
     bell: (g) => [g.neck[0], g.neck[1] + 2.5],
@@ -116,18 +117,29 @@ export function petAssetPx(id, { mood = 'idle', acc = null, frame = 0 } = {}, fa
     const ck = `pet|${id}|${i}|${acc || ''}`;
     let px = cache.get(ck);
     if (px) return px;
-    let c = cellCanvas(a, i, 0);
+    let c = cellCanvas(a, i, 0), top = 0;
     const ac = acc && found.get('acc/' + acc);
     if (ac) {
         const g = a.geom || fallback, k = c.width / a.w;
-        const [cx0, cy] = ACC_AT[acc](g), cx = cx0 + a.xpad;      // xpad: the extra width of a cell wider than the painted pet's
+        const [cx0, cy] = g[acc] || ACC_AT[acc](g), cx = cx0 + a.xpad;      // xpad: the extra width of a cell wider than the painted pet's
         const w = ac.w * k, h = ac.canvas.height * (w / ac.canvas.width);
+        const bottomAnchored = acc === 'hat' || acc === 'crown';
+        let y = bottomAnchored ? cy * k - h * 0.7 : cy * k - h / 2;
+        // a hat or crown on a pet whose ears reach the top of its cell (the cat) would be cut off: add whole sprite
+        // rows above the pet for it. The pet keeps its size and its feet stay on the floor (placement reads the rows
+        // under the feet, not the top).
+        top = Math.max(0, Math.ceil(-y / k));
+        if (top) {
+            const t = document.createElement('canvas');
+            t.width = c.width; t.height = c.height + Math.round(top * k);
+            t.getContext('2d').drawImage(c, 0, Math.round(top * k));
+            c = t; y += Math.round(top * k);
+        }
         const x = c.getContext('2d');
         x.imageSmoothingQuality = 'high';
-        const bottomAnchored = acc === 'hat' || acc === 'crown';
-        x.drawImage(ac.canvas, cx * k - w / 2, bottomAnchored ? cy * k + 0 - h + h * 0.3 : cy * k - h / 2, w, h);
+        x.drawImage(ac.canvas, cx * k - w / 2, y, w, h);
     }
-    px = dress(c, a.w, a.h);
+    px = dress(c, a.w, a.h + top);
     cache.set(ck, px);
     return px;
 }

@@ -207,6 +207,16 @@ async function desktop() {
         await page.waitForTimeout(3500);
         check(await Q(page, () => __es.G.battle.floor === 4 && !/\(\d+\)$/.test(document.querySelector('#victory [data-k="next"]').textContent) && /mini boss waits/.test(document.getElementById('victory').textContent)), 'no countdown into a mini boss, and it says why');
         await shot(page, 'desktop-victory-miniboss');
+        check(await Q(page, () => /Stop before bosses/.test(document.getElementById('victory').textContent)), 'it points to the Stop before bosses setting');
+        // v1.1.0: Settings › Stop before bosses › Never lets the countdown climb into the mini boss
+        check(await Q(page, () => !document.getElementById('row-bossstop').hidden && document.getElementById('set-bossstop').value === 'always'), 'Settings shows Stop before bosses, Always by default');
+        await Q(page, () => { const sel = document.getElementById('set-bossstop'); sel.value = 'never'; sel.dispatchEvent(new Event('change')); });
+        check(await Q(page, () => __es.G.flags.bossStop === 'never' && JSON.parse(localStorage.getItem('emberspire.v1')).data.flags.bossStop === 'never'), 'changing it changes the game, and it is saved');
+        await Q(page, () => { __es.fight(4); __es.G.battle.units.filter((u) => u.side === 'e').forEach((u) => { u.hp = 1; }); __es.resolve(); });
+        await until(page, () => __es.G.battle.floor === 4 && __es.G.battle.phase === 'won' && !document.getElementById('victory').hidden, 'floor 4 won again');
+        check(await Q(page, () => /\(\d+\)$/.test(document.querySelector('#victory [data-k="next"]').textContent) && !/mini boss waits/.test(document.getElementById('victory').textContent)), 'with Never, the countdown runs into the mini boss');
+        await click(page, '#victory [data-k="wait"]');
+        await Q(page, () => { const sel = document.getElementById('set-bossstop'); sel.value = 'always'; sel.dispatchEvent(new Event('change')); });
         await until(page, visible('#victory [data-k="home"]'), 'after the fight, the way home');
         await click(page, '#victory [data-k="home"]');
         await until(page, () => __es.mode === 'town' && __es.G.phase === 'evening', 'home again, and it is evening');
