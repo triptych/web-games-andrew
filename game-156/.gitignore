@@ -1,0 +1,7 @@
+dev/meshy/raw/
+dev/shots/
+dev/node_modules
+dev/art/*.png
+dev/meshy/*
+!dev/meshy/README.md
+!dev/meshy/tasks.json

@@ -1910,6 +1910,17 @@ h1 {
     box-shadow: 0 0 14px rgba(150, 220, 235, 0.65);
 }
 
+.game-preview.hotslice-highway,
+.carousel-slide-bg.hotslice-highway {
+    background: linear-gradient(180deg, #2d0b59 0%, #c2257f 38%, #ff9d4d 58%, #2c2c44 59%, #1b1030 100%);
+}
+
+.game-card.hotslice-highway .play-button {
+    background: linear-gradient(135deg, #ffe36e, #ff7a2b, #ff3b8a);
+    color: #2a0a1a;
+    box-shadow: 0 0 14px rgba(255, 90, 160, 0.7);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

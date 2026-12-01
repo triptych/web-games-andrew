@@ -2436,6 +2436,24 @@ const games = [
             { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs art & sound' },
             { emoji: '\uD83D\uDDBC\uFE0F', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-156',
+        title: 'HOTSLICE HIGHWAY',
+        description: "Neon Bay, 1991, and the Anchovy Syndicate has bought every oven on the strip but one. You are Dash Okoro, the courier of Cosmic Crust Pizza, on a rocket-powered skateboard with thirty minutes to save the pizzeria. Skate five districts of neon highway in a low-res arcade-cabinet 3D look (scanlines and all), steer between the lanes, fling hot pizzas at the glowing doorsteps (throw when the ring goes green for a PERFECT), ollie the cones and bins, dodge the cars and trucks, hit ramps for air and tricks, and string deliveries into a streak: four in a row sets the board on fire, and a burning courier smashes everything in the way. At the end of every district an angry anchovy-shaped boss van rolls in (Big Bruno, Calamari Kev, Mama Marinara, the Sardine King and, at the top of Anchovy Tower, Don Anchovy himself) and fires telegraphed torpedoes down the lanes while you line up your throws. Hearts, stars, a high score, a story told in typed cards and a pinstripe villain who finally has to try a slice. Easy to pick up with one thumb: drag to steer, tap THROW and OLLIE. All of its 3D models are by Meshy, and its music, sound effects and art by ElevenLabs. Keyboard, gamepad or touch.",
+        icon: '\uD83C\uDF55',
+        folder: 'game-156',
+        version: '1.0.0',
+        cssClass: 'hotslice-highway',
+        genre: 'arcade',
+        tags: [
+            { emoji: '\uD83D\uDEF9', label: 'Skate delivery run' },
+            { emoji: '\uD83D\uDD79\uFE0F', label: 'Retro arcade' },
+            { emoji: '\uD83D\uDCA5', label: 'Boss fights' },
+            { emoji: '\uD83E\uDDCA', label: 'Meshy models' },
+            { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs art & sound' },
+            { emoji: '\uD83E\uDDCA', label: 'three.js' }
+        ]
     }
 ];
 

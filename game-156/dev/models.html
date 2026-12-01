@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>HOTSLICE HIGHWAY: model gallery</title>
+<style>body{margin:0;background:#444;color:#fff;font:12px monospace}canvas{display:block}#l{position:fixed;left:8px;top:8px}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.165.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.165.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="l">The six Meshy models on a neutral grey, each with an arrow pointing to the +z "front" the game assumes. ?stand=1 shows the procedural stand-ins. ?yaw=0.6 turns them.</div>
+<canvas id="c"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { Models } from '../js/view/models.js';
+const q = new URLSearchParams(location.search);
+const m = new Models();
+if (!q.get('stand')) await m.load('../assets/models/');
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true });
+r.setSize(innerWidth, innerHeight); r.outputColorSpace = THREE.SRGBColorSpace;
+const s = new THREE.Scene(); s.background = new THREE.Color(0x555566);
+s.add(new THREE.HemisphereLight(0xffffff, 0x444455, 1.6), new THREE.DirectionalLight(0xffffff, 1.2));
+const kinds = ['hero', 'van', 'car', 'house', 'pizza', 'hazard'];
+const x0 = -(kinds.length - 1) * 3.2;
+kinds.forEach((k, i) => {
+    const g = new THREE.Group(); const o = m.make(k); g.add(o);
+    g.position.set(x0 + i * 6.4, 0, 0); g.rotation.y = +(q.get('yaw') || 0.55);
+    const arrow = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 0.1, 0), 3.2, 0xffd23f);
+    g.add(arrow); s.add(g);
+});
+const grid = new THREE.GridHelper(60, 30, 0x888899, 0x666677); s.add(grid);
+const cam = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 200);
+cam.position.set(0, 5, 17); cam.lookAt(0, 1.6, 0);
+r.render(s, cam);
+window.__done = { loaded: m.state.loaded };
+</script>
+</body>
+</html>

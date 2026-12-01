@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-155 games, `game-001` through `game-155`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+156 games, `game-001` through `game-156`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -196,6 +196,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 153 | [SPIKEFALL](game-153/) | A chill but deep pixel-art idle defence: a nanotech probe spiked into six alien worlds fends off waves, grows a 41-node skill tree, builds drones, assimilates 18 bosses as levelling defenders, and launches baby probes after each takeover; ElevenLabs art, music, effects and voice | Canvas 2D |
 | 154 | [Trinket Trove](game-154/) | A cozy treasure-chest tapper and collector starring Bixie, a goblin girl collecting her way to the Goblin Queen's crown over twelve chapters: keep or sell what pops out, fill a 448-set scrapbook of 334 trinkets in six finishes, 286 of them harvested from 16 other games here; upgrade the chest for rarer finds; ElevenLabs chests and art | Canvas 2D |
 | 155 | [Threshold](game-155/) | A cel-shaded document thriller: chained to a desk before a magical portal, read each soul's Writ against the Registry's Edicts, spend a dwindling candle on questions, and decide who may climb the stairs behind you. 42 souls, nine shifts of quotas, liars and red herrings, coins that give you the strength to break your chain, and a secret about who you are; all art, music and sound by ElevenLabs | Canvas 2D |
+| 156 | [HOTSLICE HIGHWAY](game-156/) | A 1991-arcade 3D delivery run on a rocket skateboard: skate five neon districts, fling pizzas at glowing doorsteps for a streak that sets your board on fire, ollie the cones, dodge the traffic and beat an anchovy-van boss at the end of each. Drawn at 540 px with scanlines; Meshy models, ElevenLabs music, effects and art; one-thumb touch controls | three.js |
 | 142 | [Kaboom Keep](game-142/) | A whimsical physics cannon game: blast toy-block castles to bits and knock over every little knight, prince and wizard; a rigid-body engine written for the game, five cannonballs, 48 castles from a proved generator plus Endless Siege; fal art, ElevenLabs music, effects and voices | three.js |
 
 ### Highlights
