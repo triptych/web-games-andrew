@@ -28,6 +28,7 @@ const got = await page.evaluate(async () => {
     __tt.ui.say('Is that... LEGENDARY?!', { force: true, ms: 9000 });
     __tt.view.pose('wow', 10);
     document.getElementById('toasts').hidden = true;
+    document.getElementById('reveal').style.visibility = 'hidden';   // the picture is about the chest
     return [__tt.G.tier, __tt.G.opens];
 });
 await page.waitForTimeout(2200);
