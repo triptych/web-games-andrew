@@ -280,6 +280,12 @@ const CMDS = {
         return true;
     },
     autoClimb(G, { on }) { G.autoClimb = !!on; G.climbWait = 0; return true; },
+    /** Settings: where auto stops before a mini boss or boss: 'always', 'new' (only past your best floor) or 'never'. */
+    bossStop(G, { mode }) {
+        if (!BOSS_STOP.includes(mode)) return false;
+        G.flags.bossStop = mode;
+        return true;
+    },
     next(G) {
         const B = G.battle;
         if (G.mode !== 'tower' || !B || (B.phase !== 'won' && B.phase !== 'fled')) return false;
@@ -662,6 +668,16 @@ export function partyHealth(G) {
 }
 
 // ---------------------------------------------------------------- pacing
+export const BOSS_STOP = ['always', 'new', 'never'];
+/** Does auto battle / auto-climb stop before this floor and let the player choose? Before every mini boss and boss
+ *  by default; with Settings' "Stop before bosses" at 'new', only before those above the best floor cleared; at
+ *  'never', not at all. */
+export function stopsBefore(G, floor) {
+    if (rankOfFloor(floor) === 'normal') return false;
+    const mode = G.flags?.bossStop || 'always';
+    return mode === 'always' || (mode === 'new' && floor > G.best);
+}
+
 /** Advance time: the battle AI and auto-climb. inp.hold = the view is still playing the last action. */
 export function step(G, inp, dt) {
     G.t += dt;
@@ -669,8 +685,8 @@ export function step(G, inp, dt) {
     if (G.mode !== 'tower' || !B) return;
     if (B.phase === 'ai') { stepBattle(G, inp.hold, dt); return; }
     if (G.autoClimb && !inp.hold && (B.phase === 'won' || B.phase === 'fled')) {
-        // auto-climb never walks into a mini boss or a boss: it stops at the victory screen and lets you choose
-        if (B.phase === 'won' && rankOfFloor(B.floor + 1) !== 'normal') return;
+        // auto-climb stops at the victory screen before a mini boss or a boss (unless Settings says not to)
+        if (B.phase === 'won' && stopsBefore(G, B.floor + 1)) return;
         G.climbWait += dt;
         if (G.climbWait < 1.2) return;
         G.climbWait = 0;

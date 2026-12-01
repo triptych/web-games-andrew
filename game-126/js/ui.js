@@ -9,7 +9,7 @@ import { GEAR, GOODS, MATS, UNIQUES, RARITY, AFFIXES, UI_ICON, WEAPON_TYPES, MAX
 import { NPCS, GREETINGS, SCENES, BOND_RANKS, BOND_XP, RECRUIT_LINES, BLESSINGS, DAILY } from './sim/data/story.js';
 import {
     joined, checkpoints, recruitable, recruitCost, skillList, upgradeCost, maxPlus, reforgeCost, gearPrice, salvageValue,
-    equippedBy, canEquip, slotOf, boardQuests, questProgress, shardPrice, baseClass, partyHealth,
+    equippedBy, canEquip, slotOf, boardQuests, questProgress, shardPrice, baseClass, partyHealth, stopsBefore,
 } from './sim/game.js';
 import { heroStats, gearStats, gearName, xpNext, power, uniqueFx, rankOfFloor } from './sim/stats.js';
 import { options, targetsFor, skillFor, unit as bunit } from './sim/battle.js';
@@ -843,13 +843,14 @@ export class UI {
             foot.push(h('button.btn', { 'data-k': 'home', on: { click: () => this.send({ t: 'leave' }) } }, 'Return to town'));
             const nextBtn = h('button.btn.primary.countdown', { 'data-k': 'next', on: { click: () => { this.autoNext = null; this.send({ t: 'next' }); } } }, `Climb to floor ${B.floor + 1} ▸`);
             foot.push(nextBtn);
-            // auto battle climbs on by itself after a countdown, but never walks into a mini boss or a boss
+            // auto battle climbs on by itself after a countdown, but stops before a mini boss or a boss (see stopsBefore)
             const nextRank = rankOfFloor(B.floor + 1);
-            if (G.auto && nextRank === 'normal') {
+            if (G.auto && !stopsBefore(G, B.floor + 1)) {
                 this.autoNext = { left: AUTO_NEXT_SECONDS, btn: nextBtn, label: nextBtn.textContent };
                 foot.unshift(h('button.btn', { 'data-k': 'wait', title: 'Stop the countdown', on: { click: () => this.cancelAutoNext() } }, 'Wait'));
             } else if (G.auto || G.autoClimb) {
                 body.push(h('p.gold', { text: `A ${nextRank === 'boss' ? 'boss' : 'mini boss'} waits on floor ${B.floor + 1}. Auto won't climb into it for you: get ready, then climb when you choose.` }));
+                body.push(h('p.dim', { text: 'Strong enough already? Settings › Stop before bosses can let Auto climb on past bosses you have beaten, or every boss.' }));
             }
         } else if (B.phase === 'lost') {
             body.push(h('h2.bad', { text: `Your party has fallen on floor ${B.floor}` }));

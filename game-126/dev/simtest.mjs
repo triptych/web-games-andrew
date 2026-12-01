@@ -297,6 +297,26 @@ if (want('rules')) {
     Gm.act(G, { t: 'autoClimb', on: true });
     for (let i = 0; i < 60 * 30; i++) Gm.step(G, { hold: false }, C.STEP);
     ok(G.battle.floor === 4 && G.battle.phase === 'won' && G.mode === 'tower', 'auto-climb stops before the floor 5 mini boss and lets you choose');
+    // Settings' "Stop before bosses": 'new' climbs into bosses already beaten, 'never' into every boss
+    const bossAt = (seed, best, mode) => {
+        const g = Gm.newGame(seed);
+        g.best = best; g.mode = 'tower'; g.run = { start: 4, floor: 4, gold: 0, xp: 0, kills: 0, floors: 0 };
+        if (mode) ok(Gm.act(g, { t: 'bossStop', mode }), `Stop before bosses can be set to ${mode}`);
+        Ba.startBattle(g, 4);
+        g.battle.units.filter((u) => u.side === 'e').forEach((u) => { u.hp = 1; });
+        Gm.autoResolve(g);
+        Gm.act(g, { t: 'autoClimb', on: true });
+        for (let i = 0; i < 60 * 30 && g.battle.floor === 4; i++) Gm.step(g, { hold: false }, C.STEP);
+        return g;
+    };
+    ok(bossAt(34, 3, 'new').battle.floor === 4, "'Only new ones' still stops before a mini boss you haven't beaten");
+    G = bossAt(35, 12, 'new');
+    ok(G.battle.floor === 5 && G.battle.rank === 'mini', "'Only new ones' climbs into a mini boss below your best floor");
+    G = bossAt(36, 0, 'never');
+    ok(G.battle.floor === 5 && G.battle.rank === 'mini', "'Never' climbs into a mini boss you haven't beaten");
+    ok(!Gm.act(G, { t: 'bossStop', mode: 'sometimes' }) && G.flags.bossStop === 'never', 'an unknown boss-stop setting is refused');
+    ok(Gm.deserialize(JSON.parse(JSON.stringify(Gm.serialize(G)))).flags.bossStop === 'never', 'the boss-stop setting survives a save');
+    ok(Gm.stopsBefore(Gm.newGame(37), 10) && !Gm.stopsBefore(Gm.newGame(37), 11), 'by default auto stops before a boss and not before a normal floor');
 
     section('rules: the town');
     G = Gm.newGame(40);
