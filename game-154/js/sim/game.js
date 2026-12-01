@@ -2,7 +2,7 @@
 // Every player action is a command for act(G, cmd); the view reads G and drains G.events.
 //
 // Commands
-//   { t: 'open' }                 open the chest (a pending find is first kept if new, sold if not)
+//   { t: 'open' }                 open the chest (refused while a find waits in it: keep or sell first)
 //   { t: 'keep' } / { t: 'sell' } decide the pending find
 //   { t: 'sellHoard', uid }       sell one duplicate from the satchel ({ all: true } sells every one)
 //   { t: 'tradeup', kind }        give TRADEUP.cost duplicates of a kind for a new find of that kind
@@ -206,15 +206,6 @@ function sell(G, uid) {
     return coins;
 }
 
-/** What tapping the chest again does with a pending find: keep it if new, sell it if not. */
-export const quickChoice = (G) => (G.pending ? (G.found[G.pending.uid] ? 'sell' : 'keep') : null);
-
-function resolveQuick(G) {
-    if (!G.pending) return;
-    if (quickChoice(G) === 'keep') keep(G);
-    else { const uid = G.pending.uid; G.pending = null; sell(G, uid); }
-}
-
 // ------------------------------------------------------------------ the story
 /** Progress on a story goal: { have, need }. */
 export function storyGoal(G, goal) {
@@ -264,7 +255,8 @@ export function act(G, cmd) {
 function actInner(G, cmd) {
     switch (cmd.t) {
         case 'open': {
-            resolveQuick(G);
+            // the chest is open while a find waits in it: keep it or sell it first
+            if (G.pending) return deny(G, 'pending');
             G.lucky++;
             const lucky = G.lucky >= LUCKY.every;
             if (lucky) G.lucky = 0;

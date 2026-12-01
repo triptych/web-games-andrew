@@ -40,6 +40,17 @@ const ui = new UI({
 });
 ui.onClose = () => { if (mode === 'play') ui.refresh(G); };
 
+// the portrait stage stands the chest on the rug above the nav; the find floats under the card
+view.layout = () => {
+    const card = document.getElementById('reveal');
+    return {
+        navTop: mode === 'play' ? document.getElementById('nav').getBoundingClientRect().top : null,
+        cardBottom: !card.hidden ? card.getBoundingClientRect().bottom : null,
+    };
+};
+
+view.onWobble = () => audio.rattle();
+
 // where flying finds and coins go: the Scrapbook button and the coin pill
 view.targets = () => {
     const c = (id) => { const r = document.getElementById(id).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
@@ -50,7 +61,7 @@ view.targets = () => {
 function dispatch(cmd) {
     if (mode !== 'play') return false;
     const okd = act(G, cmd);
-    if (cmd.t !== 'open' && cmd.t !== 'scene') audio.ui(okd ? 'click' : 'deny');
+    if (cmd.t === 'open' ? !okd : cmd.t !== 'scene') audio.ui(okd ? 'click' : 'deny');
     // the first time a find appears, start painting its finish so the stage has it next frame
     if (G.pending) tinted(G.pending.uid).catch(() => {});
     flushEvents();
@@ -226,6 +237,8 @@ function frame(now) {
         view.pose('wave', 2);
         ui.quip('idle', true);
     }
+    view.idleOn = mode === 'play' && !ui.anyScreen();
+    audio.setTheme(mode !== 'play' || ui.top() === 'scene' || ui.top() === 'curator' ? 'story' : 'attic');
     view.frame(G, dt, time);
     maybeSave();
 }

@@ -9,7 +9,7 @@
  *    import the view, UI, audio, input or storage.
  * 2. catalog: every item has a picture, ids and names are unique, every group can be filled, every
  *    find belongs to the groups it should.
- * 3. rules: opening, keep and sell, the quick choice, the satchel, group rewards paid once, ranks,
+ * 3. rules: opening, keep and sell, an open chest refusing another open, the satchel, group rewards paid once, ranks,
  *    upgrades and their effects, chest tiers and odds, focus, the lens, lucky opens, trade-ups and
  *    their climbing price, the store (buy, wanted, restock).
  * 4. story: Bixie's twelve chapters: data, goals of every kind, rewards, scenes watched, catching up
@@ -142,19 +142,18 @@ if (want('rules')) {
     G.pending = { uid: 6, isNew: true };
     ok(Gm.act(G, { t: 'keep' }) && G.found[6], 'a new find is kept even when the satchel is full');
 
-    // the quick choice: tapping the chest again keeps new finds and sells duplicates
+    // an open chest can't be opened again: the find waiting in it must be kept or sold first
     G = fresh(7);
     Gm.act(G, { t: 'open' });
-    const nu = G.pending.uid;
-    ok(Gm.quickChoice(G) === 'keep', 'the quick choice for a new find is Keep');
-    Gm.act(G, { t: 'open' });
-    ok(G.found[nu] === 1, 'opening again keeps the pending new find');
-    G.found[G.pending.uid] = 1;
-    const dupe = G.pending.uid;
-    ok(Gm.quickChoice(G) === 'sell', 'the quick choice for a duplicate is Sell');
+    const waiting = G.pending.uid, opens1 = G.opens, rng1 = G.rng.state();
     G.events.length = 0;
-    Gm.act(G, { t: 'open' });
-    ok(G.events.some((e) => e.type === 'sell' && e.uid === dupe), 'opening again sells the pending duplicate');
+    ok(!Gm.act(G, { t: 'open' }), 'opening a chest that is already open is refused');
+    ok(G.pending.uid === waiting && G.opens === opens1 && !G.found[waiting] && G.coins === 0 && G.rng.state() === rng1, 'and changes nothing: same find waiting, nothing kept, sold or drawn');
+    ok(G.events.some((e) => e.type === 'deny' && e.why === 'pending'), 'it says why (a deny event)');
+    Gm.act(G, { t: 'keep' });
+    ok(Gm.act(G, { t: 'open' }) && G.opens === opens1 + 1, 'once the find is kept, the chest opens again');
+    Gm.act(G, { t: 'sell' });
+    ok(Gm.act(G, { t: 'open' }) && G.opens === opens1 + 2, 'and once one is sold');
     ok(!Gm.act(fresh(1), { t: 'keep' }) && !Gm.act(fresh(1), { t: 'sell' }), 'keep and sell do nothing without a find');
 
     // groups: a spectrum pays once
@@ -241,6 +240,7 @@ if (want('rules')) {
     G = fresh(16);
     let lucky = 0, luckyLow = 0;
     for (let i = 0; i < C.LUCKY.every * 8; i++) {
+        if (G.pending) Gm.act(G, { t: 'sell' });
         Gm.act(G, { t: 'open' });
         if (G.pending.lucky) { lucky++; if (K.ITEMS[K.baseOf(G.pending.uid)].rarity < C.LUCKY.minRarity) luckyLow++; }
     }
@@ -283,7 +283,7 @@ if (want('rules')) {
     const stockIds = G.store.stock.map((s) => s.uid).join();
     ok(Gm.act(G, { t: 'restock' }) && G.store.stock.map((s) => s.uid).join() !== stockIds, 'paying restocks the store');
     G = fresh(19);
-    for (let i = 0; i < C.STORE.every; i++) Gm.act(G, { t: 'open' });
+    for (let i = 0; i < C.STORE.every; i++) { if (G.pending) Gm.act(G, { t: 'sell' }); Gm.act(G, { t: 'open' }); }
     ok(G.events.some((e) => e.type === 'restock' && !e.paid) && G.store.next === C.STORE.every * 2, `the store restocks itself every ${C.STORE.every} opens`);
     ok(!Gm.act(fresh(1), { t: 'nonsense' }), 'an unknown command does nothing');
     void next;

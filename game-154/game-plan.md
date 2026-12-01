@@ -2,7 +2,7 @@
 
 **Genre:** Cozy collector / tapper (a "gacha without the gacha": no money, no timers, no energy)
 **Engine:** Vanilla JS: Canvas 2D stage and a DOM UI. Item art harvested from 16 games in the collection; chests, 48 new items and the backdrop painted with ElevenLabs. All sound is Web Audio.
-**Status:** v1.0.0 (with Bixie and her story)
+**Status:** v1.1.0
 
 ---
 
@@ -14,7 +14,7 @@ belongs to a kind, a size, a use and the game it came from, and the book is a pa
 (complete and partial) for all of them. Every set you fill pays coins once; coins buy a better chest
 (rarer items), luckier locks (rarer finishes), a lens that dodges duplicates, and more.
 
-The goal is flow: tap, glance, decide (or don't: tapping again takes the sensible choice), watch a
+The goal is flow: tap, glance, keep or sell, tap again, watch a
 bar fill, tap. Bixie the goblin girl (below) is doing the collecting: it is her way to the Goblin Queen's crown.
 Riffs on Pokémon-card pack openings, Animal Crossing's museum and Neko Atsume's
 catalogue, with the "every item in every colour" itch of a sticker album.
@@ -68,7 +68,8 @@ and Skip.
 2. The find card says what it is (finish, rarity, kind, size, use, origin), whether it is new, and
    which sets it moves along ("Ruby Potions 4/12", "★ Completes Hot Cocoa! +55").
 3. **Keep** pastes a new find into the scrapbook (and pays its value as a finder's bonus); a duplicate
-   goes into the Satchel. **Sell** turns it into coins. Tapping the chest again keeps a new find and
+   goes into the Satchel. **Sell** turns it into coins. The chest stays open until you choose (tapping
+   it then only nudges the buttons; v1.0 kept or sold for you), and
    sells a duplicate, then opens the next.
 4. Sets fill and pay. Coins go to the Workshop and the Store. Repeat.
 
@@ -145,12 +146,15 @@ kind 4× likelier.
 
 | Action | Keyboard | Gamepad | Touch / mouse |
 |---|---|---|---|
-| Open the chest (quick choice) | Space / Enter | A | tap the chest |
+| Open the chest (once the last find is kept or sold) | Space / Enter | A | tap the chest |
 | Keep / Sell | K / S | X / Y | the card's buttons |
 | Scrapbook · Satchel · Store · Workshop | B · H · T · W | LB opens the book, RB the Workshop | bottom bar |
 | Menu / close a sheet | Esc / P | Start / B | ☰, Close, or the dim backdrop |
 
 ## Look and sound
+
+The chest is the main character after Bixie: a tap rattles it shut for a moment before the lid
+bursts open, and when nobody has tapped it for a while it wobbles and knocks to be opened.
 
 Warm attic at night: amber lantern light and deep plum. The stage is a Canvas 2D painting of the
 ElevenLabs backdrop with the chest on the rug; the find rises with a radial aura, rotating rays for
@@ -158,7 +162,9 @@ Rare and better, and twinkles on Gilded and Prismatic. Finishes are painted in t
 (`js/view/tint.js`): an overlay blend of a tint over each picture's own shading, a diagonal rainbow
 for Prismatic, so one picture becomes six. UI in Fredoka (self-hosted). Sound: a thump and a
 pentatonic arpeggio that climbs with rarity, coin clinks, a fanfare per set, and a soft I–vi–IV–V
-music-box loop through a noise-impulse reverb.
+music-box loop through a noise-impulse reverb, now the fallback: the music is two ElevenLabs tracks,
+a playful attic theme for collecting and a warm storybook theme for the title and the story scenes
+([dev/audio/README.md](dev/audio/README.md)).
 
 ## Module overview
 
@@ -219,6 +225,20 @@ What changed because of it:
 - ElevenLabs sound effects could replace the synth chest thump.
 
 ## Changelog
+
+### v1.1.0 (2026-12-01)
+- Music by ElevenLabs: a whimsical attic theme while collecting and a warm storybook theme on the
+  title and in Bixie's scenes, crossfaded, with the synth music box as a fallback
+  ([dev/audio/README.md](dev/audio/README.md)).
+- An open chest can't be opened again: keep or sell the find first (`open` is refused with
+  `deny: pending`; the chest jolts, the buttons nudge and Bixie says so). The tap-again quick choice
+  is gone.
+- The chest rattles for 0.15 s when tapped, then bursts open; left alone for 5 s it wobbles and
+  hops every 3.2 s with sparkles and three soft knocks, to show there is more inside (not behind a sheet).
+- Portrait phones: the chest and Bixie stand on the rug just above the bottom bar and never move; the
+  find card is at the top under the goal and the find floats between them (it hung high over the
+  shelves before, with the rug empty, whenever no card was up). A version that slid the chest up
+  while the card showed put the card under a fast second tap, so the chest stays put.
 
 ### v1.0.0 (2026-12-01)
 - First release: 334 items (286 harvested from 16 games, 48 painted) in 6 finishes; 6 painted chest

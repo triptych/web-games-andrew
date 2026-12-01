@@ -1,5 +1,7 @@
-// Procedural sound, all Web Audio, no files. Effects answer simulation events; a soft music-box
-// loop plays under it. The context is made on the first gesture, and ../lib/page-audio.js suspends
+// Sound. Effects are procedural Web Audio and answer simulation events. Music is two ElevenLabs
+// tracks (audio/music-attic.mp3 while collecting, audio/music-story.mp3 on the title and in Bixie's
+// scenes) played by <audio> elements routed through this context, crossfaded on a theme change; if
+// a track can't load, the old synth music-box loop plays instead. The context is made on the first gesture, and ../lib/page-audio.js suspends
 // it while the tab is hidden.
 
 const PENTA = [0, 2, 4, 7, 9];
@@ -11,10 +13,58 @@ export class Audio {
         this.sfxVol = 0.8;
         this.musicVol = 0.5;
         this.lastCoin = 0;
+        this.tracks = {};         // theme -> { el, gain }
+        this.theme = null;
+        this.wanted = null;
+        this.fallback = false;    // a track failed to load: the synth loop plays instead
+    }
+
+    musicLevel() { return this.fallback ? 0.35 : 0.6; }
+
+    // ------------------------------------------------------------------ music
+    track(name) {
+        if (this.tracks[name]) return this.tracks[name];
+        const el = document.createElement('audio');
+        el.src = `audio/music-${name}.mp3`;
+        el.loop = true;
+        el.preload = 'auto';
+        el.addEventListener('error', () => this.useSynth());
+        const gain = this.ctx.createGain();
+        gain.gain.value = 0;
+        try { this.ctx.createMediaElementSource(el).connect(gain); } catch { /* already wired */ }
+        gain.connect(this.music);
+        this.tracks[name] = { el, gain };
+        return this.tracks[name];
+    }
+
+    /** 'attic' or 'story'. Called every frame; crossfades only when the theme changes. */
+    setTheme(name, force = false) {
+        this.wanted = name;
+        if (!this.ctx || this.fallback || (!force && this.theme === name)) return;
+        this.theme = name;
+        const t = this.ctx.currentTime;
+        for (const [k, tr] of Object.entries(this.tracks)) {
+            if (k === name) continue;
+            tr.gain.gain.setTargetAtTime(0, t, 0.45);
+            clearTimeout(tr.stopT);
+            tr.stopT = setTimeout(() => tr.el.pause(), 2500);
+        }
+        const tr = this.track(name);
+        clearTimeout(tr.stopT);
+        tr.gain.gain.setTargetAtTime(1, t, 0.5);
+        const p = tr.el.play();
+        if (p && p.catch) p.catch(() => { /* not allowed yet: the next gesture's init() retries */ this.theme = null; });
+    }
+
+    useSynth() {
+        if (this.fallback) return;
+        this.fallback = true;
+        for (const tr of Object.values(this.tracks)) tr.el.pause();
+        if (this.ctx) { this.music.gain.value = this.musicVol * this.musicLevel(); this.startMusic(); }
     }
 
     init() {
-        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); if (!this.theme && this.wanted) this.setTheme(this.wanted); return; }
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         const ctx = this.ctx = new AC();
@@ -22,7 +72,7 @@ export class Audio {
         comp.threshold.value = -16; comp.ratio.value = 4;
         comp.connect(ctx.destination);
         this.sfx = ctx.createGain(); this.sfx.gain.value = this.sfxVol; this.sfx.connect(comp);
-        this.music = ctx.createGain(); this.music.gain.value = this.musicVol * 0.35; this.music.connect(comp);
+        this.music = ctx.createGain(); this.music.gain.value = this.musicVol * this.musicLevel(); this.music.connect(comp);
         // a short reverb from a decaying noise burst, for the music box and the sparkles
         const len = ctx.sampleRate * 1.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
         for (let ch = 0; ch < 2; ch++) {
@@ -35,14 +85,14 @@ export class Audio {
         this.noise = ctx.createBuffer(1, ctx.sampleRate * 0.5, ctx.sampleRate);
         const nd = this.noise.getChannelData(0);
         for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-        this.startMusic();
+        this.setTheme(this.wanted || 'story', true);
     }
 
     setVolumes(sfx, music) {
         this.sfxVol = sfx; this.musicVol = music;
         if (!this.ctx) return;
         this.sfx.gain.setTargetAtTime(sfx, this.ctx.currentTime, 0.02);
-        this.music.gain.setTargetAtTime(music * 0.35, this.ctx.currentTime, 0.05);
+        this.music.gain.setTargetAtTime(music * this.musicLevel(), this.ctx.currentTime, 0.05);
     }
 
     get ok() { return this.ctx && this.ctx.state === 'running'; }
@@ -72,6 +122,21 @@ export class Audio {
         src.connect(f); f.connect(g); g.connect(this.sfx);
         src.start(t); src.stop(t + 0.2);
         this.tone({ freq, to: freq * 0.55, dur: 0.16, type: 'triangle', vol: vol * 0.8, delay });
+    }
+
+    /** The idle chest rattling: three soft wooden knocks and a faint tinkle. */
+    rattle() {
+        if (!this.ok) return;
+        for (let i = 0; i < 3; i++) {
+            const t = this.ctx.currentTime + i * 0.09;
+            const src = this.ctx.createBufferSource(); src.buffer = this.noise;
+            const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 900 + i * 120; f.Q.value = 3;
+            const g = this.ctx.createGain();
+            g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+            src.connect(f); f.connect(g); g.connect(this.sfx);
+            src.start(t, Math.random() * 0.3); src.stop(t + 0.07);
+        }
+        this.tone({ freq: 2093, dur: 0.25, type: 'sine', vol: 0.03, delay: 0.3, verb: 0.6 });
     }
 
     coin(delay = 0) {
@@ -119,7 +184,7 @@ export class Audio {
         for (let i = 0; i < Math.min(coins, 4); i++) this.coin(i * 0.06);
     }
 
-    // ------------------------------------------------------------------ music box
+    // ------------------------------------------------------------------ the fallback music box
     startMusic() {
         if (this.musicTimer) return;
         const ctx = this.ctx;

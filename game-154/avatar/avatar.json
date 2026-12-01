@@ -29,9 +29,9 @@
   "You're here! Quick, I saved you the next tap."
  ],
  "about": "The old Queen Grizzlewort is giving up her crown of spoons. Whoever brings the finest hoard to the Great Hoard Moot, and knows every piece of it, gets to be queen. I've got a magic crate and a scrapbook. I'm going to win!",
- "how": "Tap the crate to open it. Keep a trinket to paste it into my scrapbook, or sell it for coins. Tap again and I'll do the sensible thing: keep the new ones, sell the spares. My goal for each chapter is at the top of the screen.",
+ "how": "Tap the crate to open it. Keep a trinket to paste it into my scrapbook, or sell it for coins, then tap the crate again for the next. My goal for each chapter is at the top of the screen.",
  "tips": [
-  "Just keep tapping the crate! A new trinket gets kept and a spare gets sold, then the next one pops out.",
+  "Keep it or sell it, then tap the crate again! It won't open while a trinket is still waiting in it.",
   "Every 25th open is Lucky. Watch the little bar under the crate!",
   "The Store's Wanted list pays triple for those trinkets in any finish. Keep a spare or two of the common ones.",
   "Trade up in the Satchel: a handful of spares of one kind gets you something of that kind I haven't found.",
@@ -117,5 +117,8 @@
    ]
   }
  },
- "art": "fal"
+ "art": "fal",
+ "updates": {
+  "1.1.0": "The crate got jumpy! It rattles before it pops open, wobbles if you leave it alone, and won't open again until you keep or sell what's inside. And listen: we have real music now! 🎶👑"
+ }
 }
