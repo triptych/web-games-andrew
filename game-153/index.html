@@ -50,15 +50,15 @@
     <!-- HUD -->
     <div id="hud" hidden>
         <div id="res">
-            <div class="chip nan" title="Nanites: earned from every kill"><i class="ico" data-icon="32"></i><b id="r-nan">0</b><small id="r-rate"></small></div>
-            <div class="chip dat" title="Data: from bosses, waves and comets"><i class="ico" data-icon="33"></i><b id="r-data">0</b></div>
-            <div class="chip cor" title="Cores: from launching a new seed" id="chip-cores"><i class="ico" data-icon="34"></i><b id="r-cores">0</b></div>
+            <div class="chip nan" data-tip="Nanites: paid for every kill and every tap. Spend them in Core and Units."><i class="ico" data-icon="32"></i><b id="r-nan">0</b><small id="r-rate"></small></div>
+            <div class="chip dat" data-tip="Data: from bosses, cleared waves and data comets (tap a comet to catch it). Spend it on research in the Lab."><i class="ico" data-icon="33"></i><b id="r-data">0</b></div>
+            <div class="chip cor" data-tip="Cores: earned by launching a new seed after a takeover. Spend them in Legacy; they are kept forever." id="chip-cores"><i class="ico" data-icon="34"></i><b id="r-cores">0</b></div>
         </div>
         <div id="status">
-            <div id="planet-name">Ferrum</div>
-            <div id="wave-line"><span id="wave">Wave 1</span> <span id="wall" hidden title="The wave that broke the probe. Upgrade and push past it.">wall</span> <span id="farm" hidden title="Waves are not advancing">⟲ farming</span></div>
-            <div class="meter" title="Integrity"><div id="hp-bar"></div><span id="hp-text"></span></div>
-            <div class="meter xp" title="Probe level"><div id="xp-bar"></div><span id="lvl-text">Lv 1</span></div>
+            <div id="planet-name" data-tip="The planet you are taking over. Its Warden walks in on wave 50; beat it to launch to the next world.">Ferrum</div>
+            <div id="wave-line"><span id="wave" data-tip="The current wave. A boss arrives every tenth wave; beat it and it joins you as a defender.">Wave 1</span> <span id="wall" hidden data-tip="The wall: the wave that broke your probe. You were rewound a few waves; upgrade, then push past it. Each failure there also teaches the probe a little (failure analysis).">wall</span> <span id="farm" hidden data-tip="Farming: waves repeat instead of advancing while you build up. It ends by itself after a few waves.">⟲ farming</span></div>
+            <div class="meter" data-tip="Integrity: the probe's health. At zero it breaks and rewinds a few waves. Raise it in Core and Bulwark skills."><div id="hp-bar"></div><span id="hp-text"></span></div>
+            <div class="meter xp" data-tip="Probe level: every level gives a skill point (two every fifth level). Spend them in Skills."><div id="xp-bar"></div><span id="lvl-text">Lv 1</span></div>
         </div>
         <button id="btn-pause" class="ibtn" aria-label="Pause">❚❚</button>
     </div>
@@ -71,13 +71,13 @@
     <section id="panel" hidden aria-label="Upgrades">
         <button id="panel-handle" aria-label="Show or hide the upgrade panel"><span></span></button>
         <nav id="tabs" role="tablist">
-            <button data-tab="core" class="tab" role="tab"><i class="ico" data-icon="10"></i><span>Core</span><em class="dot" hidden></em></button>
-            <button data-tab="skills" class="tab" role="tab"><i class="ico" data-icon="5"></i><span>Skills</span><em class="dot" hidden></em></button>
-            <button data-tab="units" class="tab" role="tab"><i class="ico" data-icon="28"></i><span>Units</span><em class="dot" hidden></em></button>
-            <button data-tab="lab" class="tab" role="tab"><i class="ico" data-icon="30"></i><span>Lab</span><em class="dot" hidden></em></button>
-            <button data-tab="legacy" class="tab" role="tab"><i class="ico" data-icon="34"></i><span>Legacy</span><em class="dot" hidden></em></button>
-            <button data-tab="awards" class="tab" role="tab"><i class="ico" data-icon="38"></i><span>Awards</span><em class="dot" hidden></em></button>
-            <button data-tab="planet" class="tab" role="tab"><i class="ico" data-icon="39"></i><span>World</span><em class="dot" hidden></em></button>
+            <button data-tab="core" class="tab" role="tab" data-tip="Core (Q): upgrades for the probe and for tapping, bought with nanites."><i class="ico" data-icon="10"></i><span>Core</span><em class="dot" hidden></em></button>
+            <button data-tab="skills" class="tab" role="tab" data-tip="Skills (W): spend skill points from levelling up. Six branches, abilities included."><i class="ico" data-icon="5"></i><span>Skills</span><em class="dot" hidden></em></button>
+            <button data-tab="units" class="tab" role="tab" data-tip="Units (E): build drones and deploy the bosses you assimilated."><i class="ico" data-icon="28"></i><span>Units</span><em class="dot" hidden></em></button>
+            <button data-tab="lab" class="tab" role="tab" data-tip="Lab (R): research that runs on a timer, paid in data."><i class="ico" data-icon="30"></i><span>Lab</span><em class="dot" hidden></em></button>
+            <button data-tab="legacy" class="tab" role="tab" data-tip="Legacy (T): permanent upgrades bought with cores, kept on every planet."><i class="ico" data-icon="34"></i><span>Legacy</span><em class="dot" hidden></em></button>
+            <button data-tab="awards" class="tab" role="tab" data-tip="Awards (U): achievements, each with a small permanent bonus."><i class="ico" data-icon="38"></i><span>Awards</span><em class="dot" hidden></em></button>
+            <button data-tab="planet" class="tab" role="tab" data-tip="World (Y): the planets, your takeover and launching the next seed."><i class="ico" data-icon="39"></i><span>World</span><em class="dot" hidden></em></button>
         </nav>
         <div id="panel-body"></div>
     </section>
@@ -111,6 +111,8 @@
                 <li><b>Data</b> runs research in the <b>Lab</b>, which keeps going while you are away.</li>
                 <li><b>Awards</b> lists 64 achievements: each one is a lasting +2% damage and +2% nanites.</li>
                 <li>If the probe goes down, it just falls back three waves. Nothing is ever lost.</li>
+                <li><b>Not sure what something does?</b> Hover over it with the mouse, or press and hold it with a finger. Greyed-out buttons say what they are waiting for.</li>
+                <li><b>Drones</b> are capped (2 to start). Raise the cap with <b>Swarm Doctrine</b> in Skills › Command, and later <b>Swarm Templates</b> in Legacy.</li>
             </ul>
             <table>
                 <tr><td>Tap / click</td><td>Harvest nanites, zap the nearest creature, build a combo · catch a data comet</td></tr>

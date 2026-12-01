@@ -9,6 +9,8 @@ import { bossFor } from '../sim/game.js';
 import { BOSS_BY_ID } from '../sim/data/planets.js';
 import { PROTOCOLS, RESEARCH } from '../sim/data/upgrades.js';
 import { Panels } from './panels.js';
+import { initTips } from './tips.js';
+import { SKILL_BY_ID, BRANCHES } from '../sim/data/skills.js';
 import { PLANETS } from '../sim/data/planets.js';
 
 const ENEMY_BY_ID = Object.fromEntries(PLANETS.flatMap((p) => p.enemies).map((e) => [e.id, e]));
@@ -39,7 +41,8 @@ export class UI {
         this.lastHud = 0;
         this.collapsed = false;
         $('version').textContent = 'v' + VERSION;
-        this.panels = new Panels($('panel-body'), sprites, onCmd);
+        this.panels = new Panels($('panel-body'), sprites, onCmd, (tab, o) => this.goto(tab, o));
+        this.tips = initTips();
 
         // A press that began outside a screen (the finger that opened it) must not click inside it when it lifts.
         this.downIn = null;
@@ -163,6 +166,13 @@ export class UI {
         this.panels.setTab(t);
         if (this.collapsed) { this.collapsed = false; this.layout(true); }
     }
+    /** Open a tab and highlight one card in it (the drone cap line's links). */
+    goto(tab, { branch, focus } = {}) {
+        this.audio.ui('click');
+        if (branch) this.panels.branch = branch;
+        this.panels.focus = focus || null;
+        this.setTab(tab);
+    }
     tabKey(code) { if (TAB_KEYS[code]) { this.setTab(TAB_KEYS[code]); return true; } return false; }
 
     showPlay(on) {
@@ -181,7 +191,7 @@ export class UI {
             const b = document.createElement('button');
             b.className = 'ab locked';
             b.setAttribute('aria-label', a.name);
-            b.title = `${a.name} (${a.key})`;
+            b.dataset.tip = `${a.name} (key ${a.key})`;
             b.innerHTML = `<i class="ico"></i><span class="key">${a.key}</span><div class="cd"></div><span class="t"></span>`;
             // finger-down, not click: a click waits for the lift and feels late
             b.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onCmd({ t: 'cast', id: a.id }); });
@@ -201,6 +211,12 @@ export class UI {
             if (!b._icon && this.sprites.icons) { b.querySelector('.ico').style.backgroundImage = `url(${this.sprites.iconURL(a.icon)})`; b._icon = 1; }
             const has = !!s.ab[a.id], cd = G.ab[a.id];
             b.classList.toggle('locked', !has);
+            if (b._has !== has) {
+                b._has = has;
+                const k = SKILL_BY_ID[a.skill], B = BRANCHES.find((x) => x.id === k.branch);
+                b.dataset.tip = has ? `${a.name} (key ${a.key}): ${k.desc.replace(/^Ability: /, '')} Recharges in ${a.cd} s.`
+                    : `${a.name}: locked. Learn it in Skills › ${B.name}${k.req ? ` (after ${SKILL_BY_ID[k.req].name})` : ''}.`;
+            }
             b.classList.toggle('ready', has && cd <= 0);
             b.classList.toggle('auto', !!(G.legacy.L_autocast && G.auto.cast));
             b.querySelector('.cd').style.height = `${has ? Math.min(100, (cd / AB_CD[a.id]) * 100) : 0}%`;

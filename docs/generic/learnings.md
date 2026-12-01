@@ -7943,6 +7943,13 @@ prestige, 42 protocols), six worlds, offline pay. Sim/view, Canvas 2D, ElevenLab
   an active bot). Two traps it surfaced: a momentum skip means fewer kills before a wall, so *easier* waves gave a
   casual bot *more* deaths; and raising max integrity without scaling current integrity made every big Integrity
   purchase look like near-death.
+- **A disabled button cannot explain itself.** `<button disabled>` gets no pointer events, so a tooltip on it never
+  shows, and the player is left with a grey button and no idea why (the question here was "how do I get more drones?
+  I'm stuck on a cap of 2"). Use `aria-disabled="true"` styled the same, put the reason in its tip ("1.2K more nanites
+  needed", "Learn Fast Fabrication first"), and let a press go through to the sim, which refuses it and toasts the
+  reason. A hard cap also needs a visible way out next to it: the drone count now has links that jump to the skill and
+  Legacy cards that raise it. On touch, a long-press (450 ms) shows the tip and swallows the click that follows, so
+  holding a button explains it instead of pressing it.
 
 ## Game 154: Trinket Trove — a collector built from the collection's own art, finishes painted in the browser, and a completion engine the bot found (2026-12-01)
 
