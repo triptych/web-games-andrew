@@ -2,14 +2,15 @@
  * browsertest.mjs — the real game in real Chromium.
  *
  * desktop (1280×760): boot to the title with no errors, the ← Games link on top, the art loads →
- *   New Collection → Bixie's prologue (real Space, Escape skips) → a real K meets her first goal and
+ *   New Collection → the story theme plays in the prologue, the attic theme after it → (the chest rattles before it opens and wobbles when left alone) → Bixie's prologue (real Space, Escape skips) → a real K meets her first goal and
  *   chapter 2's scene plays (clicked through) → the story journal and a replay → poking Bixie → a real Space opens the chest → K keeps → a real mouse press on the chest opens
- *   (and keeps the pending new find: the quick choice) → Sell on a new find asks twice → B opens the
+ *   (pressing it again while it is open does nothing but a nudge) → Sell on a new find asks twice → B opens the
  *   Scrapbook, tabs, a set, an item, Escape closes each → the Workshop buys a chest and an upgrade →
  *   a duplicate kept goes to the Satchel, Sell all → the Store buys → Escape opens the menu, a real
  *   Space presses its focused button → Save & Quit → Continue restores the collection.
  * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the title and the
- *   prologue (Next and Skip finger-sized and on top), the chest
+ *   prologue (Next and Skip finger-sized and on top), the chest standing on the rug and never moving,
+ *   the find card above it and the find between (also at 412×740, a real Android phone), the chest
  *   opens under the finger, Keep, the Scrapbook opens and stays open after the finger lifts, its Close
  *   stays pinned on screen with a long list, controls ≥ 44 px and on top, no sideways scroll, the
  *   canvas matches the visible viewport.
@@ -106,8 +107,13 @@ async function desktop() {
     await page.keyboard.press('Space');
     await until(page, () => __tt.ui.sc && __tt.ui.sc.i >= 1, 'real Space presses finish a line and advance the scene');
     await shot(page, 'desktop-prologue');
+    await until(page, () => { const t = __tt.audio.tracks.story; return t && !t.el.paused && t.el.readyState >= 2 && t.el.duration > 50 && __tt.audio.theme === 'story'; },
+        "the ElevenLabs story theme decodes and plays during Bixie's scene");
+    if (process.env.VERBOSE) console.log('    audio:', await Q(page, () => JSON.stringify({ stack: __tt.ui.stack, sc: !!__tt.ui.sc, mode: __tt.mode, theme: __tt.audio.theme, wanted: __tt.audio.wanted, ctx: __tt.audio.ctx?.state, fallback: __tt.audio.fallback, tracks: Object.fromEntries(Object.entries(__tt.audio.tracks).map(([k, t]) => [k, { paused: t.el.paused, rs: t.el.readyState, d: t.el.duration, err: t.el.error?.code }])) })));
     await page.keyboard.press('Escape');
     await until(page, () => document.getElementById('scene').hidden && __tt.G.scene === 1, 'Escape skips the rest and marks it watched');
+    await until(page, () => { const t = __tt.audio.tracks.attic; return t && !t.el.paused && t.el.readyState >= 2 && t.el.duration > 80 && __tt.audio.theme === 'attic' && !__tt.audio.fallback; },
+        'back at the chest, the attic theme takes over');
     check(await Q(page, () => !document.getElementById('goal').hidden && /Paste 10/.test(document.getElementById('goal-text').textContent)), "Bixie's first goal is on screen");
     // the tenth find meets the goal: chapter 2 begins and its scene plays
     await Q(page, () => { for (let u = 0; u < 9; u++) __tt.G.found[u * 6 + 1] = 1; __tt.G.pending = { uid: 60, isNew: true, lucky: false }; __tt.ui.refresh(__tt.G); });
@@ -144,13 +150,31 @@ async function desktop() {
     await until(page, (u) => __tt.G.found[u] === 1 && !__tt.G.pending && document.getElementById('reveal').hidden, 'K keeps it into the scrapbook', 20000, first);
     await until(page, () => __tt.view.flying.length === 0, 'the kept find flies off to the scrapbook');
 
+    // the chest rattles before it bursts open, and wobbles when left alone
+    await page.keyboard.press('Space');
+    await until(page, () => __tt.view.item && __tt.view.item.t >= __tt.view.lastTap + 0.1 - 1e-6 && __tt.view.rattleLen >= 0.1, 'a tap rattles the chest first: the find comes out after the rattle');
+    await until(page, () => __tt.view.rattle === 0 && __tt.view.lid === 1, 'then the lid bursts open');
+    await page.keyboard.press('KeyK');
+    await until(page, () => !__tt.G.pending, 'K empties it');
+    const w0 = await Q(page, () => { __tt.view.lastTap -= 100; return __tt.view.wobbles; });
+    await until(page, (w) => __tt.view.wobbles > w, 'a chest left alone wobbles to show there is more inside', 10000, w0);
+    await Q(page, () => __tt.ui.open('book'));
+    const w1 = await Q(page, () => { __tt.view.lastTap -= 100; return __tt.view.wobbles; });
+    await page.waitForTimeout(4000);
+    check(await Q(page, (w) => __tt.view.wobbles === w, w1), 'but not while a sheet is open');
+    await page.keyboard.press('Escape');
+    await Q(page, () => { __tt.G.opens = 1; });
+
     // a real mouse press on the chest
     let pt = await chestPoint(page);
     await page.mouse.click(pt.x, pt.y);
     await until(page, () => __tt.G.opens === 2 && __tt.G.pending, 'a mouse press on the chest opens it');
     const pend = await Q(page, () => ({ uid: __tt.G.pending.uid, isNew: __tt.G.pending.isNew }));
     await page.mouse.click(pt.x, pt.y);
-    await until(page, (p) => __tt.G.opens === 3 && (p.isNew ? __tt.G.found[p.uid] === 1 : true), 'pressing the chest again takes the quick choice and opens the next', 20000, pend);
+    await page.waitForTimeout(300);
+    check(await Q(page, (p) => __tt.G.opens === 2 && __tt.G.pending?.uid === p.uid && !(p.isNew && __tt.G.found[p.uid]), pend), 'pressing the open chest again does nothing: the same find still waits');
+    await until(page, () => !document.getElementById('bubble').hidden && document.getElementById('rv-keep').classList.contains('nudge') && __tt.seen.deny >= 1,
+        'Bixie says to keep or sell first, and the buttons nudge');
     // the hovering find is really painted: sample the canvas where it floats and compare with no find
     const painted = async () => Q(page, () => {
         const v = __tt.view, p = v.itemPos(0), c = document.getElementById('view');
@@ -168,6 +192,7 @@ async function desktop() {
     // the sell guard: a new find asks twice
     await Q(page, () => { __tt.G.pending = null; __tt.ui.refresh(__tt.G); });
     for (let i = 0; i < 40; i++) {
+        if (await Q(page, () => __tt.G.pending && __tt.G.found[__tt.G.pending.uid])) await page.keyboard.press('KeyS');
         await page.keyboard.press('Space');
         if (await Q(page, () => __tt.G.pending && !__tt.G.found[__tt.G.pending.uid])) break;
     }
@@ -284,6 +309,17 @@ async function phone(w, h) {
     await until(page, () => document.getElementById('scene').hidden && __tt.G.scene === 1, 'a tap on Skip ends it');
     await Q(page, () => __tt.scenes(false));
 
+    // where the chest stands (reported on a 412×740 Android phone: it hung high over the shelves with
+    // the rug empty below, when no find card was up)
+    if (h > w) {
+        await page.waitForTimeout(700);
+        const rest = await Q(page, () => {
+            const nav = document.getElementById('nav').getBoundingClientRect().top;
+            return { base: __tt.view.base, nav, h: innerHeight };
+        });
+        check(rest.nav - rest.base < rest.h * 0.2, `with no find card the chest stands low, on the rug (${Math.round(rest.nav - rest.base)} px above the nav)`);
+    }
+
     const L = await layout(page);
     check(L.noHScroll, 'no sideways scroll');
     check(L.canvas, 'the canvas matches the visible viewport');
@@ -293,16 +329,34 @@ async function phone(w, h) {
     await until(page, () => __tt.G.opens === 1 && !document.getElementById('reveal').hidden, 'a tap on the chest opens it');
     const card = await Q(page, () => { const r = document.getElementById('reveal').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth; });
     check(card, 'the find card is fully on screen');
+    if (h > w) {
+        // the chest never moves: a fast second tap on the same spot must hit the chest, not the card
+        await page.waitForTimeout(500);
+        const up = await Q(page, (pt0) => {
+            const v = __tt.view, r = document.getElementById('reveal').getBoundingClientRect(), it = v.itemPos(0);
+            const hit = document.elementFromPoint(pt0.x, pt0.y);
+            return { cardBottom: r.bottom, chestTop: v.base - v.ch, itemTop: it.y - it.s / 2, itemBottom: it.y + it.s / 2, s: it.s, onCanvas: hit?.id === 'view' };
+        }, pt);
+        check(up.onCanvas && up.cardBottom <= up.chestTop, `with the card up, the spot just tapped is still the chest, under the card (card ends ${Math.round(up.chestTop - up.cardBottom)} px above it)`);
+        check(up.itemTop >= up.cardBottom - 1 && up.itemBottom <= up.chestTop + 1 && up.s >= 60, `the find floats between the card and the chest (${Math.round(up.s)} px)`);
+    }
     const notCovered = await Q(page, () => {
         const r = document.getElementById('reveal').getBoundingClientRect();
-        return __tt.view.base - __tt.view.ch * 0.45 < r.top || __tt.view.cx < r.left || __tt.view.landscape;
+        const v = __tt.view;   // the card's rectangle and the chest's do not overlap
+        return r.bottom <= v.base - v.ch || r.top >= v.base || r.right <= v.cx - v.cw / 2 || r.left >= v.cx + v.cw / 2;
     });
     check(notCovered, 'the card does not cover the chest');
     await shot(page, `phone-${w}x${h}-find`);
     await tapSel('#rv-keep');
     await until(page, () => !__tt.G.pending && __tt.G.found.some((f) => f), 'a tap on Keep keeps it');
+    const o0 = await Q(page, () => __tt.G.opens);
     for (let i = 0; i < 5; i++) { await tapAt(pt.x, pt.y); }
-    await until(page, () => __tt.G.opens === 6, 'five quick taps make five opens');
+    await until(page, (o) => __tt.G.opens === o + 1 && __tt.G.pending, 'of five quick taps, the first opens the chest', 20000, o0);
+    await page.waitForTimeout(300);
+    check(await Q(page, (o) => __tt.G.opens === o + 1, o0), 'and the other four, on an open chest, open nothing');
+    await tapSel('#rv-keep');
+    await tapAt(pt.x, pt.y);
+    await until(page, (o) => __tt.G.opens === o + 2, 'after a tap on Keep the chest opens again', 20000, o0);
 
     const sizes = await Q(page, () => ['#rv-keep', '#rv-sell', '#btn-menu', '#nav-book', '#nav-satchel', '#nav-store', '#nav-shop', '#hud-coins'].map((s) => {
         const e = document.querySelector(s), r = e.getBoundingClientRect();
@@ -354,7 +408,7 @@ async function nostorage() {
 
 try {
     if (want('desktop')) await desktop();
-    if (want('phones')) { await phone(390, 844); await phone(844, 390); }
+    if (want('phones')) { await phone(390, 844); await phone(412, 740); await phone(844, 390); }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;

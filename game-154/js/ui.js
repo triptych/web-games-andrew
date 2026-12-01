@@ -7,7 +7,7 @@ import {
     NB, NC, NU, uidOf, baseOf, colorOf, uidName, uidValue,
 } from './sim/data/catalog.js';
 import {
-    hoardCount, hoardCap, foundCount, groupProgress, sellValue, isWanted, quickChoice, rarityOdds, colorOdds,
+    hoardCount, hoardCap, foundCount, groupProgress, sellValue, isWanted, rarityOdds, colorOdds,
     undiscoveredInKind, hoardOfKind, tradeupPrice, restockCost, baseFound, storyGoal,
 } from './sim/game.js';
 import { thumb, shadow } from './view/tint.js';
@@ -23,6 +23,7 @@ const QUIPS = {
     lucky: ['The crate hummed extra loud!', 'Lucky open!'],
     set: ['A whole page!', 'Another set! The Moot will love it.', 'Page complete!'],
     full: ["My satchel's stuffed!", 'No more room for spares...'],
+    locked: ['Keep it or sell it first!', "The crate won't open while it's full!", 'Pick Keep or Sell first!'],
     coins: ['Need more coins...', "Can't afford that yet."],
     tier: ['A new chest! It smells like adventure.', 'Ooh, so shiny and new!'],
     upgrade: ['Snazzy!', 'That will help!'],
@@ -294,10 +295,7 @@ export class UI {
         const keep = $('rv-keep');
         keep.disabled = full;
         keep.textContent = full ? 'Satchel full' : isNew ? 'Keep' : 'Keep spare';
-        const q = quickChoice(G);
-        keep.classList.toggle('quick', q === 'keep');
-        $('rv-sell').classList.toggle('quick', q === 'sell');
-        $('rv-hint').textContent = q === 'keep' ? 'Tap the chest again to keep it and open the next' : 'Tap the chest again to sell it and open the next';
+        $('rv-hint').textContent = 'Keep it or sell it, then tap the chest for the next';
     }
 
     // ------------------------------------------------------------------ scrapbook
@@ -490,6 +488,10 @@ export class UI {
             } else if (e.type === 'set') this.quip('set', true);
             else if (e.type === 'full') this.quip('full', true);
             else if (e.type === 'deny' && e.why === 'coins') this.quip('coins', true);
+            else if (e.type === 'deny' && e.why === 'pending') {
+                this.quip('locked', true);
+                for (const id of ['rv-keep', 'rv-sell']) { const b = $(id); b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+            }
             else if (e.type === 'tier') this.quip('tier', true);
             else if (e.type === 'upgrade') this.quip('upgrade');
             else if (e.type === 'tradeup') this.quip('trade');

@@ -30,3 +30,6 @@ console/dev/node_modules/
 # Trinket Trove: raw painted sheets (2K PNGs, ~40 MB) stay out of git; see game-154/dev/art/README.md
 game-154/dev/art/gen/
 game-154/dev/art/contact.png
+
+# Trinket Trove: raw ElevenLabs music (re-encoded into game-154/audio by dev/audio/process.sh)
+game-154/dev/audio/gen/

@@ -28,6 +28,14 @@ export class View {
         this.bounce = 0;          // squash after a tap
         this.lid = 0;             // 1 open .. 0 closed
         this.shake = 0;
+        this.rattle = 0;          // seconds of anticipation left: a tapped chest rattles, then bursts open
+        this.rattleLen = 0.15;
+        this.later = [];          // effects waiting for the rattle to end
+        this.lastTap = null;      // the idle wobble: a chest left alone shakes now and then
+        this.nextWobble = 0;
+        this.wob = 0;             // start time of the current wobble (0 = none)
+        this.wobbles = 0;         // a count, for the tests
+        this.idleOn = false;      // main.js: playing, no sheet open
         this.flash = 0;
         this.flashColor = '#fff';
         this.item = null;         // { uid, t, rarity, lucky } the hovering find
@@ -54,17 +62,18 @@ export class View {
         this.canvas.width = Math.round(w * dpr);
         this.canvas.height = Math.round(h * dpr);
         this.landscape = w > h * 1.15;
-        // The chest sits in the upper middle on a phone (the find card fills the bottom) and on the
-        // left in landscape (the card is on the right).
+        // Landscape: the chest stands on the left and the find card is on the right. Portrait phone: the
+        // chest stands on the rug just above the nav and never moves (a fast second tap must land on it
+        // again), the find card sits at the top under the goal, and the find floats between the two.
         if (this.landscape) {
             this.cx = w * 0.3;
             this.cw = Math.min(w * 0.26, h * 0.42, 300);
             this.base = h * 0.86;
         } else {
             this.cx = w / 2;
-            const room = h - 64 - 72 - 230;           // HUD, nav and the card
-            this.cw = Math.max(110, Math.min(w * 0.5, room * 0.55, 280));
-            this.base = 64 + room * 0.95;
+            const room = h - 72 - 34 - 116 - 250;     // nav, lucky bar, HUD and goal, the card
+            this.cw = Math.max(100, Math.min(w * 0.48, room * 0.62, 250));
+            this.base = h - 72 - 34;                  // a first guess; glide() measures the nav
         }
         this.ch = this.cw * 0.86;
         // Bixie stands to the chest's left, a little taller than it, never off the edge
@@ -73,10 +82,25 @@ export class View {
         this.bx = Math.max(bw / 2 + 4, this.landscape ? this.cx - this.cw * 0.78 : this.cx - this.cw / 2 - bw * 0.18);
         const root = document.documentElement.style;
         root.setProperty('--bixie-x', this.bx + 'px');
-        root.setProperty('--bixie-top', (this.base - this.bh - 6) + 'px');
         root.setProperty('--chest-x', this.cx + 'px');
-        root.setProperty('--chest-base', this.base + 'px');
         root.setProperty('--chest-w', this.cw + 'px');
+        this.setBaseVars();
+    }
+
+    setBaseVars() {
+        const root = document.documentElement.style;
+        root.setProperty('--bixie-top', (this.base - this.bh - 6) + 'px');
+        root.setProperty('--chest-base', this.base + 'px');
+        this.varBase = this.base;
+    }
+
+    /** Portrait: stand on the rug just above the nav. main.js supplies layout() → { navTop, cardBottom }
+     *  from the DOM; the card's bottom is where the floating find may start. */
+    glide() {
+        this.L = this.layout?.() || {};
+        if (this.landscape) return;
+        if (this.L.navTop) this.base = Math.round(this.L.navTop - 34);   // room for the lucky bar under the chest
+        if (Math.abs(this.base - this.varBase) > 0.5) this.setBaseVars();
     }
 
     /** Is a client point on (or just around) the chest? */
@@ -97,8 +121,16 @@ export class View {
     pose(p, secs = 1.6) { this.bixie.pose = p; this.bixie.until = this.bixie.t + secs; }
 
     itemPos(time) {
+        const bob = Math.sin(time * 2.2) * 5;
+        const cardBottom = !this.landscape && this.L?.cardBottom;
+        if (cardBottom) {
+            // between the card and the chest, shrunk to fit the gap on a short phone
+            const top = cardBottom + 4, chestTop = this.base - this.ch;
+            const s = Math.max(60, Math.min(this.itemSize(), chestTop - top - 12));
+            return { x: this.cx, y: (top + chestTop) / 2 + bob * 0.5, s };
+        }
         const s = this.itemSize();
-        return { x: this.cx, y: this.base - this.ch - s * 0.55 + Math.sin(time * 2.2) * 5, s };
+        return { x: this.cx, y: this.base - this.ch - s * 0.55 + bob, s };
     }
     itemSize() { return Math.min(this.cw * 0.8, this.landscape ? this.h * 0.34 : 170); }
 
@@ -127,13 +159,20 @@ export class View {
             if (e.type === 'open') {
                 if (e.rarity >= 3 || e.color >= 4) this.pose('wow', 1.8);
                 else if (e.lucky) this.pose('cheer', 1.4);
-                this.bounce = 1;
-                this.lid = 1;
+                // a short rattle of the shut chest, then the lid bursts open and the find rises
+                const R = this.reduced ? 0.05 : this.rattleLen;
+                this.rattle = R;
+                this.lastTap = time;
+                this.wob = 0;
                 const r = e.rarity;
-                this.item = { uid: e.uid, t: time, rarity: r, lucky: e.lucky };
+                this.item = { uid: e.uid, t: time + R, rarity: r, lucky: e.lucky };
                 const cols = colorOf(e.uid) === 5 ? PRISM : [RARITIES[r].color, '#fff3c4', '#ffd56b'];
-                this.burst(this.cx, this.base - this.ch * 0.7, 10 + r * 10 + (e.lucky ? 30 : 0), cols, 220 + r * 60);
-                if (r >= 3 || e.lucky || colorOf(e.uid) >= 4) { this.flash = 0.6; this.flashColor = RARITIES[Math.max(r, 3)].color; }
+                this.later = [{ at: time + R, fn: () => {
+                    this.bounce = 1;
+                    this.lid = 1;
+                    this.burst(this.cx, this.base - this.ch * 0.7, 10 + r * 10 + (e.lucky ? 30 : 0), cols, 220 + r * 60);
+                    if (r >= 3 || e.lucky || colorOf(e.uid) >= 4) { this.flash = 0.6; this.flashColor = RARITIES[Math.max(r, 3)].color; }
+                } }];
             } else if (e.type === 'keep') {
                 if (this.item && this.item.uid === e.uid) {
                     const p = this.itemPos(time);
@@ -160,6 +199,9 @@ export class View {
             } else if (e.type === 'full') {
                 this.shake = 0.4;
                 this.pose('sad', 1.8);
+            } else if (e.type === 'deny' && e.why === 'pending') {
+                this.shake = 0.25;                     // a locked little jolt: choose first
+                this.pose('think', 1.2);
             } else if (e.type === 'deny') this.pose('sad', 1.4);
             if (e.type === 'set' || e.type === 'chapter' || e.type === 'tier' || e.type === 'upgrade' || e.type === 'tradeup' || e.type === 'buy') this.pose('cheer', 1.8);
             else if (e.type === 'keep' && e.isNew && ITEMS[baseOf(e.uid)].rarity >= 2 && this.bixie.pose === 'idle') this.pose('cheer', 0.9);
@@ -176,13 +218,27 @@ export class View {
 
     frame(G, dt, time) {
         this.resize();
+        this.glide();
         this.sync(G);
         const { ctx } = this;
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         this.drawBackdrop(ctx);
 
+        for (let i = this.later.length - 1; i >= 0; i--) if (time >= this.later[i].at) { this.later[i].fn(); this.later.splice(i, 1); }
+        this.rattle = Math.max(0, this.rattle - dt);
         this.bounce = Math.max(0, this.bounce - dt * 3.5);
-        this.lid = G.pending ? 1 : Math.max(0, this.lid - dt * 3);
+        // shut while it rattles (a find from the last tap is replaced), open while a find waits
+        this.lid = this.rattle > 0 ? 0 : G.pending ? 1 : Math.max(0, this.lid - dt * 3);
+        // left alone, the chest wobbles every few seconds: there is still something inside
+        if (this.lastTap === null) this.lastTap = time;
+        if (!this.idleOn) this.lastTap = Math.max(this.lastTap, time - 4);
+        if (this.idleOn && time - this.lastTap > 5 && time >= this.nextWobble) {
+            this.wob = time;
+            this.nextWobble = time + 3.2;
+            this.wobbles++;
+            this.burst(this.cx, this.base - this.ch * 0.85, this.reduced ? 3 : 7, ['#fff3c4', '#ffd56b', '#ffe8b0'], 120);
+            this.onWobble?.();
+        }
         this.shake = Math.max(0, this.shake - dt);
         this.flash = Math.max(0, this.flash - dt * 1.8);
 
@@ -201,12 +257,29 @@ export class View {
             const k = this.cw / 360;           // chests.py scales every closed chest to 360 px wide
             const sq = Math.sin(this.bounce * Math.PI) * 0.08;
             const iw = im.naturalWidth * k * (1 + sq), ih = im.naturalHeight * k * (1 - sq);
-            const sx = this.shake ? Math.sin(time * 60) * 6 * this.shake : 0;
+            let dx = this.shake ? Math.sin(time * 60) * 6 * this.shake : 0, dy = 0, ang = 0;
+            const calm = this.reduced ? 0.35 : 1;
+            if (this.rattle > 0) {                     // the tap: a quick tight rattle
+                const p = this.rattle / this.rattleLen;
+                ang += Math.sin(time * 85) * 0.07 * p * calm;
+                dx += Math.sin(time * 97) * 3 * p * calm;
+            }
+            if (this.wob) {                            // idle: a wobble and a little hop
+                const p = (time - this.wob) / 0.7;
+                if (p >= 1) this.wob = 0;
+                else {
+                    const env = Math.sin(p * Math.PI);
+                    ang += Math.sin(p * Math.PI * 6) * 0.06 * env * calm;
+                    dy -= env * 7 * calm;
+                }
+            }
             ctx.save();
             ctx.shadowColor = 'rgba(0,0,0,0.45)';
             ctx.shadowBlur = 18;
             ctx.shadowOffsetY = 8;
-            ctx.drawImage(im, this.cx - iw / 2 + sx, this.base - ih, iw, ih);
+            ctx.translate(this.cx + dx, this.base + dy);
+            ctx.rotate(ang);
+            ctx.drawImage(im, -iw / 2, -ih, iw, ih);
             ctx.restore();
         }
 
@@ -279,7 +352,7 @@ export class View {
         ctx.fillRect(0, 0, w, h);
         const bg = this.bg;
         if (bg.complete && bg.naturalWidth) {
-            // cover, anchored so the rug sits under the chest
+            // cover, anchored so the rug sits under the resting chest (it stays put while the chest glides)
             const k = Math.max(w / bg.naturalWidth, h / bg.naturalHeight);
             const iw = bg.naturalWidth * k, ih = bg.naturalHeight * k;
             const rugY = 0.78 * ih;                         // the rug in the painting
@@ -297,6 +370,7 @@ export class View {
 
     drawItem(ctx, time) {
         const it = this.item;
+        if (it.t > time) return;                        // still rattling: the find isn't out yet
         const age = it.t < 0 ? 1 : Math.min(1, (time - it.t) / 0.45);
         const p = this.itemPos(time);
         const k = ease(age);
