@@ -1,0 +1,377 @@
+# Trinket Trove item manifest. One line per item:
+#   source | id | Name | kind | size | use | rarity
+# source: a file path from the repo root, or sheet:<path>:<cols>x<rows>:<index> for a cell of an icon sheet,
+#         or gen:<sheet name>:<index> for a cell of a sheet painted for this game (dev/art/gen/<sheet>.png).
+# kind: weapon wear potion food tool gem jewel book home nature toy relic
+# size: t (tiny) s (small) m (medium) l (large)
+# use:  battle healing magic kitchen craft comfort explore play wealth
+# rarity: 0 common, 1 uncommon, 2 rare, 3 epic, 4 legendary
+# Lines starting with # are skipped. Rebuild with: python3 game-154/dev/art/harvest.py
+
+# ---- game-002 Gemcore
+game-002/art/gem-0.webp | ruby-round | Round Ruby | gem | t | wealth | 1
+game-002/art/gem-1.webp | cushion-sapphire | Cushion Sapphire | gem | t | wealth | 1
+game-002/art/gem-2.webp | hex-emerald | Hexcut Emerald | gem | t | wealth | 1
+game-002/art/gem-3.webp | topaz-kite | Kite Topaz | gem | t | wealth | 1
+game-002/art/gem-4.webp | pear-amethyst | Pear Amethyst | gem | t | wealth | 2
+game-002/art/gem-5.webp | star-garnet | Star Garnet | gem | t | wealth | 3
+
+# ---- game-028 Echoes of Aethermoor
+game-028/art/item/antidote.webp | antidote | Antidote | potion | s | healing | 0
+game-028/art/item/chain_mail.webp | chain-mail | Chain Mail | wear | m | battle | 1
+game-028/art/item/elder_scroll.webp | elder-scroll | Elder Scroll | book | s | magic | 2
+game-028/art/item/ether.webp | ether | Ether | potion | s | magic | 0
+game-028/art/item/fang.webp | wolf-fang | Wolf Fang | relic | t | craft | 0
+game-028/art/item/hi_potion.webp | hi-potion | Hi-Potion | potion | s | healing | 1
+game-028/art/item/iron_dagger.webp | iron-dagger | Iron Dagger | weapon | s | battle | 0
+game-028/art/item/leather_vest.webp | leather-vest | Leather Vest | wear | m | battle | 0
+game-028/art/item/lich_crown.webp | lich-crown | Lich Crown | jewel | s | magic | 4
+game-028/art/item/longbow.webp | longbow | Longbow | weapon | l | battle | 1
+game-028/art/item/mage_robe.webp | mage-robe | Mage Robe | wear | m | magic | 1
+game-028/art/item/mage_staff.webp | mage-staff | Mage Staff | weapon | l | magic | 2
+game-028/art/item/phoenix_down.webp | phoenix-down | Phoenix Down | relic | t | healing | 3
+game-028/art/item/potion.webp | potion | Potion | potion | s | healing | 0
+game-028/art/item/runic_blade.webp | runic-blade | Runic Blade | weapon | m | battle | 3
+game-028/art/item/slime_core.webp | slime-core | Slime Core | relic | s | craft | 0
+game-028/art/item/soul_gem.webp | soul-gem | Soul Gem | gem | t | magic | 3
+game-028/art/item/stone_heart.webp | stone-heart | Stone Heart | relic | s | magic | 2
+game-028/art/item/warlock_tome.webp | warlock-tome | Warlock Tome | book | s | magic | 2
+game-028/art/item/wolf_pelt.webp | wolf-pelt | Wolf Pelt | wear | m | craft | 0
+
+# ---- game-030 Coppergate Lane
+game-030/art/item/apron.webp | leather-apron | Leather Apron | wear | m | kitchen | 0
+game-030/art/item/brassvest.webp | brass-vest | Brass Vest | wear | m | battle | 2
+game-030/art/item/charm.webp | gear-charm | Gear Charm | jewel | t | play | 1
+game-030/art/item/cog.webp | brass-cog | Brass Cog | tool | s | craft | 0
+game-030/art/item/goggles.webp | tinker-goggles | Tinker Goggles | wear | s | craft | 1
+game-030/art/item/goldgear.webp | golden-gear | Golden Gear | tool | s | wealth | 2
+game-030/art/item/kettle.webp | copper-teakettle | Copper Teakettle | home | m | kitchen | 0
+game-030/art/item/lairkey.webp | lair-key | Lair Key | relic | s | explore | 3
+game-030/art/item/oilcan.webp | oil-can | Oil Can | tool | s | craft | 0
+game-030/art/item/rollingpin.webp | rolling-pin | Rolling Pin | tool | m | kitchen | 0
+game-030/art/item/scone.webp | currant-scone | Currant Scone | food | t | kitchen | 0
+game-030/art/item/scrap.webp | rusty-scrap | Rusty Scrap | tool | s | craft | 0
+game-030/art/item/skillet.webp | iron-skillet | Iron Skillet | tool | m | kitchen | 0
+game-030/art/item/smoke.webp | smoke-bomb | Smoke Bomb | weapon | s | battle | 1
+game-030/art/item/spanner.webp | spanner | Spanner | tool | m | craft | 0
+game-030/art/item/sparkrod.webp | spark-rod | Spark Rod | weapon | m | magic | 2
+game-030/art/item/spring.webp | coil-spring | Coil Spring | tool | s | craft | 0
+game-030/art/item/tea.webp | cup-of-tea | Cup of Tea | food | s | comfort | 0
+game-030/art/item/tonic.webp | herbal-tonic | Herbal Tonic | potion | s | healing | 0
+game-030/art/item/wakeup.webp | wake-up-draught | Wake-Up Draught | potion | s | healing | 1
+game-030/art/item/wrench.webp | monkey-wrench | Monkey Wrench | tool | m | craft | 0
+
+# ---- game-110 Doom & Doilies
+game-110/assets/tokens/candle.png | pixel-candle | Pixel Candle | home | s | comfort | 0
+game-110/assets/tokens/cupcake.png | cherry-cupcake | Cherry Cupcake | food | t | play | 0
+game-110/assets/tokens/pumpkin.png | jack-o-lantern | Jack-o'-Lantern | nature | m | play | 1
+game-110/assets/tokens/rose.png | velvet-rose | Velvet Rose | nature | s | comfort | 1
+game-110/assets/tokens/skull.png | grinning-skull | Grinning Skull | relic | m | magic | 2
+game-110/assets/tokens/teacup.png | steaming-teacup | Steaming Teacup | food | s | comfort | 0
+game-110/assets/tokens/yarn.png | ball-of-yarn | Ball of Yarn | tool | s | craft | 0
+game-110/assets/pets/acc-bell.png | pet-collar | Bell Collar | wear | t | play | 0
+game-110/assets/pets/acc-bow.png | pink-bow | Pink Bow | wear | t | play | 0
+game-110/assets/pets/acc-crown.png | tiny-crown | Tiny Crown | jewel | t | wealth | 2
+game-110/assets/pets/acc-hat.png | witch-hat | Witch Hat | wear | s | magic | 1
+game-110/assets/pets/acc-scarf.png | knit-scarf | Knit Scarf | wear | s | comfort | 0
+
+# ---- game-113 Crystal Crescendo
+game-113/assets/props/coral.png | pink-coral | Pink Coral | nature | m | explore | 1
+game-113/assets/props/flowers.png | wildflowers | Wildflowers | nature | t | comfort | 0
+game-113/assets/props/oak.png | apple-oak | Apple Oak | nature | l | explore | 1
+game-113/assets/props/palm.png | palm-tree | Palm Tree | nature | l | explore | 1
+game-113/assets/props/pine.png | snowy-pine | Snowy Pine | nature | l | explore | 1
+game-113/assets/props/shroom-amber.png | amber-shrooms | Amber Shrooms | nature | m | magic | 0
+game-113/assets/props/shroom-cyan.png | cyan-shrooms | Cyan Shrooms | nature | m | magic | 1
+game-113/assets/props/shroom-violet.png | violet-shrooms | Violet Shrooms | nature | m | magic | 2
+game-113/assets/props/wheat.png | wheat-sheaf | Wheat Sheaf | nature | s | kitchen | 0
+
+# ---- game-131 Fray & the Spiral Isle
+game-131/art/icon-bauble.webp | brass-bell | Brass Bell | toy | s | play | 0
+game-131/art/icon-button.webp | wooden-button | Wooden Button | tool | t | craft | 0
+game-131/art/icon-crown.webp | crown-coin | Crown Coin | gem | t | wealth | 1
+game-131/art/icon-feather.webp | white-feather | White Feather | nature | t | craft | 0
+game-131/art/icon-gem-heart.webp | heart-stone | Heartstone | gem | t | healing | 2
+game-131/art/icon-gem-leaf.webp | leaf-stone | Leafstone | gem | t | magic | 1
+game-131/art/icon-gem-light.webp | sun-stone | Sunstone | gem | t | magic | 2
+game-131/art/icon-gem-moon.webp | moon-stone | Moonstone | gem | t | magic | 2
+game-131/art/icon-gem-stone.webp | earth-stone | Earthstone | gem | t | magic | 1
+game-131/art/icon-gem-water.webp | rain-stone | Rainstone | gem | t | magic | 1
+game-131/art/icon-gem-wind.webp | wind-stone | Windstone | gem | t | magic | 2
+game-131/art/icon-heart.webp | candy-heart | Candy Heart | food | t | play | 0
+game-131/art/icon-hint.webp | brass-lantern | Brass Lantern | tool | s | explore | 1
+game-131/art/icon-journal.webp | spiral-journal | Spiral Journal | book | s | explore | 0
+game-131/art/icon-moonmint.webp | moonmint | Moonmint | nature | t | healing | 1
+game-131/art/icon-pearl.webp | oyster-pearl | Oyster Pearl | gem | s | wealth | 2
+game-131/art/icon-pendant.webp | spiral-pendant | Spiral Pendant | jewel | t | magic | 2
+game-131/art/icon-pipe.webp | jade-pipe | Jade Pipe | toy | s | play | 1
+game-131/art/icon-rune.webp | spiral-rune | Spiral Rune | relic | s | magic | 1
+game-131/art/icon-seaglass.webp | sea-glass | Sea Glass | gem | t | explore | 0
+game-131/art/icon-shard.webp | amber-shard | Amber Shard | gem | t | magic | 1
+game-131/art/icon-songshell.webp | song-shell | Song Shell | nature | s | play | 2
+game-131/art/icon-starseed.webp | star-seed | Star Seed | nature | t | magic | 3
+
+# ---- game-132 Giant's Vault (dark icon tiles)
+sheet:game-132/art/icons-items.webp:4x4:0 | vault-sword | Vault Sword | weapon | m | battle | 0
+sheet:game-132/art/icons-items.webp:4x4:1 | war-axe | War Axe | weapon | m | battle | 1
+sheet:game-132/art/icons-items.webp:4x4:2 | spiked-mace | Spiked Mace | weapon | m | battle | 1
+sheet:game-132/art/icons-items.webp:4x4:3 | iron-scepter | Iron Scepter | weapon | m | magic | 1
+sheet:game-132/art/icons-items.webp:4x4:4 | long-dirk | Long Dirk | weapon | s | battle | 0
+sheet:game-132/art/icons-items.webp:4x4:5 | crested-helm | Crested Helm | wear | m | battle | 1
+sheet:game-132/art/icons-items.webp:4x4:6 | bronze-cuirass | Bronze Cuirass | wear | m | battle | 1
+sheet:game-132/art/icons-items.webp:4x4:7 | bronze-gauntlet | Bronze Gauntlet | wear | s | battle | 0
+sheet:game-132/art/icons-items.webp:4x4:8 | bronze-greaves | Bronze Greaves | wear | m | battle | 0
+sheet:game-132/art/icons-items.webp:4x4:9 | sapphire-torc | Sapphire Torc | jewel | s | wealth | 2
+sheet:game-132/art/icons-items.webp:4x4:10 | ruby-signet | Ruby Signet | jewel | t | wealth | 2
+sheet:game-132/art/icons-items.webp:4x4:11 | vault-ruby | Vault Ruby | gem | t | wealth | 1
+sheet:game-132/art/icons-items.webp:4x4:12 | vault-citrine | Vault Citrine | gem | t | wealth | 1
+sheet:game-132/art/icons-items.webp:4x4:13 | vault-amethyst | Vault Amethyst | gem | t | wealth | 1
+sheet:game-132/art/icons-items.webp:4x4:14 | vault-emerald | Vault Emerald | gem | t | wealth | 1
+sheet:game-132/art/icons-items.webp:4x4:15 | void-crystal | Void Crystal | gem | s | magic | 3
+sheet:game-132/art/icons-legendary.webp:4x4:0 | frostbrand | Frostbrand | weapon | m | battle | 4
+sheet:game-132/art/icons-legendary.webp:4x4:1 | magma-maul | Magma Maul | weapon | l | battle | 4
+sheet:game-132/art/icons-legendary.webp:4x4:2 | reaper-chime | Reaper's Chime | relic | m | magic | 3
+sheet:game-132/art/icons-legendary.webp:4x4:3 | serpent-eye | Serpent Eye | jewel | s | magic | 3
+sheet:game-132/art/icons-legendary.webp:4x4:4 | jade-claw | Jade Claw | wear | s | battle | 3
+sheet:game-132/art/icons-legendary.webp:4x4:5 | bone-diadem | Bone Diadem | jewel | s | magic | 3
+sheet:game-132/art/icons-legendary.webp:4x4:6 | ember-boots | Ember Boots | wear | m | explore | 3
+sheet:game-132/art/icons-legendary.webp:4x4:7 | wolf-mantle | Wolf Mantle | wear | m | explore | 2
+sheet:game-132/art/icons-legendary.webp:4x4:8 | tempest-ring | Tempest Ring | jewel | t | magic | 3
+sheet:game-132/art/icons-legendary.webp:4x4:9 | void-band | Void Band | jewel | t | magic | 4
+sheet:game-132/art/icons-legendary.webp:4x4:10 | frost-crown | Frost Crown | jewel | s | wealth | 4
+sheet:game-132/art/icons-legendary.webp:4x4:11 | molten-heart | Molten Heart | jewel | s | magic | 4
+sheet:game-132/art/icons-legendary.webp:4x4:12 | legion-helm | Legion Helm | wear | m | battle | 2
+sheet:game-132/art/icons-legendary.webp:4x4:13 | lion-plate | Lion Plate | wear | l | battle | 3
+sheet:game-132/art/icons-legendary.webp:4x4:14 | crimson-grips | Crimson Grips | wear | s | battle | 2
+sheet:game-132/art/icons-legendary.webp:4x4:15 | winged-sabatons | Winged Sabatons | wear | m | explore | 3
+sheet:game-132/art/icons-sets.webp:4x4:0 | shadow-hood | Shadow Hood | wear | s | magic | 2
+sheet:game-132/art/icons-sets.webp:4x4:1 | starweave-robe | Starweave Robe | wear | m | magic | 2
+sheet:game-132/art/icons-sets.webp:4x4:2 | starweave-gloves | Starweave Gloves | wear | s | magic | 2
+sheet:game-132/art/icons-sets.webp:4x4:3 | north-star-pendant | North Star Pendant | jewel | t | explore | 2
+sheet:game-132/art/icons-sets.webp:4x4:7 | gilded-chain | Gilded Chain | jewel | s | wealth | 1
+sheet:game-132/art/icons-sets.webp:4x4:9 | skull-crown | Skull Crown | jewel | s | magic | 4
+sheet:game-132/art/icons-sets.webp:4x4:10 | jade-key | Jade Key | relic | s | explore | 2
+sheet:game-132/art/icons-sets.webp:4x4:11 | spectral-bone | Spectral Bone | relic | s | magic | 2
+sheet:game-132/art/icons-sets.webp:4x4:12 | flame-key | Flame Key | relic | s | explore | 3
+sheet:game-132/art/icons-sets.webp:4x4:13 | blood-orb | Blood Orb | relic | s | magic | 3
+sheet:game-132/art/icons-sets.webp:4x4:14 | storm-orb | Storm Orb | relic | s | magic | 3
+sheet:game-132/art/icons-sets.webp:4x4:15 | lion-shield | Lion Shield | weapon | m | battle | 2
+
+# ---- game-135 Hard Hat Harbor
+game-135/art/veh-crane.webp | toy-crane-truck | Toy Crane Truck | toy | m | play | 1
+game-135/art/veh-digger.webp | toy-excavator | Toy Excavator | toy | m | play | 1
+game-135/art/veh-dozer.webp | toy-bulldozer | Toy Bulldozer | toy | m | play | 0
+game-135/art/veh-dump.webp | toy-dump-truck | Toy Dump Truck | toy | m | play | 0
+game-135/art/veh-loader.webp | toy-tractor | Toy Tractor | toy | m | play | 0
+game-135/art/veh-mixer.webp | toy-cement-mixer | Toy Cement Mixer | toy | m | play | 1
+game-135/art/veh-roller.webp | toy-road-roller | Toy Road Roller | toy | m | play | 0
+game-135/art/veh-wrecker.webp | toy-wrecking-crane | Toy Wrecking Crane | toy | m | play | 2
+
+# ---- game-136 Pinch & Place (clay tiles)
+game-136/art/motif-boat.webp | clay-boat-tile | Clay Boat Tile | home | s | comfort | 1
+game-136/art/motif-cat.webp | clay-cat-tile | Clay Cat Tile | home | s | comfort | 1
+game-136/art/motif-flower.webp | clay-tulip-tile | Clay Tulip Tile | home | s | comfort | 1
+game-136/art/motif-heart.webp | clay-heart-tile | Clay Heart Tile | home | s | comfort | 1
+game-136/art/motif-hills.webp | clay-hills-tile | Clay Hills Tile | home | s | comfort | 1
+game-136/art/motif-sun.webp | clay-sun-tile | Clay Sun Tile | home | s | comfort | 2
+
+# ---- game-138 Lanternhollow
+game-138/assets/thumbs/cozy-barrels.webp | apple-barrels | Apple Barrels | home | l | kitchen | 0
+game-138/assets/thumbs/cozy-bookshelf.webp | dusty-bookcase | Dusty Bookcase | home | l | comfort | 1
+game-138/assets/thumbs/cozy-campfire.webp | campfire | Campfire | nature | m | explore | 0
+game-138/assets/thumbs/cozy-cauldron.webp | iron-cauldron | Iron Cauldron | tool | l | magic | 1
+game-138/assets/thumbs/cozy-table.webp | tavern-table | Tavern Table | home | l | comfort | 0
+game-138/assets/thumbs/deco-statue.webp | mossy-cat-statue | Mossy Cat Statue | relic | l | comfort | 2
+game-138/assets/thumbs/flora-crystals.webp | crystal-cluster | Crystal Cluster | gem | m | magic | 2
+game-138/assets/thumbs/flora-mushrooms.webp | glowcap-patch | Glowcap Patch | nature | m | magic | 1
+game-138/assets/thumbs/hoard-chest.webp | hoard-chest | Hoard Chest | home | l | wealth | 3
+game-138/assets/thumbs/hoard-gold.webp | dragon-hoard | Dragon's Hoard | gem | m | wealth | 4
+game-138/assets/thumbs/light-brazier.webp | iron-brazier | Iron Brazier | home | l | explore | 1
+game-138/assets/thumbs/light-candles.webp | melted-candles | Melted Candles | home | m | comfort | 0
+
+# ---- game-141 SANDSUNK
+sheet:game-141/art/items.webp:4x4:0 | desert-coins | Desert Coins | gem | t | wealth | 0
+sheet:game-141/art/items.webp:4x4:1 | blue-diamond | Blue Diamond | gem | t | wealth | 3
+sheet:game-141/art/items.webp:4x4:2 | ruby-heart | Ruby Heart | gem | t | healing | 1
+sheet:game-141/art/items.webp:4x4:3 | water-flask | Water Flask | potion | s | explore | 0
+sheet:game-141/art/items.webp:4x4:4 | pickaxe | Pickaxe | tool | m | craft | 0
+sheet:game-141/art/items.webp:4x4:5 | red-flask | Red Flask | potion | s | healing | 0
+sheet:game-141/art/items.webp:4x4:6 | sun-tonic | Sun Tonic | potion | s | magic | 1
+sheet:game-141/art/items.webp:4x4:7 | golden-glove | Golden Glove | wear | s | wealth | 2
+sheet:game-141/art/items.webp:4x4:8 | rune-bomb | Rune Bomb | weapon | s | battle | 1
+sheet:game-141/art/items.webp:4x4:9 | crystal-twig | Crystal Twig | weapon | s | magic | 1
+sheet:game-141/art/items.webp:4x4:10 | eye-charm | Eye Charm | jewel | t | magic | 1
+sheet:game-141/art/items.webp:4x4:11 | sun-key | Sun Key | relic | s | explore | 2
+sheet:game-141/art/items.webp:4x4:12 | sand-chest | Sand Chest | home | m | wealth | 1
+sheet:game-141/art/items.webp:4x4:13 | brimming-chest | Brimming Chest | home | m | wealth | 2
+sheet:game-141/art/items.webp:4x4:14 | sealed-decree | Sealed Decree | book | s | wealth | 1
+sheet:game-141/art/items.webp:4x4:15 | sand-shrine | Sand Shrine | relic | m | magic | 2
+sheet:game-141/art/arts.webp:4x4:0 | sun-compass | Sun Compass | tool | s | explore | 2
+sheet:game-141/art/arts.webp:4x4:1 | golden-scarab | Golden Scarab | relic | s | wealth | 3
+sheet:game-141/art/arts.webp:4x4:2 | glyph-tablet | Glyph Tablet | book | m | magic | 2
+sheet:game-141/art/arts.webp:4x4:3 | sun-mirror | Sun Mirror | relic | m | magic | 3
+sheet:game-141/art/arts.webp:4x4:4 | quartz-adze | Quartz Adze | tool | m | craft | 2
+sheet:game-141/art/arts.webp:4x4:5 | sand-hourglass | Sand Hourglass | relic | m | magic | 2
+sheet:game-141/art/arts.webp:4x4:6 | ouroboros-ring | Ouroboros Ring | jewel | s | magic | 3
+sheet:game-141/art/arts.webp:4x4:7 | pharaoh-bust | Pharaoh Bust | relic | m | wealth | 4
+sheet:game-141/art/arts.webp:4x4:8 | genie-lamp | Genie Lamp | relic | s | magic | 3
+sheet:game-141/art/arts.webp:4x4:9 | obsidian-chisel | Obsidian Chisel | tool | s | craft | 2
+sheet:game-141/art/arts.webp:4x4:10 | star-astrolabe | Star Astrolabe | tool | m | explore | 3
+sheet:game-141/art/arts.webp:4x4:11 | phoenix-reliquary | Phoenix Reliquary | relic | s | healing | 4
+sheet:game-141/art/arts.webp:4x4:12 | singing-fork | Singing Fork | tool | s | magic | 2
+sheet:game-141/art/arts.webp:4x4:13 | jackal-statue | Jackal Statue | relic | m | magic | 3
+sheet:game-141/art/arts.webp:4x4:14 | moon-scepter | Moon Scepter | weapon | m | magic | 3
+sheet:game-141/art/arts.webp:4x4:15 | crystal-heart | Crystal Heart | relic | m | healing | 4
+
+# ---- game-146 JINGLE POP
+game-146/art/icon-bell.webp | jingle-bell | Jingle Bell | toy | s | play | 0
+game-146/art/icon-bomb.webp | figgy-pudding | Figgy Pudding | food | s | kitchen | 1
+game-146/art/icon-candy.webp | candy-bauble | Candy Bauble | toy | s | play | 0
+game-146/art/icon-cocoa.webp | hot-cocoa | Hot Cocoa | food | s | comfort | 0
+game-146/art/icon-cookie.webp | gingerbread-star | Gingerbread Star | food | t | kitchen | 0
+game-146/art/icon-gift.webp | wrapped-gift | Wrapped Gift | toy | m | play | 1
+game-146/art/icon-north.webp | north-star | North Star | relic | s | explore | 2
+game-146/art/icon-star.webp | wishing-star | Wishing Star | relic | s | play | 1
+game-146/art/icon-tinsel.webp | silver-tinsel | Silver Tinsel | toy | m | play | 0
+
+# ---- game-147 Inn Over My Head
+game-147/art/icons/armchair.webp | quilted-armchair | Quilted Armchair | home | l | comfort | 1
+game-147/art/icons/armorStand.webp | armor-stand | Armor Stand | home | l | battle | 2
+game-147/art/icons/bathtub.webp | bubble-bathtub | Bubble Bathtub | home | l | comfort | 2
+game-147/art/icons/bed.webp | patchwork-bed | Patchwork Bed | home | l | comfort | 1
+game-147/art/icons/bookshelf.webp | inn-bookshelf | Inn Bookshelf | home | l | comfort | 0
+game-147/art/icons/brassLadle.webp | brass-ladle | Brass Ladle | tool | s | kitchen | 0
+game-147/art/icons/chest.webp | inn-strongbox | Inn Strongbox | home | m | wealth | 1
+game-147/art/icons/cloudSouffle.webp | cloud-souffle | Cloud Souffle | food | s | kitchen | 2
+game-147/art/icons/coins.webp | coin-scatter | Coin Scatter | gem | t | wealth | 0
+game-147/art/icons/copperKettle.webp | copper-kettle | Copper Kettle | tool | m | kitchen | 0
+game-147/art/icons/copperPot.webp | copper-pot | Copper Pot | tool | m | kitchen | 0
+game-147/art/icons/copperRing.webp | copper-ring | Copper Ring | jewel | t | wealth | 0
+game-147/art/icons/crystalParfait.webp | crystal-parfait | Crystal Parfait | food | s | kitchen | 2
+game-147/art/icons/desk.webp | writing-desk | Writing Desk | home | l | craft | 1
+game-147/art/icons/deskBell.webp | desk-bell | Desk Bell | tool | s | comfort | 0
+game-147/art/icons/diary.webp | green-diary | Green Diary | book | s | comfort | 0
+game-147/art/icons/dragonflyPin.webp | dragonfly-pin | Dragonfly Pin | jewel | t | play | 2
+game-147/art/icons/emberStew.webp | ember-stew | Ember Stew | food | s | kitchen | 1
+game-147/art/icons/featherDuster.webp | feather-duster | Feather Duster | tool | m | comfort | 0
+game-147/art/icons/flour.webp | sack-of-flour | Sack of Flour | food | m | kitchen | 0
+game-147/art/icons/fluff.webp | dust-fluff | Dust Fluff | relic | s | play | 0
+game-147/art/icons/glowTea.webp | glow-tea | Glow Tea | food | s | healing | 1
+game-147/art/icons/glowmoss.webp | jar-of-glowmoss | Jar of Glowmoss | nature | s | magic | 1
+game-147/art/icons/goldenWhisk.webp | golden-whisk | Golden Whisk | tool | s | kitchen | 2
+game-147/art/icons/gourdLute.webp | gourd-lute | Gourd Lute | toy | m | play | 1
+game-147/art/icons/herbSalad.webp | herb-salad | Herb Salad | food | s | healing | 0
+game-147/art/icons/herbs.webp | herb-bundle | Herb Bundle | nature | s | healing | 0
+game-147/art/icons/honey.webp | honey-jar | Honey Jar | food | s | kitchen | 0
+game-147/art/icons/honeyDrop.webp | honey-drop | Honey Drop | food | t | play | 0
+game-147/art/icons/honeyTart.webp | honey-tart | Honey Tart | food | s | kitchen | 1
+game-147/art/icons/letterOpeners.webp | crossed-openers | Crossed Openers | weapon | s | battle | 1
+game-147/art/icons/luckyBell.webp | lucky-bell | Lucky Bell | relic | s | play | 2
+game-147/art/icons/luggageCart.webp | luggage-cart | Luggage Cart | home | l | explore | 1
+game-147/art/icons/marblePin.webp | marble-pin | Marble Pin | tool | s | kitchen | 1
+game-147/art/icons/mintTea.webp | mint-tea | Mint Tea | potion | s | healing | 0
+game-147/art/icons/moonLute.webp | moon-lute | Moon Lute | toy | m | play | 3
+game-147/art/icons/mopHalberd.webp | mop-halberd | Mop Halberd | weapon | l | battle | 2
+game-147/art/icons/oakPin.webp | oak-pin | Oak Pin | tool | s | kitchen | 0
+game-147/art/icons/pepper.webp | fire-pepper | Fire Pepper | food | t | kitchen | 0
+game-147/art/icons/pepperBomb.webp | pepper-bomb | Pepper Bomb | weapon | s | battle | 1
+game-147/art/icons/planter.webp | herb-planter | Herb Planter | nature | m | comfort | 0
+game-147/art/icons/pottedFern.webp | potted-fern | Potted Fern | nature | m | comfort | 0
+game-147/art/icons/puffcap.webp | puffcap | Puffcap | nature | s | magic | 1
+game-147/art/icons/puffcapPie.webp | puffcap-pie | Puffcap Pie | food | s | kitchen | 1
+game-147/art/icons/silkScarf.webp | silk-scarf | Silk Scarf | wear | s | comfort | 1
+game-147/art/icons/silverOpeners.webp | silver-opener | Silver Opener | weapon | s | battle | 2
+game-147/art/icons/smellingSalts.webp | smelling-salts | Smelling Salts | potion | s | healing | 1
+game-147/art/icons/sparkleSpray.webp | sparkle-spray | Sparkle Spray | potion | s | comfort | 1
+game-147/art/icons/starLadle.webp | star-ladle | Star Ladle | tool | s | kitchen | 3
+game-147/art/icons/stove.webp | brick-stove | Brick Stove | home | l | kitchen | 1
+game-147/art/icons/sudsHalberd.webp | suds-halberd | Suds Halberd | weapon | l | battle | 3
+game-147/art/icons/sugar.webp | rock-sugar | Rock Sugar | food | s | kitchen | 1
+game-147/art/icons/suitcase.webp | travel-suitcase | Travel Suitcase | home | m | explore | 0
+game-147/art/icons/sunflowerVase.webp | sunflower-vase | Sunflower Vase | nature | m | comfort | 1
+game-147/art/icons/table.webp | cafe-table-set | Cafe Table Set | home | l | comfort | 0
+game-147/art/icons/turboBroom.webp | turbo-broom | Turbo Broom | tool | m | craft | 3
+game-147/art/icons/wardrobe.webp | oak-wardrobe | Oak Wardrobe | home | l | comfort | 1
+
+# ---- game-148 Glimmerglade (keepsake figurines)
+game-148/art/creature-bramble.webp | bramble-figurine | Bramble Figurine | toy | s | play | 1
+game-148/art/creature-coral.webp | coral-figurine | Coral Figurine | toy | s | play | 2
+game-148/art/creature-gold.webp | gold-figurine | Gold Figurine | toy | s | wealth | 3
+game-148/art/creature-indigo.webp | indigo-figurine | Indigo Figurine | toy | s | play | 2
+game-148/art/creature-lilac.webp | lilac-figurine | Lilac Figurine | toy | s | play | 1
+game-148/art/creature-mint.webp | mint-figurine | Mint Figurine | toy | s | play | 1
+game-148/art/creature-pearl.webp | pearl-figurine | Pearl Figurine | toy | s | play | 3
+game-148/art/creature-rose.webp | rose-figurine | Rose Figurine | toy | s | play | 2
+game-148/art/creature-sky.webp | sky-figurine | Sky Figurine | toy | s | play | 2
+game-148/art/creature-teal.webp | teal-figurine | Teal Figurine | toy | s | play | 1
+
+# ---- game-150 Folio & Fable
+game-150/art/furn-armchair.webp | reading-armchair | Reading Armchair | home | l | comfort | 1
+game-150/art/furn-cat.webp | cat-basket | Cat Basket | home | m | comfort | 2
+game-150/art/furn-counter.webp | shop-counter | Shop Counter | home | l | wealth | 1
+game-150/art/furn-fern.webp | fern-pot | Fern Pot | nature | m | comfort | 0
+game-150/art/furn-ivy.webp | hanging-ivy | Hanging Ivy | nature | m | comfort | 0
+game-150/art/furn-lamp.webp | standing-lamp | Standing Lamp | home | l | comfort | 0
+game-150/art/furn-painting.webp | dragon-painting | Dragon Painting | home | m | comfort | 2
+game-150/art/furn-shelf.webp | glass-cabinet | Glass Cabinet | home | l | comfort | 1
+game-150/art/furn-table.webp | lace-side-table | Lace Side Table | home | m | comfort | 0
+
+# ---- game-151 One Shot (model starships)
+game-151/art/ship-drone.webp | drone-model | Drone Model | toy | s | play | 1
+game-151/art/ship-ember.webp | ember-model | Ember Model | toy | s | play | 2
+game-151/art/ship-glacier.webp | glacier-model | Glacier Model | toy | s | play | 2
+game-151/art/ship-picket.webp | picket-model | Picket Model | toy | s | play | 1
+game-151/art/ship-prism.webp | prism-model | Prism Model | toy | s | play | 3
+game-151/art/ship-solitaire.webp | solitaire-model | Solitaire Model | toy | s | play | 1
+game-151/art/ship-storm.webp | storm-model | Storm Model | toy | s | play | 2
+game-151/art/ship-throne.webp | throne-model | Throne Model | toy | s | play | 4
+
+# ---- game-154 Trinket Trove's own, painted with ElevenLabs
+gen:items-play:0 | brass-trumpet | Brass Trumpet | toy | m | play | 1
+gen:items-play:1 | golden-harp | Golden Harp | toy | m | play | 3
+gen:items-play:2 | hand-drum | Hand Drum | toy | m | play | 0
+gen:items-play:3 | clay-ocarina | Clay Ocarina | toy | s | play | 1
+gen:items-play:4 | music-box | Music Box | toy | s | comfort | 2
+gen:items-play:5 | spinning-top | Spinning Top | toy | t | play | 0
+gen:items-play:6 | red-yo-yo | Red Yo-Yo | toy | t | play | 0
+gen:items-play:7 | toy-sailboat | Toy Sailboat | toy | s | play | 0
+gen:items-play:8 | diamond-kite | Diamond Kite | toy | m | play | 1
+gen:items-play:9 | teddy-bear | Teddy Bear | toy | s | comfort | 1
+gen:items-play:10 | rocking-horse | Rocking Horse | toy | l | play | 2
+gen:items-play:11 | bag-of-marbles | Bag of Marbles | toy | t | play | 0
+gen:items-play:12 | kaleidoscope | Brass Kaleidoscope | toy | s | play | 1
+gen:items-play:13 | jack-in-the-box | Jack-in-the-Box | toy | s | play | 1
+gen:items-play:14 | snow-globe | Snow Globe | toy | s | comfort | 2
+gen:items-play:15 | paper-lantern | Paper Lantern | home | s | comfort | 0
+gen:items-nature:0 | starfish | Starfish | nature | t | explore | 0
+gen:items-nature:1 | conch-shell | Conch Shell | nature | s | explore | 1
+gen:items-nature:2 | message-in-a-bottle | Message in a Bottle | book | s | explore | 2
+gen:items-nature:3 | ship-in-a-bottle | Ship in a Bottle | toy | s | comfort | 3
+gen:items-nature:4 | spyglass | Spyglass | tool | m | explore | 1
+gen:items-nature:5 | pocket-watch | Pocket Watch | jewel | t | wealth | 2
+gen:items-nature:6 | acorn | Acorn | nature | t | explore | 0
+gen:items-nature:7 | pine-cone | Pine Cone | nature | t | explore | 0
+gen:items-nature:8 | four-leaf-clover | Four-Leaf Clover | nature | t | play | 3
+gen:items-nature:9 | butterfly-jar | Butterfly Jar | nature | s | comfort | 2
+gen:items-nature:10 | birds-nest | Bird's Nest | nature | s | explore | 1
+gen:items-nature:11 | honeycomb | Honeycomb | food | s | kitchen | 1
+gen:items-nature:12 | potted-cactus | Potted Cactus | nature | s | comfort | 0
+gen:items-nature:13 | bonsai-tree | Bonsai Tree | nature | m | comfort | 2
+gen:items-nature:14 | amber-lump | Amber Lump | gem | t | wealth | 2
+gen:items-nature:15 | red-coral-branch | Red Coral Branch | nature | s | explore | 1
+gen:items-curios:0 | crystal-ball | Crystal Ball | relic | m | magic | 3
+gen:items-curios:1 | star-wand | Star Wand | weapon | s | magic | 2
+gen:items-curios:2 | top-hat | Top Hat | wear | s | play | 1
+gen:items-curios:3 | gold-monocle | Gold Monocle | wear | t | wealth | 2
+gen:items-curios:4 | striped-umbrella | Striped Umbrella | tool | m | explore | 0
+gen:items-curios:5 | quill-and-inkwell | Quill and Inkwell | book | s | craft | 0
+gen:items-curios:6 | magnifying-glass | Magnifying Glass | tool | s | explore | 0
+gen:items-curios:7 | jeweled-goblet | Jeweled Goblet | jewel | s | wealth | 3
+gen:items-curios:8 | royal-scepter | Royal Scepter | jewel | m | wealth | 4
+gen:items-curios:9 | treasure-map | Treasure Map | book | s | explore | 2
+gen:items-curios:10 | coin-pouch | Coin Pouch | gem | s | wealth | 1
+gen:items-curios:11 | gold-bars | Gold Bars | gem | m | wealth | 3
+gen:items-curios:12 | silver-candelabra | Silver Candelabra | home | m | comfort | 2
+gen:items-curios:13 | hand-mirror | Hand Mirror | jewel | s | comfort | 1
+gen:items-curios:14 | porcelain-vase | Porcelain Vase | home | m | comfort | 1
+gen:items-curios:15 | dragon-egg | Dragon Egg | relic | m | magic | 4
