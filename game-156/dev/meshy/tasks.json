@@ -1,0 +1,29 @@
+{
+ "hero": {
+  "preview": "01a233b3-f8fc-718f-a16e-67ae7db0c7c0",
+  "refine": "01a233b5-c31f-7044-9ccb-06097be2cfd4"
+ },
+ "van": {
+  "preview": "01a233b3-f8ad-70b9-ba42-34663448e90c",
+  "refine": "01a233b5-c266-75be-b9dd-cd847845ff85",
+  "retexture": "01a233cf-cae3-76dd-826a-c1087f6c2e3b"
+ },
+ "car": {
+  "preview": "01a233b3-f8b3-74e9-b6e9-b1edc9b81378",
+  "refine": "01a233b5-c275-743d-8dae-0d484b48d495"
+ },
+ "house": {
+  "preview": "01a233b3-f920-72e0-97bf-ea0e4207e637",
+  "refine": "01a233b9-566d-7285-8a3e-029edc65e189",
+  "retexture": "01a233cf-d62c-7166-b34b-91ea413963d8"
+ },
+ "pizza": {
+  "preview": "01a233b3-f888-7028-93ae-cd95d6bb3054",
+  "refine": "01a233b5-c2e1-7087-a7e9-89273a92cf95"
+ },
+ "hazard": {
+  "preview": "01a233b3-f8de-73e4-85d2-bba36df3390a",
+  "refine": "01a233b5-c2f4-76bf-81b6-a0d55338534e"
+ },
+ "_note": "Meshy text-to-3d task ids (CLI 0.4.0). house: its first refine (01a233b5-c2bc-763e-8752-9791b1d2df0a) failed with a server error and was retried once. van and house were retextured from their refined task."
+}

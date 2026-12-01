@@ -1,0 +1,112 @@
+{
+ "id": "game-156",
+ "name": "Dash Okoro",
+ "role": "Courier, Cosmic Crust Pizza",
+ "emoji": "🍕",
+ "color": "#ffcc4d",
+ "bio": "Dash Okoro rides a rocket skateboard for Cosmic Crust Pizza with his cap on backwards. Thirty minutes or it's free, and it has never once been free.",
+ "portrait": {
+  "subject": "Dash Okoro, a cheerful teen pizza delivery courier with a red baseball cap worn backwards, a bright yellow delivery jacket, a huge confident grin, holding a steaming pizza slice",
+  "background": "hot 1991 sunset gradient of magenta, orange and teal with retro stripes"
+ },
+ "request": "Yo! Dash from Cosmic Crust. The Anchovy Syndicate is trying to take over every oven in Neon Bay and I could use a friend with a good throwing arm. Hot slice? 🍕",
+ "hello": [
+  "You're in! Rocket board is fuelled, cap is on backwards. Come ride the highway with me.",
+  "Welcome to the crew! First rule of Cosmic Crust: nobody delivers hotter than us."
+ ],
+ "about": "I'm Dash Okoro, courier for Pops Pepperoni at Cosmic Crust. I ride a rocket skateboard, I throw a mean pizza and I have never been late. Not once. (Once. But the Don did it.)",
+ "how": "Drag on the left half to steer, tap THROW when a doorstep glows close (a green ring is a PERFECT) and tap OLLIE to hop cones. On a keyboard: arrows steer, Space throws, X ollies.",
+ "tips": [
+  "Throw when the ring on the doorstep turns green: that's PERFECT, and it's worth double.",
+  "Four deliveries in a row sets the board on fire. While it's burning you smash cones, cars and trucks for points instead of crashing.",
+  "Cones and bins you can hop with OLLIE. Cars and trucks are too tall: steer around them.",
+  "Hit OLLIE a second time while you're high in the air for a trick. Ramps give you loads of air.",
+  "Grab the pizza stacks. Your bag holds nine, and an empty bag means every order you drive past breaks your streak.",
+  "In a boss fight pizzas are free. Line up with the van, throw, and move out of any lane that's flashing red.",
+  "Three stars means every order quota met and not a single crash. Slow down for the cars and the quota will come."
+ ],
+ "chat": [
+  "Pops says anchovies are a cry for help. I say they're a cry for fewer anchovies.",
+  "The Boardwalk smells like salt and funnel cake. Don't tell Calamari Kev I said it's nice.",
+  "Mama Marinara gave me a garden gnome once. I kept it. It watches me when I skate.",
+  "Thirty minutes or it's free. That's not a slogan, it's a threat.",
+  "My board has a rocket on it. My cap is on backwards. I am, officially, the hottest slice on the highway.",
+  "Don Anchovy wears sunglasses indoors. Underwater, too, probably."
+ ],
+ "nudge": [
+  "Orders are stacking up at Cosmic Crust! Care to take a few doorsteps? 🍕",
+  "The highway's open and the sun's going down. One more run?"
+ ],
+ "idle": [
+  "It's been {ago}! The pizzas are going cold and Pops is pacing.",
+  "{ago} away from the highway. The Syndicate's been busy... come ride!"
+ ],
+ "progress": [
+  "You've reached district {stage+1}! Big boss up ahead, keep your streak alive.",
+  "Your high score is {best}. I bet we can beat it. Hot slice?"
+ ],
+ "questions": [
+  {
+   "q": "Which boss gives you the most trouble?",
+   "a": [
+    [
+     "Big Bruno",
+     "Ha, Bruno's a pussycat. A pussycat in an anchovy van. Line up and throw."
+    ],
+    [
+     "The Sardine King",
+     "He sweeps three torpedoes in a row. Watch the red lanes and go for the gap."
+    ],
+    [
+     "Don Anchovy",
+     "The Don never stops firing. Stay calm, dodge, throw. Then offer him a slice."
+    ]
+   ]
+  },
+  {
+   "q": "Any tips for a first run?",
+   "a": [
+    [
+     "Tell me",
+     "Steer into the gold doorsteps and tap THROW when the ring goes green. Ollie the cones. That's it!"
+    ],
+    [
+     "I've got it",
+     "Good. Then go for the streak: four in a row and the board catches fire."
+    ]
+   ]
+  }
+ ],
+ "update": "Hotslice Highway just got an update (v{version}). New orders at Cosmic Crust, come see!",
+ "bye": [
+  "Catch you on the highway.",
+  "Ride safe. Keep it hot!"
+ ],
+ "save": {
+  "keys": [
+   "hotslice-highway.v1.meta"
+  ],
+  "stats": {
+   "stage": [
+    "reached"
+   ],
+   "best": [
+    "best"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}
