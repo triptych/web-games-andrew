@@ -1888,6 +1888,17 @@ h1 {
     box-shadow: 0 0 14px rgba(125, 255, 240, 0.6);
 }
 
+.game-preview.trinket-trove,
+.carousel-slide-bg.trinket-trove {
+    background: radial-gradient(circle at 50% 70%, #ffcf5c 0%, #c27a2c 22%, #4a2440 55%, #1b1020 100%);
+}
+
+.game-card.trinket-trove .play-button {
+    background: linear-gradient(135deg, #ffd978, #f2b23a, #ff8fb4);
+    color: #3a2208;
+    box-shadow: 0 0 14px rgba(255, 207, 92, 0.7);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

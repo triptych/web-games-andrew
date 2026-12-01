@@ -26,3 +26,7 @@ __pycache__/
 # Pocket Garden (console/) test output and a local link to playwright
 console/dev/shots/
 console/dev/node_modules/
+
+# Trinket Trove: raw painted sheets (2K PNGs, ~40 MB) stay out of git; see game-154/dev/art/README.md
+game-154/dev/art/gen/
+game-154/dev/art/contact.png
