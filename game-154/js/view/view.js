@@ -7,6 +7,7 @@ import { tintedNow } from './tint.js';
 const TAU = Math.PI * 2;
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => 1 - (1 - t) ** 3;
+const BG_W = 900, BG_H = 1612;   // art/backdrop.webp (dev/art/chests.py)
 const PRISM = ['#ff5f6d', '#ffc371', '#5be37d', '#4fa8ff', '#b06bff'];
 
 function loadImg(src) {
@@ -62,17 +63,16 @@ export class View {
         this.canvas.width = Math.round(w * dpr);
         this.canvas.height = Math.round(h * dpr);
         this.landscape = w > h * 1.15;
-        // Landscape: Bixie and the chest stand together in the middle (shifted left only as far as needed
-        // to stay clear of the find card on the right, which never covers them). Portrait phone: the
-        // chest stands on the rug just above the nav and never moves (a fast second tap must land on it
-        // again), the find card sits at the top under the goal, and the find floats between the two.
+        // Landscape: the chest is the point of the game, so it is sized from the painting behind it,
+        // about a quarter of the painting's width on screen (a big chest on the rug, in front of the
+        // painted ones), and stands with Bixie in the middle; the find card on the right may overlap it
+        // (except on a phone on its side, where it would hide the whole chest).
+        // Portrait phone: the chest stands on the rug just above the nav and never moves (a fast second
+        // tap must land on it again), the find card sits at the top under the goal, and the find floats
+        // between the two.
         if (this.landscape) {
-            this.cx = w * 0.3;                        // set below, once Bixie's width is known
-            this.cw = Math.min(w * 0.26, h * 0.42, 300);
-            // on a narrower screen give up to 15% of the chest's size so the pair can stay centred next
-            // to the card (the pair is about 1.56 chest widths; centred, its right edge is w/2 + 0.78 cw)
-            const cardLeft = w - 16 - Math.min(420, w * 0.46);
-            this.cw = Math.max(Math.min(this.cw, (cardLeft - 24 - w / 2) / 0.78), this.cw * 0.85);
+            const paintW = BG_W * Math.max(w / BG_W, h / BG_H);       // the backdrop's width on screen (cover)
+            this.cw = Math.min(paintW * 0.26, h * 0.5);
             this.base = h * 0.86;
         } else {
             this.cx = w / 2;
@@ -82,12 +82,13 @@ export class View {
         }
         this.ch = this.cw * 0.86;
         // Bixie stands to the chest's left, a little taller than it, never off the edge
-        this.bh = Math.min(this.ch * (this.landscape ? 1.05 : 1.3), this.landscape ? h * 0.4 : 190);
+        this.bh = Math.min(this.ch * (this.landscape ? 1.05 : 1.3), this.landscape ? h * 0.5 : 190);
         const bw = this.bh * 0.62;
+        // the pair spans [cx - 0.78 cw - bw/2, cx + cw/2]: put its middle in the middle of the screen
         if (this.landscape) {
-            // the pair spans [cx - 0.78 cw - bw/2, cx + cw/2]; put its middle in the middle of the screen
-            const cardLeft = w - 16 - Math.min(420, w * 0.46);        // style.css: #reveal in landscape
-            this.cx = Math.min(w / 2 + this.cw * 0.14 + bw / 4, cardLeft - 24 - this.cw / 2);
+            this.cx = Math.min(w / 2 + this.cw * 0.14 + bw / 4, w - this.cw / 2 - 8);
+            // a phone on its side is too short for the card to sit over the chest: step left of it
+            if (h < 500) this.cx = Math.min(this.cx, w - 16 - Math.min(420, w * 0.46) - 12 - this.cw / 2);
         }
         this.bx = Math.max(bw / 2 + 4, this.landscape ? this.cx - this.cw * 0.78 : this.cx - this.cw / 2 - bw * 0.18);
         const root = document.documentElement.style;
@@ -142,7 +143,11 @@ export class View {
         const s = this.itemSize();
         return { x: this.cx, y: this.base - this.ch - s * 0.55 + bob, s };
     }
-    itemSize() { return Math.min(this.cw * 0.8, this.landscape ? this.h * 0.34 : 170); }
+    itemSize() {
+        if (!this.landscape) return Math.min(this.cw * 0.8, 170);
+        // over a big chest the find must still fit under the HUD
+        return Math.max(60, Math.min(this.cw * 0.8, this.h * 0.34, (this.base - this.ch - 70) / 1.1));
+    }
 
     burst(x, y, n, colors, speed = 260, kind = 'spark') {
         if (this.reduced) n = Math.ceil(n / 3);
