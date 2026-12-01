@@ -8,9 +8,30 @@ import {
 } from './sim/data/catalog.js';
 import {
     hoardCount, hoardCap, foundCount, groupProgress, sellValue, isWanted, quickChoice, rarityOdds, colorOdds,
-    undiscoveredInKind, hoardOfKind, tradeupPrice, restockCost, baseFound,
+    undiscoveredInKind, hoardOfKind, tradeupPrice, restockCost, baseFound, storyGoal,
 } from './sim/game.js';
 import { thumb, shadow } from './view/tint.js';
+import { STORY, CAST, LAST } from './sim/data/story.js';
+
+// Bixie's quips on the stage. Flavour only: the sim never sees these.
+const QUIPS = {
+    rare: ['Ooh, shiny!', 'Into the book you go!', 'Never seen THAT before!', 'Opaline will be so jealous.', "That's a keeper!"],
+    epic: ['Whoa... look at it glow!', 'Is that from another WORLD?', 'Fit for a queen!'],
+    legendary: ['Is that... LEGENDARY?!', 'The Moot will gasp!', "I'm shaking! Look at it!"],
+    gilded: ['Gold all over!', 'Gilded! Ooh la la.'],
+    prismatic: ['Every colour at once!', 'PRISMATIC! Queens have been crowned for less!'],
+    lucky: ['The crate hummed extra loud!', 'Lucky open!'],
+    set: ['A whole page!', 'Another set! The Moot will love it.', 'Page complete!'],
+    full: ["My satchel's stuffed!", 'No more room for spares...'],
+    coins: ['Need more coins...', "Can't afford that yet."],
+    tier: ['A new chest! It smells like adventure.', 'Ooh, so shiny and new!'],
+    upgrade: ['Snazzy!', 'That will help!'],
+    trade: ['Swapped spares for something new!', 'A fair trade!'],
+    poke: ['Hee! That tickles.', "I'm going to be queen, you know.", "Keep tapping, there's more in there!", 'Opaline says I talk too much.', "Vex can keep his necklaces. I've got a SCRAPBOOK.", 'Every piece has a story!'],
+    idle: ['Tap the crate! Tap it!', "I wonder what's next in there...", 'The crate is humming...'],
+};
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const castImg = (who, mood) => (who === 'narrator' ? '' : who === 'opaline' ? 'art/cast/opaline.webp' : `art/cast/${who}-${mood}.webp`);
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -119,6 +140,11 @@ export class UI {
                 if (c) { audio.ui('open'); this.openItem(+c.dataset.item); }
             });
         }
+        $('goal').addEventListener('click', () => this.open('story'));
+        $('story-list').addEventListener('click', (e) => { const b = e.target.closest('[data-replay]'); if (b) this.playScene(+b.dataset.replay, { replay: true }); });
+        $('sc-next').addEventListener('click', (e) => { e.stopPropagation(); this.sceneNext(); });
+        $('sc-skip').addEventListener('click', (e) => { e.stopPropagation(); this.sceneEnd(); });
+        document.querySelector('#scene .sc-box').addEventListener('click', () => this.sceneNext());
         $('sat-sellall').addEventListener('click', () => send({ t: 'sellHoard', all: true }));
         $('sat-trade').addEventListener('click', (e) => { const b = e.target.closest('[data-kind]'); if (b) send({ t: 'tradeup', kind: b.dataset.kind }); });
         $('store-restock').addEventListener('click', () => send({ t: 'restock' }));
@@ -152,7 +178,7 @@ export class UI {
     focusFirst(id) {
         // a sheet's own first action, not its tab row or a long list
         const sheet = $(id);
-        const pref = sheet.querySelector('.menu .btn:not([hidden]), .sheet-foot .btn');
+        const pref = sheet.querySelector('#sc-next, .menu .btn:not([hidden]), .sheet-foot .btn');
         (pref || this.buttons(id)[0])?.focus({ preventScroll: true });
     }
     moveFocus(dir) {
@@ -171,6 +197,7 @@ export class UI {
         else if (id === 'store') this.renderStore(G);
         else if (id === 'shop') this.renderShop(G);
         else if (id === 'pause') this.renderStats(G);
+        else if (id === 'story') this.renderStory(G);
         this.openScreen(id);
     }
 
@@ -187,8 +214,8 @@ export class UI {
 
     // ------------------------------------------------------------------ HUD
     showPlay(on) {
-        for (const id of ['hud', 'nav', 'lucky', 'rank']) $(id).hidden = !on;
-        if (!on) { $('reveal').hidden = true; $('tap-hint').hidden = true; }
+        for (const id of ['hud', 'nav', 'lucky', 'rank', 'goal']) $(id).hidden = !on;
+        if (!on) { $('reveal').hidden = true; $('tap-hint').hidden = true; $('bubble').hidden = true; }
     }
     hud(G) {
         const coins = $('hud-coins-n');
@@ -205,6 +232,12 @@ export class UI {
         $('lucky-text').textContent = left === 1 ? '✦ Next open is lucky!' : `Lucky open in ${left}`;
         $('lucky').classList.toggle('ready', left === 1);
         $('tap-hint').hidden = !!(G.pending || G.opens > 6 || this.anyScreen());
+        // Bixie's current goal
+        const ch = STORY[G.chapter];
+        const gp = ch.goal ? storyGoal(G, ch.goal) : { have: foundCount(G), need: NU };
+        $('goal-text').textContent = `${ch.goalText}${ch.goal && gp.need > 1 ? ` (${fmt(gp.have)}/${fmt(gp.need)})` : ''}`;
+        $('goal-fill').style.width = (gp.need ? gp.have / gp.need * 100 : 0) + '%';
+        if (this.anyScreen()) $('bubble').hidden = true;
         // dots: something affordable at the Workshop; a wanted item already in the satchel
         const nextChest = G.tier < CHESTS.length - 1 ? CHESTS[G.tier + 1].cost : Infinity;
         const cheapUp = Object.keys(UPGRADES).some((id) => G.up[id] < UPGRADES[id].max && G.coins >= upgradeCost(id, G.up[id]));
@@ -428,6 +461,117 @@ export class UI {
             <span>Coins earned</span><b>${fmt(s.earned)}</b><span>Prismatics</span><b>${s.prismatic}</b><span>Rank</span><b>${esc(RANKS[G.rank][1])}</b><span>Chest</span><b>${CHESTS[G.tier].name}</b>`;
     }
 
+    // ------------------------------------------------------------------ Bixie
+    /** Bixie says something in her bubble. Low-priority chatter waits out a cooldown. */
+    say(text, { force = false, ms = 2600 } = {}) {
+        const now = performance.now();
+        if (!force && now < (this.quietUntil || 0)) return false;
+        if (this.anyScreen()) return false;
+        this.quietUntil = now + 5500;
+        const b = $('bubble');
+        b.textContent = text;
+        b.hidden = false;
+        b.style.animation = 'none'; void b.offsetWidth; b.style.animation = '';
+        clearTimeout(this.bubbleT);
+        this.bubbleT = setTimeout(() => { b.hidden = true; }, ms);
+        return true;
+    }
+    quip(kind, force = false) { return this.say(pick(QUIPS[kind]), { force }); }
+
+    reactTo(G, events) {
+        for (const e of events) {
+            if (e.type === 'open') {
+                if (e.color === 5) this.quip('prismatic', true);
+                else if (e.rarity === 4) this.quip('legendary', true);
+                else if (e.color === 4) this.quip('gilded');
+                else if (e.rarity === 3) this.quip('epic');
+                else if (e.lucky) this.quip('lucky');
+                else if (e.isNew && e.rarity === 2 && Math.random() < 0.5) this.quip('rare');
+            } else if (e.type === 'set') this.quip('set', true);
+            else if (e.type === 'full') this.quip('full', true);
+            else if (e.type === 'deny' && e.why === 'coins') this.quip('coins', true);
+            else if (e.type === 'tier') this.quip('tier', true);
+            else if (e.type === 'upgrade') this.quip('upgrade');
+            else if (e.type === 'tradeup') this.quip('trade');
+        }
+    }
+
+    // ------------------------------------------------------------------ the story
+    /** Play chapter k's scene. Unless it is a replay, onDone marks it watched. */
+    playScene(k, { replay = false, onDone = null } = {}) {
+        this.sc = { k, i: 0, replay, onDone };
+        const ch = STORY[k];
+        $('sc-chapter').textContent = k === 0 ? `Prologue · ${ch.title}` : `Chapter ${k + 1} · ${ch.title}`;
+        const cg = $('sc-cg');
+        cg.hidden = !ch.cg;
+        if (ch.cg) cg.src = `art/cast/${ch.cg}.webp`;
+        this.openScreen('scene');
+        $('tap-hint').hidden = true;
+        $('bubble').hidden = true;
+        $('reveal').hidden = true;
+        this.sceneLine();
+        this.audio.ui('open');
+    }
+    sceneLine() {
+        const { k, i } = this.sc;
+        const [who, mood, text] = STORY[k].lines[i];
+        const box = document.querySelector('#scene .sc-box');
+        box.classList.toggle('solo', who === 'narrator');
+        const por = $('sc-por');
+        if (who !== 'narrator') { por.src = castImg(who, mood); por.alt = CAST[who].name; }
+        $('sc-name').textContent = CAST[who].name;
+        $('sc-name').style.color = CAST[who].color;
+        $('sc-next').textContent = i === STORY[k].lines.length - 1 ? (this.sc.replay ? 'Done' : k === LAST ? 'Long live the Queen!' : "Let's go!") : 'Next ▸';
+        // a quick typewriter; a tap finishes the line first
+        const el = $('sc-text');
+        clearInterval(this.typeT);
+        this.typing = true;
+        let n = 0;
+        const reduced = !!window.A11Y?.reducedMotion;
+        el.textContent = reduced ? text : '';
+        if (reduced) { this.typing = false; return; }
+        this.typeT = setInterval(() => {
+            n += 2;
+            el.textContent = text.slice(0, n);
+            if (n >= text.length) { clearInterval(this.typeT); this.typing = false; }
+        }, 22);
+    }
+    sceneNext() {
+        if (!this.sc) return;
+        if (this.typing) {
+            clearInterval(this.typeT);
+            this.typing = false;
+            $('sc-text').textContent = STORY[this.sc.k].lines[this.sc.i][2];
+            return;
+        }
+        this.audio.ui('click');
+        this.sc.i++;
+        if (this.sc.i >= STORY[this.sc.k].lines.length) this.sceneEnd();
+        else this.sceneLine();
+    }
+    sceneEnd() {
+        if (!this.sc) return;
+        clearInterval(this.typeT);
+        const { onDone } = this.sc;
+        this.sc = null;
+        this.closeScreen('scene');
+        onDone?.();
+    }
+
+    renderStory(G) {
+        const ch = STORY[G.chapter];
+        const gp = ch.goal ? storyGoal(G, ch.goal) : { have: foundCount(G), need: NU };
+        $('story-goal').innerHTML = `<div class="dim small">${G.chapter === LAST ? 'Queen Bixie keeps collecting' : `Chapter ${G.chapter + 1}: ${esc(ch.title)}`}</div>
+            <div><b>${esc(ch.goalText)}</b></div><div class="bar"><i style="width:${gp.need ? gp.have / gp.need * 100 : 0}%"></i></div>
+            <div class="dim small">${fmt(gp.have)} / ${fmt(gp.need)}${ch.reward ? ` · reward ${COIN}${fmt(ch.reward)}` : ''}</div>`;
+        $('story-list').innerHTML = STORY.map((c, k) => {
+            const open = k <= G.chapter;
+            return `<div class="chap${open ? '' : ' locked'}"><div><div class="ct">${k === 0 ? 'Prologue' : 'Chapter ' + (k + 1)}: ${open ? esc(c.title) : '???'}</div>
+                <div class="cs">${k < G.chapter ? 'Done: ' + esc(c.goalText) : k === G.chapter ? 'Now' : 'Locked'}</div></div>
+                ${open ? `<button class="btn small" data-replay="${k}">▶ ${k < G.chapter || G.scene > k ? 'Replay' : 'Watch'}</button>` : ''}</div>`;
+        }).join('');
+    }
+
     // ------------------------------------------------------------------ toasts
     toast(html, cls = '') {
         const el = document.createElement('div');
@@ -449,7 +593,10 @@ export class UI {
             else if (e.type === 'tradeup') this.toast(`Traded up: <b>${esc(uidName(e.uid))}</b>!`);
             else if (e.type === 'buy') this.toast(`Bought <b>${esc(uidName(e.uid))}</b>.`);
             else if (e.type === 'deny' && e.why === 'coins') this.toast('Not enough coins yet.');
-            else if (e.type === 'curator') { this.toast('<b>Keeper of the Trove!</b>'); this.openScreen('curator'); }
+            else if (e.type === 'chapter') {
+                this.toast(`👑 Goal done! <b>${esc(STORY[e.ch - 1].title)}</b>${e.reward ? ` ${COIN}+${fmt(e.reward)}` : ''}`, 'set');
+                $('goal').classList.remove('pulse'); void $('goal').offsetWidth; $('goal').classList.add('pulse');
+            }
         }
     }
 }

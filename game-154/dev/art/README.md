@@ -35,7 +35,7 @@ tarot), which would not sit on the stage with the cut-outs.
 ## Painted for this game with ElevenLabs
 
 Model `gemini-nano-banana-2.1` (2K), one take each, all on one ElevenLabs flow
-("Trinket Trove art"). About 3,000 credits in all. The raw sheets are ~40 MB of PNG and stay out of
+("Trinket Trove art"). About 5,700 credits in all, Bixie and the story cast included. The raw sheets are ~40 MB of PNG and stay out of
 git (`.gitignore`); download them from the flow into `dev/art/gen/` to rebuild.
 
 | Sheet (`dev/art/gen/`) | Prompt, in short | Becomes |
@@ -47,6 +47,15 @@ git (`.gitignore`); download them from the flow into `dev/art/gen/` to rebuild.
 | `chests-open2.png` | an edit of the open-lid edit of the sheet above, with warm light rising (the first edit left the iron chest shut) | `art/chest-0..5-open.webp` |
 | `backdrop.png` | a cozy attic treasure room, 9:16, an empty rug in the middle | `art/backdrop.webp` |
 
+| `bixie-poses.png` | Bixie, the goblin girl, full body in six poses on magenta (it painted a seventh, a second "wow") | `art/cast/bixie-{idle,cheer,wow,think,sad,wave}.webp` |
+| `bixie-busts.png` | an edit of the pose sheet: her head and shoulders in six moods (painted as eight) | `art/cast/bixie-{happy,excited,determined,worried,proud,crowned}.webp` |
+| `cast-portraits.png` | 2 × 2: Queen Grizzlewort kind and stern, Vex smug and sulky | `art/cast/queen-*.webp`, `vex-*.webp` |
+| `coronation.png` | an edit from the pose sheet and the cast sheet together: the Queen crowning Bixie, 16:9 | `art/cast/coronation.webp` |
+
+Opaline's dialogue portrait is her fal Messages painting (`dev/art/gen/opaline.png`), framed by
+`cast.py`. Bixie stays one character across every picture because the portraits and the
+coronation are edits wired from her pose sheet, not new prompts.
+
 Every item prompt starts with the same style line: "Hand-painted cozy fantasy game item icons in a
 consistent storybook style: soft cel shading, clean dark brown outlines, warm light from the upper
 left, rich saturated colors", and asks for "plain things, not characters, with no faces".
@@ -56,6 +65,7 @@ left, rich saturated colors", and asks for "plain things, not characters, with n
 ```bash
 python3 game-154/dev/art/harvest.py --sheet   # items + js/sim/data/items.js; contact.png to look at
 python3 game-154/dev/art/chests.py            # chests and backdrop
+python3 game-154/dev/art/cast.py              # Bixie and the story cast
 ```
 
 `harvest.py` keys the generated sheets by flood fill from the border with the key colour measured

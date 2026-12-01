@@ -12,9 +12,11 @@
  * 3. rules: opening, keep and sell, the quick choice, the satchel, group rewards paid once, ranks,
  *    upgrades and their effects, chest tiers and odds, focus, the lens, lucky opens, trade-ups and
  *    their climbing price, the store (buy, wanted, restock).
- * 4. determinism: same seed and commands → same game; a save round trip mid-game plays on the same;
+ * 4. story: Bixie's twelve chapters: data, goals of every kind, rewards, scenes watched, catching up
+ *    an old save, and when the bot reaches each chapter.
+ * 5. determinism: same seed and commands → same game; a save round trip mid-game plays on the same;
  *    unknown versions are rejected.
- * 5. bot: the bot plays long games on SEEDS seeds with invariants every command, the balance table
+ * 6. bot: the bot plays long games on SEEDS seeds with invariants every command, the balance table
  *    is printed, and the pacing is asserted in bands.
  */
 import fs from 'node:fs';
@@ -31,6 +33,7 @@ const C = await import('../js/config.js');
 const Gm = await import('../js/sim/game.js');
 const Bt = await import('../js/sim/bot.js');
 const K = await import('../js/sim/data/catalog.js');
+const S = await import('../js/sim/data/story.js');
 
 let fails = 0, checks = 0;
 const ok = (cond, msg) => {
@@ -284,6 +287,93 @@ if (want('rules')) {
     ok(G.events.some((e) => e.type === 'restock' && !e.paid) && G.store.next === C.STORE.every * 2, `the store restocks itself every ${C.STORE.every} opens`);
     ok(!Gm.act(fresh(1), { t: 'nonsense' }), 'an unknown command does nothing');
     void next;
+}
+
+if (want('story')) {
+    section('story');
+    const MOODS = { bixie: ['happy', 'excited', 'determined', 'worried', 'proud', 'crowned'], queen: ['kind', 'stern'], vex: ['smug', 'sulky'], opaline: [''], narrator: [''] };
+    ok(S.STORY.length === 12 && S.LAST === 11, 'twelve chapters');
+    ok(S.STORY.every((c) => c.lines.length >= 3 && c.lines.every(([who, mood, text]) => S.CAST[who] && MOODS[who].includes(mood) && text.length > 5 && text.length < 160)),
+        'every line has a known speaker, a mood that has a picture, and fits the box');
+    ok(S.STORY.slice(0, -1).every((c) => c.goal && c.goalText && c.reward > 0) && !S.STORY[S.LAST].goal, 'every chapter but the last has a goal and a reward');
+    ok(S.STORY.filter((c) => c.cg).length === 1 && S.STORY[S.LAST].cg === 'coronation', 'the coronation is the last scene');
+    ok(new Set(S.STORY.map((c) => c.id)).size === S.STORY.length, 'chapter ids are unique');
+    const goalTypes = new Set(S.STORY.filter((c) => c.goal).map((c) => c.goal.t));
+    ok(['found', 'tier', 'bases', 'finishes', 'sets', 'kindSet', 'fromSets', 'broad'].every((t) => goalTypes.has(t)), 'every goal type is used');
+
+    let G = fresh(30);
+    ok(G.chapter === 0 && G.scene === 0, 'a new game starts at the prologue, unwatched');
+    ok(Gm.act(G, { t: 'scene' }) && G.scene === 1, 'watching the prologue');
+    ok(!Gm.act(G, { t: 'scene' }) && G.scene === 1, 'no scene can be watched before its chapter begins');
+    for (let u = 0; u < 9; u++) G.found[u * 6] = 1;
+    Gm.act(G, { t: 'sellHoard', all: true });
+    ok(G.chapter === 0, 'nine finds is not yet ten');
+    G.pending = { uid: 9 * 6, isNew: true };
+    const c0 = G.coins;
+    G.events.length = 0;
+    Gm.act(G, { t: 'keep' });
+    const chEv = G.events.find((e) => e.type === 'chapter');
+    ok(G.chapter === 1 && chEv && chEv.ch === 1 && G.coins === c0 + S.STORY[0].reward + Math.round(K.uidValue(9 * 6)), 'the tenth find begins chapter 2 and pays the prologue reward');
+    ok(Gm.act(G, { t: 'scene' }) && G.scene === 2, "chapter 2's scene can be watched");
+    // goals of each kind
+    G = fresh(31);
+    const goal = (t, n) => Gm.storyGoal(G, { t, n });
+    G.tier = 2;
+    ok(goal('tier', 3).have === 2 && goal('tier', 3).need === 3, 'tier goal');
+    G.found[K.uidOf(5, 0)] = 1; G.found[K.uidOf(5, 3)] = 1; G.found[K.uidOf(6, 1)] = 1;
+    ok(goal('bases', 60).have === 2 && goal('found', 10).have === 3, 'bases count items in any finish; found counts finds');
+    ok(goal('finishes').have === 0, 'no Gilded or Prismatic yet');
+    G.found[K.uidOf(7, 4)] = 1;
+    ok(goal('finishes').have === 1, 'a Gilded find is half of it');
+    G.found[K.uidOf(8, 5)] = 1;
+    ok(goal('finishes').have === 2, 'and a Prismatic the other half');
+    G.done[K.GROUP_BY_ID['spec:potion']] = 1;
+    ok(goal('sets', 1).have === 1 && goal('kindSet').have === 0 && goal('broad', 42).have === 0, 'a spectrum is a set but not a kind or a big set');
+    G.done[K.GROUP_BY_ID['kind:toy']] = 1; G.done[K.GROUP_BY_ID['from:game-002']] = 1; G.done[K.GROUP_BY_ID['size:t']] = 1;
+    ok(goal('kindSet').have === 1 && goal('fromSets', 8).have === 1 && goal('broad', 42).have === 3, 'kind, souvenir and big-set goals');
+    // chapters cascade, in order, when several goals are already met
+    G = fresh(32);
+    G.found.fill(1);
+    K.GROUPS.forEach((g, i) => { G.done[i] = 1; });
+    G.tier = 5;
+    G.events.length = 0;
+    Gm.act(G, { t: 'sellHoard', all: true });
+    const chs = G.events.filter((e) => e.type === 'chapter').map((e) => e.ch);
+    ok(G.chapter === S.LAST && chs.join() === '1,2,3,4,5,6,7,8,9,10,11', 'met goals cascade through every chapter in order');
+    ok(!Gm.act(G, { t: 'nonsense' }) && G.chapter === S.LAST, 'the last chapter has no goal and stays');
+    // an old save (from before the story) loads and catches up
+    const old = Gm.serialize(G);
+    delete old.chapter; delete old.scene;
+    const g2 = Gm.deserialize(JSON.parse(JSON.stringify(old)));
+    ok(g2.chapter === 0 && g2.scene === 0, 'a save without the story starts it at the prologue');
+    Gm.act(g2, { t: 'sellHoard', all: true });
+    ok(g2.chapter === S.LAST, 'and catches up on the next command');
+
+    // when the bot reaches each chapter
+    const at = { 1: [], 0.5: [] };
+    for (const skill of [1, 0.5]) {
+        for (let s = 1; s <= SEEDS; s++) {
+            const G = Gm.newGame(s * 31), bot = Bt.makeBot({ skill, seed: s });
+            const reached = [];
+            let order = true;
+            for (let i = 0; i < 40000 && G.opens < 9000 && G.chapter < S.LAST; i++) {
+                const ch = G.chapter;
+                Gm.act(G, Bt.botCommand(G, bot));
+                G.events.length = 0;
+                if (G.chapter !== ch) { for (let c = ch + 1; c <= G.chapter; c++) reached[c] = G.opens; if (G.chapter < ch) order = false; }
+            }
+            ok(order && G.chapter === S.LAST, `skill ${skill} seed ${s}: the bot finishes the story (crowned at ${reached[S.LAST] ?? 'never'} opens)`);
+            at[skill].push(reached);
+        }
+    }
+    const avg = (skill, c) => Math.round(at[skill].reduce((a, r) => a + (r[c] ?? 99999), 0) / SEEDS);
+    console.log('  chapter                         skill 1   skill 0.5   (opens when it begins)');
+    for (let c = 1; c <= S.LAST; c++) console.log(`  ${String(c + 1).padStart(2)} ${S.STORY[c].title.padEnd(28)} ${String(avg(1, c)).padStart(7)} ${String(avg(0.5, c)).padStart(11)}`);
+    ok(avg(1, 1) <= 30, 'chapter 2 begins within the first minute or two of tapping');
+    ok(avg(1, 2) < 120, 'Vex turns up early');
+    for (let c = 2; c <= S.LAST; c++) ok(avg(1, c) > avg(1, c - 1), `chapter ${c + 1} comes after chapter ${c}`);
+    ok(avg(1, S.LAST) > 1200 && avg(1, S.LAST) < 5000, `the coronation is a long goal (≈${avg(1, S.LAST)} opens)`);
+    ok(avg(0.5, S.LAST) > avg(1, S.LAST), 'a casual player is crowned later');
 }
 
 if (want('determinism')) {

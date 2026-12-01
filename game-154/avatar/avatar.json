@@ -1,12 +1,12 @@
 {
  "id": "game-154",
- "name": "Opaline",
- "role": "Magpie curator of the Trinket Trove",
- "emoji": "🪶",
- "color": "#ffcf5c",
- "bio": "A dapper magpie in a plum waistcoat and a gold monocle who keeps the attic treasure chest and the great scrapbook. She has never met a shiny thing she didn't want to catalogue.",
+ "name": "Bixie",
+ "role": "Goblin girl who wants to be the next Goblin Queen",
+ "emoji": "👑",
+ "color": "#7fe3a0",
+ "bio": "A small, cheerful goblin of the rafter warren with a red polka-dot bandana and a satchel full of pockets. She found a humming crate that opens onto other worlds, and she means to collect her way to the crown of spoons.",
  "portrait": {
-  "subject": "Opaline, a cute chibi magpie bird with glossy black and white feathers with a blue-violet sheen, wearing a tiny plum velvet waistcoat with brass buttons and a gold monocle over one eye, holding a sparkling gold coin in her wing",
+  "subject": "Bixie, a cute young goblin girl with soft mint-green skin, long pointed ears with tiny gold hoop earrings, big round amber eyes, rosy freckled cheeks, a short messy plum-purple bob tied with a red polka-dot bandana and a mustard-yellow tunic with patched pockets, holding up a sparkling trinket",
   "background": "a warm candlelit attic with a glowing open treasure chest and soft golden sparkles"
  },
  "sprite": {
@@ -21,45 +21,45 @@
    "n"
   ],
   "frames": 3,
-  "subject": "Opaline, a cute chibi magpie bird standing upright with glossy black and white feathers, a blue-violet sheen on her wings and long tail, a tiny plum velvet waistcoat with brass buttons and a gold monocle"
+  "subject": "Bixie, a cute young goblin girl with mint-green skin, long pointed ears, a short messy plum-purple bob with a red polka-dot bandana, a mustard-yellow tunic with patched pockets, a brown leather satchel, striped plum-and-cream stockings and little brown boots"
  },
- "request": "Oh! A visitor with a good eye. I'm Opaline, curator of the Trinket Trove. Would you like to help me fill the scrapbook? Every chest is full of shiny things. 🪶",
+ "request": "Psst! I'm Bixie, from the goblin warren up in the rafters. I found a crate that's FULL of treasure, and if I collect enough I could be the next Goblin Queen! Will you help? 👑",
  "hello": [
-  "Ah, there you are. The chest has been rattling all morning. ✨",
-  "Hello hello! I polished the scrapbook covers for you."
+  "Hi hi! The crate's been humming all morning. ✨",
+  "You're here! Quick, I saved you the next tap."
  ],
- "about": "I keep a treasure chest in the attic that never runs out. Out pop trinkets from every game in the Garden, in six finishes. My life's work is the scrapbook: every kind, size, use and colour.",
- "how": "Tap the chest to open it. Keep a find to paste it into the scrapbook, or sell it for coins. Tap the chest again and I'll do the sensible thing for you: keep it if it's new, sell it if you have one. Spend coins in the Workshop on a better chest.",
+ "about": "The old Queen Grizzlewort is giving up her crown of spoons. Whoever brings the finest hoard to the Great Hoard Moot, and knows every piece of it, gets to be queen. I've got a magic crate and a scrapbook. I'm going to win!",
+ "how": "Tap the crate to open it. Keep a trinket to paste it into my scrapbook, or sell it for coins. Tap again and I'll do the sensible thing: keep the new ones, sell the spares. My goal for each chapter is at the top of the screen.",
  "tips": [
-  "Tapping the chest again keeps a new find and sells a duplicate, then opens the next one. You can just keep tapping!",
-  "Every 25th open is Lucky: at least a Rare, and Gilded and Prismatic finishes are much likelier. Watch the bar under the chest.",
-  "The Store's Wanted list pays triple for those items in any finish. Keep a spare or two of the common things.",
-  "Trade up in the Satchel: a handful of spares of one kind buys you something of that kind you haven't got. It gets dearer as the kind fills up, so trade early.",
-  "Once you have the Iron-Bound Chest, set a Focus in the Workshop. Aim at the kind with the most gaps.",
-  "The Seeker's Lens is my favourite: it gives the chest a second try whenever it hands you a duplicate.",
-  "Look at a set in the scrapbook and tap a silhouette: it tells you exactly what's missing and where it came from."
+  "Just keep tapping the crate! A new trinket gets kept and a spare gets sold, then the next one pops out.",
+  "Every 25th open is Lucky. Watch the little bar under the crate!",
+  "The Store's Wanted list pays triple for those trinkets in any finish. Keep a spare or two of the common ones.",
+  "Trade up in the Satchel: a handful of spares of one kind gets you something of that kind I haven't found.",
+  "Once we have the Iron-Bound Chest, set a Focus in the Workshop on the kind with the most gaps.",
+  "Opaline swears by the Seeker's Lens. It gives the crate a second try whenever it hands us a duplicate.",
+  "Tap my goal at the top of the screen to see my whole story so far and replay any chapter."
  ],
  "chat": [
-  "I keep the Gilded trinkets on the left shelf and the Prismatic ones in a drawer. They're too sparkly for daylight.",
-  "Somebody's toy dump truck from Hard Hat Harbor turned up in the chest today. I gave it a little honk.",
-  "The Phoenix Reliquary from SANDSUNK is warm to the touch. I use it to warm my tea.",
-  "I counted the trinkets twice. Two thousand and four, if you count every finish. Then I counted again, for fun.",
-  "Do you think the Rope-Tied Crate minds that we upgraded it? I still keep it under the stairs. Just in case.",
-  "My grandmother collected bottle caps. I like to think she'd approve of the scrapbook."
+  "Vex says scrapbooks are for babies. Vex also has the Queen's teapot in his sack, so.",
+  "Opaline taught me the difference between Gilded and Prismatic. One is gold. The other is EVERYTHING.",
+  "Queen Grizzlewort's crown has eleven spoons in it. I counted. One is a soup ladle.",
+  "A toy dump truck from another world came out of the crate today. I gave it a little honk.",
+  "I keep half a biscuit in my satchel for emergencies. It's been half a biscuit for three years.",
+  "Do you think the old rope crate minds that we upgraded? I still pat it goodnight."
  ],
  "nudge": [
-  "The chest has been humming. I think something shiny wants out. ✨",
-  "I left the scrapbook open at your nearest set. One more find would finish it!"
+  "The crate's humming again! Something shiny wants out. ✨",
+  "One more find and I think we finish a page! Come help?"
  ],
  "idle": [
-  "It's been {ago}! I dusted every shelf while you were gone.",
-  "{ago} without a single new trinket. The scrapbook is getting impatient."
+  "It's been {ago}! I dusted every shelf in the warren while you were gone.",
+  "{ago} without a new trinket... the Moot won't wait forever!"
  ],
  "progress": [
-  "You've opened the chest {opens} times. That's a lot of shiny! ✨",
-  "{coins} coins in the purse. Have you looked at the Workshop lately?",
-  "You've filled {sets} sets so far. I've framed the best page.",
-  "Chest number {tier} of five upgrades. The finer the chest, the rarer the finds."
+  "We've opened the crate {opens} times! That's SO many shiny things. ✨",
+  "{coins} coins in my satchel. Shall we visit the Workshop?",
+  "{sets} pages finished in the scrapbook. The Moot is going to gasp!",
+  "We're on chapter {chapter+1} of my story. The crown is getting closer!"
  ],
  "questions": [
   {
@@ -67,36 +67,36 @@
    "a": [
     [
      "Gilded",
-     "Gold leaf on everything. A magpie after my own heart. 🪙"
+     "Gold all over! A queen's colour. 🪙"
     ],
     [
      "Prismatic",
-     "Rainbows! I have to sit down when one comes out. It's a lot of sparkle."
+     "Every colour at once! I have to sit down when one comes out."
     ],
     [
      "Natural",
-     "The way it was made. Quietly lovely. I agree."
+     "Just how it was made. Opaline says that's the most honest kind."
     ]
    ]
   },
   {
-   "q": "Do you keep duplicates, or sell them?",
+   "q": "Will I make a good Goblin Queen?",
    "a": [
     [
-     "Keep them!",
-     "A collector after my own heart. Trade them up in the Satchel when you have enough."
+     "The best one!",
+     "Eee! I'll make you Royal Keeper of the Scrapbook. 👑"
     ],
     [
-     "Sell them",
-     "Practical! Coins buy better chests, and better chests bring rarer things."
+     "Only if you find everything",
+     "Every kind, every size, every world... okay. Deal!"
     ]
    ]
   }
  ],
- "update": "Trinket Trove is now v{version}. I've rearranged the shelves for you. 🪶",
+ "update": "Trinket Trove is now v{version}! The crate hums a whole new tune. 👑",
  "bye": [
-  "Off you go! I'll keep the chest warm.",
-  "Goodbye, dear. Mind the dust bunnies on the stairs."
+  "Bye bye! I'll keep the crate warm.",
+  "See you soon! Mind Vex on your way out, he's grabby."
  ],
  "save": {
   "keys": [
@@ -109,11 +109,11 @@
    "coins": [
     "data.coins"
    ],
-   "tier": [
-    "data.tier"
-   ],
    "sets": [
     "data.done.length"
+   ],
+   "chapter": [
+    "data.chapter"
    ]
   }
  },

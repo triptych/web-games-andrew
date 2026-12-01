@@ -2,12 +2,14 @@
  * browsertest.mjs — the real game in real Chromium.
  *
  * desktop (1280×760): boot to the title with no errors, the ← Games link on top, the art loads →
- *   New Collection → a real Space opens the chest → K keeps → a real mouse press on the chest opens
+ *   New Collection → Bixie's prologue (real Space, Escape skips) → a real K meets her first goal and
+ *   chapter 2's scene plays (clicked through) → the story journal and a replay → poking Bixie → a real Space opens the chest → K keeps → a real mouse press on the chest opens
  *   (and keeps the pending new find: the quick choice) → Sell on a new find asks twice → B opens the
  *   Scrapbook, tabs, a set, an item, Escape closes each → the Workshop buys a chest and an upgrade →
  *   a duplicate kept goes to the Satchel, Sell all → the Store buys → Escape opens the menu, a real
  *   Space presses its focused button → Save & Quit → Continue restores the collection.
- * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the title, the chest
+ * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the title and the
+ *   prologue (Next and Skip finger-sized and on top), the chest
  *   opens under the finger, Keep, the Scrapbook opens and stays open after the finger lifts, its Close
  *   stays pinned on screen with a long list, controls ≥ 44 px and on top, no sideways scroll, the
  *   canvas matches the visible viewport.
@@ -96,6 +98,44 @@ async function desktop() {
     await click(page, '#title-menu [data-act="new"]');
     await until(page, () => __tt.mode === 'play' && document.getElementById('title').hidden && !document.getElementById('nav').hidden, 'New Collection starts play');
 
+    // Bixie's story: the prologue plays first
+    await until(page, () => !document.getElementById('scene').hidden && __tt.ui.sc?.k === 0, 'a new collection opens with the prologue');
+    check(await Q(page, () => document.activeElement?.id === 'sc-next'), 'the scene focuses Next');
+    check(await Q(page, () => document.getElementById('reveal').hidden && document.getElementById('tap-hint').hidden && document.getElementById('bubble').hidden), 'nothing on the stage shows through the scene');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Space');
+    await until(page, () => __tt.ui.sc && __tt.ui.sc.i >= 1, 'real Space presses finish a line and advance the scene');
+    await shot(page, 'desktop-prologue');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('scene').hidden && __tt.G.scene === 1, 'Escape skips the rest and marks it watched');
+    check(await Q(page, () => !document.getElementById('goal').hidden && /Paste 10/.test(document.getElementById('goal-text').textContent)), "Bixie's first goal is on screen");
+    // the tenth find meets the goal: chapter 2 begins and its scene plays
+    await Q(page, () => { for (let u = 0; u < 9; u++) __tt.G.found[u * 6 + 1] = 1; __tt.G.pending = { uid: 60, isNew: true, lucky: false }; __tt.ui.refresh(__tt.G); });
+    const coinsBefore = await Q(page, () => __tt.G.coins);
+    await page.keyboard.press('KeyK');
+    await until(page, () => __tt.G.chapter === 1 && !document.getElementById('scene').hidden && __tt.ui.sc?.k === 1, 'meeting the goal begins chapter 2 and plays its scene');
+    check(await Q(page, (c) => __tt.G.coins >= c + 30, coinsBefore), 'and pays the chapter reward');
+    await until(page, () => /A Magpie/.test(document.getElementById('sc-chapter').textContent) && document.getElementById('sc-name').textContent === 'Opaline', 'Opaline speaks');
+    const box = await Q(page, () => { const r = document.querySelector('#scene .sc-box').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 30 }; });
+    for (let i = 0; i < 24 && await visible(page, 'scene'); i++) { await page.mouse.click(box.x, box.y); await page.waitForTimeout(60); }
+    await until(page, () => document.getElementById('scene').hidden && __tt.G.scene === 2, 'clicking through the scene finishes it');
+    check(await Q(page, () => /Iron-Bound/.test(document.getElementById('goal-text').textContent)), 'the goal moves on to the Iron-Bound Chest');
+    await click(page, '#goal');
+    await until(page, () => !document.getElementById('story').hidden && document.querySelectorAll('#story-list .chap').length === 12 && document.querySelectorAll('#story-list [data-replay]').length === 2, 'the goal opens the story journal: two chapters open, ten locked');
+    await click(page, '#story-list [data-replay="0"]');
+    await until(page, () => !document.getElementById('scene').hidden && __tt.ui.sc?.k === 0 && __tt.ui.sc.replay, 'a chapter can be replayed');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('scene').hidden && !document.getElementById('story').hidden && __tt.G.scene === 2, 'closing a replay returns to the journal and changes nothing');
+    await page.keyboard.press('Escape');
+    await until(page, () => !__tt.ui.anyScreen(), 'Escape closes the journal');
+    // Bixie on the stage
+    await until(page, () => Object.values(__tt.view.bixieImgs).every((i) => i.naturalWidth > 0), "Bixie's six poses load");
+    const bx = await Q(page, () => ({ x: __tt.view.bx, y: __tt.view.base - __tt.view.bh * 0.5 }));
+    await page.mouse.click(bx.x, bx.y);
+    await until(page, () => !document.getElementById('bubble').hidden && document.getElementById('bubble').textContent.length > 3, 'poking Bixie makes her talk');
+    // the rest of this run is not about the story
+    await Q(page, () => { __tt.scenes(false); __tt.G.pending = null; __tt.G.opens = 0; __tt.ui.refresh(__tt.G); });
+
     await page.keyboard.press('Space');
     await until(page, () => __tt.G.opens === 1 && __tt.G.pending && !document.getElementById('reveal').hidden, 'a real Space opens the chest and shows the find');
     await until(page, () => __tt.view.item && document.getElementById('rv-name').textContent.length > 2, 'the find is named on its card and hovers over the chest');
@@ -114,16 +154,16 @@ async function desktop() {
     // the hovering find is really painted: sample the canvas where it floats and compare with no find
     const painted = async () => Q(page, () => {
         const v = __tt.view, p = v.itemPos(0), c = document.getElementById('view');
-        const x = c.getContext('2d').getImageData(Math.round(p.x * v.dpr) - 20, Math.round((p.y) * v.dpr) - 20, 40, 40).data;
-        let s = 0; for (let i = 0; i < x.length; i += 4) s += x[i] + x[i + 1] + x[i + 2];
-        return s;
+        return Array.from(c.getContext('2d').getImageData(Math.round(p.x * v.dpr) - 20, Math.round(p.y * v.dpr) - 20, 40, 40).data);
     });
     await page.waitForTimeout(600);
     const withFind = await painted();
     await Q(page, () => { __tt.G.pending = null; __tt.ui.refresh(__tt.G); });
     await page.waitForTimeout(300);
     const without = await painted();
-    check(Math.abs(withFind - without) > 40 * 40 * 3 * 12, `the find is painted over the chest (${withFind} vs ${without})`);
+    let diff = 0;
+    for (let i = 0; i < withFind.length; i += 4) diff += Math.abs(withFind[i] - without[i]) + Math.abs(withFind[i + 1] - without[i + 1]) + Math.abs(withFind[i + 2] - without[i + 2]);
+    check(diff / (40 * 40) > 60, `the find is painted over the chest (mean change ${(diff / 1600).toFixed(0)} per pixel)`);
 
     // the sell guard: a new find asks twice
     await Q(page, () => { __tt.G.pending = null; __tt.ui.refresh(__tt.G); });
@@ -229,6 +269,20 @@ async function phone(w, h) {
     check(await backLinkOk(page), '← Games link is on top');
     await tapSel('#title-menu [data-act="new"]');
     await until(page, () => __tt.mode === 'play', 'a tap on New Collection starts play');
+    await until(page, () => !document.getElementById('scene').hidden, 'the prologue plays');
+    const scBtns = await Q(page, () => ['#sc-next', '#sc-skip'].map((s) => {
+        const e = document.querySelector(s), r = e.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return r.width >= 44 && r.height >= 44 && r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth && (top === e || e.contains(top));
+    }).every(Boolean));
+    check(scBtns, 'the scene\'s Next and Skip are finger-sized, on screen and on top');
+    await shot(page, `phone-${w}x${h}-prologue`);
+    await tapSel('#sc-next');
+    await tapSel('#sc-next');
+    await until(page, () => __tt.ui.sc && __tt.ui.sc.i >= 1, 'taps on Next advance it');
+    await tapSel('#sc-skip');
+    await until(page, () => document.getElementById('scene').hidden && __tt.G.scene === 1, 'a tap on Skip ends it');
+    await Q(page, () => __tt.scenes(false));
 
     const L = await layout(page);
     check(L.noHScroll, 'no sideways scroll');
@@ -290,6 +344,8 @@ async function nostorage() {
     const page = await open({ width: 1280, height: 760 }, { nostorage: true });
     await click(page, '#title-menu [data-act="new"]');
     await until(page, () => __tt.mode === 'play', 'boots and starts with localStorage throwing');
+    await until(page, () => !document.getElementById('scene').hidden, 'the prologue plays');
+    await page.keyboard.press('Escape');
     await page.keyboard.press('Space');
     await until(page, () => __tt.G.opens === 1, 'the chest opens');
     check(await Q(page, () => __tt.save() === false), 'saving fails quietly');

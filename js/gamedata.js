@@ -2404,14 +2404,15 @@ const games = [
     {
         id: 'game-154',
         title: 'Trinket Trove',
-        description: "A cozy treasure-collecting game: tap the chest over and over and keep or sell whatever pops out. 334 trinkets, each in six finishes (Natural, Ruby, Jade, Sapphire and the rare Gilded and Prismatic) for 2,004 finds, and 286 of them are souvenirs harvested from 16 other games in this collection (Gemcore's gems, Coppergate Lane's tools, the inn's kitchen, SANDSUNK's relics, the toy trucks of Hard Hat Harbor...), with 48 more, six chests and the attic painted with ElevenLabs. Keep a find to paste it into an extensive scrapbook of 448 sets, complete and partial: every item of a kind, a size or a use, every finish of one item, a whole kind in one finish, and a souvenir set for every game. Each set pays coins once. Tap the chest again to take the sensible choice (keep the new, sell the duplicate) and get into a rhythm; every 25th open is Lucky. Spend coins at the Workshop on six chests that bring rarer items, a Lucky Lock for rarer finishes, a Seeker's Lens that dodges duplicates, a bigger satchel and a focus on one kind; trade spare duplicates up for things you lack; and buy from or sell to a store with a wanted list. Ranks from Trinket Novice to Keeper of the Trove. Mouse, keyboard, gamepad or touch.",
-        icon: '\uD83D\uDCB0',
+        description: "A cozy treasure-collecting game starring Bixie, a little goblin girl who wants to be the next Goblin Queen. Old Queen Grizzlewort will hand her crown of spoons to whoever brings the finest hoard to the Great Hoard Moot, and Bixie has found a humming crate that opens onto other worlds. Tap it over and over and keep or sell whatever pops out: 334 trinkets in six finishes (Natural, Ruby, Jade, Sapphire and the rare Gilded and Prismatic) for 2,004 finds, and 286 of them are souvenirs harvested from 16 other games in this collection. Paste them into an extensive scrapbook of 448 sets, complete and partial: every item of a kind, a size or a use, every finish of one item, a whole kind in one finish, and a souvenir set for every world. A twelve-chapter story with Opaline the magpie curator and Vex, a grabby rival, follows your collecting, from the crate in the rafters to the coronation. Tap again to keep the new and sell the duplicate; every 25th open is Lucky. Upgrade to six chests that bring rarer items, buy a Lucky Lock and a Seeker's Lens, trade spares up, and sell to a store with a wanted list. Bixie, her cast, the chests and 48 trinkets are painted with ElevenLabs. Mouse, keyboard, gamepad or touch.",
+        icon: '\uD83D\uDC51',
         folder: 'game-154',
         version: '1.0.0',
         cssClass: 'trinket-trove',
         genre: 'cozy',
         tags: [
             { emoji: '\uD83E\uDDF0', label: 'Collecting' },
+            { emoji: '\uD83D\uDC51', label: 'Goblin queen story' },
             { emoji: '\uD83D\uDCD6', label: 'Scrapbook' },
             { emoji: '\uD83D\uDC46', label: 'Tapper' },
             { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs art' },

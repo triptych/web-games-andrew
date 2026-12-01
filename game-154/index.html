@@ -53,6 +53,8 @@
         <button id="btn-menu" class="ibtn" aria-label="Menu">☰</button>
     </div>
     <div id="rank" hidden></div>
+    <button id="goal" class="goal" hidden aria-label="Bixie's goal: open her story"><span class="goal-crown" aria-hidden="true">👑</span><span class="goal-body"><span id="goal-text">Goal</span><span class="goal-bar"><i id="goal-fill"></i></span></span></button>
+    <div id="bubble" class="bubble" hidden aria-live="polite"></div>
 
     <!-- under the chest -->
     <div id="lucky" hidden><div class="lucky-bar"><i id="lucky-fill"></i></div><span id="lucky-text">Lucky open in 25</span></div>
@@ -87,9 +89,9 @@
     <!-- Screens -->
     <div id="title" class="screen">
         <div class="sheet title-sheet">
-            <img class="title-chest" src="art/chest-3-open.webp" alt="">
+            <div class="title-art"><img class="title-chest" src="art/chest-3-open.webp" alt=""><img class="title-bixie" src="art/cast/bixie-cheer.webp" alt="Bixie the goblin girl, cheering"></div>
             <h1 class="logo">Trinket Trove</h1>
-            <p class="tagline">Tap the chest. Keep the treasures. Fill the scrapbook.</p>
+            <p class="tagline">Help Bixie the goblin collect her way to the throne. Tap the chest, keep the treasures, fill the scrapbook!</p>
             <nav class="menu" id="title-menu">
                 <button data-act="continue" id="btn-continue" class="btn primary" hidden>Continue</button>
                 <button data-act="new" class="btn primary" id="btn-new">New Collection</button>
@@ -111,6 +113,7 @@
     <div id="howto" class="screen" hidden>
         <div class="sheet">
             <h2>How to Play</h2>
+            <p><b>Bixie</b>, a small goblin of the rafters, wants to be the next <b>Goblin Queen</b>. The crown goes to whoever brings the finest hoard to the Great Hoard Moot, and knows every piece of it. Her goal for each chapter is at the top of the screen: tap it to read her story so far.</p>
             <p><b>Tap the chest</b> to open it. A trinket pops out: <b>Keep</b> it to paste it into your scrapbook, or <b>Sell</b> it for coins. Tapping the chest again does the sensible thing: it keeps a new find and sells a duplicate.</p>
             <p>Every trinket comes in six <b>finishes</b>: Natural, Ruby, Jade, Sapphire, Gilded and Prismatic. The last two are rare.</p>
             <p>The <b>Scrapbook</b> groups them into sets: every item of a <b>kind</b>, a <b>size</b> or a <b>use</b>, every finish of one item (a <b>spectrum</b>), a whole kind in one finish (a <b>palette</b>), and <b>souvenirs</b> from each game in the collection. Every set you fill pays coins once.</p>
@@ -144,6 +147,7 @@
             <div id="stats" class="stats"></div>
             <nav class="menu" id="pause-menu">
                 <button data-act="resume" class="btn primary">Back to the chest</button>
+                <button data-act="story" class="btn">👑 Bixie's Story</button>
                 <button data-act="howto" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>
                 <button data-act="quit" class="btn">Save &amp; Quit to Title</button>
@@ -231,12 +235,27 @@
         </div>
     </div>
 
-    <div id="curator" class="screen" hidden>
-        <div class="sheet title-sheet">
-            <img class="title-chest" src="art/chest-5-open.webp" alt="">
-            <h2 class="logo small">Keeper of the Trove</h2>
-            <p>Every kind, every size, every use and a souvenir from every game: your scrapbook is whole. The trinkets will keep coming, and somewhere out there is still a Prismatic you haven't seen.</p>
-            <div class="sheet-foot"><button class="btn primary" data-close>Keep collecting</button></div>
+    <div id="scene" class="screen scene" hidden>
+        <div class="sc-wrap">
+            <div id="sc-chapter" class="sc-chapter"></div>
+            <img id="sc-cg" class="sc-cg" alt="" hidden>
+            <div class="sc-box">
+                <img id="sc-por" class="sc-por" alt="">
+                <div class="sc-say">
+                    <div id="sc-name" class="sc-name"></div>
+                    <p id="sc-text" class="sc-text"></p>
+                </div>
+                <div class="sc-foot"><button id="sc-skip" class="btn small">Skip</button><button id="sc-next" class="btn primary">Next ▸</button></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="story" class="screen" hidden>
+        <div class="sheet">
+            <h2>👑 Bixie's Story</h2>
+            <div id="story-goal" class="story-goal"></div>
+            <div id="story-list" class="row-list"></div>
+            <div class="sheet-foot"><button class="btn primary" data-close>Close</button></div>
         </div>
     </div>
 

@@ -2,7 +2,7 @@
 
 **Genre:** Cozy collector / tapper (a "gacha without the gacha": no money, no timers, no energy)
 **Engine:** Vanilla JS: Canvas 2D stage and a DOM UI. Item art harvested from 16 games in the collection; chests, 48 new items and the backdrop painted with ElevenLabs. All sound is Web Audio.
-**Status:** v1.0.0
+**Status:** v1.0.0 (with Bixie and her story)
 
 ---
 
@@ -15,12 +15,52 @@ belongs to a kind, a size, a use and the game it came from, and the book is a pa
 (rarer items), luckier locks (rarer finishes), a lens that dodges duplicates, and more.
 
 The goal is flow: tap, glance, decide (or don't: tapping again takes the sensible choice), watch a
-bar fill, tap. Riffs on Pokémon-card pack openings, Animal Crossing's museum and Neko Atsume's
+bar fill, tap. Bixie the goblin girl (below) is doing the collecting: it is her way to the Goblin Queen's crown.
+Riffs on Pokémon-card pack openings, Animal Crossing's museum and Neko Atsume's
 catalogue, with the "every item in every colour" itch of a sticker album.
 
 It is also a museum of the collection: 286 of the 334 items are pictures from other games here
 (Gemcore's gems, Coppergate Lane's tools, Inn Over My Head's kitchen, SANDSUNK's relics, Hard Hat
 Harbor's toy trucks...), and each game is a Souvenir set whose items link back to it.
+
+## Bixie and her story
+
+**Bixie** is the mascot: a small goblin girl of the rafter warren (mint-green skin, a red polka-dot
+bandana, a satchel of pockets). Old **Queen Grizzlewort** is giving up her crown of spoons at the
+**Great Hoard Moot** to whoever brings the finest hoard and knows every piece of it. Bixie finds a
+humming rope-tied crate that opens onto other worlds (the other games in the collection) and sets
+out to collect her way to the throne, helped by **Opaline** the magpie curator and needled by **Vex**,
+a grabby rival who learns to trade instead of steal.
+
+Twelve chapters (`js/sim/data/story.js`). A chapter's scene plays when it begins; its goal, met by
+ordinary play, pays a reward and begins the next. Measured with the bot (skill 1 / casual):
+
+| # | Chapter | Goal that ends it | Reward | Begins at (opens) |
+|---|---|---|---|---|
+| 1 | The Crate in the Rafters | paste 10 trinkets | 30 | 0 |
+| 2 | A Magpie in the Window | the Iron-Bound Chest | 100 | 8 / 10 |
+| 3 | Vex | 60 different trinkets | 200 | 23 / 62 |
+| 4 | A Shine in the Dark | a Gilded and a Prismatic find | 250 | 61 / 72 |
+| 5 | Silver and Sapphire | the Silver Sapphire Chest | 400 | 220 / 195 |
+| 6 | The First Page | the first set | 600 | 241 / 502 |
+| 7 | Vex's Trick | a whole Kind set | 1,200 | 323 / 527 |
+| 8 | The Golden Ruby Chest | the Golden Ruby Chest | 2,000 | 577 / 672 |
+| 9 | Souvenirs | 12 Souvenir sets | 3,000 | 931 / 1,329 |
+| 10 | The Eve of the Moot | 30 of the 42 big sets | 6,000 | 1,060 / 1,459 |
+| 11 | The Great Hoard Moot | all 42 big sets | 10,000 | 1,227 / 1,774 |
+| 12 | Queen Bixie (the coronation) | none: every finish of everything | — | 1,424 / 2,510 |
+
+The story is the ending: chapter 12 is the coronation (a painted scene), and the game carries on.
+State: `G.chapter` (the chapter whose goal is active) and `G.scene` (scenes watched), and a `scene`
+command. A save from before the story starts it at the prologue and catches up on the next command.
+
+On the stage Bixie stands beside the chest in six poses (idle, cheer, wow, think, sad, wave): she
+gasps at epic, legendary, Gilded and Prismatic finds, cheers at sets, chapters, upgrades and trades,
+pouts at a full satchel, waves after a quiet spell, and says so in a speech bubble (rate-limited;
+poke her for more). Her current goal sits at the top of the screen; tapping it opens the story
+journal, where any chapter reached can be replayed. Dialogue scenes show each speaker's portrait
+(Bixie in six moods, the Queen kind and stern, Vex smug and sulky, Opaline), a typewriter line, Next
+and Skip.
 
 ## Core loop
 
@@ -98,8 +138,8 @@ kind 4× likelier.
   next}, rank, ended, stats`, the RNG state. Saved as JSON with `found` as a 0/1 string and completed
   sets by id, so a later catalogue can add items and sets without breaking saves.
 - **Commands** (`act(G, cmd)`): `open, keep, sell, sellHoard{uid|all}, tradeup{kind}, upgrade{id},
-  chest, focus{kind}, buy{slot}, restock`. Buttons, keys, the gamepad, the bot and the tests all send these.
-- **Events:** `open, keep, sell, set, rank, curator, upgrade, tier, focus, buy, tradeup, restock, full, deny`.
+  chest, focus{kind}, buy{slot}, restock, scene`. Buttons, keys, the gamepad, the bot and the tests all send these.
+- **Events:** `open, keep, sell, set, rank, curator, chapter, upgrade, tier, focus, buy, tradeup, restock, full, deny`.
 
 ## Controls
 
@@ -128,16 +168,17 @@ music-box loop through a noise-impulse reverb.
 | `js/sim/game.js` | Pure rules: `newGame`, `act`, draws, groups, store, `serialize`/`deserialize` |
 | `js/sim/bot.js` | The bot (skill 1 and a casual 0.5) through `act()` |
 | `js/sim/data/items.js` | The item table, written by `dev/art/harvest.py` |
+| `js/sim/data/story.js` | Bixie's twelve chapters: cast, lines, goals, rewards |
 | `js/sim/data/catalog.js` | Kinds, sizes, uses, finishes, rarities, origins, the 448 groups and their indexes |
 | `js/view/view.js` | The Canvas 2D stage and effects |
 | `js/view/tint.js` | Finish painting, cached canvases and thumbnails, silhouettes |
 | `js/ui.js` | HUD, the find card, Scrapbook, Satchel, Store, Workshop, menus, toasts |
 | `js/audio.js`, `js/save.js`, `js/config.js` | Sound, guarded storage, every tuning number |
-| `dev/art/` | `manifest.txt` (every item: source, name, kind, size, use, rarity), `harvest.py`, `chests.py`, README |
+| `dev/art/` | `manifest.txt` (every item: source, name, kind, size, use, rarity), `harvest.py`, `chests.py`, `cast.py` (Bixie and the story cast), README |
 
 ## Testing
 
-See [dev/README.md](dev/README.md). `simtest.mjs` (111 checks): purity, the catalogue (every
+See [dev/README.md](dev/README.md). `simtest.mjs` (158 checks, including the story): purity, the catalogue (every
 picture exists, every set can fill, every find helps six sets), every rule above, determinism and
 save round trips (including a save from a smaller catalogue), and the bot over 10,000 opens on four
 seeds with asserted pacing bands. `browsertest.mjs`: desktop with real keys and mouse, two
@@ -184,3 +225,7 @@ What changed because of it:
   tiers; keep/sell with a quick choice; the Satchel and trade-ups; 448 sets in six kinds of page;
   Store with wanted items; Workshop upgrades and focus; lucky opens; curator ranks and an ending;
   procedural sound and a music box; sim and browser tests.
+- Bixie the goblin girl, the mascot: six stage poses with reactions and a speech bubble, a
+  twelve-chapter story to become Goblin Queen (Queen Grizzlewort, Opaline, Vex), dialogue scenes
+  with portraits, a goal banner and a replayable story journal, and a painted coronation. She is the
+  Pocket Garden character too.

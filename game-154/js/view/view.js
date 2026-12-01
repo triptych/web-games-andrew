@@ -22,6 +22,9 @@ export class View {
         this.bg = loadImg('art/backdrop.webp');
         this.chests = [0, 1, 2, 3, 4, 5].map((t) => ({ closed: loadImg(`art/chest-${t}.webp`), open: loadImg(`art/chest-${t}-open.webp`) }));
         this.tier = 0;
+        // Bixie, beside the chest: a pose held until `until`, then back to idle
+        this.bixieImgs = Object.fromEntries(['idle', 'cheer', 'wow', 'think', 'sad', 'wave'].map((p) => [p, loadImg(`art/cast/bixie-${p}.webp`)]));
+        this.bixie = { pose: 'wave', until: 2.5, t: 0 };
         this.bounce = 0;          // squash after a tap
         this.lid = 0;             // 1 open .. 0 closed
         this.shake = 0;
@@ -64,7 +67,13 @@ export class View {
             this.base = 64 + room * 0.95;
         }
         this.ch = this.cw * 0.86;
+        // Bixie stands to the chest's left, a little taller than it, never off the edge
+        this.bh = Math.min(this.ch * (this.landscape ? 1.05 : 1.3), this.landscape ? h * 0.4 : 190);
+        const bw = this.bh * 0.62;
+        this.bx = Math.max(bw / 2 + 4, this.landscape ? this.cx - this.cw * 0.78 : this.cx - this.cw / 2 - bw * 0.18);
         const root = document.documentElement.style;
+        root.setProperty('--bixie-x', this.bx + 'px');
+        root.setProperty('--bixie-top', (this.base - this.bh - 6) + 'px');
         root.setProperty('--chest-x', this.cx + 'px');
         root.setProperty('--chest-base', this.base + 'px');
         root.setProperty('--chest-w', this.cw + 'px');
@@ -78,6 +87,14 @@ export class View {
         return x > this.cx - this.cw / 2 - pad && x < this.cx + this.cw / 2 + pad &&
             y > this.base - this.ch * 1.9 - pad && y < this.base + pad;
     }
+
+    /** Is a client point on Bixie? */
+    hitBixie(clientX, clientY) {
+        const r = this.canvas.getBoundingClientRect();
+        const x = clientX - r.left, y = clientY - r.top, w = this.bh * 0.62;
+        return x > this.bx - w / 2 && x < this.bx + w / 2 && y > this.base - this.bh && y < this.base + 6;
+    }
+    pose(p, secs = 1.6) { this.bixie.pose = p; this.bixie.until = this.bixie.t + secs; }
 
     itemPos(time) {
         const s = this.itemSize();
@@ -108,6 +125,8 @@ export class View {
     onEvents(G, events, time) {
         for (const e of events) {
             if (e.type === 'open') {
+                if (e.rarity >= 3 || e.color >= 4) this.pose('wow', 1.8);
+                else if (e.lucky) this.pose('cheer', 1.4);
                 this.bounce = 1;
                 this.lid = 1;
                 const r = e.rarity;
@@ -140,7 +159,10 @@ export class View {
                 this.burst(this.w / 2, this.h * 0.45, 24, ['#a3f7bf', '#fff3c4', '#6be0ff'], 240);
             } else if (e.type === 'full') {
                 this.shake = 0.4;
-            }
+                this.pose('sad', 1.8);
+            } else if (e.type === 'deny') this.pose('sad', 1.4);
+            if (e.type === 'set' || e.type === 'chapter' || e.type === 'tier' || e.type === 'upgrade' || e.type === 'tradeup' || e.type === 'buy') this.pose('cheer', 1.8);
+            else if (e.type === 'keep' && e.isNew && ITEMS[baseOf(e.uid)].rarity >= 2 && this.bixie.pose === 'idle') this.pose('cheer', 0.9);
         }
     }
 
@@ -188,6 +210,8 @@ export class View {
             ctx.restore();
         }
 
+        this.drawBixie(ctx, dt, time);
+
         // the find, hovering over the open chest
         if (this.item) this.drawItem(ctx, time);
 
@@ -228,6 +252,25 @@ export class View {
             ctx.fillStyle = hexA(this.flashColor, this.flash * 0.25);
             ctx.fillRect(0, 0, this.w, this.h);
         }
+    }
+
+    drawBixie(ctx, dt, time) {
+        const b = this.bixie;
+        b.t += dt;
+        if (b.pose !== 'idle' && b.t > b.until) b.pose = 'idle';
+        const im = this.bixieImgs[b.pose], ref = this.bixieImgs.idle;
+        if (!im.complete || !im.naturalWidth || !ref.naturalHeight) return;
+        const k = this.bh / ref.naturalHeight;          // one scale for every pose: a cheer is taller
+        const w = im.naturalWidth * k, hgt = im.naturalHeight * k;
+        const breathe = 1 + Math.sin(time * 2.4) * 0.012;
+        const hop = b.pose === 'cheer' && !this.reduced ? Math.abs(Math.sin(b.t * 9)) * 10 : 0;
+        ctx.save();
+        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.beginPath(); ctx.ellipse(this.bx, this.base + 2, w * 0.36, 7, 0, 0, TAU); ctx.fill();
+        ctx.translate(this.bx, this.base - hop);
+        ctx.scale(1, breathe);
+        ctx.drawImage(im, -w / 2, -hgt, w, hgt);
+        ctx.restore();
     }
 
     drawBackdrop(ctx) {

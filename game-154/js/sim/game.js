@@ -11,12 +11,14 @@
 //   { t: 'focus', kind }          set (or with kind null, clear) the chest's focus
 //   { t: 'buy', slot }            buy an item from the store
 //   { t: 'restock' }              pay to restock the store now
+//   { t: 'scene' }                the player has watched the next story scene
 
 import {
     CHESTS, colorWeights, UPGRADES, upgradeCost, SEEKER_PER_LEVEL, APPRAISER_PER_LEVEL, HOARD,
     LUCKY, FOCUS, tradeupCost, NEW_FIND_BONUS, STORE, RANKS,
 } from '../config.js';
 import { makeRng } from '../../../lib/core/rng.js';
+import { STORY, LAST } from './data/story.js';
 import {
     ITEMS, NB, NC, NU, uidOf, baseOf, colorOf, uidValue, GROUPS, GROUPS_OF_UID, BASES_BY_RARITY,
     BASES_BY_KIND, KINDS, GROUP_BY_ID,
@@ -43,6 +45,8 @@ export function newGame(seed = 1) {
         store: { stock: [], wanted: [], next: 0 },
         rank: 0,
         ended: 0,
+        chapter: 0,                         // Bixie's story: the chapter whose goal is active
+        scene: 0,                           // story scenes watched (scene k plays when chapter k begins)
         stats: { kept: 0, sold: 0, earned: 0, fromSets: 0, legendary: 0, prismatic: 0, tradeups: 0, bought: 0 },
         events: [],
     };
@@ -211,8 +215,53 @@ function resolveQuick(G) {
     else { const uid = G.pending.uid; G.pending = null; sell(G, uid); }
 }
 
+// ------------------------------------------------------------------ the story
+/** Progress on a story goal: { have, need }. */
+export function storyGoal(G, goal) {
+    if (!goal) return { have: 0, need: 0 };
+    const doneOf = (type) => GROUPS.reduce((a, g, gi) => a + (G.done[gi] && (type === 'broad' ? BROAD.has(g.type) : g.type === type) ? 1 : 0), 0);
+    switch (goal.t) {
+        case 'found': return { have: Math.min(goal.n, foundCount(G)), need: goal.n };
+        case 'bases': { let n = 0; for (let b = 0; b < NB; b++) if (baseFound(G, b)) n++; return { have: Math.min(goal.n, n), need: goal.n }; }
+        case 'tier': return { have: Math.min(goal.n, G.tier), need: goal.n };
+        case 'finishes': {
+            let gild = 0, prism = 0;
+            for (let u = 0; u < NU; u++) if (G.found[u]) { if (colorOf(u) === 4) gild = 1; else if (colorOf(u) === 5) prism = 1; }
+            return { have: gild + prism, need: 2 };
+        }
+        case 'sets': return { have: Math.min(goal.n, G.done.reduce((a, d) => a + d, 0)), need: goal.n };
+        case 'kindSet': return { have: Math.min(1, doneOf('kind')), need: 1 };
+        case 'fromSets': return { have: Math.min(goal.n, doneOf('from')), need: goal.n };
+        case 'broad': return { have: Math.min(goal.n, doneOf('broad')), need: goal.n };
+    }
+    return { have: 0, need: 1 };
+}
+
+function checkStory(G) {
+    while (G.chapter < LAST) {
+        const ch = STORY[G.chapter];
+        const p = storyGoal(G, ch.goal);
+        if (p.have < p.need) break;
+        G.coins += ch.reward;
+        G.stats.earned += ch.reward;
+        G.chapter++;
+        G.events.push({ type: 'chapter', ch: G.chapter, reward: ch.reward });
+    }
+}
+
 // ------------------------------------------------------------------ the one entry point
 export function act(G, cmd) {
+    if (cmd.t === 'scene') {
+        if (G.scene > G.chapter) return false;
+        G.scene++;
+        return true;
+    }
+    const r = actInner(G, cmd);
+    checkStory(G);
+    return r;
+}
+
+function actInner(G, cmd) {
     switch (cmd.t) {
         case 'open': {
             resolveQuick(G);
@@ -347,6 +396,8 @@ export function deserialize(d) {
     G.done = new Array(GROUPS.length).fill(0);
     for (const id of done) if (GROUP_BY_ID[id] !== undefined) G.done[GROUP_BY_ID[id]] = 1;
     G.rng.setState(rngState);
+    if (!Number.isInteger(G.chapter)) G.chapter = 0;   // a save from before the story: it catches up on the next command
+    if (!Number.isInteger(G.scene)) G.scene = 0;
     return G;
 }
 

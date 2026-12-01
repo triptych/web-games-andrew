@@ -26,6 +26,8 @@ let bot = null;
 let dirty = 0;
 let lastSave = 0;
 let time = 0;
+let lastAct = 0;
+let autoScenes = true;       // ?debug=1 tests can turn the story's automatic scenes off
 let last = performance.now();
 const seen = {};
 
@@ -48,13 +50,21 @@ view.targets = () => {
 function dispatch(cmd) {
     if (mode !== 'play') return false;
     const okd = act(G, cmd);
-    if (cmd.t !== 'open') audio.ui(okd ? 'click' : 'deny');
+    if (cmd.t !== 'open' && cmd.t !== 'scene') audio.ui(okd ? 'click' : 'deny');
     // the first time a find appears, start painting its finish so the stage has it next frame
     if (G.pending) tinted(G.pending.uid).catch(() => {});
     flushEvents();
     ui.refresh(G);
     dirty++;
+    lastAct = time;
+    maybeScene();
     return okd;
+}
+
+/** A chapter has begun whose scene hasn't been watched: play it (and the next, if one is waiting). */
+function maybeScene() {
+    if (!autoScenes || mode !== 'play' || ui.sc || G.scene > G.chapter) return;
+    ui.playScene(G.scene, { onDone: () => { dispatch({ t: 'scene' }); } });
 }
 
 function flushEvents() {
@@ -64,6 +74,7 @@ function flushEvents() {
     view.onEvents(G, ev, time);
     audio.onEvents(G, ev);
     ui.onEvents(G, ev);
+    ui.reactTo(G, ev);
 }
 
 function maybeSave(force = false) {
@@ -107,6 +118,7 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
     else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'story') ui.open('story');
     else ui.open(a);
 });
 document.getElementById('btn-menu').addEventListener('click', () => ui.open('pause'));
@@ -123,6 +135,8 @@ function startGame(g) {
     ui.showPlay(true);
     ui.refresh(G);
     saveGame(G);
+    lastAct = time;
+    maybeScene();
 }
 
 function toTitle() {
@@ -138,6 +152,11 @@ function toTitle() {
 // The chest acts on finger-down: a click waits for the lift and feels late.
 document.getElementById('view').addEventListener('pointerdown', (e) => {
     if (mode !== 'play' || ui.anyScreen() || e.button > 0) return;
+    if (view.hitBixie(e.clientX, e.clientY) && !view.hitChest(e.clientX, e.clientY)) {
+        ui.quip('poke', true);
+        view.pose(Math.random() < 0.5 ? 'cheer' : 'wave', 1.2);
+        return;
+    }
     if (!view.hitChest(e.clientX, e.clientY)) return;
     e.preventDefault();
     dispatch({ t: 'open' });
@@ -151,6 +170,7 @@ window.addEventListener('keydown', (e) => {
     if (ui.anyScreen()) {
         if (e.code === 'ArrowDown' || e.code === 'ArrowRight') { e.preventDefault(); ui.moveFocus(1); }
         else if (e.code === 'ArrowUp' || e.code === 'ArrowLeft') { e.preventDefault(); ui.moveFocus(-1); }
+        else if (e.code === 'Escape' && ui.top() === 'scene') { e.preventDefault(); ui.sceneEnd(); }
         else if (e.code === 'Escape' && !['title'].includes(ui.top())) { e.preventDefault(); audio.ui('close'); ui.closeTop(); }
         return;
     }
@@ -174,7 +194,8 @@ function pollPad() {
         if (edge(13) || edge(15)) ui.moveFocus(1);
         if (edge(12) || edge(14)) ui.moveFocus(-1);
         if (edge(0)) document.activeElement?.click?.();
-        if ((edge(1) || edge(9)) && ui.top() !== 'title') ui.closeTop();
+        if ((edge(1) || edge(9)) && ui.top() === 'scene') ui.sceneEnd();
+        else if ((edge(1) || edge(9)) && ui.top() !== 'title') ui.closeTop();
     } else if (mode === 'play') {
         if (edge(0)) dispatch({ t: 'open' });
         if (edge(2)) document.getElementById('rv-keep').click();
@@ -199,7 +220,13 @@ function frame(now) {
         if (botT > 0.25) { botT = 0; dispatch(botCommand(G, bot)); }
     }
     flushEvents();
-    view.frame(mode === 'play' ? G : G, dt, time);
+    // a quiet minute: Bixie waves and nudges
+    if (mode === 'play' && !ui.anyScreen() && time - lastAct > 18) {
+        lastAct = time;
+        view.pose('wave', 2);
+        ui.quip('idle', true);
+    }
+    view.frame(G, dt, time);
     maybeSave();
 }
 
@@ -228,5 +255,7 @@ if (DEBUG) {
         },
         save: () => saveGame(G),
         hasSave,
+        /** Turn automatic story scenes off (a test that is not about the story) or on. */
+        scenes(on) { autoScenes = !!on; if (on) maybeScene(); },
     };
 }
