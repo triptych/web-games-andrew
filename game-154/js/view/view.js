@@ -62,12 +62,17 @@ export class View {
         this.canvas.width = Math.round(w * dpr);
         this.canvas.height = Math.round(h * dpr);
         this.landscape = w > h * 1.15;
-        // Landscape: the chest stands on the left and the find card is on the right. Portrait phone: the
+        // Landscape: Bixie and the chest stand together in the middle (shifted left only as far as needed
+        // to stay clear of the find card on the right, which never covers them). Portrait phone: the
         // chest stands on the rug just above the nav and never moves (a fast second tap must land on it
         // again), the find card sits at the top under the goal, and the find floats between the two.
         if (this.landscape) {
-            this.cx = w * 0.3;
+            this.cx = w * 0.3;                        // set below, once Bixie's width is known
             this.cw = Math.min(w * 0.26, h * 0.42, 300);
+            // on a narrower screen give up to 15% of the chest's size so the pair can stay centred next
+            // to the card (the pair is about 1.56 chest widths; centred, its right edge is w/2 + 0.78 cw)
+            const cardLeft = w - 16 - Math.min(420, w * 0.46);
+            this.cw = Math.max(Math.min(this.cw, (cardLeft - 24 - w / 2) / 0.78), this.cw * 0.85);
             this.base = h * 0.86;
         } else {
             this.cx = w / 2;
@@ -79,6 +84,11 @@ export class View {
         // Bixie stands to the chest's left, a little taller than it, never off the edge
         this.bh = Math.min(this.ch * (this.landscape ? 1.05 : 1.3), this.landscape ? h * 0.4 : 190);
         const bw = this.bh * 0.62;
+        if (this.landscape) {
+            // the pair spans [cx - 0.78 cw - bw/2, cx + cw/2]; put its middle in the middle of the screen
+            const cardLeft = w - 16 - Math.min(420, w * 0.46);        // style.css: #reveal in landscape
+            this.cx = Math.min(w / 2 + this.cw * 0.14 + bw / 4, cardLeft - 24 - this.cw / 2);
+        }
         this.bx = Math.max(bw / 2 + 4, this.landscape ? this.cx - this.cw * 0.78 : this.cx - this.cw / 2 - bw * 0.18);
         const root = document.documentElement.style;
         root.setProperty('--bixie-x', this.bx + 'px');

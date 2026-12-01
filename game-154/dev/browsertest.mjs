@@ -3,7 +3,8 @@
  *
  * desktop (1280×760): boot to the title with no errors, the ← Games link on top, the art loads →
  *   New Collection → the story theme plays in the prologue, the attic theme after it → (the chest rattles before it opens and wobbles when left alone) → Bixie's prologue (real Space, Escape skips) → a real K meets her first goal and
- *   chapter 2's scene plays (clicked through) → the story journal and a replay → poking Bixie → a real Space opens the chest → K keeps → a real mouse press on the chest opens
+ *   chapter 2's scene plays (clicked through) → the story journal and a replay → poking Bixie →
+ *   Bixie and the chest stand centred at 1280×760 and 1920×990 and the find card stays clear → a real Space opens the chest → K keeps → a real mouse press on the chest opens
  *   (pressing it again while it is open does nothing but a nudge) → Sell on a new find asks twice → B opens the
  *   Scrapbook, tabs, a set, an item, Escape closes each → the Workshop buys a chest and an upgrade →
  *   a duplicate kept goes to the Satchel, Sell all → the Store buys → Escape opens the menu, a real
@@ -82,6 +83,26 @@ const layout = (page) => Q(page, () => {
     };
 });
 const chestPoint = (page) => Q(page, () => ({ x: __tt.view.cx, y: __tt.view.base - __tt.view.ch * 0.45 }));
+// Bixie and the chest as one group: its middle, and whether the find card overlaps the chest
+const stageLayout = (page) => Q(page, () => {
+    const v = __tt.view, bw = v.bh * 0.62;
+    const left = Math.min(v.bx - bw / 2, v.cx - v.cw / 2), right = Math.max(v.bx + bw / 2, v.cx + v.cw / 2);
+    const card = document.getElementById('reveal');
+    const r = card.hidden ? null : card.getBoundingClientRect();
+    const overlap = r && !(r.bottom <= v.base - v.ch || r.top >= v.base || r.right <= v.cx - v.cw / 2 || r.left >= v.cx + v.cw / 2);
+    return { mid: (left + right) / 2, w: innerWidth, overlap: !!overlap };
+});
+async function centred(page, label) {
+    // reported at 1920×990: the chest and Bixie sat in the left third, with the card nowhere near
+    await Q(page, () => { __tt.G.pending = null; __tt.ui.refresh(__tt.G); });
+    const a = await stageLayout(page);
+    check(Math.abs(a.mid - a.w / 2) < a.w * 0.04, `${label}: Bixie and the chest stand in the middle (group centre ${Math.round(a.mid)} of ${a.w})`);
+    await Q(page, () => { __tt.act({ t: 'open' }); });
+    await page.waitForTimeout(400);
+    const b = await stageLayout(page);
+    check(!b.overlap && Math.abs(b.mid - a.mid) < 1, `${label}: with the find card up, nothing moves and the card is clear of the chest`);
+    await Q(page, () => { __tt.act({ t: 'keep' }); });
+}
 const reportErrors = (label) => { check(errors.length === 0, `${label}: no console errors, page errors or failed requests`); for (const e of errors.slice(0, 8)) console.log('    ', e); };
 
 // ======================================================================
@@ -141,6 +162,13 @@ async function desktop() {
     await until(page, () => !document.getElementById('bubble').hidden && document.getElementById('bubble').textContent.length > 3, 'poking Bixie makes her talk');
     // the rest of this run is not about the story
     await Q(page, () => { __tt.scenes(false); __tt.G.pending = null; __tt.G.opens = 0; __tt.ui.refresh(__tt.G); });
+    await centred(page, '1280×760');
+    await page.setViewportSize({ width: 1920, height: 990 });
+    await page.waitForTimeout(300);
+    await centred(page, '1920×990');
+    await page.setViewportSize({ width: 1280, height: 760 });
+    await page.waitForTimeout(300);
+    await Q(page, () => { __tt.G.pending = null; __tt.G.opens = 0; __tt.ui.refresh(__tt.G); });
 
     await page.keyboard.press('Space');
     await until(page, () => __tt.G.opens === 1 && __tt.G.pending && !document.getElementById('reveal').hidden, 'a real Space opens the chest and shows the find');

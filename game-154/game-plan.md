@@ -2,7 +2,7 @@
 
 **Genre:** Cozy collector / tapper (a "gacha without the gacha": no money, no timers, no energy)
 **Engine:** Vanilla JS: Canvas 2D stage and a DOM UI. Item art harvested from 16 games in the collection; chests, 48 new items and the backdrop painted with ElevenLabs. All sound is Web Audio.
-**Status:** v1.1.0
+**Status:** v1.1.1
 
 ---
 
@@ -225,6 +225,11 @@ What changed because of it:
 - ElevenLabs sound effects could replace the synth chest thump.
 
 ## Changelog
+
+### v1.1.1 (2026-12-01)
+- Desktop and wide screens: Bixie and the chest stand together in the middle of the rug (they were in
+  the left third). On narrower landscape screens the chest shrinks up to 15%, then shifts left only
+  as far as the find card needs.
 
 ### v1.1.0 (2026-12-01)
 - Music by ElevenLabs: a whimsical attic theme while collecting and a warm storybook theme on the
