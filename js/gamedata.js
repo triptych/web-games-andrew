@@ -2418,6 +2418,24 @@ const games = [
             { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs art' },
             { emoji: '\uD83C\uDFA8', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-155',
+        title: 'Threshold',
+        description: "You wake chained to a wooden desk in a plain stone room with no idea who you are. In front of you is a magical portal. Every so often something steps out of it: a farmer, a cybernetic mercenary, an undead elven prince, a plague doctor, a demon lawyer, a scarecrow, an owl with spectacles. Behind you, out of reach of your chain, is a staircase. You are the desk. Read each soul's Writ against the Registry's ever-changing Edicts, spend the wicks of a dwindling candle on questions (name, purpose, the glowing Mark on their wrist, what is in the satchel) and decide: admit them up the stairs, or turn them back through the portal. 42 souls over nine shifts, each with quotas to meet (the granaries want a farmer, the infirmary a healer), Writs that lie, tells that give them away, and red herrings that don't. Wrong calls raise Unrest, and at eight the shift is over. Along the way you learn that if you ask a soul for a coin it gives you strength, and that strength can break the chain, one link and one memory at a time. Who you are, why you are here and what became of the person who sat here before you are the real puzzle; everyone you let through will matter in the end. A cel-shaded, moody storybook with all of its art, music and sound effects by ElevenLabs. Mouse, keyboard, gamepad or touch.",
+        icon: '\uD83D\uDD6F\uFE0F',
+        folder: 'game-155',
+        version: '1.0.0',
+        cssClass: 'threshold',
+        genre: 'story',
+        tags: [
+            { emoji: '\uD83D\uDCC4', label: 'Document thriller' },
+            { emoji: '\uD83C\uDF00', label: 'Portal interviews' },
+            { emoji: '\uD83D\uDD6F\uFE0F', label: 'Mystery' },
+            { emoji: '\uD83C\uDFA8', label: 'Cel-shaded art' },
+            { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs art & sound' },
+            { emoji: '\uD83D\uDDBC\uFE0F', label: 'Canvas 2D' }
+        ]
     }
 ];
 

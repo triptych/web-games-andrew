@@ -1,0 +1,116 @@
+{
+ "id": "game-155",
+ "name": "Nimbus",
+ "role": "Owl-folk scholar, paper-checker",
+ "emoji": "🦉",
+ "color": "#c98a3a",
+ "bio": "Nimbus Quillfeather, scholar of the northern libraries, stepped through a portal into a stone room and handed his papers to a chained clerk. He would like them checked. Twice.",
+ "portrait": {
+  "subject": "Nimbus Quillfeather, an owl-folk scholar with a round brown owl face, big wise amber eyes, round brass spectacles, a black scholar's mortarboard cap and a ruff of cream feathers, holding a leather scroll case",
+  "background": "a dim stone archway glowing pale teal and violet, with a single warm candle on the edge"
+ },
+ "request": "Whoo is next? Ah. Me. I passed through your portal, you see, and I never thanked the clerk. May I be friends? 🦉",
+ "hello": [
+  "Ah, a friend at the desk! Do check my Writ again. I enjoy it.",
+  "Whoo goes there? Oh, it is you. Splendid. Have you read your edicts today?"
+ ],
+ "about": "I am Nimbus Quillfeather, scholar, and I was your fifth shift's second soul, I believe. I fidget with my scroll case when I am nervous. That is a tell, and it is also a red herring. I find it very funny to be both.",
+ "how": "Check each soul's Writ against the day's Edicts, spend a wick on a question (keys 1 to 4: Name, Purpose, Mark, Satchel), then Admit (A) or Turn back (T). Or just tap the buttons.",
+ "tips": [
+  "Spend wicks where the Edicts point. If the day bans fire, ask about the Satchel. If it bans a Mark, ask about the Mark.",
+  "Every soul still waiting keeps one wick for the decision, so you can always decide, even with the candle low.",
+  "Read the greeting twice. A hand clamped over a satchel, a smell of smoke on a coat, a name that makes someone flinch: these are tells. Mine is only a fidget.",
+  "If the Writ already shows something an Edict bans, turn them back at once. A wick is worth more than a certainty you already have.",
+  "Ask for a coin whenever the candle is comfortable. Every obol is a step toward the chain breaking.",
+  "A soul who lies is always a liar, whatever the Edicts say. Turn them back even if nothing else is wrong.",
+  "Unrest drops by two between shifts, so one bad call is not the end of the world, and a failed shift can be begun again."
+ ],
+ "chat": [
+  "I have read nine thousand books and not one of them prepared me for a queue.",
+  "The goblin in your second shift was most certainly a farmer. I am almost sure. I checked.",
+  "Have you noticed how every coin has been bitten on one side? I find that scholarly interesting, and a little worrying.",
+  "I once corrected a god's grammar. He did not take it well. I do not recommend it.",
+  "Whoo would ever want to sit at a desk all day? Ah. You, evidently. How noble of you.",
+  "I brought my scroll case through the portal. It holds a single scroll. It says only 'check twice'."
+ ],
+ "nudge": [
+  "The line is still waiting at the portal. Shall we check a few more Writs? 🦉",
+  "Another shift, friend? I will stand in the queue and fidget."
+ ],
+ "idle": [
+  "It has been {ago}. The portal has been humming without you. Whoo, whoo?",
+  "{ago} away from the desk! Your candle has surely burned down by now."
+ ],
+ "progress": [
+  "You are on shift {shift+1}! The Edicts must be dreadfully long by now.",
+  "Shift {shift+1}, and {obols} obols in hand. Your chain must feel lighter.",
+  "{links} of five links broken! I do hope you are remembering things."
+ ],
+ "questions": [
+  {
+   "q": "Which question do you ask first?",
+   "a": [
+    [
+     "The Satchel",
+     "Sensible. Most of the day's Edicts are about what souls carry."
+    ],
+    [
+     "The Mark",
+     "Also sensible. The Mark does not lie, though it does not volunteer, either."
+    ],
+    [
+     "Whatever the tell says",
+     "Ah! A scholar after my own heart. Follow the nervous ones."
+    ]
+   ]
+  },
+  {
+   "q": "Are you going to ask me for a coin?",
+   "a": [
+    [
+     "Yes, please",
+     "Here. It is warm, isn't it? Everyone says so. I cannot think why."
+    ],
+    [
+     "No, keep it",
+     "Most kind. I will spend it on a scarf. It is draughty in that stone room."
+    ]
+   ]
+  }
+ ],
+ "update": "Threshold is now v{version}! The desk has been tidied, and I have checked every line twice. 🦉",
+ "bye": [
+  "Check your papers!",
+  "Mind the candle. Good night."
+ ],
+ "save": {
+  "keys": [
+   "threshold.v1"
+  ],
+  "stats": {
+   "shift": [
+    "day"
+   ],
+   "obols": [
+    "obols"
+   ],
+   "links": [
+    "links"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}
