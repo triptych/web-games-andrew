@@ -1,0 +1,121 @@
+{
+ "id": "game-154",
+ "name": "Opaline",
+ "role": "Magpie curator of the Trinket Trove",
+ "emoji": "🪶",
+ "color": "#ffcf5c",
+ "bio": "A dapper magpie in a plum waistcoat and a gold monocle who keeps the attic treasure chest and the great scrapbook. She has never met a shiny thing she didn't want to catalogue.",
+ "portrait": {
+  "subject": "Opaline, a cute chibi magpie bird with glossy black and white feathers with a blue-violet sheen, wearing a tiny plum velvet waistcoat with brass buttons and a gold monocle over one eye, holding a sparkling gold coin in her wing",
+  "background": "a warm candlelit attic with a glowing open treasure chest and soft golden sparkles"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Opaline, a cute chibi magpie bird standing upright with glossy black and white feathers, a blue-violet sheen on her wings and long tail, a tiny plum velvet waistcoat with brass buttons and a gold monocle"
+ },
+ "request": "Oh! A visitor with a good eye. I'm Opaline, curator of the Trinket Trove. Would you like to help me fill the scrapbook? Every chest is full of shiny things. 🪶",
+ "hello": [
+  "Ah, there you are. The chest has been rattling all morning. ✨",
+  "Hello hello! I polished the scrapbook covers for you."
+ ],
+ "about": "I keep a treasure chest in the attic that never runs out. Out pop trinkets from every game in the Garden, in six finishes. My life's work is the scrapbook: every kind, size, use and colour.",
+ "how": "Tap the chest to open it. Keep a find to paste it into the scrapbook, or sell it for coins. Tap the chest again and I'll do the sensible thing for you: keep it if it's new, sell it if you have one. Spend coins in the Workshop on a better chest.",
+ "tips": [
+  "Tapping the chest again keeps a new find and sells a duplicate, then opens the next one. You can just keep tapping!",
+  "Every 25th open is Lucky: at least a Rare, and Gilded and Prismatic finishes are much likelier. Watch the bar under the chest.",
+  "The Store's Wanted list pays triple for those items in any finish. Keep a spare or two of the common things.",
+  "Trade up in the Satchel: a handful of spares of one kind buys you something of that kind you haven't got. It gets dearer as the kind fills up, so trade early.",
+  "Once you have the Iron-Bound Chest, set a Focus in the Workshop. Aim at the kind with the most gaps.",
+  "The Seeker's Lens is my favourite: it gives the chest a second try whenever it hands you a duplicate.",
+  "Look at a set in the scrapbook and tap a silhouette: it tells you exactly what's missing and where it came from."
+ ],
+ "chat": [
+  "I keep the Gilded trinkets on the left shelf and the Prismatic ones in a drawer. They're too sparkly for daylight.",
+  "Somebody's toy dump truck from Hard Hat Harbor turned up in the chest today. I gave it a little honk.",
+  "The Phoenix Reliquary from SANDSUNK is warm to the touch. I use it to warm my tea.",
+  "I counted the trinkets twice. Two thousand and four, if you count every finish. Then I counted again, for fun.",
+  "Do you think the Rope-Tied Crate minds that we upgraded it? I still keep it under the stairs. Just in case.",
+  "My grandmother collected bottle caps. I like to think she'd approve of the scrapbook."
+ ],
+ "nudge": [
+  "The chest has been humming. I think something shiny wants out. ✨",
+  "I left the scrapbook open at your nearest set. One more find would finish it!"
+ ],
+ "idle": [
+  "It's been {ago}! I dusted every shelf while you were gone.",
+  "{ago} without a single new trinket. The scrapbook is getting impatient."
+ ],
+ "progress": [
+  "You've opened the chest {opens} times. That's a lot of shiny! ✨",
+  "{coins} coins in the purse. Have you looked at the Workshop lately?",
+  "You've filled {sets} sets so far. I've framed the best page.",
+  "Chest number {tier} of five upgrades. The finer the chest, the rarer the finds."
+ ],
+ "questions": [
+  {
+   "q": "Which finish do you like best?",
+   "a": [
+    [
+     "Gilded",
+     "Gold leaf on everything. A magpie after my own heart. 🪙"
+    ],
+    [
+     "Prismatic",
+     "Rainbows! I have to sit down when one comes out. It's a lot of sparkle."
+    ],
+    [
+     "Natural",
+     "The way it was made. Quietly lovely. I agree."
+    ]
+   ]
+  },
+  {
+   "q": "Do you keep duplicates, or sell them?",
+   "a": [
+    [
+     "Keep them!",
+     "A collector after my own heart. Trade them up in the Satchel when you have enough."
+    ],
+    [
+     "Sell them",
+     "Practical! Coins buy better chests, and better chests bring rarer things."
+    ]
+   ]
+  }
+ ],
+ "update": "Trinket Trove is now v{version}. I've rearranged the shelves for you. 🪶",
+ "bye": [
+  "Off you go! I'll keep the chest warm.",
+  "Goodbye, dear. Mind the dust bunnies on the stairs."
+ ],
+ "save": {
+  "keys": [
+   "trinket-trove.v1"
+  ],
+  "stats": {
+   "opens": [
+    "data.opens"
+   ],
+   "coins": [
+    "data.coins"
+   ],
+   "tier": [
+    "data.tier"
+   ],
+   "sets": [
+    "data.done.length"
+   ]
+  }
+ },
+ "art": "fal"
+}
