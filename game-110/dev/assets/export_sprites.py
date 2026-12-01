@@ -36,9 +36,11 @@ PETS = {'cat': (26, 28, 4), 'dog': (28, 28, 5), 'bat': (30, 26, 5), 'bunny': (24
 # A frame the model drew badly can be swapped for another cell, e.g. {'bat': {'happy': 3}}; none needs it now.
 PET_MAP = {}
 PET_WIDE = {'bat': 1.5}
-# where accessories sit on the generated pets, in each pet's sprite pixels (head: [x, top of the head]; neck: [x, y, width]);
-# a pet not listed here uses the head and neck of the painted pet (PET_GEOM in js/view/art.js)
-PET_GEOM = {'cat': {'head': [10.5, 4.5], 'neck': [11, 17, 8]}, 'toad': {'head': [13, 5.5], 'neck': [13, 14, 12]},
+# where accessories sit on the generated pets, in each pet's sprite pixels (head: [x, top of the head]; neck: [x, y, width];
+# an accessory's name: its centre outright, as for the cat's bow, which would cover an eye where the head puts it);
+# a pet not listed here uses the head and neck of the painted pet (PET_GEOM in js/view/art.js).
+# The cat's ears touch the top of its cell, so a hat or crown on it gets rows of headroom (petAssetPx in assets.js).
+PET_GEOM = {'cat': {'head': [9.25, 3], 'neck': [9.25, 13, 7], 'bow': [14, 3]}, 'toad': {'head': [13, 5.5], 'neck': [13, 14, 12]},
             'owl': {'head': [11, 6.5], 'neck': [11, 17.5, 9]}}
 ACC = [('bow', 9), ('bell', 9), ('hat', 13), ('scarf', 12), ('crown', 8)]
 
