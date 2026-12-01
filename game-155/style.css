@@ -1,0 +1,199 @@
+/* THRESHOLD. Phone first: everything fits 360 px wide. The art is drawn on the canvas; the Writ, the questions and
+   the decision live in #panel, a right column on a wide window and a bottom sheet on a tall one. The breakpoint
+   (aspect 11:10) and the panel sizes must match layout() in js/view/view.js. */
+:root {
+    --bg: #090c13;
+    --panel: rgba(12, 17, 27, 0.96);
+    --solid: #101722;
+    --line: rgba(180, 205, 235, 0.2);
+    --text: #e8eef8;
+    --dim: #93a3bd;
+    --accent: #f0b45a;
+    --good: #6fd3a0;
+    --bad: #ee6a6a;
+    --ink: #2a2118;
+    --paper: #dccda6;
+    --pw: clamp(340px, 34vw, 460px);
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden; overscroll-behavior: none;
+    user-select: none; -webkit-user-select: none;
+}
+h1, h2, h3, .serif { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif; }
+[hidden] { display: none !important; }
+
+/* sized in px from JS (visualViewport), never 100vw/100vh: on phones 100vh is taller than the visible area */
+#view { position: fixed; left: 0; top: 0; display: block; }
+
+#back-link {
+    position: fixed; top: calc(6px + var(--safe-t)); left: calc(8px + var(--safe-l)); z-index: 99999;
+    display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+    font: 13px Arial, Helvetica, sans-serif; color: #fff; text-decoration: none;
+    background: rgba(0, 0, 0, 0.55); padding: 6px 12px; border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+}
+#back-link:hover { background: rgba(0, 0, 0, 0.8); }
+
+/* ---------------------------------------------------------------- buttons */
+.btn, .ibtn {
+    font: inherit; color: var(--text); cursor: pointer;
+    min-height: 44px; min-width: 44px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+}
+.btn { padding: 10px 16px; font-size: 16px; }
+.btn:hover:not(:disabled), .ibtn:hover { background: rgba(255, 255, 255, 0.16); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn.primary { background: var(--accent); color: #1c1305; border-color: transparent; font-weight: 700; }
+.btn.primary:hover:not(:disabled) { background: #ffc673; }
+.btn.danger { border-color: var(--bad); color: #ffb3b3; }
+.ibtn { padding: 0 12px; font-size: 14px; }
+
+/* ---------------------------------------------------------------- HUD: its own row under the back link */
+#hud {
+    position: fixed; z-index: 10; pointer-events: none;
+    top: calc(54px + var(--safe-t)); left: calc(8px + var(--safe-l)); right: calc(8px + var(--safe-r));
+    display: flex; align-items: center; gap: 6px; flex-wrap: nowrap;
+    font-weight: 700; font-size: 15px; text-shadow: 0 1px 3px #000;
+}
+#hud .ibtn { pointer-events: auto; background: rgba(8, 12, 20, 0.75); }
+#hud .stat { display: flex; align-items: center; gap: 4px; background: rgba(8, 12, 20, 0.65); border-radius: 8px; padding: 4px 8px; white-space: nowrap; min-height: 32px; }
+#hud .stat svg { width: 16px; height: 16px; flex: none; }
+#hud .lab { font-weight: 500; font-size: 12px; color: var(--dim); }
+#hud-day { margin-right: auto; }
+#hud-unrest.hot b { color: var(--bad); }
+#hud-candle.low b { color: #ff9a6b; }
+@media (max-width: 480px) { #hud .lab { display: none; } #hud { gap: 4px; font-size: 14px; } #hud .stat { padding: 4px 6px; } }
+
+/* ---------------------------------------------------------------- the desk panel */
+#panel {
+    position: fixed; z-index: 20; display: flex; flex-direction: column; gap: 8px;
+    background: var(--panel); border-top: 1px solid var(--line);
+    left: 0; right: 0; bottom: 0; height: 54%;
+    padding: 10px calc(10px + var(--safe-r)) calc(0px + var(--safe-b)) calc(10px + var(--safe-l));
+    overflow-y: auto; touch-action: pan-y; -webkit-overflow-scrolling: touch;
+}
+@media (min-aspect-ratio: 11/10) {
+    #panel {
+        left: auto; top: 0; bottom: 0; width: var(--pw); height: auto;
+        border-top: 0; border-left: 1px solid var(--line);
+        padding-top: calc(54px + var(--safe-t)); padding-bottom: 0;
+    }
+    #hud { right: calc(var(--pw) + 8px); }
+    #toasts { left: calc((100vw - var(--pw)) / 2); top: calc(104px + var(--safe-t)); width: min(calc(100vw - var(--pw) - 24px), 480px); }
+}
+
+.writ {
+    background: var(--paper); color: var(--ink); border-radius: 6px; padding: 8px 12px;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5), inset 0 0 18px rgba(120, 80, 20, 0.25);
+    border: 1px solid #8a7648; flex: none;
+}
+.writ h3 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #6a5530; display: flex; justify-content: space-between; }
+.writ dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 1px 10px; font-size: 15px; }
+.writ dt { color: #7a6638; font-size: 12px; align-self: center; text-transform: uppercase; letter-spacing: 0.06em; }
+.writ dd { margin: 0; font-weight: 600; }
+
+.talk { display: flex; flex-direction: column; gap: 6px; flex: 1 0 auto; }
+.bubble { background: rgba(255, 255, 255, 0.07); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; font-size: 15px; line-height: 1.35; }
+.bubble.me { background: rgba(240, 180, 90, 0.12); border-color: rgba(240, 180, 90, 0.35); color: #f7dcae; }
+.bubble.note { background: none; border: 0; padding: 0 2px; color: var(--dim); font-style: italic; font-size: 14px; }
+.bubble.good { color: var(--good); }
+.bubble.bad { color: var(--bad); }
+.bubble .mk { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0, 0, 0, 0.6); }
+
+.edicts { font-size: 13px; color: var(--dim); flex: none; }
+.edicts summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; color: var(--text); }
+.edicts ol { margin: 0 0 4px; padding-left: 18px; }
+
+.asks { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; flex: none; }
+.asks .btn { padding: 6px 8px; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
+.asks .btn small { color: var(--dim); font-size: 11px; }
+.asks .btn.done { border-color: rgba(111, 211, 160, 0.5); }
+.asks .btn.done small { color: var(--good); }
+.decide {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none;
+    position: sticky; bottom: 0; z-index: 5; margin: 0 -10px; padding: 8px 10px calc(8px + var(--safe-b));
+    background: var(--solid); border-top: 1px solid var(--line);
+}
+.decide .btn { min-height: 52px; font-weight: 700; font-size: 16px; }
+.decide .admit { background: #2c6a4a; border-color: #58c28e; }
+.decide .refuse { background: #6a2c3a; border-color: #d0607a; }
+.decide .btn:hover:not(:disabled) { filter: brightness(1.2); }
+.hint { font-size: 12px; color: var(--dim); text-align: center; }
+
+/* battle */
+.bar { height: 14px; border-radius: 7px; background: rgba(255, 255, 255, 0.1); overflow: hidden; border: 1px solid var(--line); }
+.bar > i { display: block; height: 100%; }
+.bar.army > i { background: linear-gradient(90deg, #2f9e6b, #7be0ae); }
+.bar.foe > i { background: linear-gradient(90deg, #6d4bd0, #c0a0ff); }
+.barrow { display: grid; grid-template-columns: 82px 1fr 54px; gap: 8px; align-items: center; font-size: 13px; }
+.cmds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: none; position: sticky; bottom: 0; background: var(--solid); margin: 0 -10px; padding: 8px 10px calc(8px + var(--safe-b)); border-top: 1px solid var(--line); z-index: 5; }
+.cmds .btn { min-height: 52px; display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.15; font-weight: 700; }
+.cmds .btn small { font-weight: 400; color: var(--dim); font-size: 11px; }
+
+/* ---------------------------------------------------------------- screens */
+.screen {
+    position: fixed; inset: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: center;
+    /* top padding clears the fixed back link, so a scrolled button never sits under it */
+    padding: calc(56px + var(--safe-t)) calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) calc(12px + var(--safe-l));
+    background: rgba(4, 6, 11, 0.62); overflow-y: auto;
+}
+#title { background: rgba(4, 6, 11, 0.5); }
+.sheet {
+    width: min(520px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 18px; --sheet-pt: 18px; --sheet-px: 18px; --sheet-pb: 18px;
+    line-height: 1.45;
+}
+.sheet h1, .sheet h2 { margin: 0 0 10px; }
+.sheet h3 { margin: 14px 0 6px; font-size: 14px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
+.sheet p { margin: 0 0 10px; }
+.logo { font-size: clamp(34px, 10vw, 60px); text-align: center; color: var(--accent); letter-spacing: 0.22em; margin: 0 0 4px; text-shadow: 0 3px 0 #000; }
+.tagline { text-align: center; color: var(--dim); font-style: italic; margin-bottom: 18px; }
+.menu { display: flex; flex-direction: column; gap: 10px; }
+.sheet-foot { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+.sheet > .sheet-foot {
+    position: sticky; bottom: calc(-1 * var(--sheet-pb)); z-index: 5;
+    margin-inline: calc(-1 * var(--sheet-px)); margin-bottom: calc(-1 * var(--sheet-pb));
+    padding: 10px var(--sheet-px) var(--sheet-pb); background: #101722; border-top: 1px solid var(--line);
+}
+.row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
+.row input[type=checkbox] { width: 24px; height: 24px; }
+.version { text-align: center; color: var(--dim); font-size: 12px; margin-top: 12px; }
+table { border-collapse: collapse; width: 100%; }
+td { padding: 6px 4px; border-bottom: 1px solid var(--line); }
+td:first-child { color: var(--accent); white-space: nowrap; }
+
+.story-text p { font-size: 17px; }
+.slip { display: grid; grid-template-columns: 22px 1fr; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.slip .why { color: var(--dim); font-size: 13px; display: block; }
+.slip.ok .tick { color: var(--good); } .slip.no .tick { color: var(--bad); }
+.quest { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.quest .st { color: var(--dim); white-space: nowrap; } .quest.ok .st { color: var(--good); } .quest.no .st { color: var(--bad); }
+.links { display: flex; flex-direction: column; gap: 6px; }
+.link { display: grid; grid-template-columns: 30px 1fr auto; gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 14px; }
+.link.broken { border-color: rgba(111, 211, 160, 0.5); color: var(--good); }
+.link .ln { font-weight: 700; color: var(--accent); }
+.link small { display: block; color: var(--dim); font-size: 12px; }
+.mem { font-style: italic; color: #cfd7e6; border-left: 3px solid var(--accent); padding-left: 10px; margin: 8px 0; font-size: 14px; }
+
+#toasts { position: fixed; left: 50%; top: calc(100px + var(--safe-t)); transform: translateX(-50%); z-index: 60; pointer-events: none; display: flex; flex-direction: column; gap: 6px; align-items: center; width: min(92vw, 480px); }
+.toast { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; animation: toast 3.6s forwards; font-size: 14px; text-align: center; }
+.toast.bad { border-color: var(--bad); } .toast.good { border-color: var(--good); }
+@keyframes toast { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.noscript { position: fixed; inset: 0; display: grid; place-items: center; }
+
+/* a scrolling panel with rounded corners gets a styled scrollbar, not the square classic strip */
+.sheet, #panel { scrollbar-width: thin; scrollbar-color: rgba(180, 205, 235, 0.35) transparent; }
+.sheet::-webkit-scrollbar, #panel::-webkit-scrollbar { width: 8px; }
+.sheet::-webkit-scrollbar-thumb, #panel::-webkit-scrollbar-thumb { background: rgba(180, 205, 235, 0.35); border-radius: 4px; }
+.sheet::-webkit-scrollbar-track { margin: 10px 0; }

@@ -1899,6 +1899,17 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 207, 92, 0.7);
 }
 
+.game-preview.threshold,
+.carousel-slide-bg.threshold {
+    background: radial-gradient(circle at 50% 38%, #bfe9ee 0%, #5a8fa0 16%, #1e3a4a 42%, #0c1420 75%, #1b0f08 100%);
+}
+
+.game-card.threshold .play-button {
+    background: linear-gradient(135deg, #a6e3ea, #4f8fa6, #f0b45a);
+    color: #0c1a22;
+    box-shadow: 0 0 14px rgba(150, 220, 235, 0.65);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
