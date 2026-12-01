@@ -2,7 +2,7 @@
 
 **Genre:** Idle / incremental defence (a "chill but deep" auto-battler with prestige)
 **Engine:** Vanilla JS: Canvas 2D, pixel art. Art, music, sound and voice made with ElevenLabs
-**Status:** v1.3.0
+**Status:** v1.4.0
 
 ---
 
@@ -219,6 +219,12 @@ bosses assimilated.
 - Sector 2+ reuses the six worlds' art.
 
 ## Changelog
+
+### v1.4.0 (2026-12-01)
+- Tooltips on the HUD, tabs, abilities and every buy button (mouse hover; long-press on touch shows the tip instead of
+  pressing). Unavailable buttons use `aria-disabled` so they stay hoverable and say what they wait for.
+- The drone cap line links to Swarm Doctrine (Skills › Command) and Swarm Templates (Legacy), jumping to and
+  highlighting the card.
 
 ### v1.3.0 (2026-11-30)
 - Cloud saves (the site's shared sign-in). Creature intel cards with health, damage and traits. Walls marked in the

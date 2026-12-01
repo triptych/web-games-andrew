@@ -16,6 +16,7 @@ import { PLANETS } from './sim/data/planets.js';
 import { newGame, step, act, offline, launchCores, bossFor } from './sim/game.js';
 import { planetOf, S } from './sim/stats.js';
 import { makeBot, botCommands } from './sim/bot.js';
+import { ABILITIES, SKILL_BY_ID, BRANCHES } from './sim/data/skills.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -178,16 +179,24 @@ function themeFor(force = false) {
 // ------------------------------------------------------------------ commands
 const WHY = {
     nanites: 'Not enough nanites.', points: 'No skill points: level up the probe.', locked: 'Locked.', data: 'Not enough data.',
-    cores: 'Not enough cores.', cap: 'Drone cap reached (Command skills and Legacy raise it).', slots: 'All deploy slots are in use.',
+    cores: 'Not enough cores.', cap: 'Drone cap reached. Raise it with Swarm Doctrine (Skills › Command) or Swarm Templates (Legacy).', slots: 'All deploy slots are in use.',
     labs: 'Every lab is busy.', level: 'Needs a higher level.', 'not yet': 'Take the planet first.', max: 'Already at the maximum.',
 };
+function lockedAbility(id) {
+    const a = ABILITIES.find((x) => x.id === id), k = SKILL_BY_ID[a.skill];
+    return `${a.name} is locked: learn it in Skills › ${BRANCHES.find((b) => b.id === k.branch).name}.`;
+}
 function command(c) {
     if (!G || mode !== 'play') return;
     if (c.ask && c.t === 'respec') { ui.confirm('Respec the skill tree?', 'Every skill point comes back to spend again. It is free.', () => command({ t: 'respec' })); return; }
     if (c.ask && c.t === 'launch') { if (G.taken) ui.showLaunch(G, launchCores(G), () => { command({ t: 'launch' }); }); return; }
     const r = act(G, c);
     if (!r.ok) {
-        if (c.t !== 'tap') { audio.ui('no'); if (WHY[r.why]) ui.toast(WHY[r.why]); }
+        if (c.t !== 'tap') {
+            audio.ui('no');
+            const why = c.t === 'cast' && r.why === 'locked' ? lockedAbility(c.id) : WHY[r.why];
+            if (why) ui.toast(why);
+        }
         return r;
     }
     if (c.t === 'launch') { themeFor(true); save(); }

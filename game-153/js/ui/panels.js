@@ -25,10 +25,12 @@ const h = (tag, attrs = {}, ...kids) => {
 };
 
 export class Panels {
-    constructor(body, sprites, onCmd) {
+    constructor(body, sprites, onCmd, onNav) {
         this.body = body;
         this.sprites = sprites;
         this.onCmd = onCmd;
+        this.onNav = onNav;      // (tab, { branch, focus }) → switch tab, then highlight a card
+        this.focus = null;       // a card to scroll to and flash after the next build
         this.tab = 'core';
         this.key = '';
         this.ups = [];
@@ -53,6 +55,11 @@ export class Panels {
             this.ups = [];
             this['build_' + this.tab](G);
             this.body.scrollTop = top;
+            if (this.focus) {
+                const el = this.body.querySelector(`[data-id="${this.focus}"]`);
+                this.focus = null;
+                if (el) { el.scrollIntoView({ block: 'center' }); el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); }
+            }
         }
         for (const u of this.ups) u(G);
     }
@@ -85,11 +92,14 @@ export class Panels {
 
     buyBtn(label, sub, onClick) {
         const b = h('button', { class: 'buy', onclick: onClick }, h('span', {}, label), h('small', {}, sub));
-        b.set = (label2, sub2, ok, disabled = !ok) => {
+        // aria-disabled, not disabled: a disabled button gets no hover, so it could never explain itself; pressing one
+        // anyway is answered with the reason
+        b.set = (label2, sub2, ok, disabled = !ok, tip = '') => {
             if (b._l !== label2) { b.firstChild.textContent = label2; b._l = label2; }
             if (b._s !== sub2) { b.lastChild.textContent = sub2; b._s = sub2; }
             b.classList.toggle('ok', !!ok);
-            b.disabled = disabled;
+            b.setAttribute('aria-disabled', String(!!disabled));
+            if (tip) b.dataset.tip = tip; else delete b.dataset.tip;
         };
         return b;
     }
@@ -116,7 +126,7 @@ export class Panels {
     upCard(U) {
         const lvl = h('em'), desc = h('div', { class: 'desc' }, U.desc);
         const b = this.buyBtn('', '', () => this.onCmd({ t: 'buy', id: U.id, n: this.qty }));
-        const card = h('div', { class: 'card', 'data-up': U.id }, this.icon(U.icon), h('div', {}, h('div', { class: 'name' }, U.name, lvl), desc), b);
+        const card = h('div', { class: 'card', 'data-up': U.id, 'data-id': U.id }, this.icon(U.icon), h('div', {}, h('div', { class: 'name' }, U.name, lvl), desc), b);
         this.body.append(card);
         this.ups.push((G) => {
             const l = G.up[U.id] | 0;
@@ -126,7 +136,8 @@ export class Panels {
             let n = 0, c = 0, lv = l;
             const want = this.qty === 'max' ? 500 : this.qty;
             while (n < want && lv < U.max) { const p = U.base * Math.pow(U.growth, lv); if (this.qty === 'max' && c + p > G.nanites && n > 0) break; c += p; lv++; n++; }
-            b.set(fmt(c), maxed ? 'max' : (this.qty === 'max' ? `+${n}` : `×${n}`), G.nanites >= c);
+            b.set(fmt(c), maxed ? 'max' : (this.qty === 'max' ? `+${n}` : `×${n}`), G.nanites >= c, !(G.nanites >= c) || maxed,
+                maxed ? `${U.name} is at its maximum.` : G.nanites >= c ? `${U.desc}\nBuy for ${fmt(c)} nanites.` : `${U.desc}\n${fmt(c - G.nanites)} more nanites needed. Kills, taps and the Excavator earn them.`);
         });
     }
 
@@ -157,13 +168,13 @@ export class Panels {
     // ------------------------------------------------------------------ Skills
     build_skills(G) {
         const sp = h('span', { class: 'sub' });
-        const respec = h('button', { class: 'btn', style: 'min-height:32px;padding:2px 10px;font-size:12px', onclick: this.cmd({ t: 'respec', ask: true }) }, 'Respec');
+        const respec = h('button', { class: 'btn', style: 'min-height:32px;padding:2px 10px;font-size:12px', 'data-tip': 'Respec: every skill point comes back to spend again, for free. Skills also reset when you launch to a new planet.', onclick: this.cmd({ t: 'respec', ask: true }) }, 'Respec');
         this.body.append(h('div', { class: 'ph' }, h('span', {}, 'Skill tree'), sp, respec));
         this.ups.push((G) => { sp.textContent = `${G.sp} point${G.sp === 1 ? '' : 's'} · level ${G.level}`; });
         const row = h('div', { class: 'branches' });
         for (const B of BRANCHES) {
             const n = h('b', {});
-            row.append(h('button', { 'aria-pressed': String(this.branch === B.id), style: `color:${B.colour}`, title: B.blurb, onclick: () => { this.branch = B.id; this.key = ''; } }, this.icon(B.icon), B.name));
+            row.append(h('button', { 'aria-pressed': String(this.branch === B.id), style: `color:${B.colour}`, 'data-tip': `${B.name}: ${B.blurb}`, onclick: () => { this.branch = B.id; this.key = ''; } }, this.icon(B.icon), B.name));
             void n;
         }
         this.body.append(row);
@@ -176,7 +187,7 @@ export class Panels {
             const ab = ABILITIES.find((a) => a.skill === k.id);
             const rank = h('em'), req = h('div', { class: 'node-req' });
             const b = this.buyBtn('', '', this.cmd({ t: 'skill', id: k.id }));
-            const card = h('div', { class: 'card' }, this.icon(ab ? ab.icon : B.icon),
+            const card = h('div', { class: 'card', 'data-id': k.id }, this.icon(ab ? ab.icon : B.icon),
                 h('div', {}, h('div', { class: 'name' }, k.name, rank), h('div', { class: 'desc' }, k.desc), req), b);
             card.style.marginLeft = `${k.tier * 8}px`;
             this.body.append(card);
@@ -187,7 +198,11 @@ export class Panels {
                 card.classList.toggle('maxed', r >= k.max);
                 card.classList.toggle('on', r > 0);
                 req.textContent = open ? '' : `needs ${nodes.find((x) => x.id === k.req)?.name || k.req}`;
-                b.set(`${k.cost} SP`, r ? 'rank up' : 'learn', open && G.sp >= k.cost && r < k.max);
+                const parent = nodes.find((x) => x.id === k.req)?.name;
+                b.set(`${k.cost} SP`, r ? 'rank up' : 'learn', open && G.sp >= k.cost && r < k.max, undefined,
+                    r >= k.max ? `${k.name} is fully learned.` : !open ? `Learn at least one rank of ${parent} first.`
+                        : G.sp < k.cost ? `Needs ${k.cost} skill point${k.cost > 1 ? 's' : ''}; you have ${G.sp}. The probe earns one each level (two every fifth): kill and tap to level up.`
+                            : `${k.desc}\nCosts ${k.cost} skill point${k.cost > 1 ? 's' : ''}.`);
             });
         }
     }
@@ -195,11 +210,25 @@ export class Panels {
     // ------------------------------------------------------------------ Units
     build_units(G) {
         const s = S(G);
-        const cap = h('span', { class: 'sub' });
+        const cap = h('span', { class: 'sub', 'data-tip': 'How many drones you can have at once, of all four kinds together.' });
         this.body.append(h('div', { class: 'ph' }, h('span', {}, 'Drones'), cap));
         this.ups.push((G) => { cap.textContent = `${droneCount(G)} / ${S(G).droneCap} built`; });
+        // the cap line: the two ways to raise it, each a jump to its card
+        const doc = h('button', { class: 'linkbtn', onclick: () => this.onNav('skills', { branch: 'command', focus: 'm_swarm' }) }, '');
+        const tmpl = h('button', { class: 'linkbtn', onclick: () => this.onNav('legacy', { focus: 'L_drone' }) }, '');
+        this.body.append(h('div', { class: 'capline' }, h('span', {}, 'Raise the cap:'), doc, tmpl));
+        this.ups.push((G) => {
+            const r = G.skills.m_swarm | 0, l = G.legacy.L_drone | 0;
+            doc.textContent = `Swarm Doctrine ${r}/5 ›`;
+            tmpl.textContent = `Swarm Templates ${l}/4 ›`;
+            doc.dataset.tip = r >= 5 ? 'Swarm Doctrine is maxed: +5 drones.'
+                : `Skills › Command: Combat Uplink (1 point) → Fast Fabrication (2) → Swarm Doctrine (3 points a rank). Each rank: +1 drone, up to 5. Skills reset when you launch, so you learn it again on each planet.`;
+            tmpl.dataset.tip = l >= 4 ? 'Swarm Templates is maxed: +4 drones, forever.'
+                : G.cores || G.life.launches ? `Legacy: +1 drone on every future probe (up to 4), bought with cores.`
+                    : `Legacy: +1 drone forever (up to 4), bought with cores. Cores come from launching a new seed after your first takeover (beat the Warden on wave 50).`;
+        });
         for (const D of DRONES) {
-            if (!droneUnlocked(G, D.id)) { this.body.append(h('div', { class: 'card locked' }, this.sprite(D.id), h('div', {}, h('div', { class: 'name' }, D.name), h('div', { class: 'desc' }, `Unlocks at wave ${D.unlock}.`)), h('span'))); continue; }
+            if (!droneUnlocked(G, D.id)) { this.body.append(h('div', { class: 'card locked', 'data-tip': `${D.name} unlocks once you reach wave ${D.unlock} on any planet.` }, this.sprite(D.id), h('div', {}, h('div', { class: 'name' }, D.name), h('div', { class: 'desc' }, `Unlocks at wave ${D.unlock}.`)), h('span'))); continue; }
             const info = h('em'), stat = h('div', { class: 'desc' });
             const buy = this.buyBtn('', '', this.cmd({ t: 'drone', id: D.id }));
             const lvl = this.buyBtn('', '', this.cmd({ t: 'droneLvl', id: D.id }));
@@ -209,8 +238,12 @@ export class Panels {
                 const d = G.drones[D.id] || { n: 0, lvl: 0 };
                 info.textContent = `×${d.n} · Lv ${d.lvl}`;
                 const full = droneCount(G) >= S(G).droneCap;
-                buy.set(fmt(droneBuyCost(G, D.id)), full ? 'cap full' : 'build', !full && G.nanites >= droneBuyCost(G, D.id));
-                lvl.set(fmt(droneLvlCost(G, D.id)), 'upgrade', d.n > 0 && G.nanites >= droneLvlCost(G, D.id));
+                const bc = droneBuyCost(G, D.id), lc = droneLvlCost(G, D.id);
+                buy.set(fmt(bc), full ? 'cap full' : 'build', !full && G.nanites >= bc, undefined,
+                    full ? `Drone cap reached (${droneCount(G)}/${S(G).droneCap}). Raise it with Swarm Doctrine (Skills › Command) or Swarm Templates (Legacy): see "Raise the cap" above.`
+                        : G.nanites >= bc ? `Build another ${D.name} for ${fmt(bc)} nanites.` : `${fmt(bc - G.nanites)} more nanites needed to build a ${D.name}.`);
+                lvl.set(fmt(lc), 'upgrade', d.n > 0 && G.nanites >= lc, undefined,
+                    !d.n ? `Build a ${D.name} first; then this makes every one of them stronger.` : G.nanites >= lc ? `+20% damage and health for every ${D.name}.` : `${fmt(lc - G.nanites)} more nanites needed.`);
                 stat.textContent = d.n ? `Each fights at ${Math.round(D.dmg * (1 + 0.2 * d.lvl) * 100)}% of the probe's damage.` : '';
             });
         }
@@ -226,7 +259,7 @@ export class Panels {
             this.body.append(h('div', { class: 'tier' }, 'NOT YET ASSIMILATED'));
             const grid = h('div', { class: 'protos' });
             for (const b of unknown) {
-                const i = h('i', { class: 'ico', title: `??? · ${PLANETS[b.planet].name}, ${b.warden ? 'the Warden (wave 50)' : 'a boss wave'}` });
+                const i = h('i', { class: 'ico', 'data-tip': `Not yet assimilated. Beat it on ${PLANETS[b.planet].name}, ${b.warden ? 'as the Warden on wave 50' : 'on a boss wave (every tenth)'}, and it fights for you.` });
                 const u = this.sprites.spriteURL(b.id);
                 if (u) { i.style.backgroundImage = `url(${u})`; i.style.filter = 'brightness(0) opacity(0.5)'; }
                 grid.append(i);
@@ -248,12 +281,12 @@ export class Panels {
         if (open) {
             const mini = h('div', { class: 'mini' });
             for (const N of DEF_TREE) {
-                const btn = h('button', { onclick: this.cmd({ t: 'deftree', id: b.id, node: N.id }), title: N.desc }, h('b', {}, ''), N.name);
+                const btn = h('button', { onclick: this.cmd({ t: 'deftree', id: b.id, node: N.id }), 'data-tip': `${N.name}: ${N.desc}. One point per defender level.` }, h('b', {}, ''), N.name);
                 mini.append(btn);
                 this.ups.push((G) => {
                     const r = G.defenders[b.id].tree[N.id] | 0;
                     btn.firstChild.textContent = `${r}/${N.max}`;
-                    btn.disabled = r >= N.max || defPoints(G.defenders[b.id]) <= 0 || (N.need && G.defenders[b.id].lvl < N.need);
+                    btn.setAttribute('aria-disabled', String(r >= N.max || defPoints(G.defenders[b.id]) <= 0 || !!(N.need && G.defenders[b.id].lvl < N.need)));
                 });
             }
             const stats = h('div', { class: 'desc', style: 'grid-column:1/4' });
@@ -268,7 +301,9 @@ export class Panels {
             const u = G.units.find((x) => x.kind === 'def' && x.ref === b.id);
             state.textContent = !d2.deployed ? 'Resting.' : u?.down > 0 ? `Rebuilding… ${Math.ceil(u.down)} s` : u?.hacked > 0 ? 'Hacked!' : 'On the field. Tap the name for its tree.';
             const full = !d2.deployed && deployedCount(G) >= s.slots;
-            dep.set(d2.deployed ? 'Recall' : 'Deploy', full ? 'slots full' : '', !full, full);
+            dep.set(d2.deployed ? 'Recall' : 'Deploy', full ? 'slots full' : '', !full, full,
+                full ? `Every deploy slot is in use (${s.slots}). Recall another defender first, or raise the slots with Expanded Uplink (Skills › Command) or Defender Uplink (Legacy).`
+                    : d2.deployed ? 'Send it back to rest (it keeps its levels).' : 'Put it on the field. It learns from every kill while deployed.');
             xp.firstChild.style.width = pct(d2.lvl >= s.lvlCap ? 1 : d2.xp / defXpNeed(d2.lvl));
         });
         void d; void ROLES; void UNIT;
@@ -305,13 +340,16 @@ export class Panels {
         for (const L of LEGACY) {
             const lvl = h('em');
             const b = this.buyBtn('', '', this.cmd({ t: 'legacy', id: L.id }));
-            const card = h('div', { class: 'card' }, this.icon(L.icon), h('div', {}, h('div', { class: 'name' }, L.name, lvl), h('div', { class: 'desc' }, L.desc)), b);
+            const card = h('div', { class: 'card', 'data-id': L.id }, this.icon(L.icon), h('div', {}, h('div', { class: 'name' }, L.name, lvl), h('div', { class: 'desc' }, L.desc)), b);
             this.body.append(card);
             this.ups.push((G) => {
                 const l = G.legacy[L.id] | 0;
                 lvl.textContent = L.max < 1e6 ? `${l}/${L.max}` : `Lv ${l}`;
                 card.classList.toggle('maxed', l >= L.max);
-                b.set(`${legacyCost(G, L.id)} ●`, l ? 'more' : 'buy', l < L.max && G.cores >= legacyCost(G, L.id));
+                const lc = legacyCost(G, L.id);
+                b.set(`${lc} ●`, l ? 'more' : 'buy', l < L.max && G.cores >= lc, undefined,
+                    l >= L.max ? `${L.name} is at its maximum.` : G.cores >= lc ? `${L.desc} Kept forever.`
+                        : `${lc - G.cores} more core${lc - G.cores === 1 ? '' : 's'} needed. Cores come from launching a new seed after a takeover (World tab).`);
             });
         }
     }
@@ -338,7 +376,7 @@ export class Panels {
         PLANETS.forEach((Q, i) => {
             const cyc = G.planet % PLANETS.length;
             const done = sec > 0 || i < cyc || (i === cyc && G.taken);
-            grid.append(h('div', { class: i === cyc ? 'cur' : done ? 'done' : 'lock', title: Q.blurb }, `${done ? '✓ ' : ''}${Q.name}`, h('br'), Q.biome));
+            grid.append(h('div', { class: i === cyc ? 'cur' : done ? 'done' : 'lock', 'data-tip': `${Q.name} (${Q.biome}): ${Q.blurb}\n${Q.challenge}` }, `${done ? '✓ ' : ''}${Q.name}`, h('br'), Q.biome));
         });
         this.body.append(h('div', { class: 'tier' }, 'THE SIX WORLDS'), grid);
 

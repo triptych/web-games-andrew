@@ -164,6 +164,7 @@ body.collapsed #panel-body { display: none; }
 .buy small { font: 10px var(--pix); color: var(--dim); }
 .buy.ok { background: rgba(125, 255, 240, 0.3); border-color: var(--accent); }
 .buy:disabled { opacity: 0.5; cursor: default; }
+.buy[aria-disabled="true"], .mini button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
 .bar { height: 6px; background: rgba(0, 0, 0, 0.5); border-radius: 3px; overflow: hidden; grid-column: 2 / 4; }
 .bar > div { height: 100%; background: var(--accent); }
 .bar.data > div { background: #8fd0ff; }
@@ -267,3 +268,25 @@ td:first-child { color: var(--gold); white-space: nowrap; font-family: var(--mon
     .chip { font-size: 18px; }
     .ab { width: 50px; height: 50px; }
 }
+
+/* tooltips (js/ui/tips.js): hover with a mouse, long-press with a finger */
+#res .chip, #status > *, #status #wave-line > span { pointer-events: auto; }
+#tip {
+    position: fixed; z-index: 90; left: 0; top: 0; max-width: min(300px, calc(100vw - 16px));
+    padding: 7px 10px; border-radius: 6px; background: rgba(8, 10, 22, 0.96); color: #e8ecff;
+    border: 1px solid rgba(127, 216, 255, 0.45); box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    font-size: 13px; line-height: 1.35; white-space: pre-line; pointer-events: none;
+    opacity: 0; visibility: hidden; transition: opacity 0.12s;
+}
+#tip.on { opacity: 1; visibility: visible; }
+/* the drone cap line: the two ways to raise it */
+.capline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: -2px 0 8px; font-size: 12px; opacity: 0.85; }
+.linkbtn {
+    font: inherit; color: #ff8fb3; background: rgba(255, 143, 179, 0.1); border: 1px solid rgba(255, 143, 179, 0.35);
+    border-radius: 999px; padding: 4px 10px; min-height: 28px; cursor: pointer;
+}
+.linkbtn:hover, .linkbtn:focus-visible { background: rgba(255, 143, 179, 0.22); }
+/* a card you were sent to */
+.card.flash { animation: cardflash 1.6s ease-out; }
+@keyframes cardflash { 0%, 30% { box-shadow: 0 0 0 2px #ff8fb3, 0 0 18px rgba(255, 143, 179, 0.6); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .card.flash { animation: none; outline: 2px solid #ff8fb3; } }

@@ -186,6 +186,23 @@ async function desktop() {
     await page.waitForTimeout(400);
     await realClick(page, '#panel-body .card .buy');
     await until(page, () => (__sf.G.skills.k_dmg | 0) >= 1, 'a skill is learned by click');
+    // tooltips: a mouse hover explains a chip; a button you cannot afford says what it waits for
+    await page.mouse.move(5, 5);
+    const nan = await center(page, '#res .chip.nan');
+    await page.mouse.move(nan.x, nan.y);
+    await until(page, () => document.getElementById('tip').classList.contains('on') && /Nanites/.test(document.getElementById('tip').textContent), 'hovering the nanite chip shows its tooltip');
+    await Q(page, () => { __sf.G.sp = 0; });
+    await page.waitForTimeout(400);
+    check(await Q(page, () => { const b = [...document.querySelectorAll('#panel-body .card .buy')].find((x) => x.getAttribute('aria-disabled') === 'true'); return !!b && /skill point|first/.test(b.dataset.tip || ''); }), 'an unavailable skill button says why in its tooltip');
+    // the drone cap line: its Swarm Doctrine link opens Skills › Command and highlights the card
+    await realClick(page, '.tab[data-tab="units"]');
+    await until(page, () => !!document.querySelector('#panel-body .capline'), 'the Units tab shows how to raise the drone cap');
+    check(await Q(page, () => /Swarm Templates/.test(document.querySelector('#panel-body .capline').textContent) && /wave 50/.test(document.querySelectorAll('#panel-body .capline .linkbtn')[1].dataset.tip)), 'before any launch, Swarm Templates explains where cores come from');
+    await realClick(page, '#panel-body .capline .linkbtn');
+    await until(page, () => document.querySelector('.tab[data-tab="skills"]').getAttribute('aria-selected') === 'true'
+        && document.querySelector('#panel-body .branches button[aria-pressed="true"]')?.textContent.includes('Command')
+        && document.querySelector('#panel-body .card[data-id="m_swarm"]')?.classList.contains('flash'), 'the Swarm Doctrine link opens Skills › Command with that card highlighted');
+    await page.mouse.move(5, 5);
     check(await Q(page, () => [...document.querySelectorAll('#pause-menu [data-act="cloud"], #title-menu [data-act="cloud"]')].length === 2), 'a Cloud Save button on the title and in the pause menu');
     await realClick(page, '.tab[data-tab="awards"]');
     await until(page, () => document.querySelectorAll('#panel-body .card.ach').length >= 60 && /Achievements/.test(document.querySelector('#panel-body .ph')?.textContent || ''), 'the Awards tab lists the achievements with progress');
@@ -312,6 +329,18 @@ async function phone(w, h) {
     await page.waitForTimeout(300);
     await tap('.ab[aria-label="Overdrive"]');
     await until(page, () => __sf.G.buffs.overdrive > 0, 'a tap on Overdrive casts it');
+    // a long-press explains a tab instead of opening it
+    {
+        const c = await center(page, '.tab[data-tab="lab"]');
+        const cdp = await page.context().newCDPSession(page);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: c.x, y: c.y }] });
+        await page.waitForTimeout(700);
+        const shown = await Q(page, () => document.getElementById('tip').classList.contains('on') && /Lab/.test(document.getElementById('tip').textContent));
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(300);
+        check(shown, 'a long-press on a tab shows its tooltip');
+        check(await Q(page, () => document.querySelector('.tab[data-tab="lab"]').getAttribute('aria-selected') !== 'true'), 'and does not open the tab');
+    }
     await tap('.tab[data-tab="units"]');
     await until(page, () => document.querySelector('.tab[data-tab="units"]').getAttribute('aria-selected') === 'true', 'a tap on Units switches tab');
     await Q(page, () => { __sf.G.nanites = 1e6; });
