@@ -1,0 +1,121 @@
+{
+ "id": "game-154",
+ "name": "Bixie",
+ "role": "Goblin girl who wants to be the next Goblin Queen",
+ "emoji": "👑",
+ "color": "#7fe3a0",
+ "bio": "A small, cheerful goblin of the rafter warren with a red polka-dot bandana and a satchel full of pockets. She found a humming crate that opens onto other worlds, and she means to collect her way to the crown of spoons.",
+ "portrait": {
+  "subject": "Bixie, a cute young goblin girl with soft mint-green skin, long pointed ears with tiny gold hoop earrings, big round amber eyes, rosy freckled cheeks, a short messy plum-purple bob tied with a red polka-dot bandana and a mustard-yellow tunic with patched pockets, holding up a sparkling trinket",
+  "background": "a warm candlelit attic with a glowing open treasure chest and soft golden sparkles"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Bixie, a cute young goblin girl with mint-green skin, long pointed ears, a short messy plum-purple bob with a red polka-dot bandana, a mustard-yellow tunic with patched pockets, a brown leather satchel, striped plum-and-cream stockings and little brown boots"
+ },
+ "request": "Psst! I'm Bixie, from the goblin warren up in the rafters. I found a crate that's FULL of treasure, and if I collect enough I could be the next Goblin Queen! Will you help? 👑",
+ "hello": [
+  "Hi hi! The crate's been humming all morning. ✨",
+  "You're here! Quick, I saved you the next tap."
+ ],
+ "about": "The old Queen Grizzlewort is giving up her crown of spoons. Whoever brings the finest hoard to the Great Hoard Moot, and knows every piece of it, gets to be queen. I've got a magic crate and a scrapbook. I'm going to win!",
+ "how": "Tap the crate to open it. Keep a trinket to paste it into my scrapbook, or sell it for coins. Tap again and I'll do the sensible thing: keep the new ones, sell the spares. My goal for each chapter is at the top of the screen.",
+ "tips": [
+  "Just keep tapping the crate! A new trinket gets kept and a spare gets sold, then the next one pops out.",
+  "Every 25th open is Lucky. Watch the little bar under the crate!",
+  "The Store's Wanted list pays triple for those trinkets in any finish. Keep a spare or two of the common ones.",
+  "Trade up in the Satchel: a handful of spares of one kind gets you something of that kind I haven't found.",
+  "Once we have the Iron-Bound Chest, set a Focus in the Workshop on the kind with the most gaps.",
+  "Opaline swears by the Seeker's Lens. It gives the crate a second try whenever it hands us a duplicate.",
+  "Tap my goal at the top of the screen to see my whole story so far and replay any chapter."
+ ],
+ "chat": [
+  "Vex says scrapbooks are for babies. Vex also has the Queen's teapot in his sack, so.",
+  "Opaline taught me the difference between Gilded and Prismatic. One is gold. The other is EVERYTHING.",
+  "Queen Grizzlewort's crown has eleven spoons in it. I counted. One is a soup ladle.",
+  "A toy dump truck from another world came out of the crate today. I gave it a little honk.",
+  "I keep half a biscuit in my satchel for emergencies. It's been half a biscuit for three years.",
+  "Do you think the old rope crate minds that we upgraded? I still pat it goodnight."
+ ],
+ "nudge": [
+  "The crate's humming again! Something shiny wants out. ✨",
+  "One more find and I think we finish a page! Come help?"
+ ],
+ "idle": [
+  "It's been {ago}! I dusted every shelf in the warren while you were gone.",
+  "{ago} without a new trinket... the Moot won't wait forever!"
+ ],
+ "progress": [
+  "We've opened the crate {opens} times! That's SO many shiny things. ✨",
+  "{coins} coins in my satchel. Shall we visit the Workshop?",
+  "{sets} pages finished in the scrapbook. The Moot is going to gasp!",
+  "We're on chapter {chapter+1} of my story. The crown is getting closer!"
+ ],
+ "questions": [
+  {
+   "q": "Which finish do you like best?",
+   "a": [
+    [
+     "Gilded",
+     "Gold all over! A queen's colour. 🪙"
+    ],
+    [
+     "Prismatic",
+     "Every colour at once! I have to sit down when one comes out."
+    ],
+    [
+     "Natural",
+     "Just how it was made. Opaline says that's the most honest kind."
+    ]
+   ]
+  },
+  {
+   "q": "Will I make a good Goblin Queen?",
+   "a": [
+    [
+     "The best one!",
+     "Eee! I'll make you Royal Keeper of the Scrapbook. 👑"
+    ],
+    [
+     "Only if you find everything",
+     "Every kind, every size, every world... okay. Deal!"
+    ]
+   ]
+  }
+ ],
+ "update": "Trinket Trove is now v{version}! The crate hums a whole new tune. 👑",
+ "bye": [
+  "Bye bye! I'll keep the crate warm.",
+  "See you soon! Mind Vex on your way out, he's grabby."
+ ],
+ "save": {
+  "keys": [
+   "trinket-trove.v1"
+  ],
+  "stats": {
+   "opens": [
+    "data.opens"
+   ],
+   "coins": [
+    "data.coins"
+   ],
+   "sets": [
+    "data.done.length"
+   ],
+   "chapter": [
+    "data.chapter"
+   ]
+  }
+ },
+ "art": "fal"
+}
