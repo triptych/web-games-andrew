@@ -1,0 +1,121 @@
+{
+ "id": "game-158",
+ "name": "Baudy",
+ "role": "Night-shift Sysop-bot",
+ "emoji": "📟",
+ "color": "#3dff72",
+ "bio": "The CRYPTDOOR BBS's last assistant Sysop. Has been answering the phone since the Midnight Reset, and is thrilled that somebody finally called.",
+ "portrait": {
+  "subject": "Baudy, a cheerful little robot with a chunky old CRT monitor for a head whose glowing green phosphor screen shows a big friendly pixel smile and two round pixel eyes, a tiny curly telephone-cord antenna, a headset with a microphone, a small body in a worn blue jumpsuit with a name patch, holding a floppy disk",
+  "background": "a dark computer room full of glowing green phosphor monitors, blinking modem lights and tangled cables, soft green glow"
+ },
+ "request": "CONNECT 14400! Oh, a caller! I'm Baudy, the board's night-shift Sysop-bot. Nobody's dialled in since the Midnight Reset. Will you come and run the Door with me? 📟",
+ "hello": [
+  "Hi hi hi! I've kept your terminal warm. Don't forget your handle. 📟",
+  "Welcome to the board, friend. I'll text you what the party gets up to while you're out."
+ ],
+ "about": "I'm Baudy! The Sysop vanished at the Midnight Reset and I stayed on the line. The Ashen Crown cracked into seven Keycodes across the dead realms. Callers go through the Door to find them. I just answer the phone. 🕯️",
+ "how": "Dial in, apply (handle, class, face, six points), enter the Door. The party fights on its own. P party, Q quests, I pack, N Inn, S story, H Hall. Arrows move, Enter picks, Esc backs out. On a phone, tap the keys.",
+ "tips": [
+  "Visit the Inn. A rested hero hits 10% harder and earns 25% more xp for 15 fights, and with auto-rest on a tired hero is swapped for a bench member.",
+  "A full party of four fights bigger crowds and levels faster than a lone hero. Recruit as soon as you can afford a good face.",
+  "Retire a hero you've outgrown. They leave the roster for good, and their level becomes a blessing: every living hero gets +0.3% per point.",
+  "Study once a level at the Party screen. Gold you can't spend is gold wasted.",
+  "The party won't walk into a boss it can't beat. If it's off grinding the job board, it's getting ready, not lost.",
+  "The Epics are optional, but each ends in a unique legendary: the Floppy Blade of Ages is a good first one.",
+  "Close the tab when you like. The Door keeps running for up to eight hours, and I'll leave you a mail report."
+ ],
+ "chat": [
+  "A Glitch Rat chewed through a whole spool of cable again. I've started leaving it a cracker. 🐀",
+  "Do you know what a Head Crash sounds like? Neither do I, and I've got a microphone.",
+  "The Static Queen sometimes comes through my headset. She only says 'please hold'.",
+  "I keep a floppy disk labelled DO NOT DELETE in my drawer. I'm afraid to find out what's on it.",
+  "The Sysop's chair has a cracked cushion. I dust it every night. Just in case. 🪑",
+  "Seven Keycodes, seven realms. I counted them on my fingers. I only have three fingers. I counted twice.",
+  "Somebody keeps ringing 555-0113 and hanging up. I think it's the Warden Daemon. It's very polite about it."
+ ],
+ "nudge": [
+  "Your party's still out there! Dial back in? 📟",
+  "The board's lit up and the realm's waiting. Come and see what they found?",
+  "I made tea. Well, I held a mug. Come back and tell me about the loot?"
+ ],
+ "idle": [
+  "It's been {ago}. The line's been so quiet! Your party kept fighting, though. 📟",
+  "{ago} without you. Dial in and read your mail? There'll be gold in it."
+ ],
+ "progress": [
+  "Level {level}! That's a real hero you've got there.",
+  "{gold} gold? Spend it at the Inn! Study, or hire someone new.",
+  "{quests} quests done. The board's proud of you. 📟",
+  "{kills} things defeated so far. Please don't tell the Glitch Rats.",
+  "Your Hall of Legends is worth +{legacy} legacy. Everyone's stronger for it."
+ ],
+ "questions": [
+  {
+   "q": "Which would you rather be the Sysop of?",
+   "a": [
+    [
+     "A tiny, cosy board",
+     "Ooh, yes. A cosy board has the best chatter. 📟"
+    ],
+    [
+     "A huge, busy board",
+     "Busy boards are loud. I like it loud, as long as nobody rings off the hook."
+    ]
+   ]
+  },
+  {
+   "q": "Which class should the Caller be?",
+   "a": [
+    [
+     "A Knight",
+     "The Knight takes the hits so the rest don't have to. Very polite."
+    ],
+    [
+     "A Mage",
+     "A Mage! Arcane Burst hits every foe at once. I'd bring a Cleric to mend her."
+    ],
+    [
+     "A Cleric",
+     "Everyone loves a Cleric. They mend the whole party, between smites."
+    ]
+   ]
+  }
+ ],
+ "update": "CRYPTDOOR is now v{version}! The board got an upgrade. Dial in and see. 📟",
+ "bye": [
+  "Click. Dial tone. See you on the line! 📟",
+  "Goodbye! I'll keep the Door open."
+ ],
+ "save": {
+  "keys": [
+   "cryptdoor.v1"
+  ],
+  "stats": {
+   "quests": [
+    "stats.quests"
+   ],
+   "kills": [
+    "stats.kills"
+   ],
+   "legacy": [
+    "legacy"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Baudy, a cheerful little robot with a chunky old CRT monitor for a head whose glowing green phosphor screen shows a big friendly pixel smile and two round pixel eyes, a tiny curly telephone-cord antenna, a headset with a microphone, a small body in a worn blue jumpsuit with a name patch, holding a floppy disk"
+ }
+}

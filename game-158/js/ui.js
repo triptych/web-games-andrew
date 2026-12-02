@@ -1,0 +1,107 @@
+// The DOM layer: turns the screens' lines into text, the soft keys into buttons, and picks the font size and column
+// count that fit the window (about 40 columns on a phone, up to 80 on a desktop). It reads the game; it never changes it.
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+const TAG = /\u0001(.)([^\u0001\u0002]*)\u0002/g;
+const CLS = { h: 't-h', d: 't-d', r: 't-r', y: 't-y', c: 't-c', m: 't-m', o: 't-o' };
+
+/** One line of tagged text as HTML. */
+export function textHTML(t) {
+    return esc(t).replace(TAG, (_, k, body) => (CLS[k] ? `<span class="${CLS[k]}">${body}</span>` : body));
+}
+
+export class UI {
+    constructor() {
+        this.screen = $('screen'); this.term = $('term'); this.keysEl = $('keys');
+        this.W = 80; this.fs = 16; this.ratio = 0.6;
+        this.lastHTML = ''; this.lastKeys = '';
+    }
+
+    // ------------------------------------------------------------------ size
+    /** Visible viewport in px: the app is that tall, never 100vh. */
+    fitViewport() {
+        const vv = window.visualViewport;
+        const h = Math.round(vv ? vv.height : innerHeight);
+        document.documentElement.style.setProperty('--vh', h + 'px');
+    }
+    layout(sizePref = 0) {
+        this.fitViewport();
+        const m = $('measure');
+        m.style.cssText = 'position:absolute;left:-9999px;top:0;font:inherit;font-family:\'Courier New\',Courier,\'Liberation Mono\',\'DejaVu Sans Mono\',monospace;font-size:100px;white-space:pre;visibility:hidden';
+        const r = m.getBoundingClientRect().width / 40 / 100;
+        if (r > 0.3 && r < 0.9) this.ratio = r;
+        const cs = getComputedStyle(this.term);
+        const availW = this.term.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (this.term.offsetWidth - this.term.clientWidth);
+        const ratio = this.ratio;
+        let fs = availW / (80 * ratio), W;
+        if (fs >= 15) { W = 80; fs = Math.min(fs, 17); }
+        else { fs = 15; W = Math.floor(availW / (fs * ratio)); if (W < 38) { fs = Math.max(11.5, availW / (38 * ratio)); W = Math.floor(availW / (fs * ratio)); } }
+        const mult = sizePref === 1 ? 1.12 : sizePref === 2 ? 0.9 : 1;
+        fs *= mult;
+        W = Math.floor(availW / (fs * ratio));
+        W = Math.max(34, Math.min(80, W));
+        this.W = W; this.fs = fs;
+        this.screen.style.setProperty('--fs', fs.toFixed(2) + 'px');
+        document.documentElement.style.setProperty('--fs', fs.toFixed(2) + 'px');
+        return W;
+    }
+
+    // ------------------------------------------------------------------ text
+    /** Render lines ({ t, sel?, act? } or strings). Returns true when the picture changed. */
+    renderLines(lines, selIndex) {
+        let html = '';
+        for (const l of lines) {
+            const o = typeof l === 'string' ? { t: l } : l;
+            let cls = 'ln', attrs = '';
+            if (o.sel != null) { cls += ' pick'; attrs += ` data-sel="${o.sel}"`; if (o.sel === selIndex) cls += ' on'; }
+            if (o.act) { cls += ' act'; attrs += ` data-act="${esc(o.act)}"`; }
+            html += `<span class="${cls}"${attrs}>${textHTML(o.t || ' ')}</span>`;
+        }
+        if (html === this.lastHTML) return false;
+        this.lastHTML = html;
+        this.screen.innerHTML = html;
+        return true;
+    }
+    scrollTo(top) { this.term.scrollTop = top; }
+    scrollToSelected() { const on = this.screen.querySelector('.ln.on'); on?.scrollIntoView({ block: 'nearest' }); }
+
+    // ------------------------------------------------------------------ keys
+    renderKeys(keys) {
+        const sig = keys.map((x) => `${x.k}|${x.label}|${x.act}|${x.primary ? 1 : 0}`).join(';');
+        if (sig === this.lastKeys) return;
+        this.lastKeys = sig;
+        this.keysEl.innerHTML = keys.map((x, i) => {
+            const single = x.k.length === 1 && /[A-Za-z0-9]/.test(x.k);
+            const label = esc(x.label);
+            const inner = single ? `<b>[${esc(x.k)}]</b>${label}` : label;
+            return `<button class="key${x.primary ? ' primary' : ''}" type="button" data-i="${i}" data-act="${esc(x.act)}">${inner}</button>`;
+        }).join('');
+    }
+
+    // ------------------------------------------------------------------ text entry
+    showEntry(label, value, okLabel) {
+        const row = $('entry'), input = $('entry-input');
+        if (row.hidden) { row.hidden = false; }
+        $('entry-label').textContent = label;
+        $('entry-ok').textContent = okLabel;
+        if (document.activeElement !== input && value !== input.value) input.value = value;
+    }
+    focusEntry() { $('entry-input').focus({ preventScroll: true }); }
+    hideEntry() { const row = $('entry'); if (!row.hidden) { row.hidden = true; $('entry-input').blur(); } }
+    entryActive() { return !$('entry').hidden; }
+
+    // ------------------------------------------------------------------ misc
+    theme(settings) {
+        document.body.className = `theme-${settings.theme}${settings.crt ? '' : ' no-crt'}`;
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#000');
+    }
+    status(text) { $('bar-status').textContent = text; }
+    toast(text) {
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.textContent = text;
+        $('toasts').appendChild(el);
+        setTimeout(() => el.remove(), 2800);
+    }
+}

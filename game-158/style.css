@@ -1,0 +1,79 @@
+/* CRYPTDOOR: a phosphor terminal. Everything is text in one <pre>; the JS picks the font size and column count so
+   80 columns fit a desktop and about 40 fit a phone. Phone first: controls are 44 px, nothing scrolls sideways. */
+:root {
+    --bg: #020b04; --fg: #3dff72; --dim: #1c8a3a; --hi: #c8ffd6; --warn: #ffd34d; --bad: #ff5a5a; --info: #4de3ff; --mag: #ff7bf0; --orange: #ffa23a;
+    --sel: rgba(61, 255, 114, 0.16); --line: rgba(61, 255, 114, 0.35);
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+    --fs: 16px;
+    --wg-cloud-bg: #03140a; --wg-cloud-ink: #7dffa0; --wg-cloud-edge: #3dff72; --wg-cloud-accent: #1c8a3a; --wg-cloud-accent-edge: #3dff72; --wg-cloud-font: 'Courier New', monospace;
+}
+body.theme-amber { --bg: #0d0600; --fg: #ffb000; --dim: #94650a; --hi: #ffe3a1; --warn: #fff1b8; --bad: #ff6a3d; --info: #ffd37a; --mag: #ffa86b; --orange: #ff8c1a; --sel: rgba(255, 176, 0, 0.16); --line: rgba(255, 176, 0, 0.35); --wg-cloud-bg: #140c00; --wg-cloud-ink: #ffcf66; --wg-cloud-edge: #ffb000; --wg-cloud-accent: #94650a; --wg-cloud-accent-edge: #ffb000; }
+body.theme-white { --bg: #0a0a0a; --fg: #d9d9d9; --dim: #7c7c7c; --hi: #ffffff; --warn: #ffe27a; --bad: #ff7a7a; --info: #8ce0ff; --mag: #f2a6ff; --orange: #ffb066; --sel: rgba(255, 255, 255, 0.14); --line: rgba(255, 255, 255, 0.3); --wg-cloud-bg: #111; --wg-cloud-ink: #ddd; --wg-cloud-edge: #bbb; --wg-cloud-accent: #666; --wg-cloud-accent-edge: #ddd; }
+body.theme-blue { --bg: #00071a; --fg: #6fb4ff; --dim: #3a6aa8; --hi: #d6e9ff; --warn: #ffe27a; --bad: #ff7a7a; --info: #7dfff0; --mag: #ff9cf2; --orange: #ffb066; --sel: rgba(111, 180, 255, 0.16); --line: rgba(111, 180, 255, 0.35); --wg-cloud-bg: #020d2a; --wg-cloud-ink: #a7d0ff; --wg-cloud-edge: #6fb4ff; --wg-cloud-accent: #3a6aa8; --wg-cloud-accent-edge: #6fb4ff; }
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: var(--fg); overflow: hidden; overscroll-behavior: none;
+    font-family: 'Courier New', Courier, 'Liberation Mono', 'DejaVu Sans Mono', monospace; }
+[hidden] { display: none !important; }
+
+#back-link {
+    position: fixed; top: calc(6px + var(--safe-t)); left: calc(6px + var(--safe-l)); z-index: 99999;
+    font: 13px Arial, Helvetica, sans-serif; color: #fff; text-decoration: none; background: rgba(0, 0, 0, 0.7); padding: 6px 10px;
+    border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+/* the app is exactly as tall as the visible viewport (JS sets --vh): on phones 100vh is taller than the screen */
+#app { position: fixed; left: 0; top: 0; width: 100%; height: var(--vh, 100dvh); display: flex; flex-direction: column;
+    padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+#bar { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 4px 10px 4px 112px; border-bottom: 1px solid var(--line); flex: none; }
+#bar-title { color: var(--hi); letter-spacing: 0.08em; font-size: 14px; white-space: nowrap; }
+#bar-status { flex: 1; color: var(--dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: right; }
+.tb { font: inherit; font-size: 13px; color: var(--fg); background: transparent; border: 1px solid var(--dim); min-height: 44px; min-width: 44px; padding: 0 10px; cursor: pointer; }
+.tb:hover, .tb:focus-visible { background: var(--sel); outline: none; }
+
+#term { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 8px 12px; position: relative; -webkit-overflow-scrolling: touch; touch-action: pan-y; outline: none; scrollbar-color: var(--dim) transparent; scrollbar-width: thin; }
+#screen { margin: 0 auto; width: max-content; max-width: 100%; font: inherit; font-size: var(--fs); line-height: 1.32; white-space: pre; color: var(--fg); text-shadow: 0 0 6px color-mix(in srgb, var(--fg) 35%, transparent); user-select: none; -webkit-user-select: none; }
+body.no-crt #screen { text-shadow: none; }
+.ln { display: block; min-height: 1.32em; }
+.ln.pick, .ln.act { cursor: pointer; }
+.ln.pick:hover, .ln.act:hover { background: var(--sel); }
+.ln.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--fg); }
+@media (pointer: coarse) { .ln.pick, .ln.act { padding: 5px 0; } }
+.t-h { color: var(--hi); text-shadow: 0 0 8px var(--fg); }
+.t-d { color: var(--dim); text-shadow: none; }
+.t-r { color: var(--bad); } .t-y { color: var(--warn); } .t-c { color: var(--info); } .t-m { color: var(--mag); } .t-o { color: var(--orange); }
+
+/* scanlines and a soft vignette; stills only, no flicker */
+#app::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0, 0, 0, 0.18) 3px), radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, 0.45) 100%); }
+body.no-crt #app::after { display: none; }
+
+#entry { display: flex; gap: 8px; align-items: center; padding: 6px 12px; border-top: 1px solid var(--line); flex: none; }
+#entry label { color: var(--hi); }
+#entry input { flex: 1; min-width: 0; min-height: 44px; font: inherit; font-size: 18px; color: var(--hi); background: #000; border: 1px solid var(--fg); padding: 0 10px; caret-color: var(--fg); }
+#entry input:focus { outline: 2px solid var(--fg); outline-offset: 1px; }
+
+#keys { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 10px calc(8px + 2px); border-top: 1px solid var(--line); flex: none; justify-content: center; position: relative; z-index: 6; background: color-mix(in srgb, var(--bg) 92%, #000); }
+.key { font: inherit; font-size: 15px; color: var(--fg); background: transparent; border: 1px solid var(--dim); min-height: 44px; min-width: 44px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.key b { color: var(--hi); font-weight: 700; margin-right: 0.4em; }
+.key:hover, .key:focus-visible { background: var(--sel); outline: none; border-color: var(--fg); }
+.key.primary { border-color: var(--fg); box-shadow: 0 0 8px color-mix(in srgb, var(--fg) 40%, transparent); }
+.key:active { background: var(--fg); color: var(--bg); }
+.key:active b { color: var(--bg); }
+
+#toasts { position: fixed; left: 50%; top: calc(58px + var(--safe-t)); transform: translateX(-50%); z-index: 60; pointer-events: none; display: flex; flex-direction: column; gap: 6px; align-items: center; width: min(92vw, 560px); }
+.toast { background: #000; color: var(--hi); border: 1px solid var(--fg); padding: 6px 12px; font-size: 14px; animation: toast 2.6s forwards; max-width: 100%; text-align: center; }
+@keyframes toast { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.noscript { position: fixed; inset: 0; display: grid; place-items: center; color: var(--fg); background: var(--bg); }
+
+@media (max-width: 520px) { #bar { padding-left: 100px; gap: 4px; justify-content: flex-end; } #bar-title, #bar-status { display: none; } .key { padding: 0 9px; font-size: 14px; } #keys { gap: 5px; padding: 6px 6px; } }
+@media (prefers-reduced-motion: reduce) { .toast { animation-duration: 3s; } }
+
+/* a phone on its side has no height to spare: the command bar becomes one slim row */
+@media (max-height: 520px) {
+    #bar { min-height: 46px; }
+    #keys { gap: 4px; padding: 4px 6px; }
+    .key { font-size: 13px; min-height: 44px; padding: 0 7px; }
+    .key b { margin-right: 0.25em; }
+    #term { padding-top: 4px; padding-bottom: 4px; }
+}
