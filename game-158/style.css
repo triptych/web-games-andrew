@@ -132,6 +132,5 @@ body.hgc #bar-title { font-size: 20px; }
 body.hgc #term { background: var(--bg); }
 body.hgc #entry input { font-family: 'VT323', monospace; font-size: 24px; }
 body.hgc .toast { font-size: 20px; border-width: 2px; }
-body.hgc #app::after { background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(0, 0, 0, 0.12) 4px); }
-body.hgc.no-crt #app::after { display: none; }
+body.hgc #app::after { display: none; }                       /* a graphics card is crisp: no scanline overlay to blur the pixels */
 @media (max-width: 520px) { body.hgc .key { font-size: 17px; padding: 0 7px; } body.hgc .tb { font-size: 17px; padding: 0 8px; } }

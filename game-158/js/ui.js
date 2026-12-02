@@ -44,11 +44,16 @@ export class UI {
         if (r > 0.3 && r < 0.9) this.ratio = r;
         const cs = getComputedStyle(this.term);
         const availW = this.term.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (this.term.offsetWidth - this.term.clientWidth);
-        if (this.mode === 'hgc') {                      // a 9 x 14 pixel cell: 80 columns is exactly the card's 720 pixels
-            let W = 80, sc = 1;
-            if (availW >= 1080) sc = Math.min(3, Math.floor((availW / 720) * 2) / 2);
-            else if (availW < 720) W = Math.max(34, Math.min(80, Math.floor(availW / 9)));
-            this.W = W; this.scale = sc; this.lastSig = '';
+        if (this.mode === 'hgc') {
+            // Whole device pixels only: every canvas pixel becomes a k x k block of screen pixels, so edges stay sharp. A cell is
+            // 9 css px wide at k=1 on a plain screen; pick the biggest k that keeps a wide layout (60 columns or more) and cells
+            // no bigger than 18 css px, else the smallest k whose cells are still readable (8 css px or more).
+            const dpr = window.devicePixelRatio || 1, dev = availW * dpr;
+            let k = 0;
+            for (let t = 1; t <= 8; t++) { const cell = (9 * t) / dpr; if (cell >= 8 && cell <= 18 && Math.floor(dev / (9 * t)) >= 60) k = t; }
+            if (!k) { k = 1; while ((9 * k) / dpr < 8 && k < 8) k++; }
+            const W = Math.max(34, Math.min(80, Math.floor(dev / (9 * k))));
+            this.W = W; this.scale = k / dpr; this.lastSig = '';
             return W;
         }
         const ratio = this.ratio;

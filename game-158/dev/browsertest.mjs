@@ -32,10 +32,10 @@ let fails = 0;
 let errors = [];
 let browser = null;
 
-async function open(viewport, { touch = false, nostorage = false, fast = 20, keepStorage = false } = {}) {
+async function open(viewport, { touch = false, nostorage = false, fast = 20, keepStorage = false, dpr = 1 } = {}) {
     if (browser) await browser.close();
     browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });
     await ctx.addInitScript((o) => {
         if (o.ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
         else if (!o.keep && !sessionStorage.getItem('cd-test-init')) { try { localStorage.clear(); sessionStorage.setItem('cd-test-init', '1'); } catch { /* */ } }
@@ -566,6 +566,24 @@ async function unlock() {
 }
 
 // ======================================================================
+/** Sharpness: at any screen scaling, each canvas pixel must be a whole number of device pixels, or edges blur. */
+async function crisp() {
+    console.log('\n== Hercules graphics stays sharp at any screen scaling');
+    for (const [dpr, vp, touch] of [[1, [1280, 760], false], [1.25, [1536, 792], false], [1.5, [1280, 720], false], [2, [1440, 800], false], [3, [390, 844], true]]) {
+        const page = await open({ width: vp[0], height: vp[1] }, { dpr, touch });
+        await Q(page, () => { __cd.start({ name: 'Sharp', cls: 'mage', seed: 4 }); __cd.G.stats.quests = 1; __cd.setDisplay('hgc'); __cd.go('door'); });
+        await until(page, () => __cd.ui.hgc.ready, `dpr ${dpr}: the pictures load`);
+        await page.waitForTimeout(150);
+        const m = await Q(page, () => { const c = document.getElementById('hgc'), r = c.getBoundingClientRect(); return { k: (r.width / c.width) * devicePixelRatio, kh: (r.height / c.height) * devicePixelRatio, dpr: devicePixelRatio, W: __cd.ui.W, cell: (9 * r.width / c.width), fits: r.right <= innerWidth + 1 }; });
+        check(Math.abs(m.k - Math.round(m.k)) < 0.01 && Math.abs(m.kh - Math.round(m.kh)) < 0.01 && m.k >= 1, `dpr ${dpr} at ${vp.join('x')}: each canvas pixel is exactly ${Math.round(m.k)}x${Math.round(m.k)} device pixels (${m.W} columns)`);
+        check(m.cell >= 7.9 && m.fits, `and a text cell is ${m.cell.toFixed(1)} css px wide: readable and on screen`);
+        const b = await bitmap(page);
+        check(b.other === 0 && b.lit > 1000, 'with strictly 1-bit pixels');
+        reportErrors(`crisp dpr ${dpr}`);
+    }
+}
+
+// ======================================================================
 async function nostorage() {
     console.log('\n== blocked storage');
     const page = await open({ width: 1280, height: 760 }, { nostorage: true });
@@ -581,7 +599,7 @@ try {
     if (want('desktop')) await desktop();
     if (want('phones')) { await phone(390, 844); await phone(844, 390); }
     if (want('unlock')) await unlock();
-    if (want('hercules')) { await hercules(); await hercules([390, 844]); }
+    if (want('hercules')) { await hercules(); await hercules([390, 844]); await crisp(); }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;

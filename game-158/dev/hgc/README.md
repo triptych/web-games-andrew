@@ -9,7 +9,7 @@ columns = 720 pixels; on a phone about 40 columns = 360 pixels). The choice is s
 - `js/view/screens.js` builds every screen once. With `gfx` on, the ASCII art, bars, logo and icons become **tokens**
   (`tok()` in `ascii.js`: `\u0003kind|arg|cols|rows\u0004` followed by the spaces they cover), so the layout in cells is
   identical in both views and a screen cannot be right in one and wrong in the other.
-- `js/view/hgc.js` draws the same lines into a canvas: text one cell at a time in VT323 on the 9-pixel grid, pixel frames
+- `js/view/hgc.js` draws the same lines into a canvas: text one cell at a time in DotGothic16 at its native 16 px (a bitmap font: 8 px glyphs, 12 px capitals, so every stroke is exactly one pixel) on the 9-pixel grid, pixel frames
   for the `+--+` boxes, dotted and double rules, an inverse title bar and inverse selected rows, drawn buttons for `[ - ]` and
   `[ + ]`, segmented meters, hand-drawn icons, and the pictures. Then **every pixel is reduced to the phosphor colour or the
   background** (grey text becomes a checkerboard, which is how dim text looks), so the bitmap is truly 1-bit. The browser test
@@ -17,6 +17,10 @@ columns = 720 pixels; on a phone about 40 columns = 360 pixels). The choice is s
 - `js/view/hgcdata.js` holds the ten hand-drawn 9 x 14 icons (coin, key, heart, sword, staff, armor, shield, star, rest, charm).
 - Tapping works on the canvas: the renderer records a rectangle for every pickable row and every button.
 - The text version stays in the page, visually hidden, for screen readers and the tests.
+
+## Staying sharp
+
+The canvas is only ever scaled by a whole number of **device** pixels (`js/ui.js` `layout`): with the display's pixel ratio `dpr`, each canvas pixel becomes a `k x k` block of screen pixels, `k` being the largest whole number that keeps at least 60 columns with cells no bigger than 18 css px, else the smallest that keeps cells at least 8 css px wide (about 40 columns on a phone). No faked bold (it fills the 1 px letter gap), no scanline overlay. Three layers are thresholded separately: bright (on above half), dim text (three pixels in four) and ghosts (a checkerboard), so antialiasing never speckles. The browser test checks 100%, 125%, 150%, 200% and 300% display scaling.
 
 ## The pictures (`assets/hgc/atlas.png`, 81 KB, 49 pictures)
 
