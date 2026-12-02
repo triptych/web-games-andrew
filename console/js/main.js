@@ -17,7 +17,7 @@ import { LoungeView, loungeCaption } from './lounge.js';
 import { pendingOrders } from './lounge-data.js';
 import { Cloud, CloudView } from './cloud.js';
 import { Live } from './live.js';
-import { musicMenu } from './music.js';
+import { musicMenu, gameHasMusic, MusicView } from './music.js';
 import { playerCounts, cachedCounts, playersLabel } from '../../lib/core/stats.js';
 import { esc, excerpt, gameNo, thumbUrl, playUrl, sortKey, timeAgo, shuffled } from './util.js';
 
@@ -191,6 +191,15 @@ class App {
     }
 
     // ------------------------------------------------------------ installing
+
+    /** Jump from a game's cartridge to that game's tracks in the music player. */
+    hasMusic(g) {
+        return gameHasMusic(g);
+    }
+
+    openGameMusic(g) {
+        this.push(new MusicView(this, ALL, 'game', g.folder));
+    }
 
     canInstall() {
         return !standalone() && !!window.pwaCanInstall?.();
