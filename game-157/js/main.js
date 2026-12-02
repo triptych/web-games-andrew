@@ -38,6 +38,8 @@ const battleView = new BattleView(models, {
 });
 battleView.pulse = (a, c) => stage.pulse(a, c);
 stage.cameras = [world.camera, battleView.camera];
+stage.onResize = (w, h) => { battleView.viewH = h; };
+battleView.viewH = stage.h;
 
 let G = null;
 let mode = 'title';            // title | play
@@ -49,6 +51,7 @@ let bot = null;
 let lastSceneKey = null;
 let campContext = false;
 let fadeTimer = 0;
+let botWait = 0;
 const seen = {};
 
 const ui = new UI({
@@ -229,6 +232,7 @@ function desiredMusic() {
 function present(instant = false) {
     const want = G && G.battle && ['battle', 'victory', 'defeat'].includes(G.mode) ? 'battle' : 'world';
     if (want === showing || switching) return;
+    if (walking && !instant) return;            // finish the walk first: the world must keep animating until it ends
     const go = () => {
         if (want === 'battle') { if (battleView.battleRef !== G.battle) battleView.build(G); stage.show(battleView.scene, battleView.camera); stage.focus = 0.5; stage.band = 0.16; stage.blur = 2.6; }
         else { stage.show(world.scene, world.camera); stage.focus = 0.42; stage.band = 0.1; stage.blur = 3.4; world.sync(G, true); }
@@ -378,6 +382,7 @@ function frame(now) {
     input.state();      // polls the gamepad into the queue
 
     if (mode === 'play' && G) {
+        if (bot && ui.top() === 'memory' && !switching && !walking) { botWait = (botWait || 0) + dt; if (botWait > 0.6) { botWait = 0; $('memory-next').click(); } }
         if (bot && !ui.anyScreen() || (bot && ['victory', 'defeat', 'ebb', 'camp', 'village'].includes(ui.top()))) {
             if (!busy() && G.mode !== 'end') {
                 if (dialogue.open && dialogue.typing) dialogue.advance();
@@ -432,6 +437,7 @@ if (DEBUG) {
             world.place(G.node);
             return G.mode;
         },
+        botCommand: () => botCommand(G, makeBot({ seed: 3 })),
         save: () => saveGame(G),
         hasSave,
     };

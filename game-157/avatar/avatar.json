@@ -1,0 +1,110 @@
+{
+ "id": "game-157",
+ "name": "Corwen",
+ "role": "Retired archmage, slowly forgetting",
+ "emoji": "🧙",
+ "color": "#e0b45a",
+ "bio": "The wizard who already saved the world. Cursed by the Dread King's last breath to unlearn everything, one spell at a time, he is walking to the sea to retire while he still remembers the way.",
+ "portrait": {
+  "subject": "Corwen, a kindly tired old wizard with a long white beard, gentle grey eyes with laugh lines, a worn dark blue hood and brown travelling cloak with frayed gold trim, a faint violet glow of a curse mark on his hand, holding a gnarled oak staff with a small dim crystal",
+  "background": "a soft golden sunset over a distant seaside town with a lighthouse, warm painterly sky"
+ },
+ "request": "Hello, friend. I'm Corwen. I saved the world once; now I'd like to find a quiet house by the sea. Walk with me a while? 🌅",
+ "hello": [
+  "Ah, company. Sit, sit. My knees thank you.",
+  "Good. The road is shorter with someone to talk to. 🌊"
+ ],
+ "about": "I beat the Dread King. With his last breath he cursed me: every few battles the tide goes out and I lose a spell or a relic, down to level zero. So I'm walking to Saltmere, by the sea, while I still can.",
+ "how": "Pick a road on the map. In battle, hit weaknesses to crack Shells and Break foes; spend Embers (E or +) to hit harder. When an Ebb comes, choose what to let go. Arrows/Enter or taps, J for the journal.",
+ "tips": [
+  "When the Ebb comes, let go of what your friends can cover. Pell hits hard and Marisol mends, so I can lose a sword spell before a healing one.",
+  "A relic is better given than dropped. Wait until its keeper has joined, then let it go to them, and they grow strong with it.",
+  "Save your Embers for a Broken foe. Double damage and a boost on top ends most fights in one round.",
+  "A foe gathering power will hit very hard next turn. Break its Shell before then and the blow never lands.",
+  "Losing a fight isn't the end. Try again and the party comes back with a little more Resolve each time.",
+  "Spend camp evenings with the friend you hope will be waiting at the end. The sea remembers who sat with you."
+ ],
+ "chat": [
+  "I forgot how to light a candle with a word this morning. Struck a match instead. Rather satisfying, actually.",
+  "Pell polishes his sword every night. I think he's afraid I'll need rescuing. He's probably right.",
+  "Marisol says the tide doesn't take things. It just carries them somewhere else for a while.",
+  "Brother Ilo rings his bell at dusk for everyone the war took. I've started counting along.",
+  "Kestrel pretends she doesn't care about anyone. She gave her last apple to a Hollowed goat yesterday.",
+  "Every village we pass gets a little more colour back. That part never gets old."
+ ],
+ "nudge": [
+  "The road to Saltmere won't walk itself. Well, I would, but my knees have opinions. 🌊",
+  "The camp fire's still warm. Come and sit with us?"
+ ],
+ "idle": [
+  "It's been {ago}. I'd worried I'd forgotten you too. Then I remembered. 🙂",
+  "{ago} without you. Pell has sharpened his sword four times."
+ ],
+ "progress": [
+  "I'm down to level {level} now. Strange how light it feels.",
+  "Level {level}. Fewer spells, more friends. A fair trade, I think.",
+  "The people we've helped have given {gratitude} Gratitude. More than any treasure I ever found."
+ ],
+ "questions": [
+  {
+   "q": "If you had to lose one thing first, a sword spell or a healing spell?",
+   "a": [
+    [
+     "The sword spell",
+     "Wise. Pell can swing a sword. Mending is harder to find."
+    ],
+    [
+     "The healing one",
+     "Brave. Then Marisol had better stay close. 🌊"
+    ]
+   ]
+  },
+  {
+   "q": "Who do you think will be waiting for me at the sea?",
+   "a": [
+    [
+     "Marisol",
+     "She does talk about the tide as if it's an old friend. Hm."
+    ],
+    [
+     "Brother Ilo",
+     "He'd ring the bell for me every evening. That's a kind of love."
+    ],
+    [
+     "Kestrel",
+     "Ha! She'd deny it to the end. Which is how you'd know."
+    ]
+   ]
+  }
+ ],
+ "update": "EBBTIDE is now v{version}! Something's changed along the road to Saltmere. 🌅",
+ "bye": [
+  "Rest well, friend. I'll keep the fire.",
+  "Off you go. Mind the tide. 🌊"
+ ],
+ "save": {
+  "keys": [
+   "ebbtide.v1"
+  ],
+  "stats": {
+   "gratitude": [
+    "data.gratitudeTotal"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "a kindly old wizard with a long white beard, a dark blue hood and a long brown travelling cloak with gold trim, holding a gnarled wooden staff with a small crystal"
+ }
+}

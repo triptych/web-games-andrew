@@ -178,7 +178,7 @@ export class BattleView {
         this.scene.add(obj);
         const size = obj.userData.size || { h: 1.8 };
         this.units[u.id] = {
-            id: u.id, side: u.side, obj, home: home.clone(), face, h: (size.h || 1.8) * scale * 1.25,
+            id: u.id, side: u.side, obj, home: home.clone(), base: home.clone(), face, h: (size.h || 1.8) * scale * 1.25,
             hp: u.hp, maxHp: u.maxHp, shell: u.shell, maxShell: u.maxShell, broken: false, ko: u.ko, hollow: u.side === 'foe' ? 1 : 0,
             restoring: 0, fade: 1, lunge: 0, lungeTo: null, shake: 0, flash: 0, glow: 0, glowColor: 0xffffff, charge: false, tilt: 0,
         };
@@ -319,6 +319,13 @@ export class BattleView {
             if (!this.queue.length) { if (G) this.settle(G); break; }
             this._start(this.queue.shift());
         }
+        // on narrow screens the two lines close up (and the foes step back) so both fit
+        const asp = this.camera.aspect || 1.6;
+        const spread = clamp(asp / 1.5, 0.42, 1);
+        for (const u of Object.values(this.units)) {
+            u.home.x = u.base.x * spread;
+            u.home.z = u.base.z * (asp < 1 ? 0.8 : 1) - (asp < 1 && u.side === 'foe' ? 2.2 : 0);
+        }
         // animate units
         for (const u of Object.values(this.units)) {
             const o = u.obj;
@@ -363,12 +370,13 @@ export class BattleView {
         this.fx.update(dt || this.dtLast || 0.016);
         // camera: a slow drift around the front of the stage
         // fit the whole line-up to the screen: back off on narrow screens, but never into a speck
-        const asp = this.camera.aspect || 1.6;
-        const halfW = asp < 1 ? 5.6 : 7.4;
+        const halfW = asp < 1 ? 4.6 : 7.4;
         const dist = clamp(halfW / (Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * asp), 13, 30);
         const sway = Math.sin(this.time * 0.18) * 0.6;
-        this.camera.position.set(0.4 + sway, 2.2 + dist * 0.17, dist);
-        this.camera.lookAt(0, asp < 1 ? 1.2 : 0.55, 0);
+        // a short landscape screen keeps the command menu on the left: slide the stage right of it
+        const shift = asp > 1.4 && this.viewH && this.viewH < 520 ? -2.4 : 0;
+        this.camera.position.set(0.4 + sway + shift, 2.2 + dist * 0.17, dist);
+        this.camera.lookAt(shift, asp < 1 ? 1.0 : 0.55, 0);
     }
 
     tick(dt, G) { this.dtLast = dt; this.frame(dt, G); }

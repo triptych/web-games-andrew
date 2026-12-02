@@ -129,6 +129,7 @@ export class BattleUI {
 
     _tags(G, B, w, h) {
         const root = $('anchors');
+        const placed = [];
         for (const u of B.units) {
             if (u.side !== 'foe') continue;
             const shown = this.view.units[u.id];
@@ -145,8 +146,7 @@ export class BattleUI {
             const p = this.view.project(this.view.head(u.id), w, h);
             if (!p) { tag.style.display = 'none'; continue; }
             tag.style.display = '';
-            tag.style.left = p.x + 'px';
-            tag.style.top = p.y + 'px';
+            placed.push({ tag, x: p.x, y: p.y });
             const known = G.known[u.key] || [];
             const tried = (k) => G.tried[u.key + ':' + k];
             const sig = [u.name, shown.shell, shown.broken, Math.round(100 * shown.hp / u.maxHp), known.join(), shown.charge, this.target === u.id].join('|');
@@ -170,6 +170,31 @@ export class BattleUI {
                 else s.textContent = '?';
                 wk.appendChild(s);
             }
+        }
+        this._layoutTags(placed, w, h);
+    }
+
+    /** Keep the tags on screen and apart: a back-row foe's tag can sit right on top of the one in front of it,
+     *  and a tall boss's goes off the top. Front tags (lower on screen) keep their place; the others slide sideways. */
+    _layoutTags(placed, w, h) {
+        const top = 64, pad = 6;
+        placed.sort((a, b) => b.y - a.y);
+        const rects = [];
+        for (const t of placed) {
+            const tw = t.tag.offsetWidth || 100, th = t.tag.offsetHeight || 80;
+            let x = Math.min(w - tw / 2 - pad, Math.max(tw / 2 + pad, t.x));
+            const y = Math.min(h - pad, Math.max(top + th, t.y));
+            for (let tries = 0; tries < 6; tries++) {
+                const hit = rects.find((r) => Math.abs(r.x - x) < (r.w + tw) / 2 + pad && Math.abs(r.y - y) < (r.h + th) / 2 + 2);
+                if (!hit) break;
+                const dir = x >= hit.x ? 1 : -1;
+                let nx = hit.x + dir * ((hit.w + tw) / 2 + pad);
+                if (nx + tw / 2 > w - pad || nx - tw / 2 < pad) nx = hit.x - dir * ((hit.w + tw) / 2 + pad);
+                x = nx;
+            }
+            rects.push({ x, y, w: tw, h: th });
+            t.tag.style.left = x + 'px';
+            t.tag.style.top = y + 'px';
         }
     }
 

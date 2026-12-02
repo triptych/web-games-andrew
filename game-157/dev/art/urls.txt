@@ -26,3 +26,6 @@ icons-kinds.png https://v3b.fal.media/files/b/0ab4d309/kkGcSrgCxebrKU7wKieWC_svT
 icons-items.png https://v3b.fal.media/files/b/0ab4d309/h-b8CD0FCdGNdWXpE0zCi_xUuc2GYm.png
 avatar.png https://v3b.fal.media/files/b/0ab4d309/rL8ORvKNtJfw2pQVE6zYH_deFMzwVK.png
 icons-misc.png https://v3b.fal.media/files/b/0ab4d309/jK4FaWLOHLq74w_7H6MKG_O2IjI0Ic.png
+icon https://v3b.fal.media/files/b/0ab4d49e/-xbVCnivnTlP465QgE1ij_oQxSdt9e.png
+avatar https://v3b.fal.media/files/b/0ab4d49e/v5AIkE22h-BdH-21vstCl_91qKEBG3.png
+sprite (ElevenLabs recraft-v4.1-flash) flow GULId6NFDkHOKpikjmG4

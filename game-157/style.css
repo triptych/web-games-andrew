@@ -389,7 +389,11 @@ td:first-child { color: var(--gold); white-space: nowrap; font-family: var(--cap
     #party-strip { display: none; }
     #travel { padding: 6px 8px; }
     .opt { min-height: 44px; font-size: 15px; }
-    #command { max-height: calc(100% - 70px); }
+    #command { max-height: calc(100% - 64px); width: 250px; padding: 6px 8px; }
+    .cmd-head { margin-bottom: 2px; }
+    .cmd-list .opt { font-size: 16px; padding: 0 8px; }
+    .cmd-boost { margin-top: 4px; }
+    .cmd-hint { display: none; }
     #party-panel { width: min(260px, 40vw); }
     .pp .status { display: none; }
     #turn-order { top: calc(6px + var(--safe-t)); max-width: calc(100% - 260px); }
