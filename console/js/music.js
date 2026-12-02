@@ -99,12 +99,13 @@ function mostPlayedSongsList(songs, songIds) {
 
 const pluralPlays = (n) => `${n} ${n === 1 ? 'play' : 'plays'}`;
 
-const TITLES = { all: 'Game Music', favorites: 'Starred Music', recent: 'Recently Played', most: 'Most Played' };
+const TITLES = { all: 'Game Music', game: 'Game Music', favorites: 'Starred Music', recent: 'Recently Played', most: 'Most Played' };
 const EMPTIES = {
     all: '<div class="empty-art">♫</div><p><b>No music here yet.</b></p>',
     favorites: `<div class="empty-art">${ICONS.fav}</div><p><b>No starred songs yet.</b></p><p>Hold the center button or press F to star a song.</p>`,
     recent: `<div class="empty-art">${ICONS.recent}</div><p><b>No songs played yet.</b></p><p>Songs you play show up here, newest first.</p>`,
     most: `<div class="empty-art">${ICONS.play}</div><p><b>No songs played yet.</b></p><p>Play counts build up as you listen.</p>`,
+    game: '<div class="empty-art">♫</div><p><b>No music for this game.</b></p>',
     playlist: `<div class="empty-art">${ICONS.list}</div><p><b>No songs in this playlist yet.</b></p><p>Play a song, then choose Add Playing Song to Playlist.</p>`,
 };
 
@@ -114,7 +115,7 @@ export class MusicView extends ListView {
         const byId = new Map(songs.map((s) => [s.id, s]));
         const songIds = new Set(songs.map((s) => s.id));
         super(app, {
-            title: mode === 'playlist' ? (playlist || 'Playlist') : (TITLES[mode] || 'Game Music'),
+            title: mode === 'playlist' ? (playlist || 'Playlist') : mode === 'game' ? (games.find((g) => g.folder === playlist)?.title || 'Game Music') : (TITLES[mode] || 'Game Music'),
             preview: 'game',
             empty: EMPTIES[mode] || 'No music here yet.',
         });
@@ -129,6 +130,7 @@ export class MusicView extends ListView {
             const ids = new Set(read(LISTS, {})[this.playlist] || []);
             list = list.filter((t) => ids.has(t.id));
         }
+        else if (this.mode === 'game') list = list.filter((t) => t.game.folder === this.playlist);
         else if (this.mode === 'recent') list = recentSongsList(this.byId, this.songIds);
         else if (this.mode === 'most') list = mostPlayedSongsList(this.songs, this.songIds);
 
@@ -237,6 +239,9 @@ function uniqueGames(list) {
     }
     return out;
 }
+
+/** Does this game have tracks in the music library? */
+export const gameHasMusic = (g) => tracks.some((t) => t.game === g.folder);
 
 export function musicMenu(app, games) {
     const songs = buildSongs(games);
