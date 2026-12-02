@@ -2,7 +2,7 @@
 
 **Genre:** retro arcade action: a 3D lane-dodging delivery run with boss fights (Out Run meets Paperboy meets Crazy Taxi)
 **Engine:** three.js r165, drawn at 540 px and scaled up with nearest-neighbour (a 1991 cabinet), with Meshy 3D models and ElevenLabs music, effects and art
-**Status:** v1.0.1
+**Status:** v1.0.2
 
 ---
 
@@ -151,6 +151,9 @@ Districts take 53 to 71 s for the bot; a person will take longer.
 - An endless "Rush Hour" mode after the ending would use everything already here.
 
 ## Changelog
+
+### v1.0.2 (2026-12-02)
+- The title screen's key art is repainted: the rider was a white man, but Dash Okoro is a Black teenager with dark brown skin. The new painting is made from his portrait, with the teal anchovy van chasing him.
 
 ### v1.0.1 (2026-12-01)
 - Ramps are wedges that climb away from the courier to a lip (they were tilted the wrong way); a 3-2-1-GO countdown with a controls list before each district.
