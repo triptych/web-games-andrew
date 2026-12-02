@@ -285,6 +285,9 @@ if (want('journey')) {
     until(G, (G) => G.mode === 'map');
     ok(G.ch === 1 && G.level <= 90, 'leaving the cairn ends the prologue');
     ok(Gm.legalTravel(G).includes('a_road') && !Gm.legalTravel(G).includes('p_gate'), 'the road south is open, the way back is not');
+    ok(Gm.act(G, { t: 'reopen' }) === null && G.mode === 'camp', 'standing at a camp, it can be opened again');
+    ok(G.campMoments.p_camp === 0, 'but its moments do not come back');
+    Gm.act(G, { t: 'camp', act: 'leave' });
 
     // villages
     until(G, (G) => G.mode === 'village');

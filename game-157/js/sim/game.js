@@ -470,6 +470,13 @@ export function act(G, cmd) {
             else err = 'in a scene';
             break;
         case 'map':
+            if (cmd.t === 'reopen') {
+                const here = NODE[G.node];
+                if (here.type !== 'camp' && here.type !== 'village') return 'nothing here';
+                G.mode = 'idle';
+                G.flow.push({ t: here.type, node: G.node });
+                break;
+            }
             if (cmd.t !== 'travel') return 'on the map';
             if (!canTravel(G, cmd.to)) return 'cannot go there';
             G.events.push({ type: 'travel', from: G.node, to: cmd.to });
