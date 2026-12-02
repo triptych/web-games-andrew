@@ -59,8 +59,11 @@ export function startBattle(G, encId, nodeId) {
     const ids = ENCOUNTERS[encId];
     const tier = TIERS[G.ch];
     const units = [];
+    const resolve = Math.min(BATTLE.resolveMax, G.resolve?.[nodeId] || 0);
+    const rk = 1 + BATTLE.resolve * resolve;
     for (const id of ['corwen', ...G.joined]) {
-        const st = partyStats(G, id);
+        const st = { ...partyStats(G, id) };
+        for (const k of ['atk', 'mag', 'def', 'mdef']) st[k] = Math.round(st[k] * rk);
         const p = G.party[id];
         units.push({
             id, key: id, side: 'party', name: id === 'corwen' ? 'Corwen' : COMPANIONS[id].short,
@@ -87,7 +90,7 @@ export function startBattle(G, encId, nodeId) {
 
     G.battle = {
         enc: encId, node: nodeId, units, round: 0, order: [], turn: 0, actor: null, result: null,
-        final: ids.some((f) => FOES[f].final), boss: ids.some((f) => FOES[f].boss), letgos: 0,
+        final: ids.some((f) => FOES[f].final), boss: ids.some((f) => FOES[f].boss), letgos: 0, resolve,
         snapshot: Object.fromEntries(Object.entries(G.party).map(([k, v]) => [k, { ...v }])),
     };
     G.events.push({ type: 'battleStart', enc: encId, boss: G.battle.boss, final: G.battle.final });
@@ -189,7 +192,7 @@ function damage(G, att, tgt, { kind, power, stat, boostMul = 1, hits = 1 }) {
         if (tgt.side === 'foe') {
             weak = tgt.weak.includes(kind);
             if (weak) {
-                dmg *= 1.3;
+                dmg *= BATTLE.weak;
                 G.known[tgt.key] = G.known[tgt.key] || [];
                 if (!G.known[tgt.key].includes(kind)) { G.known[tgt.key].push(kind); G.events.push({ type: 'reveal', unit: tgt.id, kind }); }
                 if (!tgt.broken) {
@@ -197,9 +200,9 @@ function damage(G, att, tgt, { kind, power, stat, boostMul = 1, hits = 1 }) {
                     G.events.push({ type: 'shell', unit: tgt.id, shell: tgt.shell });
                     if (tgt.shell <= 0) breakUnit(G, tgt);
                 }
-            } else if (!G.tried[tgt.key + ':' + kind]) {
-                G.tried[tgt.key + ':' + kind] = true;
-                G.events.push({ type: 'resist', unit: tgt.id, kind });
+            } else {
+                dmg *= BATTLE.resist;
+                if (!G.tried[tgt.key + ':' + kind]) { G.tried[tgt.key + ':' + kind] = true; G.events.push({ type: 'resist', unit: tgt.id, kind }); }
             }
             if (tgt.broken) dmg *= 2;
             if (tgt.buffs.def) dmg *= 0.6;

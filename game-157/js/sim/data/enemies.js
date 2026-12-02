@@ -5,13 +5,13 @@
 /** Per chapter: what an ordinary foe has. */
 export const TIERS = [
     { hp: 330, atk: 40, mag: 40, def: 30, mdef: 30, spd: 10 },   // 0 the Citadel
-    { hp: 380, atk: 40, mag: 38, def: 28, mdef: 28, spd: 10 },   // 1 Ashen Marches
-    { hp: 440, atk: 46, mag: 44, def: 30, mdef: 30, spd: 11 },   // 2 the Long River
-    { hp: 520, atk: 52, mag: 50, def: 32, mdef: 32, spd: 11 },   // 3 Greyfen
-    { hp: 600, atk: 60, mag: 58, def: 34, mdef: 34, spd: 12 },   // 4 Thornwood
-    { hp: 690, atk: 68, mag: 66, def: 36, mdef: 36, spd: 12 },   // 5 Skyreach
-    { hp: 780, atk: 76, mag: 74, def: 38, mdef: 38, spd: 13 },   // 6 Lantern Coast
-    { hp: 860, atk: 82, mag: 80, def: 40, mdef: 40, spd: 13 },   // 7 Saltmere
+    { hp: 440, atk: 52, mag: 50, def: 28, mdef: 28, spd: 10 },   // 1 Ashen Marches
+    { hp: 520, atk: 60, mag: 58, def: 30, mdef: 30, spd: 11 },   // 2 the Long River
+    { hp: 600, atk: 68, mag: 66, def: 32, mdef: 32, spd: 11 },   // 3 Greyfen
+    { hp: 660, atk: 74, mag: 72, def: 34, mdef: 34, spd: 12 },   // 4 Thornwood
+    { hp: 720, atk: 80, mag: 78, def: 36, mdef: 36, spd: 12 },   // 5 Skyreach
+    { hp: 780, atk: 84, mag: 82, def: 38, mdef: 38, spd: 13 },   // 6 Lantern Coast
+    { hp: 860, atk: 90, mag: 88, def: 40, mdef: 40, spd: 13 },   // 7 Saltmere
 ];
 
 /**
@@ -25,7 +25,7 @@ export const FOE_SKILLS = {
     bolt: { name: 'Hollow Bolt', target: 'one', stat: 'mag', power: 1.2 },
     wave: { name: 'Grey Wave', target: 'all', stat: 'mag', power: 0.75 },
     drain: { name: 'Drain Colour', target: 'one', stat: 'mag', power: 1.0, drain: 0.6 },
-    windup: { name: 'Gathering...', target: 'self', charge: 2.2 },
+    windup: { name: 'Gathering...', target: 'self', charge: 2.6 },
     harden: { name: 'Harden', target: 'self', buff: { def: 2 } },
     // bosses
     crown: { name: 'Crown of Ash', target: 'all', stat: 'mag', power: 1.0 },
@@ -46,7 +46,7 @@ export const FOES = {
     },
     vaskhar: {
         name: 'Vaskhar, the Hollow King', model: 'vaskhar', boss: true, scale: 1.5, hp: 9, atk: 1.3, mag: 1.5, def: 1.3, mdef: 1.4, spd: 1.2, shell: 8,
-        weak: ['light', 'fire', 'storm'], skills: { crown: 2, bolt: 2, drain: 1, windup: 1 }, grat: 0,
+        weak: ['light', 'fire', 'storm'], skills: { crown: 2, bolt: 2, drain: 1, windup: 2 }, grat: 0,
         restored: 'The grey goes out of him like a held breath. For a moment he is only a tired man of sixty, and he looks at Corwen as if from very far away.',
         art: 'a tall gaunt sorcerer king in tattered ash-grey robes, a crown of black thorns, a hollow mask-like face, ragged cape',
     },
@@ -71,7 +71,7 @@ export const FOES = {
     },
     ashenbull: {
         name: 'Old Clover, the Ashen Bull', model: 'bull', boss: true, scale: 1.35, hp: 5.5, atk: 1.35, mag: 0.8, def: 1.2, mdef: 1.0, spd: 0.9, shell: 6,
-        weak: ['frost', 'tide', 'spear'], skills: { maul: 2, sweep: 2, windup: 1, harden: 1 }, grat: 8,
+        weak: ['frost', 'tide', 'spear'], skills: { maul: 2, sweep: 2, windup: 2, harden: 1 }, grat: 8,
         restored: 'Old Clover blinks, snorts, and lowers her enormous head to be scratched. A little girl runs out of Emberwick screaming her name.',
         art: 'a huge shaggy aurochs bull',
     },
@@ -96,7 +96,7 @@ export const FOES = {
     },
     gubb: {
         name: 'Gubb, Keeper of the Lock', model: 'troll', boss: true, scale: 1.3, hp: 6, atk: 1.4, mag: 0.9, def: 1.4, mdef: 1.0, spd: 0.8, shell: 7,
-        weak: ['storm', 'staff', 'light'], skills: { maul: 2, sweep: 2, windup: 1, harden: 1 }, grat: 9,
+        weak: ['storm', 'staff', 'light'], skills: { maul: 2, sweep: 2, windup: 2, harden: 1 }, grat: 9,
         restored: 'The river troll Gubb, mossy and enormous, sits down in the lock with a splash. "Oh," he says. "Oh, I was being awful, wasn\'t I. Who wants a ride?"',
         art: 'a troll',
     },
@@ -146,7 +146,7 @@ export const FOES = {
     },
     kestrelboss: {
         name: 'Kestrel, the King\'s Hound', model: 'kestrel', boss: true, scale: 1.0, hp: 5, atk: 1.5, mag: 1.0, def: 1.0, mdef: 1.0, spd: 1.7, shell: 6,
-        weak: ['light', 'staff', 'tide'], skills: { hunt: 3, strike: 1, windup: 1 }, grat: 6,
+        weak: ['light', 'staff', 'tide'], skills: { hunt: 3, strike: 1, windup: 2 }, grat: 6,
         restored: 'Her bow drops. The brand on her wrist flares violet and she screams through her teeth, and does not get up, and does not let them come near her.',
         art: 'kestrel',
     },
@@ -171,7 +171,7 @@ export const FOES = {
     },
     whitewyrm: {
         name: 'Halvard, the White Wyrm', model: 'wyrm', boss: true, scale: 1.5, hp: 6.5, atk: 1.35, mag: 1.3, def: 1.3, mdef: 1.2, spd: 1.0, shell: 8,
-        weak: ['fire', 'earth', 'bow'], skills: { avalanche: 2, bolt: 1, maul: 2, windup: 1 }, grat: 10,
+        weak: ['fire', 'earth', 'bow'], skills: { avalanche: 2, bolt: 1, maul: 2, windup: 2 }, grat: 10,
         restored: 'Halvard, Wennick\'s old wyrm, shakes the grey off like snow and puts his great head in Corwen\'s lap. He still smells of apples.',
         art: 'a wyrm',
     },
@@ -209,7 +209,7 @@ export const FOES = {
     },
     echo: {
         name: 'The Echo of Vaskhar', model: 'vaskhar', boss: true, final: true, scale: 1.7, hp: 9.5, atk: 1.2, mag: 1.35, def: 1.3, mdef: 1.3, spd: 1.1, shell: 12,
-        weak: ['light', 'tide', 'blade', 'spear', 'bow', 'staff'], skills: { unbecome: 2, crown: 2, drain: 1, windup: 1 }, grat: 0,
+        weak: ['light', 'tide', 'blade', 'spear', 'bow', 'staff'], skills: { unbecome: 2, crown: 2, drain: 1, windup: 2 }, grat: 0,
         restored: 'The Echo looks at Corwen with Vaskhar\'s young face, the one from the observatory roof. "Oh," it says. "You let go. I never could." And it is wind, and then it is nothing at all.',
         art: 'vaskhar',
     },
