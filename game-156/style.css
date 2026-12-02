@@ -152,7 +152,7 @@ body.calm .pop { animation-duration: 1.4s; }
     background: rgba(12, 2, 24, 0.55); overflow-y: auto;
 }
 #title { background: linear-gradient(rgba(20, 4, 40, 0.1), rgba(20, 4, 40, 0.6)); }
-.keyart { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border: 3px solid #fff; border-radius: 10px; margin-bottom: 10px; box-shadow: 4px 4px 0 #000; background: #3a1255; }
+.keyart { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border: 3px solid #fff; border-radius: 10px; margin-bottom: 10px; box-shadow: 4px 4px 0 #000; background: #3a1255; }
 @media (max-height: 820px) and (min-width: 700px), (max-height: 560px) { .keyart { display: none; } }
 .sheet {
     width: min(460px, 100%); max-height: 100%; overflow-y: auto; touch-action: pan-y;
