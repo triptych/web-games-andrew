@@ -135,6 +135,12 @@ if (want('rules')) {
     ok(G.events.some((e) => e.type === 'boss'), 'the boss is announced with an event');
     ok(mc(G).st === 'rest' && G.party.length === 0, 'a fallen hero is carried to the Inn');
     ok(G.quest?.enc === 0 || G.quest?.kind !== 'story' || G.prog['story:s1']?.enc === 0, 'and the stage restarts');
+    // waiting for a rest to finish
+    G.events.length = 0;
+    tick(G, C.DOWN_SECS + 2);
+    ok(mc(G).st !== 'rest' && mc(G).hp === Gm.stats(G, mc(G)).hp && mc(G).rested > 0, 'after the rest the hero is whole and "rested"');
+    ok(G.party.includes(mc(G).id), 'and walks back into the party by themselves');
+    ok(G.log.some((l) => /wakes rested/.test(l.text)), 'with a log line');
     // the same fight, on its own: the party will not walk into it
     G = hero(4);
     G.quest.stage = 2; G.quest.enc = 99;
@@ -146,12 +152,6 @@ if (want('rules')) {
         for (let i = 0; i < 40; i++) { tick(g, 200); const a = Math.max(1, Math.round(Gm.partyAvg(g) || 1)); if (!g.board.some((b) => b.lvl <= a)) { ok(false, `seed ${seed}: the board had no job at the party's level`); break; } }
     }
     ok(true, 'the board always has a job at the party\'s level (20 seeds)');
-    // waiting for a rest to finish
-    G.events.length = 0;
-    tick(G, C.DOWN_SECS + 2);
-    ok(mc(G).st !== 'rest' && mc(G).hp === Gm.stats(G, mc(G)).hp && mc(G).rested > 0, 'after the rest the hero is whole and "rested"');
-    ok(G.party.includes(mc(G).id), 'and walks back into the party by themselves');
-    ok(G.log.some((l) => /wakes rested/.test(l.text)), 'with a log line');
     // fatigue
     G = hero(5);
     const f0 = mc(G).fat; tick(G, C.ENC_TICKS * 3);
