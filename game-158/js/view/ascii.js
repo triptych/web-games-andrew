@@ -5,7 +5,9 @@
 // visible text (tags removed), and a run never nests another.
 
 export const T = (k, s) => `\u0001${k}${s}\u0002`;
-export const vis = (s) => String(s).replace(/\u0001.|\u0002/g, '');
+/** A graphics token, zero-width in text: the Hercules view draws it over the spaces that follow (see view/hgc.js). */
+export const tok = (kind, arg, cols, rows) => `\u0003${kind}|${arg}|${cols}|${rows}\u0004`;
+export const vis = (s) => String(s).replace(/\u0001.|\u0002|\u0003[^\u0004]*\u0004/g, '');
 export const vlen = (s) => vis(s).length;
 export const padR = (s, w) => s + ' '.repeat(Math.max(0, w - vlen(s)));
 export const padL = (s, w) => ' '.repeat(Math.max(0, w - vlen(s))) + s;
@@ -19,6 +21,7 @@ export function clipv(s, w) {
         const ch = s[i];
         if (ch === '\u0001') { out += ch + s[++i]; open = true; continue; }
         if (ch === '\u0002') { out += ch; open = false; continue; }
+        if (ch === '\u0003') { const j = s.indexOf('\u0004', i); out += s.slice(i, j + 1); i = j; continue; }
         if (n >= w) break;
         out += ch; n++;
     }

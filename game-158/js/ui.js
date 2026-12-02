@@ -1,14 +1,23 @@
 // The DOM layer: turns the screens' lines into text, the soft keys into buttons, and picks the font size and column
 // count that fit the window (about 40 columns on a phone, up to 80 on a desktop). It reads the game; it never changes it.
 
+import { HGC } from './view/hgc.js';
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const TAG = /\u0001(.)([^\u0001\u0002]*)\u0002/g;
 const CLS = { h: 't-h', d: 't-d', r: 't-r', y: 't-y', c: 't-c', m: 't-m', o: 't-o' };
 
-/** One line of tagged text as HTML. */
+/** One line of tagged text as HTML. Tags may nest (a dim row holding a red bar); graphics tokens are dropped. */
 export function textHTML(t) {
-    return esc(t).replace(TAG, (_, k, body) => (CLS[k] ? `<span class="${CLS[k]}">${body}</span>` : body));
+    let out = '', depth = 0;
+    for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (ch === '\u0001') { const k = t[++i]; out += CLS[k] ? `<span class="${CLS[k]}">` : '<span>'; depth++; }
+        else if (ch === '\u0002') { if (depth > 0) { out += '</span>'; depth--; } }
+        else if (ch === '\u0003') { const j = t.indexOf('\u0004', i); i = j < 0 ? t.length : j; }
+        else out += esc(ch);
+    }
+    return out + '</span>'.repeat(depth);
 }
 
 export class UI {
@@ -16,6 +25,8 @@ export class UI {
         this.screen = $('screen'); this.term = $('term'); this.keysEl = $('keys');
         this.W = 80; this.fs = 16; this.ratio = 0.6;
         this.lastHTML = ''; this.lastKeys = '';
+        this.mode = 'ascii'; this.scale = 1; this.canvas = $('hgc'); this.hgc = new HGC(this.canvas); this.lastSig = ''; this.lastLines = [];
+        this.coarse = !!window.matchMedia?.('(pointer: coarse)').matches;
     }
 
     // ------------------------------------------------------------------ size
@@ -33,6 +44,13 @@ export class UI {
         if (r > 0.3 && r < 0.9) this.ratio = r;
         const cs = getComputedStyle(this.term);
         const availW = this.term.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (this.term.offsetWidth - this.term.clientWidth);
+        if (this.mode === 'hgc') {                      // a 9 x 14 pixel cell: 80 columns is exactly the card's 720 pixels
+            let W = 80, sc = 1;
+            if (availW >= 1080) sc = Math.min(3, Math.floor((availW / 720) * 2) / 2);
+            else if (availW < 720) W = Math.max(34, Math.min(80, Math.floor(availW / 9)));
+            this.W = W; this.scale = sc; this.lastSig = '';
+            return W;
+        }
         const ratio = this.ratio;
         let fs = availW / (80 * ratio), W;
         if (fs >= 15) { W = 80; fs = Math.min(fs, 17); }
@@ -49,14 +67,17 @@ export class UI {
 
     // ------------------------------------------------------------------ text
     /** Render lines ({ t, sel?, act? } or strings). Returns true when the picture changed. */
-    renderLines(lines, selIndex) {
+    renderLines(lines, selIndex, opts = {}) {
+        this.lastLines = lines;
+        if (this.mode === 'hgc') this._drawHGC(lines, selIndex, opts);
         let html = '';
         for (const l of lines) {
             const o = typeof l === 'string' ? { t: l } : l;
-            let cls = 'ln', attrs = '';
+            let cls = o.tall ? 'ln tall' : 'ln', attrs = '';
             if (o.sel != null) { cls += ' pick'; attrs += ` data-sel="${o.sel}"`; if (o.sel === selIndex) cls += ' on'; }
             if (o.act) { cls += ' act'; attrs += ` data-act="${esc(o.act)}"`; }
-            html += `<span class="${cls}"${attrs}>${textHTML(o.t || ' ')}</span>`;
+            const inner = o.parts ? o.parts.map((p) => (p.act ? `<span class="seg" data-act="${esc(p.act)}">${textHTML(p.t)}</span>` : textHTML(p.t))).join('') : textHTML(o.t || ' ');
+            html += `<span class="${cls}"${attrs}>${inner}</span>`;
         }
         if (html === this.lastHTML) return false;
         this.lastHTML = html;
@@ -64,17 +85,41 @@ export class UI {
         return true;
     }
     scrollTo(top) { this.term.scrollTop = top; }
-    scrollToSelected() { const on = this.screen.querySelector('.ln.on'); on?.scrollIntoView({ block: 'nearest' }); }
+    scrollToSelected() {
+        if (this.mode === 'hgc') {
+            const i = this.lastLines.findIndex((l) => typeof l !== 'string' && l.sel != null && l.sel === this._sel);
+            if (i < 0) return;
+            const y = this.hgc.yOf(i) * this.scale, t = this.term, hh = 44 * this.scale;
+            if (y < t.scrollTop) t.scrollTop = y; else if (y + hh > t.scrollTop + t.clientHeight) t.scrollTop = y + hh - t.clientHeight;
+            return;
+        }
+        const on = this.screen.querySelector('.ln.on'); on?.scrollIntoView({ block: 'nearest' });
+    }
+
+    // ------------------------------------------------------------------ the Hercules view
+    _drawHGC(lines, sel, opts) {
+        this._sel = sel;
+        const sig = `${this.W}|${sel}|${opts.header ? 1 : 0}|${this.coarse ? 1 : 0}|${this.hgc.ready ? 1 : 0}|${JSON.stringify(lines)}`;
+        if (sig === this.lastSig && !this.hgc.dirty) return;
+        this.lastSig = sig;
+        const { w, h } = this.hgc.draw(lines, { W: this.W, sel, header: !!opts.header, coarse: this.coarse });
+        this.canvas.style.width = `${w * this.scale}px`;
+        this.canvas.style.height = `${h * this.scale}px`;
+    }
+    setMode(mode) { if (mode !== this.mode) { this.mode = mode; this.lastSig = ''; this.lastHTML = ''; } }
+    /** Client coordinates over the canvas to { row, seg }. */
+    hit(x, y) { return this.hgc.hit(x, y); }
 
     // ------------------------------------------------------------------ keys
     renderKeys(keys) {
+        keys = keys.filter((x) => !x.hidden);        // hidden keys are keyboard-only shortcuts
         const sig = keys.map((x) => `${x.k}|${x.label}|${x.act}|${x.primary ? 1 : 0}`).join(';');
         if (sig === this.lastKeys) return;
         this.lastKeys = sig;
         this.keysEl.innerHTML = keys.map((x, i) => {
-            const single = x.k.length === 1 && /[A-Za-z0-9]/.test(x.k);
-            const label = esc(x.label);
-            const inner = single ? `<b>[${esc(x.k)}]</b>${label}` : label;
+            // every button shows its keyboard shortcut: [P] Party, [Esc] Back, [Enter] Pick, [<] Prev
+            const label = esc(x.label), tag = esc(x.k);
+            const inner = x.label === x.k ? `<b>[${tag}]</b>` : `<b>[${tag}]</b>${label}`;
             return `<button class="key${x.primary ? ' primary' : ''}" type="button" data-i="${i}" data-act="${esc(x.act)}">${inner}</button>`;
         }).join('');
     }
@@ -92,8 +137,11 @@ export class UI {
     entryActive() { return !$('entry').hidden; }
 
     // ------------------------------------------------------------------ misc
-    theme(settings) {
-        document.body.className = `theme-${settings.theme}${settings.crt ? '' : ' no-crt'}`;
+    theme(settings, mode) {
+        this.setMode(mode ?? (settings.display === 'hgc' ? 'hgc' : 'ascii'));
+        document.body.className = `theme-${settings.theme}${settings.crt ? '' : ' no-crt'}${this.mode === 'hgc' ? ' hgc' : ''}`;
+        const cs = getComputedStyle(document.body);
+        this.hgc.setColors(cs.getPropertyValue('--fg'), cs.getPropertyValue('--bg'));
         document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#000');
     }
     status(text) { $('bar-status').textContent = text; }

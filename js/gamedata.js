@@ -2477,10 +2477,10 @@ const games = [
     {
         id: 'game-158',
         title: 'CRYPTDOOR',
-        description: 'A fully idle BBS door game in nothing but ASCII. Dial in on a 14.4k modem, fill out the new-user application (handle, class, face, six points) and step through the Door into the dead realms of a board that went dark at the Midnight Reset. Your Caller and up to three recruits fight, loot and level without you: queue story chapters, epic quests with unique legendary gear and the job board, then close the tab and come back to a mail report of everything your party did while you were away (up to eight hours). Hire from the Inn, bench, rest and retire heroes (a retired hero blesses the whole party for ever), read each character card, and chase seven Keycodes to the Ashen Crown. Full phone view that reflows to about 40 columns, cloud saves, and ElevenLabs sound: a real modem handshake and chiptune loops.',
+        description: 'A fully idle BBS door game in nothing but ASCII. Dial in on a 14.4k modem, fill out the new-user application (handle, class, face, six points) and step through the Door into the dead realms of a board that went dark at the Midnight Reset. Your Caller and up to three recruits fight, loot and level without you: queue story chapters, epic quests with unique legendary gear and the job board, then close the tab and come back to a mail report of everything your party did while you were away (up to eight hours). Hire from the Inn, bench, rest and retire heroes (a retired hero blesses the whole party for ever), read each character card, and chase seven Keycodes to the Ashen Crown. Full phone view that reflows to about 40 columns, cloud saves, a one-tap Gear up for the whole party, and sound: ElevenLabs effects (a real modem handshake) with chip-voice music. Finish your first quest to unlock an upgraded Hercules graphics display (720x348, one colour, dithered pictures), then switch between it and the original ASCII in the options.',
         icon: '\uD83D\uDCDF',
         folder: 'game-158',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'cryptdoor',
         genre: 'rpg',
         tags: [
@@ -2490,7 +2490,7 @@ const games = [
             { emoji: '\uD83D\uDCDC', label: 'Epic quests & story' },
             { emoji: '\u2601\uFE0F', label: 'Cloud saves' },
             { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs sound' },
-            { emoji: '\uD83D\uDCDD', label: 'ASCII (DOM text)' }
+            { emoji: '\uD83D\uDDA5\uFE0F', label: 'ASCII or Hercules graphics' }
         ]
     }
 ];

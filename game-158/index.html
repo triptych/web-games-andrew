@@ -38,6 +38,7 @@
     <script src="../lib/page-audio.js"></script>
     <script src="../lib/ios-audio.js"></script>
     <script src="../lib/a11y.js"></script>
+    <link rel="stylesheet" href="../lib/fonts/vt323.css">
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="theme-green">
@@ -52,6 +53,7 @@
         </header>
         <main id="term" aria-label="CRYPTDOOR terminal" tabindex="-1">
             <pre id="screen" role="log"></pre>
+            <canvas id="hgc" aria-hidden="true"></canvas>
         </main>
         <div id="entry" hidden>
             <label for="entry-input" id="entry-label">Handle:</label>

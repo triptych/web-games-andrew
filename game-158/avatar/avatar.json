@@ -23,7 +23,9 @@
   "Study once a level at the Party screen. Gold you can't spend is gold wasted.",
   "The party won't walk into a boss it can't beat. If it's off grinding the job board, it's getting ready, not lost.",
   "The Epics are optional, but each ends in a unique legendary: the Floppy Blade of Ages is a good first one.",
-  "Close the tab when you like. The Door keeps running for up to eight hours, and I'll leave you a mail report."
+  "Close the tab when you like. The Door keeps running for up to eight hours, and I'll leave you a mail report.",
+  "Press G on the Party or Pack screen to Gear up: everything the party owns is handed to whoever it fits best.",
+  "Finish any quest and the Hercules graphics display unlocks, as a reward. Then Options > Display switches between it and the original ASCII board."
  ],
  "chat": [
   "A Glitch Rat chewed through a whole spool of cable again. I've started leaving it a cracker. 🐀",
@@ -117,5 +119,8 @@
   ],
   "frames": 3,
   "subject": "Baudy, a cheerful little robot with a chunky old CRT monitor for a head whose glowing green phosphor screen shows a big friendly pixel smile and two round pixel eyes, a tiny curly telephone-cord antenna, a headset with a microphone, a small body in a worn blue jumpsuit with a name patch, holding a floppy disk"
+ },
+ "updates": {
+  "1.1.0": "CRYPTDOOR v1.1.0! Finish your first quest and I'll fit a graphics card: Options > Display switches to Hercules graphics. (Already done one? It's waiting.) Press G to Gear up the party. 📟"
  }
 }
