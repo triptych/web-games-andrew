@@ -481,7 +481,7 @@ function quests(c) {
             keys.push(k('Enter', 'Start', 'q:start', { primary: true }));
         }
     }
-    keys.push(k('P', 'Policy', 'q:policy'), k('X', 'Hold', 'q:abandon'), k('<', 'Tab', 'q:prev', { code: 'Left' }), k('>', 'Tab', 'q:next', { code: 'Right' }), BACK('go:door'));
+    keys.push(k('P', 'Policy', 'q:policy'), k('X', 'Hold', 'q:abandon'), k('<', 'Prev tab', 'q:prev', { code: 'Left' }), k('>', 'Next tab', 'q:next', { code: 'Right' }), BACK('go:door'));
     return { lines: L, keys, nav: { left: 'q:prev', right: 'q:next' }, count };
 }
 

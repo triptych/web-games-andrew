@@ -270,6 +270,7 @@ function handleKey(name) {
     if (S.screen === 'dial') { if (name === 'Enter') dispatch('dial'); return; }
     if (S.screen === 'boot') { dispatch('bootskip'); return; }
     audio.init();
+    if (name === 'Back') name = 'Esc';                   // Backspace goes back, like Escape
     if (name === 'Up' || name === 'Down') {
         if (S.count > 0) { S.sel = (S.sel + (name === 'Down' ? 1 : -1) + S.count) % S.count; audio.ui('key'); renderNow(); ui.scrollToSelected(); }
         return;

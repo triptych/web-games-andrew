@@ -74,9 +74,9 @@ export class UI {
         if (sig === this.lastKeys) return;
         this.lastKeys = sig;
         this.keysEl.innerHTML = keys.map((x, i) => {
-            const single = x.k.length === 1 && /[A-Za-z0-9]/.test(x.k);
-            const label = esc(x.label);
-            const inner = single ? `<b>[${esc(x.k)}]</b>${label}` : label;
+            // every button shows its keyboard shortcut: [P] Party, [Esc] Back, [Enter] Pick, [<] Prev
+            const label = esc(x.label), tag = esc(x.k);
+            const inner = x.label === x.k ? `<b>[${tag}]</b>` : `<b>[${tag}]</b>${label}`;
             return `<button class="key${x.primary ? ' primary' : ''}" type="button" data-i="${i}" data-act="${esc(x.act)}">${inner}</button>`;
         }).join('');
     }

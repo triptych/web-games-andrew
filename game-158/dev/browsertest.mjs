@@ -239,6 +239,7 @@ async function desktop() {
     await until(page, () => __cd.S.screen === 'quests', 'Q opens the quest log');
     await page.keyboard.press('Digit3');
     await until(page, () => __cd.S.tab === 2, '3 shows the board');
+    check(await Q(page, () => [...document.querySelectorAll('#keys button')].every((b) => /^\[[^\]]+\]/.test(b.textContent.trim()))), 'every button on the quest screen shows its hotkey, Back included');
     await shot(page, 'desktop-quests');
     await page.keyboard.press('Digit2');
     await until(page, () => __cd.S.tab === 1, '2 shows the epic quests');
@@ -388,7 +389,7 @@ async function phone(w, h) {
     await tapKey('Quests');
     await until(page, () => __cd.S.screen === 'quests', 'a tap opens the quests');
     check(await widest(page), 'the quest log fits');
-    await tapKey('Tab');
+    await tapKey('Next tab');
     await until(page, () => __cd.S.tab !== 0, 'a tap changes the tab');
     await shot(page, `phone-${w}x${h}-quests`);
     await tapKey('Back');
