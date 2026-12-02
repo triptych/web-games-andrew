@@ -226,6 +226,9 @@ async function desktop() {
     await until(page, () => __cd.G.inv.length >= 1 || __cd.G.stats.items > 5, 'loot arrives', 40000);
     await page.keyboard.press('KeyI');
     await until(page, () => __cd.S.screen === 'inv', 'I opens the pack');
+    check(await Q(page, () => [...document.querySelectorAll('#keys button')].some((b) => /^\[G\]\s*Gear up/.test(b.textContent.trim()))), 'the pack has a [G] Gear up key');
+    await page.keyboard.press('KeyG');
+    await until(page, () => [...document.querySelectorAll('.toast')].some((t) => /Re-equipped|best gear/.test(t.textContent)), 'G answers: the party is re-geared, or already wears the best');
     await shot(page, 'desktop-pack');
     const invBefore = await Q(page, () => __cd.G.inv.length);
     if (invBefore) {

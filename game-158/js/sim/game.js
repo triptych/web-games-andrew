@@ -140,6 +140,26 @@ function equipOn(G, m, it, auto) {
     log(G, `${m.name} ${auto ? 'finds a use for' : 'equips'} ${it.name}.`, 'loot');
     if (old) takeItem(G, old, true);
 }
+/**
+ * Re-gear the whole party from everything they own: the pack and what they wear. Repeatedly hands the best-fitting item to the
+ * member who gains most from it (what they drop goes back to the pack). Every step raises the party's total fit, so it ends.
+ * Returns how many items changed hands.
+ */
+export function optimizeGear(G) {
+    let moves = 0;
+    for (let guard = 0; guard < 300; guard++) {
+        let best = null, gain = 0.01;
+        for (const m of roster(G)) for (const it of G.inv) { const g = itemValue(m, it) - itemValue(m, m.eq[it.slot]); if (g > gain) { gain = g; best = { m, it }; } }
+        if (!best) break;
+        G.inv.splice(G.inv.indexOf(best.it), 1);
+        const old = best.m.eq[best.it.slot];
+        best.m.eq[best.it.slot] = best.it;
+        if (old) G.inv.push(old);
+        moves++;
+    }
+    if (moves) for (const m of roster(G)) m.hp = Math.min(m.hp, maxHp(G, m));
+    return moves;
+}
 function takeItem(G, it, swapped) {
     if (!swapped) G.stats.items++;
     if (!it.unique && G.opts.sellMax >= it.rar) { sellItem(G, it, true); return; }
@@ -531,6 +551,7 @@ export function act(G, c) {
             const nm = makeMember(G, cand);
             if (G.party.length < PARTY_MAX) joinParty(G, nm);
             log(G, `${nm.name} the ${CLASSES[nm.cls].name} (L${nm.lvl}) joins you for ${cand.cost}g.`, 'good');
+            if (G.opts.autoEquip && optimizeGear(G)) log(G, 'The party re-gears with what is in the pack.', 'loot');
             ev(G, 'recruit');
             return yes(`${nm.name} joins.`);
         }
@@ -616,6 +637,12 @@ export function act(G, c) {
             if (n) { log(G, `Sold ${n} item${n === 1 ? '' : 's'} for ${v} gold.`, 'loot'); ev(G, 'sell'); }
             return n ? yes(`Sold ${n} for ${v} gold.`) : no('No junk to sell.');
         }
+        case 'autoequip': {
+            const n = optimizeGear(G);
+            if (!n) return no('Everyone already wears the best gear they can.');
+            log(G, `Gear up: the party re-equips (${n} change${n === 1 ? '' : 's'}).`, 'loot'); ev(G, 'equip');
+            return yes(`Re-equipped the party: ${n} change${n === 1 ? '' : 's'}.`);
+        }
         case 'quest': {
             const def = questDef(G, c.kind, c.qid);
             if (!def) return no('No such quest.');
@@ -638,8 +665,10 @@ export function act(G, c) {
         }
         case 'opt': {
             if (c.k === 'sellMax') G.opts.sellMax = clamp(c.v | 0, -1, 4);
-            else if (c.k === 'autoRest' || c.k === 'autoEquip') G.opts[c.k] = !!c.v;
-            else return no('Unknown option.');
+            else if (c.k === 'autoRest' || c.k === 'autoEquip') {
+                G.opts[c.k] = !!c.v;
+                if (c.k === 'autoEquip' && c.v && optimizeGear(G)) { log(G, 'Auto-equip is on: the party re-gears.', 'loot'); ev(G, 'equip'); }
+            } else return no('Unknown option.');
             return yes('Saved.');
         }
         default: return no('Unknown command.');

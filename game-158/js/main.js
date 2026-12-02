@@ -240,6 +240,7 @@ function dispatch(a) {
         case 'i:equip': { const it = sortedPack(G)[S.sel]; if (it) { const { m } = bestFit(G, it); say(act(G, { t: 'equip', id: m.id, item: it.id })); } break; }
         case 'i:hero': { const it = sortedPack(G)[S.sel]; if (it) { S.itemId = it.id; goto('equipto'); } break; }
         case 'i:sell': { const it = sortedPack(G)[S.sel]; if (it) say(act(G, { t: 'sell', item: it.id })); break; }
+        case 'p:gearup': case 'i:gearup': say(act(G, { t: 'autoequip' })); break;
         case 'i:junk': say(act(G, { t: 'selljunk', max: Math.max(0, G.opts.sellMax) })); break;
         case 'i:autoequip': say(act(G, { t: 'opt', k: 'autoEquip', v: !G.opts.autoEquip })); break;
         case 'i:autosell': say(act(G, { t: 'opt', k: 'sellMax', v: G.opts.sellMax >= 4 ? -1 : G.opts.sellMax + 1 })); break;

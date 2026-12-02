@@ -330,7 +330,7 @@ function party(c) {
         keys.push(k('C', 'Card', 'p:card', { primary: true }));
         if (!m.mc) keys.push(k('X', 'Retire', 'p:retire'));
     }
-    keys.push(k('N', 'Inn', 'go:inn'), BACK('go:door'));
+    keys.push(k('G', 'Gear up', 'p:gearup'), k('N', 'Inn', 'go:inn'), BACK('go:door'));
     return { lines: L, keys, nav: {}, count };
 }
 
@@ -400,7 +400,7 @@ function inv(c) {
         if (m) L.push(gain > 0 ? T('h', `Best on ${m.name}: +${gain.toFixed(0)} value`) : T('d', `No one gains from it (${m.name}: ${gain.toFixed(0)})`));
         keys.push(k('E', 'Equip', 'i:equip', { primary: true }), k('H', 'Hero', 'i:hero'), k('S', `Sell ${sellValue(it)}g`, 'i:sell'));
     }
-    keys.push(k('J', 'Sell junk', 'i:junk'), k('Y', 'Auto-equip', 'i:autoequip'), k('T', 'Auto-sell', 'i:autosell'), BACK('go:door'));
+    keys.push(k('G', 'Gear up', 'i:gearup'), k('J', 'Sell junk', 'i:junk'), k('Y', 'Auto-equip', 'i:autoequip'), k('T', 'Auto-sell', 'i:autosell'), BACK('go:door'));
     return { lines: L, keys, nav: {}, count };
 }
 function gear(c) {            // pick something for one hero's slot: S.gear = { mid, slot }
@@ -599,7 +599,7 @@ function options(c) {
         ['Text size', ['Auto', 'Large', 'Small'][set.size || 0]],
     ];
     if (S.loggedIn && G.phase === 'play') {
-        rows.push(['Auto-rest hurt heroes', G.opts.autoRest ? 'ON' : 'off'], ['Auto-equip loot', G.opts.autoEquip ? 'ON' : 'off'], ['Auto-sell loot', G.opts.sellMax < 0 ? 'off' : `up to ${RARITY_NAMES[G.opts.sellMax]}`]);
+        rows.push(['Auto-rest hurt heroes', G.opts.autoRest ? 'ON' : 'off'], ['Auto-equip the party', G.opts.autoEquip ? 'ON' : 'off'], ['Auto-sell loot', G.opts.sellMax < 0 ? 'off' : `up to ${RARITY_NAMES[G.opts.sellMax]}`]);
     }
     rows.push(['Cloud Save', '>>'], ['Delete my character', '!!']);
     rows.forEach(([a, b], i) => L.push({ t: `${i === S.sel ? T('h', '>') : ' '}${padR(a, Math.max(20, W - 22))}${T(i === S.sel ? 'h' : 'y', padL(b, 18))}`, sel: i }));

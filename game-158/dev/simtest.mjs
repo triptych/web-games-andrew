@@ -228,6 +228,48 @@ if (want('rules')) {
     for (let i = 0; i < 200; i++) tick(G, C.ENC_TICKS);
     ok(G.inv.length === 0 && G.stats.sold > 0, 'with auto-sell on, loot is sold at once');
 
+    section('rules: gear up for the whole party');
+    G = hero(31);
+    grow(G, 2);
+    G.opts.autoEquip = false; G.opts.sellMax = -1;
+    const crew = Gm.roster(G);
+    for (const m of crew) { m.eq.weapon = null; m.eq.armor = null; m.eq.charm = null; }
+    G.inv = [];
+    const kit = [];
+    for (const [slot, kind] of [['weapon', 'blade'], ['weapon', 'staff'], ['weapon', 'blade'], ['armor'], ['armor'], ['armor'], ['charm'], ['charm'], ['charm']]) kit.push(Gm.makeItem(G, slot, 10 + kit.length, 1 + (kit.length % 3), kind ? { kind } : {}));
+    G.inv.push(...kit);
+    const fit = () => crew.reduce((a, m) => a + ['weapon', 'armor', 'charm'].reduce((b, s) => b + Gm.itemValue(m, m.eq[s]), 0), 0);
+    const count = () => G.inv.length + crew.reduce((a, m) => a + Object.values(m.eq).filter(Boolean).length, 0);
+    const fit0 = fit(), items0 = count();
+    const r1 = Gm.act(G, { t: 'autoequip' });
+    ok(r1.ok && fit() > fit0, 'Gear up hands the pack out and raises the party\'s total fit');
+    ok(count() === items0, 'no item is lost or duplicated');
+    ok(crew.every((m) => m.eq.weapon && m.eq.armor && m.eq.charm), 'everyone ends up with a weapon, armour and a charm when there are enough');
+    const ids = crew.flatMap((m) => Object.values(m.eq)).concat(G.inv).map((x) => x.id);
+    ok(new Set(ids).size === ids.length, 'and no item is worn twice');
+    ok(!Gm.act(G, { t: 'autoequip' }).ok, 'a second Gear up finds nothing to do');
+    const mageM = crew.find((m) => m.cls === 'mage') || null;
+    // a mage should not end up with the blade when a staff is available to somebody who wants it more
+    G.inv = []; for (const m of crew) { m.eq.weapon = null; }
+    const blade = Gm.makeItem(G, 'weapon', 20, 2, { kind: 'blade' }), staff = Gm.makeItem(G, 'weapon', 20, 2, { kind: 'staff' });
+    G.inv.push(blade, staff);
+    const mm = crew[0]; mm.cls = 'mage';
+    Gm.act(G, { t: 'autoequip' });
+    ok(mm.eq.weapon === staff, 'a mage takes the staff, not the blade');
+    // a new recruit is geared from the pack when auto-equip is on, and not when it is off
+    for (const auto of [true, false]) {
+        const g = hero(32, { cls: 'knight' });
+        g.opts.autoEquip = auto; g.opts.sellMax = -1; g.gold = 9999;
+        for (let i = 0; i < 6; i++) g.inv.push(Gm.makeItem(g, ['weapon', 'armor', 'charm'][i % 3], 12, 2, i % 3 === 0 ? { kind: 'blade' } : {}));
+        g.tavern[0].cost = 10; Gm.act(g, { t: 'recruit', idx: 0 });
+        const newbie = Gm.roster(g).find((m) => !m.mc);
+        ok(auto ? Object.values(newbie.eq).some(Boolean) : Object.values(newbie.eq).every((x) => !x), `a recruit ${auto ? 'is geared from the pack' : 'stays bare'} with auto-equip ${auto ? 'on' : 'off'}`);
+    }
+    G = hero(33); G.opts.autoEquip = false; G.opts.sellMax = -1;
+    G.inv.push(Gm.makeItem(G, 'armor', 8, 2));
+    Gm.act(G, { t: 'opt', k: 'autoEquip', v: true });
+    ok(mc(G).eq.armor, 'switching auto-equip on gears the party from the pack at once');
+
     section('rules: quests');
     G = hero(13);
     ok(G.policy === 'story' && G.quest.kind === 'story', 'the story starts first');
