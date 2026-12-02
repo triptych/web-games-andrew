@@ -1,6 +1,8 @@
-// Sound: ElevenLabs effects and two chiptune loops (assets/audio), with a small Web Audio synth as the fallback for
-// anything that fails to load. Music plays through <audio> elements routed into a gain node, so ../lib/page-audio.js
-// still silences a hidden tab. The context is made on the first user gesture (browsers block audio before one).
+// Sound: ElevenLabs effects (assets/audio), with a small Web Audio synth as the fallback for anything that fails to
+// load, and music played live as chip voices (see music.js). Everything goes through one context, so ../lib/page-audio.js
+// silences a hidden tab. The context is made on the first user gesture (browsers block audio before one).
+
+import { compile, hz } from './music.js';
 
 const SFX = ['modem', 'carrier', 'key', 'beep', 'chime', 'hit', 'loot', 'levelup', 'quest', 'defeat', 'rest', 'hangup', 'boss', 'recruit', 'equip'];
 const FALLBACK = {
@@ -24,6 +26,9 @@ export class Audio {
         this.els = {};
         this.lastAt = {};
         this.wantMusic = null;
+        this.style = 'chip';
+        this.notesPlayed = 0;
+        this.seq = null;
         this.modemSrc = null;
         this.modemTok = 0;
         this.ready = {};
@@ -65,34 +70,102 @@ export class Audio {
         return this.ctx.decodeAudioData(await r.arrayBuffer());
     }
 
-    // ------------------------------------------------------------ music
+    // ------------------------------------------------------------ music: chip voices, played from notes (see music.js)
+    /** A pulse wave of the given duty, from its Fourier series (the classic 12.5%, 25% and 50% chip timbres). */
+    _pulse(duty) {
+        this._waves ||= {};
+        if (this._waves[duty]) return this._waves[duty];
+        const N = 48, real = new Float32Array(N), imag = new Float32Array(N);
+        for (let n = 1; n < N; n++) { real[n] = (2 * Math.sin(2 * Math.PI * n * duty)) / (Math.PI * n); imag[n] = (2 * (1 - Math.cos(2 * Math.PI * n * duty))) / (Math.PI * n); }
+        return (this._waves[duty] = this.ctx.createPeriodicWave(real, imag));
+    }
+    _noiseBuf() {
+        if (this._noise) return this._noise;
+        const b = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate), d = b.getChannelData(0);
+        let x = 12345;
+        for (let i = 0; i < d.length; i++) { x = (x * 1664525 + 1013904223) >>> 0; d[i] = (x / 4294967296) * 2 - 1; }   // a fixed LCG: the same hiss every time
+        return (this._noise = b);
+    }
+    _voice(type, midiNote, t, len, { vol = 0.2, duty = 0.5, vibrato = false } = {}) {
+        const ctx = this.ctx, o = ctx.createOscillator(), g = ctx.createGain();
+        if (type === 'triangle') o.type = 'triangle'; else o.setPeriodicWave(this._pulse(duty));
+        o.frequency.value = hz(midiNote);
+        const end = t + len;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(vol, t + 0.004);
+        g.gain.setValueAtTime(vol * 0.8, t + Math.min(0.06, len * 0.4));         // the little decay every chip note had
+        g.gain.setValueAtTime(vol * 0.8, Math.max(t + 0.01, end - 0.03));
+        g.gain.linearRampToValueAtTime(0.0001, end);
+        o.connect(g); g.connect(this.chipGain);
+        if (vibrato) {
+            const l = ctx.createOscillator(), lg = ctx.createGain();
+            l.frequency.value = 5.5; lg.gain.value = 0; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(14, t + 0.25);
+            l.connect(lg); lg.connect(o.detune); l.start(t); l.stop(end + 0.02);
+        }
+        o.start(t); o.stop(end + 0.02);
+        this.notesPlayed++;
+    }
+    _hit(kind, t) {
+        const ctx = this.ctx, g = ctx.createGain();
+        g.connect(this.chipGain);
+        if (kind === 'kick') {
+            const o = ctx.createOscillator(); o.type = 'triangle';
+            o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(40, t + 0.1);
+            g.gain.setValueAtTime(0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+            o.connect(g); o.start(t); o.stop(t + 0.14);
+        } else {
+            const n = ctx.createBufferSource(), f = ctx.createBiquadFilter();
+            n.buffer = this._noiseBuf(); f.type = 'highpass'; f.frequency.value = kind === 'snare' ? 1200 : 7000;
+            g.gain.setValueAtTime(kind === 'snare' ? 0.16 : 0.06, t); g.gain.exponentialRampToValueAtTime(0.001, t + (kind === 'snare' ? 0.11 : 0.03));
+            n.connect(f); f.connect(g); n.start(t, 0, 0.15);
+        }
+        this.notesPlayed++;
+    }
+    _scheduleStep(song, i, t) {
+        const a = song.at[i], sec = song.stepSec, pc = this.style === 'pcspeaker';
+        if (a.lead) this._voice('pulse', a.lead.midi, t, a.lead.len * sec * 0.95, { vol: pc ? 0.16 : 0.2, duty: pc ? 0.5 : song.duty.lead, vibrato: a.lead.len >= 6 });
+        if (pc) {            // the PC speaker had one voice: the tune, and the bass on the beat when the tune rests
+            if (!a.lead && a.bass) this._voice('pulse', a.bass.midi + 12, t, a.bass.len * sec * 0.6, { vol: 0.12, duty: 0.5 });
+            return;
+        }
+        if (a.arp) this._voice('pulse', a.arp.midi, t, sec * 0.8, { vol: 0.07, duty: song.duty.arp });
+        if (a.bass) this._voice('triangle', a.bass.midi, t, a.bass.len * sec * 0.9, { vol: 0.32 });
+        if (a.kick) this._hit('kick', t);
+        if (a.snare) this._hit('snare', t);
+        if (a.hat) this._hit('hat', t);
+    }
+    _musicTick() {
+        const m = this.seq;
+        if (!m || !this.ctx || this.ctx.state !== 'running') return;
+        while (m.next < this.ctx.currentTime + 0.25) {
+            this._scheduleStep(m.song, m.i, Math.max(m.next, this.ctx.currentTime));
+            m.next += m.song.stepSec; m.i = (m.i + 1) % m.song.steps;
+        }
+    }
+    _stopSeq(fade = 0.4) {
+        if (!this.seq) return;
+        const old = this.seq; this.seq = null;
+        const g = old.gain, t = this.ctx.currentTime;
+        g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0.0001, t + fade);
+        setTimeout(() => { try { g.disconnect(); } catch { /* gone */ } }, fade * 1000 + 100);
+    }
+    /** 'bbs', 'quest' or null. */
     music(name, force = false) {
         this.wantMusic = name;
         if (!this.ctx) return;
-        if (this.track === name && !force) return;
-        const old = this.els[this.track];
+        if (this.track === name && !force && (name === null || this.seq)) return;
         this.track = name;
-        if (!name) { old?._gain?.gain.setTargetAtTime(0, this.ctx.currentTime, 0.4); return; }
-        let el = this.els[name];
-        if (!el) {
-            el = new window.Audio(`${this.base}music-${name}.mp3`);
-            el.loop = true; el.crossOrigin = 'anonymous'; el.preload = 'auto';
-            try {
-                const src = this.ctx.createMediaElementSource(el);
-                el._gain = this.ctx.createGain();
-                src.connect(el._gain); el._gain.connect(this.musicGain);
-            } catch { /* already connected */ }
-            el.addEventListener('error', () => { this.loaded.failed++; });
-            this.els[name] = el;
-        }
-        const t = this.ctx.currentTime;
-        if (old && old !== el) { old._gain?.gain.setTargetAtTime(0, t, 0.5); setTimeout(() => { if (this.els[this.track] !== old) old.pause(); }, 2500); }
-        el._gain?.gain.cancelScheduledValues(t);
-        el._gain?.gain.setValueAtTime(0.0001, t);
-        el._gain?.gain.setTargetAtTime(1, t, 0.6);
-        el.play().catch(() => {});
+        this._stopSeq();
+        if (!name) return;
+        const gain = this.ctx.createGain(); gain.gain.value = 0.55; gain.connect(this.musicGain);
+        this.chipGain = gain;
+        this.seq = { name, song: compile(name), i: 0, next: this.ctx.currentTime + 0.1, gain };
+        if (!this.tickTimer) this.tickTimer = setInterval(() => this._musicTick(), 40);
+        this._musicTick();
     }
-    musicPlaying() { const el = this.els[this.track]; return !!el && !el.paused; }
+    musicPlaying() { return !!this.seq && this.ctx?.state === 'running'; }
+    /** 'chip' (four voices) or 'pcspeaker' (one voice, for the Hercules look). */
+    setStyle(style) { this.style = style; }
 
     // ------------------------------------------------------------ effects
     play(name, { vol = 1, rate = 1, gap = 0.06 } = {}) {

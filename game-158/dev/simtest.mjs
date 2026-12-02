@@ -428,6 +428,28 @@ if (want('offline')) {
     ok(d.t === c.t && d.stats.kills === c.stats.kills, 'a long game saves and loads');
 }
 
+if (want('music')) {
+    section('music');
+    const M = await import('../js/music.js');
+    ok(M.midi('a4') === 69 && M.midi('c4') === 60 && M.midi('f#5') === 78, 'note names map to MIDI numbers');
+    ok(Math.abs(M.hz(69) - 440) < 1e-9 && Math.abs(M.hz(81) - 880) < 1e-9, 'and to frequencies');
+    for (const name of Object.keys(M.TUNES)) {
+        const t = M.TUNES[name];
+        ok(t.lead.length === t.chords.length && t.lead.length === 8, `${name}: eight bars of melody and eight chords`);
+        let all = true;
+        for (const bar of t.lead) { try { M.parseBar(bar); } catch { all = false; } }
+        ok(all, `${name}: every bar of the tune is exactly 16 steps`);
+        const song = M.compile(name);
+        ok(song.steps === 128 && song.at.length === 128 && Math.abs(song.stepSec - 60 / t.bpm / 4) < 1e-9, `${name}: 128 steps at ${t.bpm} bpm`);
+        const notes = song.at.flatMap((a) => [a.lead, a.arp, a.bass].filter(Boolean).map((n) => n.midi));
+        ok(notes.length > 150 && notes.every((n) => n >= 33 && n <= 96), `${name}: ${notes.length} notes, all within the range of a chip`);
+        ok(song.at.filter((a) => a.lead).length >= 30, `${name}: the tune has a real melody`);
+        ok(song.at.some((a) => a.kick) && song.at.some((a) => a.snare) && song.at.some((a) => a.hat), `${name}: it has drums`);
+    }
+    let threw = false; try { M.parseBar('a4:4 c5:4'); } catch { threw = true; }
+    ok(threw, 'a short bar is rejected');
+}
+
 if (want('bot')) {
     section('bot and balance');
     const rows = [];

@@ -273,6 +273,11 @@ async function desktop() {
     await until(page, () => __cd.audio.loaded.sfx >= 15, 'all 15 ElevenLabs effects decode', 20000);
     check(await Q(page, () => __cd.audio.loaded.failed === 0), 'no sound file failed to load');
     await until(page, () => __cd.audio.musicPlaying(), 'the quest music is playing', 10000);
+    const n0 = await Q(page, () => __cd.audio.notesPlayed);
+    await page.waitForTimeout(1500);
+    check(await Q(page, (n) => __cd.audio.notesPlayed > n + 10, n0), 'and chip notes are being scheduled (square, triangle and noise voices)');
+    const rms = await Q(page, async () => { const an = __cd.audio.meter, buf = new Float32Array(an.fftSize); let peak = 0; for (let i = 0; i < 40; i++) { an.getFloatTimeDomainData(buf); peak = Math.max(peak, Math.sqrt(buf.reduce((a, v) => a + v * v, 0) / buf.length)); await new Promise((r) => setTimeout(r, 60)); } return peak; });
+    check(rms > 0.003, `the music is audible on the master meter (rms ${rms.toFixed(4)})`);
     check(await Q(page, () => __cd.audio.track === 'quest'), 'and it is the quest theme in the Door');
 
     // log off, log in, time away
