@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#000000">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="CRYPTDOOR: a fully idle BBS door game in ASCII. Dial in, make a Caller, recruit a party, and let the dead realms play themselves while you are away.">
+    <title>CRYPTDOOR</title>
+    <script src="../lib/page-audio.js"></script>
+    <script src="../lib/ios-audio.js"></script>
+    <script src="../lib/a11y.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-green">
+    <a id="back-link" href="../index.html">&larr; Games</a>
+
+    <div id="app">
+        <header id="bar">
+            <span id="bar-title">CRYPTDOOR BBS</span>
+            <span id="bar-status" aria-live="off"></span>
+            <button id="btn-cloud" class="tb" data-act="cloud" type="button">CLOUD</button>
+            <button id="btn-snd" class="tb" type="button" aria-label="Sound on or off">SND</button>
+        </header>
+        <main id="term" aria-label="CRYPTDOOR terminal" tabindex="-1">
+            <pre id="screen" role="log"></pre>
+        </main>
+        <div id="entry" hidden>
+            <label for="entry-input" id="entry-label">Handle:</label>
+            <input id="entry-input" type="text" maxlength="12" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+            <button id="entry-ok" class="key primary" type="button">Next</button>
+        </div>
+        <nav id="keys" aria-label="Commands"></nav>
+    </div>
+
+    <span id="measure" aria-hidden="true">MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM</span>
+    <div id="toasts" aria-live="polite"></div>
+    <noscript><p class="noscript">CRYPTDOOR needs JavaScript. Your modem is not that old.</p></noscript>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
