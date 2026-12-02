@@ -560,6 +560,7 @@ export class DetailView extends View {
             { id: 'play', icon: ICONS.play, label: 'Play' },
             { id: 'fav', icon: ICONS.fav, label: fav ? 'In your Favorites' : 'Add to Favorites', on: fav },
             { id: 'tab', icon: ICONS.tab, label: 'Play in a new tab', href: playUrl(g) },
+            ...(this.app.hasMusic(g) ? [{ id: 'music', icon: ICONS.sound, label: 'Listen to its music' }] : []),
         ];
     }
 
@@ -676,6 +677,7 @@ export class DetailView extends View {
         const g = this.currentGame();
         if (id === 'play') this.app.play(g);
         else if (id === 'fav') this.app.toggleFav(g);
+        else if (id === 'music') this.app.openGameMusic(g);
         else if (id === 'tab') {
             this.app.store.played(g.id);
             window.open(playUrl(g), '_blank', 'noopener');
