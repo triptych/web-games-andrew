@@ -1,0 +1,15 @@
+{
+ "ship": "sleek retro-futuristic delta-wing starfighter, cyan and white chrome hull, magenta glowing engine nozzles, single cockpit bubble, pointing forward",
+ "head": "robotic space centipede head, chrome and hot red shell, two glowing yellow compound eyes, sharp metal mandibles, short antennae, facing forward",
+ "body": "single round segment of a robotic centipede body, glossy red-and-magenta armoured plate shaped like a fat disc with a ridge, small chrome legs on both sides",
+ "mushroom": "glowing alien mushroom with a fat dome cap covered in neon magenta and cyan spots and a short thick stem, cartoon video-game style",
+ "flea": "small robotic flea insect, round body with big springy back legs, orange chrome shell and glowing antennae, jumping pose",
+ "spider": "robotic arcade spider, round purple chrome body, eight long thin glowing legs spread wide, glowing yellow eyes",
+ "scorpion": "robotic scorpion, violet and chrome shell, two big pincers and a curled stinger tail with glowing green tip",
+ "t-blaster": "compact sci-fi twin-barrel laser turret on a hexagonal pedestal, blue chrome and white, glowing cyan muzzles",
+ "t-rail": "tall sci-fi railgun tower, long single slender barrel with glowing white magnetic coils, silver chrome on a squat base",
+ "t-scatter": "stubby sci-fi triple-barrel scatter cannon turret, orange chrome with three fanned-out barrels, on a round pedestal",
+ "t-cryo": "sci-fi cryo emitter tower, a floating faceted ice-blue crystal held by chrome prongs above a round pedestal, glowing cyan",
+ "t-arc": "sci-fi tesla coil tower, tall copper-and-chrome coil with a glowing yellow electric orb on top, on a round pedestal",
+ "t-mortar": "squat sci-fi mortar cannon, fat short tilted barrel pointing up, dull gunmetal grey and magenta chrome, on a heavy round base"
+}

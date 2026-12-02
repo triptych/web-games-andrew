@@ -1,0 +1,93 @@
+{
+ "ship": {
+  "preview": "01a23915-436d-7209-a036-09c0576e0756",
+  "previewCredits": 20,
+  "refine": "01a23915-fe88-7163-850b-7d632a8f8ffd",
+  "done": true,
+  "refineCredits": 10
+ },
+ "head": {
+  "preview": "01a23915-4d42-7311-b15e-e897eabbdf1a",
+  "previewCredits": 20,
+  "refine": "01a23916-0c2e-7560-8106-5d3ebbbd23d4",
+  "done": true,
+  "refineCredits": 10
+ },
+ "body": {
+  "preview": "01a23915-5781-77a8-ab75-d35bce3a62f1",
+  "previewCredits": 20,
+  "refine": "01a23916-1493-7209-9857-ff7519c6df6d",
+  "done": true,
+  "refineCredits": 10
+ },
+ "mushroom": {
+  "preview": "01a23915-6018-7421-81d4-49c85498d33d",
+  "previewCredits": 20,
+  "refine": "01a23916-1bf6-7013-a436-f0037664581a",
+  "done": true,
+  "refineCredits": 10
+ },
+ "flea": {
+  "preview": "01a23915-6a5d-7158-a2cd-02639b944af3",
+  "previewCredits": 20,
+  "refine": "01a23916-235d-71e6-8cbd-e679cdc0c61d",
+  "done": true,
+  "refineCredits": 10
+ },
+ "spider": {
+  "preview": "01a23915-738a-75db-b609-3286c056695a",
+  "previewCredits": 20,
+  "refine": "01a23916-2ba7-7640-ab60-3ba8543e5776",
+  "done": true,
+  "refineCredits": 10
+ },
+ "scorpion": {
+  "preview": "01a23915-7be4-74dd-8d55-0d55767ce360",
+  "previewCredits": 20,
+  "refine": "01a23916-34a3-74e3-bc2e-bb091d9de038",
+  "done": true,
+  "refineCredits": 10
+ },
+ "t-blaster": {
+  "preview": "01a23915-875e-712a-9565-ee37cde0f797",
+  "previewCredits": 20,
+  "refine": "01a23916-3d37-7671-9ac5-5424d0bf74b0",
+  "done": true,
+  "refineCredits": 10
+ },
+ "t-rail": {
+  "preview": "01a23915-9214-716d-b6d7-dbe393ca5581",
+  "previewCredits": 20,
+  "refine": "01a23916-443d-715c-937c-8fd9dfee6e61",
+  "done": true,
+  "refineCredits": 10
+ },
+ "t-scatter": {
+  "preview": "01a23915-9b7a-7256-bc41-86a731b8e00f",
+  "previewCredits": 20,
+  "refine": "01a23916-4bd7-7703-84ad-69aff99b8e04",
+  "done": true,
+  "refineCredits": 10
+ },
+ "t-cryo": {
+  "preview": "01a23915-a523-73bf-8eed-c9ed4ef9eb5f",
+  "previewCredits": 20,
+  "refine": "01a23917-1530-76b1-9abf-5f6e9c85421c",
+  "done": true,
+  "refineCredits": 10
+ },
+ "t-arc": {
+  "preview": "01a23917-1a91-7189-a9aa-1f9d498e48b6",
+  "previewCredits": 20,
+  "refine": "01a23917-b1da-7503-b82b-58e63330dbac",
+  "done": true,
+  "refineCredits": 10
+ },
+ "t-mortar": {
+  "preview": "01a23917-1ffd-746b-9ce7-55f8780c6631",
+  "previewCredits": 20,
+  "refine": "01a23917-f8b9-70f3-aabb-3bf2c7e46852",
+  "done": true,
+  "refineCredits": 10
+ }
+}
