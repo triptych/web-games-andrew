@@ -28,8 +28,21 @@ export function newGame(seed = 1) {
         policy: 'story', holdLvl: 0, streak: 0, opts: { autoRest: true, autoEquip: true, sellMax: 0 },
         won: false, maxZone: 0, log: [], last: null, waiting: false,
         stats: { kills: 0, fights: 0, wipes: 0, gold: 0, xp: 0, items: 0, quests: 0, levels: 0, sold: 0, bosses: 0, rests: 0 },
+        seen: {},                         // rewards already announced to this player (older saves have none)
         events: [],                       // { type, ... } since the last drain; never saved
     };
+}
+
+// ---------------------------------------------------------------- unlocks: rewards for finishing quests
+/** The Hercules graphics display is the reward for resolving any first quest (story, epic or job). Derived from the quest count every save already has, so older saves qualify with no migration. */
+export const hgcUnlocked = (G) => G.stats.quests >= 1;
+/** Announce each reward once (a log line and an `unlock` event). True when something new was announced. Also runs for saves from before the reward existed. */
+export function claimUnlocks(G) {
+    if (!hgcUnlocked(G) || G.seen?.hgc) return false;
+    (G.seen ||= {}).hgc = true;
+    log(G, 'QUEST REWARD: Hercules graphics unlocked! Options > Display.', 'good');
+    ev(G, 'unlock', { what: 'hgc' });
+    return true;
 }
 
 function log(G, text, k = 'sys') {
@@ -280,6 +293,7 @@ function questDone(G) {
         bonusXp(G, 0.12);
         if (G.rng() < 0.3) dropLoot(G, d.lvl, 1, 'Quest reward:');
     }
+    claimUnlocks(G);                                   // the first quest of any kind unlocks the Hercules display
     G.quest = null; G.streak = 0;
     startNext(G);
 }
@@ -482,6 +496,7 @@ export function step(G) {
     if (G.phase !== 'play') return;
     G.t++;
     G.tavernT--;
+    if (!G.seen?.hgc && G.stats.quests >= 1) claimUnlocks(G);        // a save from before the reward existed
     if (G.tavernT <= 0) { G.tavernT = TAVERN_REFRESH; fillTavern(G, true); }
     manage(G);
     if (!G.quest) startNext(G);
@@ -693,6 +708,7 @@ export function deserialize(d) {
     if (!d || d.v !== 1) throw new Error('unknown save version');
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
+    G.seen ||= {};                                    // saves from before rewards were tracked
     G.rng.setState(rngState);
     return G;
 }

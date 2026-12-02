@@ -91,6 +91,15 @@ if (want('data')) {
         ok(D.STORY.some((s) => s.id === e.unlock) && e.item.n && ['weapon', 'armor', 'charm'].includes(e.item.slot) && e.stages.length === 3, `epic ${e.id} unlocks on a chapter, has a unique item and three stages`);
     }
     ok(new Set([...D.STORY, ...D.EPICS].map((q) => q.id)).size === 14, 'quest ids are unique');
+    // the Hercules pictures: every one the screens ask for is in the atlas, inside its bounds
+    const H = await import('../js/view/hgcdata.js');
+    ok(Object.keys(H.ICONS).length >= 10 && Object.values(H.ICONS).every((a) => a.length === H.CELL_H && a.every((r) => r.length === H.CELL_W && /^[#.]+$/.test(r))), 'every Hercules icon is one 9x14 text cell of # and .');
+    const atlas = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/hgc/atlas.json'), 'utf8')), png = fs.readFileSync(path.join(ROOT, 'assets/hgc/atlas.png'));
+    const AW = png.readUInt32BE(16), AH = png.readUInt32BE(20);
+    const want = [...D.CLASS_IDS.flatMap((c) => [0, 1, 2, 3].map((f) => `p.${c}.${f}`)), ...Object.keys(D.SHAPES).map((n) => `f.${n}`), ...['blade', 'staff', 'armor', 'charm'].map((n) => `i.${n}`), ...D.ZONES.map((z) => `b.${z.id}`), 'b.title', 'b.inn'];
+    ok(want.every((n) => atlas[n]), `the atlas has all ${want.length} pictures the screens use (portraits, foes, items, zone scenes)`);
+    ok(Object.values(atlas).every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= AW && y + h <= AH), `and every one sits inside the ${AW}x${AH} atlas`);
+    ok(want.filter((n) => n.startsWith('p.')).every((n) => atlas[n][2] === 81 && atlas[n][3] === 84) && want.filter((n) => n.startsWith('b.')).every((n) => atlas[n][2] === 243 && atlas[n][3] === 112), 'portraits are 9x6 cells and scenes 27x8 cells');
     ok(C.XP.base > 0 && Gm.xpNeed(2) > Gm.xpNeed(1) && Gm.xpNeed(60) > Gm.xpNeed(59), 'the xp curve rises');
 }
 
@@ -269,6 +278,37 @@ if (want('rules')) {
     G.inv.push(Gm.makeItem(G, 'armor', 8, 2));
     Gm.act(G, { t: 'opt', k: 'autoEquip', v: true });
     ok(mc(G).eq.armor, 'switching auto-equip on gears the party from the pack at once');
+
+    section('rules: quest rewards (the Hercules display)');
+    G = hero(34);
+    ok(!Gm.hgcUnlocked(G) && G.seen && Object.keys(G.seen).length === 0, 'a new character has not unlocked Hercules graphics');
+    mc(G).lvl = 12; mc(G).hp = Gm.stats(G, mc(G)).hp;
+    let reward = null;
+    for (let i = 0; i < 1200 && !G.stats.quests; i++) { tick(G, C.ENC_TICKS); if (G.events.some((e) => e.type === 'unlock')) reward = G.events.find((e) => e.type === 'unlock'); }
+    ok(G.stats.quests >= 1 && Gm.hgcUnlocked(G), 'finishing any first quest unlocks it');
+    ok(reward && reward.what === 'hgc', 'with an unlock event');
+    const li = G.log.findIndex((l) => /QUEST REWARD: Hercules/.test(l.text)), qi = G.log.findIndex((l) => /Quest complete|CHAPTER 1 COMPLETE/.test(l.text));
+    ok(li >= 0 && qi >= 0 && li >= qi && G.log[li].k === 'good', 'and a "QUEST REWARD" line in the log, after the quest\'s own line');
+    ok(G.seen.hgc === true, 'announced once');
+    for (let i = 0; i < 400; i++) tick(G, C.ENC_TICKS);
+    ok(G.log.filter((l) => /QUEST REWARD: Hercules/.test(l.text)).length <= 1 || G.log.length === C.LOG_MAX, 'never announced twice');
+    ok(Gm.claimUnlocks(G) === false, 'claiming again does nothing');
+    // a save from before the reward existed: quests done, no "seen" record at all
+    const old = JSON.parse(JSON.stringify(Gm.serialize(hero(35))));
+    old.stats.quests = 4; delete old.seen;
+    const legacy = Gm.deserialize(old);
+    ok(legacy.seen && Gm.hgcUnlocked(legacy), 'an older save with finished quests loads as unlocked (no migration needed)');
+    legacy.events.length = 0;
+    tick(legacy, 1);
+    ok(legacy.events.some((e) => e.type === 'unlock') && legacy.log.some((l) => /QUEST REWARD: Hercules/.test(l.text)), 'and is told about the new reward on its next tick');
+    tick(legacy, 5);
+    ok(legacy.events.filter((e) => e.type === 'unlock').length === 1, 'exactly once');
+    const fresh = JSON.parse(JSON.stringify(Gm.serialize(hero(36)))); delete fresh.seen;
+    ok(!Gm.hgcUnlocked(Gm.deserialize(fresh)), 'an older save with no finished quests stays locked');
+    // the same through offline progress
+    const away = hero(37); mc(away).lvl = 12; mc(away).hp = Gm.stats(away, mc(away)).hp;
+    Gm.advance(away, 3 * 3600);
+    ok(Gm.hgcUnlocked(away) && away.seen.hgc, 'time away that finishes a quest unlocks it too');
 
     section('rules: quests');
     G = hero(13);

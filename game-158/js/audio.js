@@ -216,7 +216,7 @@ export class Audio {
             if (e.type === 'hit') this.play(e.boss ? 'loot' : 'hit', { vol: 0.5, rate: 0.95 + (e.kills || 1) * 0.04, gap: 0.2 });
             else if (e.type === 'loot') this.play('loot', { vol: e.rar >= 3 ? 1 : 0.55, rate: 1 + e.rar * 0.06, gap: 0.3 });
             else if (e.type === 'levelup') this.play('levelup', { vol: 0.8, gap: 1 });
-            else if (e.type === 'questdone' || e.type === 'ending') this.play('quest', { gap: 1 });
+            else if (e.type === 'questdone' || e.type === 'ending' || e.type === 'unlock') this.play('quest', { gap: 1 });
             else if (e.type === 'wipe') this.play('defeat');
             else if (e.type === 'boss') this.play('boss');
             else if (e.type === 'rest' || e.type === 'swap') this.play('rest', { vol: 0.6, gap: 1 });

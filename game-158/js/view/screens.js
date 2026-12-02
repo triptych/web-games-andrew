@@ -6,10 +6,28 @@
 // Nothing here touches the DOM or changes the game: the UI turns the result into text and buttons, and runs the actions.
 // Width W is in columns (38 on a phone, up to 80 on a desktop); every layout is built from it.
 
-import { T, vis, vlen, padR, padL, center, clip, clipv, hr, bar, wrap, box, sideBySide, mmss, num, logo } from './ascii.js';
+import { T, tok, vis, vlen, padR, padL, center, clip, clipv, hr, bar as asciiBar, wrap, box, sideBySide, mmss, num, logo as asciiLogo } from './ascii.js';
 import { CLASSES, CLASS_IDS, FACES, FACE_NAMES, BODIES, SHAPES, STORY, EPICS, ZONES, SLOTS, RARITY_NAMES, PROLOGUE, ENDING, BULLETINS, CALLERS } from '../sim/data.js';
-import { roster, partyMembers, stats, itemValue, sellValue, xpNeed, trainCost, questView, keycodes, availableEpics, nextStory, partyAvg, fmtDur, qdef } from '../sim/game.js';
+import { hgcUnlocked, roster, partyMembers, stats, itemValue, sellValue, xpNeed, trainCost, questView, keycodes, availableEpics, nextStory, partyAvg, fmtDur, qdef } from '../sim/game.js';
 import { PARTY_MAX, ROSTER_MAX, ENC_TICKS, REST_SECS, TAVERN_REFRESH, LEGACY, MAX_LEVEL } from '../config.js';
+
+// ---------------------------------------------------------------- graphics: the same screens for the Hercules view
+// In the Hercules view (c.gfx) the ASCII art, bars and logo become tokens (see ascii.js `tok`) that the bitmap renderer
+// draws over the cells they occupy; the layout in cells is identical, so every screen works in both views.
+let GFX = false, HDR = false;
+/** rows lines, cols wide; the first carries the picture's token (after pad blank cells), so it draws there. */
+function spriteLines(name, cols, rows, pad = 0) {
+    const out = [' '.repeat(pad) + tok('spr', name, cols, rows) + ' '.repeat(cols)];
+    for (let i = 1; i < rows; i++) out.push(' '.repeat(pad + cols));
+    return out;
+}
+const bar = (f, w, ...rest) => (GFX ? tok('bar', Math.max(0, Math.min(1, +f || 0)).toFixed(3), w, 1) + ' '.repeat(w) : asciiBar(f, w, ...rest));
+const logo = (w) => (GFX ? [tok('logo', '', w, 6) + ' '.repeat(w), ...Array.from({ length: 5 }, () => ' '.repeat(w))] : asciiLogo(w));
+const ico = (name) => tok('icon', name, 1, 1) + ' ';
+const portraitArt = (cls, face) => (GFX ? spriteLines(`p.${cls}.${face % 4}`, 9, 6) : [...FACES[face % FACES.length], ...BODIES[cls]]);
+/** A zone's picture, centred (27 x 8 cells), only in the Hercules view. */
+const banner = (name, W) => (GFX ? spriteLines('b.' + name, 27, 8, Math.max(0, Math.floor((W - 27) / 2))) : []);
+const itemIcon = (it) => (it.slot === 'weapon' ? (it.kind === 'staff' ? 'staff' : 'sword') : it.slot);
 
 const RC = ['', 'c', 'y', 'm', 'o'];                         // colour code by rarity
 const rarName = (it) => T(RC[it.rar] || 'h', it.name);
@@ -28,8 +46,9 @@ function pickRow(L, i, S, W, first, second) {
 function header(c, sub) {
     const { G, W } = c;
     const left = `${T('h', 'CRYPTDOOR')}${sub ? T('d', ' / ' + sub) : ''}`;
-    const right = `${clip(G.handle, 12)}  ${num(G.gold)}au  K${keycodes(G)}/7`;
-    const gap = Math.max(1, W - vlen(left) - right.length);
+    HDR = true;
+    const right = GFX ? `${clip(G.handle, 12)}  ${ico('coin')}${num(G.gold)}  ${ico('key')}${keycodes(G)}/7` : `${clip(G.handle, 12)}  ${num(G.gold)}au  K${keycodes(G)}/7`;
+    const gap = Math.max(1, W - vlen(left) - vlen(right));
     return [left + ' '.repeat(gap) + T('y', right), T('d', hr(W, '='))];
 }
 function hpRow(G, m, W, opt = {}) {
@@ -46,7 +65,7 @@ function hpRow(G, m, W, opt = {}) {
 }
 const clip0 = clipv;
 function portrait(m) {
-    return [...FACES[m.face % FACES.length], ...BODIES[m.cls]];
+    return portraitArt(m.cls, m.face);
 }
 const statusOf = (m) => ({ party: 'In the party', reserve: m.bench ? 'On the bench' : 'Ready, on the bench', rest: `Resting ${mmss(m.restT)}`, retired: 'Retired' }[m.st]);
 const logColour = { story: 'y', good: 'h', bad: 'r', loot: 'c', lvl: 'm', sys: 'd', hit: '' };
@@ -84,6 +103,7 @@ export const BOOT_END = 11.5;
 function boot(c) {
     const { S, W } = c, t = (c.now - S.boot.t0) / 1000, L = [''];
     for (const [at, text, col] of BOOT) if (t >= at) L.push(col ? T(col, text) : text);
+    if (GFX && t >= 0.4) L.splice(1, 0, T('d', 'VIDEO: HERCULES GRAPHICS CARD 720x348, MONOCHROME'));
     if (t >= 9.8) {
         L.push('');
         for (const l of logo(W)) L.push(T('h', l));
@@ -91,6 +111,7 @@ function boot(c) {
         L.push(center(T('y', 'THE CRYPTDOOR BBS'), W));
         if (t >= 10.5) L.push(center(T('d', 'Node 1 of 3  *  14400 baud  *  ANSI'), W));
         if (t >= 11) L.push(center('Sysop: absent since the Midnight Reset', W));
+        if (t >= 10.2) for (const l of banner('title', W)) L.push(l);
     }
     if (Math.floor(t * 2) % 2 === 0) L.push(T('h', '_'));
     return { lines: L, keys: [k('Enter', 'Skip', 'bootskip')], nav: {}, count: 0 };
@@ -102,6 +123,7 @@ function login(c) {
     L.push('');
     L.push(center(T('y', 'THE CRYPTDOOR BBS'), W));
     L.push(center(T('d', 'a door-game board for the dead realms'), W));
+    for (const l of banner('title', W)) L.push(l);
     L.push(T('d', hr(W)));
     const has = S.hasSave;
     if (has) {
@@ -155,7 +177,7 @@ function create(c) {
         const id = CLASS_IDS[Math.min(S.sel, count - 1)], cl = CLASSES[id];
         cr.cls = id;
         L.push('');
-        const art = [...FACES[cr.face], ...BODIES[id]].map((l) => T('h', l));
+        const art = portraitArt(id, cr.face).map((l) => T('h', l));
         const info = [T('y', cl.name), ...wrap(cl.blurb, Math.max(14, W - 13)), '', ...wrap(cl.skill, Math.max(14, W - 13))];
         for (const l of sideBySide(art, info, 10, 2)) L.push(l);
         keys.push(k('Enter', 'Pick', 'create:next', { primary: true }), k('Esc', 'Back', 'create:back'));
@@ -167,7 +189,7 @@ function create(c) {
         count = FACE_NAMES.length;
         cr.face = Math.min(S.sel, count - 1);
         L.push('');
-        for (const l of [...FACES[cr.face], ...BODIES[cr.cls]]) L.push('   ' + T('h', l));
+        for (const l of portraitArt(cr.cls, cr.face)) L.push('   ' + T('h', l));
         keys.push(k('Enter', 'Pick', 'create:next', { primary: true }), k('Esc', 'Back', 'create:back'));
     } else if (step === 4) {
         const used = Object.values(cr.pts).reduce((a, b) => a + b, 0), left = 6 - used;
@@ -199,7 +221,7 @@ function create(c) {
 /** A small card for a hero who does not exist yet. */
 function cardBox(o, W, preview) {
     const cl = CLASSES[o.cls], p = o.pts || {};
-    const art = [...FACES[o.face], ...BODIES[o.cls]].map((l) => T('h', l));
+    const art = portraitArt(o.cls, o.face).map((l) => T('h', l));
     const base = { hp: cl.hp + (p.hp || 0) * 5, atk: cl.atk + (p.atk || 0), def: cl.def + (p.def || 0), mag: cl.mag + (p.mag || 0) };
     const info = [T('y', `${o.name || '?'} the ${cl.name}`), `Level ${o.lvl}`, `HP ${base.hp}  ATK ${base.atk}`, `DEF ${base.def}  MAG ${base.mag}`, '', ...wrap(cl.skill, Math.max(10, Math.min(W, 52) - 17)).map((l) => T('d', l))];
     void preview;
@@ -279,12 +301,18 @@ function door(c) {
     const last = G.last;
     if (last) {
         const per = 12, n = Math.max(1, Math.min(last.foes.length, Math.floor((W + 1) / per)));
-        const rows = ['', '', '', '', ''];
+        const rows = GFX ? ['', '', '', '', '', ''] : ['', '', '', '', ''], nameRow = GFX ? 4 : 3, barRow = nameRow + 1;
         for (let i = 0; i < n; i++) {
-            const f = last.foes[i], art = SHAPES[f.a] || SHAPES.slime, dead = f.hp <= 0;
-            for (let r = 0; r < 3; r++) rows[r] += padR(dead ? T('d', art[r]) : T(f.boss ? 'r' : '', art[r]), per);
-            rows[3] += padR(T(dead ? 'd' : '', clip(f.n, 11)), per);
-            rows[4] += padR(dead ? T('d', 'defeated') : bar(f.hp / f.max, 11), per);
+            const f = last.foes[i], dead = f.hp <= 0;
+            if (GFX) {                                   // a 99 x 56 pixel picture in four rows (a defeated foe is a dithered ghost)
+                rows[0] += padR(tok('spr', 'f.' + f.a + (dead ? '!dim' : ''), 11, 4) + ' '.repeat(11), per);
+                for (let r = 1; r < 4; r++) rows[r] += ' '.repeat(per);
+            } else {
+                const art = SHAPES[f.a] || SHAPES.slime;
+                for (let r = 0; r < 3; r++) rows[r] += padR(dead ? T('d', art[r]) : T(f.boss ? 'r' : '', art[r]), per);
+            }
+            rows[nameRow] += padR(T(dead ? 'd' : '', clip(f.n, 11)), per);
+            rows[barRow] += padR(dead ? T('d', 'defeated') : bar(f.hp / f.max, 11), per);
         }
         for (const r of rows) L.push(r);
         const age = G.t - last.t;
@@ -342,10 +370,10 @@ export function cardLines(G, m, W, selSlot) {
     const info = [
         T('y', `${m.name} the ${cl.name}`) + (m.mc ? T('d', ' (you)') : ''),
         `Level ${m.lvl}   ${T('d', statusOf(m))}`,
-        `HP  ${bar(m.hp / s.hp, hpw)} ${Math.ceil(m.hp)}/${s.hp}`,
-        `XP  ${bar(m.lvl >= MAX_LEVEL ? 1 : m.xp / xpNeed(m.lvl), hpw)}`,
-        `FAT ${bar(m.fat / 100, hpw)} ${Math.round(m.fat)}%`,
-        `ATK ${s.atk.toFixed(0)}  DEF ${s.def.toFixed(0)}  MAG ${s.mag.toFixed(0)}`,
+        `${GFX ? ico('heart') + '  ' : 'HP  '}${bar(m.hp / s.hp, hpw)} ${Math.ceil(m.hp)}/${s.hp}`,
+        `${GFX ? ico('star') + '  ' : 'XP  '}${bar(m.lvl >= MAX_LEVEL ? 1 : m.xp / xpNeed(m.lvl), hpw)}`,
+        `${GFX ? ico('zz') + '  ' : 'FAT '}${bar(m.fat / 100, hpw)} ${Math.round(m.fat)}%`,
+        GFX ? `${ico('sword')}${s.atk.toFixed(0)}  ${ico('shield')}${s.def.toFixed(0)}  ${ico('staff')}${s.mag.toFixed(0)}` : `ATK ${s.atk.toFixed(0)}  DEF ${s.def.toFixed(0)}  MAG ${s.mag.toFixed(0)}`,
     ];
     const inner = Math.min(W, 60) - 4;
     const top = wide(W) ? sideBySide(art, info, 10, 2) : [...art.map((l) => center(l, inner)), ...info];
@@ -363,7 +391,7 @@ function card(c) {
     L.push(T('h', 'GEAR') + T('d', '  (tap a slot)'));
     SLOTS.forEach((sl, i) => {
         const it = m.eq[sl];
-        pickRow(L, i, S, W, `${padR(sl.toUpperCase(), 7)} ${it ? rarName(it) : T('d', '(empty)')}`, it ? T('d', `L${it.lvl} ${statStr(it)}`) : '');
+        pickRow(L, i, S, W, `${GFX ? ico(it ? itemIcon(it) : sl === 'weapon' ? 'sword' : sl) : ''}${padR(sl.toUpperCase(), 7)} ${it ? rarName(it) : T('d', '(empty)')}`, it ? T('d', `L${it.lvl} ${statStr(it)}`) : '');
     });
     L.push('');
     L.push(T('d', clip(m.bio || '', W)));
@@ -395,8 +423,9 @@ function inv(c) {
     const keys = [];
     if (it) {
         const { m, gain } = bestFit(G, it);
-        for (const l of wrap(it.name, W)) L.push(T(RC[it.rar] || 'h', l));
-        L.push(T('d', `${RARITY_NAMES[it.rar]} ${it.slot}, level ${it.lvl}. Sells for ${sellValue(it)}g.`));
+        const info = [...wrap(it.name, Math.max(12, W - (GFX ? 7 : 0))).map((l) => T(RC[it.rar] || 'h', l)), T('d', `${RARITY_NAMES[it.rar]} ${it.slot}, level ${it.lvl}.`), T('d', `Sells for ${sellValue(it)}g.`)];
+        if (GFX) L.push(...sideBySide(spriteLines('i.' + (it.slot === 'weapon' ? (it.kind === 'staff' ? 'staff' : 'blade') : it.slot), 5, 3), info, 6, 1));
+        else { for (const l of wrap(it.name, W)) L.push(T(RC[it.rar] || 'h', l)); L.push(T('d', `${RARITY_NAMES[it.rar]} ${it.slot}, level ${it.lvl}. Sells for ${sellValue(it)}g.`)); }
         if (m) L.push(gain > 0 ? T('h', `Best on ${m.name}: +${gain.toFixed(0)} value`) : T('d', `No one gains from it (${m.name}: ${gain.toFixed(0)})`));
         keys.push(k('E', 'Equip', 'i:equip', { primary: true }), k('H', 'Hero', 'i:hero'), k('S', `Sell ${sellValue(it)}g`, 'i:sell'));
     }
@@ -438,6 +467,7 @@ function quests(c) {
     const tabs = ['Story', 'Epic', 'Board'];
     L.push(tabs.map((t, i) => (i === S.tab ? T('h', `[${i + 1}:${t}]`) : T('d', ` ${i + 1}:${t} `))).join(' '));
     L.push(T('d', 'policy: ') + T('y', policyName[G.policy]));
+    if (!hgcUnlocked(G)) L.push(T('y', 'First quest reward: the Hercules graphics display.'));
     L.push(T('d', hr(W)));
     const qv = questView(G);
     L.push(qv ? `${T('y', 'Now:')} ${clip(qv.name, W - 6)}` : T('d', 'Now: nothing; the party waits.'));
@@ -454,6 +484,7 @@ function quests(c) {
         count = STORY.length;
         const ch = STORY[Math.min(S.sel, count - 1)];
         L.push(T('d', hr(W)));
+        if (nx?.id === ch.id || G.done[ch.id]) for (const l of banner(ZONES[ch.zone].id, W)) L.push(l);
         for (const l of wrap(G.done[ch.id] ? ch.outro : (nx?.id === ch.id || G.done[ch.id]) ? ch.intro : 'Locked. Clear the earlier chapters first.', W)) L.push(T('d', l));
         if (nx?.id === ch.id) { const pr = G.prog['story:' + ch.id]; if (pr) L.push(T('y', `Progress: stage ${pr.stage + 1}/3, ${pr.enc} fights`)); keys.push(k('Enter', G.quest?.id === ch.id ? 'Running' : 'Start', 'q:start', { primary: true })); }
     } else if (S.tab === 1) {
@@ -466,6 +497,7 @@ function quests(c) {
         const e = EPICS[Math.min(S.sel, count - 1)];
         L.push(T('d', hr(W)));
         const open = G.done[e.unlock], done = G.done[e.id];
+        if (open || done) for (const l of banner(ZONES[e.zone].id, W)) L.push(l);
         for (const l of wrap(done ? e.outro : open ? e.intro : `Opens after chapter ${STORY.findIndex((s) => s.id === e.unlock) + 1}: ${STORY.find((s) => s.id === e.unlock).name}.`, W)) L.push(T('d', l));
         L.push(T('y', `Reward: ${e.item.n} (legendary ${e.item.slot})`));
         if (open && !done) keys.push(k('Enter', G.quest?.id === e.id ? 'Running' : 'Start', 'q:start', { primary: true }));
@@ -489,6 +521,7 @@ function quests(c) {
 function inn(c) {
     const { G, S, W } = c, L = [...header(c, 'inn')];
     L.push(T('h', 'THE INN') + T('d', `   new faces in ${mmss(G.tavernT)}`));
+    for (const l of banner('inn', W)) L.push(l);
     L.push(T('d', hr(W)));
     const resting = roster(G).filter((m) => m.st === 'rest');
     L.push(T('y', 'RESTING') + T('d', ` (${REST_SECS}s each)`));
@@ -503,7 +536,7 @@ function inn(c) {
     L.push(T('d', hr(W)));
     const keys = [];
     if (cd) {
-        const art = [...FACES[cd.face], ...BODIES[cd.cls]].map((l) => T('h', l));
+        const art = portraitArt(cd.cls, cd.face).map((l) => T('h', l));
         const info = [T('y', `${cd.name} the ${CLASSES[cd.cls].name}`), `Level ${cd.lvl}`, ...wrap(cd.bio, Math.max(14, W - 13)), ...wrap(CLASSES[cd.cls].skill, Math.max(14, W - 13)).map((l) => T('d', l))];
         for (const l of sideBySide(art, info, 10, 2)) L.push(l);
         keys.push(k('Enter', `Hire ${num(cd.cost)}g`, 'n:hire', { primary: true }));
@@ -518,17 +551,18 @@ function story(c) {
     const { G, S, W } = c, L = [...header(c, 'bulletins')];
     L.push(T('h', 'BULLETINS') + T('d', `   keycodes ${keycodes(G)}/7${G.won ? '   THE BOARD IS RESTORED' : ''}`));
     L.push(T('d', hr(W)));
-    const rows = [{ n: 'Prologue: the Midnight Reset', t: PROLOGUE.slice(1).join(' ') }];
+    const rows = [{ n: 'Prologue: the Midnight Reset', t: PROLOGUE.slice(1).join(' '), z: 'title' }];
     STORY.forEach((ch, i) => {
-        if (G.done[ch.id]) rows.push({ n: `${i + 1}. ${ch.name} (cleared)`, t: `${ch.intro}\n\n${ch.outro}` });
-        else if (G.quest?.id === ch.id || (G.prog['story:' + ch.id])) rows.push({ n: `${i + 1}. ${ch.name} (in progress)`, t: ch.intro });
-        else if (nextStory(G)?.id === ch.id) rows.push({ n: `${i + 1}. ${ch.name} (next)`, t: ch.intro });
+        if (G.done[ch.id]) rows.push({ n: `${i + 1}. ${ch.name} (cleared)`, t: `${ch.intro}\n\n${ch.outro}`, z: ZONES[i].id });
+        else if (G.quest?.id === ch.id || (G.prog['story:' + ch.id])) rows.push({ n: `${i + 1}. ${ch.name} (in progress)`, t: ch.intro, z: ZONES[i].id });
+        else if (nextStory(G)?.id === ch.id) rows.push({ n: `${i + 1}. ${ch.name} (next)`, t: ch.intro, z: ZONES[i].id });
         else rows.push({ n: `${i + 1}. ???`, t: 'This bulletin has not been posted yet.' });
     });
-    if (G.won) rows.push({ n: 'Epilogue: the new Sysop', t: ENDING.join(' ') });
+    if (G.won) rows.push({ n: 'Epilogue: the new Sysop', t: ENDING.join(' '), z: 'root' });
     rows.forEach((r, i) => L.push({ t: `${i === S.sel ? T('h', '>') : ' '}${clip(r.n, W - 2)}`, sel: i }));
     const count = rows.length, r = rows[Math.min(S.sel, count - 1)];
     L.push(T('d', hr(W)));
+    if (r.z) for (const l of banner(r.z, W)) L.push(l);
     for (const l of wrap(r.t, W)) L.push(T('y', l));
     return { lines: L, keys: [BACK(S.from === 'bbs' ? 'go:bbs' : 'go:door')], nav: {}, count };
 }
@@ -542,8 +576,8 @@ function hall(c) {
     L.push('');
     if (!G.hall.length) { L.push(T('d', '  No one has retired yet. A retired hero leaves the')); L.push(T('d', '  roster for good, and blesses everyone who stays.')); }
     for (const h of G.hall) {
-        const art = [...FACES[h.face % 4], ...BODIES[h.cls]].map((l) => T('d', l));
-        L.push(...sideBySide(art.slice(0, 3), [T('y', `${h.name} the ${CLASSES[h.cls].name}`), `Level ${h.lvl}   ${h.kills} kills`, T('d', `Retired after ${fmtDur(h.at)}`)], 10, 2));
+        const art = portraitArt(h.cls, h.face).map((l) => T('d', l));
+        L.push(...sideBySide(GFX ? art : art.slice(0, 3), [T('y', `${h.name} the ${CLASSES[h.cls].name}`), `Level ${h.lvl}   ${h.kills} kills`, T('d', `Retired after ${fmtDur(h.at)}`)], 10, 2));
         L.push('');
     }
     L.push(T('d', hr(W)));
@@ -572,6 +606,7 @@ function away(c) {
     row('Levels gained', r.levels);
     row('Items found', r.items);
     row('Quests done', r.quests);
+    if (r.unlock) row('Quest reward', 'Hercules graphics');
     if (r.chapters) row('Chapters cleared', r.chapters);
     if (r.bosses) row('Bosses felled', r.bosses);
     if (r.wipes) row('Times the party fell', r.wipes);
@@ -582,6 +617,7 @@ function away(c) {
 function ending(c) {
     const { W } = c, L = [''];
     for (const l of logo(W)) L.push(T('y', l));
+    for (const l of banner('root', W)) L.push(l);
     L.push('');
     for (const l of ENDING) for (const w of wrap(l, W)) L.push(center(T('h', w), W));
     L.push('');
@@ -595,6 +631,7 @@ function options(c) {
     const { G, S, W } = c, set = S.settings, L = [...(S.loggedIn ? header(c, 'options') : ['', T('h', 'OPTIONS'), T('d', hr(W, '='))])];
     const pct = (v) => `${Math.round(v * 100)}%`;
     const rows = [
+        ['Display', !c.hgcOpen ? 'LOCKED' : (set.display === 'hgc' ? 'HERCULES' : 'ASCII') + (set.hgcTried ? '' : '  NEW!')],
         ['Sound effects', pct(set.sfx)], ['Music', pct(set.music)], ['Colour', set.theme.toUpperCase()], ['CRT scanlines', set.crt ? 'ON' : 'off'],
         ['Text size', ['Auto', 'Large', 'Small'][set.size || 0]],
     ];
@@ -604,8 +641,9 @@ function options(c) {
     rows.push(['Cloud Save', '>>'], ['Delete my character', '!!']);
     rows.forEach(([a, b], i) => L.push({ t: `${i === S.sel ? T('h', '>') : ' '}${padR(a, Math.max(20, W - 22))}${T(i === S.sel ? 'h' : 'y', padL(b, 18))}`, sel: i }));
     L.push('');
-    L.push(T('d', `CRYPTDOOR v${c.version}  -  art, text and rules all ASCII`));
-    L.push(T('d', 'Sound: ElevenLabs. Everything else: code.'));
+    L.push(!c.hgcOpen ? T('y', 'Quest reward: finish any quest to unlock Hercules graphics.') : T('d', set.display === 'hgc' ? 'Hercules graphics: 720x348, one colour, dithered pictures.' : 'ASCII: text only, as the board was first installed.'));
+    L.push(T('d', `CRYPTDOOR v${c.version}`));
+    L.push(T('d', 'Sound effects: ElevenLabs. The music is played on chip voices.'));
     const keys = [k('-', '-', 'o:dec', { code: '-' }), k('+', '+', 'o:inc', { code: '+' }), k('Enter', 'Change', 'o:go', { primary: true }), BACK('back')];
     return { lines: L, keys, nav: { left: 'o:dec', right: 'o:inc' }, count: rows.length, rowNames: rows.map((r) => r[0]) };
 }
@@ -632,7 +670,9 @@ export function fitLines(lines, W) {
 }
 export function renderScreen(name, c) {
     const f = SCREENS[name] || SCREENS.bbs;
+    GFX = !!c.gfx; HDR = false;
     const res = f(c);
+    res.header = HDR;                 // the first two lines are a title bar and its rule (the Hercules view draws a menu bar)
     res.lines = fitLines(res.lines, c.W);
     return res;
 }

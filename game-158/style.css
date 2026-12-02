@@ -117,3 +117,21 @@ dialog.wg-cloud .wg-btn:focus-visible, dialog.wg-cloud input:focus-visible { out
 dialog.wg-cloud .wg-btn.primary:hover { background: var(--sel); }
 .wg-cloud-toast { background: #000 !important; color: var(--hi) !important; border: 1px solid var(--fg) !important; border-radius: 0 !important; font: 400 14px/1.3 'Courier New', Courier, monospace !important; box-shadow: 0 0 12px color-mix(in srgb, var(--fg) 30%, transparent) !important; }
 .wg-cloud-toast.bad { border-color: var(--bad) !important; color: var(--bad) !important; }
+
+/* ---------------------------------------------------------------- Hercules graphics: the upgraded machine
+   The screens are drawn into a 1-bit canvas (js/view/hgc.js). The text underneath stays in the page for screen readers. */
+#hgc { display: none; margin: 0 auto; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+body.hgc #hgc { display: block; }
+body.hgc #screen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
+body.hgc, body.hgc #bar, body.hgc .key, body.hgc .tb, body.hgc #entry, body.hgc .toast, body.hgc dialog.wg-cloud .wg-sheet, body.hgc dialog.wg-cloud .wg-btn { font-family: 'VT323', 'Courier New', monospace; }
+body.hgc .key, body.hgc .tb { font-size: 20px; border: 2px solid var(--fg); background: var(--bg); box-shadow: 3px 3px 0 var(--dim); text-transform: uppercase; letter-spacing: 0.04em; }
+body.hgc .key:active, body.hgc .tb:active { box-shadow: none; transform: translate(3px, 3px); background: var(--fg); color: var(--bg); }
+body.hgc .key.primary { box-shadow: 3px 3px 0 var(--fg); }
+body.hgc .key b { color: inherit; }
+body.hgc #bar-title { font-size: 20px; }
+body.hgc #term { background: var(--bg); }
+body.hgc #entry input { font-family: 'VT323', monospace; font-size: 24px; }
+body.hgc .toast { font-size: 20px; border-width: 2px; }
+body.hgc #app::after { background: repeating-linear-gradient(to bottom, transparent 0, transparent 3px, rgba(0, 0, 0, 0.12) 4px); }
+body.hgc.no-crt #app::after { display: none; }
+@media (max-width: 520px) { body.hgc .key { font-size: 17px; padding: 0 7px; } body.hgc .tb { font-size: 17px; padding: 0 8px; } }
