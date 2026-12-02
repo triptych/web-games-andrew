@@ -9,8 +9,9 @@
 import { CELL_W as CW, CELL_H as CH, ICONS } from './hgcdata.js';
 import { blockText } from './ascii.js';
 
-const FONT = '22.5px VT323, "Courier New", monospace';
-const BOLD = new Set(['h', 'y', 'o']);
+// DotGothic16 is a true bitmap font: at 16px every stroke is exactly one pixel, glyphs are 8 wide and capitals 12 tall, so they sit in a 9 x 14 cell crisply
+const FONT = '16px DotGothic16, VT323, monospace';
+const BOLD = new Set();      // no faked bold: striking a bitmap font twice fills the 1px gap and merges the letters
 const hex = (s) => { s = String(s).trim().replace('#', ''); if (s.length === 3) s = [...s].map((c) => c + c).join(''); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16) || 0); };
 
 /** A line's text split into cells { c, a } and tokens { col, kind, arg, cols, rows }. */
@@ -36,6 +37,10 @@ export class HGC {
     constructor(canvas, base = 'assets/hgc/') {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d', { willReadFrequently: true });
+        this.dim = document.createElement('canvas');                      // a second layer for half-lit things: they are dithered, text is not
+        this.dctx = this.dim.getContext('2d', { willReadFrequently: true });
+        this.ghost = document.createElement('canvas');                    // and a third for ghosts (defeated foes): half as bright again
+        this.gctx = this.ghost.getContext('2d', { willReadFrequently: true });
         this.atlas = null; this.pos = null; this.ready = false; this.dirty = true;
         this.fg = [61, 255, 114]; this.bg = [2, 11, 4];
         this.segRects = []; this.rowRects = []; this.ys = [];
@@ -64,6 +69,10 @@ export class HGC {
         for (const h of heights) { ys.push(acc); acc += h; }
         const w = W * CW, h = Math.max(348, acc);
         if (this.canvas.width !== w || this.canvas.height !== h) { this.canvas.width = w; this.canvas.height = h; }
+        if (this.dim.width !== w || this.dim.height !== h) { this.dim.width = w; this.dim.height = h; this.ghost.width = w; this.ghost.height = h; }
+        this.gctx.setTransform(1, 0, 0, 1, 0, 0); this.gctx.fillStyle = '#000'; this.gctx.fillRect(0, 0, w, h); this.gctx.imageSmoothingEnabled = false;
+        this.dctx.setTransform(1, 0, 0, 1, 0, 0); this.dctx.fillStyle = '#000'; this.dctx.fillRect(0, 0, w, h);
+        this.dctx.font = FONT; this.dctx.textBaseline = 'alphabetic'; this.dctx.imageSmoothingEnabled = false;
         const ctx = this.ctx;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.imageSmoothingEnabled = false;
@@ -76,9 +85,9 @@ export class HGC {
         return { w, h };
     }
 
-    _fillText(txt, x, y, color, bold) {
-        const ctx = this.ctx;
-        ctx.fillStyle = color;
+    _fillText(txt, x, y, color, bold, dim = false) {
+        const ctx = dim ? this.dctx : this.ctx;
+        ctx.fillStyle = dim ? '#fff' : color;
         ctx.fillText(txt, x, y);
         if (bold) ctx.fillText(txt, x + 1, y);
     }
@@ -87,7 +96,7 @@ export class HGC {
         const ctx = this.ctx, obj = typeof l === 'string' ? { t: l } : l;
         const { cells, toks } = parseLine(obj.parts ? obj.parts.map((p) => p.t).join('') : obj.t);
         const plain = cells.map((c) => c.c).join(''), width = o.W * CW;
-        const base = top + Math.floor((h - CH) / 2), tb = base + 12;      // the text cell and its baseline (VT323 at 22.5px: 9px advance, 12px capitals)
+        const base = top + Math.floor((h - CH) / 2), tb = base + 13;      // the text cell and its baseline (DotGothic16 at 16px: 8px glyphs, 12px capitals, 1px descenders)
         const isTitle = o.header && i === 0;
         if (o.header && i === 1) return;
         // rules
@@ -125,8 +134,8 @@ export class HGC {
             if (c.c !== ' ') {
                 const dim = c.a === 'd', alert = c.a === 'r', x = col * CW;
                 if (alert && !inv) { ctx.fillStyle = '#fff'; ctx.fillRect(x, base, CW, CH); }
-                const color = inv || alert ? (dim ? '#777' : '#000') : dim ? '#808080' : '#fff';
-                this._fillText(c.c, x, tb, color, BOLD.has(c.a) || (alert && !inv ? false : false));
+                const color = inv || alert ? '#000' : '#fff', halfLit = dim && !inv && !alert;
+                this._fillText(c.c, x, tb, color, BOLD.has(c.a), halfLit);
                 if (c.a === 'm') { ctx.fillStyle = color; ctx.fillRect(x, base + 13, CW, 1); }
             }
             col++;
@@ -159,9 +168,7 @@ export class HGC {
         else if (t.kind === 'spr') {
             const dim = t.arg.endsWith('!dim'), p = this.pos?.[dim ? t.arg.slice(0, -4) : t.arg];
             if (this.ready && p) {
-                if (dim) ctx.globalAlpha = 0.45;                      // half-lit becomes a checkerboard: a ghost
-                ctx.drawImage(this.atlas, p[0], p[1], p[2], p[3], x, top, t.cols * CW, t.rows * CH);
-                ctx.globalAlpha = 1;
+                (dim ? this.gctx : ctx).drawImage(this.atlas, p[0], p[1], p[2], p[3], x, top, t.cols * CW, t.rows * CH);      // a ghost is half-lit: a checkerboard
             }
             else { ctx.fillStyle = '#fff'; ctx.fillRect(x, top, t.cols * CW, 1); ctx.fillRect(x, top + t.rows * CH - 1, t.cols * CW, 1); }
         }
@@ -189,12 +196,13 @@ export class HGC {
 
     // ------------------------------------------------------------------ 1-bit
     _threshold(w, h) {
-        const img = this.ctx.getImageData(0, 0, w, h), d = img.data, [fr, fg, fb] = this.fg, [br, bgc, bb] = this.bg;
+        const img = this.ctx.getImageData(0, 0, w, h), d = img.data, dd = this.dctx.getImageData(0, 0, w, h).data, gg = this.gctx.getImageData(0, 0, w, h).data;
+        const [fr, fg, fb] = this.fg, [br, bgc, bb] = this.bg;
         let lit = 0;
         for (let y = 0, i = 0; y < h; y++) {
             for (let x = 0; x < w; x++, i += 4) {
-                const v = d[i];
-                const on = v >= 170 || (v >= 70 && ((x + y) & 1) === 0);
+                // three layers, each strictly on or off: lit; dim text (three pixels in four, so 1px strokes survive); ghosts (a checkerboard)
+                const on = d[i] >= 128 || (dd[i] >= 128 && ((x + y) & 3) !== 0) || (gg[i] >= 128 && ((x + y) & 1) === 0);
                 if (on) { d[i] = fr; d[i + 1] = fg; d[i + 2] = fb; lit++; } else { d[i] = br; d[i + 1] = bgc; d[i + 2] = bb; }
                 d[i + 3] = 255;
             }

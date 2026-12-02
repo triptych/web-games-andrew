@@ -2,7 +2,7 @@
 
 **Genre:** idle RPG, in the style of an old BBS door game
 **Engine:** vanilla HTML, CSS and ES modules: the whole game is text in one `<pre>`; no canvas, no image files
-**Status:** v1.1.0
+**Status:** v1.1.1
 
 ---
 
@@ -128,6 +128,9 @@ asserts 3.5 to 8 h for the managed party and that the managed party is no slower
 - Post-ending content: the realm only continues with generated jobs.
 
 ## Changelog
+
+### v1.1.1 (2026-12-02)
+- Hercules graphics is sharp at any display scaling: whole device-pixel scaling, DotGothic16 at its native size, no faked bold, layered dithering.
 
 ### v1.1.0 (2026-12-02)
 - Options > Display: original ASCII or Hercules graphics (720x348, one colour), with new art for every visual element (49 dithered pictures and 10 icons). Gear up for the whole party. Music played on chip voices instead of recorded loops. Every button shows its hotkey; a terminal-style Cloud Save dialog; the handshake plays from its recording on the first tap and signing in plays a carrier sound.
