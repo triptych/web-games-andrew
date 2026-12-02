@@ -54,7 +54,7 @@ const cloudUI = makeCloudUI(cloud, {
         const keysDone = STORY.filter((s) => g.done?.[s.id]).length;
         return `${g.handle || 'Caller'} the ${CLASSES[mc?.cls]?.name || 'Caller'} · L${mc?.lvl ?? 1} · ${keysDone}/7 keycodes · ${Object.values(g.mem || {}).filter((m) => m.st !== 'retired').length} heroes`;
     },
-    hasGame: () => S.loggedIn || hasSave(),
+    hasGame: () => S.loggedIn || !!snapshot(SAVE_KEY),
     version: VERSION,
 });
 cloudUI.boot();
