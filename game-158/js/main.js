@@ -90,7 +90,7 @@ function doLogin() {
     const got = loadGame();
     if (!got) { ui.toast('That save could not be read.'); return; }
     G = got.G; S.loggedIn = true; S.stack = []; acc = 0; last = Date.now();
-    audio.play('chime');
+    audio.carrier(); ui.toast('CARRIER DETECTED');
     const secs = got.savedAt ? (Date.now() - got.savedAt) / 1000 : 0;
     if (secs >= 60) { runAway(secs); S.awayReturn = 'bbs'; S.screen = 'away'; } else S.screen = 'bbs';
     S.sel = 0; music();
@@ -130,7 +130,8 @@ function createNext() {
         if (!r.ok) { S.msg = r.msg; return; }
         G = g; S.loggedIn = true; S.stack = []; acc = 0; last = Date.now();
         saveNow(); cloudUI.autosave({ force: true });
-        audio.onEvents(G.events.splice(0));
+        G.events.length = 0;
+        audio.carrier();
         S.screen = 'bbs'; S.sel = 0; S.create = null; S.mail = false;
         ui.toast(`Welcome, ${G.handle}!`);
         music();

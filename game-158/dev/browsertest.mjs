@@ -86,6 +86,7 @@ async function dialAndRegister(page, how) {
     const hit = how.tap || (async (label) => { await clickKey(page, label); });
     await hit('Dial in');
     await until(page, () => __cd.S.screen === 'boot', 'dialling shows the modem screen');
+    await until(page, () => !!__cd.audio.modemSrc && !!__cd.audio.buffers.modem, 'the real handshake recording plays on the very first dial (not the synth fallback)', 15000);
     await until(page, () => document.getElementById('screen').innerText.includes('ATDT'), 'the modem prints ATDT');
     await hit('Skip');
     await until(page, () => __cd.S.screen === 'login', 'skipping the handshake reaches the login screen');
@@ -269,7 +270,7 @@ async function desktop() {
     // sound
     const au = await Q(page, () => ({ sfx: __cd.audio.loaded.sfx, failed: __cd.audio.loaded.failed, ctx: __cd.audio.ctx?.state, music: __cd.audio.musicPlaying(), track: __cd.audio.track }));
     check(au.ctx === 'running', `the audio context is running (${au.ctx})`);
-    await until(page, () => __cd.audio.loaded.sfx >= 14, 'all 14 ElevenLabs effects decode', 20000);
+    await until(page, () => __cd.audio.loaded.sfx >= 15, 'all 15 ElevenLabs effects decode', 20000);
     check(await Q(page, () => __cd.audio.loaded.failed === 0), 'no sound file failed to load');
     await until(page, () => __cd.audio.musicPlaying(), 'the quest music is playing', 10000);
     check(await Q(page, () => __cd.audio.track === 'quest'), 'and it is the quest theme in the Door');
@@ -292,6 +293,7 @@ async function desktop() {
     check((await screenText(page)).includes('Welcome back') && /Last call: 2h/.test(await screenText(page)), 'which says how long ago the last call was');
     await page.keyboard.press('KeyL');
     await until(page, () => __cd.S.screen === 'away', 'logging in after two hours shows the mail report');
+    await until(page, () => !!__cd.audio.carrierSrc, 'signing in plays the carrier-connect sound', 10000);
     const mail = await screenText(page);
     check(mail.includes('WHILE YOU WERE AWAY') && /gone 2h/.test(mail) && mail.includes('Fights won'), 'it says how long and what happened');
     const rep = await Q(page, () => __cd.S.away);

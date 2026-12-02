@@ -124,5 +124,8 @@ asserts 3.5 to 8 h for the managed party and that the managed party is no slower
 
 ## Changelog
 
+### v1.0.1 (2026-12-02)
+- The handshake plays from its recording on the first dial (files are fetched at load and the modem waits for decode); signing in plays a new carrier-connect effect.
+
 ### v1.0.0 (2026-12-02)
 - First release: the modem and the BBS, the application, the Door, party management, seven chapters and seven epics, offline progress, cloud saves, ElevenLabs sound.

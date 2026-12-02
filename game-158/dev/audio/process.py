@@ -23,7 +23,7 @@ def dur(path):
     return float(out or 0)
 
 
-SFX = ['modem', 'key', 'beep', 'chime', 'hit', 'loot', 'levelup', 'quest', 'defeat', 'rest', 'hangup', 'boss', 'recruit', 'equip']
+SFX = ['modem', 'carrier', 'key', 'beep', 'chime', 'hit', 'loot', 'levelup', 'quest', 'defeat', 'rest', 'hangup', 'boss', 'recruit', 'equip']
 for s in SFX:
     src = os.path.join(RAW, f'{s}.mp3')
     af = 'silenceremove=start_periods=1:start_threshold=-50dB:stop_periods=-1:stop_duration=0.4:stop_threshold=-50dB'

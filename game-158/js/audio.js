@@ -2,7 +2,7 @@
 // anything that fails to load. Music plays through <audio> elements routed into a gain node, so ../lib/page-audio.js
 // still silences a hidden tab. The context is made on the first user gesture (browsers block audio before one).
 
-const SFX = ['modem', 'key', 'beep', 'chime', 'hit', 'loot', 'levelup', 'quest', 'defeat', 'rest', 'hangup', 'boss', 'recruit', 'equip'];
+const SFX = ['modem', 'carrier', 'key', 'beep', 'chime', 'hit', 'loot', 'levelup', 'quest', 'defeat', 'rest', 'hangup', 'boss', 'recruit', 'equip'];
 const FALLBACK = {
     key: { freq: 1800, dur: 0.02, type: 'square', vol: 0.05 }, beep: { freq: 880, dur: 0.06, type: 'square', vol: 0.08 },
     chime: [{ freq: 660, dur: 0.1 }, { freq: 990, dur: 0.14, delay: 0.1 }], hit: { freq: 220, to: 80, dur: 0.1, type: 'sawtooth' },
@@ -10,7 +10,7 @@ const FALLBACK = {
     quest: [523, 659, 784, 1047, 1319].map((f, i) => ({ freq: f, dur: 0.18, delay: i * 0.12, type: 'triangle' })), defeat: [392, 330, 262, 196].map((f, i) => ({ freq: f, dur: 0.3, delay: i * 0.25, type: 'sawtooth' })),
     rest: [330, 392, 494].map((f, i) => ({ freq: f, dur: 0.4, delay: i * 0.2, type: 'sine' })), hangup: { freq: 400, to: 60, dur: 0.4, type: 'square' },
     boss: { freq: 80, to: 40, dur: 0.9, type: 'sawtooth', vol: 0.3 }, recruit: [440, 554].map((f, i) => ({ freq: f, dur: 0.12, delay: i * 0.1 })), equip: { freq: 300, to: 500, dur: 0.08, type: 'square' },
-    modem: { freq: 1200, to: 2200, dur: 1.2, type: 'sawtooth', vol: 0.05 },
+    modem: { freq: 1200, to: 2200, dur: 1.2, type: 'sawtooth', vol: 0.05 }, carrier: [{ freq: 1200, to: 2400, dur: 0.6, type: 'sawtooth', vol: 0.05 }, { freq: 2100, dur: 1.2, type: 'sine', vol: 0.06, delay: 0.6 }],
 };
 
 export class Audio {
@@ -25,6 +25,11 @@ export class Audio {
         this.lastAt = {};
         this.wantMusic = null;
         this.modemSrc = null;
+        this.modemTok = 0;
+        this.ready = {};
+        // fetch the files now, before any tap: the first tap is the dial, and the handshake must be there to play
+        this.raw = {};
+        for (const n of SFX) this.raw[n] = fetch(`${this.base}sfx-${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
     }
 
     init() {
@@ -39,7 +44,10 @@ export class Audio {
         this.musicGain = ctx.createGain(); this.musicGain.connect(comp);
         this.meter = ctx.createAnalyser(); this.meter.fftSize = 256; comp.connect(this.meter);
         this.setVolumes(this.vol);
-        for (const s of SFX) this._fetch(`${this.base}sfx-${s}.mp3`).then((b) => { this.buffers[s] = b; this.loaded.sfx++; }, () => this.loaded.failed++);
+        for (const n of SFX) {
+            this.ready[n] = this.raw[n].then((ab) => (ab ? ctx.decodeAudioData(ab.slice(0)) : Promise.reject(new Error(n))))
+                .then((b) => { this.buffers[n] = b; this.loaded.sfx++; }, () => { this.loaded.failed++; });
+        }
         if (this.wantMusic) this.music(this.wantMusic, true);
     }
 
@@ -102,8 +110,18 @@ export class Audio {
         return s;
     }
     /** The dial-up handshake, once; stoppable (a tap skips it). */
-    modem() { this.stopModem(); this.modemSrc = this.play('modem', { gap: 0 }); }
-    stopModem() { try { this.modemSrc?.stop(); } catch { /* already done */ } this.modemSrc = null; }
+    modem() {
+        this.stopModem();
+        const tok = this.modemTok;
+        // the first tap is the dial: wait for the recording to decode rather than falling back to the synth
+        this.ready.modem?.then(() => { if (tok === this.modemTok) this.modemSrc = this.play('modem', { gap: 0 }); });
+    }
+    stopModem() { this.modemTok++; try { this.modemSrc?.stop(); } catch { /* already done */ } this.modemSrc = null; }
+    /** The carrier locking on, for signing in (waits for the file if the tap came first). */
+    carrier() {
+        this.stopModem();
+        this.ready.carrier?.then(() => { this.carrierSrc = this.play('carrier', { gap: 0 }); });
+    }
 
     _synth(name) {
         const spec = FALLBACK[name];

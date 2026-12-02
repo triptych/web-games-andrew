@@ -8,6 +8,7 @@ Made on one ElevenLabs flow ("CRYPTDOOR BBS game audio") with the MCP `creative_
 | File | Length | Prompt (short) | Used for |
 |---|---|---|---|
 | `sfx-modem` | 11 s | 1990s dial-up modem: dial tone, touch tones, the handshake squeal, static, carrier lock | the boot screen |
+| `sfx-carrier` | 5 s | an old modem locking onto a BBS carrier: a rising warble, a burst of data static, a steady carrier tone | signing in (log in or register) |
 | `sfx-key` | 0.5 s | one crisp mechanical keystroke | list moves, typing |
 | `sfx-beep` | 0.5 s | a retro terminal beep, PC-speaker menu select | actions |
 | `sfx-chime` | 1 s | BBS new-mail notification: two rising 8-bit beeps | login, story beats, a new caller |
