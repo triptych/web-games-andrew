@@ -3,12 +3,19 @@
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
-const TAG = /\u0001(.)([^\u0001\u0002]*)\u0002/g;
 const CLS = { h: 't-h', d: 't-d', r: 't-r', y: 't-y', c: 't-c', m: 't-m', o: 't-o' };
 
-/** One line of tagged text as HTML. */
+/** One line of tagged text as HTML. Tags may nest (a dim row holding a red bar); graphics tokens are dropped. */
 export function textHTML(t) {
-    return esc(t).replace(TAG, (_, k, body) => (CLS[k] ? `<span class="${CLS[k]}">${body}</span>` : body));
+    let out = '', depth = 0;
+    for (let i = 0; i < t.length; i++) {
+        const ch = t[i];
+        if (ch === '\u0001') { const k = t[++i]; out += CLS[k] ? `<span class="${CLS[k]}">` : '<span>'; depth++; }
+        else if (ch === '\u0002') { if (depth > 0) { out += '</span>'; depth--; } }
+        else if (ch === '\u0003') { const j = t.indexOf('\u0004', i); i = j < 0 ? t.length : j; }
+        else out += esc(ch);
+    }
+    return out + '</span>'.repeat(depth);
 }
 
 export class UI {

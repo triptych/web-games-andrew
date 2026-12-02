@@ -470,6 +470,45 @@ if (want('offline')) {
     ok(d.t === c.t && d.stats.kills === c.stats.kills, 'a long game saves and loads');
 }
 
+if (want('view')) {
+    section('view: no screen leaks control characters or runs wider than the screen');
+    const Sc = await import('../js/view/screens.js'), U = await import('../js/ui.js'), A = await import('../js/view/ascii.js');
+    const mk = (seed) => {
+        const G = hero(seed);
+        grow(G, 3);
+        G.gold = 99999; G.opts.sellMax = -1;
+        for (let i = 0; i < 400; i++) Gm.step(G);
+        const [, a, b] = Gm.roster(G);
+        Gm.act(G, { t: 'rest', id: a.id }); Gm.act(G, { t: 'bench', id: b.id });          // a resting hero and a benched one: the rows that once leaked
+        for (let i = 0; i < 6; i++) G.inv.push(Gm.makeItem(G, ['weapon', 'armor', 'charm'][i % 3], 8 + i, i % 5));
+        return G;
+    };
+    const G = mk(41);
+    const S = { screen: 'door', sel: 0, tab: 0, count: 0, loggedIn: true, settings: { sfx: 0.8, music: 0.5, theme: 'green', crt: true, size: 0 }, hasSave: true,
+        saveInfo: { handle: 'T', ago: '1m' }, create: { step: 2, name: 'Kiri', cls: 'mage', face: 1, pts: { hp: 0, atk: 1, def: 0, mag: 2 } }, cardId: Object.values(G.mem)[0].id,
+        itemId: G.inv[0].id, gear: { mid: Object.values(G.mem)[0].id, slot: 0 }, confirm: { msg: 'Really?', act: 'x' }, away: { away: 7200, cap: 28800, kills: 5, xp: 99, gold: 9, levels: 1, items: 2, quests: 1, chapters: 0, bosses: 0, wipes: 0 },
+        boot: { t0: 0 }, mail: true, from: 'door' };
+    let bad = 0, wide = 0, total = 0;
+    for (const gfx of [false, true]) for (const W of [38, 40, 56, 80]) {
+        for (const name of Object.keys(Sc.SCREENS)) {
+            S.sel = 1; S.tab = 0;
+            for (let create = 1; create <= (name === 'create' ? 5 : 1); create++) {
+                S.create.step = create;
+                const res = Sc.renderScreen(name, { G, S, W, now: 5500, version: '1.0.0', gfx });
+                for (const l of res.lines) {
+                    const o = typeof l === 'string' ? { t: l } : l;
+                    const html = U.textHTML(o.t);
+                    total++;
+                    if (/[\u0000-\u0008]/.test(html) || (html.match(/<span/g) || []).length !== (html.match(/<\/span>/g) || []).length) { bad++; if (bad < 4) console.log('  leak in', name, W, JSON.stringify(o.t).slice(0, 120)); }
+                    if (A.vlen(o.t) > W) { wide++; if (wide < 4) console.log('  too wide in', name, W, A.vlen(o.t)); }
+                }
+            }
+        }
+    }
+    ok(total > 1500 && bad === 0, `${total} lines across every screen at four widths in both views: no control character or unbalanced tag reaches the page`);
+    ok(wide === 0, 'and no line is wider than the screen');
+}
+
 if (want('music')) {
     section('music');
     const M = await import('../js/music.js');
