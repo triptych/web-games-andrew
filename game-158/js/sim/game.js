@@ -28,8 +28,21 @@ export function newGame(seed = 1) {
         policy: 'story', holdLvl: 0, streak: 0, opts: { autoRest: true, autoEquip: true, sellMax: 0 },
         won: false, maxZone: 0, log: [], last: null, waiting: false,
         stats: { kills: 0, fights: 0, wipes: 0, gold: 0, xp: 0, items: 0, quests: 0, levels: 0, sold: 0, bosses: 0, rests: 0 },
+        seen: {},                         // rewards already announced to this player (older saves have none)
         events: [],                       // { type, ... } since the last drain; never saved
     };
+}
+
+// ---------------------------------------------------------------- unlocks: rewards for finishing quests
+/** The Hercules graphics display is the reward for resolving any first quest (story, epic or job). Derived from the quest count every save already has, so older saves qualify with no migration. */
+export const hgcUnlocked = (G) => G.stats.quests >= 1;
+/** Announce each reward once (a log line and an `unlock` event). True when something new was announced. Also runs for saves from before the reward existed. */
+export function claimUnlocks(G) {
+    if (!hgcUnlocked(G) || G.seen?.hgc) return false;
+    (G.seen ||= {}).hgc = true;
+    log(G, 'QUEST REWARD: Hercules graphics unlocked! Options > Display.', 'good');
+    ev(G, 'unlock', { what: 'hgc' });
+    return true;
 }
 
 function log(G, text, k = 'sys') {
@@ -139,6 +152,26 @@ function equipOn(G, m, it, auto) {
     ev(G, 'equip');
     log(G, `${m.name} ${auto ? 'finds a use for' : 'equips'} ${it.name}.`, 'loot');
     if (old) takeItem(G, old, true);
+}
+/**
+ * Re-gear the whole party from everything they own: the pack and what they wear. Repeatedly hands the best-fitting item to the
+ * member who gains most from it (what they drop goes back to the pack). Every step raises the party's total fit, so it ends.
+ * Returns how many items changed hands.
+ */
+export function optimizeGear(G) {
+    let moves = 0;
+    for (let guard = 0; guard < 300; guard++) {
+        let best = null, gain = 0.01;
+        for (const m of roster(G)) for (const it of G.inv) { const g = itemValue(m, it) - itemValue(m, m.eq[it.slot]); if (g > gain) { gain = g; best = { m, it }; } }
+        if (!best) break;
+        G.inv.splice(G.inv.indexOf(best.it), 1);
+        const old = best.m.eq[best.it.slot];
+        best.m.eq[best.it.slot] = best.it;
+        if (old) G.inv.push(old);
+        moves++;
+    }
+    if (moves) for (const m of roster(G)) m.hp = Math.min(m.hp, maxHp(G, m));
+    return moves;
 }
 function takeItem(G, it, swapped) {
     if (!swapped) G.stats.items++;
@@ -260,6 +293,7 @@ function questDone(G) {
         bonusXp(G, 0.12);
         if (G.rng() < 0.3) dropLoot(G, d.lvl, 1, 'Quest reward:');
     }
+    claimUnlocks(G);                                   // the first quest of any kind unlocks the Hercules display
     G.quest = null; G.streak = 0;
     startNext(G);
 }
@@ -462,6 +496,7 @@ export function step(G) {
     if (G.phase !== 'play') return;
     G.t++;
     G.tavernT--;
+    if (!G.seen?.hgc && G.stats.quests >= 1) claimUnlocks(G);        // a save from before the reward existed
     if (G.tavernT <= 0) { G.tavernT = TAVERN_REFRESH; fillTavern(G, true); }
     manage(G);
     if (!G.quest) startNext(G);
@@ -531,6 +566,7 @@ export function act(G, c) {
             const nm = makeMember(G, cand);
             if (G.party.length < PARTY_MAX) joinParty(G, nm);
             log(G, `${nm.name} the ${CLASSES[nm.cls].name} (L${nm.lvl}) joins you for ${cand.cost}g.`, 'good');
+            if (G.opts.autoEquip && optimizeGear(G)) log(G, 'The party re-gears with what is in the pack.', 'loot');
             ev(G, 'recruit');
             return yes(`${nm.name} joins.`);
         }
@@ -616,6 +652,12 @@ export function act(G, c) {
             if (n) { log(G, `Sold ${n} item${n === 1 ? '' : 's'} for ${v} gold.`, 'loot'); ev(G, 'sell'); }
             return n ? yes(`Sold ${n} for ${v} gold.`) : no('No junk to sell.');
         }
+        case 'autoequip': {
+            const n = optimizeGear(G);
+            if (!n) return no('Everyone already wears the best gear they can.');
+            log(G, `Gear up: the party re-equips (${n} change${n === 1 ? '' : 's'}).`, 'loot'); ev(G, 'equip');
+            return yes(`Re-equipped the party: ${n} change${n === 1 ? '' : 's'}.`);
+        }
         case 'quest': {
             const def = questDef(G, c.kind, c.qid);
             if (!def) return no('No such quest.');
@@ -638,8 +680,10 @@ export function act(G, c) {
         }
         case 'opt': {
             if (c.k === 'sellMax') G.opts.sellMax = clamp(c.v | 0, -1, 4);
-            else if (c.k === 'autoRest' || c.k === 'autoEquip') G.opts[c.k] = !!c.v;
-            else return no('Unknown option.');
+            else if (c.k === 'autoRest' || c.k === 'autoEquip') {
+                G.opts[c.k] = !!c.v;
+                if (c.k === 'autoEquip' && c.v && optimizeGear(G)) { log(G, 'Auto-equip is on: the party re-gears.', 'loot'); ev(G, 'equip'); }
+            } else return no('Unknown option.');
             return yes('Saved.');
         }
         default: return no('Unknown command.');
@@ -664,6 +708,7 @@ export function deserialize(d) {
     if (!d || d.v !== 1) throw new Error('unknown save version');
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
+    G.seen ||= {};                                    // saves from before rewards were tracked
     G.rng.setState(rngState);
     return G;
 }

@@ -2,7 +2,7 @@
 
 **Genre:** idle RPG, in the style of an old BBS door game
 **Engine:** vanilla HTML, CSS and ES modules: the whole game is text in one `<pre>`; no canvas, no image files
-**Status:** v1.0.0 in progress
+**Status:** v1.1.0
 
 ---
 
@@ -62,6 +62,9 @@ Three slots (weapon, armour, charm); five rarities (common to legendary). Auto-e
 class wants: [WANT](js/sim/data.js)); auto-sell sells up to a chosen rarity; a full pack (40) sheds its cheapest item. Gold buys recruits,
 new faces, instant rests and *studying* (once a level, 50% of the level's xp in gold for 40% of it in xp), which is the gold sink.
 
+### Rewards
+The first resolved quest of any kind unlocks the Hercules graphics display (`hgcUnlocked(G)` is `stats.quests >= 1`, so older saves qualify without a migration). `claimUnlocks(G)` announces it once per character (`G.seen.hgc`: a log line and an `unlock` event), on the quest's completion or on the next tick of an older save. The device remembers the unlock in its settings.
+
 ### Offline progress
 `advance(G, secs)` runs `step()` `min(secs, 8h)` times and drops the events; a mail report compares [`tally()`](js/sim/game.js) before and after.
 It is exactly `secs` steps (tested), so being away is the same game as being there.
@@ -84,7 +87,7 @@ makes the Caller the new Sysop; the realm then keeps generating jobs (endless).
 
 ## Look and sound
 
-Four colour themes; scanlines and a soft vignette (stills, no flicker). Column count from measured character width: 80 on a
+Two displays, chosen in Options: the original **ASCII** text, and **Hercules graphics** (a 720 x 348 one-colour bitmap with dithered pictures, see [dev/hgc/README.md](dev/hgc/README.md)). Four colour themes (the phosphor); scanlines and a soft vignette (stills, no flicker). Column count from measured character width: 80 on a
 desktop, about 40 on a phone, 34 at the least; lists become two lines a row on narrow screens. Sound: 14 ElevenLabs effects and two
 60 s chiptune loops ([dev/audio/](dev/audio/process.py)), with a synth fallback; music is the BBS theme on the menus and the quest theme in the Door.
 
@@ -95,7 +98,9 @@ desktop, about 40 on a phone, 34 at the least; lists become two lines a row on n
 | `js/main.js` | Boot, UI state, the action dispatcher, the clock (and catch-up), saves, cloud, debug hooks |
 | `js/sim/` | Pure simulation: `game.js` (rules, commands `act`, `step`, `advance`, save), `data.js` (classes, zones, story, epics, items, ASCII art), `bot.js` |
 | `js/view/ascii.js` | Pure string layout helpers: colour tags, boxes, bars, wrapping, the block-letter logo |
-| `js/view/screens.js` | Every screen as `(context) -> { lines, keys, nav, count }`, and the width safety net |
+| `js/view/screens.js` | Every screen as `(context) -> { lines, keys, nav, count }`, the width safety net, and the graphics tokens for the Hercules view |
+| `js/view/hgc.js`, `js/view/hgcdata.js` | The Hercules graphics renderer (a 1-bit canvas over the same lines) and its icons |
+| `js/music.js` | The two chip tunes as notes (played live by `audio.js`) |
 | `js/ui.js` | DOM: lines to HTML, soft keys, text entry, font size and columns, toasts |
 | `js/input.js`, `js/audio.js`, `js/save.js`, `js/rng.js`, `js/config.js` | Key queue, sound, guarded storage, seeded RNG, tuning |
 
@@ -123,6 +128,12 @@ asserts 3.5 to 8 h for the managed party and that the managed party is no slower
 - Post-ending content: the realm only continues with generated jobs.
 
 ## Changelog
+
+### v1.1.0 (2026-12-02)
+- Options > Display: original ASCII or Hercules graphics (720x348, one colour), with new art for every visual element (49 dithered pictures and 10 icons). Gear up for the whole party. Music played on chip voices instead of recorded loops. Every button shows its hotkey; a terminal-style Cloud Save dialog; the handshake plays from its recording on the first tap and signing in plays a carrier sound.
+
+### v1.0.1 (2026-12-02)
+- The handshake plays from its recording on the first dial (files are fetched at load and the modem waits for decode); signing in plays a new carrier-connect effect.
 
 ### v1.0.0 (2026-12-02)
 - First release: the modem and the BBS, the application, the Door, party management, seven chapters and seven epics, offline progress, cloud saves, ElevenLabs sound.

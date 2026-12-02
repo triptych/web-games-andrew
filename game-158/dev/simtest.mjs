@@ -91,6 +91,15 @@ if (want('data')) {
         ok(D.STORY.some((s) => s.id === e.unlock) && e.item.n && ['weapon', 'armor', 'charm'].includes(e.item.slot) && e.stages.length === 3, `epic ${e.id} unlocks on a chapter, has a unique item and three stages`);
     }
     ok(new Set([...D.STORY, ...D.EPICS].map((q) => q.id)).size === 14, 'quest ids are unique');
+    // the Hercules pictures: every one the screens ask for is in the atlas, inside its bounds
+    const H = await import('../js/view/hgcdata.js');
+    ok(Object.keys(H.ICONS).length >= 10 && Object.values(H.ICONS).every((a) => a.length === H.CELL_H && a.every((r) => r.length === H.CELL_W && /^[#.]+$/.test(r))), 'every Hercules icon is one 9x14 text cell of # and .');
+    const atlas = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets/hgc/atlas.json'), 'utf8')), png = fs.readFileSync(path.join(ROOT, 'assets/hgc/atlas.png'));
+    const AW = png.readUInt32BE(16), AH = png.readUInt32BE(20);
+    const want = [...D.CLASS_IDS.flatMap((c) => [0, 1, 2, 3].map((f) => `p.${c}.${f}`)), ...Object.keys(D.SHAPES).map((n) => `f.${n}`), ...['blade', 'staff', 'armor', 'charm'].map((n) => `i.${n}`), ...D.ZONES.map((z) => `b.${z.id}`), 'b.title', 'b.inn'];
+    ok(want.every((n) => atlas[n]), `the atlas has all ${want.length} pictures the screens use (portraits, foes, items, zone scenes)`);
+    ok(Object.values(atlas).every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= AW && y + h <= AH), `and every one sits inside the ${AW}x${AH} atlas`);
+    ok(want.filter((n) => n.startsWith('p.')).every((n) => atlas[n][2] === 81 && atlas[n][3] === 84) && want.filter((n) => n.startsWith('b.')).every((n) => atlas[n][2] === 243 && atlas[n][3] === 112), 'portraits are 9x6 cells and scenes 27x8 cells');
     ok(C.XP.base > 0 && Gm.xpNeed(2) > Gm.xpNeed(1) && Gm.xpNeed(60) > Gm.xpNeed(59), 'the xp curve rises');
 }
 
@@ -227,6 +236,79 @@ if (want('rules')) {
     G = hero(12); G.opts.autoEquip = false; G.opts.sellMax = 4;
     for (let i = 0; i < 200; i++) tick(G, C.ENC_TICKS);
     ok(G.inv.length === 0 && G.stats.sold > 0, 'with auto-sell on, loot is sold at once');
+
+    section('rules: gear up for the whole party');
+    G = hero(31);
+    grow(G, 2);
+    G.opts.autoEquip = false; G.opts.sellMax = -1;
+    const crew = Gm.roster(G);
+    for (const m of crew) { m.eq.weapon = null; m.eq.armor = null; m.eq.charm = null; }
+    G.inv = [];
+    const kit = [];
+    for (const [slot, kind] of [['weapon', 'blade'], ['weapon', 'staff'], ['weapon', 'blade'], ['armor'], ['armor'], ['armor'], ['charm'], ['charm'], ['charm']]) kit.push(Gm.makeItem(G, slot, 10 + kit.length, 1 + (kit.length % 3), kind ? { kind } : {}));
+    G.inv.push(...kit);
+    const fit = () => crew.reduce((a, m) => a + ['weapon', 'armor', 'charm'].reduce((b, s) => b + Gm.itemValue(m, m.eq[s]), 0), 0);
+    const count = () => G.inv.length + crew.reduce((a, m) => a + Object.values(m.eq).filter(Boolean).length, 0);
+    const fit0 = fit(), items0 = count();
+    const r1 = Gm.act(G, { t: 'autoequip' });
+    ok(r1.ok && fit() > fit0, 'Gear up hands the pack out and raises the party\'s total fit');
+    ok(count() === items0, 'no item is lost or duplicated');
+    ok(crew.every((m) => m.eq.weapon && m.eq.armor && m.eq.charm), 'everyone ends up with a weapon, armour and a charm when there are enough');
+    const ids = crew.flatMap((m) => Object.values(m.eq)).concat(G.inv).map((x) => x.id);
+    ok(new Set(ids).size === ids.length, 'and no item is worn twice');
+    ok(!Gm.act(G, { t: 'autoequip' }).ok, 'a second Gear up finds nothing to do');
+    const mageM = crew.find((m) => m.cls === 'mage') || null;
+    // a mage should not end up with the blade when a staff is available to somebody who wants it more
+    G.inv = []; for (const m of crew) { m.eq.weapon = null; }
+    const blade = Gm.makeItem(G, 'weapon', 20, 2, { kind: 'blade' }), staff = Gm.makeItem(G, 'weapon', 20, 2, { kind: 'staff' });
+    G.inv.push(blade, staff);
+    const mm = crew[0]; mm.cls = 'mage';
+    Gm.act(G, { t: 'autoequip' });
+    ok(mm.eq.weapon === staff, 'a mage takes the staff, not the blade');
+    // a new recruit is geared from the pack when auto-equip is on, and not when it is off
+    for (const auto of [true, false]) {
+        const g = hero(32, { cls: 'knight' });
+        g.opts.autoEquip = auto; g.opts.sellMax = -1; g.gold = 9999;
+        for (let i = 0; i < 6; i++) g.inv.push(Gm.makeItem(g, ['weapon', 'armor', 'charm'][i % 3], 12, 2, i % 3 === 0 ? { kind: 'blade' } : {}));
+        g.tavern[0].cost = 10; Gm.act(g, { t: 'recruit', idx: 0 });
+        const newbie = Gm.roster(g).find((m) => !m.mc);
+        ok(auto ? Object.values(newbie.eq).some(Boolean) : Object.values(newbie.eq).every((x) => !x), `a recruit ${auto ? 'is geared from the pack' : 'stays bare'} with auto-equip ${auto ? 'on' : 'off'}`);
+    }
+    G = hero(33); G.opts.autoEquip = false; G.opts.sellMax = -1;
+    G.inv.push(Gm.makeItem(G, 'armor', 8, 2));
+    Gm.act(G, { t: 'opt', k: 'autoEquip', v: true });
+    ok(mc(G).eq.armor, 'switching auto-equip on gears the party from the pack at once');
+
+    section('rules: quest rewards (the Hercules display)');
+    G = hero(34);
+    ok(!Gm.hgcUnlocked(G) && G.seen && Object.keys(G.seen).length === 0, 'a new character has not unlocked Hercules graphics');
+    mc(G).lvl = 12; mc(G).hp = Gm.stats(G, mc(G)).hp;
+    let reward = null;
+    for (let i = 0; i < 1200 && !G.stats.quests; i++) { tick(G, C.ENC_TICKS); if (G.events.some((e) => e.type === 'unlock')) reward = G.events.find((e) => e.type === 'unlock'); }
+    ok(G.stats.quests >= 1 && Gm.hgcUnlocked(G), 'finishing any first quest unlocks it');
+    ok(reward && reward.what === 'hgc', 'with an unlock event');
+    const li = G.log.findIndex((l) => /QUEST REWARD: Hercules/.test(l.text)), qi = G.log.findIndex((l) => /Quest complete|CHAPTER 1 COMPLETE/.test(l.text));
+    ok(li >= 0 && qi >= 0 && li >= qi && G.log[li].k === 'good', 'and a "QUEST REWARD" line in the log, after the quest\'s own line');
+    ok(G.seen.hgc === true, 'announced once');
+    for (let i = 0; i < 400; i++) tick(G, C.ENC_TICKS);
+    ok(G.log.filter((l) => /QUEST REWARD: Hercules/.test(l.text)).length <= 1 || G.log.length === C.LOG_MAX, 'never announced twice');
+    ok(Gm.claimUnlocks(G) === false, 'claiming again does nothing');
+    // a save from before the reward existed: quests done, no "seen" record at all
+    const old = JSON.parse(JSON.stringify(Gm.serialize(hero(35))));
+    old.stats.quests = 4; delete old.seen;
+    const legacy = Gm.deserialize(old);
+    ok(legacy.seen && Gm.hgcUnlocked(legacy), 'an older save with finished quests loads as unlocked (no migration needed)');
+    legacy.events.length = 0;
+    tick(legacy, 1);
+    ok(legacy.events.some((e) => e.type === 'unlock') && legacy.log.some((l) => /QUEST REWARD: Hercules/.test(l.text)), 'and is told about the new reward on its next tick');
+    tick(legacy, 5);
+    ok(legacy.events.filter((e) => e.type === 'unlock').length === 1, 'exactly once');
+    const fresh = JSON.parse(JSON.stringify(Gm.serialize(hero(36)))); delete fresh.seen;
+    ok(!Gm.hgcUnlocked(Gm.deserialize(fresh)), 'an older save with no finished quests stays locked');
+    // the same through offline progress
+    const away = hero(37); mc(away).lvl = 12; mc(away).hp = Gm.stats(away, mc(away)).hp;
+    Gm.advance(away, 3 * 3600);
+    ok(Gm.hgcUnlocked(away) && away.seen.hgc, 'time away that finishes a quest unlocks it too');
 
     section('rules: quests');
     G = hero(13);
@@ -426,6 +508,67 @@ if (want('offline')) {
     ok(c.log.length <= C.LOG_MAX, 'the log stays capped');
     const d = Gm.deserialize(JSON.parse(JSON.stringify(Gm.serialize(c))));
     ok(d.t === c.t && d.stats.kills === c.stats.kills, 'a long game saves and loads');
+}
+
+if (want('view')) {
+    section('view: no screen leaks control characters or runs wider than the screen');
+    const Sc = await import('../js/view/screens.js'), U = await import('../js/ui.js'), A = await import('../js/view/ascii.js');
+    const mk = (seed) => {
+        const G = hero(seed);
+        grow(G, 3);
+        G.gold = 99999; G.opts.sellMax = -1;
+        for (let i = 0; i < 400; i++) Gm.step(G);
+        const [, a, b] = Gm.roster(G);
+        Gm.act(G, { t: 'rest', id: a.id }); Gm.act(G, { t: 'bench', id: b.id });          // a resting hero and a benched one: the rows that once leaked
+        for (let i = 0; i < 6; i++) G.inv.push(Gm.makeItem(G, ['weapon', 'armor', 'charm'][i % 3], 8 + i, i % 5));
+        return G;
+    };
+    const G = mk(41);
+    const S = { screen: 'door', sel: 0, tab: 0, count: 0, loggedIn: true, settings: { sfx: 0.8, music: 0.5, theme: 'green', crt: true, size: 0 }, hasSave: true,
+        saveInfo: { handle: 'T', ago: '1m' }, create: { step: 2, name: 'Kiri', cls: 'mage', face: 1, pts: { hp: 0, atk: 1, def: 0, mag: 2 } }, cardId: Object.values(G.mem)[0].id,
+        itemId: G.inv[0].id, gear: { mid: Object.values(G.mem)[0].id, slot: 0 }, confirm: { msg: 'Really?', act: 'x' }, away: { away: 7200, cap: 28800, kills: 5, xp: 99, gold: 9, levels: 1, items: 2, quests: 1, chapters: 0, bosses: 0, wipes: 0 },
+        boot: { t0: 0 }, mail: true, from: 'door' };
+    let bad = 0, wide = 0, total = 0;
+    for (const gfx of [false, true]) for (const W of [38, 40, 56, 80]) {
+        for (const name of Object.keys(Sc.SCREENS)) {
+            S.sel = 1; S.tab = 0;
+            for (let create = 1; create <= (name === 'create' ? 5 : 1); create++) {
+                S.create.step = create;
+                const res = Sc.renderScreen(name, { G, S, W, now: 5500, version: '1.0.0', gfx });
+                for (const l of res.lines) {
+                    const o = typeof l === 'string' ? { t: l } : l;
+                    const html = U.textHTML(o.t);
+                    total++;
+                    if (/[\u0000-\u0008]/.test(html) || (html.match(/<span/g) || []).length !== (html.match(/<\/span>/g) || []).length) { bad++; if (bad < 4) console.log('  leak in', name, W, JSON.stringify(o.t).slice(0, 120)); }
+                    if (A.vlen(o.t) > W) { wide++; if (wide < 4) console.log('  too wide in', name, W, A.vlen(o.t)); }
+                }
+            }
+        }
+    }
+    ok(total > 1500 && bad === 0, `${total} lines across every screen at four widths in both views: no control character or unbalanced tag reaches the page`);
+    ok(wide === 0, 'and no line is wider than the screen');
+}
+
+if (want('music')) {
+    section('music');
+    const M = await import('../js/music.js');
+    ok(M.midi('a4') === 69 && M.midi('c4') === 60 && M.midi('f#5') === 78, 'note names map to MIDI numbers');
+    ok(Math.abs(M.hz(69) - 440) < 1e-9 && Math.abs(M.hz(81) - 880) < 1e-9, 'and to frequencies');
+    for (const name of Object.keys(M.TUNES)) {
+        const t = M.TUNES[name];
+        ok(t.lead.length === t.chords.length && t.lead.length === 8, `${name}: eight bars of melody and eight chords`);
+        let all = true;
+        for (const bar of t.lead) { try { M.parseBar(bar); } catch { all = false; } }
+        ok(all, `${name}: every bar of the tune is exactly 16 steps`);
+        const song = M.compile(name);
+        ok(song.steps === 128 && song.at.length === 128 && Math.abs(song.stepSec - 60 / t.bpm / 4) < 1e-9, `${name}: 128 steps at ${t.bpm} bpm`);
+        const notes = song.at.flatMap((a) => [a.lead, a.arp, a.bass].filter(Boolean).map((n) => n.midi));
+        ok(notes.length > 150 && notes.every((n) => n >= 33 && n <= 96), `${name}: ${notes.length} notes, all within the range of a chip`);
+        ok(song.at.filter((a) => a.lead).length >= 30, `${name}: the tune has a real melody`);
+        ok(song.at.some((a) => a.kick) && song.at.some((a) => a.snare) && song.at.some((a) => a.hat), `${name}: it has drums`);
+    }
+    let threw = false; try { M.parseBar('a4:4 c5:4'); } catch { threw = true; }
+    ok(threw, 'a short bar is rejected');
 }
 
 if (want('bot')) {

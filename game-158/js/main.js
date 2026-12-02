@@ -8,7 +8,7 @@ import { UI } from './ui.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { loadSettings, saveSettings, peekSave, hasSave, saveGame, loadGame, clearSave } from './save.js';
-import { newGame, step, advance, act, tally, roster, qdef } from './sim/game.js';
+import { newGame, step, advance, act, tally, roster, qdef, hgcUnlocked, claimUnlocks } from './sim/game.js';
 import { SLOTS, STORY, EPICS, CLASS_IDS, CLASSES } from './sim/data.js';
 import { renderScreen, partyList, sortedPack, bestFit, THEMES, BOOT_END } from './view/screens.js';
 import { fmtDur } from './sim/game.js';
@@ -43,6 +43,15 @@ refreshSaveInfo();
 
 // ------------------------------------------------------------------ saving and the cloud
 const saveNow = () => (S.loggedIn ? saveGame(G) : false);
+
+// The Hercules display is a quest reward: unlocked by resolving any first quest. The character's own save says so (older saves
+// with a finished quest qualify too); the device remembers it, so the option stays on the login screen and for new characters.
+const hgcOpen = () => !!settings.hgcUnlocked || (S.loggedIn && G.phase === 'play' && hgcUnlocked(G));
+const displayMode = () => (settings.display === 'hgc' && hgcOpen() ? 'hgc' : 'ascii');
+function noteUnlock() {
+    if (!settings.hgcUnlocked) { settings.hgcUnlocked = true; saveSettings(settings); }
+    ui.toast('QUEST REWARD: Hercules graphics unlocked! Options > Display');
+}
 const cloud = makeCloud({ game: 'game-158' });
 const cloudUI = makeCloudUI(cloud, {
     getSave: () => { saveNow(); return snapshot(SAVE_KEY); },
@@ -58,6 +67,26 @@ const cloudUI = makeCloudUI(cloud, {
     version: VERSION,
 });
 cloudUI.boot();
+
+// The shared dialog is written with colour emoji; this game is all ASCII, so they become terminal glyphs as the dialog draws.
+const ASCII_ICONS = [[/☁️\s?(?=[A-Z])/g, ''], [/☁️/g, '(~)'], [/⬆️/g, '[^]'], [/⬇️/g, '[v]'], [/✉️/g, '[@]'], [/⚠️/g, '[!]'], [/✕/g, 'x']];
+function asciify(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+        let t = n.nodeValue;
+        if (!/[☁⬆⬇✉⚠✕]/.test(t)) continue;
+        for (const [re, to] of ASCII_ICONS) t = t.replace(re, to);
+        if (t !== n.nodeValue) n.nodeValue = t;
+    }
+}
+new MutationObserver((list) => {
+    for (const m of list) {
+        const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        const host = el?.closest?.('dialog.wg-cloud, .wg-cloud-toast');
+        if (host) asciify(host);
+        for (const a of m.addedNodes) if (a.nodeType === 1 && (a.matches?.('dialog.wg-cloud, .wg-cloud-toast') || a.querySelector?.('.wg-cloud'))) asciify(a);
+    }
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
 
 // ------------------------------------------------------------------ navigation
 const PUSHED = new Set(['options', 'card', 'gear', 'equipto', 'confirm']);
@@ -89,10 +118,17 @@ function finishBoot() { audio.stopModem(); S.screen = 'login'; S.sel = 0; refres
 function doLogin() {
     const got = loadGame();
     if (!got) { ui.toast('That save could not be read.'); return; }
-    G = got.G; S.loggedIn = true; S.stack = []; acc = 0; last = Date.now();
-    audio.play('chime');
+    G = got.G;
+    const hadSeen = !!G.seen?.hgc; S.loggedIn = true; S.stack = []; acc = 0; last = Date.now();
+    audio.carrier(); ui.toast('CARRIER DETECTED');
     const secs = got.savedAt ? (Date.now() - got.savedAt) / 1000 : 0;
     if (secs >= 60) { runAway(secs); S.awayReturn = 'bbs'; S.screen = 'away'; } else S.screen = 'bbs';
+    // a reward the player has not been told about: finished quests in an older save, or a quest finished while away
+    if (hgcUnlocked(G)) {
+        if (secs >= 60) { if (!hadSeen && G.seen?.hgc) { noteUnlock(); if (S.away) S.away.unlock = true; } }
+        else claimUnlocks(G);                      // its event is heard on the next frame (drain)
+        if (!settings.hgcUnlocked) { settings.hgcUnlocked = true; saveSettings(settings); }
+    }
     S.sel = 0; music();
 }
 function doLogoff() {
@@ -130,7 +166,8 @@ function createNext() {
         if (!r.ok) { S.msg = r.msg; return; }
         G = g; S.loggedIn = true; S.stack = []; acc = 0; last = Date.now();
         saveNow(); cloudUI.autosave({ force: true });
-        audio.onEvents(G.events.splice(0));
+        G.events.length = 0;
+        audio.carrier();
         S.screen = 'bbs'; S.sel = 0; S.create = null; S.mail = false;
         ui.toast(`Welcome, ${G.handle}!`);
         music();
@@ -143,9 +180,9 @@ function createBack() {
 }
 
 // ------------------------------------------------------------------ actions
-const optRows = () => ['sfx', 'music', 'theme', 'crt', 'size', ...(S.loggedIn && G.phase === 'play' ? ['autoRest', 'autoEquip', 'sellMax'] : []), 'cloud', 'delete'];
+const optRows = () => ['display', 'sfx', 'music', 'theme', 'crt', 'size', ...(S.loggedIn && G.phase === 'play' ? ['autoRest', 'autoEquip', 'sellMax'] : []), 'cloud', 'delete'];
 function applySettings() {
-    ui.theme(settings);
+    ui.theme(settings, displayMode());                       // also switches the text and Hercules views
     audio.setVolumes({ sfx: settings.sfx, music: settings.music });
     saveSettings(settings);
     ui.layout(settings.size);
@@ -153,7 +190,13 @@ function applySettings() {
 function option(dir) {
     const id = optRows()[S.sel];
     const cyc = (v, n) => (v + dir + n) % n;
-    if (id === 'sfx' || id === 'music') settings[id] = Math.max(0, Math.min(1, Math.round((settings[id] + dir * 0.1) * 10) / 10));
+    if (id === 'display') {
+        if (!hgcOpen()) { ui.toast('LOCKED: finish any quest to unlock Hercules graphics.'); audio.ui('key'); return; }
+        settings.hgcTried = true;
+        settings.display = settings.display === 'hgc' ? 'ascii' : 'hgc';
+        ui.toast(settings.display === 'hgc' ? 'DISPLAY UPGRADED: Hercules graphics, 720x348' : 'DISPLAY: original ASCII text');
+        audio.play(settings.display === 'hgc' ? 'carrier' : 'beep', { gap: 0 });
+    } else if (id === 'sfx' || id === 'music') settings[id] = Math.max(0, Math.min(1, Math.round((settings[id] + dir * 0.1) * 10) / 10));
     else if (id === 'theme') settings.theme = THEMES[cyc(THEMES.indexOf(settings.theme), THEMES.length)];
     else if (id === 'crt') settings.crt = !settings.crt;
     else if (id === 'size') settings.size = cyc(settings.size || 0, 3);
@@ -188,6 +231,7 @@ function dispatch(a) {
         case 'create:back': createBack(); audio.ui('key'); break;
         case 'create:cancel': createBack(); break;
         case 'create:inc': case 'create:dec': {
+            if (arg2 !== undefined) S.sel = +arg2;           // the buttons on a row act on that row
             const id = ['hp', 'atk', 'def', 'mag'][S.sel], pts = S.create.pts, used = Object.values(pts).reduce((x, y) => x + y, 0);
             if (key === 'create:inc' && used < 6) pts[id]++; else if (key === 'create:dec' && pts[id] > 0) pts[id]--;
             audio.ui('key'); break;
@@ -218,6 +262,7 @@ function dispatch(a) {
         case 'i:equip': { const it = sortedPack(G)[S.sel]; if (it) { const { m } = bestFit(G, it); say(act(G, { t: 'equip', id: m.id, item: it.id })); } break; }
         case 'i:hero': { const it = sortedPack(G)[S.sel]; if (it) { S.itemId = it.id; goto('equipto'); } break; }
         case 'i:sell': { const it = sortedPack(G)[S.sel]; if (it) say(act(G, { t: 'sell', item: it.id })); break; }
+        case 'p:gearup': case 'i:gearup': say(act(G, { t: 'autoequip' })); break;
         case 'i:junk': say(act(G, { t: 'selljunk', max: Math.max(0, G.opts.sellMax) })); break;
         case 'i:autoequip': say(act(G, { t: 'opt', k: 'autoEquip', v: !G.opts.autoEquip })); break;
         case 'i:autosell': say(act(G, { t: 'opt', k: 'sellMax', v: G.opts.sellMax >= 4 ? -1 : G.opts.sellMax + 1 })); break;
@@ -248,6 +293,7 @@ function handleKey(name) {
     if (S.screen === 'dial') { if (name === 'Enter') dispatch('dial'); return; }
     if (S.screen === 'boot') { dispatch('bootskip'); return; }
     audio.init();
+    if (name === 'Back') name = 'Esc';                   // Backspace goes back, like Escape
     if (name === 'Up' || name === 'Down') {
         if (S.count > 0) { S.sel = (S.sel + (name === 'Down' ? 1 : -1) + S.count) % S.count; audio.ui('key'); renderNow(); ui.scrollToSelected(); }
         return;
@@ -262,17 +308,26 @@ function handleKey(name) {
 // taps on rows: act on the lift, and only if the same row is under the finger (the picture refreshes every second)
 let down = null;
 const term = document.getElementById('term');
-function rowOf(el) { const r = el.closest?.('.ln.pick, .ln.act'); return r ? { sel: r.dataset.sel, act: r.dataset.act } : null; }
-term.addEventListener('pointerdown', (e) => { audio.init(); down = { row: rowOf(e.target), x: e.clientX, y: e.clientY }; });
+function segOf(el) { return el?.closest?.('.seg')?.dataset.act || null; }
+function rowOf(el) { const r = el?.closest?.('.ln.pick, .ln.act'); return r ? { sel: r.dataset.sel, act: r.dataset.act } : null; }
+/** What is under a point: a row ({ sel, act }) and a button inside it, from the text view's elements or the canvas's rectangles. */
+function under(x, y, target) {
+    if (ui.mode === 'hgc' && target === ui.canvas) return ui.hit(x, y);
+    const el = document.elementFromPoint(x, y);
+    return { row: rowOf(el), seg: segOf(el) };
+}
+term.addEventListener('pointerdown', (e) => { audio.init(); down = { ...under(e.clientX, e.clientY, e.target), x: e.clientX, y: e.clientY }; });
 term.addEventListener('pointerup', (e) => {
     if (!down?.row) { down = null; return; }
     const d = down; down = null;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
-    const row = rowOf(document.elementFromPoint(e.clientX, e.clientY));
+    const now = under(e.clientX, e.clientY, e.target);
+    if (d.seg) { if (now.seg === d.seg) { audio.ui('key'); dispatch(d.seg); } return; }
+    const row = now.row;
     if (!row || row.sel !== d.row.sel || row.act !== d.row.act) return;
     if (row.act) { dispatch(row.act); return; }
     const i = +row.sel;
-    if (i === S.sel && S.count) { const p = keys.find((x) => x.primary); if (p && ['inv', 'inn', 'quests', 'party', 'gear', 'equipto', 'options', 'create'].includes(S.screen) && S.screen !== 'create') { audio.ui('beep'); dispatch(p.act); return; } }
+    if (i === S.sel && S.count) { const p = keys.find((x) => x.primary); if (p && ['inv', 'inn', 'quests', 'party', 'gear', 'equipto', 'options'].includes(S.screen)) { audio.ui('beep'); dispatch(p.act); return; } }
     S.sel = i; audio.ui('key'); renderNow();
 });
 term.addEventListener('pointercancel', () => { down = null; });
@@ -301,11 +356,13 @@ window.addEventListener('keydown', () => audio.init(), { capture: true });
 
 // ------------------------------------------------------------------ drawing
 function renderNow() {
+    if (S.loggedIn && G.phase === 'play' && !settings.hgcUnlocked && hgcUnlocked(G)) { settings.hgcUnlocked = true; saveSettings(settings); }
+    if (ui.mode !== displayMode()) applySettings();                // a locked character on a device set to Hercules, or the reverse
     if (S.count) S.sel = Math.max(0, Math.min(S.sel, S.count - 1));
-    const res = renderScreen(S.screen, { G, S, W: ui.W, now: performance.now(), version: VERSION });
+    const res = renderScreen(S.screen, { G, S, W: ui.W, now: performance.now(), version: VERSION, gfx: displayMode() === 'hgc', hgcOpen: hgcOpen() });
     S.count = res.count || 0; keys = res.keys || []; nav = res.nav || {};
     if (S.count) S.sel = Math.max(0, Math.min(S.sel, S.count - 1));
-    ui.renderLines(res.lines, S.sel);
+    ui.renderLines(res.lines, S.sel, { header: res.header });
     ui.renderKeys(keys);
     if (S.screen === 'create' && S.create.step === 1) {
         ui.showEntry('Handle:', S.create.name, 'Next');
@@ -321,6 +378,7 @@ function drain() {
     const ev = G.events.splice(0);
     for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
     audio.onEvents(ev);
+    if (ev.some((e) => e.type === 'unlock')) noteUnlock();
     if (ev.some((e) => e.type === 'ending')) { S.screen = 'ending'; S.sel = 0; S.stack = []; }
 }
 function frame() {
@@ -356,7 +414,7 @@ const onResize = () => { ui.layout(settings.size); renderNow(); };
 window.addEventListener('resize', onResize);
 window.visualViewport?.addEventListener('resize', onResize);
 
-ui.theme(settings);
+ui.theme(settings, displayMode());
 ui.layout(settings.size);
 renderNow();
 music();
@@ -375,6 +433,7 @@ if (DEBUG) {
             return G;
         },
         go(name) { goto(name); renderNow(); },
+        setDisplay(mode) { settings.display = mode; if (mode === 'hgc') settings.hgcUnlocked = true; applySettings(); renderNow(); },
         /** Run the clock ahead the way time away would (events are dropped). */
         ff(secs) { advance(G, secs); renderNow(); },
         runAway,
