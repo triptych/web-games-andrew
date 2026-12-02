@@ -313,6 +313,7 @@ async function desktop() {
     await Q(page, () => document.getElementById('btn-cloud').click());
     await until(page, () => document.querySelector('dialog.wg-cloud')?.open, 'the Cloud Save dialog opens');
     check(await Q(page, () => !!document.querySelector('dialog.wg-cloud input[type=email]')), 'and offers a sign-in by email link');
+    check(await Q(page, () => { const sh = document.querySelector('dialog.wg-cloud .wg-sheet'), cs = getComputedStyle(sh), t = document.querySelector('dialog.wg-cloud').textContent; return cs.borderRadius === '0px' && cs.backgroundColor === getComputedStyle(document.body).backgroundColor && !/[\u2601\u2B06\u2B07\u2709\u26A0\u2715]/.test(t) && getComputedStyle(document.querySelector('dialog.wg-cloud .wg-btn')).borderRadius === '0px'; }), 'the Cloud dialog is a square terminal window in the game colours, with no emoji');
     await shot(page, 'desktop-cloud');
     await page.keyboard.press('Escape');
     await until(page, () => !document.querySelector('dialog.wg-cloud')?.open, 'Escape closes it');

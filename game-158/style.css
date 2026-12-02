@@ -81,3 +81,39 @@ body.no-crt #app::after { display: none; }
     .key b { margin-right: 0.25em; }
     #term { padding-top: 4px; padding-bottom: 4px; }
 }
+
+/* The shared Cloud Save dialog (lib/core/cloud-ui.js) dressed as a terminal window: square, black, theme colours, the same
+   buttons as the command bar. Scoped to dialog.wg-cloud so it never touches other games, and it follows the colour theme. */
+dialog.wg-cloud { font-family: inherit; }
+dialog.wg-cloud::backdrop { background: rgba(0, 0, 0, 0.78); }
+dialog.wg-cloud .wg-sheet {
+    background: repeating-linear-gradient(to bottom, transparent 0, transparent 2px, rgba(0, 0, 0, 0.2) 3px), var(--bg);
+    color: var(--fg); border: 1px solid var(--fg); border-radius: 0; padding: 14px;
+    box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--dim), 0 0 28px color-mix(in srgb, var(--fg) 30%, transparent);
+    font-family: 'Courier New', Courier, 'Liberation Mono', 'DejaVu Sans Mono', monospace; font-size: 15px;
+}
+dialog.wg-cloud .wg-head { border-bottom: 1px dashed var(--dim); padding-bottom: 8px; margin-bottom: 10px; }
+dialog.wg-cloud .wg-head h2 { color: var(--hi); font-size: 17px; letter-spacing: 0.12em; text-transform: uppercase; text-shadow: 0 0 8px var(--fg); }
+dialog.wg-cloud .wg-head h2::before { content: '> '; color: var(--fg); }
+dialog.wg-cloud p, dialog.wg-cloud .wg-note { color: var(--fg); }
+dialog.wg-cloud .wg-note { opacity: 1; color: var(--dim); }
+dialog.wg-cloud b { color: var(--hi); font-weight: 700; }
+dialog.wg-cloud .wg-msg { color: var(--warn); }
+dialog.wg-cloud .wg-msg.good { color: var(--hi); }
+dialog.wg-cloud .wg-msg.bad { color: var(--bad); }
+dialog.wg-cloud .wg-warn { background: transparent; border: 1px dashed var(--warn); border-radius: 0; color: var(--warn); font-weight: 400; }
+dialog.wg-cloud .wg-save { background: transparent; border: 1px solid var(--dim); border-radius: 0; }
+dialog.wg-cloud .wg-save small { color: var(--dim); opacity: 1; }
+dialog.wg-cloud .wg-check { color: var(--fg); font-weight: 400; }
+dialog.wg-cloud .wg-check input { accent-color: var(--fg); width: 22px; height: 22px; }
+dialog.wg-cloud input[type=email] { background: #000; color: var(--hi); border: 1px solid var(--fg); border-radius: 0; font-weight: 400; caret-color: var(--fg); }
+dialog.wg-cloud input[type=email]::placeholder { color: var(--dim); }
+dialog.wg-cloud .wg-btn { background: transparent; color: var(--fg); border: 1px solid var(--dim); border-radius: 0; font-weight: 400; font-size: 15px; text-transform: none; }
+dialog.wg-cloud .wg-btn:hover { background: var(--sel); border-color: var(--fg); }
+dialog.wg-cloud .wg-btn:active { background: var(--fg); color: var(--bg); }
+dialog.wg-cloud .wg-btn.primary { background: transparent; border-color: var(--fg); color: var(--hi); box-shadow: 0 0 8px color-mix(in srgb, var(--fg) 40%, transparent); }
+dialog.wg-cloud .wg-btn:disabled { opacity: 0.4; box-shadow: none; }
+dialog.wg-cloud .wg-btn:focus-visible, dialog.wg-cloud input:focus-visible { outline: 2px solid var(--fg) !important; outline-offset: 2px; box-shadow: none; }
+dialog.wg-cloud .wg-btn.primary:hover { background: var(--sel); }
+.wg-cloud-toast { background: #000 !important; color: var(--hi) !important; border: 1px solid var(--fg) !important; border-radius: 0 !important; font: 400 14px/1.3 'Courier New', Courier, monospace !important; box-shadow: 0 0 12px color-mix(in srgb, var(--fg) 30%, transparent) !important; }
+.wg-cloud-toast.bad { border-color: var(--bad) !important; color: var(--bad) !important; }

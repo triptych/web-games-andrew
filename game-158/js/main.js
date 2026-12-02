@@ -59,6 +59,26 @@ const cloudUI = makeCloudUI(cloud, {
 });
 cloudUI.boot();
 
+// The shared dialog is written with colour emoji; this game is all ASCII, so they become terminal glyphs as the dialog draws.
+const ASCII_ICONS = [[/☁️\s?(?=[A-Z])/g, ''], [/☁️/g, '(~)'], [/⬆️/g, '[^]'], [/⬇️/g, '[v]'], [/✉️/g, '[@]'], [/⚠️/g, '[!]'], [/✕/g, 'x']];
+function asciify(root) {
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+        let t = n.nodeValue;
+        if (!/[☁⬆⬇✉⚠✕]/.test(t)) continue;
+        for (const [re, to] of ASCII_ICONS) t = t.replace(re, to);
+        if (t !== n.nodeValue) n.nodeValue = t;
+    }
+}
+new MutationObserver((list) => {
+    for (const m of list) {
+        const el = m.target.nodeType === 1 ? m.target : m.target.parentElement;
+        const host = el?.closest?.('dialog.wg-cloud, .wg-cloud-toast');
+        if (host) asciify(host);
+        for (const a of m.addedNodes) if (a.nodeType === 1 && (a.matches?.('dialog.wg-cloud, .wg-cloud-toast') || a.querySelector?.('.wg-cloud'))) asciify(a);
+    }
+}).observe(document.body, { childList: true, subtree: true, characterData: true });
+
 // ------------------------------------------------------------------ navigation
 const PUSHED = new Set(['options', 'card', 'gear', 'equipto', 'confirm']);
 function goto(name) {
