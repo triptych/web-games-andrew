@@ -33,3 +33,7 @@ game-154/dev/art/contact.png
 
 # Trinket Trove: raw ElevenLabs music (re-encoded into game-154/audio by dev/audio/process.sh)
 game-154/dev/audio/gen/
+game-157/dev/meshy/raw/
+game-157/dev/meshy/meshy_output/
+game-157/dev/art/raw/
+game-157/dev/audio/raw/

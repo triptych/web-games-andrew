@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>EBBTIDE — model gallery</title>
+<style>
+    html, body { margin: 0; background: #8a8a8a; font: 13px system-ui, sans-serif; }
+    canvas { display: block; }
+    #labels { position: fixed; inset: 0; pointer-events: none; }
+    #labels div { position: absolute; transform: translateX(-50%); color: #111; background: #fffc; padding: 1px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+<div id="labels"></div>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.165.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/" } }
+</script>
+<script type="module">
+// Every model on neutral grey, front-lit, no bloom: judge anatomy and texture here before the game's lights.
+// ?hollow=1 shows them as the Hollowed (desaturated), the way foes look before they are restored.
+import * as THREE from 'three';
+import { Models, MODEL_KINDS } from '../js/view/models.js';
+
+const hollow = new URLSearchParams(location.search).get('hollow') === '1';
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.outputColorSpace = THREE.SRGBColorSpace;
+r.setSize(innerWidth, innerHeight);
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x8a8a8a);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 1.8); sun.position.set(2, 4, 6); scene.add(sun);
+const cols = 6, gap = 3;
+const rows = Math.ceil(MODEL_KINDS.length / cols);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200);
+cam.position.set((cols - 1) * gap / 2, rows * gap * 0.55, rows * gap * 2.2);
+cam.lookAt((cols - 1) * gap / 2, -rows * gap / 2 + 1.5, 0);
+const models = new Models();
+await models.load('../assets/models/');
+const labels = document.getElementById('labels');
+MODEL_KINDS.forEach((k, i) => {
+    const o = models.make(k, { hollow: hollow ? 1 : 0 });
+    o.position.set((i % cols) * gap, -Math.floor(i / cols) * gap, 0);
+    scene.add(o);
+    o.userData.label = k + (models.has(k) ? '' : ' (stand-in)');
+});
+r.render(scene, cam);
+scene.traverse((o) => {
+    if (!o.userData.label) return;
+    const v = o.position.clone().project(cam);
+    const d = document.createElement('div');
+    d.textContent = o.userData.label;
+    d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px';
+    d.style.top = ((1 - v.y) / 2 * innerHeight + 4) + 'px';
+    labels.appendChild(d);
+});
+window.__ready = true;
+</script>
+</body>
+</html>

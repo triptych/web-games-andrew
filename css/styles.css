@@ -1921,6 +1921,17 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 90, 160, 0.7);
 }
 
+.game-preview.ebbtide,
+.carousel-slide-bg.ebbtide {
+    background: linear-gradient(180deg, #7f9ccf 0%, #e9cfa6 48%, #f2a878 70%, #2f86b0 100%);
+}
+
+.game-card.ebbtide .play-button {
+    background: linear-gradient(135deg, #e8c87e, #b88f45 60%, #2f86b0);
+    color: #1d1408;
+    box-shadow: 0 0 14px rgba(232, 200, 126, 0.55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
