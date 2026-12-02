@@ -2,7 +2,7 @@
 
 **Genre:** retro arcade action: a 3D lane-dodging delivery run with boss fights (Out Run meets Paperboy meets Crazy Taxi)
 **Engine:** three.js r165, drawn at 540 px and scaled up with nearest-neighbour (a 1991 cabinet), with Meshy 3D models and ElevenLabs music, effects and art
-**Status:** v1.0.0
+**Status:** v1.0.1
 
 ---
 
@@ -19,6 +19,8 @@ Nothing else in the collection is a skateboard, a delivery run or a 1991 arcade 
 540 px with scanlines. (Searching `js/gamedata.js` for skate, delivery, pizza and rodeo finds nothing before this game.)
 
 ## Core loop
+
+Every district (and every retry or Continue) opens with a **3, 2, 1, GO!** countdown over the road, with the controls listed (keys or touch buttons, whichever you are using), before the road moves.
 
 One **district** is about a minute of road (900 to 1800 units, faster each district) and then a boss:
 
@@ -149,6 +151,9 @@ Districts take 53 to 71 s for the bot; a person will take longer.
 - An endless "Rush Hour" mode after the ending would use everything already here.
 
 ## Changelog
+
+### v1.0.1 (2026-12-01)
+- Ramps are wedges that climb away from the courier to a lip (they were tilted the wrong way); a 3-2-1-GO countdown with a controls list before each district.
 
 ### v1.0.0 (2026-12-01)
 - First release: five districts, five bosses, a story, the streak and fire mechanic, tricks, Meshy models,
