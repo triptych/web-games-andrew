@@ -2269,6 +2269,188 @@ footer a:hover {
 .classic-page .classic-panel[hidden] { display: none; }
 .classic-page .carousel { margin-bottom: 30px; }
 
+/* Compact garden-inspired directory. The shared rules above still style the
+   landing garden, while this section keeps the classic view self-contained. */
+.classic-page {
+    --garden-ink: #f4f5e9;
+    --garden-muted: #bdcbb8;
+    min-height: 100vh;
+    padding: 16px clamp(16px, 3vw, 40px) 28px;
+    color: var(--garden-ink);
+    background:
+        radial-gradient(ellipse at 12% -10%, rgba(87, 151, 105, .34), transparent 38rem),
+        linear-gradient(145deg, #101b18 0%, #182821 52%, #1c3027 100%);
+}
+
+.classic-page .container { max-width: 1480px; }
+.classic-page .classic-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 28px;
+    text-align: left;
+    margin: 0 auto 18px;
+    padding: 6px 0 14px;
+    border-bottom: 1px solid rgba(221, 239, 211, .14);
+}
+.classic-page .classic-heading { min-width: 0; }
+.classic-page h1 {
+    margin: 0 0 2px;
+    font-size: clamp(1.45rem, 3vw, 2rem);
+    line-height: 1.2;
+    animation: none;
+    text-shadow: none;
+}
+.classic-page .subtitle {
+    color: var(--garden-muted);
+    font-size: .94rem;
+}
+.classic-page .classic-links {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.classic-page .classic-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid rgba(221, 239, 211, .19);
+    border-radius: 999px;
+    color: var(--garden-ink);
+    background: rgba(239, 249, 231, .06);
+    text-decoration: none;
+    font-size: .88rem;
+    transition: background .18s, border-color .18s;
+}
+.classic-page .classic-links a:hover {
+    background: rgba(130, 190, 139, .16);
+    border-color: rgba(177, 220, 164, .48);
+}
+.classic-page .classic-controls {
+    grid-template-columns: minmax(220px, 1fr) minmax(180px, 250px);
+    max-width: none;
+    gap: 10px;
+    margin: 0 0 10px;
+}
+.classic-page .classic-controls .search-box { margin: 0; }
+.classic-page #game-search,
+.classic-page #category-search {
+    min-height: 44px;
+    border: 1px solid rgba(221, 239, 211, .2);
+    border-radius: 12px;
+    background: rgba(4, 12, 9, .34);
+    box-shadow: none;
+    color: var(--garden-ink);
+}
+.classic-page #game-search { padding-left: 44px; }
+.classic-page #game-search::placeholder { color: #aab9aa; }
+.classic-page .category-filter { gap: 3px; color: var(--garden-muted); }
+.classic-page #category-search::placeholder { color: #aab9aa; }
+.classic-page .classic-tabs {
+    display: inline-flex;
+    width: auto;
+    max-width: none;
+    margin: 0 0 10px;
+    padding: 3px;
+    gap: 3px;
+    border-radius: 11px;
+    border-color: rgba(221, 239, 211, .13);
+    background: rgba(5, 12, 9, .28);
+}
+.classic-page .classic-tab {
+    min-height: 36px;
+    padding: 7px 15px;
+    border-radius: 8px;
+    color: var(--garden-muted);
+    font-size: .9rem;
+}
+.classic-page .classic-tab.active {
+    color: #f4f8ec;
+    background: rgba(123, 175, 123, .25);
+    box-shadow: inset 0 0 0 1px rgba(186, 219, 169, .18);
+}
+.classic-page .results-count {
+    margin: 0 0 10px;
+    text-align: left;
+    color: var(--garden-muted);
+}
+.classic-page .games-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 235px), 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+}
+.classic-page .game-card {
+    padding: 11px;
+    border: 1px solid rgba(221, 239, 211, .16);
+    border-radius: 14px;
+    background: linear-gradient(145deg, rgba(239, 249, 231, .09), rgba(239, 249, 231, .045));
+    backdrop-filter: blur(12px);
+}
+.classic-page .game-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(177, 220, 164, .4);
+    box-shadow: 0 9px 24px rgba(0, 0, 0, .24);
+}
+.classic-page .game-preview {
+    height: 72px;
+    margin-bottom: 8px;
+    border-radius: 9px;
+}
+.classic-page .preview-icon .game-icon-img { width: 58px; height: 58px; }
+.classic-page .game-title {
+    margin-bottom: 3px;
+    font-size: 1rem;
+    line-height: 1.3;
+}
+.classic-page .game-players { margin: 0 0 4px; }
+.classic-page .game-description {
+    margin-bottom: 7px;
+    color: #d3ded1;
+    font-size: .78rem;
+    line-height: 1.38;
+    -webkit-line-clamp: 2;
+}
+.classic-page .game-info { gap: 4px; margin-bottom: 8px; }
+.classic-page .tag {
+    padding: 3px 7px;
+    background: rgba(193, 222, 180, .13);
+    color: #dcebd4;
+    font-size: .67rem;
+}
+.classic-page .play-button {
+    min-height: 35px;
+    padding: 7px 15px;
+    border: 1px solid rgba(205, 235, 183, .34);
+    border-radius: 9px;
+    background: linear-gradient(135deg, #83b67b, #578c65);
+    color: #102018;
+    font-size: .86rem;
+    font-weight: 700;
+}
+.classic-page footer {
+    margin-top: 20px;
+    padding: 16px 0 0;
+    color: var(--garden-muted);
+    border-color: rgba(221, 239, 211, .13);
+}
+.classic-page footer p + p { margin-top: 4px !important; }
+
+@media (max-width: 700px) {
+    .classic-page .classic-header { align-items: flex-start; flex-direction: column; gap: 10px; }
+    .classic-page .classic-links { justify-content: flex-start; }
+    .classic-page .classic-controls { grid-template-columns: minmax(0, 1fr) minmax(145px, .7fr); }
+    .classic-page .games-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+}
+@media (max-width: 420px) {
+    .classic-page { padding: 12px; }
+    .classic-page .classic-controls { grid-template-columns: 1fr; }
+    .classic-page .category-filter { grid-template-columns: 1fr 1fr; align-items: center; gap: 8px; }
+    .classic-page .games-grid { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 600px) {
     .classic-page .classic-controls {
         grid-template-columns: 1fr;

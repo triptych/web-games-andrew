@@ -8,12 +8,16 @@
 </head>
 <body class="classic-page">
     <div class="container">
-        <header>
-            <h1>&#127918; Andrew Wooldridge's Games</h1>
-            <p class="subtitle">Browser games I've built &mdash; pick one and start playing!</p>
-            <p class="bio-link"><a href="https://linktr.ee/triptych" target="_blank" rel="noopener">About me &amp; more links &rarr;</a></p>
-            <p class="bio-link"><a href="index.html">&larr; Walk the 3D Garden of Games</a></p>
-            <p class="bio-link"><a href="console/">&#127918; Browse on the Pocket Garden handheld &rarr;</a></p>
+        <header class="classic-header">
+            <div class="classic-heading">
+                <h1>&#127918; Andrew Wooldridge's Games</h1>
+                <p class="subtitle">A garden of browser games. Find one and play.</p>
+            </div>
+            <nav class="classic-links" aria-label="More ways to browse">
+                <a href="index.html">&#127807; Garden</a>
+                <a href="console/">&#127918; Pocket Garden</a>
+                <a href="https://linktr.ee/triptych" target="_blank" rel="noopener">About Andrew &#8599;</a>
+            </nav>
         </header>
 
         <section class="classic-controls" aria-label="Search and filter games">
@@ -29,11 +33,11 @@
         </section>
 
         <div class="classic-tabs" role="tablist" aria-label="Game views">
-            <button class="classic-tab active" id="carousel-tab" type="button" role="tab" aria-selected="true" aria-controls="carousel-panel">Featured carousel</button>
-            <button class="classic-tab" id="game-list-tab" type="button" role="tab" aria-selected="false" aria-controls="game-list-panel" tabindex="-1">Game list</button>
+            <button class="classic-tab active" id="game-list-tab" type="button" role="tab" aria-selected="true" aria-controls="game-list-panel">All games</button>
+            <button class="classic-tab" id="carousel-tab" type="button" role="tab" aria-selected="false" aria-controls="carousel-panel" tabindex="-1">Featured</button>
         </div>
 
-        <section class="classic-panel" id="carousel-panel" role="tabpanel" aria-labelledby="carousel-tab">
+        <section class="classic-panel" id="carousel-panel" role="tabpanel" aria-labelledby="carousel-tab" hidden>
         <section class="carousel" aria-label="Featured games" tabindex="0">
             <div class="carousel-viewport">
                 <div class="carousel-track">
@@ -49,7 +53,7 @@
         </section>
         </section>
 
-        <section class="classic-panel" id="game-list-panel" role="tabpanel" aria-labelledby="game-list-tab" hidden>
+        <section class="classic-panel" id="game-list-panel" role="tabpanel" aria-labelledby="game-list-tab">
             <p class="results-count" id="results-count"></p>
             <div class="games-grid"><!-- Game cards are dynamically rendered from js/gamedata.js --></div>
             <p class="no-results" id="no-results" hidden>No games match your search. Try a different keyword or category.</p>
