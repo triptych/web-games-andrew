@@ -12,6 +12,7 @@ import { buildLayout, projectOnPath, samplePath, PLAZA_R, PATH_HALF, GATE_S, PAV
 import { Island } from './terrain.js';
 import { VC, SUMMIT } from './volcano-data.js';
 import { setTextureQuality } from './textures.js';
+import { bakeReady, bakeSettle } from './bakecache.js';
 import { makeMaterials } from './materials.js';
 import { Sky } from './sky.js';
 import { Weather, WEATHER } from './weather.js';
@@ -257,7 +258,8 @@ async function boot() {
     await nextFrame();
     const layout = buildLayout(games);
     ui.progress(0.06, 'Raising the island…');
-    await nextFrame();
+    // what earlier visits baked (terrain, painted textures) is read in the background from the start
+    await Promise.all([nextFrame(), bakeReady()]);
     const island = new Island(layout, quality.terrainRes);
     const world = makeWorld(layout, island, quality);
     world.ui = ui;
@@ -2298,6 +2300,7 @@ async function boot() {
     document.getElementById('enter').addEventListener('click', () => enter(false));
     document.getElementById('enter-library').addEventListener('click', () => enter(true));
     ui.ready();
+    bakeSettle(); // keep this load's bakes for the next visit, once the title is up
     if (params.has('enter')) enter(false);
     // ?go=place:tree (or path:…, game:…): the Pocket Garden's Dragonfly menu. Straight onto the island,
     // and once the fly-in is over the dragonfly flies you there. The address loses ?go so a reload stays put.

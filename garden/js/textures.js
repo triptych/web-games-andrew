@@ -3,6 +3,8 @@
 
 import * as THREE from 'three';
 import { rng, tileNoise, clamp, lerp, smoothstep } from './util.js';
+import * as util from './util.js';
+import { bakeGet, bakePut, fingerprint, moduleSource } from './bakecache.js';
 
 let SIZE = 512;
 let anisotropy = 4;
@@ -35,6 +37,7 @@ function toTexture(cnv, { srgb = true, repeat = 1 } = {}) {
 
 /** Height field (Float32Array, 0..1) -> tangent-space normal map canvas. */
 function normalCanvas(height, n, strength) {
+    if (tape?.play) return tape.next(n);
     const cnv = canvas(n);
     const ctx = cnv.getContext('2d');
     const img = ctx.createImageData(n, n);
@@ -52,11 +55,13 @@ function normalCanvas(height, n, strength) {
         }
     }
     ctx.putImageData(img, 0, 0);
+    tape?.frames.push({ n, data: img.data });
     return cnv;
 }
 
 /** Fill a canvas from a per-pixel function returning [r,g,b] (0..255) and a height. */
 function paint(n, fn) {
+    if (tape?.play) return { cnv: tape.next(n), height: null };
     const cnv = canvas(n);
     const ctx = cnv.getContext('2d');
     const img = ctx.createImageData(n, n);
@@ -75,6 +80,7 @@ function paint(n, fn) {
         }
     }
     ctx.putImageData(img, 0, 0);
+    tape?.frames.push({ n, data: img.data });
     return { cnv, height };
 }
 
@@ -106,8 +112,51 @@ function cached(key, make) {
     return cache.get(key);
 }
 
+// The painted textures take over a second to make and come out the same every time, so their
+// pixels are kept between visits (bakecache.js). While one is made, paint() and normalCanvas()
+// record each canvas they fill on a tape; on the next visit the same make() runs with the tape
+// playing, and they hand back the recorded canvases instead of computing them.
+let tape = null;
+const MISS = new Error('bake tape mismatch');
+let codeSource = null;
+
+function baked(key, make) {
+    return cached(key, () => {
+        const name = `tex:${key}`;
+        codeSource ??= [paint, normalCanvas, voronoi, hex, toTexture, canvas, moduleSource(util, ['GARDEN_VERSION']), THREE.REVISION].map(String).join('\n');
+        const hash = fingerprint(codeSource, make, SIZE);
+        const outer = tape;
+        try {
+            const frames = bakeGet(name, hash);
+            if (frames) {
+                tape = { play: true, frames, i: 0, next: playNext };
+                try {
+                    const out = make();
+                    if (tape.i === frames.length) return out;
+                } catch (e) {
+                    if (e !== MISS) throw e;
+                }
+            }
+            tape = { frames: [] };
+            const out = make();
+            bakePut(name, hash, tape.frames);
+            return out;
+        } finally {
+            tape = outer;
+        }
+    });
+}
+
+function playNext(n) {
+    const f = this.frames[this.i++];
+    if (!f || f.n !== n || !(f.data instanceof Uint8ClampedArray) || f.data.length !== n * n * 4) throw MISS;
+    const cnv = canvas(n);
+    cnv.getContext('2d').putImageData(new ImageData(f.data, n, n), 0, 0);
+    return cnv;
+}
+
 export function marble() {
-    return cached('marble', () => {
+    return baked('marble', () => {
         const n = SIZE;
         const { cnv, height } = paint(n, (x, y, o) => {
             const u = (x / n) * 6, v = (y / n) * 6;
@@ -127,7 +176,7 @@ export function marble() {
 
 /** Weathered granite (pinkish grey, Myst-like) for pedestals, walls and cliffs. */
 export function granite() {
-    return cached('granite', () => {
+    return baked('granite', () => {
         const n = SIZE;
         const r = rng(7);
         const speck = new Float32Array(n * n);
@@ -149,7 +198,7 @@ export function granite() {
 
 /** Cracked, bedded cave rock: blocks split by dark joints, with a deep normal map. */
 export function cavernRock() {
-    return cached('cavern', () => {
+    return baked('cavern', () => {
         const n = SIZE;
         const vor = voronoi(n, 6, 33);
         const vor2 = voronoi(n, 14, 5);
@@ -171,7 +220,7 @@ export function cavernRock() {
 }
 
 export function flagstones() {
-    return cached('flag', () => {
+    return baked('flag', () => {
         const n = SIZE;
         const vor = voronoi(n, 5, 21);
         const { cnv, height } = paint(n, (x, y, o) => {
@@ -265,7 +314,7 @@ export function plazaMosaic(slots, accents) {
 }
 
 export function woodPlanks() {
-    return cached('wood', () => {
+    return baked('wood', () => {
         const n = SIZE;
         const { cnv, height } = paint(n, (x, y, o) => {
             const u = x / n, v = y / n;
@@ -287,7 +336,7 @@ export function woodPlanks() {
 }
 
 export function bark() {
-    return cached('bark', () => {
+    return baked('bark', () => {
         const n = SIZE / 2;
         const { cnv, height } = paint(n, (x, y, o) => {
             const u = x / n, v = y / n;
@@ -302,7 +351,7 @@ export function bark() {
 }
 
 export function copperPatina() {
-    return cached('copper', () => {
+    return baked('copper', () => {
         const n = SIZE / 2;
         const { cnv, height } = paint(n, (x, y, o) => {
             const u = x / n, v = y / n;
@@ -321,7 +370,7 @@ export function copperPatina() {
 }
 
 export function leaves() {
-    return cached('leaves', () => {
+    return baked('leaves', () => {
         const n = SIZE / 2;
         const vor = voronoi(n, 14, 5);
         const { cnv, height } = paint(n, (x, y, o) => {
@@ -340,7 +389,7 @@ export function leaves() {
 
 /** Grey detail for the terrain: R = grass/soil grain, G = rock grain. */
 export function terrainDetail() {
-    return cached('tdetail', () => {
+    return baked('tdetail', () => {
         const n = SIZE;
         const { cnv } = paint(n, (x, y, o) => {
             const u = x / n, v = y / n;

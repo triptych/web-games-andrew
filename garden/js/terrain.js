@@ -4,6 +4,9 @@
 
 import * as THREE from 'three';
 import { fbm2, ridged2, smoothstep, clamp, lerp, angleDiff } from './util.js';
+import * as util from './util.js';
+import * as layoutModule from './layout.js';
+import { bakeGet, bakePut, fingerprint, moduleSource } from './bakecache.js';
 import { PLAZA_R, PATH_HALF, PAVILION_PLAZA, GATE_S, FIRST_STATUE } from './layout.js';
 import { terrainDetail } from './textures.js';
 
@@ -58,6 +61,18 @@ class SegmentGrid {
     }
 }
 
+// the arrays _bake() fills, which are what the bake cache keeps
+const BAKED = ['height', 'sdf', 'flat', 'pathD', 'rough'];
+let sourceText = null;
+function terrainSource() {
+    sourceText ??= [
+        Island, SegmentGrid, segDist, smin, lowGround, landAt,
+        moduleSource(util, ['GARDEN_VERSION']), moduleSource(layoutModule), THREE.REVISION,
+        PIER_Y, PIER_SLOPE, ISLET_R, WELL_APRON, CRASH, WHARF,
+    ].map((p) => (typeof p === 'object' ? JSON.stringify(p) : String(p))).join('\n');
+    return sourceText;
+}
+
 export class Island {
     constructor(layout, resolution = 0.8) {
         this.layout = layout;
@@ -65,7 +80,21 @@ export class Island {
         this.half = layout.islandR + 34;
         this.n = Math.min(360, Math.ceil((this.half * 2) / resolution) + 1);
         this.step = (this.half * 2) / (this.n - 1);
-        this._bake();
+        // the bake is the slow part and is kept between visits (bakecache.js), keyed by this file's
+        // code, the noise, the layout's constants and every input _prepare() worked out for it
+        this.bakeHash = fingerprint(
+            terrainSource(),
+            this.n, this.half, this.step, layout.hubR, layout.islet,
+            this.capsules, this.segments, this.plazas, this.mounds,
+        );
+        const hit = bakeGet('terrain', this.bakeHash);
+        const size = this.n * this.n;
+        if (hit && BAKED.every((k) => hit[k] instanceof Float32Array && hit[k].length === size)) {
+            for (const k of BAKED) this[k] = hit[k];
+        } else {
+            this._bake();
+            bakePut('terrain', this.bakeHash, Object.fromEntries(BAKED.map((k) => [k, this[k]])));
+        }
     }
 
     _prepare() {
@@ -109,10 +138,13 @@ export class Island {
 
         // fine segments for flattening, carrying their heights
         this.paths = new SegmentGrid(12);
+        this.segments = [];
         const addLine = (pts, stride) => {
             for (let i = 0; i < pts.length - 1; i += stride) {
                 const a = pts[i], b = pts[Math.min(i + stride, pts.length - 1)];
-                this.paths.add({ ax: a.x, az: a.z, bx: b.x, bz: b.z, ay: a.y, by: b.y }, 14);
+                const seg = { ax: a.x, az: a.z, bx: b.x, bz: b.z, ay: a.y, by: b.y };
+                this.paths.add(seg, 14);
+                this.segments.push(seg);
             }
         };
         for (const sp of L.spokes) addLine(sp.pts, 3);
@@ -559,8 +591,8 @@ export class Island {
         return out.set(this.heightAt(x - e, z) - this.heightAt(x + e, z), 2 * e, this.heightAt(x, z - e) - this.heightAt(x, z + e)).normalize();
     }
 
-    /** Terrain mesh with baked colours and a triplanar detail shader. */
-    buildMesh() {
+    /** Vertex positions, baked colours and rock weights for buildMesh(). */
+    _meshArrays() {
         const { n, half, step } = this;
         const pos = new Float32Array(n * n * 3);
         const col = new Float32Array(n * n * 3);
@@ -594,6 +626,17 @@ export class Island {
                 col.set([c.r, c.g, c.b], k * 3);
             }
         }
+        return { pos, col, rock };
+    }
+
+    /** Terrain mesh with baked colours and a triplanar detail shader. */
+    buildMesh() {
+        const { n } = this;
+        // positions, colours and rock weights depend only on the bake, so they are kept with it
+        const hit = bakeGet('terrain-mesh', this.bakeHash);
+        const ok = hit && hit.pos instanceof Float32Array && hit.pos.length === n * n * 3 && hit.col?.length === n * n * 3 && hit.rock?.length === n * n;
+        const { pos, col, rock } = ok ? hit : this._meshArrays();
+        if (!ok) bakePut('terrain-mesh', this.bakeHash, { pos, col, rock });
         const idx = new Uint32Array((n - 1) * (n - 1) * 6);
         let t = 0;
         for (let j = 0; j < n - 1; j++) {
