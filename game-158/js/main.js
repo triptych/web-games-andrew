@@ -189,6 +189,7 @@ function dispatch(a) {
         case 'create:back': createBack(); audio.ui('key'); break;
         case 'create:cancel': createBack(); break;
         case 'create:inc': case 'create:dec': {
+            if (arg2 !== undefined) S.sel = +arg2;           // the buttons on a row act on that row
             const id = ['hp', 'atk', 'def', 'mag'][S.sel], pts = S.create.pts, used = Object.values(pts).reduce((x, y) => x + y, 0);
             if (key === 'create:inc' && used < 6) pts[id]++; else if (key === 'create:dec' && pts[id] > 0) pts[id]--;
             audio.ui('key'); break;
@@ -263,12 +264,14 @@ function handleKey(name) {
 // taps on rows: act on the lift, and only if the same row is under the finger (the picture refreshes every second)
 let down = null;
 const term = document.getElementById('term');
+function segOf(el) { return el.closest?.('.seg')?.dataset.act || null; }
 function rowOf(el) { const r = el.closest?.('.ln.pick, .ln.act'); return r ? { sel: r.dataset.sel, act: r.dataset.act } : null; }
-term.addEventListener('pointerdown', (e) => { audio.init(); down = { row: rowOf(e.target), x: e.clientX, y: e.clientY }; });
+term.addEventListener('pointerdown', (e) => { audio.init(); down = { row: rowOf(e.target), seg: segOf(e.target), x: e.clientX, y: e.clientY }; });
 term.addEventListener('pointerup', (e) => {
     if (!down?.row) { down = null; return; }
     const d = down; down = null;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 10) return;
+    if (d.seg) { if (segOf(document.elementFromPoint(e.clientX, e.clientY)) === d.seg) { audio.ui('key'); dispatch(d.seg); } return; }
     const row = rowOf(document.elementFromPoint(e.clientX, e.clientY));
     if (!row || row.sel !== d.row.sel || row.act !== d.row.act) return;
     if (row.act) { dispatch(row.act); return; }

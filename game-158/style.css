@@ -36,6 +36,10 @@ html, body { margin: 0; padding: 0; height: 100%; background: var(--bg); color: 
 body.no-crt #screen { text-shadow: none; }
 .ln { display: block; min-height: 1.32em; }
 .ln.pick, .ln.act { cursor: pointer; }
+.ln.tall { min-height: 44px; display: flex; align-items: center; }
+.seg { cursor: pointer; border: 1px solid var(--dim); padding: 6px 4px; margin: 0 2px; min-height: 36px; display: inline-flex; align-items: center; }
+.seg:hover { background: var(--sel); border-color: var(--fg); }
+.seg:active { background: var(--fg); color: var(--bg); }
 .ln.pick:hover, .ln.act:hover { background: var(--sel); }
 .ln.on { background: var(--sel); box-shadow: inset 3px 0 0 var(--fg); }
 @media (pointer: coarse) { .ln.pick, .ln.act { padding: 5px 0; } }

@@ -53,10 +53,11 @@ export class UI {
         let html = '';
         for (const l of lines) {
             const o = typeof l === 'string' ? { t: l } : l;
-            let cls = 'ln', attrs = '';
+            let cls = o.tall ? 'ln tall' : 'ln', attrs = '';
             if (o.sel != null) { cls += ' pick'; attrs += ` data-sel="${o.sel}"`; if (o.sel === selIndex) cls += ' on'; }
             if (o.act) { cls += ' act'; attrs += ` data-act="${esc(o.act)}"`; }
-            html += `<span class="${cls}"${attrs}>${textHTML(o.t || ' ')}</span>`;
+            const inner = o.parts ? o.parts.map((p) => (p.act ? `<span class="seg" data-act="${esc(p.act)}">${textHTML(p.t)}</span>` : textHTML(p.t))).join('') : textHTML(o.t || ' ');
+            html += `<span class="${cls}"${attrs}>${inner}</span>`;
         }
         if (html === this.lastHTML) return false;
         this.lastHTML = html;
@@ -68,6 +69,7 @@ export class UI {
 
     // ------------------------------------------------------------------ keys
     renderKeys(keys) {
+        keys = keys.filter((x) => !x.hidden);        // hidden keys are keyboard-only shortcuts
         const sig = keys.map((x) => `${x.k}|${x.label}|${x.act}|${x.primary ? 1 : 0}`).join(';');
         if (sig === this.lastKeys) return;
         this.lastKeys = sig;

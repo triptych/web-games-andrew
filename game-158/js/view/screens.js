@@ -174,11 +174,18 @@ function create(c) {
         L.push(`Spend 6 points. ${T('y', left + ' left')}`);
         L.push('');
         const rows = [['hp', 'Vitality', '+5 max HP each'], ['atk', 'Strength', '+1 attack each'], ['def', 'Guard', '+1 defense each'], ['mag', 'Arcana', '+1 magic each']];
-        rows.forEach(([id, name, note], i) => L.push({ t: `${i === S.sel ? T('h', '>') : ' '} ${padR(name, 9)} ${padL(String(cr.pts[id]), 2)} ${T('d', clip(note, W - 17))}`, sel: i }));
+        rows.forEach(([id, name, note], i) => {
+            const mark = `${i === S.sel ? T('h', '>') : ' '} ${padR(name, 9)} `;
+            const val = ` ${padL(String(cr.pts[id]), 2)} `, tail = wide(W) ? ' ' + clip(note, Math.max(0, W - 28)) : '';
+            // the buttons are part of the row: [ - ] and [ + ] each do their own row's stat, whatever is selected
+            L.push({ t: mark + '[ - ]' + val + '[ + ]' + tail, sel: i, tall: true,
+                parts: [{ t: mark }, { t: T('h', '[ - ]'), act: 'create:dec:' + i }, { t: val }, { t: T('h', '[ + ]'), act: 'create:inc:' + i }, { t: T('d', tail) }] });
+        });
         count = rows.length;
         L.push('');
-        L.push(T('d', 'Tap a row, then [+] or [-].'));
-        keys.push(k('+', '+', 'create:inc', { code: '+' }), k('-', '-', 'create:dec', { code: '-' }), k('Enter', 'Next', 'create:next', { primary: true }), k('Esc', 'Back', 'create:back'));
+        if (!wide(W)) L.push(T('d', rows[Math.min(S.sel, rows.length - 1)][2]));
+        L.push(T('d', 'Tap [ - ] and [ + ] to spend points.'));
+        keys.push(k('+', '+', 'create:inc', { code: '+', hidden: true }), k('-', '-', 'create:dec', { code: '-', hidden: true }), k('Enter', 'Next', 'create:next', { primary: true }), k('Esc', 'Back', 'create:back'));
     } else {
         L.push('Check your application:');
         L.push('');
@@ -616,7 +623,7 @@ export function fitLines(lines, W) {
     const out = [];
     for (const l of lines) {
         const o = typeof l === 'string' ? { t: l } : l;
-        if (vlen(o.t) <= W) { out.push(l); continue; }
+        if (vlen(o.t) <= W || o.parts) { out.push(l); continue; }
         if (o.t === vis(o.t) && !/^\s{3,}/.test(o.t)) {
             wrap(o.t, W).forEach((x, i) => out.push(i === 0 ? { ...o, t: x } : { ...o, t: x }));
         } else out.push({ ...o, t: clipv(o.t, W) });

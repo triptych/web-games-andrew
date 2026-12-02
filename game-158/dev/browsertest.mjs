@@ -104,11 +104,10 @@ async function dialAndRegister(page, how) {
     await how.pick(1);
     await hit('Pick');
     await until(page, () => __cd.S.create.step === 4 && __cd.S.create.face === 1, 'a face is picked');
-    await how.pick(3);                       // Arcana
-    for (let i = 0; i < 4; i++) await hit('+');
+    for (let i = 0; i < 4; i++) await how.inc(3);          // Arcana, with that row's own + button
     await until(page, () => __cd.S.create.pts.mag === 4, 'points can be spent on Arcana');
-    await how.pick(0);
-    for (let i = 0; i < 5; i++) await hit('+');
+    check(await Q(page, () => [...document.querySelectorAll('#screen .seg')].length === 8 && ![...document.querySelectorAll('#keys button')].some((b) => /^[+-]$/.test(b.textContent.trim()))), 'every attribute has its own [ - ] and [ + ], and the bottom bar has no + or -');
+    for (let i = 0; i < 5; i++) await how.inc(0);
     await until(page, () => Object.values(__cd.S.create.pts).reduce((a, b) => a + b, 0) === 6, 'no more than six points can be spent');
     await hit('Next');
     await until(page, () => __cd.S.create.step === 5, 'the application ends on a summary card');
@@ -346,7 +345,9 @@ async function phone(w, h) {
     check(L.noHScroll && L.fits && L.appH, 'no sideways scroll; the app fits the visible viewport');
     check(L.W >= 36 && L.W <= 80, `the terminal is ${L.W} columns at ${L.fs.toFixed(1)}px`);
     check((await controls(page)).every((c) => c.ok && c.free), 'every control is at least 44 px, on screen and not covered (dial screen)');
-    await dialAndRegister(page, { tap: tapKey, pick: tapRow });
+    const tapSeg = async (act) => { const el = await page.$(`#screen .seg[data-act="${act}"]`); if (el) await tapEl(el); };
+    await dialAndRegister(page, { tap: tapKey, pick: tapRow, inc: (i) => tapSeg('create:inc:' + i) });
+
     await tapKey('The Door');
     await until(page, () => __cd.S.screen === 'door', 'a tap on The Door enters it');
     L = await layout(page);
