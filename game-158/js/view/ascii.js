@@ -62,7 +62,8 @@ export function sideBySide(a, b, wa, gap = 2) {
 }
 /** A mm:ss clock. */
 export const mmss = (s) => { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-export const num = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)));
+const tidy = (x) => x.toFixed(1).replace(/\.0$/, '');
+export const num = (n) => (n >= 1e6 ? tidy(n / 1e6) + 'M' : n >= 1e4 ? tidy(n / 1e3) + 'k' : String(Math.round(n)));
 
 // the title in block letters: a 4x5 font with a column of space between letters
 const GLYPH = {

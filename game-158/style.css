@@ -68,3 +68,12 @@ body.no-crt #app::after { display: none; }
 
 @media (max-width: 520px) { #bar { padding-left: 100px; gap: 4px; justify-content: flex-end; } #bar-title, #bar-status { display: none; } .key { padding: 0 9px; font-size: 14px; } #keys { gap: 5px; padding: 6px 6px; } }
 @media (prefers-reduced-motion: reduce) { .toast { animation-duration: 3s; } }
+
+/* a phone on its side has no height to spare: the command bar becomes one slim row */
+@media (max-height: 520px) {
+    #bar { min-height: 46px; }
+    #keys { gap: 4px; padding: 4px 6px; }
+    .key { font-size: 13px; min-height: 44px; padding: 0 7px; }
+    .key b { margin-right: 0.25em; }
+    #term { padding-top: 4px; padding-bottom: 4px; }
+}

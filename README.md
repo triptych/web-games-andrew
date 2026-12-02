@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-157 games, `game-001` through `game-157`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+158 games, `game-001` through `game-158`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -198,6 +198,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 155 | [Threshold](game-155/) | A cel-shaded document thriller: chained to a desk before a magical portal, read each soul's Writ against the Registry's Edicts, spend a dwindling candle on questions, and decide who may climb the stairs behind you. 42 souls, nine shifts of quotas, liars and red herrings, coins that give you the strength to break your chain, and a secret about who you are; all art, music and sound by ElevenLabs | Canvas 2D |
 | 156 | [HOTSLICE HIGHWAY](game-156/) | A 1991-arcade 3D delivery run on a rocket skateboard: skate five neon districts, fling pizzas at glowing doorsteps for a streak that sets your board on fire, ollie the cones, dodge the traffic and beat an anchovy-van boss at the end of each. Drawn at 540 px with scanlines; Meshy models, ElevenLabs music, effects and art; one-thumb touch controls | three.js |
 | 157 | [EBBTIDE](game-157/) | A reverse RPG: the archmage who saved the world is cursed to lose a power at every Ebb. Choose what he lets go of, give his relics to the friends who join him, restore the Hollowed in side-on Shell-and-Break battles, and walk him across a tilt-shift diorama kingdom to retire by the sea. Meshy figurines, fal paintings, ElevenLabs score and voices; three endings | three.js |
+| 158 | [CRYPTDOOR](game-158/) | A fully idle BBS door game in ASCII: dial in, fill out the new-user application, and let a party of recruits fight, loot and chase seven Keycodes while you are away. Quests, epic quests, offline progress, cloud saves, a real modem handshake. | DOM text |
 | 142 | [Kaboom Keep](game-142/) | A whimsical physics cannon game: blast toy-block castles to bits and knock over every little knight, prince and wizard; a rigid-body engine written for the game, five cannonballs, 48 castles from a proved generator plus Endless Siege; fal art, ElevenLabs music, effects and voices | three.js |
 
 ### Highlights
