@@ -1,0 +1,88 @@
+{
+ "apprentice": {
+  "preview": "01a23c8d-10eb-7777-ad12-d11dcbb10684",
+  "previewCredits": 20,
+  "refine": "01a23c8d-dd56-74c9-9688-334ff8bec9a4",
+  "done": true,
+  "refineCredits": 10
+ },
+ "orrin": {
+  "preview": "01a23c8d-1b56-732d-8b04-314c1de24b19",
+  "previewCredits": 20,
+  "refine": "01a23c8d-e8d1-7409-9f4f-339766aa5bbd",
+  "done": true,
+  "refineCredits": 10
+ },
+ "puck": {
+  "preview": "01a23c8d-25e6-730d-993c-64d18ae28ae8",
+  "previewCredits": 20,
+  "refine": "01a23c8d-f1ef-774d-bc76-b602a12572f3"
+ },
+ "elowen": {
+  "preview": "01a23c8d-2fa1-7084-8474-c3b768353f14",
+  "previewCredits": 20,
+  "refine": "01a23c8d-f9ef-7516-a8e4-c34e577c9fe3",
+  "done": true,
+  "refineCredits": 10
+ },
+ "pip": {
+  "preview": "01a23c8d-3c49-771d-8076-4d633935faf7",
+  "previewCredits": 20,
+  "refine": "01a23c8e-0310-733a-9808-0b53b81f7463",
+  "done": true,
+  "refineCredits": 10
+ },
+ "sylas": {
+  "preview": "01a23c8d-44dc-75b1-9dd8-cd2c5229436b",
+  "previewCredits": 20,
+  "refine": "01a23c8e-0caa-735a-abeb-998772ecbe01",
+  "done": true,
+  "refineCredits": 10
+ },
+ "grubnik": {
+  "preview": "01a23c8d-4f01-758e-816e-d406b5bfc38e",
+  "previewCredits": 20,
+  "refine": "01a23c8e-b896-7486-820e-46d44eebfa22"
+ },
+ "nerissa": {
+  "preview": "01a23c8d-5840-7326-afda-96eecab3766c",
+  "previewCredits": 20,
+  "refine": "01a23c8e-16d5-7337-bfa2-01bdf716265a",
+  "done": true,
+  "refineCredits": 10
+ },
+ "cauldron": {
+  "preview": "01a23c8d-6218-75fa-9f68-9b83a6599e9c",
+  "previewCredits": 20,
+  "refine": "01a23c8e-1ed5-74b4-94c8-a54d203d9f98",
+  "done": true,
+  "refineCredits": 10
+ },
+ "alembic": {
+  "preview": "01a23c8d-6ada-72fd-b121-5931184f6cc0",
+  "previewCredits": 20,
+  "refine": "01a23c8e-26b5-70b0-9d91-6d4140ce49a5",
+  "done": true,
+  "refineCredits": 10
+ },
+ "rabbit": {
+  "preview": "01a23c8d-8812-7582-be1c-df63e493d5a9",
+  "previewCredits": 20,
+  "refine": "01a23c8e-dbeb-73f5-be19-f7d0355ae967",
+  "done": true,
+  "refineCredits": 10
+ },
+ "heron": {
+  "preview": "01a23c8d-9379-77b5-8e44-11f3dce9d7cf",
+  "previewCredits": 20,
+  "refine": "01a23c8e-e3f6-7633-bb6a-27686bc863c9"
+ },
+ "kiln": {
+  "preview": "01a23c8e-2c00-7538-abd8-0a427c8fe9d3",
+  "previewCredits": 20,
+  "refine": "01a23c8f-6521-714c-bc2a-5e458378586c"
+ },
+ "fox": {
+  "preview": "01a23c8e-d3cd-73c7-83cf-b17f483bb3f9"
+ }
+}

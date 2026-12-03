@@ -39,3 +39,8 @@ game-157/dev/art/raw/
 game-157/dev/audio/raw/
 game-158/dev/audio/raw/
 game-158/dev/hgc/raw/
+
+# Hazelmoor: raw Meshy GLBs, fal sheets and ElevenLabs downloads (rebuilt by the scripts in game-160/dev)
+game-160/dev/meshy/raw/
+game-160/dev/art/raw/
+game-160/dev/audio/raw/
