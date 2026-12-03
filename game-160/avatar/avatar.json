@@ -89,6 +89,7 @@
  ],
  "update": "Hazelmoor is now v{version}! Something new is growing in the valley. Come and see? 🦉",
  "updates": {
+  "1.1.1": "Hoo! You, Orrin, Grubnik and Elowen all walk properly now. No more wobbly robes, and Orrin's staff has stopped bending. I was getting worried. 🦉",
   "1.1.0": "Hoo! Everyone in the valley has learned to walk properly. Pip does a funny little trot now, and Orrin sways when he stands about. Come and see! 🦉"
  },
  "bye": [
