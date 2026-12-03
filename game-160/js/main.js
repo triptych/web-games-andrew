@@ -12,6 +12,7 @@ import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } fr
 import { newGame, step, act, world, isNight } from './sim/game.js';
 import { biomeAt, BIOME } from './sim/world.js';
 import { makeBot, botStep } from './sim/bot.js';
+import { nextGoal, pickAt, pickables } from './sim/guide.js';
 import { ITEMS } from './sim/data/items.js';
 import { icon, esc } from './ui/icons.js';
 
@@ -47,6 +48,7 @@ let acc = 0, time = 0, last = performance.now(), saveT = 0, musicT = 0;
 let bot = makeBot();
 let autoplay = false;
 let wasRunning = false;
+let goal = null, goalT = 0;   // the guide's next goal, refreshed a few times a second
 const seen = {};
 
 function attractGame() { const g = newGame(20160); g.clock = 9 * 60; return g; }
@@ -82,6 +84,31 @@ $('btn-pause').addEventListener('click', () => pause());
 for (const b of document.querySelectorAll('#hud-btns [data-panel]')) b.addEventListener('click', () => openPanel(b.dataset.panel));
 $('hud-track').addEventListener('click', () => openPanel('book', 'me'));
 $('hud-track').addEventListener('keydown', (e) => { if (e.key === 'Enter') openPanel('book', 'me'); });
+$('hud-goal').addEventListener('click', () => walkToGoal());
+$('hud-goal').addEventListener('keydown', (e) => { if (e.key === 'Enter') walkToGoal(); });
+
+// ------------------------------------------------------------------ click (or tap) to walk, and the guide
+function guideOn() { return settings.guide !== 'off'; }
+function refreshGoal() { goal = mode === 'play' && guideOn() ? nextGoal(G) : null; goalT = 0.4; }
+function walkTo(x, z, target) {
+    const r = doAct({ t: 'goto', x, z, target: target || null });
+    if (!r.ok && r.msg) ui.toast(esc(r.msg));
+    return r.ok;
+}
+function walkToGoal() {
+    if (mode !== 'play' || ui.anyScreen()) return;
+    refreshGoal();
+    if (!goal) { ui.toast('Nothing on the board needs you right now. Wander where you like!'); return; }
+    if (walkTo(goal.x, goal.z, goal)) audio.ui('click');
+}
+input.onTap = (cx, cy) => {
+    if (mode !== 'play' || ui.anyScreen()) return;
+    const r = $('view').getBoundingClientRect(), sx = cx - r.left, sy = cy - r.top;
+    // something you can use, drawn near the tap; else the ground there (and whatever stands on it)
+    let thing = view.pickThing(G, pickables(G), sx, sy);
+    if (!thing) { const spot = view.pickGround(G, sx, sy); if (!spot) return; thing = pickAt(G, spot.x, spot.z) || { x: spot.x, z: spot.z }; }
+    walkTo(thing.x, thing.z, thing.kind ? thing : null);
+};
 
 function startGame(g) {
     G = g;
@@ -173,6 +200,7 @@ function handlePresses() {
     }
     if (mode !== 'play') return;
     if (key === 'Escape' || key === 'KeyP') pause();
+    else if (key === 'KeyG') walkToGoal();
     else if (HOTKEYS[key]) openPanel(HOTKEYS[key]);
 }
 
@@ -182,6 +210,7 @@ function flushEvents() {
     for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
     view.onEvents(G, ev);
     if (mode === 'title') return;
+    if (ev.some((e) => e.type !== 'navend')) goalT = 0;
     audio.onEvents(G, ev);
     ui.onEvents(G, ev);
     panels.refresh();
@@ -266,8 +295,10 @@ function frame(now) {
     flushEvents();
     musicT -= dt;
     if (musicT <= 0) { musicT = 1.5; audio.setMusic(musicFor()); }
-    view.frame(G, dt, time, { attract: mode === 'title' });
-    if (mode === 'play') ui.hud(G, dt);
+    goalT -= dt;
+    if (goalT <= 0) refreshGoal();
+    view.frame(G, dt, time, { attract: mode === 'title', guide: goal });
+    if (mode === 'play') ui.hud(G, dt, guideOn() ? goal : null);
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode === 'play') saveGame(G); } });
@@ -278,6 +309,8 @@ if (DEBUG) {
     window.__hz = {
         get G() { return G; },
         get mode() { return mode; },
+        get goal() { return goal; },
+        walkToGoal, tap: (x, y) => input.onTap(x, y),
         seen, view, ui, audio, input, panels, flows, talk,
         start(seed = 1) { startGame(newGame(seed)); return G; },
         autoplay(on = true) { autoplay = on; bot = makeBot(); },

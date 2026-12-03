@@ -31,7 +31,7 @@ Passing tests don't mean the screen looks right: look at the screenshots.
 `ui` (`ui.stack` is the open screens), `panels` (`panels.kind`), `flows`, `talk`, `audio`, `input`, `start(seed)` (skips the
 title), `autoplay(on)` (the bot walks, picks and crafts through the real loop), `ff(seconds)` (the bot runs the sim ahead with
 no animation), `act(cmd)` (a command as the UI sends it, e.g. `{ t: 'craft', recipe: 'lavdust' }`), `save()`, `hasSave`,
-`quality`. URL: `&fast=N` runs N× the simulation per frame, `&q=low|high` the graphics level.
+`quality`, `goal` (the guide's next goal), `walkToGoal()`, `tap(clientX, clientY)` (a click on the world). URL: `&fast=N` runs N× the simulation per frame, `&q=low|high` the graphics level.
 
 The sim modules can be imported in a page (`await import('./js/sim/game.js')`): they are the same instances the game uses, so a
 test can call `addItem(__hz.G, 'lavender', 1, 2)` or move `__hz.G.player` and the next frame shows it.

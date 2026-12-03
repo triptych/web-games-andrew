@@ -53,6 +53,7 @@
             <div id="hud-clock" class="chip"><span id="hud-weather" aria-hidden="true">☀</span> <span id="hud-time">6:00 am</span> <span id="hud-day" class="dim">Day 1</span></div>
             <div id="hud-place" class="chip dim">Hazel Tower</div>
             <div id="hud-track" class="chip track" role="button" tabindex="0" aria-label="Today's errands and your trial"></div>
+            <div id="hud-goal" class="chip guide" role="button" tabindex="0" aria-label="Next goal: walk there" hidden></div>
         </div>
         <div id="hud-right">
             <div class="chip" id="hud-silver" title="Silver">◈ <b>20</b></div>
@@ -102,16 +103,19 @@
             <table>
                 <tr><td>WASD / Arrows</td><td>Walk (hold <b>Shift</b> to jog)</td></tr>
                 <tr><td>Space / Enter</td><td>Pick, talk, use</td></tr>
+                <tr><td>Click</td><td>Walk there (click a sparkle, a friend or a station to use it when you arrive)</td></tr>
+                <tr><td>G</td><td>Walk to the next goal (where the gold arrow points)</td></tr>
                 <tr><td>Q / E, drag</td><td>Turn the camera (wheel to zoom)</td></tr>
                 <tr><td>I · B · J · M</td><td>Satchel · Spellbook · Journal · Map</td></tr>
                 <tr><td>Esc / P</td><td>Pause, or close a panel</td></tr>
             </table>
+            <p>A <b>gold arrow</b> at your feet and a beam of light show the way to the next thing your errands or trial need; tap the goal under the errands to walk there. It can be turned off in Settings.</p>
             <h3>The days</h3>
             <p>Each morning Master Orrin pins three errands on the board by the tower door. Deliver them for silver and XP. Grind, distil, fire and brew at the workshop around the tower. Stir in the golden moment for finer results.</p>
             <p>Things grow back each day. Moonpetals bloom only at night, dew lilies only in the morning, and the tidepools open at low tide (late morning and near midnight). Bed is in the tower from 5 pm; if you stay out until 2 am, Puck walks you home.</p>
             <h3>Friends</h3>
             <p>Talk to the folk of the valley once a day and give them gifts they like. Hearts unlock trades, stories and heirlooms. Elowen, Sylas and Nerissa might become more than friends, if you craft a Moonlit Locket.</p>
-            <p>Touch: drag on the left to walk (push far to jog), drag on the right to turn the camera, and tap ✋. Gamepad: left stick, right stick, A, Start.</p>
+            <p>Touch: drag on the left to walk (push far to jog), drag on the right to turn the camera, tap the right side of the world to walk there, and tap ✋. Gamepad: left stick, right stick, A, Start.</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Got it</button></div>
         </div>
     </div>
@@ -126,6 +130,9 @@
                 <select id="set-quality"><option value="auto">Automatic</option><option value="high">Pretty (shadows)</option><option value="low">Fast</option></select>
             </label>
             <label class="row">Camera speed <input type="range" id="set-cam" min="0.3" max="2" step="0.1"></label>
+            <label class="row">Quest arrow
+                <select id="set-guide"><option value="on">Show the way</option><option value="off">Off</option></select>
+            </label>
             <label class="row">Touch controls
                 <select id="set-touch"><option value="auto">Automatic</option><option value="on">Always</option><option value="off">Never</option></select>
             </label>

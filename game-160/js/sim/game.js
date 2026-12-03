@@ -4,7 +4,7 @@
 
 import { PLAYER, TIME, REACH, BAG, XP, FRIENDSHIP, NODE, BOARD, SKILLS, levelXp, skillXp, MAX_LEVEL } from '../config.js';
 import { makeRng, hash3 } from '../rng.js';
-import { getWorld, walkable, collidersNear, groundAt, onPath, placeName } from './world.js';
+import { getWorld, walkable, collidersNear, groundAt, onPath, placeName, findPath } from './world.js';
 import { ITEMS, RECIPES, RECIPE, DEVICES, SPELLS } from './data/items.js';
 import { FRIENDS, FRIEND_IDS, HEART, MAX_HEARTS, SCENE_HEARTS } from './data/friends.js';
 import { RANKS } from './data/story.js';
@@ -39,6 +39,7 @@ export function newGame(seed = 1) {
         stats: { picked: 0, crafted: 0, walked: 0, gifts: 0, quests: 0, discovered: 0 },
         today: { picked: 0, crafted: 0, quests: 0, xp: 0 },
         near: null,
+        nav: null,
         events: [],
     };
     G.board = makeBoard(G);
@@ -243,7 +244,8 @@ function enterZone(G, id) {
 
 // ------------------------------------------------------------------ the fixed step
 const _cols = [];
-/** inp = { mx, mz, run, a }: a world-space direction (length ≤ 1), run held, a = action pressed since the last step. */
+/** inp = { mx, mz, run, a }: a world-space direction (length ≤ 1), run held, a = action pressed since the last step.
+ *  With a route set (act goto, a click on the world) and no steering, the apprentice walks it; any steering ends it. */
 export function step(G, inp, dt) {
     const W = world(G), p = G.player;
     // the clock
@@ -252,11 +254,16 @@ export function step(G, inp, dt) {
     if (before < TIME.sleepy && G.clock >= TIME.sleepy) G.events.push({ type: 'sleepy' });
     if (G.clock >= TIME.doze) { dozeOff(G); return; }
 
-    // walking
-    let mx = inp.mx || 0, mz = inp.mz || 0;
+    // walking: steering, or a route
+    let mx = inp.mx || 0, mz = inp.mz || 0, run = inp.run, a = inp.a;
+    if (G.nav) {
+        if (Math.hypot(mx, mz) > 0.15) endNav(G, false, 'steer');
+        else if (G.nav.zone !== G.zone || G.nav.day !== G.day) endNav(G, false, 'moved');
+        else { const r = navStep(G, W, dt); mx = r.mx; mz = r.mz; run = run || r.run; a = a || r.a; }
+    }
     const len = Math.hypot(mx, mz);
     if (len > 1) { mx /= len; mz /= len; }
-    let speed = (inp.run ? PLAYER.jog : PLAYER.walk) * (1 + PLAYER.wayfareBonus * (G.skills.wayfare.lvl - 1));
+    let speed = (run ? PLAYER.jog : PLAYER.walk) * (1 + PLAYER.wayfareBonus * (G.skills.wayfare.lvl - 1));
     if (spellOn(G, 'featherstep')) speed *= PLAYER.featherstep;
     if (G.zone === 'over' && onPath(W, p.x, p.z)) speed *= PLAYER.pathBonus;
     const vx = mx * speed, vz = mz * speed;
@@ -275,7 +282,57 @@ export function step(G, inp, dt) {
 
     // reach and act
     G.near = findNear(G);
-    if (inp.a && G.near) interact(G, G.near);
+    if (a && G.near) interact(G, G.near);
+}
+
+// ------------------------------------------------------------------ routes (click to walk)
+const STILL = { mx: 0, mz: 0, run: false, a: false };
+const sameThing = (a, b) => a && b && a.kind === b.kind && a.id === b.id;
+function endNav(G, ok, why) {
+    if (!G.nav) return;
+    G.events.push({ type: 'navend', ok, why, target: G.nav.target });
+    G.nav = null;
+}
+/** Plan a route from the apprentice to (x, z); target { kind, id } is used on arrival (picked, talked to, opened). */
+function planNav(G, x, z, target) {
+    const W = world(G), p = G.player;
+    const pts = findPath(W, G.zone, p.x, p.z, x, z);
+    if (!pts) return null;
+    // a spot you can't stand on (water, a rock): stop at the last cell of the way there
+    if (!target && !walkable(W, G.zone, x, z) && pts.length > 1) { pts.pop(); ({ x, z } = pts[pts.length - 1]); }
+    let len = 0;
+    for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+    return { x, z, pts, i: 0, len, target: target ? { kind: target.kind, id: target.id } : null, zone: G.zone, day: G.day, run: len > 18, stuck: 0, strikes: 0, sx: p.x, sz: p.z, retarget: 0.5 };
+}
+function navStep(G, W, dt) {
+    const N = G.nav, p = G.player;
+    // a friend strolls about: keep after them
+    if (N.target?.kind === 'npc') {
+        const s = npcState(G, N.target.id);
+        if (!s.present) { endNav(G, false, 'gone'); return STILL; }
+        N.retarget -= dt;
+        if (N.retarget <= 0) {
+            N.retarget = 0.5;
+            if (Math.hypot(s.x - N.x, s.z - N.z) > 1.5) { const n = planNav(G, s.x, s.z, N.target); if (n) { Object.assign(N, { x: n.x, z: n.z, pts: n.pts, i: 0 }); } }
+        }
+    }
+    // there: use it
+    if (N.target && sameThing(G.near, N.target)) { endNav(G, true, 'arrived'); return { ...STILL, a: true }; }
+    const d = Math.hypot(N.x - p.x, N.z - p.z);
+    if (d < (N.target ? 0.5 : 0.7)) { endNav(G, !N.target, N.target ? 'missing' : 'arrived'); return STILL; }
+    // not getting anywhere (pressed against something) for a while: give up rather than walk on the spot forever.
+    // Measured by movement, not by distance to the end: a route round the river gets no closer for a long time.
+    if ((N.stuck += dt) >= 1.5) {
+        N.stuck = 0;
+        const moved = Math.hypot(p.x - (N.sx ?? Infinity), p.z - (N.sz ?? Infinity));
+        N.sx = p.x; N.sz = p.z;
+        N.strikes = moved < 0.6 ? (N.strikes || 0) + 1 : 0;
+        if (N.strikes >= 2) { endNav(G, false, 'stuck'); return STILL; }
+    }
+    let wp = N.pts[Math.min(N.i, N.pts.length - 1)];
+    while (N.i < N.pts.length - 1 && Math.hypot(wp.x - p.x, wp.z - p.z) < 0.9) { N.i++; wp = N.pts[N.i]; }
+    const dx = wp.x - p.x, dz = wp.z - p.z, l = Math.hypot(dx, dz) || 1;
+    return { mx: dx / l, mz: dz / l, run: N.run, a: false };
 }
 
 function moveTo(G, W, nx, nz) {
@@ -359,9 +416,10 @@ export function aspectsMet(recipe, ids) {
 export const deviceOpen = (G, dev) => G.rank >= DEVICES[dev].rank;
 
 /** The best keys in hand for a recipe (highest quality first), or null if something is missing. */
-export function autoPick(G, recipe) {
+/** Satchel picks for a recipe (pantry too when at home, or when everywhere is set, for planning), or null. */
+export function autoPick(G, recipe, everywhere = false) {
     const avail = {};
-    for (const box of atHome(G) ? [G.bag, G.pantry] : [G.bag]) for (const k in box) avail[k] = (avail[k] || 0) + box[k];
+    for (const box of atHome(G) || everywhere ? [G.bag, G.pantry] : [G.bag]) for (const k in box) avail[k] = (avail[k] || 0) + box[k];
     const take = (pred) => {
         const ks = Object.keys(avail).filter((k) => avail[k] > 0 && pred(parseKey(k).id)).sort((a, b) => parseKey(b).q - parseKey(a).q);
         if (!ks.length) return null;
@@ -703,6 +761,15 @@ export function act(G, cmd) {
             G.events.push({ type: 'sell', item: id, n });
             return { ok: true, msg: `Sold ${n}× ${ITEMS[id].name} for ${sellPrice(id, q) * n} silver.` };
         }
+        case 'goto': {
+            // walk to a spot (a click on the world); target { kind, id } is picked, talked to or opened on arrival
+            if (!Number.isFinite(cmd.x) || !Number.isFinite(cmd.z)) return { ok: false };
+            const n = planNav(G, cmd.x, cmd.z, cmd.target || null);
+            if (!n) { G.events.push({ type: 'navend', ok: false, why: 'noway' }); return { ok: false, msg: 'There is no way through to there.' }; }
+            G.nav = n;
+            return { ok: true, x: n.x, z: n.z, len: n.len };
+        }
+        case 'stop': { const had = !!G.nav; G.nav = null; return { ok: had }; }
         case 'deliver': {
             const post = G.board[cmd.idx];
             if (!post || post.done) return { ok: false };
@@ -752,13 +819,13 @@ export function act(G, cmd) {
 
 // ------------------------------------------------------------------ save
 export function serialize(G) {
-    const { rng, events, near, ...rest } = G;
+    const { rng, events, near, nav, ...rest } = G;
     return JSON.parse(JSON.stringify({ ...rest, rngState: rng.state() }));
 }
 export function deserialize(d) {
     if (!d || d.v !== SAVE_V) throw new Error('unknown save version');
     const { rngState, ...rest } = d;
-    const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [], near: null };
+    const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [], near: null, nav: null };
     G.rng.setState(rngState);
     const W = getWorld(G.seed);
     if (!Array.isArray(G.nodes) || G.nodes.length !== W.nodes.length) throw new Error('save does not match its world');

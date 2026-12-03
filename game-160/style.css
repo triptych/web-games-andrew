@@ -63,6 +63,11 @@ html, body {
 @keyframes pulse { to { opacity: 0.55; } }
 .track { pointer-events: auto; cursor: pointer; border-radius: 12px; white-space: normal; font-size: 13px; line-height: 1.45; max-width: min(300px, 58vw); }
 .track b { color: var(--accent); font-family: var(--serif); font-size: 14px; }
+.guide { pointer-events: auto; cursor: pointer; border-radius: 12px; white-space: normal; font-size: 13px; line-height: 1.35; max-width: min(300px, 58vw); border-color: rgba(255, 210, 74, 0.55); }
+.guide .go { color: #ffd24a; font-weight: 700; }
+.guide .dim { white-space: nowrap; }
+@media (pointer: coarse) { .guide { min-height: 44px; display: flex; align-items: center; } }
+.guide:hover, .guide:focus-visible { background: rgba(70, 56, 30, 0.85); }
 .track .done { color: var(--moss); text-decoration: line-through; opacity: 0.8; }
 .lvl { display: flex; align-items: center; gap: 8px; }
 .lvl i { display: block; width: 70px; height: 7px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }

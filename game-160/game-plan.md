@@ -68,7 +68,8 @@ js/sim/data/items.js    items, aspects, devices, recipes, spells
 js/sim/data/friends.js  the five friends: tastes, trades, hours, lines, heart scenes
 js/sim/data/story.js    the prologue, ranks and trials, Orrin's hints, the epilogue
 js/sim/bot.js           an auto-player: balance tests and the attract camera
-js/view/view.js         renderer, camera, zones, actors, effects; answers G.events
+js/sim/guide.js         the next goal for the errands and trial (the arrow), and what a click on the world means
+js/view/view.js         renderer, camera, zones, actors, effects, the guide arrow and routes; answers G.events
 js/view/world3d.js      the overworld mesh: terrain, water, instanced trees, grass, flowers, rocks, nodes; foliage shader
 js/view/caves.js        the two caves
 js/view/sky.js          sky dome, sun/moon, day-night keyframes, stars, rain, mist
@@ -106,6 +107,7 @@ playtest.
 
 ## Changelog
 
+- 1.2.0 — click or tap to walk (A* routes, use on arrival); a guide arrow, beacon and goal chip to the next errand or trial step.
 - 1.1.2 — signposts are fingerposts lettered on both faces, so they no longer read mirrored from behind.
 - 1.1.1 — the apprentice, Orrin, Grubnik and Elowen remade in a T-pose with empty hands and re-rigged; they no longer distort when they walk.
 - 1.1.0 — the seven people are rigged (Meshy auto-rig) with idle, walk and run clips crossfaded by speed.

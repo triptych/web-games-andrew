@@ -120,6 +120,66 @@ async function desktop() {
         });
     }), 'every signpost reads the right way round from both sides and points along its path');
 
+    // the guide: a goal under the errands, a beacon over it and a gold arrow at the apprentice's feet (v1.2.0)
+    await until(page, () => !!__hz.goal && !document.getElementById('hud-goal').hidden && __hz.view.guideState.beacon, 'the guide names the next goal and lights a beacon over it', 8000);
+    check(await Q(page, () => document.getElementById('hud-goal').textContent.includes(__hz.goal.text)), `the goal chip says what to do (${await Q(page, () => __hz.goal.text)})`);
+    check(await Q(page, () => { const s = __hz.view.guideState; return s.arrow && Math.abs(Math.hypot(s.dir.x, s.dir.z) - 1) < 1e-6; }), 'the gold arrow shows the way');
+    await shot(page, 'desktop-guide');
+
+    // click to walk: the ground a few steps away, then a sparkle further off (picked on arrival)
+    // plain ground a few steps off: nothing there to use (a click by the chest would open it)
+    const spot = await Q(page, async (sim) => {
+        const Gd = await import(sim.replace('game.js', 'guide.js')), Wd = await import(sim.replace('game.js', 'world.js'));
+        const G = __hz.G, p = G.player, W = __hz.view.W;
+        for (const [dx, dz] of [[4, 2], [-4, 2], [3, 4], [-3, 4], [5, 0], [-5, 0], [0, 5]]) {
+            const x = p.x + dx, z = p.z + dz;
+            if (Wd.walkable(W, 'over', x, z) && !Gd.pickAt(G, x, z)) return __hz.view.project(x, Wd.groundAt(W, 'over', x, z), z);
+        }
+        return null;
+    }, SIM);
+    await page.mouse.click(spot.x, spot.y);
+    await until(page, () => !!__hz.G.nav, 'a click on the ground plans a route', 3000);
+    await until(page, () => !__hz.G.nav && __hz.seen.navend > 0, '…and the apprentice walks there', 15000);
+    await closeAll(page);
+    // stand eight steps south of a sparkle with nothing else about, the camera behind, so it is ahead on screen
+    const nodeId = await Q(page, async (sim) => {
+        const Gm = await import(sim), Wd = await import(sim.replace('game.js', 'world.js')), Gd = await import(sim.replace('game.js', 'guide.js'));
+        const G = __hz.G, W = __hz.view.W;
+        for (const n of W.nodes) {
+            if (n.zone !== 'over' || !Gm.nodeShows(G, n)) continue;
+            for (const [dx, dz] of [[0, 8], [2, 7.5], [-2, 7.5], [0, 6]]) {
+                const x = n.x + dx, z = n.z + dz;
+                if (!Wd.walkable(W, 'over', x, z) || Gd.pickAt(G, x, z) || !Wd.findPath(W, 'over', x, z, n.x, n.z)) continue;
+                if (Gd.pickables(G).some((t) => t !== n && t.id !== n.id && Math.hypot(t.x - n.x, t.z - n.z) < 2.5)) continue;
+                G.player.x = x; G.player.z = z; __hz.view.yawT = 0; __hz.view.snapCamera(G);
+                return n.id;
+            }
+        }
+        return null;
+    }, SIM);
+    await page.waitForTimeout(500);
+    const far = nodeId === null ? null : await Q(page, (id) => { const n = __hz.view.W.nodes[id], p = __hz.G.player; const q = __hz.view.project(n.x, (p.y || 0) + 0.2, n.z); return q && q.x > 0 && q.x < innerWidth && q.y > 0 && q.y < innerHeight && ['view', 'cam-zone'].includes(document.elementFromPoint(q.x, q.y)?.id) ? { ...q, id } : null; }, nodeId);
+    if (check(!!far, 'a sparkle is in view a few steps off')) {
+        const n0 = await bagTotal(page);
+        await page.mouse.click(far.x, far.y);
+        await page.waitForTimeout(150);
+        if (!(await Q(page, () => !!__hz.G.nav))) console.log('  note: the sparkle click started no route', far, await Q(page, () => JSON.stringify({ stack: __hz.ui.stack, nav: __hz.G.nav, near: __hz.G.near, seen: __hz.seen.navend, p: [__hz.G.player.x, __hz.G.player.z] })));
+        await until(page, (id) => __hz.G.nav?.target?.kind === 'node' && __hz.G.nav.target.id === id, 'a click on a sparkle walks to that sparkle', 3000, far.id);
+        await until(page, (n) => Object.values(__hz.G.bag).reduce((s, v) => s + v, 0) > n, '…and picks it on arrival', 20000, n0);
+    }
+    // the goal chip walks there; any key takes over
+    await page.waitForTimeout(400);
+    const ends = await Q(page, () => __hz.seen.navend || 0);
+    await click(page, '#hud-goal');
+    await until(page, (n) => (__hz.G.nav && __hz.G.nav.target?.id === __hz.goal?.id) || __hz.seen.navend > n, 'tapping the goal walks toward it', 3000, ends);
+    await page.keyboard.down('ArrowDown');
+    await until(page, () => !__hz.G.nav, 'walking with the keys takes over from the route', 3000);
+    await page.keyboard.up('ArrowDown');
+    const ends2 = await Q(page, () => __hz.seen.navend || 0);
+    await page.keyboard.press('KeyG');
+    await until(page, (n) => !!__hz.G.nav || __hz.seen.navend > n, 'G walks to the next goal too', 3000, ends2);
+    await Q(page, () => __hz.act({ t: 'stop' }));
+
     // forage
     const item = await besideNode(page);
     check(!!item, `found a forage node (${item})`);
@@ -234,6 +294,19 @@ async function phone(w, h, name) {
     const end = await drag(page, z.x, z.y, z.x, z.y - 60);
     await until(page, ([x, zz]) => Math.hypot(__hz.G.player.x - x, __hz.G.player.z - zz) > 1.5, 'dragging the stick walks the apprentice', 20000, p0);
     await end();
+
+    // a tap on the world (right of the stick) walks there
+    const tz = await Q(page, () => {
+        const r = document.getElementById('cam-zone').getBoundingClientRect(), p = __hz.G.player;
+        const q = __hz.view.project(p.x + 2.5, p.y || 0, p.z + 1.5);
+        const inside = q && q.x > r.left + 10 && q.x < r.right - 10 && q.y > r.top + 10 && q.y < r.bottom - 10;
+        return inside ? q : { x: r.left + r.width * 0.5, y: r.top + r.height * 0.5 };
+    });
+    await page.touchscreen.tap(tz.x, tz.y);
+    await until(page, () => !!__hz.G.nav || __hz.seen.navend > 0, 'tapping the world walks there', 5000);
+    await Q(page, () => __hz.act({ t: 'stop' }));
+    await page.waitForTimeout(300);
+    await closeAll(page);   // the tap may have landed on Orrin or a station, which opens it
 
     await besideNode(page);
     const before = await bagTotal(page);
