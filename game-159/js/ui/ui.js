@@ -25,7 +25,7 @@ export class UI {
         // generic buttons
         document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => { this.close(); h.sfx?.('back'); }));
         for (const menu of [$('title-menu'), $('pause-menu')]) {
-            menu.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) { h.sfx?.('click'); h.act(b.dataset.act); } });
+            menu.addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) { h.sfx?.('click'); h.act(b.dataset.act, e.detail > 0); } });
         }
         $('btn-pause').addEventListener('click', () => h.act('pause'));
         $('btn-next').addEventListener('click', () => h.act('nextwave'));
@@ -54,6 +54,11 @@ export class UI {
             lt.addEventListener('click', (e) => { if (!e.target.closest('button')) { this.initials.cur = i; this.drawInitials(); } });
         });
         $('btn-initials').addEventListener('click', () => this.confirmInitials());
+        // while the initials are open the keys belong to the game, not to a focused button: no native click, no double action
+        window.addEventListener('keydown', (e) => {
+            if (!this.initialsOpen() || e.target?.tagName !== 'BUTTON') return;
+            if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.target.blur(); }
+        }, true);
         // the attract screen: a press anywhere (outside the menu buttons) inserts a coin
         $('attract').addEventListener('pointerdown', (e) => { if (!e.target.closest('button')) h.act('coin'); });
         $('version').textContent = 'V' + (h.version || '1.0.0');
@@ -169,13 +174,13 @@ export class UI {
         this.sig.between = sig;
         $('bt-title').textContent = info?.boss ? `BOSS DOWN! WAVE ${G.wave}` : `WAVE ${G.wave} CLEARED`;
         $('bt-sub').textContent = info ? `BONUS ${fmt(info.bonus)} · ${info.healed} MUSHROOMS MENDED · +$${info.gold}` : 'BUILD, UPGRADE, THEN PICK A PERK';
-        const box = $('perks'); box.innerHTML = '';
+        const box = $('perks'); box.innerHTML = ''; const shownAt = performance.now();   // a ghost tap from the bomb button must not pick a card
         if (G.offer) {
             for (const id of G.offer) {
                 const p = PERKS[id], have = G.perks[id] || 0;
                 const b = document.createElement('button'); b.className = 'perk';
                 b.innerHTML = `<span class="pi">${p.icon}</span><b>${p.name.toUpperCase()}</b><span class="t">${p.text}</span><small>${have ? 'LV ' + have + ' → ' + (have + 1) : 'NEW'}</small>`;
-                b.addEventListener('click', () => this.h.perk(id));
+                b.addEventListener('click', () => { if (performance.now() - shownAt > 500) this.h.perk(id); });
                 box.appendChild(b);
             }
         } else box.innerHTML = '<p>PERK TAKEN. BUILD, THEN GO.</p>';
@@ -216,7 +221,7 @@ export class UI {
         this.open('over');
         if (qualified) {
             $('initials').hidden = false; this.initials = { chars: [0, 0, 0], cur: 0, done: onInitials };
-            this.drawInitials();
+            this.drawInitials(); document.activeElement?.blur?.();
         } else { $('initials').hidden = true; this.showOverTable(-1); }
     }
     showOverTable(rank) {

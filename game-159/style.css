@@ -204,7 +204,7 @@ ol.scores li.me { background: rgba(38, 246, 255, 0.18); animation: blink 0.8s st
 }
 @media (min-aspect-ratio: 5/4) and (max-height: 520px) {
     #hud { top: calc(4px + var(--safe-t)); padding-left: 100px; } #hud2 { top: calc(40px + var(--safe-t)); font-size: 9px; } .drawer { top: calc(70px + var(--safe-t)); }
-    #dock { top: calc(66px + var(--safe-t)); width: min(250px, 30vw); padding: 6px; } #dock-info { font-size: 7px; min-height: 30px; } #dock-buttons .tbtn { min-height: 40px; }
+    #dock { top: calc(66px + var(--safe-t)); width: min(250px, 30vw); padding: 6px; } #dock-info { font-size: 7px; min-height: 30px; } #dock-buttons .tbtn { min-height: 44px; }
     .screen { padding-top: 40px; } #btn-pause { right: calc(10px + var(--safe-r)); top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .blink, .logo, #attract .pane .art { animation: none !important; } .pop { animation-duration: 0.01s; } }

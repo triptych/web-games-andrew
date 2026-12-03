@@ -65,7 +65,7 @@ const Q = (page, fn, arg) => page.evaluate(fn, arg);
 const shot = (page, name) => page.screenshot({ path: path.join(OUT, `bt-${name}.png`) });
 const until = (page, fn, msg, timeout = 60000, arg = null) => page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => check(true, msg), async () => {
     check(false, msg);
-    const d = await page.evaluate(() => ({ app: __nm.app.mode, G: __nm.G?.mode, hp: __nm.G?.lives, between: document.getElementById('between')?.hidden, offer: __nm.G?.offer, credits: __nm.credits(), active: document.activeElement?.id || document.activeElement?.tagName })).catch(() => null);
+    const d = await page.evaluate(() => ({ overHidden: document.getElementById('over')?.hidden, tblHidden: document.getElementById('over-scores')?.hidden, initHidden: document.getElementById('initials')?.hidden, app: __nm.app.mode, G: __nm.G?.mode, hp: __nm.G?.lives, between: document.getElementById('between')?.hidden, offer: __nm.G?.offer, credits: __nm.credits(), active: document.activeElement?.id || document.activeElement?.tagName })).catch(() => null);
     console.log('    state:', JSON.stringify(d), errors.slice(0, 2).join(' | '));
 });
 const text = (page, sel) => Q(page, (s) => document.querySelector(s)?.textContent?.trim() ?? null, sel);
@@ -245,14 +245,16 @@ async function phone(w, h, name) {
     await end();
     check(x1 > x0 + 0.5, `dragging on the field flies the ship (${x0.toFixed(1)} → ${x1.toFixed(1)})`);
     await shot(page, `${name}-play`);
+    await Q(page, () => { __nm.start(11); __nm.G.ship.inv = 9999; for (const c of __nm.G.chains) for (const s of c.segs) s.hp = 9999; });   // a fresh run, so the wave is still going when the bomb is tapped
     await tapXY(page, (await Q(page, () => { const b = document.getElementById('btn-bomb').getBoundingClientRect(); return b.left + b.width / 2; })), (await Q(page, () => { const b = document.getElementById('btn-bomb').getBoundingClientRect(); return b.top + b.height / 2; })));
     await until(page, () => __nm.G.stats.bombs >= 1, 'tapping ✸ fires a bomb');
     // the draft on a phone
     await Q(page, () => { for (const c of __nm.G.chains) for (const s of c.segs) s.hp = 0.0001; __nm.G.queue.length = 0; });
-    await until(page, () => __nm.G.mode === 'between' && !document.getElementById('between').hidden, 'the draft shows on the phone', 30000);
+    await until(page, () => __nm.G.mode === 'between' && !document.getElementById('between').hidden && !!document.querySelector('#perks .perk'), 'the draft shows on the phone', 30000);
     await shot(page, `${name}-between`);
     const perk = await Q(page, () => { const b = document.querySelector('#perks .perk').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; });
     check(perk.w >= 44 && perk.h >= 44, 'perk cards are finger-sized');
+    await page.waitForTimeout(650);                                  // cards ignore taps for 0.5 s (ghost-tap guard)
     await tapXY(page, perk.x, perk.y);
     await until(page, () => __nm.G.offer === null, 'tapping a perk takes it');
     check((await onTop(page, '#btn-next')) === 'ok', `NEXT WAVE is tappable (${await onTop(page, '#btn-next')})`);

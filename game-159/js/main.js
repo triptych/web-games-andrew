@@ -40,7 +40,7 @@ let arena = null;
 
 const ui = new UI({
     settings, version: VERSION,
-    act: (a) => actions[a]?.(),
+    act: (a, pointer) => actions[a]?.(pointer),
     sfx: (k) => audio.ui(k),
     bindButton: (el, fn) => input.bindButton(el, fn),
     settingsChanged,
@@ -95,7 +95,7 @@ addEventListener('orientationchange', () => setTimeout(layout, 120));
 // ---------------------------------------------------------------------------------------------- game flow
 const actions = {
     coin() { insertCoin(); },
-    start() { audio.init(); if (app.credits < 1) { app.credits = 1; audio.play('coin'); } startFromCredit(); },
+    start(pointer) { if (pointer && app.credits < 1) { app.credits = 1; audio.play('coin'); } insertCoin(); },
     continue() { audio.init(); const G = save.loadGame(); if (G) begin(G); else ui.toast('NO SAVED GAME'); },
     scores() { audio.init(); ui.open('scores'); },
     howto() { ui.open('howto'); },
@@ -305,7 +305,8 @@ function routeKeys() {
         return;
     }
     if (app.mode === 'over') {
-        if (ui.initialsOpen()) { ui.initialsKey(code); return; }
+        if (ui.initialsOpen()) { if ((code === 'Enter' || code === 'Space') && document.activeElement?.tagName === 'BUTTON') document.activeElement.blur(); ui.initialsKey(code); return; }
+        if ((code === 'Enter' || code === 'Space') && document.activeElement?.tagName === 'BUTTON') return;   // the focused button handles its own click
         if (code === 'Enter' || code === 'Space') actions.again();
         else if (code === 'Escape') actions.title();
         return;
