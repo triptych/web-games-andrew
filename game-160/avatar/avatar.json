@@ -88,6 +88,9 @@
   }
  ],
  "update": "Hazelmoor is now v{version}! Something new is growing in the valley. Come and see? 🦉",
+ "updates": {
+  "1.1.0": "Hoo! Everyone in the valley has learned to walk properly. Pip does a funny little trot now, and Orrin sways when he stands about. Come and see! 🦉"
+ },
  "bye": [
   "Off you go. Mind the river stones. 🦉",
   "Goodnight, apprentice. I'll keep an eye on the cauldron."

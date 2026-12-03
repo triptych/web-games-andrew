@@ -106,4 +106,5 @@ playtest.
 
 ## Changelog
 
+- 1.1.0 — the seven people are rigged (Meshy auto-rig) with idle, walk and run clips crossfaded by speed.
 - 1.0.0 — first release.
