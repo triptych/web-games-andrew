@@ -4,26 +4,37 @@
   "previewCredits": 20,
   "refine": "01a23c8d-dd56-74c9-9688-334ff8bec9a4",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-6d57-74c4-88c5-d5fa2d2d6cb3",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "orrin": {
   "preview": "01a23c8d-1b56-732d-8b04-314c1de24b19",
   "previewCredits": 20,
   "refine": "01a23c8d-e8d1-7409-9f4f-339766aa5bbd",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-7a38-7591-8f67-8eecede95633",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "puck": {
   "preview": "01a23c8d-25e6-730d-993c-64d18ae28ae8",
   "previewCredits": 20,
-  "refine": "01a23c8d-f1ef-774d-bc76-b602a12572f3"
+  "refine": "01a23c8d-f1ef-774d-bc76-b602a12572f3",
+  "done": true,
+  "refineCredits": 10
  },
  "elowen": {
   "preview": "01a23c8d-2fa1-7084-8474-c3b768353f14",
   "previewCredits": 20,
   "refine": "01a23c8d-f9ef-7516-a8e4-c34e577c9fe3",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-3f12-7657-8510-e53ffca5ddf6",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "pip": {
   "preview": "01a23c8d-3c49-771d-8076-4d633935faf7",
@@ -37,52 +48,83 @@
   "previewCredits": 20,
   "refine": "01a23c8e-0caa-735a-abeb-998772ecbe01",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-4989-76ac-bd1f-b9d21c54be47",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "grubnik": {
   "preview": "01a23c8d-4f01-758e-816e-d406b5bfc38e",
   "previewCredits": 20,
-  "refine": "01a23c8e-b896-7486-820e-46d44eebfa22"
+  "refine": "01a23c8e-b896-7486-820e-46d44eebfa22",
+  "done": true,
+  "refineCredits": 10,
+  "retexture": "01a23c96-5ef3-7142-8b08-7c40cb687789",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "nerissa": {
   "preview": "01a23c8d-5840-7326-afda-96eecab3766c",
   "previewCredits": 20,
   "refine": "01a23c8e-16d5-7337-bfa2-01bdf716265a",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-545a-7580-89c3-1f3567dd725c",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "cauldron": {
   "preview": "01a23c8d-6218-75fa-9f68-9b83a6599e9c",
   "previewCredits": 20,
   "refine": "01a23c8e-1ed5-74b4-94c8-a54d203d9f98",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-85b2-7719-9fac-645893d7b897",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "alembic": {
   "preview": "01a23c8d-6ada-72fd-b121-5931184f6cc0",
   "previewCredits": 20,
   "refine": "01a23c8e-26b5-70b0-9d91-6d4140ce49a5",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-8fdf-70a3-8714-8eab76e671d6",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "rabbit": {
   "preview": "01a23c8d-8812-7582-be1c-df63e493d5a9",
   "previewCredits": 20,
   "refine": "01a23c8e-dbeb-73f5-be19-f7d0355ae967",
   "done": true,
-  "refineCredits": 10
+  "refineCredits": 10,
+  "retexture": "01a23c96-a771-7499-ab1c-ba9843c64dbc",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "heron": {
   "preview": "01a23c8d-9379-77b5-8e44-11f3dce9d7cf",
   "previewCredits": 20,
-  "refine": "01a23c8e-e3f6-7633-bb6a-27686bc863c9"
+  "refine": "01a23c8e-e3f6-7633-bb6a-27686bc863c9",
+  "done": true,
+  "refineCredits": 10,
+  "retexture": "01a23c96-9e40-77eb-905b-60a13f2ae17c",
+  "retextured": true,
+  "retextureCredits": 10
  },
  "kiln": {
   "preview": "01a23c8e-2c00-7538-abd8-0a427c8fe9d3",
   "previewCredits": 20,
-  "refine": "01a23c8f-6521-714c-bc2a-5e458378586c"
+  "refine": "01a23c8f-6521-714c-bc2a-5e458378586c",
+  "done": true,
+  "refineCredits": 10
  },
  "fox": {
-  "preview": "01a23c8e-d3cd-73c7-83cf-b17f483bb3f9"
+  "preview": "01a23c8e-d3cd-73c7-83cf-b17f483bb3f9",
+  "previewCredits": 20,
+  "refine": "01a23c8f-ef40-7309-aa72-cb1c03d3b2c0",
+  "done": true,
+  "refineCredits": 10
  }
 }

@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-159 games, `game-001` through `game-159`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+160 games, `game-001` through `game-160`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -200,6 +200,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 157 | [EBBTIDE](game-157/) | A reverse RPG: the archmage who saved the world is cursed to lose a power at every Ebb. Choose what he lets go of, give his relics to the friends who join him, restore the Hollowed in side-on Shell-and-Break battles, and walk him across a tilt-shift diorama kingdom to retire by the sea. Meshy figurines, fal paintings, ElevenLabs score and voices; three endings | three.js |
 | 158 | [CRYPTDOOR](game-158/) | A fully idle BBS door game in ASCII: dial in, fill out the new-user application, and let a party of recruits fight, loot and chase seven Keycodes while you are away. Quests, epic quests, offline progress, cloud saves, a real modem handshake. | DOM text |
 | 159 | [NEON MEGAPEDE '84](game-159/) | A 1984 arcade cabinet that never existed: a neon centipede tower defense with a coin-up attract loop, a bot-played demo, three-letter high scores, bloom + CRT post, and fal, ElevenLabs and Meshy media. | three.js |
+| 160 | [Hazelmoor](game-160/) | A cozy walking sim: an apprentice wizard forages a seeded 3D valley of forest, river, beach and caves, refines finds in a cauldron, mortar, alembic and kiln, runs daily errands, climbs five ranks and befriends (or courts) a dryad, a gnome, an elf, a goblin and a selkie; fal, ElevenLabs and Meshy media. | three.js |
 
 ### Highlights
 

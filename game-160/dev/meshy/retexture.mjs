@@ -17,22 +17,18 @@ const ART = path.join(HERE, '..', 'art', 'raw');
 const tasks = JSON.parse(fs.readFileSync('tasks.json', 'utf8'));
 const save = () => fs.writeFileSync('tasks.json', JSON.stringify(tasks, null, 1));
 
-const PAINT = 'hand-painted tabletop miniature, rich saturated storybook colours, clean painted details, ';
+const PAINT = 'hand-painted storybook watercolour figurine, soft warm natural colours, clean painted details, ';
 export const RETEXTURE = {
-    corwen: { image: 'portrait-corwen.png', text: PAINT + 'old wizard: midnight-blue robe with silver stars, brown cloak, silver-white beard and hair, warm skin, pale wooden staff' },
-    pell: { image: 'portrait-pell.png', text: PAINT + 'young squire: mustard-yellow tabard over polished steel breastplate, sandy blond hair, freckled skin, brown leather boots, steel sword' },
-    marisol: { image: 'portrait-marisol.png', text: PAINT + 'fisherwoman: teal oiled sea coat, black and silver braid, sun-browned skin, dark trousers, iron harpoon with rope' },
-    ilo: { image: 'portrait-ilo.png', text: PAINT + 'monk: oatmeal cream habit with a rope belt, dark brown skin, short grey beard, brown sandals, plain wooden staff' },
-    hound: { text: PAINT + 'brindled brown and tan farm dog with a darker muzzle and a red collar' },
-    toad: { text: PAINT + 'olive green and mossy brown toad with a pale yellow belly and golden eyes' },
-    eel: { text: PAINT + 'silver-green river eel with a pale belly, dark spotted back and a little orange fin edge' },
-    troll: { text: PAINT + 'mossy green-grey river troll skin with patches of real moss, brown leaf loincloth, yellowed nails' },
-    moth: { text: PAINT + 'pale luna moth: soft mint green wings with lavender eyespots and cream fuzzy body' },
-    golem: { text: PAINT + 'made entirely of translucent pale blue glacier ice and white snow, frosty highlights, glowing cyan eyes, no clothing, no red' },
-    wyrm: { text: PAINT + 'snow-white dragon scales with pale blue shading, ice-blue wing membranes, golden eyes, pale horn' },
-    crab: { text: PAINT + 'bright red-orange crab shell with cream underside and dark claw tips' },
-    bell: { text: PAINT + 'old bronze bell with green verdigris patina on dark weathered oak beams with iron straps' },
-    wisp: { text: PAINT + 'a glowing spirit of pale gold and mint green flame, translucent luminous skin, warm light' },
+    elowen: { image: 'portrait-elowen.png', text: PAINT + 'dryad: warm light-brown bark-patterned skin, long hair of bright green oak leaves with white blossoms, mossy green ivy dress, soft green eyes' },
+    sylas: { image: 'portrait-sylas.png', text: PAINT + 'wood elf ranger: long auburn hair, deep forest-green hooded cloak, brown leather jerkin and boots, honey-brown wooden longbow, fair skin' },
+    nerissa: { image: 'portrait-nerissa.png', text: PAINT + 'selkie: wavy sea-blue hair, grey spotted sealskin cloak, sea-green dress, fair freckled skin' },
+    grubnik: { image: 'portrait-grubnik.png', text: PAINT + 'goblin merchant: bright green skin, patchwork coat of red, orange, purple and green patches, brass goggles, brown backpack, glowing brass lantern' },
+    apprentice: { image: 'portrait-apprentice.png', text: PAINT + 'young apprentice wizard: copper hair, moss-green hooded robe, brown floppy pointed hat with green leaves, brown leather satchel, wooden wand' },
+    orrin: { image: 'portrait-orrin.png', text: PAINT + 'old wizard: deep blue robe with silver stars, tall blue pointed hat, long white beard, brass spectacles, gnarled brown wooden staff' },
+    cauldron: { text: PAINT + 'black cast-iron cauldron with dark grey highlights, bubbling bright green potion inside, honey-brown wooden ladle' },
+    alembic: { text: PAINT + 'clear pale blue glass flasks with amber liquid, polished copper tubes and fittings, dark oak wooden stand' },
+    heron: { text: PAINT + 'grey heron: soft blue-grey feathers, white neck with a black stripe, yellow-orange beak, yellow legs' },
+    rabbit: { text: PAINT + 'wild brown rabbit: warm brown and tan fur, white fluffy tail, pink inner ears, dark eyes' },
 };
 
 function meshy(args) {

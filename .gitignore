@@ -44,3 +44,9 @@ game-158/dev/hgc/raw/
 game-160/dev/meshy/raw/
 game-160/dev/art/raw/
 game-160/dev/audio/raw/
+
+# Hazelmoor: raw fal sheets (2K PNGs) and ElevenLabs originals stay out of git; the signed audio links expire anyway.
+# See game-160/dev/art/README.md and game-160/dev/audio/README.md
+game-160/dev/art/raw/
+game-160/dev/audio/raw/
+game-160/dev/audio/urls.txt

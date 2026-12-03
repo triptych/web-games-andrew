@@ -1,4 +1,5 @@
-// Keyboard, gamepad and touch merged into one state, { x, y, a }, plus an ordered queue of presses.
+// Keyboard, gamepad and touch merged into one state, { x, y, run, a, cam, zoom }, plus an ordered queue of presses.
+// x/y are screen-relative (up = away from the camera); main.js turns them into a world direction.
 //
 // - Held directions are read every frame.
 // - Action presses are *edges* that stay set until a simulation step consumes them: a frame
@@ -6,9 +7,9 @@
 // - Menu presses go into a FIFO, one consumed per frame: at 2 fps "Down, Down, Enter" must not
 //   collapse into one frame's worth of keys.
 
-const ACTION_KEYS = ['Space', 'KeyZ', 'KeyJ'];
+const ACTION_KEYS = ['Space', 'KeyZ', 'Enter', 'NumpadEnter'];
 const NO_SCROLL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
-const PAD_KEYS = { 0: 'Enter', 1: 'Escape', 9: 'KeyP', 12: 'ArrowUp', 13: 'ArrowDown' };
+const PAD_KEYS = { 0: 'Enter', 1: 'Escape', 9: 'KeyP', 12: 'ArrowUp', 13: 'ArrowDown', 2: 'KeyI', 3: 'KeyM' };
 
 export class Input {
     constructor() {
@@ -19,6 +20,10 @@ export class Input {
         this.pad = { x: 0, y: 0, prev: [] };
         this.lastDevice = 'keys';
         this.onTouch = null;
+        this.camDrag = 0;          // accumulated camera turn (radians) since the last read
+        this.zoomAcc = 0;
+        this.runToggle = false;
+        this.camSpeed = 1;
 
         window.addEventListener('keydown', (e) => {
             const tag = e.target?.tagName;
@@ -37,6 +42,29 @@ export class Input {
             this.lastDevice = 'touch';
             this.onTouch?.();
         }, { capture: true });
+    }
+
+    /** Drag on the game view (mouse) or the camera zone (touch) to turn the camera; wheel or pinch to zoom. */
+    bindCamera(canvas, zone) {
+        const drag = (el, scale) => {
+            let id = null, lx = 0;
+            el.addEventListener('pointerdown', (e) => {
+                if (id !== null) return;
+                if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
+                id = e.pointerId; lx = e.clientX;
+                try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+            });
+            el.addEventListener('pointermove', (e) => {
+                if (e.pointerId !== id) return;
+                this.camDrag -= (e.clientX - lx) * scale * this.camSpeed;
+                lx = e.clientX;
+            });
+            for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { if (e.pointerId === id) id = null; });
+        };
+        drag(canvas, 0.006);
+        if (zone) drag(zone, 0.009);
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+        canvas.addEventListener('wheel', (e) => { e.preventDefault(); this.zoomAcc += Math.sign(e.deltaY) * 1.2; }, { passive: false });
     }
 
     bindStick(zone, el, knob) {
@@ -99,6 +127,9 @@ export class Input {
         }
         if (b(0) && !this.pad.prev.a) this.edges.a = true;
         this.pad.prev.a = b(0);
+        this.pad.run = b(4) || b(5) || b(7) || b(10);
+        this.pad.cam = Math.abs(gp.axes[2] || 0) > 0.2 ? gp.axes[2] : 0;
+        this.pad.zoom = Math.abs(gp.axes[3] || 0) > 0.3 ? gp.axes[3] : 0;
     }
 
     state() {
@@ -107,14 +138,18 @@ export class Input {
         let x = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0);
         let y = (k.has('ArrowDown') || k.has('KeyS') ? 1 : 0) - (k.has('ArrowUp') || k.has('KeyW') ? 1 : 0);
         if (this.pad.x || this.pad.y) { x = this.pad.x; y = this.pad.y; }
+        let run = k.has('ShiftLeft') || k.has('ShiftRight') || !!this.pad.run || this.runToggle;
         if (this.stick.active) {
-            const sx = this.stick.x, sy = this.stick.y;
-            if (Math.hypot(sx, sy) > 0.2) { x = sx; y = sy; }
+            const sx = this.stick.x, sy = this.stick.y, m = Math.hypot(sx, sy);
+            if (m > 0.2) { x = sx; y = sy; if (m > 0.92) run = true; }
         }
-        return { x, y, a: this.edges.a };
+        const cam = ((k.has('KeyQ') ? 1 : 0) - (k.has('KeyE') ? 1 : 0)) * 2.2 * this.camSpeed - (this.pad.cam || 0) * 2.6 * this.camSpeed;
+        return { x, y, run, a: this.edges.a, cam, zoom: (this.pad.zoom || 0) * 8 };
     }
 
     consumeEdges() { this.edges.a = false; }
+    /** Camera turn from dragging since the last call (radians), and wheel zoom steps. */
+    takeCamera() { const d = this.camDrag, z = this.zoomAcc; this.camDrag = 0; this.zoomAcc = 0; return { d, z }; }
     next() { return this.queue.shift() || null; }
     flush() { this.queue.length = 0; this.edges.a = false; }
     clear() {

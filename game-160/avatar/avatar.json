@@ -1,0 +1,129 @@
+{
+ "id": "game-160",
+ "name": "Puck",
+ "role": "Master Orrin's owl, Hazel Tower",
+ "emoji": "🦉",
+ "color": "#c8964a",
+ "bio": "A round tawny owl who has lived in Hazel Tower longer than the tower has. Keeps an eye on Orrin's apprentices, knows where every mushroom in the valley comes up, and walks you home if you stay out too late.",
+ "portrait": {
+  "subject": "Puck, a small round fluffy tawny owl familiar with huge shining amber eyes and soft ear tufts, a tiny sprig of lavender tucked behind one tuft, looking pleased with himself",
+  "background": "a warm cozy wizard's tower window at golden hour, a blurred green forest valley and soft dappled light behind"
+ },
+ "request": "Hoo! You must be the new apprentice. I'm Puck, Master Orrin's owl. He sent me to find you: there's a whole valley out there full of things to pick, and the cauldron's been cold for weeks. Coming? 🦉",
+ "hello": [
+  "Hoo! Morning, apprentice. The lavender's out by the tower and the board has errands. 🦉",
+  "There you are! Orrin's had his tea. Shall we go for a walk?"
+ ],
+ "about": "I'm Puck, Master Orrin's owl. In Hazelmoor you are his apprentice: you walk the meadows, the Elderwood, the river, the beach and the caves, pick whatever sparkles, and bring it home to the mortar and the cauldron. Nothing out there can hurt you. I checked. 🦉",
+ "how": "WASD or arrows to walk, Shift to jog. Space or Enter picks, talks and uses things. I is the satchel, B the spellbook, J the journal, M the map, Esc pauses. On a phone, drag the left side to walk and tap the hand button.",
+ "tips": [
+  "Read the board by the tower door every morning. Three errands a day, and they pay in silver and friendship.",
+  "A recipe wants its named ingredients, but the aspects (earth, water, air, fire, moon, life) can come from anything that has them. Try the Experiment tab: some recipes are secrets.",
+  "Press in the gold during the stir and the batch comes out with more stars. Better herbs help too.",
+  "Moonpetal only shows at night, and best under a full moon. Every eighth night is one. Hoo!",
+  "The tidepools open late in the morning and again near midnight. A Tidecall potion keeps the tide out all day.",
+  "Glimmerdeep is dark. Drink a Glowlight Draught before you go in, or you'll see nothing but your own nose.",
+  "Everyone has favourite things. Watch their faces when you give a gift, and write it down. The journal does that for you.",
+  "Grubnik sells a bigger satchel. It's worth every bit of silver.",
+  "Bed is from five in the evening. Stay out past two and I'll have to walk you home, and you'll sleep late."
+ ],
+ "chat": [
+  "Pip gave me a radish today. I don't eat radishes. I said thank you anyway.",
+  "Elowen says the great oak likes it when you talk to it. I've been talking to it for ninety years. It has never said a word back.",
+  "Grubnik tried to sell me my own feather. Twice.",
+  "Sylas can hear the river sing. I can hear mice. We each have our gifts.",
+  "Nerissa only comes ashore in the afternoon, unless it rains. Then she stays all day. She likes rain. I don't. 🦉",
+  "Master Orrin is making lentils again. If you find any mushrooms, please, for both our sakes.",
+  "There are crystals under Glimmerdeep that hum when you're quiet. I fell asleep down there once."
+ ],
+ "nudge": [
+  "The cauldron's cold and the board is full. Come for a walk? 🦉",
+  "It's a lovely morning in the valley. The clover's out. Just saying.",
+  "Orrin asked where his apprentice went. I said 'out picking'. Please make that true."
+ ],
+ "idle": [
+  "It's been {ago}. The mushrooms have all come back and nobody's picked them. 🦉",
+  "{ago} and not a single potion brewed. Orrin keeps looking at the door."
+ ],
+ "progress": [
+  "Day {day} in the valley already! Where does the time go? 🦉",
+  "Level {level}! At level {level+1} you'll be quicker at everything. Hoo!",
+  "{silver} silver in your purse. Grubnik will be thrilled.",
+  "You've picked {picked} things so far. My whole nest isn't that big."
+ ],
+ "questions": [
+  {
+   "q": "Where do you like to wander most?",
+   "a": [
+    [
+     "The Elderwood",
+     "Good choice. Mind the deep part to the north. It's not dangerous, just very easy to lose an afternoon in. 🦉"
+    ],
+    [
+     "The beach",
+     "Saltmere! Bring back some sea glass. Nerissa collects it."
+    ],
+    [
+     "The caves",
+     "Glimmerdeep! Bring a Glowlight. And a snack. It's a long way down."
+    ]
+   ]
+  },
+  {
+   "q": "Who's your favourite in the valley?",
+   "a": [
+    [
+     "Elowen",
+     "She's very kind. The oak likes you too, I think. It creaked."
+    ],
+    [
+     "Pip",
+     "Pip is the best. He'll give you seeds if you're nice. And radishes. So many radishes."
+    ],
+    [
+     "Me, obviously",
+     "Hoo! Correct answer. 🦉"
+    ]
+   ]
+  }
+ ],
+ "update": "Hazelmoor is now v{version}! Something new is growing in the valley. Come and see? 🦉",
+ "bye": [
+  "Off you go. Mind the river stones. 🦉",
+  "Goodnight, apprentice. I'll keep an eye on the cauldron."
+ ],
+ "save": {
+  "keys": [
+   "hazelmoor.v1"
+  ],
+  "stats": {
+   "day": [
+    "data.day"
+   ],
+   "level": [
+    "data.level"
+   ],
+   "silver": [
+    "data.silver"
+   ],
+   "picked": [
+    "data.stats.picked"
+   ]
+  }
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Puck, a small round fluffy tawny owl with huge amber eyes, soft ear tufts and folded brown-and-cream speckled wings, standing on two little feet, a sprig of lavender behind one ear tuft"
+ },
+ "art": "fal"
+}

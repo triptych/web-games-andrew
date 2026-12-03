@@ -1,0 +1,17 @@
+portrait-orrin https://v3b.fal.media/files/b/0ab4f497/snjZ99_OB8kFvL8eXRfbV_YRMruaS0.png
+portrait-puck https://v3b.fal.media/files/b/0ab4f497/_V5KIZfPKPVkMisTNj3EW_iI1PRxmV.png
+portrait-elowen https://v3b.fal.media/files/b/0ab4f497/MY6CHLTFqRVsL1grvF2qE_rgVdRncD.png
+portrait-pip https://v3b.fal.media/files/b/0ab4f497/I_srwgTqpuVUIk6EAHX2P_kN7SQL4Y.png
+portrait-sylas https://v3b.fal.media/files/b/0ab4f497/TPcsZZx1Xcpw3m-fBJx-i_OP313fuX.png
+portrait-grubnik https://v3b.fal.media/files/b/0ab4f497/DtB-uCiMr6LPCrIDpazgA_CGXI0TJV.png
+portrait-nerissa https://v3b.fal.media/files/b/0ab4f497/Hb1V3yBG7tLAN-2m0-pDN_JTyZoNAV.png
+portrait-apprentice https://v3b.fal.media/files/b/0ab4f497/1RrICN9M6fpbw6BNO3f8O_llHw1OqN.png
+icons-1 https://v3b.fal.media/files/b/0ab4f5a8/OaZ6pmY5WLqd7fc4oZXdE_wx5yvUPY.png
+icons-2 https://v3b.fal.media/files/b/0ab4f5a8/BstJqzUQVCcBICJ9q_4U6_sIGAwFXI.png
+icons-3 https://v3b.fal.media/files/b/0ab4f5a8/P4FoxnhHL_1wWwAFS1Yzu_lFmWSBUe.png
+icons-4 https://v3b.fal.media/files/b/0ab4f5a8/4HxvhWOFmkFXohU2eZ0Cd_71sHECqu.png
+icons-5 https://v3b.fal.media/files/b/0ab4f5a8/YU10W1D2EgdvKzDikLMo2_46tsirWg.png
+icons-6 https://v3b.fal.media/files/b/0ab4f5a8/_FL6BEesYW5BhivRSg344_DRnlx5p9.png
+title https://v3b.fal.media/files/b/0ab4f5a8/rncGX8yqekPWpX7pUTV9i_kP076KWw.png
+avatar-game-160 https://v3b.fal.media/files/b/0ab4f6ac/yIvdGVvBV6SGtN-Ko7UAR_BvI7Ps7Z.png
+icon-game-160 https://v3b.fal.media/files/b/0ab4f6ac/OOR8SbBX6vLPK3AALgz97_joqtlpl0.png
