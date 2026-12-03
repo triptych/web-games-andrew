@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NEON MEGAPEDE — model gallery</title>
+<style>html, body { margin: 0; background: #14091f; font: 13px system-ui, sans-serif; } canvas { display: block; } #labels { position: fixed; inset: 0; pointer-events: none; } #labels div { position: absolute; transform: translateX(-50%); color: #fff; background: #0008; padding: 1px 5px; border-radius: 4px; }</style>
+</head>
+<body>
+<div id="labels"></div>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.165.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/" } }
+</script>
+<script type="module">
+// Every model on a dark floor with the game's lights, no post: judge anatomy, facing (the arrow points -z, up the screen) and texture here.
+import * as THREE from 'three';
+import { Models, MODEL_KINDS } from '../js/view/models.js';
+const r = new THREE.WebGLRenderer({ antialias: true });
+r.outputColorSpace = THREE.SRGBColorSpace; r.setSize(innerWidth, innerHeight);
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x14091f);
+scene.add(new THREE.HemisphereLight(0xb0c8ff, 0x402060, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(2, 6, 4); scene.add(sun);
+const cols = 5, gap = 2.6, rows = Math.ceil(MODEL_KINDS.length / cols);
+const cam = new THREE.PerspectiveCamera(32, innerWidth / innerHeight, 0.1, 200);
+cam.position.set((cols - 1) * gap / 2, 11, rows * gap * 0.5 + 9); cam.lookAt((cols - 1) * gap / 2, 0, (rows - 1) * gap / 2);
+const models = new Models(); await models.load('../assets/models/');
+const labels = document.getElementById('labels');
+MODEL_KINDS.forEach((k, i) => {
+    const o = models.make(k); o.position.set((i % cols) * gap, 0, Math.floor(i / cols) * gap); scene.add(o);
+    const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 8), new THREE.MeshBasicMaterial({ color: 0xffff00 }));
+    arrow.rotation.x = -Math.PI / 2; arrow.position.set(o.position.x, 0.02, o.position.z - 1.05); scene.add(arrow);
+    const box = new THREE.Box3().setFromObject(o); const s = box.getSize(new THREE.Vector3());
+    o.userData.label = `${k}${models.has(k) ? '' : ' (stand-in)'} ${s.x.toFixed(1)}×${s.y.toFixed(1)}×${s.z.toFixed(1)}`;
+});
+r.render(scene, cam);
+scene.traverse((o) => { if (!o.userData.label) return; const v = o.position.clone().project(cam); const d = document.createElement('div'); d.textContent = o.userData.label; d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - v.y) / 2 * innerHeight + 6) + 'px'; labels.appendChild(d); });
+window.__ready = true;
+</script>
+</body>
+</html>

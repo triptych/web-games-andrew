@@ -2492,6 +2492,24 @@ const games = [
             { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs sound' },
             { emoji: '\uD83D\uDDA5\uFE0F', label: 'ASCII or Hercules graphics' }
         ]
+    },
+    {
+        id: 'game-159',
+        title: "NEON MEGAPEDE '84",
+        description: "A 1984 arcade cabinet that never existed: a centipede tower defense in neon three.js. Fly your ship through the player zone (it fires by itself; the action button is a smart bomb) while a segmented megapede winds down a mushroom field toward your line of six tower kinds. Shoot it and it splits, every kill leaves a mushroom, and a head that crosses a poisoned one dives at you. Fleas, spiders and scorpions raid the field, and a Mega-Pede boss spits at you on every fifth wave. Build Blasters, Rails, Scatters, Cryo, Arc and Mortars on ten pads, upgrade them twice, draft a perk after every wave, ride a combo up to x8 and earn extra ships at 12,000 and every 40,000. Insert a coin to play: a full attract loop (title, a bot-played demo, teaser panels, the high score table), three-letter initials, bloom and a CRT shader, fal-painted art, ElevenLabs music, effects and an announcer, Meshy 3D models. Plays by keyboard, gamepad or touch.",
+        icon: '\uD83D\uDC1B',
+        folder: 'game-159',
+        version: '1.0.0',
+        cssClass: 'neon-megapede',
+        genre: 'arcade',
+        tags: [
+            { emoji: '\uD83D\uDD79\uFE0F', label: 'Arcade cabinet' },
+            { emoji: '\uD83C\uDFF0', label: 'Tower defense' },
+            { emoji: '\uD83C\uDFC6', label: 'High score table' },
+            { emoji: '\uD83D\uDCFA', label: 'CRT & bloom' },
+            { emoji: '\uD83C\uDF99\uFE0F', label: 'ElevenLabs sound' },
+            { emoji: '\uD83E\uDDCA', label: 'three.js' }
+        ]
     }
 ];
 
