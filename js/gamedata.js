@@ -2517,7 +2517,7 @@ const games = [
         description: "A cozy walking sim. You are Master Orrin's apprentice in the valley of Hazelmoor, a world built from a seed in three.js: meadows, the Elderwood, a river that runs to the sea, the Saltmere shore, the Cragside hills and two crystal caves, joined by winding paths. Walk it at your own pace, pick the things that sparkle (48 kinds of herbs, flowers, mushrooms, shells, feathers and gems, some only at night, at low tide, in the rain or under a full moon), and take them home to the tower. Grind them in the mortar, brew in the cauldron, distil in the alembic and fire in the Moon Kiln: 35 recipes over four spellbook pages, some secret until you find them by experiment, and a little stirring game that makes each batch better. Drink spells for the day (Glowlight to see in the caves, Featherstep, Tidecall, Raincaller, Seeker's Eye), run three errands a day from the board, level up four skills and climb from Novice to Magus through Orrin's trials. Five magical folk live in the valley, a dryad, a gnome, a wood elf, a goblin pedlar and a selkie: talk, give gifts, trade, unlock heart scenes and heirlooms, and court one of three with a moonlit locket. Nothing can hurt you and nothing is timed. Meshy 3D characters, fal-painted portraits and item icons, ElevenLabs music, effects and voices. Plays by keyboard, gamepad or touch.",
         icon: '\uD83E\uDDD9',
         folder: 'game-160',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'hazelmoor',
         genre: 'cozy',
         tags: [

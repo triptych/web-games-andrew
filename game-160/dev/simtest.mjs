@@ -94,6 +94,19 @@ if (want('data')) {
         for (const g of Object.keys(r.trial.give || {})) ok(ITEMS[g], `the ${r.name} trial asks for a real item (${g})`);
     }
     ok(HINTS.every((h) => typeof h.when(Gm.newGame(1)) === 'boolean'), 'every hint test runs on a new game');
+
+    // media: every model the view loads, the rigged cast's three clips, every icon and portrait
+    const actorsSrc = fs.readFileSync(path.join(ROOT, 'js/view/actors.js'), 'utf8');
+    const cast = [...actorsSrc.matchAll(/^ {4}(\w+): \{ h: [^\n]*$/gm)].map((m) => ({ name: m[1], rig: /rig: true/.test(m[0]) }));
+    ok(cast.length >= 14 && cast.filter((c) => c.rig).length === 7, `the cast lists 14 models, 7 of them rigged (${cast.length}, ${cast.filter((c) => c.rig).length})`);
+    const has = (f) => fs.existsSync(path.join(ROOT, f));
+    for (const c of cast) {
+        ok(has(`assets/models/${c.name}.glb`), `model ${c.name} exists`);
+        if (c.rig) for (const k of ['idle', 'walk', 'run']) ok(has(`assets/models/${c.name}-${k}.glb`), `${c.name} has a ${k} clip`);
+        if (c.rig) ok(fs.readFileSync(path.join(ROOT, `assets/models/${c.name}.glb`)).includes('"skins"'), `${c.name}'s model is skinned`);
+    }
+    for (const id of ids) ok(has(`assets/icons/${id}.webp`), `${id} has an icon`);
+    for (const id of [...Object.keys(FRIENDS), 'orrin', 'puck', 'apprentice']) ok(has(`assets/art/${id}.webp`), `${id} has a portrait`);
 }
 
 // ------------------------------------------------------------------ worlds

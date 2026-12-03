@@ -13,9 +13,9 @@
 </script>
 <script type="module">
 // Every Meshy model at its in-game height on a meadow floor, under the game's morning light. Each faces the camera (+z);
-// a "(stand-in)" label means the GLB failed and the primitive fallback is showing. Open it from a server at the repo root.
+// a "(stand-in)" label means the GLB failed and the primitive fallback is showing; "· idle" marks a rigged one. Open it from a server at the repo root.
 import * as THREE from 'three';
-import { CAST, Actor, loadModel } from './js/view/actors.js';
+import { CAST, Actor, loadModel, loadClips } from './js/view/actors.js';
 const r = new THREE.WebGLRenderer({ antialias: true });
 r.outputColorSpace = THREE.SRGBColorSpace; r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight);
 document.body.appendChild(r.domElement);
@@ -24,24 +24,32 @@ scene.add(new THREE.HemisphereLight(0xcfe4f4, 0x5a5040, 1.4));
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.2); sun.position.set(3, 8, 6); scene.add(sun);
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.MeshLambertMaterial({ color: 0x7cb350 }));
 floor.rotation.x = -Math.PI / 2; scene.add(floor);
-const names = Object.keys(CAST), cols = 5, gap = 3.4, rows = Math.ceil(names.length / cols);
+const q = new URLSearchParams(location.search);
+// ?only=a,b,c shows just those, close up
+const names = q.get('only') ? q.get('only').split(',') : Object.keys(CAST), cols = Math.min(5, names.length), gap = q.get('only') ? 1.6 : 3.4, rows = Math.ceil(names.length / cols);
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.1, 200);
 const cx = (cols - 1) * gap / 2, cz = (rows - 1) * gap / 2;
-cam.position.set(cx, 13, cz + 15); cam.lookAt(cx, 0.6, cz + 0.6);
+if (q.get('only')) { cam.position.set(cx, 2.2, cz + 6.5 + cols * 0.6); cam.lookAt(cx, 0.9, cz); } else { cam.position.set(cx, 13, cz + 15); cam.lookAt(cx, 0.6, cz + 0.6); }
 const found = await Promise.all(names.map((n) => loadModel(n)));
+await Promise.all(names.map((n) => loadClips(n)));
+// ?anim=idle|walk|run (default idle) plays the rigged characters' clip; ?t=seconds into it for the screenshot
+const anim = q.get('anim') || 'idle', at = +(q.get('t') || 0.6);
 const actors = names.map((n, i) => {
     const a = new Actor(n); a.group.position.set((i % cols) * gap, 0, Math.floor(i / cols) * gap); scene.add(a.group); return a;
 });
 await new Promise((res) => setTimeout(res, 50));
+const pose = (dt) => actors.forEach((a) => a.pose(a.group.position.x, 0, a.group.position.z, 0, anim !== 'idle', dt, anim === 'run' ? 8.4 : 5.2));
+for (let t = 0; t < at; t += 1 / 30) pose(1 / 30);       // settle the crossfade, then stop at a fixed moment
 r.render(scene, cam);
 const labels = document.getElementById('labels');
 actors.forEach((a, i) => {
     const v = a.group.position.clone().project(cam), d = document.createElement('div');
-    d.textContent = `${a.name} ${CAST[a.name].h} m${found[i] ? '' : ' (stand-in)'}`;
+    d.textContent = `${a.name} ${CAST[a.name].h} m${found[i] ? '' : ' (stand-in)'}${a.animated ? ' · ' + anim : ''}`;
     d.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; d.style.top = ((1 - v.y) / 2 * innerHeight + 4) + 'px';
     labels.appendChild(d);
 });
 window.__ready = true;
+if (!q.has('still')) { let last = performance.now(); r.setAnimationLoop((now) => { pose(Math.min(0.1, (now - last) / 1000)); last = now; r.render(scene, cam); }); }
 </script>
 </body>
 </html>
