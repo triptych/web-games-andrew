@@ -1,0 +1,118 @@
+{
+ "id": "game-159",
+ "name": "Roxy",
+ "role": "Change girl at Neon Megapede",
+ "emoji": "🕹️",
+ "color": "#ff2e93",
+ "bio": "Runs the change booth at the arcade where the Megapede cabinet glows. Knows every high score by heart, and has been waiting for somebody to beat MEG.",
+ "portrait": {
+  "subject": "Roxy, a grinning 1984 arcade change girl with big curly dark-purple hair, pink wayfarer sunglasses and a starry satin bomber jacket, holding two cupped hands full of gold arcade tokens, neon cabinets glowing behind her",
+  "background": "a dark 1980s arcade full of glowing neon cabinets, pixel-art screens and purple and magenta light"
+ },
+ "request": "Hey you! I'm Roxy, I work the change booth at the arcade. The Megapede cabinet in the back has been eating tokens all week and nobody can beat MEG's score. Wanna try? First round's on me. 🕹️",
+ "hello": [
+  "Token? I got a whole handful. Go on, drop one in. 🕹️",
+  "The Megapede's warmed up and the cabinet's humming. Go get 'em."
+ ],
+ "about": "I'm Roxy! I make change, sweep up the popcorn and guard the high score table. NEON MEGAPEDE is the one cabinet in the place where the bugs fight back: a centipede winds down a mushroom field, you fly the ship, and your towers do the heavy lifting. 🕹️",
+ "how": "Enter inserts a coin, again to start. Arrows or WASD fly (the ship fires itself), Space bombs, 1 to 6 build towers, Q/E pick a pad, U upgrades, X sells, N next wave, P pauses. On a phone, drag to fly and tap the dock.",
+ "tips": [
+  "Build your towers before the first wave. A Blaster on every pad beats one fancy Mortar, because the centipede wrecks any tower it walks over.",
+  "Shooting a segment splits the centipede and leaves a mushroom. More mushrooms slow the heads down, so don't clear the field too eagerly.",
+  "A head that bumps a poisoned mushroom dives straight for you. Watch for the scorpions, they do the poisoning.",
+  "Keep your combo alive: it climbs to x8, and a hit on anything resets the timer. Don't let it run out between waves.",
+  "Save a smart bomb for the boss waves. Every fifth wave the Mega-Pede spits shots that track your column.",
+  "Cryo slows a whole chain at once, so pair it with Scatter and Arc. Slowed segments are easy points.",
+  "The perk draft shows up after every wave. Spare Ship is never wrong, but Overclock wins runs.",
+  "You get an extra ship at 12,000 points and every 40,000 after. Don't die before 12,000.",
+  "Beat a score on the table and you get to type your three initials. I'll read them out. Loudly."
+ ],
+ "chat": [
+  "Somebody put gum in the coin slot again. I know who. I'm not saying.",
+  "The Megapede's music loop got stuck in my head. I hum it while I count change. 🎶",
+  "MEG's score has been up there since forever. Nobody even comes close. Maybe you?",
+  "I polished the joystick this morning. It still smells like nacho cheese.",
+  "A kid asked me what a 'quarter' was. I'm not okay.",
+  "I leave one token in the corner of the booth for luck. It's never been used. It's very lucky.",
+  "Spiders are the worst. They eat your mushrooms, which is rude, because I grew those."
+ ],
+ "nudge": [
+  "The cabinet's glowing and your name's not on the table. Come play? 🕹️",
+  "I just swept under the Megapede and found a token. It's got your name on it.",
+  "MEG's score is still up there. Just saying."
+ ],
+ "idle": [
+  "It's been {ago}. The cabinet's been so quiet. Come and wake it up? 🕹️",
+  "{ago} without you. The bugs are getting cocky."
+ ],
+ "progress": [
+  "Wave {wave}! That's a proper run.",
+  "{score} points so far. Keep your combo alive! 🕹️",
+  "You're still alive on wave {wave}. Spend that gold, a tower earns nothing in your pocket."
+ ],
+ "questions": [
+  {
+   "q": "Which tower is your favourite?",
+   "a": [
+    [
+     "Rail",
+     "The Rail pierces a whole line of segments. Very satisfying. Very loud. 🕹️"
+    ],
+    [
+     "Mortar",
+     "Mortar! You've got patience. The shell takes a second to land, then the whole chain pops."
+    ],
+    [
+     "Arc",
+     "Chain lightning, great choice. Pop pop pop pop pop."
+    ]
+   ]
+  },
+  {
+   "q": "How do you play?",
+   "a": [
+    [
+     "Careful and steady",
+     "Steady wins the high score table. Build early, bomb late."
+    ],
+    [
+     "All-out and loud",
+     "Ha! That's how MEG got up there. Hold on to your combo."
+    ]
+   ]
+  }
+ ],
+ "update": "NEON MEGAPEDE is now v{version}! The cabinet got an upgrade. Come try it. 🕹️",
+ "bye": [
+  "Don't forget to take your tokens. See you at the cabinet! 🕹️",
+  "Go on, the bugs won't squash themselves."
+ ],
+ "save": {
+  "keys": [
+   "neon-megapede.v1"
+  ],
+  "stats": {
+   "wave": [
+    "wave"
+   ],
+   "score": [
+    "score"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Roxy, a grinning 1984 arcade change girl with big curly dark-purple hair, pink wayfarer sunglasses, a starry satin bomber jacket and jeans, holding a handful of gold arcade tokens"
+ }
+}
