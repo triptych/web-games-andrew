@@ -100,6 +100,25 @@ async function desktop() {
     await until(page, () => __hz.view.player.w.idle > 0.6, '…and the idle clip once stopped', 15000);
     await until(page, () => ['orrin', ...Object.keys(__hz.view.npcs)].every((k) => (k === 'orrin' ? __hz.view.orrin : __hz.view.npcs[k]).animated), 'Orrin and the five friends are rigged and animated', 30000);
     await until(page, () => !__hz.view.puck.animated && __hz.view.puck.loaded, 'Puck (not humanoid) keeps his procedural bob', 15000);
+    // signposts: lettered on both faces, each the right way round, the plank's point toward the place (v1.1.1: one
+    // double-sided plane showed its text mirrored from the side the camera usually sees)
+    check(await Q(page, () => {
+        const signs = __hz.view.over.signs, W = __hz.view.W;
+        if (!signs?.length || signs.length !== W.signs.length) return false;
+        return signs.every((b, i) => {
+            b.updateWorldMatrix(true, true);
+            const faces = b.children.filter((c) => c.userData.signText);
+            if (faces.length !== 2 || faces.some((f) => f.material.side !== 0)) return false; // FrontSide only
+            const e = (f, col) => { const m = f.matrixWorld.elements; const v = [m[col * 4], m[col * 4 + 1], m[col * 4 + 2]]; const l = Math.hypot(...v); return v.map((a) => a / l); };
+            const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+            const [n0, n1] = faces.map((f) => e(f, 2));
+            // a viewer in front of a face looks along -n; their right is (-n) × up = (n.z, 0, -n.x); text reads
+            // left to right when the face's +x points that way
+            const readable = faces.every((f) => { const n = e(f, 2); return dot(e(f, 0), [n[2], 0, -n[0]]) > 0.99; });
+            const pt = e(b, 0).map((a) => -a), s = W.signs[i];
+            return dot(n0, n1) < -0.99 && readable && dot(pt, [Math.sin(s.ang), 0, Math.cos(s.ang)]) > 0.99;
+        });
+    }), 'every signpost reads the right way round from both sides and points along its path');
 
     // forage
     const item = await besideNode(page);
@@ -142,17 +161,23 @@ async function desktop() {
 
     // a friend: Pip is in his garden from morning to evening
     await Q(page, () => { __hz.G.clock = 11 * 60; });
-    const near = await Q(page, async (sim) => {
+    // Pip wanders his garden, so step up beside him and press Space at once, and again if he moved off first
+    const toPip = () => Q(page, async (sim) => {
         const Gm = await import(sim);
         const G = __hz.G, s = Gm.npcState(G, 'pip');
         if (!s.present) return false;
-        G.player.x = s.x + 1; G.player.z = s.z + 1;
+        G.player.x = s.x + 0.8; G.player.z = s.z + 0.8;
         return true;
     }, SIM);
+    const near = await toPip();
     check(near, 'Pip is out in his garden at 11 am');
-    await page.waitForTimeout(300);
-    await page.keyboard.press('Space');
-    await until(page, () => !document.getElementById('talk').hidden, 'Space beside Pip starts a conversation', 8000);
+    let talking = false;
+    for (let i = 0; i < 5 && !talking; i++) {
+        if (i) await toPip();
+        await page.keyboard.press('Space');
+        talking = await page.waitForFunction(() => !document.getElementById('talk').hidden, null, { timeout: 2500 }).then(() => true, () => false);
+    }
+    check(talking, 'Space beside Pip starts a conversation');
     await until(page, () => { const i = document.getElementById('talk-portrait'); return i.dataset.who === 'pip' && i.complete && i.naturalWidth > 0; }, "Pip's portrait loads", 8000);
     await shot(page, 'desktop-pip');
     check(await finishTalk(page), 'the conversation can be read to the end');

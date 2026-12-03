@@ -271,25 +271,51 @@ export function buildOverworld(W, uniforms, { shadows = false } = {}) {
         m.castShadow = shadows;
         root.add(m);
     }
-    // signposts
+    // signposts: an arrow-shaped plank pointing along the path to the place, lettered on both faces so it reads
+    // the right way round from either side (one double-sided plane showed mirrored text from behind)
+    const signs = [];
+    const plank = (() => {
+        const sh = new THREE.Shape();
+        sh.moveTo(-1.15, 0); sh.lineTo(-0.88, 0.29); sh.lineTo(1.1, 0.29); sh.lineTo(1.1, -0.29); sh.lineTo(-0.88, -0.29); sh.closePath();
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false });
+        g.translate(0, 0, -0.035);
+        return g;
+    })();
+    const plankMat = new THREE.MeshLambertMaterial({ color: 0x8a6a48 });
     for (const s of W.signs) {
         const m = add(K.signGeometry(), s.x, s.z);
         const c = document.createElement('canvas'); c.width = 256; c.height = 64;
         const x = c.getContext('2d');
-        x.fillStyle = '#8a6a48'; x.fillRect(0, 0, 256, 64);
-        x.strokeStyle = '#5a3e28'; x.lineWidth = 6; x.strokeRect(3, 3, 250, 58);
-        x.fillStyle = '#fff6e0'; x.font = 'bold 26px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-        x.fillText(s.label, 128, 34, 236);
+        x.strokeStyle = '#5a3e28'; x.lineWidth = 4; x.strokeRect(4, 6, 248, 52);
+        x.font = 'bold 27px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.lineWidth = 5; x.lineJoin = 'round'; x.strokeStyle = '#3a2614'; x.strokeText(s.label, 128, 34, 232);
+        x.fillStyle = '#fff8e6'; x.fillText(s.label, 128, 34, 232);
         const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-        const board = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.55), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+        const textMat = new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false });
+        // local -x is the way to the place: s.ang is the walking direction, and the board turns by ang + 90°
+        const board = new THREE.Group();
         board.position.y = 1.85;
         board.rotation.y = s.ang + Math.PI / 2;
+        // fixed to the post by its tail, like a fingerpost, so the post never crosses the name
+        const TAIL = -1.0;
+        const wood = new THREE.Mesh(plank, plankMat);
+        wood.position.x = TAIL;
+        wood.castShadow = shadows;
+        board.add(wood);
+        for (const side of [1, -1]) {
+            const face = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 0.46), textMat);
+            face.position.set(TAIL + 0.08, 0, side * 0.04);
+            if (side < 0) face.rotation.y = Math.PI;
+            face.userData.signText = s.label;
+            board.add(face);
+        }
         m.add(board);
+        signs.push(board);
     }
 
     // ---------------------------------------------------------- forage nodes: one instanced mesh per item
     const nodes = buildNodes(W, 'over', root, plain);
-    return { root, sea, seaTex, riverTex, windows, winMat, nodes, leaves, uniforms };
+    return { root, sea, seaTex, riverTex, windows, winMat, nodes, leaves, uniforms, signs };
 }
 
 /** Instanced forage nodes for one zone. Each node can be shown or hidden by scaling its instance. */
