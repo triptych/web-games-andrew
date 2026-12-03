@@ -339,6 +339,90 @@ if (want('rules')) {
     ok(Gm.act(G, { t: 'sell', key: 'pearl|3' }).ok && G.silver > sv, 'Grubnik buys things');
 }
 
+// ------------------------------------------------------------------ the guide and click-to-walk routes
+if (want('guide')) {
+    section('guide');
+    const Gd = await import('../js/sim/guide.js');
+    /** Walk the current route to its end; returns the navend event (or null if it never ended). */
+    const walkRoute = (G, secs = 240) => {
+        for (let t = 0; t < secs; t += DT) {
+            Gm.step(G, NONE, DT);
+            const e = G.events.find((x) => x.type === 'navend');
+            if (e) return e;
+            G.events = G.events.filter((x) => x.type !== 'open');
+        }
+        return null;
+    };
+    for (const seed of [1, 7, 42, 2024]) {
+        const G = Gm.newGame(seed);
+        const g = Gd.nextGoal(G);
+        ok(g && g.zone === 'over' && Number.isFinite(g.x) && g.text && g.why, `seed ${seed}: a new game has a goal (${g?.text}, ${g?.why})`);
+        // the guide and a route, together, play the first day's errands
+        let delivered = 0, plans = 0, planned = 0, arrived = 0;
+        for (let k = 0; k < 40 && G.clock < 20 * 60; k++) {
+            const goal = Gd.nextGoal(G);
+            if (!goal) break;
+            plans++;
+            const r = Gm.act(G, { t: 'goto', x: goal.x, z: goal.z, target: goal });
+            if (!r.ok) continue;
+            planned++;
+            G.events.length = 0;
+            const e = walkRoute(G);
+            if (e?.ok) arrived++;
+            G.events.length = 0;
+            // what a player does on arrival: hand in, make, or rank up
+            if (goal.id === 'board') G.board.forEach((p, i) => { if (Gm.act(G, { t: 'deliver', idx: i }).ok) delivered++; });
+            else if (goal.craft) Gm.act(G, { t: 'craft', recipe: goal.craft, stirs: 2 });
+            else if (goal.kind === 'master') Gm.act(G, { t: 'claim' });
+            G.events.length = 0;
+        }
+        ok(plans > 3 && planned === plans, `seed ${seed}: every goal has a way there (${planned}/${plans})`);
+        ok(arrived === plans, `seed ${seed}: every route arrives (${arrived}/${plans})`);
+        ok(delivered >= 2, `seed ${seed}: following the arrow alone delivers errands on day 1 (${delivered})`);
+    }
+    // a route: steering takes over, a spot in the water stops on the shore, saves leave it out
+    {
+        const G = Gm.newGame(3), W = Gm.world(G), p = G.player;
+        ok(Gm.act(G, { t: 'goto', x: W.L.oak.x, z: W.L.oak.z }).ok && G.nav, 'a click plans a route');
+        run(G, NONE, 1);
+        const moved = Math.hypot(p.x - W.stations.door.x, p.z - (W.stations.door.z + 4));
+        ok(moved > 2, `the apprentice walks it with no keys held (${moved.toFixed(1)})`);
+        Gm.step(G, { mx: 1, mz: 0 }, DT);
+        ok(!G.nav && G.events.some((e) => e.type === 'navend' && e.why === 'steer'), 'steering ends the route');
+        G.events.length = 0;
+        ok(Gm.act(G, { t: 'goto', x: W.L.oak.x, z: W.L.oak.z }).ok, 'a new click plans again');
+        const s = Gm.serialize(G);
+        ok(!('nav' in s) && Gm.deserialize(s).nav === null, 'a save leaves the route out');
+        // the sea
+        const sea = W.L.cove;
+        let wx = sea.x, wz = sea.z;
+        for (let i = 0; i < 80 && Wd.walkable(W, 'over', wx, wz); i++) { wx += (sea.x - W.L.tower.x) * 0.02; wz += (sea.z - W.L.tower.z) * 0.02; }
+        const r = Gm.act(G, { t: 'goto', x: wx, z: wz });
+        ok(r.ok && Wd.walkable(W, 'over', r.x, r.z), 'a click on the water stops at the edge');
+        G.events.length = 0;
+        const e = walkRoute(G, 120);
+        ok(e && e.ok, `…and the walk gets there (${e?.why})`);
+        // a friend walks about: the route follows and talks on arrival
+        G.clock = 11 * 60;
+        const pip = Gm.npcState(G, 'pip');
+        ok(Gm.act(G, { t: 'goto', x: pip.x, z: pip.z, target: { kind: 'npc', id: 'pip' } }).ok, 'a click on Pip walks to him');
+        G.events.length = 0;
+        let opened = false;
+        for (let t = 0; t < 200 && !opened; t += DT) { Gm.step(G, NONE, DT); opened = G.events.some((x) => x.type === 'open' && x.what === 'npc' && x.id === 'pip'); }
+        ok(opened, '…and starts talking when there');
+        // pickAt: a sparkle under the click, or plain ground
+        const n = W.nodes.find((x) => x.zone === 'over' && Gm.nodeShows(G, x));
+        ok(Gd.pickAt(G, n.x + 0.5, n.z)?.id === n.id, 'a click beside a sparkle means that sparkle');
+        ok(Gd.pickAt(G, W.L.cove.x + 0.3, W.L.cove.z + 0.3) === null || Gd.pickAt(G, W.L.cove.x + 0.3, W.L.cove.z + 0.3).kind !== 'station', 'a click on open ground is just a place');
+    }
+    // determinism with routes
+    {
+        const a = Gm.newGame(9), b = Gm.newGame(9), W = Gm.world(a);
+        for (const G of [a, b]) { Gm.act(G, { t: 'goto', x: W.L.garden.x, z: W.L.garden.z }); run(G, NONE, 20); }
+        ok(JSON.stringify(Gm.serialize(a)) === JSON.stringify(Gm.serialize(b)), 'a route walks the same twice');
+    }
+}
+
 // ------------------------------------------------------------------ determinism and saves
 if (want('determinism')) {
     section('determinism');

@@ -1,6 +1,6 @@
 // The three.js view: reads G every frame and turns sim events into effects. Never changes G.
 import * as THREE from 'three';
-import { groundAt, hAt, getWorld } from '../sim/world.js';
+import { groundAt, hAt, getWorld, findPath } from '../sim/world.js';
 import { nodeShows, npcState, lowTide, spellOn, isNight, world } from '../sim/game.js';
 import { ITEMS } from '../sim/data/items.js';
 import { FRIEND_IDS } from '../sim/data/friends.js';
@@ -78,11 +78,150 @@ export class View {
             const m = new THREE.Mesh(hg, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true }));
             m.visible = false; this.scene.add(m); this.hearts.push({ m, t: 0 });
         }
+        this.buildGuide();
         this.tmpM = new THREE.Matrix4();
         this.resize();
         const onResize = () => this.resize();
         window.addEventListener('resize', onResize);
         window.visualViewport?.addEventListener('resize', onResize);
+    }
+
+    // ------------------------------------------------------------------ the guide arrow, the beacon and routes
+    buildGuide() {
+        // a gold arrow on the ground beside the apprentice, pointing the way (along the path) to the next goal
+        const sh = new THREE.Shape();
+        sh.moveTo(0, 0.95); sh.lineTo(0.62, 0.2); sh.lineTo(0.22, 0.2); sh.lineTo(0.22, -0.6); sh.lineTo(-0.22, -0.6); sh.lineTo(-0.22, 0.2); sh.lineTo(-0.62, 0.2); sh.closePath();
+        const ag = new THREE.ShapeGeometry(sh);
+        const pos = ag.attributes.position;
+        for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i), 0, pos.getY(i));   // lie flat, pointing +z
+        ag.computeVertexNormals();
+        this.arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+        this.arrow.renderOrder = 5;
+        this.arrow.visible = false;
+        this.scene.add(this.arrow);
+        // a soft beam of light and a turning gem over the goal, seen from across the valley
+        this.beacon = new THREE.Group();
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.42, 26, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd870, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+        beam.position.y = 13;
+        this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.36), new THREE.MeshBasicMaterial({ color: 0xffe27a }));
+        this.gem.scale.set(1, 1.5, 1);
+        this.beacon.add(beam, this.gem);
+        this.beam = beam;
+        this.beacon.visible = false;
+        this.scene.add(this.beacon);
+        // a clicked route: dots along the way and a ring where it ends
+        this.routeMax = 160;
+        this.routePos = new Float32Array(this.routeMax * 3);
+        const rg = new THREE.BufferGeometry();
+        rg.setAttribute('position', new THREE.BufferAttribute(this.routePos, 3));
+        this.route = new THREE.Points(rg, new THREE.PointsMaterial({ size: 0.34, color: 0xe8f4ff, transparent: true, opacity: 0.85, depthWrite: false, map: dotTexture() }));
+        this.route.frustumCulled = false;
+        this.scene.add(this.route);
+        this.navRing = new THREE.Mesh(new THREE.RingGeometry(0.35, 0.5, 24), new THREE.MeshBasicMaterial({ color: 0xe8f4ff, transparent: true, opacity: 0.9, depthWrite: false }));
+        this.navRing.rotation.x = -Math.PI / 2;
+        this.navRing.visible = false;
+        this.scene.add(this.navRing);
+        this.guidePath = null; this.guideKey = ''; this.guideT = 0;
+        this.guideState = { arrow: false, beacon: false, dir: null };
+    }
+
+    /** Point the arrow along the way to goal (a nextGoal() result or null) and keep the beacon over it. */
+    updateGuide(G, goal, time, dt, attract) {
+        const W = this.W, p = G.player;
+        const on = !!goal && !attract && goal.zone === G.zone;
+        let gx = goal?.x, gz = goal?.z;
+        if (on && goal.kind === 'npc') { const s = npcState(G, goal.id); gx = s.x; gz = s.z; }
+        const d = on ? Math.hypot(gx - p.x, gz - p.z) : 0;
+        // the way there: an A* path, refreshed now and then; the arrow aims a few steps along it
+        this.guideT -= dt;
+        const key = on ? `${G.zone}|${Math.round(gx)}|${Math.round(gz)}` : '';
+        if (on && (key !== this.guideKey || this.guideT <= 0)) {
+            this.guideKey = key; this.guideT = 0.6;
+            this.guidePath = d > 4 ? findPath(W, G.zone, p.x, p.z, gx, gz, 80000) : null;
+        }
+        let ax = gx, az = gz;
+        if (on && this.guidePath) {
+            for (const q of this.guidePath) { if (Math.hypot(q.x - p.x, q.z - p.z) > 3.2) { ax = q.x; az = q.z; break; } }
+        }
+        const showArrow = on && d > 3.2;
+        this.arrow.visible = showArrow;
+        if (showArrow) {
+            const dx = ax - p.x, dz = az - p.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l;
+            const slide = 1.75 + ((time * 0.9) % 1) * 0.35;
+            const x = p.x + ux * slide, z = p.z + uz * slide;
+            this.arrow.position.set(x, groundAt(W, G.zone, x, z) + 0.14, z);
+            this.arrow.rotation.y = Math.atan2(ux, uz);
+            this.arrow.material.opacity = 0.65 + 0.3 * Math.sin(time * 4);
+            this.guideState.dir = { x: ux, z: uz };
+        } else this.guideState.dir = null;
+        const showBeacon = on && d > 2.6;
+        this.beacon.visible = showBeacon;
+        if (showBeacon) {
+            const y = groundAt(W, G.zone, gx, gz);
+            this.beacon.position.set(gx, y, gz);
+            this.gem.position.y = 2.4 + Math.sin(time * 2.4) * 0.18;
+            this.gem.rotation.y = time * 1.8;
+            this.beam.material.opacity = G.zone === 'over' ? Math.min(0.3, 0.08 + d * 0.006) : 0.12;
+            this.beam.visible = d > 8;
+        }
+        this.guideState.arrow = showArrow; this.guideState.beacon = showBeacon;
+        this.guideState.goal = on ? { x: gx, z: gz, kind: goal.kind, id: goal.id } : null;
+    }
+
+    /** The dots of a clicked route, from where the apprentice is to its end. */
+    updateRoute(G, time) {
+        const W = this.W, N = G.nav, p = G.player;
+        let n = 0;
+        this.navRing.visible = !!N;
+        if (N) {
+            const pts = [{ x: p.x, z: p.z }, ...N.pts.slice(Math.max(0, N.i)), { x: N.x, z: N.z }];
+            let carry = (time * 2.2) % 1.3;   // the dots creep along toward the end
+            for (let i = 1; i < pts.length && n < this.routeMax; i++) {
+                const a = pts[i - 1], b = pts[i], seg = Math.hypot(b.x - a.x, b.z - a.z);
+                let t = carry;
+                for (; t < seg && n < this.routeMax; t += 1.3) {
+                    const x = a.x + ((b.x - a.x) * t) / seg, z = a.z + ((b.z - a.z) * t) / seg;
+                    this.routePos[n * 3] = x; this.routePos[n * 3 + 1] = groundAt(W, G.zone, x, z) + 0.12; this.routePos[n * 3 + 2] = z;
+                    n++;
+                }
+                carry = t - seg;
+            }
+            this.navRing.position.set(N.x, groundAt(W, G.zone, N.x, N.z) + 0.07, N.z);
+            this.navRing.scale.setScalar(1 + Math.sin(time * 6) * 0.12);
+        }
+        this.route.geometry.setDrawRange(0, n);
+        this.route.geometry.attributes.position.needsUpdate = true;
+    }
+
+    /** The point on the ground under a screen position (px in the canvas), or null (sky). */
+    pickGround(G, sx, sy) {
+        const W = this.W;
+        if (!W) return null;
+        const ray = new THREE.Raycaster();
+        ray.setFromCamera(new THREE.Vector2((sx / this.w) * 2 - 1, -(sy / this.h) * 2 + 1), this.camera);
+        const o = ray.ray.origin, v = ray.ray.direction;
+        const below = (t) => o.y + v.y * t < groundAt(W, G.zone, o.x + v.x * t, o.z + v.z * t);
+        let lo = 0, hi = -1;
+        for (let t = 0.5; t < 260; t += 0.5) { if (below(t)) { hi = t; break; } lo = t; }
+        if (hi < 0) return null;
+        for (let i = 0; i < 12; i++) { const m = (lo + hi) / 2; if (below(m)) hi = m; else lo = m; }
+        return { x: o.x + v.x * hi, z: o.z + v.z * hi };
+    }
+
+    /** Of the things you can use (pickables()), the one drawn closest to a screen position, within reach of a finger. */
+    pickThing(G, list, sx, sy, radius = 34) {
+        const W = this.W;
+        let best = null, bd = radius;
+        for (const t of list) {
+            const y = groundAt(W, G.zone, t.x, t.z);
+            for (const h of [0.15, t.h]) {
+                const q = this.project(t.x, y + h, t.z);
+                if (!q) continue;
+                const d = Math.hypot(q.x - sx, q.y - sy);
+                if (d < bd) { bd = d; best = t; }
+            }
+        }
+        return best;
     }
 
     resize() {
@@ -217,7 +356,7 @@ export class View {
         for (const im of touched) im.instanceMatrix.needsUpdate = true;
     }
 
-    frame(G, dt, time, { attract = false } = {}) {
+    frame(G, dt, time, { attract = false, guide = null } = {}) {
         this.resize();
         this.setWorld(G);
         const W = this.W, p = G.player;
@@ -318,6 +457,9 @@ export class View {
             this.ring.position.set(x, groundAt(W, G.zone, x, z) + 0.06, z);
             this.ring.scale.setScalar(1 + Math.sin(time * 5) * 0.08 + (near.kind === 'node' ? 0 : 0.6));
         }
+
+        this.updateGuide(G, guide, time, dt, attract);
+        this.updateRoute(G, time);
 
         // sparkles
         const list = this.sparkList || [];

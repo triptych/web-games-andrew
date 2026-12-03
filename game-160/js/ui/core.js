@@ -28,7 +28,7 @@ export class UI {
             }, { capture: true });
         }
         for (const b of document.querySelectorAll('[data-close]')) b.addEventListener('click', () => { audio.ui('close'); this.closeTop(); });
-        const ids = { sfx: 'set-sfx', music: 'set-music', voice: 'set-voice', quality: 'set-quality', cam: 'set-cam', touch: 'set-touch' };
+        const ids = { sfx: 'set-sfx', music: 'set-music', voice: 'set-voice', quality: 'set-quality', cam: 'set-cam', touch: 'set-touch', guide: 'set-guide' };
         for (const [k, id] of Object.entries(ids)) $(id).value = settings[k];
         const changed = () => {
             for (const [k, id] of Object.entries(ids)) settings[k] = $(id).type === 'range' ? +$(id).value : $(id).value;
@@ -92,7 +92,7 @@ export class UI {
 
     // ------------------------------------------------------------------ HUD
     set(id, html) { if (this.hudCache[id] !== html) { this.hudCache[id] = html; $(id).innerHTML = html; } }
-    hud(G, dt) {
+    hud(G, dt, goal = null) {
         const W = world(G);
         this.set('hud-time', clockText(G.clock));
         this.set('hud-day', `Day ${G.day}`);
@@ -118,6 +118,14 @@ export class UI {
         const ready = Object.entries(G.devices).filter(([, d]) => d && absTime(G) >= d.ready).map(([k]) => k);
         if (ready.length) tr += `<br><span class="ok">The ${ready.join(' and ')} ${ready.length > 1 ? 'are' : 'is'} ready</span>`;
         this.set('hud-track', tr);
+        // the guide: where the gold arrow points, and a tap to walk there
+        const gl = $('hud-goal');
+        gl.hidden = !goal;
+        if (goal) {
+            const d = Math.round(Math.hypot(goal.x - G.player.x, goal.z - G.player.z));
+            this.set('hud-goal', `<span><span class="go" aria-hidden="true">➜</span> ${esc(goal.text)} <span class="dim">${d > 3 ? `· ${d} m` : '· here'}</span></span>`);
+            gl.title = `${goal.why}: tap to walk there (G)`;
+        }
         this.set('hud-spells', Object.keys(SPELL_ICON).filter((s) => spellOn(G, s)).map((s) => `<span title="${SPELLS[s].name}">${SPELL_ICON[s]} ${SPELLS[s].name}</span>`).join(''));
         // the prompt
         const near = G.near;
@@ -153,6 +161,7 @@ export class UI {
                 case 'quest': this.toast(`📜 Errand done! +${e.silver} ◈, +${e.xp} XP`, 'gold'); break;
                 case 'collect': break;
                 case 'blocked': this.toast(esc(e.msg)); break;
+                case 'navend': if (e.why === 'stuck') this.toast('Something is in the way. Try another spot.'); break;
                 case 'sleepy': this.toast('🥱 It is very late. Better head home soon…'); break;
                 case 'doze': this.toast('💤 You doze off under the stars. Puck fetches help…'); break;
                 case 'firstcave': this.toast(e.zone === 'cave1' ? '💎 Glimmerdeep! The walls sparkle in your light.' : '🌌 The Underglass Grotto. Starmetal glitters in the dark.', 'gold'); break;

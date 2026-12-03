@@ -20,6 +20,7 @@ export class Input {
         this.pad = { x: 0, y: 0, prev: [] };
         this.lastDevice = 'keys';
         this.onTouch = null;
+        this.onTap = null;         // a click or tap on the world (not a drag)
         this.camDrag = 0;          // accumulated camera turn (radians) since the last read
         this.zoomAcc = 0;
         this.runToggle = false;
@@ -44,22 +45,32 @@ export class Input {
         }, { capture: true });
     }
 
-    /** Drag on the game view (mouse) or the camera zone (touch) to turn the camera; wheel or pinch to zoom. */
+    /** Drag on the game view (mouse) or the camera zone (touch) to turn the camera; wheel or pinch to zoom. A press
+     *  that barely moves and lets go quickly is a tap instead: onTap(clientX, clientY) (click to walk). */
     bindCamera(canvas, zone) {
         const drag = (el, scale) => {
-            let id = null, lx = 0;
+            let id = null, lx = 0, sx = 0, sy = 0, moved = 0, t0 = 0, btn = 0;
             el.addEventListener('pointerdown', (e) => {
                 if (id !== null) return;
                 if (e.pointerType === 'mouse' && e.button !== 0 && e.button !== 2) return;
-                id = e.pointerId; lx = e.clientX;
+                id = e.pointerId; lx = sx = e.clientX; sy = e.clientY; moved = 0; t0 = performance.now(); btn = e.button;
                 try { el.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
             });
             el.addEventListener('pointermove', (e) => {
                 if (e.pointerId !== id) return;
                 this.camDrag -= (e.clientX - lx) * scale * this.camSpeed;
                 lx = e.clientX;
+                moved = Math.max(moved, Math.hypot(e.clientX - sx, e.clientY - sy));
             });
-            for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { if (e.pointerId === id) id = null; });
+            el.addEventListener('pointerup', (e) => {
+                if (e.pointerId !== id) return;
+                id = null;
+                if (moved < 9 && performance.now() - t0 < 600 && btn === 0) {
+                    this.camDrag = 0;   // a tap is not a turn, however slightly the finger wobbled
+                    this.onTap?.(e.clientX, e.clientY);
+                }
+            });
+            for (const ev of ['pointercancel', 'lostpointercapture']) el.addEventListener(ev, (e) => { if (e.pointerId === id) id = null; });
         };
         drag(canvas, 0.006);
         if (zone) drag(zone, 0.009);
