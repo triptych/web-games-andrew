@@ -95,7 +95,11 @@ async function desktop() {
     const z0 = await Q(page, () => __hz.G.player.z);
     await page.keyboard.down('ArrowUp');
     await until(page, ([x, z]) => Math.hypot(__hz.G.player.x - x, __hz.G.player.z - z) > 2, 'holding ↑ walks the apprentice', 30000, [x0, z0]);
+    await until(page, () => __hz.view.player.animated && __hz.view.player.w.walk > 0.6, 'the apprentice plays the walk clip while walking', 15000);
     await page.keyboard.up('ArrowUp');
+    await until(page, () => __hz.view.player.w.idle > 0.6, '…and the idle clip once stopped', 15000);
+    await until(page, () => ['orrin', ...Object.keys(__hz.view.npcs)].every((k) => (k === 'orrin' ? __hz.view.orrin : __hz.view.npcs[k]).animated), 'Orrin and the five friends are rigged and animated', 30000);
+    await until(page, () => !__hz.view.puck.animated && __hz.view.puck.loaded, 'Puck (not humanoid) keeps his procedural bob', 15000);
 
     // forage
     const item = await besideNode(page);

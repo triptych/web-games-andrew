@@ -72,7 +72,7 @@ js/view/view.js         renderer, camera, zones, actors, effects; answers G.even
 js/view/world3d.js      the overworld mesh: terrain, water, instanced trees, grass, flowers, rocks, nodes; foliage shader
 js/view/caves.js        the two caves
 js/view/sky.js          sky dome, sun/moon, day-night keyframes, stars, rain, mist
-js/view/actors.js       Meshy models with primitive stand-ins
+js/view/actors.js       Meshy models with primitive stand-ins; skinned clips (idle/walk/run) for the rigged cast
 js/view/look.js         merged low-poly geometry for everything that isn't a model
 js/ui/core.js           screens, HUD, toasts, the hint line
 js/ui/panels.js         satchel, spellbook, journal, map, workshop, shop
@@ -85,7 +85,8 @@ js/input.js, audio.js, save.js, main.js
 
 ## Generated media
 
-- **Meshy**: 14 models (the apprentice, Orrin, Puck, five friends, three devices, three animals). `dev/meshy/README.md`.
+- **Meshy**: 14 models (the apprentice, Orrin, Puck, five friends, three devices, three animals). The seven people are
+  rigged (24 bones) with idle, walk and run clips crossfaded by speed; the rest bob procedurally. `dev/meshy/README.md`.
 - **fal** (`nano-banana-2`): eight talk portraits, the title painting, 84 item icons from six sheets. `dev/art/README.md`.
 - **ElevenLabs**: six music tracks (title, meadow, forest, shore, night, cave), 13 sound effects, a greeting and a warm line
   for each of seven speakers. `dev/audio/README.md`.

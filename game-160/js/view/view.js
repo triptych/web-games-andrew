@@ -237,7 +237,7 @@ export class View {
 
         // the apprentice and Puck
         const py = p.y ?? groundAt(W, G.zone, p.x, p.z);
-        this.player.pose(p.x, py, p.z, p.face, p.moving, dt);
+        this.player.pose(p.x, py, p.z, p.face, p.moving, dt, p.speed);
         const pa = time * 0.8;
         this.puck.pose(p.x + Math.cos(pa) * 1.1 - Math.sin(p.face) * 0.2, py + 1.9 + Math.sin(time * 2.2) * 0.15, p.z + Math.sin(pa) * 1.1, pa + Math.PI, true, dt);
         this.puck.body.position.y = Math.sin(time * 6) * 0.05;
