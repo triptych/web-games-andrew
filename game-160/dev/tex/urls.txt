@@ -1,0 +1,10 @@
+grass https://v3b.fal.media/files/b/0ab50031/3KNG1wwH1jLWFGnvJeAa7_AL86DGco.png
+forest https://v3b.fal.media/files/b/0ab50031/OP6U4jjPxsHH4JXcpUMPc_mJqamhEM.png
+dirt https://v3b.fal.media/files/b/0ab50031/cy9zgqDgPQ1-lZ950j6UB_PlEwpmgc.png
+sand https://v3b.fal.media/files/b/0ab50031/tmomKH0WFBC0_4KTx9Q45_IiSn9hfm.png
+rock https://v3b.fal.media/files/b/0ab50031/KAmlFty9I5LQrmtIodYbc_Rktz4s3l.png
+bark https://v3b.fal.media/files/b/0ab50031/pgcll6lEKXDbD1YJx-u29_jHU5rFNe.png
+leaves https://v3b.fal.media/files/b/0ab50031/UQeeqEq_ZYngkTx0PzHed_fZznosDf.png
+stone https://v3b.fal.media/files/b/0ab50031/8_Mn3x7VmN7G4-tNrqt_R_QkBvRHZP.png
+wood https://v3b.fal.media/files/b/0ab50031/c9zi-pCaEiV0A4h3YF5gH_5fHpGSrU.png
+shingle https://v3b.fal.media/files/b/0ab50031/UGbUdIwl6Sx6XQE77-h9n_rGr5oncv.png

@@ -70,11 +70,12 @@ js/sim/data/story.js    the prologue, ranks and trials, Orrin's hints, the epilo
 js/sim/bot.js           an auto-player: balance tests and the attract camera
 js/sim/guide.js         the next goal for the errands and trial (the arrow), and what a click on the world means
 js/view/view.js         renderer, camera, zones, actors, effects, the guide arrow and routes; answers G.events
-js/view/world3d.js      the overworld mesh: terrain, water, instanced trees, grass, flowers, rocks, nodes; foliage shader
+js/view/world3d.js      the overworld mesh: terrain splat weights, water, instanced trees (near/far LOD), the grass ring, ground cover, rocks, nodes
 js/view/caves.js        the two caves
 js/view/sky.js          sky dome, sun/moon, day-night keyframes, stars, rain, mist
 js/view/actors.js       Meshy models with primitive stand-ins; skinned clips (idle/walk/run) for the rigged cast
-js/view/look.js         merged low-poly geometry for everything that isn't a model
+js/view/look.js         merged low-poly geometry for everything that isn't a model, tagged with a painted detail
+js/view/paint.js        painted textures, the terrain splat shader and the shared model material (sway, fade, triplanar detail)
 js/ui/core.js           screens, HUD, toasts, the hint line
 js/ui/panels.js         satchel, spellbook, journal, map, workshop, shop
 js/ui/talk.js           the talk box: portraits, typed lines, choices
@@ -89,10 +90,11 @@ js/input.js, audio.js, save.js, main.js
 - **Meshy**: 14 models (the apprentice, Orrin, Puck, five friends, three devices, three animals). The seven people are
   rigged (24 bones) with idle, walk and run clips crossfaded by speed; the rest bob procedurally. `dev/meshy/README.md`.
 - **fal** (`nano-banana-2`): eight talk portraits, the title painting, 84 item icons from six sheets. `dev/art/README.md`.
+  Ten seamless painted textures (five ground layers, six model details packed into two maps). `dev/tex/README.md`.
 - **ElevenLabs**: six music tracks (title, meadow, forest, shore, night, cave), 13 sound effects, a greeting and a warm line
   for each of seven speakers. `dev/audio/README.md`.
 
-Every model has a stand-in, every icon a lettered disc and every sound a Web Audio fallback, so a missing file never breaks play.
+Every model has a stand-in, every texture a noise canvas made in code, every icon a lettered disc and every sound a Web Audio fallback, so a missing file never breaks play.
 
 ## Testing
 
@@ -107,6 +109,7 @@ playtest.
 
 ## Changelog
 
+- 1.3.0 — a detail pass: painted ground layers and triplanar detail on models (`js/view/paint.js`), tree LOD near the apprentice, a grass ring, ground cover, glinting water.
 - 1.2.0 — click or tap to walk (A* routes, use on arrival); a guide arrow, beacon and goal chip to the next errand or trial step.
 - 1.1.2 — signposts are fingerposts lettered on both faces, so they no longer read mirrored from behind.
 - 1.1.1 — the apprentice, Orrin, Grubnik and Elowen remade in a T-pose with empty hands and re-rigged; they no longer distort when they walk.
