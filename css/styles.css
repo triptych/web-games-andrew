@@ -1965,6 +1965,17 @@ h1 {
     box-shadow: 0 0 14px rgba(242, 213, 138, 0.6);
 }
 
+.game-preview.little-caldera,
+.carousel-slide-bg.little-caldera {
+    background: radial-gradient(circle at 50% 62%, rgba(255, 140, 50, 0.95) 0 7%, transparent 13%), radial-gradient(ellipse at 50% 70%, #3f9a52 0 22%, #e8d28f 23% 29%, transparent 30%), linear-gradient(180deg, #8fd3f0 0%, #4cb8d6 48%, #1f78a8 100%);
+}
+
+.game-card.little-caldera .play-button {
+    background: linear-gradient(135deg, #1f78a8, #4cb8d6 50%, #ffb347);
+    color: #2a1600;
+    box-shadow: 0 0 14px rgba(255, 179, 71, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -1,0 +1,109 @@
+{
+ "id": "game-161",
+ "name": "Cirra",
+ "role": "Goddess of the sky, Little Caldera",
+ "emoji": "☁️",
+ "color": "#7fc4ee",
+ "bio": "A small round cloud who looks after the weather over your island. Giggles, gossips about the other gods, and promises rain. Mostly.",
+ "portrait": {
+  "subject": "Cirra, a cheerful round fluffy cloud spirit with big sparkling eyes and a tiny rainbow scarf",
+  "background": "a bright pastel sky with soft clouds and a little tropical island with a smoking volcano far below"
+ },
+ "request": "Ooh, a volcano with a friend request! A teeny one! I'm Cirra, I do the weather over your island. Shall we make it a nice one? ☁️",
+ "hello": [
+  "Hello, hello! The sky is lovely over your island today. ☁️",
+  "There you are! I've been saving you a rainbow."
+ ],
+ "about": "I'm Cirra, goddess of the sky. You're a tiny volcano god who has just risen from the sea: build a thriving island, befriend us gods, and keep Ashmaw's lava bombs off your crater. ☁️",
+ "how": "Tap a tile to use the tool; drag to pan, pinch or scroll to zoom, ⟲ ⟳ turn. 🌤️ opens the gods, ❚❚ pauses. Keys: WASD pan, Q/E turn, +/− zoom, Space pause, Esc close.",
+ "tips": [
+  "Build a shrine and I'll turn up. Each god arrives when your island has what they like.",
+  "Lava pays for everything. Villagers and faith keep your crater warm, so houses are never a waste.",
+  "A totem blocks most bombs within three tiles. Put them between your huts and the sea, and keep one by the crater.",
+  "Pay your deals: they cost a little every dawn, and a deal you can't pay lapses.",
+  "Striking Ashmaw gets stronger with every friend you've made, but he sends extra bombs next dawn.",
+  "Bored of a story island? The Sandbox uses everything you've unlocked, and the rival can be left out."
+ ],
+ "chat": [
+  "Old Tidewick says the shore is his. I told him you're only borrowing it.",
+  "Fennel keeps turning into foxes to hide from me. It isn't working.",
+  "Mossmother Burr hums when you lay soil. I think she likes you.",
+  "Ashmaw sulks when it rains. I'm only saying.",
+  "Clouds don't get tired. I'm just resting my edges."
+ ],
+ "nudge": [
+  "Your island is waiting, and the villagers have questions. ☁️",
+  "The sky's clear today. A good day to build a beach?",
+  "Ashmaw is rumbling again. Come and keep an eye on the crater?"
+ ],
+ "idle": [
+  "It's been {ago}. Your villagers have started naming the clouds. ☁️",
+  "{ago}! Ashmaw has had a lot of time to practise his aim."
+ ],
+ "progress": [
+  "Day {day} already! Time flies when you're a cloud. ☁️",
+  "You've lasted {day} days. Ashmaw is thoroughly annoyed."
+ ],
+ "questions": [
+  {
+   "q": "Which of us is your favourite?",
+   "a": [
+    [
+     "Cirra",
+     "I knew it! I'll make it rain on your fields as a thank you. ☁️"
+    ],
+    [
+     "Old Tidewick",
+     "He'll be so pleased. He pretends not to be, but he is."
+    ],
+    [
+     "Fennel",
+     "She'll hide in a bush and squeak with joy."
+    ]
+   ]
+  },
+  {
+   "q": "Should you strike Ashmaw first?",
+   "a": [
+    [
+     "Yes, hard",
+     "Bold! Just remember he hits back with extra bombs at dawn."
+    ],
+    [
+     "Defend first",
+     "Sensible. Totems, then friends, then the strike."
+    ]
+   ]
+  }
+ ],
+ "update": "Little Caldera is now v{version}! The sky looks a little different. Come and see? ☁️",
+ "bye": [
+  "Look after your volcano. ☁️",
+  "See you on the next sunny day!"
+ ],
+ "save": {
+  "keys": [
+   "little-caldera.v1"
+  ],
+  "stats": {
+   "day": [
+    "data.day"
+   ]
+  }
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Cirra, a small round fluffy white cloud spirit with big sparkling blue eyes, a tiny rainbow-striped scarf and two little feet"
+ },
+ "art": "fal"
+}
