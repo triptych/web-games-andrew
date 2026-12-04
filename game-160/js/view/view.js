@@ -9,6 +9,7 @@ import { buildCave } from './caves.js';
 import { Actor } from './actors.js';
 import { Sky, dotTexture } from './sky.js';
 import * as K from './look.js';
+import { textures } from './paint.js';
 
 const RARE_COL = { c: 0xfff6c8, u: 0x9ae8ff, r: 0xffb0f0, l: 0xffe080 };
 
@@ -24,7 +25,9 @@ export class View {
         this.scene = new THREE.Scene();
         this.scene.fog = new THREE.Fog(0x9ab8d0, 60, 260);
         this.camera = new THREE.PerspectiveCamera(52, 1, 0.3, 2000);
-        this.uniforms = { uTime: { value: 0 }, uFade: { value: 7 } };
+        this.uniforms = { uTime: { value: 0 }, uFade: { value: 7 }, uFocus: { value: new THREE.Vector3() }, uSeaY: { value: 0 } };
+        // painted textures (assets/tex): code-made stand-ins until the files arrive
+        this.tex = textures(this.renderer, { cheap: quality !== 'high' });
         this.sky = new Sky(this.scene, { shadows: this.shadows });
         // camera state: yaw 0 looks north (−z), from the south
         this.yaw = 0; this.yawT = 0; this.pitch = 0.62; this.dist = 12; this.distT = 12;
@@ -246,7 +249,7 @@ export class View {
         this.seed = G.seed;
         const W = getWorld(G.seed);
         this.W = W;
-        this.over = buildOverworld(W, this.uniforms, { shadows: this.shadows });
+        this.over = buildOverworld(W, this.uniforms, { shadows: this.shadows, tex: this.tex });
         this.scene.add(this.over.root);
         this.nodeKey = '';
         // place the props in the yard
@@ -269,7 +272,7 @@ export class View {
 
     ensureCave(zone) {
         if (!this.caves[zone]) {
-            this.caves[zone] = buildCave(this.W, zone, { shadows: this.shadows, uniforms: this.uniforms });
+            this.caves[zone] = buildCave(this.W, zone, { shadows: this.shadows, uniforms: this.uniforms, tex: this.tex });
             this.scene.add(this.caves[zone].root);
         }
         return this.caves[zone];
@@ -434,6 +437,8 @@ export class View {
         if (G.zone === 'over') {
             const tideY = lowTide(G) ? -0.35 : 0.06;
             this.over.sea.position.y += (tideY - this.over.sea.position.y) * Math.min(1, dt * 0.5);
+            this.uniforms.uSeaY.value = this.over.sea.position.y;
+            this.over.lod(this.focus);
             this.over.seaTex.offset.set(time * 0.004, time * 0.006);
             this.over.riverTex.offset.set(0, -time * 0.18);
             this.over.winMat.color.setRGB(0.3 + env.night * 0.9, 0.28 + env.night * 0.8, 0.24 + env.night * 0.45);
