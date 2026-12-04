@@ -1,0 +1,39 @@
+{
+ "sfx": {
+  "bomb": "sfx/bomb.mp3",
+  "build": "sfx/build.mp3",
+  "lose": "sfx/lose.mp3",
+  "raise": "sfx/raise.mp3",
+  "sow": "sfx/sow.mp3",
+  "steam": "sfx/steam.mp3",
+  "strike": "sfx/strike.mp3",
+  "totem": "sfx/totem.mp3",
+  "unlock": "sfx/unlock.mp3"
+ },
+ "voice": {
+  "animals-deal": "voice/animals-deal.mp3",
+  "animals-lapse": "voice/animals-lapse.mp3",
+  "animals-meet": "voice/animals-meet.mp3",
+  "animals-wish": "voice/animals-wish.mp3",
+  "land-deal": "voice/land-deal.mp3",
+  "land-lapse": "voice/land-lapse.mp3",
+  "land-meet": "voice/land-meet.mp3",
+  "land-wish": "voice/land-wish.mp3",
+  "ocean-deal": "voice/ocean-deal.mp3",
+  "ocean-lapse": "voice/ocean-lapse.mp3",
+  "ocean-meet": "voice/ocean-meet.mp3",
+  "ocean-wish": "voice/ocean-wish.mp3",
+  "rival-big": "voice/rival-big.mp3",
+  "rival-defeat": "voice/rival-defeat.mp3",
+  "rival-peace": "voice/rival-peace.mp3",
+  "rival-warn": "voice/rival-warn.mp3",
+  "sky-deal": "voice/sky-deal.mp3",
+  "sky-lapse": "voice/sky-lapse.mp3",
+  "sky-meet": "voice/sky-meet.mp3",
+  "sky-wish": "voice/sky-wish.mp3"
+ },
+ "music": {
+  "island": "music/island.mp3",
+  "rival": "music/rival.mp3"
+ }
+}
