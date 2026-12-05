@@ -1,187 +1,259 @@
-// SAGEBOUND — entry point. Boots the view, runs the fixed-step simulation, routes input and
-// events, and moves between the title, play, pause and game over.
+// SAGEBOUND — entry point. Boots the view, the audio and the UI, sizes the stage, runs the frame loop, routes every
+// command through the sim's act() and hands the events it emits to the view, the audio and the UI.
 //
-// ?debug=1 exposes window.__sb for the dev/ harnesses; &fast=N runs N× simulation per frame.
+// The game is turn-based: nothing advances on its own except the view's animations, so there is no fixed step here.
+// ?debug=1 exposes window.__sb for the dev/ harnesses (see dev/README.md).
 
-import { STEP, MAX_FRAME } from './config.js';
-import { View } from './view/view.js';
+import { VERSION } from './config.js';
+import { View, W, H } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
-import { UI } from './ui.js';
+import { UI } from './ui/ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
-import { newGame, step } from './sim/game.js';
-import { makeBot, botInput } from './sim/bot.js';
+import { newGame, act as simAct, mode, serialize } from './sim/game.js';
+import { makeBot, botCommand } from './sim/bot.js';
+import { DUNGEONS, TOWNS } from './sim/data/regions.js';
+import { sagesFreed } from './sim/core.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
-const FAST = DEBUG ? Math.max(1, Math.min(40, +(params.get('fast') || 1))) : 1;
 
 const settings = loadSettings();
 const audio = new Audio();
-audio.setVolumes(settings.sfx, settings.music);
+audio.setVolumes(settings.sfx, settings.music, settings.voice);
 const input = new Input();
-const view = new View(document.getElementById('view'));
-const ui = new UI({
-    audio, settings,
-    onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music); updateTouch(); },
-    onDeleteSave: () => { clearSave(); refreshTitle(); },
-});
+const canvas = document.getElementById('view');
+const view = new View(canvas);
+view.speed = +settings.speed || 1;
+view.onBeat = (e) => audio.onBattleBeat(e);
 
-let G = newGame(1);          // the title screen shows a game in the background
-let mode = 'title';          // title | play | over
-let acc = 0;
-let time = 0;
-let last = performance.now();
-let saveT = 0;
-let bot = null;
-let wasRunning = false;
+let G = null;                // null on the title screen
+let bot = null;              // the autoplayer (debug only)
 const seen = {};             // a count of every sim event drained, for the tests
+let victoryT = 0;            // let the victory sting finish before the next track
 
-// ------------------------------------------------------------------ menus
-function refreshTitle() { document.getElementById('btn-continue').hidden = !hasSave(); }
-refreshTitle();
-ui.openScreen('title');
-
-const unlock = () => audio.init();
-for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { capture: true });
-
-document.getElementById('title-menu').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    audio.ui('click');
-    const act = b.dataset.act;
-    if (act === 'new') startGame(newGame((Date.now() % 1e9) | 0));
-    else if (act === 'continue') {
-        const g = loadGame();
-        if (g) startGame(g); else ui.toast('That save could not be read.');
-    } else ui.openScreen(act);
-});
-document.getElementById('pause-menu').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    audio.ui('click');
-    const act = b.dataset.act;
-    if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { saveGame(G); toTitle(); }
-    else ui.openScreen(act);
-});
-document.getElementById('btn-pause').addEventListener('click', () => pause());
-document.getElementById('over-again').addEventListener('click', () => { audio.ui('click'); startGame(newGame((Date.now() % 1e9) | 0)); });
-
-function startGame(g) {
-    G = g;
-    for (const id of [...ui.stack]) ui.closeScreen(id);
-    // a focused button would swallow Space and Enter for the whole game
-    document.activeElement?.blur?.();
-    mode = 'play';
-    acc = 0;
-    input.flush();
-    ui.showHud(true);
-    updateTouch();
-    saveGame(G);
+// ------------------------------------------------------------------ commands
+/** Every change to the game goes through here: the sim acts, then everyone hears what happened. */
+function act(cmd) {
+    if (!G) return 'none';
+    const r = simAct(G, cmd);
+    drain();
+    return r;
 }
-
-function toTitle() {
-    for (const id of [...ui.stack]) ui.closeScreen(id);
-    mode = 'title';
-    ui.showHud(false);
-    G = newGame(1);
-    refreshTitle();
-    ui.openScreen('title');
-}
-
-function pause() {
-    if (mode !== 'play' || ui.anyScreen()) return;
-    audio.ui('open');
-    saveGame(G);
-    ui.openScreen('pause');
-}
-
-function updateTouch() {
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-    ui.setTouch(settings.touch === 'on' || (settings.touch === 'auto' && (coarse || input.lastDevice === 'touch')));
-}
-input.onTouch = updateTouch;
-input.bindStick(document.getElementById('stick-zone'), document.getElementById('stick'), document.querySelector('#stick .knob'));
-input.bindButton(document.getElementById('btn-a'), () => input.pressA());
-
-// ------------------------------------------------------------------ input routing
-function handlePresses() {
-    const press = input.next();               // one per frame: presses never merge
-    if (!press) return;
-    const key = press.key;
-    if (ui.anyScreen()) {
-        if (key === 'ArrowDown') ui.moveFocus(1);
-        else if (key === 'ArrowUp') ui.moveFocus(-1);
-        else if ((key === 'Escape' || key === 'KeyP') && ui.top() !== 'title' && ui.top() !== 'over') { audio.ui('close'); ui.closeTop(); }
-        else if (key === 'Enter' && press.pad) document.activeElement?.click?.();
-        return;
+function drain() {
+    if (!G || !G.events.length) return;
+    const ev = G.events;
+    G.events = [];
+    let save = false;
+    for (const e of ev) {
+        seen[e.type] = (seen[e.type] || 0) + 1;
+        if (e.type === 'save') save = true;
+        if (e.type === 'bend' && (e.how === 'win' || e.how === 'escaped')) victoryT = 3.2;
     }
-    if (mode === 'play' && (key === 'Escape' || key === 'KeyP')) pause();
-}
-
-// ------------------------------------------------------------------ events
-function flushEvents() {
-    if (!G.events.length) return;
-    const ev = G.events.splice(0);
-    for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
     view.onEvents(G, ev);
     audio.onEvents(G, ev);
-    ui.onEvents(G, ev);
-    if (ev.some((e) => e.type === 'over')) {
-        mode = 'over';
-        clearSave();
-        ui.showHud(false);
-        ui.openScreen('over');
+    ui.onEvents(ev);
+    if (save) saveGame(G);
+}
+
+const ui = new UI({
+    view, audio, input, act, settings,
+    getG: () => G,
+    onSettings: (s, what) => {
+        if (what === 'delete') { clearSave(); refreshTitle(); ui.toast('Saved game deleted.'); return; }
+        saveSettings(s);
+        audio.setVolumes(s.sfx, s.music, s.voice);
+        view.speed = +s.speed || 1;
+        updateTouch();
+    },
+    onQuit: () => { if (G) saveGame(G); toTitle(); },
+});
+
+// ------------------------------------------------------------------ title
+const titleEl = document.getElementById('title');
+const hud = document.getElementById('hud');
+function refreshTitle() {
+    document.getElementById('btn-continue').hidden = !hasSave();
+    document.getElementById('version').textContent = `v${VERSION}`;
+}
+function toTitle() {
+    G = null;
+    bot = null;
+    ui.sheets.close();
+    ui.show(null);
+    ui.clearLog();
+    hud.hidden = true;
+    titleEl.hidden = false;
+    ui.stack = ['title'];
+    refreshTitle();
+    ui.focusFirst(titleEl);
+    audio.hush();
+    audio.play('title');
+}
+function begin(g) {
+    G = g;
+    view.skip();
+    view.initBattle(G);
+    input.flush();
+    document.activeElement?.blur?.();
+    titleEl.hidden = true;
+    ui.stack = ui.stack.filter((s) => s !== 'title');
+    hud.hidden = false;
+    ui.sig = '';
+    drain();
+    if (G.battle) view.initBattle(G);
+}
+function newRun(seed) { begin(newGame(seed ?? ((Date.now() ^ (performance.now() * 1000)) >>> 0))); }
+titleEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    audio.init();
+    audio.blip('ok');
+    switch (b.dataset.act) {
+        case 'continue': {
+            const g = loadGame();
+            if (g) begin(g); else { ui.toast('That save could not be read.'); refreshTitle(); }
+            break;
+        }
+        case 'new':
+            if (hasSave() && !window.confirm('Start a new journey? Your saved game will be replaced when the new one first saves.')) return;
+            newRun();
+            break;
+        case 'howto': ui.openScreen('howto'); break;
+        case 'settings': ui.openScreen('settings'); break;
+        default: break;
+    }
+});
+
+// ------------------------------------------------------------------ touch deck
+const touchEl = document.getElementById('touch');
+function updateTouch() {
+    const on = settings.touch === 'on' || (settings.touch === 'auto' && (input.lastDevice === 'touch' || matchMedia('(pointer: coarse)').matches));
+    touchEl.hidden = !on;
+    document.body.classList.toggle('touch', on);
+    layout();
+}
+input.onTouch = updateTouch;
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const DIR_KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+for (const b of document.querySelectorAll('.dbtn')) {
+    const d = b.dataset.dir;
+    b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.init();
+        ui.padDir = DIRS[d];
+        input.queue.push({ key: DIR_KEY[d], pad: true });
+        try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+    });
+    const up = () => { if (ui.padDir === DIRS[d]) ui.padDir = null; };
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
+}
+input.bindButton(document.getElementById('btn-a'), () => { audio.init(); if (G) ui.pressA(); });
+input.bindButton(document.getElementById('btn-b'), () => { audio.init(); if (G) ui.pressB(); });
+// the first gesture unlocks sound
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.init(), { capture: true });
+
+// ------------------------------------------------------------------ layout
+const stage = document.getElementById('stage');
+function layout() {
+    const vv = window.visualViewport;
+    const vw = Math.round(vv ? vv.width : window.innerWidth);
+    const vh = Math.round(vv ? vv.height : window.innerHeight);
+    const land = vw / vh > 1.25;
+    document.body.classList.toggle('landscape', land);
+    document.body.classList.toggle('portrait', !land);
+    let w, h;
+    if (land) {
+        const k = Math.min(vw / W, vh / H);
+        w = Math.floor(W * k); h = Math.floor(H * k);
+    } else {
+        w = vw; h = Math.round(vw * H / W);
+        // leave the dock room for a few rows of choices
+        const maxH = Math.max(140, vh - 230);
+        if (h > maxH) { h = maxH; w = Math.round(h * W / H); }
+    }
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
+    document.getElementById('dock').style.width = land ? `${Math.min(w, vw)}px` : '';
+    document.documentElement.style.setProperty('--stage-h', `${h}px`);
+}
+window.addEventListener('resize', layout);
+window.visualViewport?.addEventListener('resize', layout);
+layout();
+
+// ------------------------------------------------------------------ music
+function musicFor() {
+    if (!G) return 'title';
+    if (G.battle) return G.battle.music || 'battle';
+    if (victoryT > 0) return 'victory';
+    if (G.flags?.ending && mode(G) === 'scene' && G.sceneQ[0] === 'ending') return 'sage';
+    if (G.prompt?.kind === 'sanctum' || G.prompt?.kind === 'sage') return 'sage';
+    if (G.dun) return DUNGEONS[G.dun.d]?.music || 'forest';
+    if (G.loc.at === 'world') return 'world';
+    if (G.loc.at === 'town') return TOWNS[G.loc.town]?.music || 'town';
+    return 'world';
+}
+
+// ------------------------------------------------------------------ the loop
+let last = performance.now();
+function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (victoryT > 0 && !(G?.battle)) victoryT -= dt;
+    if (G && bot) runBot();
+    if (G) ui.frame(dt);
+    else ui.keys();
+    measureFloor();
+    view.update(dt);
+    view.draw(G, { title: !G, bell: G ? sagesFreed(G) > 0 : false });
+    audio.play(musicFor());
+    requestAnimationFrame(frame);
+}
+
+/** How far down the picture is still visible above the dock's window (landscape overlays it). */
+const panelEl = document.getElementById('panel');
+const whereEl = document.getElementById('hud-where');
+function measureFloor() {
+    whereEl.hidden = !!G?.battle;       // the battle's caption takes the top line
+    if (!document.body.classList.contains('landscape') || panelEl.hidden) { view.floor = H; return; }
+    const s = stage.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
+    view.floor = Math.max(60, Math.min(H, ((p.top - s.top) / Math.max(1, s.height)) * H));
+}
+
+function runBot() {
+    if (view.busy() || ui.sheets.open) { if (view.busy()) view.skip(); return; }
+    for (let i = 0; i < bot.per; i++) {
+        const cmd = botCommand(G, bot.state, act);
+        if (!cmd) break;
+        act(cmd);
+        if (G.battle || view.busy()) break;
     }
 }
 
-// ------------------------------------------------------------------ frame loop
-function frame(now) {
-    requestAnimationFrame(frame);
-    const dt = Math.min(MAX_FRAME, (now - last) / 1000);
-    last = now;
-    time += dt;
-    handlePresses();
+// ------------------------------------------------------------------ background
+document.addEventListener('visibilitychange', () => { if (document.hidden && G) saveGame(G); });
+window.addEventListener('pagehide', () => { if (G) saveGame(G); });
 
-    const running = mode === 'play' && !ui.anyScreen();
-    // back from a menu: the key or tap that closed it must not also act in the game (game-078)
-    if (running && !wasRunning) input.flush();
-    wasRunning = running;
-    if (running) {
-        acc += dt * FAST;
-        let n = 0;
-        while (acc >= STEP && n < 12 * FAST) {
-            const inp = bot ? botInput(G, bot) : input.state();
-            step(G, inp, STEP);
-            input.consumeEdges();             // only once a step has seen them
-            acc -= STEP;
-            n++;
-        }
-        saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
-    } else acc = 0;
-    flushEvents();
-    view.frame(G, dt, time);
-    if (mode === 'play') ui.hud(G);
-}
-
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
-
-requestAnimationFrame((t) => { last = t; frame(t); });
-
-// ------------------------------------------------------------------ debug hooks (?debug=1)
+// ------------------------------------------------------------------ debug hooks
 if (DEBUG) {
     window.__sb = {
         get G() { return G; },
-        get mode() { return mode; },
-        seen, view, ui, audio, input,
-        start(seed = 1) { startGame(newGame(seed)); return G; },
-        autoplay(on = true) { bot = on ? makeBot() : null; },
-        /** Run the sim ahead synchronously with the bot playing; events reach the view as usual. */
-        ff(sec) { const b = makeBot(); for (let t = 0; t < sec && !G.over; t += STEP) step(G, botInput(G, b), STEP); flushEvents(); },
-        save: () => saveGame(G),
-        hasSave,
+        get mode() { return G ? mode(G) : 'title'; },
+        seen,
+        view, ui, audio,
+        start(seed = 1) { newRun(seed); return true; },
+        load() { const g = loadGame(); if (g) begin(g); return !!g; },
+        act(cmd) { return act(cmd); },
+        autoplay(on = true, per = 4) { bot = on && G ? { state: makeBot(), per } : null; return !!bot; },
+        skip() { view.skip(); },
+        serialize() { return G ? serialize(G) : null; },
+        title() { toTitle(); },
     };
 }
+
+refreshTitle();
+ui.stack = ['title'];
+ui.focusFirst(titleEl);
+updateTouch();
+audio.play('title');
+requestAnimationFrame(frame);
