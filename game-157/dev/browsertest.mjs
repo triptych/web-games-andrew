@@ -243,6 +243,28 @@ async function phone(w, h) {
     const t0 = await Q(page, () => __eb.G.stats.turns);
     await tapSel('#cmd-list .opt');
     await until(page, (t) => __eb.G.stats.turns > t, 'tapping Attack acts', 30000, t0);
+    // 1.0.1: with three foes in a column, 1.0.0's tags jumped between two spots from one frame to the next.
+    await ff(page, "g.mode === 'battle' && g.battle.units.filter((u) => u.side === 'foe' && !u.ko).length >= 3");
+    await until(page, () => !__eb.busy && !document.getElementById('command').hidden && document.querySelectorAll('.foe-tag').length >= 3, 'a battle with three foes');
+    const tagRun = await Q(page, async () => {
+        const rect = (t) => t.getBoundingClientRect();
+        let moved = 0, overlaps = 0, last = null;
+        for (let i = 0; i < 24; i++) {
+            await new Promise((r) => requestAnimationFrame(r));
+            const rs = [...document.querySelectorAll('.foe-tag')].map(rect);
+            for (let a = 0; a < rs.length; a++) for (let b = a + 1; b < rs.length; b++) {
+                const ox = Math.min(rs[a].right, rs[b].right) - Math.max(rs[a].left, rs[b].left);
+                const oy = Math.min(rs[a].bottom, rs[b].bottom) - Math.max(rs[a].top, rs[b].top);
+                if (ox > 6 && oy > 6) overlaps++;
+            }
+            if (last) rs.forEach((r, k) => { if (last[k]) moved = Math.max(moved, Math.hypot(r.left - last[k].left, r.top - last[k].top)); });
+            last = rs;
+        }
+        return { moved: Math.round(moved), overlaps };
+    });
+    check(tagRun.moved <= 6, `foe tags hold still between frames on an idle turn (largest step ${tagRun.moved} px)`);
+    check(tagRun.overlaps === 0, `foe tags don't cover each other (${tagRun.overlaps} overlapping frames)`);
+    await shot(page, `phone-${w}x${h}-tags`);
     await ff(page, "g.mode === 'map' && g.ch === 1");
     await until(page, () => !document.getElementById('hud').hidden && !__eb.busy, 'the road');
     await page.waitForTimeout(400);

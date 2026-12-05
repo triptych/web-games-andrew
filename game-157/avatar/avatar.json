@@ -106,5 +106,8 @@
   ],
   "frames": 3,
   "subject": "a kindly old wizard with a long white beard, a dark blue hood and a long brown travelling cloak with gold trim, holding a gnarled wooden staff with a small crystal"
+ },
+ "updates": {
+  "1.0.1": "Good news! The foes' name tags stopped hopping about during battles on phones. I could finally read who I was fighting. 🙂"
  }
 }

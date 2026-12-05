@@ -1,6 +1,6 @@
 // EBBTIDE — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const SAVE_KEY = 'ebbtide.v1';
 
 export const STEP = 1 / 60;               // the view's animation step; the sim itself is turn-based (act())

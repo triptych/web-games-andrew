@@ -121,6 +121,9 @@ Tuned with the bot (`SEEDS=4`, lowest party health reached in a fight, averaged 
 
 ## Changelog
 
+### v1.0.1 (2026-12-05)
+- Fixed: foe name tags flickered in battle on a phone held upright (a back-and-forth tag layout); they now keep fixed places and ease apart smoothly. Browser test checks it on both phones.
+
 ### v1.0.0 (2026-12-02)
 - First release: the reverse-RPG curse with 12 Ebbs and 19 things to lose, each with a memory; relics given to the friends they belong to; Shell/Break/Ember battles with 26 foe kinds and 7 bosses, restored rather than killed; Let Go in the last battle; camps with talks, gifts and spells spent kindly, 20 heart scenes; seven villages to restore; three endings.
 - Tilt-shift overworld diorama that regains its colour as Corwen walks south; battle dioramas with painted backdrops; 23 Meshy figurines; 30 fal paintings; ElevenLabs score, effects and voice cast.

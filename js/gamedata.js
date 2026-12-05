@@ -2461,7 +2461,7 @@ const games = [
         description: 'A reverse RPG. Corwen Hale saved the world, and the dying Hollow King cursed him to unbecome: his level only falls, and at every Ebb he must choose one spell or relic to let go of, remembered once as it goes. Walk him south across a tilt-shift diorama kingdom to the seaside town where he wants to retire. Fight side-on battles where Hollowed monsters are restored, not killed (crack their Shells with what they fear, Break them, spend Embers), give his relics to the four friends who join him, spend camp evenings on talks, gifts and spells used kindly, mend seven villages, and arrive at the sea at level nothing, cared for by whoever he grew closest to. 23 Meshy figurines, fal paintings, an ElevenLabs score and voice cast.',
         icon: '\uD83C\uDF0A',
         folder: 'game-157',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'ebbtide',
         genre: 'rpg',
         tags: [
