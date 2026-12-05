@@ -2,7 +2,7 @@
 // battle commands, a prompt, the roads from here; full menus open as sheets (ui/sheets.js). It reads G and gives
 // commands through act(); it never writes G.
 
-import { h, icon, portrait, itemIcon, nameOf, fmt, bar, opt } from './dom.js';
+import { h, icon, portrait, spriteEl, itemIcon, nameOf, fmt, bar, opt } from './dom.js';
 import { SCENES, SPEAKERS } from '../sim/data/story.js';
 import { ABILITIES, EL_NAME, EL_COLOR, STATUS } from '../sim/data/skills.js';
 import { ITEMS } from '../sim/data/items.js';
@@ -14,9 +14,15 @@ import { autoBattle } from '../sim/bot.js';
 import { BOSS_FLOOR, floorLevel } from '../sim/dungeon.js';
 import { Sheets } from './sheets.js';
 import { quest } from '../sim/quest.js';
+import { CLASSES } from '../sim/data/classes.js';
+import { heroLook } from '../view/view.js';
 
 const FOCUSABLE = 'button:not([disabled]), select, input, [tabindex="0"]';
 const REPEAT = 0.13;           // seconds between steps while a direction is held
+/** The supplies the field window counts: [icon, name, how many] (potions and ethers of every grade together). */
+const SUPPLIES = [['potion', 'Potions', ['potion', 'hi_potion', 'x_potion']], ['ether', 'Ethers', ['ether', 'hi_ether']], ['elixir', 'Elixirs', ['elixir']],
+    ['phoenix', 'Phoenix Feathers', ['phoenix']], ['tent', 'Tents', ['tent']], ['torch', 'Torches', ['torch']], ['key', 'Lockpicks', ['lockpick']], ['wing', 'Warp Wings', ['warp_wing']]];
+const supplies = (G) => SUPPLIES.map(([ic, label, ids]) => [ic, label, ids.reduce((n, id) => n + count(G, id), 0)]);
 
 export class UI {
     constructor({ view, audio, input, act, getG, settings, onSettings, onQuit }) {
@@ -160,7 +166,8 @@ export class UI {
         this.keys();
     }
     signature(G, m, busy) {
-        const parts = [m, busy ? 1 : 0, G.loc.at, G.loc.node, G.loc.town, G.sceneQ[0], this.sc?.i, G.prompt?.kind, G.talk?.text, G.battle?.phase, G.battle?.round, G.dun?.floor, G.dun?.torch, JSON.stringify(this.bc?.k), this.bc?.sub, this.autoBattle, G.gold, G.day];
+        const field = this.fieldShown(G, m);
+        const parts = [m, busy ? 1 : 0, field ? this.partySig(G) : '', G.loc.at, G.loc.node, G.loc.town, G.sceneQ[0], this.sc?.i, G.prompt?.kind, G.talk?.text, G.battle?.phase, G.battle?.round, G.dun?.floor, G.dun?.torch, JSON.stringify(this.bc?.k), this.bc?.sub, this.autoBattle, G.gold, G.day];
         return parts.join('|');
     }
 
@@ -266,13 +273,13 @@ export class UI {
     }
 
     // ------------------------------------------------------------------ the panel
-    show(content, { slim = false } = {}) {
+    show(content, { slim = false, focus = true } = {}) {
         this.panel.textContent = '';
         if (!content) { this.panel.hidden = true; return; }
         this.panel.hidden = false;
         this.panel.className = `win${slim ? ' slim' : ''}`;
         this.panel.append(content);
-        if (this.input.lastDevice !== 'touch') { const f = this.panel.querySelector('.opt:not([disabled]), .btn:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
+        if (focus && this.input.lastDevice !== 'touch') { const f = this.panel.querySelector('.opt:not([disabled]), .btn:not([disabled])'); if (f) f.focus({ preventScroll: true }); }
     }
     render(G, m, busy) {
         document.getElementById('hud-gold').textContent = `${fmt(G.gold)} G · Day ${G.day}`;
@@ -284,10 +291,67 @@ export class UI {
             case 'talk': return this.show(this.talkBox(G));
             case 'fishing': return this.show(this.fishBox(G));
             case 'world': return this.show(busy ? null : this.worldBox(G));
-            case 'town': return this.show(G.loc.town === 'hearthmere' ? null : this.outpostBox(G));
-            case 'dungeon': return this.show(null);
+            case 'town': return G.loc.town === 'hearthmere' ? this.showField(G, m) : this.show(this.outpostBox(G));
+            case 'dungeon': return this.showField(G, m);
             default: return this.show(null);
         }
+    }
+
+    // ------------------------------------------------------------------ the field window (portrait)
+    /** Walking about in Hearthmere or a dungeon on a tall screen: the space under the picture shows the party. */
+    fieldShown(G, m) {
+        return document.body.classList.contains('portrait') && (m === 'dungeon' || (m === 'town' && G.loc.town === 'hearthmere'));
+    }
+    partySig(G) {
+        return G.party.map((id) => { const x = heroBy(G, id); return x ? `${x.id}:${x.lv}:${x.hp}:${x.mp}:${x.main}:${x.sub || ''}` : ''; }).join(',') + `|${G.meal?.id || ''}:${G.meal?.left || 0}|${supplies(G).map((x) => x[2]).join(',')}`;
+    }
+    showField(G, m) {
+        // not focused: arrows walk here, and A must not press a button the player never chose
+        return this.show(this.fieldShown(G, m) ? this.fieldBox(G) : null, { focus: false });
+    }
+    fieldBox(G) {
+        const out = h('div.field');
+        const q = quest(G);
+        if (q) {
+            const next = q.steps.find((x) => !x.done);
+            out.append(opt({ icon: icon('rune', 22), cls: 'fquest', label: h('span', h('span.fq-k', 'Quest '), q.title), sub: next ? next.text : null, onclick: () => this.fieldGo(() => this.openQuest()) }));
+        }
+        const party = h('div.fparty');
+        for (const id of G.party) {
+            const x = heroBy(G, id);
+            if (!x) continue;
+            const s = heroStats(G, x);
+            const cls = `${CLASSES[x.main]?.name || ''}${x.sub ? ` / ${CLASSES[x.sub]?.name || ''}` : ''}`;
+            party.append(h(`button.fhero${x.hp <= 0 ? '.ko' : ''}`, {
+                type: 'button', 'aria-label': `${x.name}, level ${x.lv} ${cls}, HP ${x.hp} of ${s.hp}, MP ${x.mp} of ${s.mp}`,
+                onclick: () => this.fieldGo(() => this.openHero(x.id)),
+            },
+            h('span.fh-spr', spriteEl(heroLook(x), 40)),
+            h('span.fh-main', h('span.fh-name', x.name), h('span.fh-cls', `Lv ${x.lv} ${cls}`)),
+            h('span.fh-bars',
+                h('span.fh-bar', h('b', 'HP'), bar(x.hp, s.hp), h('span.num', `${x.hp}/${s.hp}`)),
+                h('span.fh-bar', h('b', 'MP'), bar(x.mp, s.mp, 'mp'), h('span.num', `${x.mp}/${s.mp}`)))));
+        }
+        out.append(party);
+        // what is in the pack for the next fight: tap for the Items page
+        out.append(h('button.fsup', { type: 'button', 'aria-label': `Supplies: ${supplies(G).map(([, label, n]) => `${n} ${label}`).join(', ')}. Open Items.`, onclick: () => this.fieldGo(() => this.openTab('items')) },
+            supplies(G).map(([ic, label, n]) => h(`span.fs${n ? '' : '.none'}`, { title: label }, icon(ic, 20), h('span', `×${n}`)))));
+        if (G.meal) out.append(h('div.small.good.fmeal', `Meal: ${nameOf(G.meal.id)} · ${G.meal.left} battle${G.meal.left === 1 ? '' : 's'} left`));
+        out.append(h('div.fmenu', [['party', 'Party', 'sword'], ['items', 'Items', 'potion'], ['jobs', 'Jobs', 'gold'], ['chron', 'Chronicle', 'mat'], ['sys', 'System', 'key']]
+            .map(([t, label, ic]) => opt({ icon: icon(ic, 22), label, onclick: () => this.fieldGo(() => this.openTab(t)) }))));
+        return out;
+    }
+    /** A field-window button: a mouse click leaves the focus on it, and a later Z would press it again. */
+    fieldGo(fn) { document.activeElement?.blur?.(); fn(); }
+    /** The menu, open at one of its tabs. */
+    openTab(t) {
+        this.sheets.tab.menu = t;
+        this.openMenu();
+    }
+    /** The menu, open at a hero's page (Back returns to the party list). */
+    openHero(hid) {
+        this.openTab('party');
+        if (this.sheets.open) this.sheets.push(() => this.sheets.heroPage(hid));
     }
 
     // ------------------------------------------------------------------ dialogue

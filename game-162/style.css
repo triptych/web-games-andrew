@@ -116,8 +116,41 @@ body.landscape .bbox > :not(.bparty) { grid-column: 2; }
 body.landscape .bbox > .bparty { grid-row: 1 / span 9; }
 body.landscape .bbox .bcmd { margin-top: 0; }
 
+/* the field window: walking about on a tall screen, the space under the picture shows the party */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.fquest .fq-k { font-family: var(--head); font-size: 9px; color: var(--gold); margin-right: 4px; }
+.fquest .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fparty { display: grid; grid-template-columns: 1fr; gap: 3px; }
+@media (min-width: 600px) { .fparty { grid-template-columns: 1fr 1fr; } }
+.fhero {
+    display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: center;
+    min-height: 52px; padding: 4px 8px 4px 4px; text-align: left; font: inherit; font-size: 15px; color: var(--text);
+    background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000;
+}
+.fhero:hover, .fhero:focus-visible { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.35); outline: none; }
+.fhero.ko { opacity: 0.5; }
+.fh-spr { display: flex; justify-content: center; align-items: flex-end; height: 44px; overflow: hidden; }
+.fh-main { display: flex; flex-direction: column; min-width: 0; }
+.fh-name, .fh-cls { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fh-cls { font-size: 12px; color: var(--dim); }
+.fh-bars { display: flex; flex-direction: column; gap: 4px; }
+.fh-bar { display: grid; grid-template-columns: auto 1fr auto; gap: 5px; align-items: center; font-size: 12px; color: var(--dim); }
+.fh-bar b { font-weight: normal; font-size: 10px; color: var(--text); }
+.fh-bar .bar { min-width: 24px; }
+.fh-bar .num { min-width: 4.2em; text-align: right; }
+.fsup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 6px; padding: 6px 8px; min-height: 44px; font: inherit; font-size: 14px; color: var(--text); background: rgba(0, 0, 0, 0.22); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000; }
+.fsup:hover, .fsup:focus-visible { border-color: rgba(255, 255, 255, 0.35); outline: none; }
+.fsup .fs { display: flex; align-items: center; gap: 4px; }
+.fsup .fs.none { opacity: 0.4; }
+.fmenu { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.fmenu .opt { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 12px; text-align: center; }
+.fmenu .opt .grow { flex: none; }
+.fmenu .opt:focus-visible::before { content: none; }
+
 /* touch deck */
 #touch { display: flex; justify-content: space-between; align-items: flex-end; padding: 6px 14px 10px; flex: none; }
+/* on a tall screen the deck stays at the bottom, under the thumbs, whatever the dock above it shows */
+body.portrait #touch { margin-top: auto; }
 body.landscape #touch { position: fixed; left: 0; right: 0; bottom: calc(6px + var(--safe-b)); pointer-events: none; padding: 0 calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l)); }
 body.landscape #touch > * { pointer-events: auto; }
 #dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); }

@@ -304,6 +304,32 @@ async function phone(w, h) {
     });
     check(fit, 'the canvas sits inside the visible viewport');
 
+    // 1.0.3: on a tall screen the space under the picture shows the party while walking about; the deck stays at the bottom
+    const field = await page.evaluate(() => {
+        const panel = document.getElementById('panel'), touch = document.getElementById('touch');
+        const pr = panel.getBoundingClientRect(), tr = touch.getBoundingClientRect();
+        return {
+            portrait: document.body.classList.contains('portrait'), shown: !panel.hidden,
+            heroes: panel.querySelectorAll('.fhero').length, party: __sb.G.party.length,
+            gap: Math.round(innerHeight - tr.bottom), overlap: !panel.hidden && pr.bottom > tr.top + 1,
+        };
+    });
+    if (field.portrait) {
+        check(field.shown && field.heroes === field.party && !field.overlap, `walking in Hearthmere, the space under the picture shows the party (${field.heroes}/${field.party} heroes)`);
+        check(field.gap < 40, `the touch deck sits at the bottom of a tall screen (${field.gap} px above the edge)`);
+        await tap('#panel .fhero');
+        await page.waitForTimeout(200);
+        check(await page.evaluate(() => __sb.ui.sheets.open && !!document.querySelector('#sheet .hero-card')), "tapping a hero opens their page");
+        await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150);
+        for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
+        await tap('#panel .fmenu .opt:nth-child(2)');
+        await page.waitForTimeout(200);
+        check(await page.evaluate(() => __sb.ui.sheets.open && document.querySelector('#sheet .tab.on')?.textContent === 'Items'), 'its Items button opens the Items page');
+        for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
+        check((await mode(page)) === 'town' && !(await sheetOpen(page)), 'and the menu closes back to the village');
+    } else check(!field.heroes, 'a wide screen keeps the picture clear: no party window over it');
+    noErrors('the field window');
+
     await tap('#btn-b');
     await page.waitForTimeout(200);
     check(await sheetOpen(page), 'B opens the menu');
