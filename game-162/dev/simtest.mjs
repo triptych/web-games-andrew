@@ -85,6 +85,8 @@ if (want('data')) {
     const missing = (label, list) => ok(!list.length, `${label}${list.length ? ': ' + [...new Set(list)].slice(0, 8).join(', ') : ''}`);
     const mons = Object.values(MONSTERS);
     missing('every monster has a sprite', mons.filter((m) => !ATLAS.sprites[m.id]).map((m) => m.id));
+    missing('every Hearthmere villager is painted', R.NPCS.filter((n) => !ATLAS.sprites['v_' + n.id]).map((n) => n.id));
+    missing('every sprite frame holds at least its game size', Object.entries(ATLAS.sprites).filter(([, r]) => r.length !== 6 || r[2] < r[4] || r[3] < r[5]).map(([k]) => k));
     missing('every monster move exists', mons.flatMap((m) => (m.moves || []).map(([a]) => a)).filter((a) => !ABILITIES[a]));
     missing('every monster drop exists', mons.flatMap((m) => (m.drops || []).map(([i]) => i)).filter((i) => i !== 'gold_pouch' && !known(i)));
     missing('every steal exists', mons.map((m) => m.steal).filter((i) => i && !known(i)));

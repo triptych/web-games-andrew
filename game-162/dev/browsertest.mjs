@@ -40,7 +40,7 @@ const vo = new Set();
 async function open(viewport, { touch = false, nostorage = false } = {}) {
     if (browser) await browser.close();
     browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: touch ? 3 : 1, hasTouch: touch, isMobile: touch });
     await ctx.addInitScript((ns) => {
         if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
         else try { localStorage.clear(); } catch { /* */ }
@@ -117,6 +117,8 @@ async function desktop() {
     await page.locator('#sheet .sheet-foot button', { hasText: 'Begin the journey' }).click();
     const m2 = await readStory(page, () => page.keyboard.press('Enter'));
     check(m2 === 'town', `the intro ends in Hearthmere (${m2})`);
+    const res = await page.evaluate(() => { const v = document.getElementById('view'); return { w: v.width, css: v.getBoundingClientRect().width, dpr: devicePixelRatio }; });
+    check(Math.abs(res.w - Math.min(2560, res.css * res.dpr)) <= 2, `the canvas holds as many pixels as the screen shows (${res.w} for ${Math.round(res.css)} css px)`);
     await page.waitForTimeout(200);
     const qb = await page.evaluate(() => ({ shown: !document.getElementById('quest-banner').hidden, text: document.getElementById('quest-banner').textContent }));
     check(qb.shown && qb.text.includes('New quest') && qb.text.includes('The Green Sage'), `the first quest is announced (${qb.text})`);
@@ -293,6 +295,8 @@ async function phone(w, h) {
         return bad;
     });
     check(!small.length, `controls are ≥ 44 px and on screen${small.length ? ' (' + small.join('; ') + ')' : ''}`);
+    const dense = await page.evaluate(() => { const v = document.getElementById('view'); return v.width / v.getBoundingClientRect().width; });
+    check(dense > 1.9, `a phone's canvas is drawn at its pixel density (${dense.toFixed(2)}×)`);
     const fit = await page.evaluate(() => {
         const r = document.getElementById('view').getBoundingClientRect();
         const vv = window.visualViewport;

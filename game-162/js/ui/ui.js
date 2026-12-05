@@ -38,7 +38,7 @@ export class UI {
         this.bindSettings();
         document.getElementById('btn-menu').addEventListener('click', () => this.openMenu());
         // the new-quest banner; tapping it opens the quest page
-        this.qb = h('button#quest-banner', { hidden: true, type: 'button', onclick: () => { this.qb.hidden = true; this.openQuest(); } });
+        this.qb = h('button#quest-banner', { hidden: true, type: 'button', onclick: () => { this.hideBanner(); this.openQuest(); } });
         document.body.append(this.qb);
         this.pendingQuest = null;
         // tapping the picture: battle targets, dialogue
@@ -248,9 +248,11 @@ export class UI {
         this.qb.hidden = false;
         this.qb.classList.remove('show'); void this.qb.offsetWidth; this.qb.classList.add('show');
         clearTimeout(this.qbT);
-        this.qbT = setTimeout(() => { this.qb.hidden = true; }, 6000);
+        document.body.classList.add('qb-on');   // toasts move below it
+        this.qbT = setTimeout(() => this.hideBanner(), 6000);
         this.audio.clip?.('gift', { vol: 0.6, rate: 0.9 });
     }
+    hideBanner() { this.qb.hidden = true; document.body.classList.remove('qb-on'); }
     /** The menu, open at the current quest. */
     openQuest() {
         this.sheets.tab.menu = 'quest';

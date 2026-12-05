@@ -174,6 +174,7 @@ function layout() {
     }
     stage.style.width = `${w}px`;
     stage.style.height = `${h}px`;
+    view.resize(w, h);
     document.getElementById('dock').style.width = land ? `${Math.min(w, vw)}px` : '';
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
 }

@@ -39,13 +39,19 @@ SPRITES = {
     'heroes-b': ['monk_f', 'mage_m', 'mage_f', 'cleric_m', 'cleric_f', 'druid_m', 'druid_f', 'spellblade_m', 'spellblade_f'],
     'heroes-c': {'paladin_m': 0, 'paladin_f': 1, 'shadow_m': 3, 'shadow_f': 4, 'warden_m': 6, 'warden_f': 7,
                  'sagecaller_m': 8, 'sagecaller_f': 9, 'merchant': 10},
+    # Hearthmere's villagers (1.0.2); blob 8 is a second Hilde the model drew in the spare cell
+    'villagers': ['v_maribel', 'v_jory', 'v_pell', 'v_odo', 'v_tamsin', 'v_garrick', 'v_wren', 'v_hilde'],
 }
 # Sprites the model drew facing the wrong way. Monsters must face right, heroes left.
 FLIP = {'fighter_m', 'fighter_f', 'thief_m', 'ranger_m', 'ranger_f', 'monk_m', 'monk_f', 'mage_m', 'mage_f',
         'cleric_m', 'cleric_f', 'druid_m', 'druid_f', 'spellblade_m', 'spellblade_f', 'paladin_m', 'paladin_f',
-        'warden_f', 'sagecaller_m', 'sagecaller_f', 'merchant', 'bandit', 'gnarlhorn', 'harpy'}
+        'warden_f', 'sagecaller_m', 'sagecaller_f', 'merchant', 'bandit', 'gnarlhorn', 'harpy', 'v_odo', 'v_hilde'}
 # target size: the longer side in game pixels
 SIZE_HERO = 40
+# Frames are stored at up to HI times their size in game pixels (never larger than the painting they come from);
+# the canvas draws at the screen's own resolution, so a frame meets about as many screen pixels as it has.
+HI = 4
+VILLAGER_ADULT = 225  # a villager's painted height that maps to a hero's 40 game pixels (children come out shorter)
 SIZE = {'normal': 52, 'elite': 70, 'boss': 108, 'final': 124}
 BOSSES = {'matriarch', 'leviathan', 'anvilheart', 'tempest_seraph', 'archivist', 'sesh_ankh', 'starwell_wyrm'}
 FINALS = {'vesper', 'vesper_unsung'}
@@ -87,7 +93,8 @@ def pack(frames, width=1024, pad=2):
     for k, im in items:
         if x + im.width > width:
             x, y, shelf = 0, y + shelf + pad, 0
-        rects[k] = [x, y, im.width, im.height]
+        gw, gh = getattr(im, 'size_game', im.size)
+        rects[k] = [x, y, im.width, im.height, gw, gh]
         x += im.width + pad
         shelf = max(shelf, im.height)
     atlas = Image.new('RGBA', (width, y + shelf))
@@ -109,11 +116,22 @@ def sprites():
             if sheet.startswith('heroes'):
                 s = SIZE_HERO / im.height  # heroes all the same height
                 w, h = max(1, round(im.width * s)), SIZE_HERO
+            elif sheet == 'villagers':
+                h = min(44, round(SIZE_HERO * im.height / VILLAGER_ADULT))
+                w = max(1, round(im.width * h / im.height))
             else:
                 kind = 'final' if sid in FINALS else 'boss' if sid in BOSSES else 'elite' if sid in ELITES else 'normal'
                 w, h = fit(im.width, im.height, SIZE[kind])
-            frames[sid] = pixelize(im, w, h, colors=36)
+            frames[sid] = hires(im, w, h, colors=64)
     return frames
+
+
+def hires(im, w, h, colors=64, alpha=True, cap=HI):
+    """The frame at up to `cap` times its game size, no larger than its source; .size_game holds (w, h) in game px."""
+    k = max(1.0, min(cap, im.width / w, im.height / h))
+    out = pixelize(im, max(1, round(w * k)), max(1, round(h * k)), colors=colors, alpha=alpha)
+    out.size_game = (w, h)
+    return out
 
 
 def grid(path, cols, rows, inset=0.0):
@@ -153,7 +171,7 @@ def icons():
                 part = Image.fromarray(o['img'], 'RGBA')
                 im.paste(part, (o['x'] - x0, o['y'] - y0), part)
             w, h = fit(im.width, im.height, 24)
-            frames[n] = pixelize(im, w, h, colors=20)
+            frames[n] = hires(im, w, h, colors=48, cap=3)
     return frames
 
 
@@ -163,7 +181,9 @@ def portraits():
     for k, im in zip(ids, grid(os.path.join(RAW, 'portraits.png'), 3, 3, inset=0.01)):
         side = min(im.size)
         im = im.crop(((im.width - side) // 2, 0, (im.width + side) // 2, side))
-        frames['p_' + k] = pixelize(im.convert('RGBA'), 72, 72, colors=48, alpha=False).convert('RGBA')
+        f = hires(im.convert('RGBA'), 72, 72, colors=96, alpha=False, cap=3).convert('RGBA')
+        f.size_game = (72, 72)
+        frames['p_' + k] = f
     return frames
 
 
@@ -172,35 +192,40 @@ def scenes():
     out = {}
     bgs = ['meadow', 'forest', 'tide', 'ember', 'sky', 'academy', 'desert', 'hush', 'starwell']
     for k, im in zip(bgs, grid(os.path.join(RAW, 'backgrounds.png'), 3, 3, inset=0.004)):
-        out['bg-' + k] = pixelize(im, 384, 216, colors=64, alpha=False)
+        out['bg-' + k] = im.resize((896, 504), Image.LANCZOS)   # the whole painted cell (about 2.3x the screen)
     shops = ['inn', 'guild', 'smithy', 'arcanum', 'apothecary', 'trading', 'kitchen', 'workshop', 'docks', 'farm', 'harbor', 'bazaar']
     cells = grid(os.path.join(RAW, 'shops-a.png'), 3, 2, inset=0.03) + grid(os.path.join(RAW, 'shops-b.png'), 3, 2, inset=0.004)
     for k, im in zip(shops, cells):
-        w, h = fit(im.width, im.height, 240)
-        out['shop-' + k] = pixelize(im, w, h, colors=64, alpha=False)
+        w, h = fit(im.width, im.height, 720)
+        out['shop-' + k] = im.resize((w, h), Image.LANCZOS)
     towns = ['saltreach', 'emberfall', 'skyharbor', 'quillhaven', 'sunscar', 'hearthmere']
     for k, im in zip(towns, grid(os.path.join(RAW, 'outposts.png'), 3, 2, inset=0.004)):
-        w, h = fit(im.width, im.height, 240)
-        out['town-' + k] = pixelize(im, w, h, colors=64, alpha=False)
-    for k, size in (('worldmap', (768, 429)), ('title', (640, 357)), ('ending', (640, 357))):
+        w, h = fit(im.width, im.height, 720)
+        out['town-' + k] = im.resize((w, h), Image.LANCZOS)
+    # the world map keeps its 768x429 game coordinates: the view scales by naturalWidth / 768
+    for k, size in (('worldmap', (2304, 1287)), ('title', (1536, 857)), ('ending', (1536, 857))):
         im = Image.open(os.path.join(RAW, k + '.png')).convert('RGB')
-        out[k] = pixelize(im, *size, colors=96, alpha=False)
+        out[k] = im.resize(size, Image.LANCZOS)
     return out
 
 
 def main():
     atlas_js = {}
+    sizes = {}
     for name, frames in (('sprites', sprites()), ('icons', {**icons(), **portraits()})):
-        atlas, rects = pack(frames, width=1024 if name == 'sprites' else 512)
-        atlas.save(os.path.join(OUT, name + '.webp'), lossless=True, method=6)
-        atlas.save(os.path.join(HERE, name + '-preview.png'))
+        atlas, rects = pack(frames, width=2048 if name == 'sprites' else 1024)
+        atlas.save(os.path.join(OUT, name + '.webp'), quality=92, alpha_quality=100, method=6)
+        prev = atlas.copy(); prev.thumbnail((1024, 1024)); prev.save(os.path.join(HERE, name + '-preview.png'))
         atlas_js[name] = rects
+        sizes[name] = list(atlas.size)
         print(name, atlas.size, len(rects))
+    atlas_js['size'] = sizes
     for k, im in scenes().items():
-        im.save(os.path.join(OUT, k + '.webp'), quality=88, method=6)
+        im.save(os.path.join(OUT, k + '.webp'), quality=86, method=6)
     atlas_js['scenes'] = sorted(k for k in scenes_keys())
     with open(os.path.join(GAME, 'js', 'view', 'atlas.js'), 'w') as f:
-        f.write('// Written by dev/art/export.py. Frame rectangles [x, y, w, h] in art/sprites.webp and art/icons.webp.\n')
+        f.write('// Written by dev/art/export.py. Frames [x, y, w, h, gameW, gameH]: a rectangle in art/sprites.webp or\n'
+                '// art/icons.webp, and the size it is drawn at in game pixels (the frame holds up to 4x as many). size: atlas sizes.\n')
         f.write('export const ATLAS = ' + json.dumps(atlas_js, separators=(',', ':')) + ';\n')
     total = sum(os.path.getsize(os.path.join(OUT, f)) for f in os.listdir(OUT))
     print('art/ total', total // 1024, 'KiB')

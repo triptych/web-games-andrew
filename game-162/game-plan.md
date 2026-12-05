@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.1
+**Status:** v1.0.2
 
 ---
 
@@ -114,8 +114,10 @@ stored, and every new quest is announced with a banner once the story scenes end
 
 ## Look and sound
 
-Painted with ElevenLabs (`gemini-nano-banana-2.1`) and cut into pixel art: 99 battle sprites, 9 portraits, 32
-icons, battle backgrounds, shops, towns, the world map, the title and the ending ([dev/art/README.md](dev/art/README.md)).
+Painted with ElevenLabs (`gemini-nano-banana-2.1`) and cut into pixel art: 99 battle sprites, Hearthmere's eight
+villagers, 9 portraits, 32 icons, battle backgrounds, shops, towns, the world map, the title and the ending
+([dev/art/README.md](dev/art/README.md)). The field is 384×216, but the canvas holds as many pixels as the screen shows
+and the art is stored at up to 4× its field size, so it stays sharp on a large screen or a phone.
 Tiles are drawn in code. 16 music tracks, 29 effects and 44 voiced lines, all ElevenLabs
 ([dev/audio/README.md](dev/audio/README.md)), with a Web Audio synth for any effect that won't load.
 
@@ -165,6 +167,9 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.2**: sharp graphics: the canvas is drawn at the screen's own resolution and the art re-cut at up to 4× from the
+  paintings (it was a 384×216 canvas stretched by CSS). Hearthmere's villagers are painted like the heroes and turn to
+  face them.
 - **1.0.1**: walking out of the south gate with a held d-pad or key froze the game (a frame drew the town's menu after
   the step had put the party on the map; the exception stopped the frame loop). A finger lifting off the d-pad no
   longer clicks the dock that appears under it (a villager's words closed at once; on the map it could start a
