@@ -30,7 +30,7 @@ button { font-family: inherit; }
 
 #back-link {
     position: fixed; z-index: 60; top: calc(6px + var(--safe-t)); left: calc(6px + var(--safe-l));
-    padding: 8px 12px; min-height: 36px; display: inline-flex; align-items: center;
+    padding: 8px 12px; min-height: 44px; display: inline-flex; align-items: center;
     background: rgba(10, 12, 28, 0.7); color: var(--text); text-decoration: none;
     border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 6px; font-size: 14px;
 }
@@ -132,7 +132,7 @@ body.landscape #touch > * { pointer-events: auto; }
 #hud > * { pointer-events: auto; }
 #hud-where { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-family: var(--head); font-size: 10px; padding: 5px 8px; background: rgba(10, 12, 40, 0.75); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 /* narrow screens: the place name drops under the ← Games link so it never crowds the gold */
-@media (max-width: 560px) { #hud-where { top: 48px; left: 6px; transform: none; max-width: calc(100% - 12px); font-size: 9px; } }
+@media (max-width: 560px) { #hud-where { top: 56px; left: 6px; transform: none; max-width: calc(100% - 12px); font-size: 9px; } }
 #hud-gold { position: absolute; top: 6px; right: 58px; font-size: 14px; padding: 5px 8px; background: rgba(10, 12, 40, 0.75); border-radius: 4px; color: var(--gold); }
 .ibtn { position: absolute; top: 4px; right: 6px; width: 44px; height: 44px; font-size: 20px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, 0.6); background: rgba(20, 30, 90, 0.8); color: #fff; cursor: pointer; }
 #log { position: absolute; left: 6px; bottom: 6px; max-width: 70%; pointer-events: none; display: flex; flex-direction: column; gap: 2px; }

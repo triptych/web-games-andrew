@@ -1,20 +1,21 @@
 /**
- * browsertest.mjs — the real game in real Chromium (SwiftShader WebGL).
+ * browsertest.mjs — SAGEBOUND in real Chromium, driven by real key presses and real touches.
  *
- * desktop (1280×760): boot to the title with no errors, the ← Games link on top → New Game by
- *   click → real key presses move the player → Escape pauses and the sim stops → Resume →
- *   the action key dashes → Save & Quit → Continue restores the game → the round ends →
- *   Play Again. No sideways scroll; the canvas fills the window.
- * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the menus, the
- *   touch deck appears, the stick moves the player, A dashes, controls ≥ 44 px and on screen,
- *   no sideways scroll, the canvas matches the visible viewport.
- * nostorage: localStorage throws; the game still boots and plays.
- * Fails on any console error, page error or failed request.
+ * desktop (1280×760): the title boots with no errors and the ← Games link is on top → New Game by click →
+ *   Enter reads the prologue (its voice lines load) → the creation sheet → Begin → the intro → Hearthmere.
+ *   Arrow keys walk the hero; Escape opens and closes the party menu; every Hearthmere counter opens and closes;
+ *   a forced battle is won with Enter alone; Save & Quit → Continue restores the same game; 25 s of autoplay
+ *   runs into the world and a dungeon. No sideways scroll.
+ * phones (touch only, CDP touches) at 390×844 and 844×390: taps through the title and the story, the touch deck
+ *   shows, the d-pad walks the hero, B opens the menu, every control is ≥ 44 px and on screen, the canvas sits
+ *   inside the visible viewport, no sideways scroll.
+ * nostorage: localStorage throws; the game boots, plays and "saves" without an error.
+ * Fails on any console error, page error or failed request (a missing voice line included).
  *
  *   python3 -m http.server 8162          # from the REPO ROOT
  *   node game-162/dev/browsertest.mjs
  *
- * Env: BASE (default http://127.0.0.1:8162), ONLY=desktop,phones,nostorage, THREE_PKG.
+ * Env: BASE (default http://127.0.0.1:8162), ONLY=desktop,phones,nostorage, SHOTS=1 to keep screenshots.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -22,192 +23,256 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = process.env.THREE_PKG ?? [path.join(HERE, 'package'), path.join(HERE, '../../dev/package')].find((p) => fs.existsSync(p));
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8162';
 const OUT = path.join(HERE, 'shots');
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const want = (name) => !ONLY.length || ONLY.includes(name);
-fs.mkdirSync(OUT, { recursive: true });
+const SHOTS = process.env.SHOTS === '1';
+if (SHOTS) fs.mkdirSync(OUT, { recursive: true });
 
 let fails = 0;
 let errors = [];
 let browser = null;
+const vo = new Set();
 
 async function open(viewport, { touch = false, nostorage = false } = {}) {
     if (browser) await browser.close();
-    browser = await chromium.launch({
-        executablePath: process.env.PW_CHROMIUM_PATH || undefined,
-        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
-    });
+    browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
     await ctx.addInitScript((ns) => {
         if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
         else try { localStorage.clear(); } catch { /* */ }
+        window.confirm = () => true;
     }, nostorage);
     const page = await ctx.newPage();
-    if (PKG) {
-        // No network to the CDN? Serve the genuine three.js package from disk.
-        await page.route('https://unpkg.com/**', (route) => {
-            const rel = new URL(route.request().url()).pathname.replace(/^\/three@0\.165\.0\//, '');
-            const file = path.join(PKG, rel);
-            if (!fs.existsSync(file)) return route.abort();
-            route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(file) });
-        });
-    }
-    await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => { if (!r.url().includes('favicon')) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
-    await page.goto(`${BASE}/game-162/index.html?debug=1&fast=4`);
-    await page.waitForFunction(() => window.__sb && __sb.mode === 'title', null, { timeout: 60000 });
+    page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+    page.on('response', (r) => {
+        if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`);
+        const m = /\/audio\/vo-([a-z0-9-]+)\.mp3/.exec(r.url());
+        if (m && r.status() < 400) vo.add(m[1]);
+    });
+    await page.goto(`${BASE}/game-162/index.html?debug=1`);
+    await page.waitForFunction(() => window.__sb && document.getElementById('title') && !document.getElementById('title').hidden, null, { timeout: 30000 });
     return page;
 }
 
-const check = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL', msg); } else console.log('  ok', msg); return cond; };
-const Q = (page, fn, arg) => page.evaluate(fn, arg);
-const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, `bt-${name}.png`) }); };
-// SwiftShader draws a few frames a second: wait on state, never on the clock.
-const until = (page, fn, msg, timeout = 30000, arg = null) =>
-    page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => check(true, msg), () => check(false, msg));
-// Playwright's click() waits for animation frames to settle, which SwiftShader never does; click from inside.
-const click = (page, sel) => Q(page, (s) => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel);
-const backLinkOk = (page) => Q(page, () => {
-    const a = document.getElementById('back-link');
-    if (!a || a.getAttribute('href') !== '../index.html') return false;
-    const r = a.getBoundingClientRect();
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return r.width > 0 && r.top >= 0 && (top === a || a.contains(top));
-});
-const layout = (page) => Q(page, () => {
-    const vv = window.visualViewport;
-    const c = document.getElementById('view').getBoundingClientRect();
-    return {
-        noHScroll: document.documentElement.scrollWidth <= innerWidth + 1,
-        canvas: Math.abs(c.width - (vv?.width ?? innerWidth)) < 2 && Math.abs(c.height - (vv?.height ?? innerHeight)) < 2 && c.left === 0 && c.top === 0,
-    };
-});
-const reportErrors = (label) => { check(errors.length === 0, `${label}: no console errors, page errors or failed requests`); for (const e of errors.slice(0, 8)) console.log('    ', e); };
+function check(cond, msg) {
+    console.log(`${cond ? '  ok  ' : '  FAIL'} ${msg}`);
+    if (!cond) fails++;
+}
+function noErrors(label) {
+    check(errors.length === 0, `${label}: no errors${errors.length ? '\n        ' + errors.slice(0, 6).join('\n        ') : ''}`);
+    errors = [];
+}
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(OUT, `${name}.png`) }); };
+const mode = (page) => page.evaluate(() => __sb.mode);
+const pos = (page) => page.evaluate(() => ({ ...__sb.G.pos }));
+const sheetOpen = (page) => page.evaluate(() => __sb.ui.sheets.open);
+const noHScroll = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 
-// ======================================================================
+/** Press until the story stops; `press` is a real key press or a tap on A. */
+async function readStory(page, press, max = 60) {
+    for (let i = 0; i < max && (await mode(page)) === 'scene'; i++) { await press(); await page.waitForTimeout(70); }
+    return mode(page);
+}
+
+/** Try each direction with real input until the hero moves; returns true if any did. */
+async function walk(page, step) {
+    for (const d of ['down', 'up', 'left', 'right']) {
+        const a = await pos(page);
+        await step(d);
+        await page.waitForTimeout(250);
+        const b = await pos(page);
+        if (a.x !== b.x || a.y !== b.y) return true;
+    }
+    return false;
+}
+
+// ------------------------------------------------------------------ desktop
 async function desktop() {
-    console.log('\n== desktop 1280×760');
+    console.log('desktop 1280×760');
     const page = await open({ width: 1280, height: 760 });
-    check(await backLinkOk(page), '← Games link is on top and points at ../index.html');
-    check(await Q(page, () => !document.getElementById('title').hidden), 'title screen is up');
-    check(await Q(page, () => document.getElementById('btn-continue').hidden), 'no Continue without a save');
-    const L = await layout(page);
-    check(L.noHScroll && L.canvas, 'no sideways scroll; the canvas fills the window');
-    await shot(page, 'desktop-title');
+    const top = await page.evaluate(() => {
+        const r = document.getElementById('back-link').getBoundingClientRect();
+        return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id;
+    });
+    check(top === 'back-link', `← Games link is on top (${top})`);
+    check(await page.evaluate(() => document.getElementById('btn-continue').hidden), 'no Continue without a save');
+    await shot(page, 'dk-title');
+    noErrors('title');
 
-    await click(page, '#title-menu [data-act="new"]');
-    await until(page, () => __sb.mode === 'play' && document.getElementById('title').hidden, 'New Game starts play');
+    await page.click('[data-act=new]');
+    check((await mode(page)) === 'scene', 'New Game opens the prologue');
+    const m1 = await readStory(page, () => page.keyboard.press('Enter'));
+    check(m1 === 'create' || (await sheetOpen(page)), `Enter reads the prologue to the creation sheet (${m1})`);
+    await page.waitForTimeout(400);
+    check(vo.size > 0, `prologue voice lines load (${[...vo].join(' ')})`);
+    await shot(page, 'dk-create');
+    await page.locator('#sheet .opt', { hasText: 'Begin the journey' }).click();
+    const m2 = await readStory(page, () => page.keyboard.press('Enter'));
+    check(m2 === 'town', `the intro ends in Hearthmere (${m2})`);
 
-    const x0 = await Q(page, () => __sb.G.player.x);
-    await page.keyboard.down('ArrowRight');
-    await until(page, (x) => __sb.G.player.x > x + 2, 'holding → moves the player right', 30000, x0);
-    await page.keyboard.up('ArrowRight');
+    const moved = await walk(page, async (d) => {
+        const key = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[d];
+        await page.keyboard.down(key); await page.waitForTimeout(160); await page.keyboard.up(key);
+    });
+    check(moved, 'arrow keys walk the hero');
+    await shot(page, 'dk-town');
 
-    await page.keyboard.press('Escape');
-    await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
-    const t0 = await Q(page, () => __sb.G.t);
-    await page.waitForTimeout(500);
-    check(await Q(page, (t) => __sb.G.t === t, t0), 'the sim stops while paused');
-    await click(page, '#pause-menu [data-act="resume"]');
-    // wait for the sim to run again, not just for the screen to close: Resume flushes presses on its next frame,
-    // and a key pressed before that frame is dropped (game-140 found this on the untouched scaffold)
-    await until(page, (t) => document.getElementById('pause').hidden && __sb.G.t > t, 'Resume closes the pause screen and the sim runs again', 30000, t0);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    check(await sheetOpen(page), 'Escape opens the party menu');
+    for (const tab of ['Items', 'Jobs', 'Chronicle', 'System', 'Party']) {
+        const t = page.locator('#sheet .tab', { hasText: tab });
+        if (await t.count()) { await t.first().click(); await page.waitForTimeout(80); }
+    }
+    await page.locator('#sheet .opt').first().click(); await page.waitForTimeout(120);
+    for (const tab of ['Equip', 'Skills', 'Glyphs', 'Status']) {
+        const t = page.locator('#sheet .tab', { hasText: tab });
+        if (await t.count()) { await t.first().click(); await page.waitForTimeout(80); }
+    }
+    for (let i = 0; i < 4 && (await sheetOpen(page)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
+    check(!(await sheetOpen(page)), 'Escape backs out of the menu');
+    noErrors('menus');
 
-    await page.keyboard.press('Space');
-    await until(page, () => __sb.seen.dash >= 1, 'Space dashes (the press reaches a sim step)');
+    await page.evaluate(() => {
+        const G = __sb.G; G.gold = 5000;
+        __sb.act({ t: 'recruit', name: 'Bram', cls: 'knight', look: 'knight_m' });
+        __sb.act({ t: 'recruit', name: 'Lia', cls: 'cleric', look: 'cleric_f' });
+        Object.assign(G.inv, { iron_ore: 10, glyph_twin: 2, trout: 3, carrot: 2, ruby_chip: 1, echo_shard: 40 });
+    });
+    const stuck = [];
+    for (const s of ['inn', 'guild', 'kitchen', 'workshop', 'smithy', 'arcanum', 'apothecary', 'trading', 'farm', 'docks']) {
+        await page.evaluate((x) => { __sb.G.shop = x; }, s);
+        await page.waitForTimeout(250);
+        if (!(await sheetOpen(page))) stuck.push(`${s}:noopen`);
+        await shot(page, `dk-shop-${s}`);
+        for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(120); }
+        if (await page.evaluate(() => __sb.ui.sheets.open || !!__sb.G.shop)) stuck.push(s);
+    }
+    check(!stuck.length, `all ten Hearthmere counters open and close${stuck.length ? ' (' + stuck.join(' ') + ')' : ''}`);
+    noErrors('shops');
 
-    await shot(page, 'desktop-play');
-    const score = await Q(page, () => { __sb.ff(5); return __sb.G.score; });
-    await Q(page, () => document.querySelector('#btn-pause').click());
-    await until(page, () => !document.getElementById('pause').hidden, 'the ❚❚ button pauses');
-    await click(page, '#pause-menu [data-act="quit"]');
-    await until(page, () => __sb.mode === 'title' && !document.getElementById('btn-continue').hidden, 'Save & Quit returns to the title with Continue');
-    await click(page, '#title-menu [data-act="continue"]');
-    await until(page, (s) => __sb.mode === 'play' && __sb.G.score === s, 'Continue restores the saved game', 30000, score);
+    await page.evaluate(async () => {
+        const { startBattle } = await import('./js/sim/battle.js');
+        const G = __sb.G; G.loc = { at: 'world', node: 'thornwood' };
+        __sb.act({ t: 'enter', d: 'forest', floor: 1 });
+        while (__sb.mode === 'scene') __sb.act({ t: 'scene' });
+        startBattle(G, [{ mid: 'dire_rat', lv: 1 }, { mid: 'dire_rat', lv: 1 }], { bg: 'bg-forest' });
+        __sb.act({ t: 'noop' });
+    });
+    check((await mode(page)) === 'battle', 'a battle starts');
+    await page.waitForTimeout(900);
+    await shot(page, 'dk-battle');
+    for (let i = 0; i < 160 && (await mode(page)) === 'battle'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(110); }
+    const after = await page.evaluate(() => ({ m: __sb.mode, bend: __sb.seen.bend || 0 }));
+    check(after.m === 'dungeon' && after.bend > 0, `Enter alone wins the battle and returns to the dungeon (${after.m})`);
+    noErrors('battle');
 
-    await Q(page, () => __sb.ff(120));
-    await until(page, () => __sb.mode === 'over' && !document.getElementById('over').hidden, 'the round ends and shows the score');
-    await shot(page, 'desktop-over');
-    await click(page, '#over-again');
-    await until(page, () => __sb.mode === 'play' && __sb.G.t < 5, 'Play Again starts a fresh round');
-    reportErrors('desktop');
-}
-
-// ======================================================================
-async function phone(w, h) {
-    console.log(`\n== phone ${w}×${h} (touch only)`);
-    const page = await open({ width: w, height: h }, { touch: true });
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-    const tapSel = async (sel) => {
-        const r = await Q(page, (s) => { const e = document.querySelector(s); e?.scrollIntoView({ block: 'center' }); const b = e?.getBoundingClientRect(); return b && { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
-        if (!r) return false;
-        await page.touchscreen.tap(r.x, r.y);
-        return true;
-    };
-
-    check(await backLinkOk(page), '← Games link is on top');
-    await tapSel('#title-menu [data-act="new"]');
-    await until(page, () => __sb.mode === 'play', 'a tap on New Game starts play');
-    await until(page, () => !document.getElementById('touch').hidden, 'the touch deck is shown');
-
-    const L = await layout(page);
-    check(L.noHScroll, 'no sideways scroll');
-    check(L.canvas, 'the canvas matches the visible viewport');
-
-    const sizes = await Q(page, () => ['#btn-a', '#btn-pause'].map((s) => {
-        const r = document.querySelector(s).getBoundingClientRect();
-        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
-    }));
-    for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
-
-    // drag the stick right with a real touch
-    const zone = await Q(page, () => { const r = document.getElementById('stick-zone').getBoundingClientRect(); return { x: r.left + r.width * 0.4, y: r.top + r.height * 0.5 }; });
-    const x0 = await Q(page, () => __sb.G.player.x);
-    await touch('touchStart', zone.x, zone.y);
-    for (let i = 1; i <= 6; i++) await touch('touchMove', zone.x + i * 12, zone.y);
-    await until(page, (x) => __sb.G.player.x > x + 1, 'dragging the stick moves the player', 30000, x0);
-    await touch('touchEnd', 0, 0);
-
-    const dashes = await Q(page, () => __sb.seen.dash || 0);
-    await tapSel('#btn-a');
-    await until(page, (n) => (__sb.seen.dash || 0) > n, 'tapping A dashes', 30000, dashes);
-    await shot(page, `phone-${w}x${h}`);
-
-    await tapSel('#btn-pause');
-    await until(page, () => !document.getElementById('pause').hidden, 'tapping ❚❚ pauses');
+    const before = await page.evaluate(() => ({ name: __sb.G.heroes[0].name, day: __sb.G.day, n: __sb.G.heroes.length }));
+    await page.evaluate(() => __sb.ui.onQuit ? __sb.ui.onQuit() : __sb.title());
+    await page.waitForTimeout(200);
+    check(await page.evaluate(() => !document.getElementById('title').hidden && !document.getElementById('btn-continue').hidden), 'Save & Quit returns to a title with Continue');
+    await page.click('[data-act=continue]');
     await page.waitForTimeout(300);
-    check(await Q(page, () => !document.getElementById('pause').hidden), 'the pause screen stays open after the finger lifts');
-    await tapSel('#pause-menu [data-act="resume"]');
-    await until(page, () => document.getElementById('pause').hidden, 'a tap on Resume closes it');
-    reportErrors(`phone ${w}×${h}`);
+    const back = await page.evaluate(() => ({ name: __sb.G.heroes[0].name, day: __sb.G.day, n: __sb.G.heroes.length }));
+    check(JSON.stringify(back) === JSON.stringify(before), `Continue restores the game (${JSON.stringify(back)})`);
+    noErrors('save and load');
+
+    await page.evaluate(() => { __sb.title(); __sb.start(7); __sb.autoplay(true, 30); });
+    const places = new Set();
+    for (let i = 0; i < 25; i++) {
+        await page.waitForTimeout(1000);
+        places.add(await page.evaluate(() => (__sb.G.dun ? 'dungeon' : __sb.G.loc.at)));
+        if (errors.length) break;
+    }
+    check(places.has('dungeon') || places.has('world'), `autoplay leaves town (${[...places].join(' ')})`);
+    check(await noHScroll(page), 'no sideways scroll');
+    noErrors('autoplay');
 }
 
-// ======================================================================
+// ------------------------------------------------------------------ phones
+async function phone(w, h) {
+    console.log(`phone ${w}×${h} (touch only)`);
+    const page = await open({ width: w, height: h }, { touch: true });
+    const tap = async (sel) => {
+        const el = page.locator(sel).first();
+        await el.scrollIntoViewIfNeeded();
+        const b = await el.boundingBox();
+        await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    };
+    await tap('[data-act=new]');
+    await page.waitForTimeout(150);
+    check(await page.evaluate(() => !document.getElementById('touch').hidden), 'a tap shows the touch deck');
+    const m1 = await readStory(page, () => tap('#btn-a'));
+    check(m1 === 'create' || (await sheetOpen(page)), `A taps through the prologue (${m1})`);
+    await tap('#sheet .opt >> text=Begin the journey');
+    const m2 = await readStory(page, () => tap('#btn-a'));
+    check(m2 === 'town', `A taps through the intro (${m2})`);
+    await shot(page, `ph-${w}-town`);
+
+    const cdp = await page.context().newCDPSession(page);
+    const moved = await walk(page, async (d) => {
+        const b = await page.locator(`.dbtn[data-dir=${d}]`).boundingBox();
+        const pt = [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }];
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt });
+        await page.waitForTimeout(180);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    });
+    check(moved, 'the d-pad walks the hero');
+
+    const small = await page.evaluate(() => {
+        const bad = [];
+        for (const el of document.querySelectorAll('#touch button, #btn-menu, #back-link')) {
+            const r = el.getBoundingClientRect();
+            if (!r.width) continue;
+            if (r.width < 44 || r.height < 44 || r.left < 0 || r.top < 0 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5) bad.push(`${el.id || el.dataset.dir} ${Math.round(r.width)}×${Math.round(r.height)} @${Math.round(r.left)},${Math.round(r.top)}`);
+        }
+        return bad;
+    });
+    check(!small.length, `controls are ≥ 44 px and on screen${small.length ? ' (' + small.join('; ') + ')' : ''}`);
+    const fit = await page.evaluate(() => {
+        const r = document.getElementById('view').getBoundingClientRect();
+        const vv = window.visualViewport;
+        return r.left >= -1 && r.top >= -1 && r.right <= vv.width + 1 && r.bottom <= vv.height + 1;
+    });
+    check(fit, 'the canvas sits inside the visible viewport');
+
+    await tap('#btn-b');
+    await page.waitForTimeout(200);
+    check(await sheetOpen(page), 'B opens the menu');
+    await shot(page, `ph-${w}-menu`);
+    await tap('#btn-b'); await page.waitForTimeout(150);
+    check(await noHScroll(page), 'no sideways scroll');
+    noErrors(`phone ${w}×${h}`);
+}
+
+// ------------------------------------------------------------------ blocked storage
 async function nostorage() {
-    console.log('\n== blocked storage');
-    const page = await open({ width: 1280, height: 760 }, { nostorage: true });
-    await click(page, '#title-menu [data-act="new"]');
-    await until(page, () => __sb.mode === 'play', 'boots and starts a game with localStorage throwing');
-    await Q(page, () => __sb.ff(3));
-    check(await Q(page, () => __sb.save() === false), 'saving fails quietly');
-    reportErrors('nostorage');
+    console.log('storage blocked');
+    const page = await open({ width: 1024, height: 700 }, { nostorage: true });
+    await page.click('[data-act=new]');
+    await readStory(page, () => page.keyboard.press('Enter'));
+    await page.locator('#sheet .opt', { hasText: 'Begin the journey' }).click();
+    const m = await readStory(page, () => page.keyboard.press('Enter'));
+    check(m === 'town', `plays to Hearthmere with storage blocked (${m})`);
+    const r = await page.evaluate(() => { __sb.G.shop = 'inn'; return __sb.act({ t: 'rest' }); });
+    await page.waitForTimeout(200);
+    check(typeof r === 'string', `resting at the inn (a save) is harmless (${r})`);
+    noErrors('nostorage');
 }
 
 try {
     if (want('desktop')) await desktop();
     if (want('phones')) { await phone(390, 844); await phone(844, 390); }
     if (want('nostorage')) await nostorage();
-} catch (err) {
+} catch (e) {
+    console.log('  FAIL threw:', e.message);
     fails++;
-    console.log('  FAIL threw:', err.message);
 } finally {
     if (browser) await browser.close();
 }
-console.log(`\n${fails ? `${fails} FAILED` : 'all passed'} · screenshots in ${path.relative(process.cwd(), OUT)}`);
+console.log(fails ? `\n${fails} check(s) failed` : '\nall browser checks passed');
 process.exit(fails ? 1 : 0);

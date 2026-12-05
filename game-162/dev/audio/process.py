@@ -81,12 +81,15 @@ def main(raw, only=None):
                '-ac', '1', '-b:a', '96k', os.path.join(OUT, f'sfx-{name}.mp3'))
     if only and only != 'vo-':
         return
-    for take, lines in TAKES.items():
+    # takes.json is either {take: [line ids]} (several lines per take, cut at silences) or a list of
+    # {vo, who, text, voice} entries, one line per take (raw/vo-<vo>.mp3 -> audio/vo-<vo>.mp3).
+    takes = {f'vo-{t["vo"]}': [t['vo']] for t in TAKES} if isinstance(TAKES, list) else TAKES
+    for take, lines in takes.items():
         src = p(take + '.mp3')
         if not os.path.exists(src):
             print('missing', src)
             continue
-        parts = split(src, len(lines))
+        parts = split(src, len(lines)) if len(lines) > 1 else [(0, duration(src))]
         for name, (a, b) in zip(lines, parts):
             voice(src, os.path.join(OUT, f'vo-{name}.mp3'), a, b)
         print(take, [(n, round(b - a, 2)) for n, (a, b) in zip(lines, parts)])
