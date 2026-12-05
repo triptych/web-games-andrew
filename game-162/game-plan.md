@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.2
+**Status:** v1.0.3
 
 ---
 
@@ -167,6 +167,9 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.3**: on a tall screen, walking about in Hearthmere or a dungeon, the space under the picture shows the party
+  (sprite, level, class, HP and MP; tap a hero for their page), the current quest, the supplies in the pack and buttons
+  for the menu's pages. The touch deck stays at the bottom of the screen whatever the dock shows.
 - **1.0.2**: sharp graphics: the canvas is drawn at the screen's own resolution and the art re-cut at up to 4× from the
   paintings (it was a 384×216 canvas stretched by CSS). Hearthmere's villagers are painted like the heroes and turn to
   face them.
