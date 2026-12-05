@@ -138,6 +138,7 @@ export class BattleUI {
             if (!tag) {
                 tag = document.createElement('div');
                 tag.className = 'anchor foe-tag';
+                tag._id = u.id;
                 tag.innerHTML = '<div class="charge"></div><div class="fname"></div><div class="hpbar"><i></i></div><span class="shell"></span><div class="weak"></div>';
                 root.appendChild(tag);
                 this.tags[u.id] = tag;
@@ -175,27 +176,36 @@ export class BattleUI {
     }
 
     /** Keep the tags on screen and apart: a back-row foe's tag can sit right on top of the one in front of it,
-     *  and a tall boss's goes off the top. Front tags (lower on screen) keep their place; the others slide sideways. */
+     *  and a tall boss's goes off the top. Each tag keeps a fixed left-to-right place for the whole battle (where it
+     *  first appeared), and tags that share a height are pushed apart sideways by an amount that grows smoothly with
+     *  how much they overlap. Nothing here is a yes/no choice that the camera's drift can flip from one frame to the
+     *  next, which is what made 1.0.0's tags jump between two spots on phones. */
     _layoutTags(placed, w, h) {
-        const top = 64, pad = 6;
-        placed.sort((a, b) => b.y - a.y);
-        const rects = [];
-        for (const t of placed) {
-            const tw = t.tag.offsetWidth || 100, th = t.tag.offsetHeight || 80;
-            let x = Math.min(w - tw / 2 - pad, Math.max(tw / 2 + pad, t.x));
-            const y = Math.min(h - pad, Math.max(top + th, t.y));
-            for (let tries = 0; tries < 6; tries++) {
-                const hit = rects.find((r) => Math.abs(r.x - x) < (r.w + tw) / 2 + pad && Math.abs(r.y - y) < (r.h + th) / 2 + 2);
-                if (!hit) break;
-                const dir = x >= hit.x ? 1 : -1;
-                let nx = hit.x + dir * ((hit.w + tw) / 2 + pad);
-                if (nx + tw / 2 > w - pad || nx - tw / 2 < pad) nx = hit.x - dir * ((hit.w + tw) / 2 + pad);
-                x = nx;
+        const top = 64, pad = 4, ramp = 14;
+        for (const t of placed) if (t.tag._ox === undefined) t.tag._ox = t.x;
+        placed.sort((a, b) => a.tag._ox - b.tag._ox || (a.tag._id < b.tag._id ? -1 : 1));
+        const ws = placed.map((t) => t.tag.offsetWidth || 100);
+        const hs = placed.map((t) => t.tag.offsetHeight || 80);
+        const ys = placed.map((t, i) => Math.min(h - pad, Math.max(top + hs[i], t.y)));
+        const xs = placed.map((t) => t.x);
+        const n = placed.length;
+        const fit = (i) => { xs[i] = Math.min(w - ws[i] / 2 - pad, Math.max(ws[i] / 2 + pad, xs[i])); };
+        for (let i = 0; i < n; i++) fit(i);
+        for (let it = 0; it < 10; it++) {
+            for (let i = 0; i < n; i++) {
+                for (let j = i + 1; j < n; j++) {
+                    const over = (hs[i] + hs[j]) / 2 - Math.abs(ys[i] - ys[j]);
+                    if (over <= 0) continue;
+                    const need = ((ws[i] + ws[j]) / 2 + pad) * Math.min(1, over / ramp);
+                    const gap = xs[j] - xs[i];
+                    if (gap >= need) continue;
+                    const d = (need - gap) / 2;
+                    xs[i] -= d; xs[j] += d;
+                }
             }
-            rects.push({ x, y, w: tw, h: th });
-            t.tag.style.left = x + 'px';
-            t.tag.style.top = y + 'px';
+            for (let i = 0; i < n; i++) fit(i);
         }
+        placed.forEach((t, i) => { t.tag.style.left = xs[i].toFixed(1) + 'px'; t.tag.style.top = ys[i].toFixed(1) + 'px'; });
     }
 
     // ------------------------------------------------------------ the command menu

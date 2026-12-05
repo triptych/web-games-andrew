@@ -357,6 +357,10 @@ td:first-child { color: var(--gold); white-space: nowrap; font-family: var(--cap
 /* ---------------------------------------------------------------- phones */
 @media (max-width: 640px) {
     html, body { font-size: 16px; }
+    .foe-tag .fname { font-size: 10.5px; }
+    .foe-tag .shell { font-size: 13px; padding: 1px 6px; }
+    .foe-tag .weak span { width: 18px; height: 18px; font-size: 11px; }
+    .foe-tag .hpbar { width: 56px; }
     #hud-chapter { left: calc(8px + var(--safe-l)); top: calc(52px + var(--safe-t)); }
     #hud-chapter .ch-sub { font-size: 16px; }
     #party-strip { top: auto; bottom: calc(170px + var(--safe-b)); flex-direction: row; flex-wrap: wrap; gap: 4px; max-width: calc(100% - 16px); }
