@@ -197,6 +197,8 @@ function musicFor() {
 // ------------------------------------------------------------------ the loop
 let last = performance.now();
 function frame(now) {
+    // ask for the next frame first: one bad frame must never stop the game for good
+    requestAnimationFrame(frame);
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (victoryT > 0 && !(G?.battle)) victoryT -= dt;
@@ -207,7 +209,6 @@ function frame(now) {
     view.update(dt);
     view.draw(G, { title: !G, bell: G ? sagesFreed(G) > 0 : false });
     audio.play(musicFor());
-    requestAnimationFrame(frame);
 }
 
 /** How far down the picture is still visible above the dock's window (landscape overlays it). */

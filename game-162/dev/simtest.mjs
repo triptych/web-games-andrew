@@ -34,6 +34,7 @@ const party = await import('../js/sim/party.js');
 const battle = await import('../js/sim/battle.js');
 const dun = await import('../js/sim/dungeon.js');
 const life = await import('../js/sim/life.js');
+const Q = await import('../js/sim/quest.js');
 const { ITEMS, EQUIP, CROPS } = await import('../js/sim/data/items.js');
 const { MONSTERS } = await import('../js/sim/data/monsters.js');
 const { CLASSES } = await import('../js/sim/data/classes.js');
@@ -311,6 +312,40 @@ if (want('rules')) {
     while (G.sceneQ.length) Gm.act(G, { t: 'scene' });
     Gm.act(G, { t: 'answer', i: 1 });
     ok(G.dun?.endless && G.dun.floor === 1, 'the Echo Depths begin at floor 1');
+
+    // the current quest follows the story, and each new one is announced once
+    {
+        const G = Gm.newGame(5);
+        ok(Q.quest(G) === null, 'no quest before the hero exists');
+        Gm.act(G, { t: 'scene' });
+        Gm.act(G, { t: 'create', name: 'Ash', cls: 'fighter' });
+        const news = () => G.events.filter((e) => e.type === 'newquest').map((e) => e.id);
+        ok(Q.quest(G).id === 'forest' && news().join() === 'forest', 'creating the hero starts "The Green Sage", announced');
+        G.events.length = 0;
+        Gm.act(G, { t: 'scene' });
+        ok(news().length === 0, 'and only once');
+        const hireStep = () => Q.quest(G).steps[0];
+        ok(!hireStep().done && /0\/3/.test(hireStep().text), 'the first step is to hire companions (0/3)');
+        while (G.sceneQ.length) Gm.act(G, { t: 'scene' });
+        for (const [n, c] of [['Brigid', 'knight'], ['Oren', 'cleric'], ['Lark', 'mage']]) Gm.act(G, { t: 'recruit', name: n, cls: c });
+        ok(hireStep().done, 'hiring three ticks it off');
+        const stages = [];
+        const step = (fn) => { G.events.length = 0; fn(); Gm.act(G, { t: 'noop' }); stages.push(Q.quest(G).id + (news().length === 1 ? '' : '(not announced)')); };
+        step(() => { G.sages.forest = 1; G.flags.sage_forest = G.flags.clear_forest = true; });
+        step(() => { G.sages.tide = 1; });
+        step(() => { G.sages.ember = 1; });
+        ok(Q.quest(G).steps.filter((x) => x.done).length === 0 && core.count(G, 'spider_silk') === 0, 'the skiff starts with no parts');
+        step(() => { G.flags.skylark = true; });
+        step(() => { G.sages.sky = 1; });
+        step(() => { G.sages.academy = 1; G.sages.desert = 1; G.flags.six_sages = true; });
+        step(() => { G.flags.ending = true; });
+        step(() => { G.flags.starwell_clear = true; });
+        ok(stages.join() === 'east,east(not announced),skylark,sky,west,hush,starwell,free', `the quests follow the story: ${stages.join()}`);
+        // a save keeps the quest it has announced: loading does not announce it again
+        const copy = Gm.deserialize(Gm.serialize(G));
+        Gm.act(copy, { t: 'noop' });
+        ok(!copy.events.some((e) => e.type === 'newquest'), 'a loaded game does not announce its quest again');
+    }
 }
 
 // ------------------------------------------------------------------ determinism

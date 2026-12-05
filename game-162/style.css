@@ -206,6 +206,29 @@ select, input[type=text] { font-family: inherit; font-size: 16px; min-height: 40
 #toasts { position: fixed; z-index: 50; top: calc(56px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(92vw, 520px); }
 .toast { background: rgba(14, 18, 60, 0.95); border: 2px solid var(--win-line); padding: 8px 14px; border-radius: 6px; font-size: 15px; text-align: center; animation: toast 2.8s forwards; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(-8px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+/* the new-quest banner: under the sheets (z 30), over the picture; a tap opens the quest page */
+#quest-banner {
+    position: fixed; z-index: 28; top: calc(56px + var(--safe-t)); left: 50%; transform: translateX(-50%);
+    width: min(92vw, 460px); min-height: 44px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 16px 12px; border: 2px solid var(--gold); border-radius: 8px; cursor: pointer;
+    background: linear-gradient(var(--win-a), var(--win-b)); color: var(--text); font: inherit; text-align: center;
+    box-shadow: 0 0 0 2px #000, 0 6px 24px rgba(0, 0, 0, 0.6);
+}
+#quest-banner.show { animation: questin 6s forwards; }
+#quest-banner .qb-kicker { font-family: var(--head); font-size: 10px; color: var(--gold); letter-spacing: 1px; }
+#quest-banner .qb-title { font-family: var(--head); font-size: 15px; line-height: 1.4; }
+#quest-banner .qb-next { font-size: 14px; color: var(--dim); }
+@keyframes questin { 0% { opacity: 0; transform: translate(-50%, -16px) scale(0.96); } 6%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
+.quest-kicker { font-family: var(--head); font-size: 10px; color: var(--gold); margin-top: 4px; }
+.quest h3 { margin: 6px 0; }
+.quest ul.steps { list-style: none; margin: 10px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.quest ul.steps li { display: flex; gap: 10px; align-items: baseline; padding: 8px 10px; border-radius: 6px; background: rgba(0, 0, 0, 0.22); }
+.quest ul.steps li .tick { flex: none; width: 1.2em; text-align: center; color: var(--dim); }
+.quest ul.steps li.done { color: var(--dim); }
+.quest ul.steps li.done .tick { color: var(--good); }
+.quest ul.steps li.next { outline: 1px solid var(--gold); }
+.quest ul.steps li.next .tick { color: var(--gold); }
+
 .noscript { padding: 40px; text-align: center; }
 
 @media (max-width: 420px) {
@@ -215,5 +238,5 @@ select, input[type=text] { font-family: inherit; font-size: 16px; min-height: 40
     .stat { grid-template-columns: repeat(2, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) {
-    .talk .more, #log div, .toast { animation: none; }
+    .talk .more, #log div, .toast, #quest-banner.show { animation: none; }
 }
