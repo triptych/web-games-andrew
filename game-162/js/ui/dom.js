@@ -28,7 +28,7 @@ export function h(tag, props = {}, ...kids) {
     return el;
 }
 
-const ICON_W = 512, ICON_H = 172;
+const [ICON_W, ICON_H] = ATLAS.size?.icons || [512, 172];
 /** An icon from art/icons.webp at size px (24 by default). */
 export function icon(id, size = 24) {
     const r = ATLAS.icons[id];
@@ -42,7 +42,7 @@ export function portrait(id, size = 72) {
     if (r) { const k = size / r[2]; Object.assign(el.style, { backgroundPosition: `${-r[0] * k}px ${-r[1] * k}px`, backgroundSize: `${ICON_W * k}px ${ICON_H * k}px` }); }
     return el;
 }
-const SPR_W = 1024, SPR_H = 367;
+const [SPR_W, SPR_H] = ATLAS.size?.sprites || [1024, 367];
 /** A battle sprite at a given height in px. */
 export function spriteEl(id, height = 40) {
     const r = ATLAS.sprites[id];

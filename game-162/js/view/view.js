@@ -1,4 +1,5 @@
-// SAGEBOUND — the canvas view. A 384×216 picture scaled up with hard pixels, as on a 16-bit console.
+// SAGEBOUND — the canvas view. Everything is placed on a 384×216 field, but the canvas holds as many pixels as the
+// screen shows it at (resize()), and the painted art is stored at up to 4× its field size, so it stays sharp.
 // It reads G and answers events; it never writes G. Battle events are played back one at a time, so the
 // UI waits on view.busy() before it asks for the next command.
 
@@ -17,7 +18,7 @@ export class View {
     constructor(canvas) {
         this.cv = canvas;
         this.cx = canvas.getContext('2d');
-        this.cx.imageSmoothingEnabled = false;
+        this.sx = this.sy = 1;    // canvas pixels per field pixel (resize())
         this.img = {};
         for (const n of ['sprites', 'icons', 'worldmap', 'title']) this.load(n);
         this.bq = [];             // battle events still to play
@@ -43,6 +44,14 @@ export class View {
         im.src = `art/${name}.webp`;
         this.img[name] = im;
         return im;
+    }
+    /** Match the canvas to the size it is shown at (CSS px) and the screen's pixel density. */
+    resize(cssW, cssH) {
+        const dpr = Math.min(3, window.devicePixelRatio || 1);
+        const k = Math.max(1, Math.min(2560 / W, (cssW * dpr) / W, (cssH * dpr) / H));
+        const bw = Math.round(W * k), bh = Math.round(H * k);
+        if (this.cv.width !== bw || this.cv.height !== bh) { this.cv.width = bw; this.cv.height = bh; }
+        this.sx = bw / W; this.sy = bh / H;
     }
     ready(name) { const im = this.load(name); return im.complete && im.naturalWidth > 0 ? im : null; }
 
@@ -163,8 +172,11 @@ export class View {
 
     draw(G, S = {}) {
         const c = this.cx;
+        c.setTransform(this.sx, 0, 0, this.sy, 0, 0);
         c.save();
-        c.imageSmoothingEnabled = false;
+        // painted art is drawn smooth from its large frames; the code-drawn tiles turn smoothing off for themselves
+        c.imageSmoothingEnabled = true;
+        c.imageSmoothingQuality = 'high';
         if (this.shake > 0) c.translate(Math.round((Math.random() - 0.5) * 4), Math.round((Math.random() - 0.5) * 3));
         c.fillStyle = '#000';
         c.fillRect(-4, -4, W + 8, H + 8);
@@ -231,8 +243,9 @@ export class View {
         const r = ATLAS.sprites[id];
         const im = this.ready('sprites');
         if (!r || !im) return null;
-        const k = h ? h / r[3] : 1;
-        const w = Math.round(r[2] * k), hh = Math.round(r[3] * k);
+        const gw = r[4] ?? r[2], gh = r[5] ?? r[3];     // the size on the field; r[2], r[3] is the (larger) frame
+        const k = h ? h / gh : 1;
+        const w = Math.round(gw * k), hh = Math.round(gh * k);
         const c = this.cx;
         c.save();
         c.globalAlpha = alpha;
@@ -281,7 +294,7 @@ export class View {
             const es = B.units.filter((q) => q.side === 'e');
             const i = es.indexOf(u), n = es.length;
             const r = ATLAS.sprites[this.shown[key]?.sprite || u.sprite];
-            const h = r ? r[3] : 52;
+            const h = r ? (r[5] ?? r[3]) : 52;
             if (n === 1) p = { x: 112, y: 150, h };
             else {
                 const cols = n <= 3 ? [[86, 92], [140, 132], [86, 172]] : [[70, 96], [130, 110], [70, 168], [130, 182], [100, 140]];
@@ -385,7 +398,9 @@ export class View {
                 const key = `${D.d}:${t}:${t === 0 ? (below !== 0 ? 1 : 0) : ((tx * 7 + ty * 13) % 3)}`;
                 let tile = this.tileCache.get(key);
                 if (!tile) { tile = paintTile(t, pal, t === 0 ? below !== 0 : (tx * 7 + ty * 13) % 3); this.tileCache.set(key, tile); }
+                c.imageSmoothingEnabled = false;
                 c.drawImage(tile, sx, sy);
+                c.imageSmoothingEnabled = true;
                 this.tileAnim(t, sx, sy, D, i, pal);
             }
         }
@@ -522,6 +537,7 @@ export class View {
         const x0 = Math.floor(camX / TILE), y0 = Math.floor(camY / TILE);
         const cols = Math.ceil(W / TILE) + 1, rows = Math.ceil(H / TILE) + 1;
         const anim = Math.floor(this.t * 2) % 2;
+        c.imageSmoothingEnabled = false;
         for (let ty = y0; ty < y0 + rows && ty < HEARTH_H; ty++) {
             for (let tx = x0; tx < x0 + cols && tx < HEARTH_W; tx++) {
                 const ch = HEARTHMERE[ty][tx];
@@ -531,6 +547,7 @@ export class View {
                 c.drawImage(tile, tx * TILE - camX, ty * TILE - camY);
             }
         }
+        c.imageSmoothingEnabled = true;
         // crops on the farm
         for (let i = 0; i < PLOTS.length; i++) {
             const [x, y] = PLOTS[i];
@@ -557,6 +574,11 @@ export class View {
             if (n.id === 'you') {
                 const lead = G.heroes.find((h) => h.id === G.party[0]);
                 this.sprite(heroLook(lead), sx, sy - (Math.floor(this.t * 4) % 2), { h: 22, flip: p.face === 1 });
+            } else if (ATLAS.sprites['v_' + n.id]) {
+                // painted like the heroes, at the hero's scale (children come out shorter), turned toward the hero
+                const r = ATLAS.sprites['v_' + n.id];
+                const bob = Math.floor(this.t * 2 + n.x * 0.7) % 2;
+                this.sprite('v_' + n.id, sx, sy - bob, { h: Math.round(22 * r[5] / 40), flip: p.x > n.x });
             } else chibi(c, sx, sy, n.look, this.t + n.x);
         }
         // trees overhang whoever walks behind them
@@ -585,10 +607,11 @@ export class View {
             const k = this.walk.t < 0 ? 0 : this.walk.t;
             ax = a.x + (b.x - a.x) * k; ay = a.y + (b.y - a.y) * k;
         }
-        const mw = im ? im.naturalWidth : 768, mh = im ? im.naturalHeight : 429;
+        const mk = im ? im.naturalWidth / 768 : 1;     // the picture is larger than the 768×429 map coordinates
+        const mw = 768, mh = 429;
         const camX = Math.round(Math.max(0, Math.min(mw - W, ax - W / 2)));
         const camY = Math.round(Math.max(0, Math.min(mh - H, ay - H / 2)));
-        if (im) c.drawImage(im, camX, camY, W, H, 0, 0, W, H);
+        if (im) c.drawImage(im, camX * mk, camY * mk, W * mk, H * mk, 0, 0, W, H);
         // roads
         for (const [a, b, , gate] of EDGES) {
             const A = NODES[a], B = NODES[b];
