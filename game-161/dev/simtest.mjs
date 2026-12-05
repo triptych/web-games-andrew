@@ -11,7 +11,8 @@
  * 3. rules: shaping land, building, rivers, the economy loops, gods and deals, the rival's bombs
  *    and every defence, strikes, the two endings, the sandbox and what unlocks carry over.
  * 4. determinism: the same seed and commands give the same island; a save round trip plays on identically.
- * 5. bot: the bot plays whole 30-day games with per-step invariants and the balance table is printed.
+ * 5. quests: the tutorial chain by following hints, chapters, achievements, saves (old ones too), determinism, a won campaign.
+ * 6. bot: the bot plays whole 30-day games with per-step invariants and the balance table is printed.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -404,6 +405,79 @@ if (want('bot')) {
     console.log(`  ${rows.length} games · perfect: ${wins(1)} wins, avg pop ${avg(1, (r) => r.pop)}, land ${avg(1, (r) => r.land)}, heart ${avg(1, (r) => r.heart)}, rival hp ${avg(1, (r) => r.rival)}, score ${avg(1, (r) => r.score)}`);
     console.log(`           skill 0.35: ${wins(0.35)} wins, avg pop ${avg(0.35, (r) => r.pop)}, land ${avg(0.35, (r) => r.land)}, heart ${avg(0.35, (r) => r.heart)}, rival hp ${avg(0.35, (r) => r.rival)}, score ${avg(0.35, (r) => r.score)}`);
     console.log('  endings (perfect):', rows.filter((r) => r.skill === 1).map((r) => r.kind + '@' + r.day).join(' '));
+}
+
+if (want('quests')) {
+    section('quests: the tutorial, the story and the achievements');
+    const Q = await import('../js/sim/quests.js');
+    const { QUESTS, CHAPTERS, SIDE, ACHIEVEMENTS } = Q;
+    // data
+    ok(new Set(QUESTS.map((q) => q.id)).size === QUESTS.length, 'quest ids are unique');
+    ok(new Set(ACHIEVEMENTS.map((a) => a.id)).size === ACHIEVEMENTS.length && ACHIEVEMENTS.length === QUESTS.length + CHAPTERS.length + SIDE.length, 'every quest, chapter and bonus quest has its own achievement');
+    ok(QUESTS.every((q) => q.title && q.text && q.ach?.length === 3 && typeof q.test === 'function' && typeof q.prog === 'function'), 'every quest has a title, text, achievement, test and progress');
+    ok(QUESTS.every((q) => q.hint.tool === null || TOOLS[q.hint.tool]), 'every hint names a real tool (or none)');
+    ok(QUESTS.every((q, i) => i === 0 || q.ch >= QUESTS[i - 1].ch), 'quests are in chapter order');
+    ok(CHAPTERS.every((c, i) => QUESTS.some((q) => q.ch === i) && c.intro.pages.length > 0 && c.ach.length === 3), 'every chapter has quests, an intro and an achievement');
+    ok(CHAPTERS.every((c) => !c.outro || c.outro.who === 'ember' || GODS[c.outro.who]), 'every outro is spoken by Ember or a god');
+    ok(QUESTS.every((q) => Object.keys(q.reward || {}).every((k) => C.RES.includes(k))), 'rewards are real resources');
+    ok(SIDE.every((x) => typeof x.test === 'function' && x.ach), 'bonus quests have tests and achievements');
+    // a new island opens the story
+    const G = Gm.newGame(5);
+    ok(G.q && G.q.n === 0 && G.q.ch === 0, 'a new island starts at the first quest of chapter 0');
+    ok(G.pending.length === 1 && G.pending[0].kind === 'story' && G.pending[0].part === 'intro', "and Ember's prologue is already queued");
+    ok(G.events.some((e) => e.type === 'chapter' && e.start), 'with a chapter event');
+    ok(Gm.newGame(5, { sandbox: true }).q === null, 'a sandbox island has no story');
+    const sb = Gm.newGame(5, { sandbox: true }); Gm.step(sb, {}, 5);
+    ok(!sb.events.some((e) => e.type === 'quest') && sb.pending.length === 0, 'and no quests or speeches ever');
+    // play chapter 0 by following the hints
+    const go = (tool) => { const t = Gm.suggest(G, tool); if (!t) return false; const k = TOOLS[tool].kind; return Gm.act(G, { t: k === 'terra' ? 'terra' : 'build', k: tool, x: t.x, y: t.y }).ok; };
+    const q = () => G.q.n;
+    for (let i = 0; i < 3; i++) ok(go('raise'), `hint ${i + 1}: raise shore works on the marked tile`);
+    Gm.step(G, {}, 1);
+    ok(q() === 1 && G.q.done.shore, 'three raised tiles finish "Raise the shore"');
+    for (let i = 0; i < 3; i++) ok(go('sow'), `hint ${i + 1}: sow meadow works on the marked tile`);
+    Gm.step(G, {}, 1);
+    ok(q() === 2, 'three meadows finish "Sow a meadow"');
+    ok(go('hut') && (Gm.step(G, {}, 1), q() === 3), 'a hut finishes "Build a hut"');
+    ok(go('farm') && (Gm.step(G, {}, 1), q() === 4), 'a farm finishes "Plant a farm"');
+    ok(go('lodge') && (Gm.step(G, {}, 1), q() === 5), 'a lodge finishes "Raise a lodge"');
+    for (let t = 0; t < 24 * 3 && q() < 6; t++) { G.res.food = Math.max(G.res.food, 30); Gm.step(G, {}, 1); }
+    ok(q() === 6 && G.q.done['ch:light'], 'the village grows to four and chapter 0 is complete');
+    ok(G.events.filter((e) => e.type === 'quest').length >= 6 && G.events.some((e) => e.type === 'chapter' && !e.start && e.id === 'ch:light'), 'each quest and the chapter gave an achievement event');
+    ok(G.pending.some((p) => p.kind === 'story' && p.ch === 0 && p.part === 'outro') && G.pending.some((p) => p.kind === 'story' && p.ch === 1 && p.part === 'intro'), 'the chapter outro and the next intro are queued');
+    ok(G.q.n >= 6 && G.res.lava <= 40 && G.res.wood <= 80 && G.res.food <= 100 && G.res.faith <= 60, 'rewards never push stock over its cap');
+    ok(Gm.suggest(G, 'strike') === null || G.tools.includes('strike'), 'no hint points at a tool that is not unlocked');
+    // order and edge cases
+    const H = Gm.newGame(6);
+    H.stats.strikes = 9; H.stats.stopped = 9; H.rival.hp = 10;
+    Gm.step(H, {}, 3);
+    ok(H.q.n === 0, 'later goals met early do not skip the current quest');
+    const meets = Gm.newGame(6, { known: ['sky'] });
+    ok(meets.q.n === 0, 'a fresh island with a known god still starts at the beginning');
+    // saves
+    const R = Gm.deserialize(JSON.parse(JSON.stringify(Gm.serialize(G))));
+    ok(JSON.stringify(R.q) === JSON.stringify(G.q), 'quest progress survives a save round trip');
+    const old = JSON.parse(JSON.stringify(Gm.serialize(G))); delete old.q;
+    const O = Gm.deserialize(old);
+    ok(O.q && O.q.n >= 6 && !O.pending.some((p) => p.kind === 'story'), 'a save from before the story gets quests, credit for what it has, and no flood of speeches');
+    ok(Gm.deserialize(JSON.parse(JSON.stringify(Gm.serialize(Gm.newGame(1, { sandbox: true }))))).q === null, 'a sandbox save stays without a story');
+    // determinism
+    const run = (seed) => { const g = Gm.newGame(seed), b = Bt.makeBot({ skill: 1, seed }); const evs = []; for (let t = 0; t < 24 * 12; t++) { if (t % 2 === 0) Bt.botAct(g, b); Gm.step(g, {}, 1); evs.push(...g.events.filter((e) => e.type === 'quest' || e.type === 'chapter').map((e) => e.id || 'ch' + e.ch)); g.events.length = 0; } return JSON.stringify([g.q, evs]); };
+    ok(run(3) === run(3), 'the same seed earns the same quests on the same days');
+    // a whole campaign: the perfect bot earns the story
+    const W = Gm.newGame(7919), wb = Bt.makeBot({ skill: 1, seed: 1 }); const got = new Set(); let meta = null;
+    for (let t = 0; t < 24 * 32 && !W.over; t++) {
+        if (t % 2 === 0) Bt.botAct(W, wb);
+        Gm.step(W, {}, 1);
+        for (const e of W.events) if (e.type === 'quest') got.add(e.id);
+        W.events.length = 0;
+    }
+    meta = Gm.updateMeta(null, W);
+    ok(!!W.over?.won && W.q.done.finale && W.q.done['ch:ashes'], 'winning completes the finale and the last chapter');
+    ok(QUESTS.filter((x) => !W.q.done[x.id]).length <= 3, `the perfect bot completes nearly the whole story (${Object.keys(W.q.done).filter((k) => !k.startsWith('ch:')).length} of ${QUESTS.length} quests)`);
+    ok(Object.keys(meta.ach).length === Object.keys(W.q.done).length + Object.keys(W.q.side).length, 'every achievement is carried into the lifetime record');
+    const m2 = Gm.updateMeta(meta, Gm.newGame(3));
+    ok(Object.keys(m2.ach).length === Object.keys(meta.ach).length, 'and a later game never takes any away');
 }
 
 console.log(`\n${fails ? `${fails} FAILED` : 'all passed'} (${checks} checks)`);

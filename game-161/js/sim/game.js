@@ -9,6 +9,7 @@ import * as C from '../config.js';
 import { makeRng } from '../rng.js';
 import { T, TOOLS, BUILDINGS, BASE_TOOLS, GOD_UNLOCKS, GODS, GOD_IDS, NEEDS_WORKER } from './data.js';
 import { genWorld } from './world.js';
+import { newQuests, stepQuests, questsWon } from './quests.js';
 
 const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 export const idx = (G, x, y) => y * G.n + x;
@@ -42,7 +43,8 @@ export function newGame(seed = 1, opts = {}) {
         bombs: [], over: null,
         stats: { produced: { lava: 0, wood: 0, food: 0, faith: 0, pearls: 0 }, built: 0, raised: 0, bombs: 0, stopped: 0, strikes: 0, born: 0, lost: 0 },
         ver: 0,                    // bumps whenever land or buildings change, so the view rebuilds
-        pending: [],               // dialogue waiting to be shown { kind, god }
+        pending: [],               // dialogue waiting to be shown { kind, god } or { kind: 'story', ch, part }
+        q: sandbox ? null : newQuests(),   // the story and its quests (see quests.js); sandbox has none
         events: [],                // { type, ... } since the last drain; never saved
     };
     for (const id of GOD_IDS) G.gods[id] = { met: false, rel: 0, wish: 0, deal: null, gifts: 0, giftDay: 0 };
@@ -52,6 +54,7 @@ export function newGame(seed = 1, opts = {}) {
         g.met = true; g.rel = 40;
         for (const k of GOD_UNLOCKS[id]) if (!G.tools.includes(k)) G.tools.push(k);
     }
+    if (G.q) stepQuests(G, census(G));         // opens chapter 0: Ember's prologue is the first thing queued
     return G;
 }
 
@@ -311,6 +314,7 @@ function finish(G, won, kind) {
     if (G.over) return;
     G.over = { won, kind, day: G.day, score: score(G) };
     G.events.push({ type: 'over', won, kind });
+    if (G.q) questsWon(G, census(G));
 }
 
 // ------------------------------------------------------------------ time
@@ -327,6 +331,7 @@ function tick(G) {
     G.ticks++;
     const c = census(G);
     meetings(G, c);
+    stepQuests(G, c);
     economy(G, c);
     nature(G, c);
     people(G, c);
@@ -523,6 +528,14 @@ export function deserialize(d) {
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
     G.rng.setState(rngState);
+    if (G.q === undefined) {
+        // a save from before the story existed: give it quests, credit what the island already has, skip the speeches
+        G.q = G.sandbox ? null : newQuests();
+        if (G.q) {
+            stepQuests(G, census(G));
+            G.pending = G.pending.filter((p) => p.kind !== 'story');
+        }
+    }
     return G;
 }
 
@@ -530,6 +543,7 @@ export function deserialize(d) {
 /** Fold a finished (or abandoned) game into the player's lifetime record: tools and stock for the sandbox. */
 export function updateMeta(meta, G) {
     const m = meta || { v: 1, tools: [], known: [], life: {}, best: 0, wins: 0 };
+    if (G.q) { m.ach = m.ach || {}; for (const id of [...Object.keys(G.q.done), ...Object.keys(G.q.side)]) m.ach[id] = 1; }
     for (const k of G.tools) if (!BASE_TOOLS.includes(k) && !m.tools.includes(k)) m.tools.push(k);
     for (const id of GOD_IDS) if (G.gods[id].met && !m.known.includes(id)) m.known.push(id);
     for (const k of C.RES) m.life[k] = (m.life[k] || 0) + Math.floor(G.stats.produced[k]);
@@ -546,4 +560,25 @@ export function sandboxStock(meta) {
     stock.wood = (stock.wood || 0) + C.START.wood;
     stock.food = (stock.food || 0) + C.START.food;
     return stock;
+}
+
+// ------------------------------------------------------------------ hints
+/**
+ * Where the tutorial should point for a tool: the tile nearest the crater (or the rival's for a strike)
+ * where that tool would work right now. Null when it would work nowhere, or the tool has no target.
+ */
+export function suggest(G, tool) {
+    if (!tool || G.over) return null;
+    if (tool === 'strike') return G.rivalAt && !check(G, { t: 'strike' }) ? { x: G.rivalAt.x, y: G.rivalAt.y } : null;
+    const def = TOOLS[tool];
+    if (!def || (def.kind !== 'terra' && def.kind !== 'build')) return null;
+    const home = G.b.length ? G.b[0] : G.crater;
+    let best = null, bd = Infinity;
+    for (let y = 0; y < G.n; y++) for (let x = 0; x < G.n; x++) {
+        const d = Math.hypot(x - home.x, y - home.y);
+        if (d >= bd) continue;
+        if (check(G, def.kind === 'terra' ? { t: 'terra', k: tool, x, y } : { t: 'build', k: tool, x, y })) continue;
+        best = { x, y }; bd = d;
+    }
+    return best;
 }

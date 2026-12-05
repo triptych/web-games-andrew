@@ -9,9 +9,10 @@ import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave, loadMeta, saveMeta, clearMeta } from './save.js';
-import { newGame, step, act, check, updateMeta, sandboxStock } from './sim/game.js';
+import { newGame, step, act, check, updateMeta, sandboxStock, suggest } from './sim/game.js';
 import { makeBot, botAct } from './sim/bot.js';
 import { TOOLS, GODS, RIVAL_INFO } from './sim/data.js';
+import { CHAPTERS, currentQuest } from './sim/quests.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -37,6 +38,7 @@ function demoIsland() {
     const g = newGame(11, { size: SIZES.small });
     const bot = makeBot({ seed: 11 });
     for (let t = 0; t < 24 * 9; t++) { if (t % 2 === 0) botAct(g, bot); step(g, {}, 1); }
+    g.q = null;                       // the title island has no story, so it earns no achievements
     g.events.length = 0; g.pending.length = 0;
     g.bombs.length = 0;
     return g;
@@ -90,6 +92,8 @@ $('sb-start').addEventListener('click', () => {
 $('btn-pause').addEventListener('click', () => pause());
 $('btn-gods').addEventListener('click', () => openGods());
 $('btn-speed').addEventListener('click', () => cycleSpeed());
+$('btn-quests').addEventListener('click', () => openJournal());
+$('quest').addEventListener('click', () => openJournal());
 $('over-again').addEventListener('click', () => { audio.ui('click'); startGame(newGame(seedNow(), { size: SIZES.medium }), true); });
 $('over-home').addEventListener('click', () => { audio.ui('click'); toTitle(); });
 $('over-sandbox').addEventListener('click', () => { audio.ui('click'); ui.closeScreen('over'); toTitle(); ui.openSandbox(meta, sandboxStock(meta)); });
@@ -111,7 +115,7 @@ function startGame(g, isNew) {
     input.flush();
     ui.showHud(true);
     updateTouch();
-    if (isNew) { tool = 'raise'; ui.toast(G.sandbox ? 'Sandbox island: take your time.' : 'Raise the shore beside your island to begin.'); }
+    if (isNew) { tool = 'raise'; if (G.sandbox) ui.toast('Sandbox island: take your time.'); }
     syncTools();
     ui.hud(G);
     audio.setTheme('island');
@@ -143,6 +147,11 @@ function openGods() {
     audio.ui('open');
     ui.renderGods(G);
     ui.openScreen('gods');
+}
+function openJournal() {
+    if (mode !== 'play' || ui.anyScreen()) return;
+    audio.ui('open');
+    ui.openJournal(G, meta);
 }
 ui.godsHandler = (cmd) => {
     const r = act(G, cmd);
@@ -251,6 +260,7 @@ function flushEvents() {
     audio.onEvents(G, ev);
     if (mode === 'play') ui.onEvents(G, ev);
     if (ev.some((e) => e.type === 'unlock' || e.type === 'meet')) { metaKeep(); syncTools(); }
+    else if (ev.some((e) => e.type === 'quest' || e.type === 'chapter') && mode === 'play') metaKeep();   // achievements are kept the moment they are earned
     if (ev.some((e) => e.type === 'rumble') && mode === 'play') pendingRival.push({ pages: [RIVAL_INFO.lines.warn[0], RIVAL_INFO.lines.warn[1]], key: 'warn' });
     if (ev.some((e) => e.type === 'warn' && e.big) && mode === 'play') pendingRival.push({ pages: [RIVAL_INFO.lines.big], key: 'big' });
     const over = ev.find((e) => e.type === 'over');
@@ -282,11 +292,26 @@ function talkNext() {
     const p = G.pending[0];
     if (!p) return;
     act(G, { t: 'ack' });
-    const g = GODS[p.god];
-    if (p.kind === 'meet') ui.openTalk({ who: p.god, pages: g.lines.meet, voiceKey: 'meet', done: () => { ui.toast(`${g.emoji} ${g.name} can be found under the 🌤️ button`); } });
+    const g = GODS[p.god];       // undefined for story
+    if (p.kind === 'story') {
+        const s = CHAPTERS[p.ch][p.part];
+        if (s) ui.openTalk({ who: s.who, pages: s.pages, voiceKey: null });
+    } else if (p.kind === 'meet') ui.openTalk({ who: p.god, pages: g.lines.meet, voiceKey: 'meet', done: () => { ui.toast(`${g.emoji} ${g.name} can be found under the 🌤️ button`); } });
     else if (p.kind === 'wish') ui.openTalk({ who: p.god, pages: [g.lines.wish], voiceKey: 'wish' });
     else if (p.kind === 'deal') ui.openTalk({ who: p.god, pages: [g.lines.deal], voiceKey: 'deal' });
     else if (p.kind === 'lapse') ui.openTalk({ who: p.god, pages: [g.lines.lapse] });
+}
+
+/** The tutorial marker: where the current quest's tool would work, found once per game second. */
+let hintKey = '', hintTile = null;
+function updateHint() {
+    const q = G.q && !G.over ? currentQuest(G) : null;
+    const want = q?.hint?.tool && tool === q.hint.tool && !ui.anyScreen() ? q.hint.tool : null;
+    const key = want ? `${want}|${G.ticks}|${G.ver}|${G.q.n}` : '';
+    if (key === hintKey) return;
+    hintKey = key;
+    hintTile = want ? suggest(G, want) : null;
+    view.setHint(hintTile);
 }
 
 // ------------------------------------------------------------------ frame loop
@@ -320,6 +345,7 @@ function frame(now) {
     if (mode === 'play') {
         talkNext();
         ui.hud(G);
+        updateHint();
         audio.setTheme(G.bombs.length > 0 ? 'rival' : 'island');
     } else if (mode === 'title') G.events.length = 0;
     view.frame(G, dt, time);
@@ -353,5 +379,7 @@ if (DEBUG) {
         /** A click on a tile, by real pointer events at its screen position. */
         tileXY(x, y) { return view.tileToClient(x, y); },
         tap, save: () => saveGame(G), hasSave,
+        get hint() { return hintTile; },
+        openJournal,
     };
 }

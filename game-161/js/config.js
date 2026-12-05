@@ -1,6 +1,6 @@
 // Little Caldera — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'little-caldera.v1';
 export const META_KEY = 'little-caldera.meta.v1';
 
