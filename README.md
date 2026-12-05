@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-161 games, `game-001` through `game-161`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+162 games, `game-001` through `game-162`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -202,6 +202,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 159 | [NEON MEGAPEDE '84](game-159/) | A 1984 arcade cabinet that never existed: a neon centipede tower defense with a coin-up attract loop, a bot-played demo, three-letter high scores, bloom + CRT post, and fal, ElevenLabs and Meshy media. | three.js |
 | 160 | [Hazelmoor](game-160/) | A cozy walking sim: an apprentice wizard forages a seeded 3D valley of forest, river, beach and caves, refines finds in a cauldron, mortar, alembic and kiln, runs daily errands, climbs five ranks and befriends (or courts) a dryad, a gnome, an elf, a goblin and a selkie; fal, ElevenLabs and Meshy media. | three.js |
 | 161 | [Little Caldera](game-161/) | A cozy island builder with a 4X heart: a tiny volcano god raises beaches, groves and rivers, welcomes villagers, befriends four gods (sky, ocean, land, animals) and trades deals with them, and defends against rival volcano Ashmaw's bombs with totems, blessings and lava strikes. A sandbox raises new islands from what you unlocked. three.js, ElevenLabs music, effects and voices. | three.js |
+| 162 | [SAGEBOUND](game-162/) | A 16-bit roguelike RPG with early-Final-Fantasy turn-based battles and no permadeath: free six elemental sages (forest, sea, volcano, sky, academy, desert) from procedural eight-floor dungeons with traps, riddles and hazards, then dive their endless modes. Party of four from eight classes with skill trees, a second class and five advanced ones; nine elements, reactions and spell glyphs; forging and gem sockets; cooking, crafting, fishing, farming and trading across six towns. ElevenLabs art, music, effects and 44 voiced lines. | Canvas 2D |
 
 ### Highlights
 

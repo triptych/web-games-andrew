@@ -21,10 +21,12 @@ export function loadSettings() {
 export function saveSettings(s) { write(SETTINGS_KEY, s); }
 
 export function hasSave() { return !!read(SAVE_KEY)?.data; }
-export function saveGame(G) { return !G.over && write(SAVE_KEY, { savedAt: Date.now(), data: serialize(G) }); }
+// `data` is stored as an object (not a JSON string in a string) so Pocket Garden's character can read the day,
+// the gold and the hero's level from it; a save written as a string still loads.
+export function saveGame(G) { return !G.over && write(SAVE_KEY, { savedAt: Date.now(), data: JSON.parse(serialize(G)) }); }
 export function loadGame() {
     const s = read(SAVE_KEY);
     if (!s?.data) return null;
-    try { return deserialize(s.data); } catch (err) { console.warn('[save] unreadable', err); return null; }
+    try { return deserialize(typeof s.data === 'string' ? s.data : JSON.stringify(s.data)); } catch (err) { console.warn('[save] unreadable', err); return null; }
 }
 export function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* blocked */ } }

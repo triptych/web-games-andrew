@@ -18,6 +18,7 @@
     --safe-l: env(safe-area-inset-left, 0px);
     --safe-r: env(safe-area-inset-right, 0px);
 }
+[hidden] { display: none !important; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
     margin: 0; padding: 0; height: 100%;
@@ -110,6 +111,10 @@ h3 { font-size: 11px; color: var(--accent); margin: 10px 0 6px; }
 .bhero .num { font-size: 12px; color: var(--dim); }
 .bcmd { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 6px; }
 .bcmd .opt { padding-left: 20px; }
+body.landscape .bbox { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 4px 12px; align-items: start; }
+body.landscape .bbox > :not(.bparty) { grid-column: 2; }
+body.landscape .bbox > .bparty { grid-row: 1 / span 9; }
+body.landscape .bbox .bcmd { margin-top: 0; }
 
 /* touch deck */
 #touch { display: flex; justify-content: space-between; align-items: flex-end; padding: 6px 14px 10px; flex: none; }

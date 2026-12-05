@@ -390,7 +390,7 @@ export class UI {
     // ------------------------------------------------------------------ battle
     battleBox(G, busy) {
         const B = G.battle;
-        const wrap = h('div');
+        const wrap = h('div.bbox');     // landscape: the party on the left, the commands on the right
         wrap.append(this.partyStatus(G));
         if (B.phase === 'over') {
             if (busy) return wrap;

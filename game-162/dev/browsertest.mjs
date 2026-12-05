@@ -101,6 +101,7 @@ async function desktop() {
     });
     check(top === 'back-link', `← Games link is on top (${top})`);
     check(await page.evaluate(() => document.getElementById('btn-continue').hidden), 'no Continue without a save');
+    check(await page.evaluate(() => getComputedStyle(document.getElementById('touch')).display === 'none'), 'no touch deck on a desktop');
     await shot(page, 'dk-title');
     noErrors('title');
 
