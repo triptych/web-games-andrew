@@ -82,7 +82,7 @@ h3 { font-size: 11px; color: var(--accent); margin: 10px 0 6px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; }
 .row2 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 8px; }
-.tab { min-height: 40px; padding: 6px 10px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.25); color: var(--text); font-size: 14px; cursor: pointer; }
+.tab { min-height: 44px; padding: 6px 10px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(0, 0, 0, 0.25); color: var(--text); font-size: 14px; cursor: pointer; }
 .tab.on { background: var(--accent); color: #1a1400; text-shadow: none; border-color: var(--accent); }
 
 .icon { display: inline-block; width: 24px; height: 24px; flex: none; image-rendering: pixelated; background-image: url(art/icons.webp); background-repeat: no-repeat; }
@@ -147,8 +147,11 @@ body.landscape #touch > * { pointer-events: auto; }
     background: linear-gradient(180deg, var(--win-a), var(--win-b));
     border: 3px solid var(--win-line); border-radius: 8px; box-shadow: 0 0 0 2px #05061a, 0 10px 30px rgba(0, 0, 0, 0.6);
     padding: 12px 14px; text-shadow: 1px 1px 0 #000;
+    scroll-padding: 64px 0 76px;    /* focus and scrollIntoView keep clear of the pinned tabs and foot */
 }
-.sheet-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; position: sticky; bottom: -12px; padding: 8px 0; background: linear-gradient(transparent, var(--win-b) 40%); }
+.sheet-foot { display: flex; justify-content: flex-end; gap: 8px; margin: 12px -14px -12px; position: sticky; bottom: -12px; z-index: 3; padding: 8px 14px 10px; background: var(--win-b); border-top: 1px solid rgba(255, 255, 255, 0.2); }
+/* a sheet's tabs stay pinned to its top edge while a long list scrolls under them */
+.sheet .tabs { position: sticky; top: -12px; z-index: 2; margin: 0 -14px 8px; padding: 6px 14px; background: #22308a; border-bottom: 1px solid rgba(255, 255, 255, 0.2); }
 .sheet table { border-collapse: collapse; margin: 6px 0; }
 .sheet td { padding: 4px 10px 4px 0; vertical-align: top; }
 .sheet p { line-height: 1.4; }

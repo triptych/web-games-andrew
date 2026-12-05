@@ -111,7 +111,7 @@ async function desktop() {
     await page.waitForTimeout(400);
     check(vo.size > 0, `prologue voice lines load (${[...vo].join(' ')})`);
     await shot(page, 'dk-create');
-    await page.locator('#sheet .opt', { hasText: 'Begin the journey' }).click();
+    await page.locator('#sheet .sheet-foot button', { hasText: 'Begin the journey' }).click();
     const m2 = await readStory(page, () => page.keyboard.press('Enter'));
     check(m2 === 'town', `the intro ends in Hearthmere (${m2})`);
 
@@ -208,7 +208,7 @@ async function phone(w, h) {
     check(await page.evaluate(() => !document.getElementById('touch').hidden), 'a tap shows the touch deck');
     const m1 = await readStory(page, () => tap('#btn-a'));
     check(m1 === 'create' || (await sheetOpen(page)), `A taps through the prologue (${m1})`);
-    await tap('#sheet .opt >> text=Begin the journey');
+    await tap('#sheet .sheet-foot button');
     const m2 = await readStory(page, () => tap('#btn-a'));
     check(m2 === 'town', `A taps through the intro (${m2})`);
     await shot(page, `ph-${w}-town`);
@@ -244,6 +244,26 @@ async function phone(w, h) {
     await page.waitForTimeout(200);
     check(await sheetOpen(page), 'B opens the menu');
     await shot(page, `ph-${w}-menu`);
+    // the dialog rule: with a very long list, scrolled to either end, Close and the tabs stay on screen and on top
+    const pinned = await page.evaluate(() => {
+        const sheet = document.querySelector('#sheet .sheet');
+        const foot = sheet.querySelector('.sheet-foot');
+        // the filler goes where a long list would: after the tabs, inside their own section
+        sheet.querySelector('.tabs').parentElement.append(Object.assign(document.createElement('div'), { style: 'height:2000px' }));
+        const bad = [];
+        for (const y of [0, 1e6]) {
+            sheet.scrollTop = y;
+            const s = sheet.getBoundingClientRect();
+            for (const el of [foot.querySelector('button'), sheet.querySelector('.tabs .tab')]) {
+                if (!el) { bad.push('missing'); continue; }
+                const r = el.getBoundingClientRect();
+                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                if (r.top < s.top - 1 || r.bottom > s.bottom + 1 || r.bottom > innerHeight || !el.contains(hit)) bad.push(`${el.textContent}@${y}`);
+            }
+        }
+        return bad;
+    });
+    check(!pinned.length, `the menu's tabs and Close stay pinned over a long list${pinned.length ? ' (' + pinned.join(' ') + ')' : ''}`);
     await tap('#btn-b'); await page.waitForTimeout(150);
     check(await noHScroll(page), 'no sideways scroll');
     noErrors(`phone ${w}×${h}`);
@@ -255,7 +275,7 @@ async function nostorage() {
     const page = await open({ width: 1024, height: 700 }, { nostorage: true });
     await page.click('[data-act=new]');
     await readStory(page, () => page.keyboard.press('Enter'));
-    await page.locator('#sheet .opt', { hasText: 'Begin the journey' }).click();
+    await page.locator('#sheet .sheet-foot button', { hasText: 'Begin the journey' }).click();
     const m = await readStory(page, () => page.keyboard.press('Enter'));
     check(m === 'town', `plays to Hearthmere with storage blocked (${m})`);
     const r = await page.evaluate(() => { __sb.G.shop = 'inn'; return __sb.act({ t: 'rest' }); });
@@ -266,7 +286,7 @@ async function nostorage() {
 
 try {
     if (want('desktop')) await desktop();
-    if (want('phones')) { await phone(390, 844); await phone(844, 390); }
+    if (want('phones')) { await phone(390, 844); await phone(390, 664); await phone(844, 390); }
     if (want('nostorage')) await nostorage();
 } catch (e) {
     console.log('  FAIL threw:', e.message);

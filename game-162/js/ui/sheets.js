@@ -24,7 +24,7 @@ export class Sheets {
         this.root = h('div.sheet');
         this.host.append(this.root);
         document.body.append(this.host);
-        this.host.addEventListener('pointerdown', (e) => { if (e.target === this.host) this.close(); });
+        this.host.addEventListener('pointerdown', (e) => { if (e.target === this.host && !this.modal) this.close(); });
         this.stack = [];
         this.tab = {};
     }
@@ -41,10 +41,12 @@ export class Sheets {
     // ------------------------------------------------------------------ the stack
     push(build) { this.stack.push(build); this.host.hidden = false; this.redraw(true); }
     back() {
+        if (this.modal) return;
         this.stack.pop();
         if (!this.stack.length) this.close(); else this.redraw(true);
     }
     close() {
+        this.modal = false;
         this.host.hidden = true;
         this.stack = [];
         this.root.textContent = '';
@@ -58,7 +60,9 @@ export class Sheets {
         this.root.textContent = '';
         const body = this.stack[this.stack.length - 1]();
         this.root.append(body);
-        this.root.append(h('div.sheet-foot', h('button.btn.primary', { onclick: () => { this.ui.audio.blip('back'); this.back(); } }, this.stack.length > 1 ? 'Back' : 'Close')));
+        // a screen may bring its own foot (the creation sheet's Begin); `modal` screens can't be dismissed
+        this.modal = !!body.modal;
+        this.root.append(h('div.sheet-foot', body.foot || h('button.btn.primary', { onclick: () => { this.ui.audio.blip('back'); this.back(); } }, this.stack.length > 1 ? 'Back' : 'Close')));
         if (!top) this.root.scrollTop = y;
         else this.root.scrollTop = 0;
         const again = focusKey ? this.root.querySelector(`[data-k="${focusKey}"]`) : null;
@@ -79,19 +83,25 @@ export class Sheets {
         this.push(() => {
             const input = h('input', { type: 'text', value: st.name, maxlength: '12', 'aria-label': 'Name', oninput: (e) => { st.name = e.target.value; } });
             const C = CLASSES[st.cls];
-            return h('div',
+            const kids = [
                 h('h2', 'Who answered Maribel\'s letter?'),
                 h('div.row', h('span', 'Name'), input),
                 h('div.row', h('span', 'Look'), h('div.row2', ['m', 'f'].map((s) => h(`button.tab${st.sex === s ? '.on' : ''}`, { onclick: () => { st.sex = s; this.redraw(); } }, spriteEl(`${st.cls}_${s}`, 40))))),
                 h('h3', 'Class'),
                 h('div.cols', BASE_CLASSES.map((c) => opt({ icon: spriteEl(`${c}_${st.sex}`, 36), label: CLASSES[c].name, sub: CLASSES[c].role, cls: st.cls === c ? 'sel' : '', onclick: () => { st.cls = c; this.redraw(); } }))),
                 h('p.small', h('b', C.name), ': ', C.desc, ' ', h('span.dim', `Weapons: ${C.weapons.join(', ')} · ${C.armor} armour`)),
-                h('div.list', opt({ label: 'Begin the journey', right: '▶', onclick: () => {
-                    const name = (st.name || 'Hero').trim().slice(0, 12) || 'Hero';
-                    this.stack = [];
-                    this.host.hidden = true;
-                    this.ui.act({ t: 'create', name, cls: st.cls, look: `${st.cls}_${st.sex}` });
-                } })));
+            ];
+            const begin = () => {
+                const name = (st.name || 'Hero').trim().slice(0, 12) || 'Hero';
+                this.stack = [];
+                this.modal = false;
+                this.host.hidden = true;
+                this.ui.act({ t: 'create', name, cls: st.cls, look: `${st.cls}_${st.sex}` });
+            };
+            const body = h('div', ...kids);
+            body.modal = true;
+            body.foot = h('button.btn.primary', { 'data-k': 'begin', onclick: begin }, 'Begin the journey ▶');
+            return body;
         });
     }
 
