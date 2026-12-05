@@ -1,0 +1,30 @@
+# SAGEBOUND — dev harnesses
+
+Plain Node scripts, no build step, no test framework. Run from the repo root.
+
+| Command | What it does |
+|---|---|
+| `node game-162/dev/simtest.mjs` | Headless, in Node (125 checks). **purity**: `js/sim/` never touches the DOM, a renderer, storage, `Math.random` or the clock. **data**: every id a table names exists (monster moves, drops and sprites, class trees, statuses, sage arts, weapons and portraits, recipes, meals, shops, markets, fish, seeds, glyphs, dungeon pools, roads, scenes, Hearthmere's doors and villagers), and every voice line key is unique. **dungeons**: every floor of every dungeon is walkable from its stairs and every boulder room is solvable. **rules**: a battle won and paid, weaknesses, running (and no running from a boss), levels and class points opening the second class, the inn, a wipe (home, healed, a fifth of the gold lost), forging, cooking, watering and harvesting, reeling a fish, the job board, the road out, freeing Sylvara and the Echo Depths endless mode. **determinism**: same seed and commands → same game; a save round trip plays on identically; unknown and broken saves are rejected. **bot**: the bot frees Sylvara on three seeds with invariants checked as it goes. `ONLY=purity,data,dungeons,rules,determinism,bot`, `VERBOSE=1`. `LONG=7` (a seed) plays the whole story to the ending and prints the day, level and wipes at each sage, ~6 s. |
+| `node game-162/dev/browsertest.mjs` | Real Chromium. **desktop** (1280×760) by real keys: the title and the ← Games link, the prologue with its voice lines, creation, Hearthmere, walking, the party menu and the hero pages, all ten counters, a battle won with Enter alone, Save & Quit → Continue, 25 s of autoplay. **phones**, touch only (CDP touches) at 390×844, 390×664 and 844×390: taps through the story, the touch deck, the d-pad walks, B opens the menu, every control ≥ 44 px and on screen, the canvas inside the visible viewport, the menu's tabs and Close pinned over 2000 px of list. **nostorage**: plays with `localStorage` throwing. Fails on any console error, page error or failed request (a missing voice file included). `ONLY=desktop,phones,nostorage`, `SHOTS=1` keeps screenshots in `dev/shots/`. |
+| `node game-162/dev/play.mjs name "js" [waitMs] [w h] [touch]` | Opens the game with `?debug=1`, runs a snippet (`return` prints a value), screenshots to `dev/shots/name.png`. |
+| `node game-162/dev/preview.mjs` | Sets up a battle in the Sunken Choir and writes the 1200×630 Garden preview to `garden/img/games/game-162.jpg`. |
+| [art/](art/README.md), [audio/](audio/README.md) | How the generated pictures and sounds were made and processed. |
+
+The browser scripts need `playwright` and a static server on port 8162:
+
+```bash
+python3 -m http.server 8162          # repo root
+mkdir -p dev/node_modules && ln -s "$(npm root -g)/playwright" dev/node_modules/playwright
+ln -s ../../dev/node_modules game-162/dev/node_modules
+```
+
+Chromium somewhere unusual? Set `PW_CHROMIUM_PATH`. The game is turn-based and the tests wait on state (`__sb.mode`,
+`__sb.ui.sheets.open`), never on the clock. Passing tests don't mean the screen shows anything: look at the screenshots.
+
+## Debug hooks (`?debug=1`)
+
+`window.__sb`: `G` (the game), `mode` (`title`, `scene`, `create`, `town`, `world`, `dungeon`, `battle`, `talk`,
+`shop`, `fishing`, …), `seen` (a count of every sim event drained), `view`, `ui`, `audio`, `start(seed)` (skips the
+title), `load()`, `act(cmd)` (any sim command, e.g. `{ t: 'scene' }`, `{ t: 'create', name, cls, look }`,
+`{ t: 'enter', d: 'forest', floor: 1 }`), `autoplay(on, perFrame)` (the bot plays the real game), `skip()` (finish
+the current animation), `serialize()`, `title()`.

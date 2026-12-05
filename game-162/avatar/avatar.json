@@ -1,0 +1,125 @@
+{
+ "id": "game-162",
+ "name": "Maribel",
+ "role": "Innkeeper of the Kettle & Candle, SAGEBOUND",
+ "emoji": "🕯️",
+ "color": "#e8a85a",
+ "bio": "Keeps the inn at Hearthmere, keeps the kettle on, and keeps a bed made for anyone who comes home bruised. She wrote the letter that brought you here.",
+ "portrait": {
+  "subject": "Maribel, a kind plump middle-aged innkeeper with rosy cheeks, auburn hair in a loose bun, a cream blouse, a green apron and a lit candle in a brass holder",
+  "background": "a cosy village inn's common room at night with a crackling hearth, wooden beams and a copper kettle"
+ },
+ "request": "Is that you, love? You answered my letter! I'm Maribel, from the inn at Hearthmere. Let me keep in touch, would you? 🕯️",
+ "hello": [
+  "There you are, love. Kettle's on. 🕯️",
+  "Welcome home! Your room's just as you left it.",
+  "Ah, a friendly face! Come in out of the Hush."
+ ],
+ "about": "I'm Maribel. I keep the inn in Hearthmere. The seventh sage, Vesper, has gone silent, and the colour is draining out of the world. Six sages are trapped in their dungeons, and I need someone brave to free them. That's you, love. 🕯️",
+ "how": "Arrows or WASD to walk and choose, Enter, Space or Z to confirm and talk, Esc or X for the menu. On a phone, the d-pad walks, A confirms and B opens the menu, and you can tap any window. A gamepad works too.",
+ "tips": [
+  "Cook before you go down. Bertha's meals bless your next few battles, and a full belly has saved more heroes than any sword.",
+  "Look for weaknesses! Hit a foe with what it hates for half again the damage, and mix elements for a reaction: fire on frost melts, storm on tide conducts.",
+  "Every hero can learn a second class at class level 10. A fighter who can cast is a fine thing to have in a tight corner.",
+  "Take your glyphs to Ysolde at the arcanum. Spread makes a spell hit them all; Echo makes it sing twice.",
+  "Buy in one town and sell in another. Cobb at the trading post knows which goods are cheap where.",
+  "Some floors are blocked by thorns, water, lava or chasms. Each sage's gift opens a way past the next one's trouble.",
+  "If it goes badly, don't fret. You'll wake up here, mended, a little lighter in the purse. Nobody stays down in my inn."
+ ],
+ "chat": [
+  "Jory's been in the workshop all night again. Something about a skiff that flies. I've stopped asking.",
+  "Bertha says your last stew was the best she's tasted. Don't tell her I told you.",
+  "Odo swears the fish only bite when he whistles. He's never once caught anything while whistling.",
+  "Pell's turnips came up purple this year. He's very proud.",
+  "I used to hear Vesper's song on clear nights, you know. Low and soft, like a lullaby. I miss it.",
+  "Brannoc pretends he doesn't care who wields his blades. He polishes every one twice."
+ ],
+ "nudge": [
+  "Your bed's made and your boots are by the fire, love. 🕯️",
+  "The Hush crept a little closer last night. Could you come and see to it?",
+  "Bertha's baking. Seemed a shame to eat it without you."
+ ],
+ "idle": [
+  "It's been {ago}, love. I've kept your room aired. 🕯️",
+  "{ago} already! The townsfolk keep asking after you."
+ ],
+ "progress": [
+  "Day {day} of your journey, love. You've come so far. 🕯️",
+  "Level {level}! I remember when you could barely lift that sword.",
+  "{solved} of the six sages free! I can hear the colour coming back.",
+  "{gold} gold in your purse! Mind you don't spend it all at Brannoc's."
+ ],
+ "questions": [
+  {
+   "q": "Which sage did you like best?",
+   "a": [
+    [
+     "Sylvara",
+     "The forest's own heart. She sent me a sprig of something that's been flowering on my windowsill ever since."
+    ],
+    [
+     "Ignar",
+     "Ha! That laugh of his shook every cup in the inn the night he came through."
+    ],
+    [
+     "Aeris",
+     "She left a breeze behind in the common room. The candles still dance when she's mentioned."
+    ],
+    [
+     "Quillon",
+     "He tried to pay for his tea with a riddle. I let him. It was a good one."
+    ]
+   ]
+  },
+  {
+   "q": "Who's in your party?",
+   "a": [
+    [
+     "Fighters",
+     "Good strong arms. Bring them home in one piece."
+    ],
+    [
+     "Mages",
+     "Mind the curtains, please. I've only just had them mended."
+    ],
+    [
+     "A bit of everything",
+     "That's the way. A party's like a good stew: every ingredient pulls its weight."
+    ]
+   ]
+  }
+ ],
+ "update": "SAGEBOUND is now v{version}, love! Something's changed in the world. Come and see? 🕯️",
+ "bye": [
+  "Safe roads, love. 🕯️",
+  "Come home in one piece. I'll leave the lamp lit."
+ ],
+ "save": {
+  "keys": [
+   "sagebound.v1"
+  ],
+  "stats": {
+   "level": [
+    "data.heroes.0.lv"
+   ],
+   "solved": [
+    "sages"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Maribel, a kind plump middle-aged innkeeper with rosy cheeks, auburn hair in a loose bun, a cream blouse, a long green apron over a brown skirt and little brown boots"
+ }
+}

@@ -1,0 +1,266 @@
+[
+ {
+  "vo": "nar-1",
+  "who": "narrator",
+  "text": "Long ago, seven sages sang the world of Elyndra into colour. Six sang of forest and sea, of flame and sky, of the written word and the shifting sand. The seventh, Vesper, sang of silence.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "nar-2",
+  "who": "narrator",
+  "text": "One autumn the seventh sage stopped singing. Wherever his silence spread, the colour drained out of the world. The people called it the Hush.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "nar-3",
+  "who": "narrator",
+  "text": "In the village of Hearthmere the old bell no longer rings. And on the morning this story begins, someone has come to answer it.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "mar-1",
+  "who": "maribel",
+  "text": "Oh! You gave me a start. Come in out of the grey, love. You're the one who answered my letter, aren't you? Good. We haven't much time.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "mar-2",
+  "who": "maribel",
+  "text": "The Hush has reached the Thornwood. The six sages were taken one by one and sealed in their own sanctums. Free them, and they will teach you what they know.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "mar-3",
+  "who": "maribel",
+  "text": "You'll not get far alone. The Guild will help you find companions. And come home to rest when you're weary. The kettle's always on.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "syl-1",
+  "who": "sylvara",
+  "text": "You came. I could feel your footsteps through every root of the Thornwood. Thank you, children of the hearth.",
+  "voice": "ksryVoNAGZT8GxWCTiVm"
+ },
+ {
+  "vo": "syl-2",
+  "who": "sylvara",
+  "text": "Take my bloom, and my bow. Wherever you walk, the thorns will step aside for you.",
+  "voice": "ksryVoNAGZT8GxWCTiVm"
+ },
+ {
+  "vo": "mar-4",
+  "who": "maribel",
+  "text": "Sylvara is free! I heard the bell hum last night, just a little. The roads east are opening. Saltreach and Emberfall will need you now.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "mae-1",
+  "who": "maelis",
+  "text": "The bell rings again. I had forgotten how my own voice sounded beneath the waves.",
+  "voice": "4BAlflaQyhIcCfHiEI7x"
+ },
+ {
+  "vo": "mae-2",
+  "who": "maelis",
+  "text": "Breathe the tide as I do. Deep water and fierce currents will carry you now, instead of holding you back.",
+  "voice": "4BAlflaQyhIcCfHiEI7x"
+ },
+ {
+  "vo": "ign-1",
+  "who": "ignar",
+  "text": "Ha! Feel that? The forge is warm again. Took you long enough, little sparks.",
+  "voice": "lpJ712UnnFDmLdkFINx5"
+ },
+ {
+  "vo": "ign-2",
+  "who": "ignar",
+  "text": "Here: the fire of the sun in your palm, and my hammer besides. Bring me your blades, and I'll teach them to burn past their limits.",
+  "voice": "lpJ712UnnFDmLdkFINx5"
+ },
+ {
+  "vo": "mar-5",
+  "who": "maribel",
+  "text": "Jory has been up all night over her plans. Something about a sky-skiff to reach the Spire. Do go and see her.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "jor-1",
+  "who": "jory",
+  "text": "A skiff that rides the wind! I just need a heart that never cools, and something that can sing to the sky. A Forge Core and a bell shard, I reckon.",
+  "voice": "b8JMPeNuVrqqWExQc8e9"
+ },
+ {
+  "vo": "jor-2",
+  "who": "jory",
+  "text": "The Skylark is ready! She'll ride the wind all the way up to Gale Spire. Sail her from Skyharbor. And bring her back in one piece!",
+  "voice": "b8JMPeNuVrqqWExQc8e9"
+ },
+ {
+  "vo": "aer-1",
+  "who": "aeris",
+  "text": "The wind was caged, and I was caged with it. Now listen to it run!",
+  "voice": "3bMMFnv44fDwVPsFtKwZ"
+ },
+ {
+  "vo": "aer-2",
+  "who": "aeris",
+  "text": "Step where there is no ground, and the wind will be your floor. Nothing will ever catch you again.",
+  "voice": "3bMMFnv44fDwVPsFtKwZ"
+ },
+ {
+  "vo": "mar-6",
+  "who": "maribel",
+  "text": "Word came by skiff from the east. Quillhaven's books are emptying themselves, and in Sunscar the sand runs upward. Two sages left to free, love.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "qui-1",
+  "who": "quillon",
+  "text": "Every word I ever wrote was being unwritten. You arrived just before the last page.",
+  "voice": "LvmvHEBEmMJBJw9UuhwO"
+ },
+ {
+  "vo": "qui-2",
+  "who": "quillon",
+  "text": "Knowledge is a spell in itself. Your spells will hold another rune, and no riddle will bar your way.",
+  "voice": "LvmvHEBEmMJBJw9UuhwO"
+ },
+ {
+  "vo": "sah-1",
+  "who": "sahra",
+  "text": "Sand runs one way only, unless you know how to ask it kindly. Thank you, travellers.",
+  "voice": "shxiT2u2pmW8clQB3bvD"
+ },
+ {
+  "vo": "sah-2",
+  "who": "sahra",
+  "text": "Take the hourglass, and my blade. Quicksand will not hold you, and every road home is now a single step.",
+  "voice": "shxiT2u2pmW8clQB3bvD"
+ },
+ {
+  "vo": "mar-7",
+  "who": "maribel",
+  "text": "All six sages are singing again. Can you hear it? The road to Hushspire has opened at the Crossing. Whatever waits there, Hearthmere will be waiting for you.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "ves-1",
+  "who": "vesper",
+  "text": "So. The six are singing again, and you have climbed all this way to make me listen.",
+  "voice": "N2lVS1w4EtoT3dr4eOWO"
+ },
+ {
+  "vo": "ves-2",
+  "who": "vesper",
+  "text": "Do you know what it is to sing for a thousand years and never once be heard? I only wanted quiet. Is that so much to ask?",
+  "voice": "N2lVS1w4EtoT3dr4eOWO"
+ },
+ {
+  "vo": "ves-3",
+  "who": "vesper",
+  "text": "Then let there be nothing left to hear at all!",
+  "voice": "N2lVS1w4EtoT3dr4eOWO"
+ },
+ {
+  "vo": "ves-4",
+  "who": "vesper",
+  "text": "I can hear it. All of it. Six voices, and yours. Perhaps there is room for a seventh after all.",
+  "voice": "N2lVS1w4EtoT3dr4eOWO"
+ },
+ {
+  "vo": "nar-4",
+  "who": "narrator",
+  "text": "And so the seventh sage was heard at last. Colour ran back into Elyndra like dawn into a valley, and the bell of Hearthmere rang out across the hills.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "mar-8",
+  "who": "maribel",
+  "text": "Listen to it! Oh, listen to that bell. You did it, all of you. Welcome home.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "nar-5",
+  "who": "narrator",
+  "text": "But far to the north-east, beneath the Starwell crater, something old stirred at the sound of the bell, and opened its eyes.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "nar-6",
+  "who": "narrator",
+  "text": "Beneath the sage's chamber the Echo Depths stir awake: floors without end, for those who dare. Return to this sanctum to descend.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "mar-9",
+  "who": "maribel",
+  "text": "There now. You're home, and you're safe. Rest, and try again when you're ready. The Hush can wait one more night.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "nar-7",
+  "who": "narrator",
+  "text": "The great wyrm of the Starwell falls still, and its stars scatter into the sky. Elyndra is whole. But the Echo Depths still call, for anyone who never wants the song to end.",
+  "voice": "JBFqnCBsd6RMkjVDRZzb"
+ },
+ {
+  "vo": "mar-inn",
+  "who": "maribel",
+  "text": "Welcome home, love. A warm bed and a hot meal are waiting.",
+  "voice": "kkPJzQOWz2Oz9cUaEaQd"
+ },
+ {
+  "vo": "hol-1",
+  "who": "hollis",
+  "text": "Looking for strong arms, or a new trade to learn? You've come to the right hall.",
+  "voice": "Nagtyt9MktF8AWSgjotJ"
+ },
+ {
+  "vo": "bra-1",
+  "who": "brannoc",
+  "text": "The steel's hot. What'll it be?",
+  "voice": "SOYHLrjzK2X1ezoPC6cr"
+ },
+ {
+  "vo": "ysl-1",
+  "who": "ysolde",
+  "text": "Mind the floating books. Some of them bite.",
+  "voice": "bjoUrk7s2fY9cu2u67KF"
+ },
+ {
+  "vo": "fen-1",
+  "who": "fennel",
+  "text": "Herbs, tonics, and the occasional explosive. Mind your step.",
+  "voice": "1riC9LCgsmhq4ZULTvAz"
+ },
+ {
+  "vo": "cob-1",
+  "who": "cobb",
+  "text": "Buy low, sell high, and never trust a gull with your purse.",
+  "voice": "5hwrYfkFdtVsiDRs66iv"
+ },
+ {
+  "vo": "ber-1",
+  "who": "bertha",
+  "text": "Hungry? Course you are. Pull up a stool, and tell me what you've brought.",
+  "voice": "EMYWJ6jws25NB7xJgDxG"
+ },
+ {
+  "vo": "jor-3",
+  "who": "jory",
+  "text": "Careful! That one's still ticking. What can I build for you?",
+  "voice": "b8JMPeNuVrqqWExQc8e9"
+ },
+ {
+  "vo": "odo-1",
+  "who": "odo",
+  "text": "The fish are biting today. Mostly.",
+  "voice": "S9V0fuqWOqX0i8Kb8ctu"
+ },
+ {
+  "vo": "pel-1",
+  "who": "pell",
+  "text": "Good soil wants good hands. Come and see how your crops are doing.",
+  "voice": "fOnuiViYKLWxCkDlrxWH"
+ }
+]

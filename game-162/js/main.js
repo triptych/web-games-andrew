@@ -1,0 +1,259 @@
+// SAGEBOUND — entry point. Boots the view, the audio and the UI, sizes the stage, runs the frame loop, routes every
+// command through the sim's act() and hands the events it emits to the view, the audio and the UI.
+//
+// The game is turn-based: nothing advances on its own except the view's animations, so there is no fixed step here.
+// ?debug=1 exposes window.__sb for the dev/ harnesses (see dev/README.md).
+
+import { VERSION } from './config.js';
+import { View, W, H } from './view/view.js';
+import { Audio } from './audio.js';
+import { Input } from './input.js';
+import { UI } from './ui/ui.js';
+import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
+import { newGame, act as simAct, mode, serialize } from './sim/game.js';
+import { makeBot, botCommand } from './sim/bot.js';
+import { DUNGEONS, TOWNS } from './sim/data/regions.js';
+import { sagesFreed } from './sim/core.js';
+
+const params = new URLSearchParams(location.search);
+const DEBUG = params.get('debug') === '1';
+
+const settings = loadSettings();
+const audio = new Audio();
+audio.setVolumes(settings.sfx, settings.music, settings.voice);
+const input = new Input();
+const canvas = document.getElementById('view');
+const view = new View(canvas);
+view.speed = +settings.speed || 1;
+view.onBeat = (e) => audio.onBattleBeat(e);
+
+let G = null;                // null on the title screen
+let bot = null;              // the autoplayer (debug only)
+const seen = {};             // a count of every sim event drained, for the tests
+let victoryT = 0;            // let the victory sting finish before the next track
+
+// ------------------------------------------------------------------ commands
+/** Every change to the game goes through here: the sim acts, then everyone hears what happened. */
+function act(cmd) {
+    if (!G) return 'none';
+    const r = simAct(G, cmd);
+    drain();
+    return r;
+}
+function drain() {
+    if (!G || !G.events.length) return;
+    const ev = G.events;
+    G.events = [];
+    let save = false;
+    for (const e of ev) {
+        seen[e.type] = (seen[e.type] || 0) + 1;
+        if (e.type === 'save') save = true;
+        if (e.type === 'bend' && (e.how === 'win' || e.how === 'escaped')) victoryT = 3.2;
+    }
+    view.onEvents(G, ev);
+    audio.onEvents(G, ev);
+    ui.onEvents(ev);
+    if (save) saveGame(G);
+}
+
+const ui = new UI({
+    view, audio, input, act, settings,
+    getG: () => G,
+    onSettings: (s, what) => {
+        if (what === 'delete') { clearSave(); refreshTitle(); ui.toast('Saved game deleted.'); return; }
+        saveSettings(s);
+        audio.setVolumes(s.sfx, s.music, s.voice);
+        view.speed = +s.speed || 1;
+        updateTouch();
+    },
+    onQuit: () => { if (G) saveGame(G); toTitle(); },
+});
+
+// ------------------------------------------------------------------ title
+const titleEl = document.getElementById('title');
+const hud = document.getElementById('hud');
+function refreshTitle() {
+    document.getElementById('btn-continue').hidden = !hasSave();
+    document.getElementById('version').textContent = `v${VERSION}`;
+}
+function toTitle() {
+    G = null;
+    bot = null;
+    ui.sheets.close();
+    ui.show(null);
+    ui.clearLog();
+    hud.hidden = true;
+    titleEl.hidden = false;
+    ui.stack = ['title'];
+    refreshTitle();
+    ui.focusFirst(titleEl);
+    audio.hush();
+    audio.play('title');
+}
+function begin(g) {
+    G = g;
+    view.skip();
+    view.initBattle(G);
+    input.flush();
+    document.activeElement?.blur?.();
+    titleEl.hidden = true;
+    ui.stack = ui.stack.filter((s) => s !== 'title');
+    hud.hidden = false;
+    ui.sig = '';
+    drain();
+    if (G.battle) view.initBattle(G);
+}
+function newRun(seed) { begin(newGame(seed ?? ((Date.now() ^ (performance.now() * 1000)) >>> 0))); }
+titleEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-act]');
+    if (!b) return;
+    audio.init();
+    audio.blip('ok');
+    switch (b.dataset.act) {
+        case 'continue': {
+            const g = loadGame();
+            if (g) begin(g); else { ui.toast('That save could not be read.'); refreshTitle(); }
+            break;
+        }
+        case 'new':
+            if (hasSave() && !window.confirm('Start a new journey? Your saved game will be replaced when the new one first saves.')) return;
+            newRun();
+            break;
+        case 'howto': ui.openScreen('howto'); break;
+        case 'settings': ui.openScreen('settings'); break;
+        default: break;
+    }
+});
+
+// ------------------------------------------------------------------ touch deck
+const touchEl = document.getElementById('touch');
+function updateTouch() {
+    const on = settings.touch === 'on' || (settings.touch === 'auto' && (input.lastDevice === 'touch' || matchMedia('(pointer: coarse)').matches));
+    touchEl.hidden = !on;
+    document.body.classList.toggle('touch', on);
+    layout();
+}
+input.onTouch = updateTouch;
+const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+const DIR_KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+for (const b of document.querySelectorAll('.dbtn')) {
+    const d = b.dataset.dir;
+    b.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        audio.init();
+        ui.padDir = DIRS[d];
+        input.queue.push({ key: DIR_KEY[d], pad: true });
+        try { b.setPointerCapture(e.pointerId); } catch { /* synthetic */ }
+    });
+    const up = () => { if (ui.padDir === DIRS[d]) ui.padDir = null; };
+    for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, up);
+}
+input.bindButton(document.getElementById('btn-a'), () => { audio.init(); if (G) ui.pressA(); });
+input.bindButton(document.getElementById('btn-b'), () => { audio.init(); if (G) ui.pressB(); });
+// the first gesture unlocks sound
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.init(), { capture: true });
+
+// ------------------------------------------------------------------ layout
+const stage = document.getElementById('stage');
+function layout() {
+    const vv = window.visualViewport;
+    const vw = Math.round(vv ? vv.width : window.innerWidth);
+    const vh = Math.round(vv ? vv.height : window.innerHeight);
+    const land = vw / vh > 1.25;
+    document.body.classList.toggle('landscape', land);
+    document.body.classList.toggle('portrait', !land);
+    let w, h;
+    if (land) {
+        const k = Math.min(vw / W, vh / H);
+        w = Math.floor(W * k); h = Math.floor(H * k);
+    } else {
+        w = vw; h = Math.round(vw * H / W);
+        // leave the dock room for a few rows of choices
+        const maxH = Math.max(140, vh - 230);
+        if (h > maxH) { h = maxH; w = Math.round(h * W / H); }
+    }
+    stage.style.width = `${w}px`;
+    stage.style.height = `${h}px`;
+    document.getElementById('dock').style.width = land ? `${Math.min(w, vw)}px` : '';
+    document.documentElement.style.setProperty('--stage-h', `${h}px`);
+}
+window.addEventListener('resize', layout);
+window.visualViewport?.addEventListener('resize', layout);
+layout();
+
+// ------------------------------------------------------------------ music
+function musicFor() {
+    if (!G) return 'title';
+    if (G.battle) return G.battle.music || 'battle';
+    if (victoryT > 0) return 'victory';
+    if (G.flags?.ending && mode(G) === 'scene' && G.sceneQ[0] === 'ending') return 'sage';
+    if (G.prompt?.kind === 'sanctum' || G.prompt?.kind === 'sage') return 'sage';
+    if (G.dun) return DUNGEONS[G.dun.d]?.music || 'forest';
+    if (G.loc.at === 'world') return 'world';
+    if (G.loc.at === 'town') return TOWNS[G.loc.town]?.music || 'town';
+    return 'world';
+}
+
+// ------------------------------------------------------------------ the loop
+let last = performance.now();
+function frame(now) {
+    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    last = now;
+    if (victoryT > 0 && !(G?.battle)) victoryT -= dt;
+    if (G && bot) runBot();
+    if (G) ui.frame(dt);
+    else ui.keys();
+    measureFloor();
+    view.update(dt);
+    view.draw(G, { title: !G, bell: G ? sagesFreed(G) > 0 : false });
+    audio.play(musicFor());
+    requestAnimationFrame(frame);
+}
+
+/** How far down the picture is still visible above the dock's window (landscape overlays it). */
+const panelEl = document.getElementById('panel');
+const whereEl = document.getElementById('hud-where');
+function measureFloor() {
+    whereEl.hidden = !!G?.battle;       // the battle's caption takes the top line
+    if (!document.body.classList.contains('landscape') || panelEl.hidden) { view.floor = H; return; }
+    const s = stage.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
+    view.floor = Math.max(60, Math.min(H, ((p.top - s.top) / Math.max(1, s.height)) * H));
+}
+
+function runBot() {
+    if (view.busy() || ui.sheets.open) { if (view.busy()) view.skip(); return; }
+    for (let i = 0; i < bot.per; i++) {
+        const cmd = botCommand(G, bot.state, act);
+        if (!cmd) break;
+        act(cmd);
+        if (G.battle || view.busy()) break;
+    }
+}
+
+// ------------------------------------------------------------------ background
+document.addEventListener('visibilitychange', () => { if (document.hidden && G) saveGame(G); });
+window.addEventListener('pagehide', () => { if (G) saveGame(G); });
+
+// ------------------------------------------------------------------ debug hooks
+if (DEBUG) {
+    window.__sb = {
+        get G() { return G; },
+        get mode() { return G ? mode(G) : 'title'; },
+        seen,
+        view, ui, audio,
+        start(seed = 1) { newRun(seed); return true; },
+        load() { const g = loadGame(); if (g) begin(g); return !!g; },
+        act(cmd) { return act(cmd); },
+        autoplay(on = true, per = 4) { bot = on && G ? { state: makeBot(), per } : null; return !!bot; },
+        skip() { view.skip(); },
+        serialize() { return G ? serialize(G) : null; },
+        title() { toTitle(); },
+    };
+}
+
+refreshTitle();
+ui.stack = ['title'];
+ui.focusFirst(titleEl);
+updateTouch();
+audio.play('title');
+requestAnimationFrame(frame);

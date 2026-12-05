@@ -1,0 +1,395 @@
+/**
+ * simtest.mjs — headless checks of SAGEBOUND's simulation. No browser.
+ *
+ *   node game-162/dev/simtest.mjs            # everything except the long playthrough
+ *   ONLY=purity,data node game-162/dev/simtest.mjs
+ *   LONG=1 node game-162/dev/simtest.mjs     # also play a whole game to the ending (about a minute)
+ *   VERBOSE=1 node game-162/dev/simtest.mjs
+ *
+ * 1. purity: js/sim (and its data), js/rng.js and js/config.js never touch the DOM, storage, Math.random or the
+ *    clock, and never import the view, the UI or the audio.
+ * 2. data: every id a table names exists: monster sprites and moves, drops, class tree abilities, recipe
+ *    ingredients, shop stock, scene speakers, world roads, dungeon pools.
+ * 3. dungeons: hundreds of generated floors are walkable from the stairs up to the stairs down and back, the
+ *    Sokoban rooms are solvable, no wall-locked chests.
+ * 4. rules: battle damage, elements and reactions, statuses, fleeing, levelling and classes; town life: the inn,
+ *    shops, forge, crafting, cooking, farming, fishing, trading, quests; story gates and the wipe.
+ * 5. determinism: the same seed and commands give the same game; a save round trip plays on identically.
+ * 6. bot: the bot plays from a new game until the first sage is free on several seeds, with invariants
+ *    after every command. LONG=1 plays one seed to the ending and prints the balance table.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.join(HERE, '..');
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const want = (name) => !ONLY.length || ONLY.includes(name);
+
+const Gm = await import('../js/sim/game.js');
+const Bt = await import('../js/sim/bot.js');
+const core = await import('../js/sim/core.js');
+const party = await import('../js/sim/party.js');
+const battle = await import('../js/sim/battle.js');
+const dun = await import('../js/sim/dungeon.js');
+const life = await import('../js/sim/life.js');
+const { ITEMS, EQUIP, CROPS } = await import('../js/sim/data/items.js');
+const { MONSTERS } = await import('../js/sim/data/monsters.js');
+const { CLASSES } = await import('../js/sim/data/classes.js');
+const { ABILITIES, GLYPHS, STATUS } = await import('../js/sim/data/skills.js');
+const R = await import('../js/sim/data/regions.js');
+const { MEALS, CRAFTS } = await import('../js/sim/data/recipes.js');
+const S = await import('../js/sim/data/story.js');
+const { ATLAS } = await import('../js/view/atlas.js');
+
+let fails = 0, checks = 0;
+const ok = (cond, msg) => {
+    checks++;
+    if (!cond) { fails++; console.log('  FAIL', msg); } else if (process.env.VERBOSE) console.log('  ok', msg);
+    return cond;
+};
+const section = (name) => console.log(`\n== ${name}`);
+const known = (id) => !!(ITEMS[id] || EQUIP[id]);
+
+/** A game with a created party of four, standing in Hearthmere. */
+function ready(seed = 1) {
+    const G = Gm.newGame(seed);
+    Gm.act(G, { t: 'scene' });
+    Gm.act(G, { t: 'create', name: 'Ash', cls: 'fighter' });
+    while (G.sceneQ.length) Gm.act(G, { t: 'scene' });
+    for (const [n, c] of [['Brigid', 'knight'], ['Oren', 'cleric'], ['Lark', 'mage']]) Gm.act(G, { t: 'recruit', name: n, cls: c });
+    G.events.length = 0;
+    return G;
+}
+
+// ------------------------------------------------------------------ purity
+if (want('purity')) {
+    section('purity');
+    const files = [];
+    const walk = (dir) => { for (const f of fs.readdirSync(path.join(ROOT, dir))) { const p = `${dir}/${f}`; if (fs.statSync(path.join(ROOT, p)).isDirectory()) walk(p); else if (f.endsWith('.js')) files.push(p); } };
+    walk('js/sim');
+    files.push('js/rng.js', 'js/config.js');
+    for (const f of files) {
+        const src = fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
+        ok(!/\bdocument\.|\bwindow\.|Math\.random|localStorage|performance\.now|Date\.now|new Date|requestAnimationFrame|setTimeout/.test(src), `${f} is pure`);
+        ok(!/from '\.\.?\/(view|ui|audio|input|save|main)/.test(src) && !/from '\.\.\/\.\.\/(view|ui|audio|input|save|main)/.test(src), `${f} never imports the view, UI, audio, input or storage`);
+    }
+    console.log(`  ${files.length} files checked`);
+}
+
+// ------------------------------------------------------------------ data
+if (want('data')) {
+    section('data');
+    const missing = (label, list) => ok(!list.length, `${label}${list.length ? ': ' + [...new Set(list)].slice(0, 8).join(', ') : ''}`);
+    const mons = Object.values(MONSTERS);
+    missing('every monster has a sprite', mons.filter((m) => !ATLAS.sprites[m.id]).map((m) => m.id));
+    missing('every monster move exists', mons.flatMap((m) => (m.moves || []).map(([a]) => a)).filter((a) => !ABILITIES[a]));
+    missing('every monster drop exists', mons.flatMap((m) => (m.drops || []).map(([i]) => i)).filter((i) => i !== 'gold_pouch' && !known(i)));
+    missing('every steal exists', mons.map((m) => m.steal).filter((i) => i && !known(i)));
+    missing('every class tree ability exists', Object.values(CLASSES).flatMap((c) => c.tree.filter((n) => n.kind === 'act').map((n) => n.ab)).filter((a) => !ABILITIES[a]));
+    missing('every class has hero sprites', Object.keys(CLASSES).flatMap((c) => [`${c}_m`, `${c}_f`]).filter((k) => !ATLAS.sprites[k]));
+    missing('every ability status exists', Object.values(ABILITIES).flatMap((a) => (a.st ? [a.st[0]] : [])).filter((s) => !STATUS[s]));
+    missing('every sage art exists', Object.values(R.SAGES).map((s) => s.art).filter((a) => !ABILITIES[a]));
+    missing('every sage weapon exists', Object.values(R.SAGES).map((s) => s.weapon).filter((w) => !EQUIP[w]?.legend));
+    missing('every sage portrait exists', Object.values(R.SAGES).map((s) => s.portrait).filter((p) => !ATLAS.icons[p]));
+    missing('every recipe ingredient exists', CRAFTS.flatMap((c) => Object.keys(c.needs)).filter((i) => !known(i)));
+    missing('every recipe output exists', CRAFTS.filter((c) => !c.special).map((c) => c.out).filter((i) => !known(i)));
+    missing('every meal ingredient exists', MEALS.flatMap((m) => (m.needs || []).filter((n) => !n.startsWith('#'))).filter((i) => !known(i)));
+    const tags = new Set(Object.values(ITEMS).flatMap((i) => i.tags || []));
+    missing('every meal tag is carried by some item', MEALS.flatMap((m) => (m.needs || []).filter((n) => n.startsWith('#')).map((n) => n.slice(1))).filter((t) => !tags.has(t)));
+    missing('every shop sells real things', [...R.APOTHECARY.flat(), ...R.ARCANUM_GLYPHS, ...R.SHARD_SHOP.map((r) => r[0]), ...R.SEED_SHOP.map((r) => r[0]), ...R.PANTRY, ...R.DOCK_SHOP.map((r) => r[0]), ...Object.values(R.TOWNS).flatMap((t) => t.stock || [])].filter((i) => !known(i)));
+    missing('every market good exists', Object.values(R.MARKET_GOODS).flat().filter((i) => ITEMS[i]?.cat !== 'trade'));
+    missing('every fish exists', Object.values(R.FISH_SPOTS).flatMap((s) => s.fish.map(([f]) => f)).filter((f) => !ITEMS[f]));
+    missing('every seed grows a crop', Object.values(ITEMS).filter((i) => i.crop).map((i) => i.crop).filter((c) => !CROPS[c] || !ITEMS[c]));
+    missing('every glyph item names a glyph', Object.values(ITEMS).filter((i) => i.id.startsWith('glyph_')).map((i) => i.id.slice(6)).filter((g) => !GLYPHS[g]));
+    missing('every dungeon pool monster exists', Object.values(R.DUNGEONS).flatMap((d) => [...d.pool.map(([m]) => m), d.elite, d.boss, d.echo, ...(d.final ? [d.final] : [])]).filter((m) => !MONSTERS[m]));
+    missing('every dungeon material exists', Object.values(R.DUNGEONS).flatMap((d) => d.mats).filter((i) => !known(i)));
+    missing('every dungeon backdrop exists', Object.values(R.DUNGEONS).map((d) => d.bg).filter((b) => !ATLAS.scenes.includes(b)));
+    missing('every road joins two places', R.EDGES.flatMap(([a, b]) => [a, b]).filter((n) => !R.NODES[n]));
+    missing('every town scene exists', Object.values(R.TOWNS).map((t) => t.scene).filter((s) => !ATLAS.scenes.includes(s)));
+    missing('every shop scene exists', Object.values(R.SHOP_SCENE).filter((s) => !ATLAS.scenes.includes(s)));
+    missing('every scene speaker exists', Object.values(S.SCENES).flat().map((l) => l.who).filter((w) => !S.SPEAKERS[w]));
+    const vos = Object.values(S.SCENES).flat().concat(Object.values(S.GREETINGS)).map((l) => l.vo).filter(Boolean);
+    ok(new Set(vos).size === vos.length, `every voice line key is unique (${vos.length})`);
+    // every place is reachable once every gate is open
+    const all = new Set(['hearthmere']);
+    for (let k = 0; k < 20; k++) for (const [a, b] of R.EDGES) { if (all.has(a)) all.add(b); if (all.has(b)) all.add(a); }
+    missing('every world node can be reached', Object.keys(R.NODES).filter((n) => !all.has(n)));
+    ok(R.HEARTHMERE.length === R.HEARTH_H && R.HEARTHMERE.every((r) => r.length === R.HEARTH_W), 'Hearthmere is a full rectangle');
+    missing('every Hearthmere door is on the map', Object.keys(R.DOORS).filter((d) => !R.HEARTHMERE.some((r) => r.includes(d))));
+    missing('every villager stands on open ground', R.NPCS.filter((n) => R.TOWN_BLOCK.has(R.HEARTHMERE[n.y][n.x])).map((n) => n.id));
+}
+
+// ------------------------------------------------------------------ dungeons
+if (want('dungeons')) {
+    section('dungeons');
+    const G = ready(5);
+    let floors = 0, bad = [], soko = 0, sokoBad = 0;
+    for (const d of R.DUNGEON_ORDER) {
+        for (let floor = 1; floor <= dun.BOSS_FLOOR; floor++) {
+            for (let visit = 0; visit < (floor === dun.BOSS_FLOOR ? 2 : 6); visit++) {
+                const D = dun.genFloor(G, d, floor, false, visit);
+                floors++;
+                // walk it as a party with no gifts: up stairs → down stairs (or boss) → back
+                const walk = (sx, sy) => dun.bfs(D.w, D.h, (x, y) => dun.walkable({ gifts: {} }, D, x, y) && !D.boulders.some((b) => b[0] === x && b[1] === y), sx, sy);
+                const from = walk(D.px, D.py);
+                const goal = floor === dun.BOSS_FLOOR ? [D.boss.x, D.boss.y + 1] : (() => { const i = D.t.indexOf(dun.T.DOWN); return [i % D.w, (i / D.w) | 0]; })();
+                if (from[goal[1] * D.w + goal[0]] < 0) bad.push(`${d} ${floor}/${visit} stairs`);
+                if (D.puzzle?.kind === 'boulders') {
+                    soko++;
+                    const [x, y, w, h] = D.sokoRoom;
+                    const sol = dun.solveSokoban({ x, y, w, h }, D.boulders.map((b) => [...b]), D.plates, D.sokoEntry);
+                    if (!sol) sokoBad++;
+                }
+                for (const c of D.chests) if (!c.vault && D.t[c.y * D.w + c.x] === dun.T.WALL) bad.push(`${d} ${floor} chest in wall`);
+            }
+        }
+        // endless floors too
+        for (const f of [1, 5, 20]) { const D = dun.genFloor(G, d, f, true, 0); floors++; if (!D.t.includes(dun.T.DOWN)) bad.push(`${d} endless ${f} has no stairs`); }
+    }
+    ok(!bad.length, `${floors} floors walkable from the stairs ${bad.length ? bad.slice(0, 6).join('; ') : ''}`);
+    ok(!sokoBad, `${soko} boulder rooms are solvable`);
+}
+
+// ------------------------------------------------------------------ rules
+if (want('rules')) {
+    section('rules');
+    // creation and recruiting
+    let G = ready(11);
+    ok(G.heroes.length === 4 && G.party.length === 4, 'a hero and three free companions');
+    ok(G.heroes.every((h) => h.eq.weapon != null && h.eq.armor != null), 'every hero starts armed and armoured');
+    ok(Gm.act(G, { t: 'recruit', name: 'X', cls: 'monk' }) === 'poor' || G.recruits > 3, 'the fourth companion costs gold');
+
+    // battle: a weak foe falls, xp and gold arrive
+    const gold0 = G.gold, xp0 = G.heroes[0].xp;
+    battle.startBattle(G, [{ mid: 'mosslet', lv: 1 }], { kind: 'normal' });
+    for (let r = 0; r < 20 && G.battle.phase === 'cmd'; r++) Gm.act(G, { t: 'round', cmds: Bt.autoBattle(G) });
+    ok(G.battle.result?.how === 'win', 'the party beats a level-1 mosslet');
+    Gm.act(G, { t: 'battleEnd' });
+    ok(G.gold > gold0 && G.heroes[0].xp > xp0, 'a win pays gold and experience');
+    ok(!G.battle, 'battleEnd clears the battle');
+
+    // elements: weakness doubles, absorb heals
+    const hit = (mid, el) => {
+        const g = ready(12);
+        battle.startBattle(g, [{ mid, lv: 10 }], { kind: 'normal' });
+        const B = g.battle, e = B.units.find((u) => u.side === 'e'), p = B.units.find((u) => u.side === 'p');
+        const hp0 = e.hp;
+        battle._test.strike(g, B, p, e, { kind: 'mag', pow: 1, el });
+        return hp0 - e.hp;
+    };
+    const weakMon = Object.values(MONSTERS).find((m) => m.weak?.includes('fire') && !m.boss);
+    if (weakMon) {
+        let w = 0, n = 0;
+        for (let i = 0; i < 12; i++) { w += hit(weakMon.id, 'fire'); n += hit(weakMon.id, 'arcane'); }
+        ok(w > n * 1.3, `a fire weakness takes more fire damage (${w} vs ${n})`);
+    }
+    const absMon = Object.values(MONSTERS).find((m) => m.absorb?.includes('fire'));
+    if (absMon) ok(hit(absMon.id, 'fire') <= 0, `${absMon.name} absorbs fire`);
+
+    // fleeing from a normal fight works eventually; never from a boss
+    G = ready(13);
+    battle.startBattle(G, [{ mid: 'goblin', lv: 3 }], { kind: 'normal' });
+    let fled = false;
+    for (let r = 0; r < 12 && G.battle.phase === 'cmd'; r++) Gm.act(G, { t: 'round', cmds: G.party.map((_, i) => ({ u: `p${i}`, kind: 'flee' })) });
+    fled = G.battle.result?.how === 'fled' || G.battle.result?.how === 'win';
+    ok(fled, 'the party can run from a goblin');
+    G.battle = null;
+    battle.startBattle(G, [{ mid: 'matriarch', lv: 13 }], { kind: 'boss' });
+    ok(!G.battle.canFlee, 'there is no running from a boss');
+    G.battle = null;
+
+    // levelling and classes
+    G = ready(14);
+    const h = G.heroes[0];
+    party.gainXp(G, h, 5000);
+    ok(h.lv > 5, `5000 xp is several levels (lv ${h.lv})`);
+    party.gainCp(G, h, 'fighter', 5000);
+    ok(h.cls.fighter.lv >= 10 && party.subUnlocked(h), 'class points level the class and open the sub-class slot');
+    ok(Gm.act(G, { t: 'setClass', hid: h.id, main: 'fighter', sub: 'mage' }) === 'ok' && h.sub === 'mage', 'a sub-class can be set in Hearthmere');
+    const node = CLASSES.fighter.tree.find((n) => party.nodeState(h, 'fighter', n) === 'open');
+    ok(node && Gm.act(G, { t: 'learn', hid: h.id, c: 'fighter', node: node.id }) === 'ok', 'a skill node can be learned');
+    ok(party.passives(h) && typeof party.heroStats(G, h).atk === 'number', 'stats come out as numbers');
+    ok(!party.classUnlocked(G, h, 'sagecaller'), 'the Sagecaller is locked before the sages are free');
+
+    // the inn and the wipe
+    G = ready(15);
+    for (const x of G.heroes) x.hp = 1;
+    const d0 = G.day;
+    ok(Gm.act(G, { t: 'rest' }) === 'ok' && G.heroes.every((x) => x.hp === party.heroStats(G, x).hp), 'the inn heals everyone');
+    ok(G.day === d0 + 1, 'a night at the inn is a day');
+    G.gold = 1000;
+    battle.startBattle(G, [{ mid: 'vesper', lv: 99 }], { kind: 'boss' });
+    for (let r = 0; r < 60 && G.battle.phase === 'cmd'; r++) Gm.act(G, { t: 'round', cmds: [] });
+    ok(G.battle.result?.how === 'lose', 'a level-99 Vesper wipes a new party');
+    Gm.act(G, { t: 'battleEnd' });
+    ok(G.gold === 800 && G.heroes.every((x) => x.hp > 0) && G.loc.town === 'hearthmere' && G.sceneQ.includes('wiped'), 'a wipe is not the end: home, healed, a fifth of the gold lost');
+
+    // shops, forge, crafting
+    G = ready(16);
+    G.gold = 50000;
+    ok(Gm.act(G, { t: 'buy', id: 'potion', n: 3, shop: 'apothecary' }) === 'ok' && core.count(G, 'potion') === 8, 'the apothecary sells potions');
+    ok(Gm.act(G, { t: 'buy', id: 'elixir', n: 1, shop: 'apothecary' }) === 'notsold', 'but not elixirs before the sages are free');
+    const w = core.gearBy(G, G.heroes[0].eq.weapon);
+    core.addItem(G, 'iron_ore', 20);
+    for (let i = 0; i < 6; i++) Gm.act(G, { t: 'forge', uid: w.uid });
+    ok(w.plus >= 5, `the smith forges +${w.plus}`);
+    ok(life.canForge(G, w) === 'needgift' || w.plus < 6, 'past +6 needs the forge-sage\'s flame');
+    const craft = CRAFTS.find((c) => c.at === 'apothecary' && !c.sages);
+    for (const [id, n] of Object.entries(craft.needs)) core.addItem(G, id, n);
+    ok(Gm.act(G, { t: 'craft', id: craft.id }) === 'ok', `the apothecary brews ${craft.out}`);
+    ok(Gm.act(G, { t: 'craft', id: 'workshop:up_skylark' }) === 'locked', 'the Skylark needs the tide and ember sages first');
+
+    // cooking
+    core.addItem(G, 'turnip', 2); core.addItem(G, 'egg', 2);
+    const meal = Gm.act(G, { t: 'cook', ings: ['turnip', 'egg'] });
+    ok(ITEMS[meal]?.cat === 'meal', `turnip and egg cook into ${ITEMS[meal]?.name}`);
+    ok(Gm.act(G, { t: 'use', id: meal }) === 'ok', 'a meal can be eaten');
+
+    // farming
+    G = ready(17);
+    ok(Gm.act(G, { t: 'plant', plot: 0, seed: 'turnip_seed' }) === 'ok', 'a turnip is planted');
+    for (let k = 0; k < CROPS.turnip.days; k++) { Gm.act(G, { t: 'water' }); life.advanceDay(G); }
+    ok(life.cropReady(G.farm.plots[0]), 'watered every day, it ripens');
+    ok(Gm.act(G, { t: 'harvest', plot: 0 }) === 'ok' && core.count(G, 'turnip') >= CROPS.turnip.yield, 'and is harvested');
+    Gm.act(G, { t: 'plant', plot: 1, seed: 'turnip_seed' });
+    life.advanceDay(G, 10);
+    ok(!life.cropReady(G.farm.plots[1]), 'an unwatered crop does not grow');
+
+    // fishing
+    G = ready(18);
+    let caught = 0, lost = 0;
+    for (let k = 0; k < 40; k++) { if (Gm.act(G, { t: 'cast', spot: 'pond' }) !== 'ok') break; const r = Gm.act(G, { t: 'reel', q: k % 2 ? 1 : 0 }); if (r === 'catch') caught++; else lost++; }
+    ok(caught >= 15 && lost >= 15, `a good reel lands the fish and a bad one loses it (${caught}/${lost})`);
+    ok(Gm.act(G, { t: 'cast', spot: 'sea' }) === 'bad', 'you fish the waters you are at');
+
+    // trading
+    G = ready(19);
+    G.gold = 5000;
+    const before = life.tradeBuy(G, 'hearthmere', 'grain_sack');
+    ok(Gm.act(G, { t: 'trade', good: 'grain_sack', n: 10 }) === 'ok', 'grain can be bought in Hearthmere');
+    ok(life.tradeBuy(G, 'hearthmere', 'grain_sack') > before, 'buying pushes the price up');
+    ok(Gm.act(G, { t: 'trade', good: 'grain_sack', n: 30 }) === 'full', 'the cart only holds so much');
+    ok(life.marketPrice(G, 'emberfall', 'grain_sack') > life.marketPrice(G, 'hearthmere', 'grain_sack'), 'grain is dearer in Emberfall');
+
+    // quests
+    G = ready(20);
+    ok(G.quests.length === 3, 'the board has three jobs');
+    const q = G.quests.find((x) => x.kind === 'bring');
+    if (q) {
+        Gm.act(G, { t: 'takeQuest', id: q.id });
+        core.addItem(G, q.target, q.n);
+        const g0 = G.gold;
+        ok(Gm.act(G, { t: 'turnIn', id: q.id }) === 'ok' && G.gold > g0, 'a delivery pays');
+    }
+
+    // the world: gates and travel
+    G = ready(21);
+    Gm.act(G, { t: 'leave' });
+    ok(G.loc.at === 'world' && G.loc.node === 'hearthmere', 'the World Gate leads out');
+    ok(Gm.act(G, { t: 'travel', to: 'saltreach' }) === 'closed', 'the coast road is closed until the forest sage is free');
+    const r = Gm.act(G, { t: 'travel', to: 'thornwood' });
+    if (r === 'battle') { for (let k = 0; k < 40 && G.battle.phase === 'cmd'; k++) Gm.act(G, { t: 'round', cmds: Bt.autoBattle(G) }); Gm.act(G, { t: 'battleEnd' }); }
+    ok(G.loc.node === 'thornwood' || G.loc.town === 'hearthmere', 'the road leads to the Thornwood');
+    if (G.loc.node === 'thornwood') {
+        ok(Gm.act(G, { t: 'enter', d: 'forest', floor: 1 }) === 'ok' && G.dun?.floor === 1, 'the party enters the Thornwood');
+        ok(Gm.act(G, { t: 'enter', d: 'forest', floor: 4 }) === 'busy' || G.dun.floor === 1, 'not twice');
+    }
+
+    // the sanctum: freeing a sage gives the art, the gift and the weapon, and opens the Echo Depths
+    G = ready(22);
+    G.dun = dun.genFloor(G, 'forest', dun.BOSS_FLOOR, false, 0);
+    G.loc = { at: 'dungeon', d: 'forest' };
+    G.prompt = { kind: 'sage', d: 'forest' };
+    Gm.act(G, { t: 'answer', i: 0 });
+    ok(G.sages.forest && G.gifts.thornpath && G.gear.some((g) => g.id === 'rootheart_bow'), 'Sylvara is free: art, gift and bow');
+    ok(G.flags.sage_forest && Gm.canEndless(G, 'forest'), 'the roads east and the Echo Depths open');
+    ok(G.sceneQ.includes('sage_forest') && G.sceneQ.includes('after_forest'), 'and the story moves on');
+    ok(party.heroAbilities(G, G.heroes[0]).includes('verdant_bloom'), 'every hero knows Verdant Bloom');
+    ok(G.prompt?.kind === 'sanctum' && G.prompt.opts.includes('Descend into the Echo Depths'), 'the sanctum offers the Echo Depths');
+    while (G.sceneQ.length) Gm.act(G, { t: 'scene' });
+    Gm.act(G, { t: 'answer', i: 1 });
+    ok(G.dun?.endless && G.dun.floor === 1, 'the Echo Depths begin at floor 1');
+}
+
+// ------------------------------------------------------------------ determinism
+const playN = (G, bot, n) => {
+    const a = (c) => Gm.act(G, c);
+    for (let i = 0; i < n; i++) { const c = Bt.botCommand(G, bot, a); if (!c) break; Gm.act(G, c); G.events.length = 0; }
+    return G;
+};
+if (want('determinism')) {
+    section('determinism');
+    const a = playN(Gm.newGame(42), Bt.makeBot(), 4000), b = playN(Gm.newGame(42), Bt.makeBot(), 4000);
+    ok(Gm.serialize(a) === Gm.serialize(b), 'same seed and commands, same game');
+    const c = playN(Gm.newGame(43), Bt.makeBot(), 4000);
+    ok(Gm.serialize(a) !== Gm.serialize(c), 'another seed, another game');
+
+    const G = playN(Gm.newGame(7), Bt.makeBot(), 3000);
+    const copy = Gm.deserialize(Gm.serialize(G));
+    ok(copy && copy.heroes.length === G.heroes.length, 'a save loads');
+    const b1 = Bt.makeBot(), b2 = Bt.makeBot();
+    playN(G, b1, 3000); playN(copy, b2, 3000);
+    ok(Gm.serialize(G) === Gm.serialize(copy), 'a save round trip plays on identically');
+    ok(Gm.deserialize(JSON.stringify({ v: 999 })) === null, 'an unknown save version is rejected, not half-loaded');
+    ok(Gm.deserialize('{not json') === null, 'a broken save is rejected');
+}
+
+// ------------------------------------------------------------------ bot
+function invariants(G) {
+    for (const h of G.heroes) {
+        const s = party.heroStats(G, h);
+        if (!Number.isFinite(h.hp) || h.hp < 0 || h.hp > s.hp) return `${h.name} hp ${h.hp}/${s.hp}`;
+        if (!Number.isFinite(h.mp) || h.mp < 0 || h.mp > s.mp) return `${h.name} mp ${h.mp}/${s.mp}`;
+        for (const k of party.STATS) if (!Number.isFinite(s[k])) return `${h.name} ${k} not finite`;
+    }
+    if (!Number.isFinite(G.gold) || G.gold < 0) return `gold ${G.gold}`;
+    for (const [id, n] of Object.entries(G.inv)) if (!(n > 0) || !known(id)) return `inventory ${id} ×${n}`;
+    if (G.dun) {
+        const D = G.dun;
+        if (D.px < 0 || D.py < 0 || D.px >= D.w || D.py >= D.h) return 'outside the floor';
+        if (!G.battle && D.mons.some((m) => m.x === D.px && m.y === D.py)) return 'standing on a monster';
+    }
+    if (G.battle) for (const u of G.battle.units) if (!Number.isFinite(u.hp) || u.hp < 0 || u.hp > u.mhp + 1e-6) return `unit ${u.name} hp ${u.hp}/${u.mhp}`;
+    return null;
+}
+if (want('bot')) {
+    section('bot');
+    for (const seed of [1, 2, 3]) {
+        const G = Gm.newGame(seed), bot = Bt.makeBot(), a = (c) => Gm.act(G, c);
+        let bad = null, n = 0;
+        for (; n < 30000 && !G.sages.forest; n++) {
+            const c = Bt.botCommand(G, bot, a);
+            if (!c) { bad = `no command in ${Gm.mode(G)}`; break; }
+            Gm.act(G, c);
+            G.events.length = 0;
+            if (n % 7 === 0 && (bad = invariants(G))) break;
+        }
+        ok(!bad && G.sages.forest, `seed ${seed}: Sylvara freed on day ${G.day} at level ${G.heroes[0]?.lv} after ${n} commands ${bad || ''}`);
+    }
+}
+if (process.env.LONG) {
+    section('playthrough');
+    const G = Gm.newGame(+process.env.LONG > 1 ? +process.env.LONG : 7), bot = Bt.makeBot(), a = (c) => Gm.act(G, c);
+    const marks = [];
+    const seen = new Set();
+    let n = 0, bad = null;
+    const t0 = process.hrtime.bigint();
+    for (; n < 600000 && !G.flags.ending; n++) {
+        const c = Bt.botCommand(G, bot, a);
+        if (!c) { bad = `no command in ${Gm.mode(G)}`; break; }
+        Gm.act(G, c);
+        G.events.length = 0;
+        for (const s of Object.keys(G.sages)) if (!seen.has(s)) { seen.add(s); marks.push({ sage: s, day: G.day, lv: Math.round(G.heroes.slice(0, 4).reduce((x, h) => x + h.lv, 0) / 4), wipes: G.stats.wipes, n }); }
+        if (n % 50 === 0 && (bad = invariants(G))) break;
+    }
+    if (G.flags.ending) marks.push({ sage: 'VESPER', day: G.day, lv: Math.round(G.heroes.slice(0, 4).reduce((x, h) => x + h.lv, 0) / 4), wipes: G.stats.wipes, n });
+    ok(!bad && G.flags.ending, `the bot reaches the ending ${bad || ''}`);
+    console.log('  sage       day   lv  wipes  commands');
+    for (const m of marks) console.log(`  ${m.sage.padEnd(9)} ${String(m.day).padStart(4)} ${String(m.lv).padStart(4)} ${String(m.wipes).padStart(6)} ${String(m.n).padStart(9)}`);
+    console.log(`  ${Number((process.hrtime.bigint() - t0) / 1000000n)} ms · stats ${JSON.stringify(G.stats)}`);
+}
+
+console.log(`\n${fails ? `${fails} FAILED` : 'all passed'} (${checks} checks)`);
+process.exit(fails ? 1 : 0);
