@@ -10,6 +10,7 @@ becomes crisp 16-bit pixel art drawn with nearest-neighbour scaling in the game.
 """
 import sys, os, json
 import numpy as np
+from scipy import ndimage as nd
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -43,9 +44,13 @@ SPRITES = {
     'villagers': ['v_maribel', 'v_jory', 'v_pell', 'v_odo', 'v_tamsin', 'v_garrick', 'v_wren', 'v_hilde'],
 }
 # Sprites the model drew facing the wrong way. Monsters must face right, heroes left.
-FLIP = {'fighter_m', 'fighter_f', 'thief_m', 'ranger_m', 'ranger_f', 'monk_m', 'monk_f', 'mage_m', 'mage_f',
-        'cleric_m', 'cleric_f', 'druid_m', 'druid_f', 'spellblade_m', 'spellblade_f', 'paladin_m', 'paladin_f',
-        'warden_f', 'sagecaller_m', 'sagecaller_f', 'merchant', 'bandit', 'gnarlhorn', 'harpy', 'v_odo', 'v_hilde'}
+# 1.0.2: knight_f, thief_f and shadow_m joined the list and cleric_m left it; all four had faced the enemies' side.
+FLIP = {'fighter_m', 'fighter_f', 'knight_f', 'thief_m', 'thief_f', 'ranger_m', 'ranger_f', 'monk_m', 'monk_f',
+        'mage_m', 'mage_f', 'cleric_f', 'druid_m', 'druid_f', 'spellblade_m', 'spellblade_f', 'paladin_m', 'paladin_f',
+        'shadow_m', 'warden_f', 'sagecaller_m', 'sagecaller_f', 'merchant', 'bandit', 'gnarlhorn', 'harpy',
+        'v_odo', 'v_hilde'}
+# Sprites whose cell holds a stray extra (warden_f: the model painted a spare bow beside her): keep the figure only.
+MAIN_ONLY = {'warden_f'}
 # target size: the longer side in game pixels
 SIZE_HERO = 40
 # Frames are stored at up to HI times their size in game pixels (never larger than the painting they come from);
@@ -111,6 +116,8 @@ def sprites():
             mapping = {k: i for i, k in enumerate(mapping)}
         for sid, i in mapping.items():
             im = Image.fromarray(bl[i]['img'], 'RGBA')
+            if sid in MAIN_ONLY:
+                im = main_only(im)
             if sid in FLIP:
                 im = im.transpose(Image.FLIP_LEFT_RIGHT)
             if sheet.startswith('heroes'):
@@ -124,6 +131,20 @@ def sprites():
                 w, h = fit(im.width, im.height, SIZE[kind])
             frames[sid] = hires(im, w, h, colors=64)
     return frames
+
+
+def main_only(im, gap=6):
+    """Keep the biggest piece of a cut-out (pieces closer than `gap` px count as one), cropped to it."""
+    a = np.array(im)
+    on = a[..., 3] > 0
+    lab, n = nd.label(nd.binary_dilation(on, iterations=gap))
+    if n < 2:
+        return im
+    sizes = nd.sum(on, lab, range(1, n + 1))
+    keep = (lab == 1 + int(np.argmax(sizes))) & on
+    a[..., 3] *= keep
+    ys, xs = np.nonzero(keep)
+    return Image.fromarray(a[ys.min():ys.max() + 1, xs.min():xs.max() + 1], 'RGBA')
 
 
 def hires(im, w, h, colors=64, alpha=True, cap=HI):

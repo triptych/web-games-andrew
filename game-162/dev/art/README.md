@@ -59,6 +59,9 @@ the packed sheets.
 - **Magenta keys**: the model's "magenta" drifts, so the background is any pixel with red and blue high and green
   low that touches the border. A lavender rim on glowing creatures is dropped near the edge.
 - **Facing**: the model ignores "facing right/left" about a third of the time. `export.py` lists the sprites it
-  mirrors (`FLIP`), checked by eye on a labelled contact sheet.
+  mirrors (`FLIP`), checked by eye on a labelled contact sheet. Judge by the face and the body, not the weapon: 1.0.0
+  shipped four heroes facing the wrong way (the Knight and Thief, female; the Shadow and Cleric, male), fixed in 1.0.2.
+- **Strays**: a cell can hold an extra prop (the female Warden came with a spare bow beside her). Small pieces join the
+  nearest figure, so `MAIN_ONLY` keeps only the biggest piece of those sprites.
 - **Order**: a sheet's blobs come back in reading order, but a sheet can hold an extra figure or skip one; the
   sheet → id table in `export.py` names each blob, again checked by eye.
