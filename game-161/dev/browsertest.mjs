@@ -79,7 +79,7 @@ async function freeGrass(page) {
             const i = y * n + x;
             if ((G.t[i] !== 2 && G.t[i] !== 1) || G.bt[i]) continue;
             const p = __lc.tileXY(x, y);
-            if (!p || p.x < 80 || p.x > innerWidth - 90 || p.y < 160 || p.y > innerHeight - 150) continue;
+            if (!p || p.x < 80 || p.x > innerWidth - 90 || p.y < (innerHeight < 500 ? 100 : 160) || p.y > innerHeight - (innerHeight < 500 ? 190 : 250)) continue;
             const d = Math.hypot(x - c, y - c);
             if (d < bd && d > 2) { bd = d; best = { x, y, px: p.x, py: p.y }; }
         }
@@ -112,6 +112,41 @@ if (run('desktop')) {
     // new island
     await page.click('#title-menu [data-act=new]');
     ok(await waitMode(page, 'play'), 'New Island starts play');
+    // the tutorial: Ember's prologue opens by itself, then the first quest is on a card above the tools
+    ok(await until(page, () => !document.getElementById('talk').hidden), 'the prologue opens on its own');
+    ok((await page.textContent('#talk-name')) === 'Ember', 'the narrator is Ember');
+    ok(!(await page.evaluate(() => document.querySelector('#talk-face img'))), 'Ember has no portrait file to fetch (a flame, not a 404)');
+    await shot(page, 'desk-prologue');
+    for (let i = 0; i < 6 && await visible(page, '#talk'); i++) await page.click('#talk-next');
+    ok(!(await visible(page, '#talk')), 'the prologue ends after its last page');
+    ok(await visible(page, '#quest') && (await page.textContent('#q-title')) === 'Raise the shore', 'the quest card shows the first quest');
+    ok((await page.textContent('#q-prog')) === '0/3', 'with its progress, 0/3');
+    ok(await until(page, () => !!__lc.hint), 'the map marks a tile to tap with the quest\'s tool selected');
+    await page.evaluate(() => __lc.select('look'));
+    ok(await until(page, () => document.querySelector('#toolbar .tool[data-tool=raise]').classList.contains('hint')), 'the quest\'s tool pulses in the toolbar when another is selected');
+    await page.evaluate(() => __lc.select('raise'));
+    // play the first quest by real taps on the marked tile, and get the achievement
+    for (let i = 0; i < 3; i++) {
+        const h = await page.evaluate(() => { const t = __lc.hint; return t ? { ...t, ...__lc.tileXY(t.x, t.y) } : null; });
+        if (!h) break;
+        await page.mouse.move(h.x, h.y);
+        await page.mouse.click(h.x, h.y);
+        await page.waitForTimeout(250);
+    }
+    ok(await until(page, () => !!__lc.G.q.done.shore), 'three taps on the marked tiles finish "Raise the shore"');
+    ok(await until(page, () => !!document.querySelector('.toast.ach')), 'an achievement card pops up');
+    ok((await page.textContent('#q-title')) === 'Sow a meadow', 'and the card moves on to the next quest');
+    ok(await page.evaluate(() => !!JSON.parse(localStorage.getItem('little-caldera.meta.v1') || '{}').ach?.shore), 'the achievement is saved the moment it is earned');
+    await page.click('#quest');
+    ok(await visible(page, '#journal'), 'tapping the quest card opens the journal');
+    ok(await page.evaluate(() => document.querySelectorAll('#journal-body .chap-block').length) >= 6, 'it lists five chapters and the bonus quests');
+    await shot(page, 'desk-journal');
+    await page.click('#tab-ach');
+    ok(await page.evaluate(() => document.querySelectorAll('#journal-body .ach-card.got').length) >= 1, 'the achievements tab shows what you have earned');
+    ok(await page.evaluate(() => document.querySelectorAll('#journal-body .ach-card').length) === 34, 'and every achievement there is (34)');
+    await shot(page, 'desk-achievements');
+    await page.keyboard.press('Escape');
+    ok(!(await visible(page, '#journal')), 'Escape closes the journal');
     await page.evaluate(() => { __lc.G.pending.length = 0; __lc.ui.closeAll(); });
     await page.waitForTimeout(600);
     ok(await visible(page, '#toolbar'), 'the toolbar is there');
@@ -168,6 +203,7 @@ if (run('desktop')) {
     await page.click('#sb-start');
     ok(await waitMode(page, 'play'), 'Raise the island starts a sandbox island');
     ok(await page.evaluate(() => __lc.G.sandbox === true), 'and it is a sandbox');
+    ok(!(await visible(page, '#quest')) && !(await visible(page, '#talk')), 'a sandbox island has no quest card and no speeches');
     checkErrors('desktop flow');
     await ctx.close();
 }
@@ -205,7 +241,7 @@ if (run('phones')) {
         await page.evaluate(() => { __lc.G.pending.length = 0; __lc.ui.closeAll(); });
         await page.waitForTimeout(600);
         const geo = await page.evaluate(() => {
-            const sels = ['#btn-pause', '#btn-speed', '#btn-gods', '#cam-left', '#cam-right', '#cam-in', '#cam-out', '#back-link'];
+            const sels = ['#btn-pause', '#btn-speed', '#btn-gods', '#btn-quests', '#quest', '#cam-left', '#cam-right', '#cam-in', '#cam-out', '#back-link'];
             const out = { small: [], covered: [], off: [] };
             for (const s of sels) {
                 const e = document.querySelector(s), r = e.getBoundingClientRect();
@@ -242,9 +278,12 @@ if (run('phones')) {
         await touchDrag(page, cdp, spot.px, spot.py, 60, 40);
         ok(await page.evaluate((b) => __lc.G.b.length === b, b0), 'dragging does not build');
         ok(await page.evaluate((t) => (__lc.view.cam.tx + ',' + __lc.view.cam.tz) !== t, tg0), 'dragging pans the camera');
+        await page.waitForTimeout(900);          // the camera eases toward where the drag left it; aim only once it has settled
         const spot2 = await freeGrass(page);
         await touchTap(page, cdp, spot2.px, spot2.py);
-        ok(await until(page, (b) => __lc.G.b.length === b + 1, b0), 'a tap builds');
+        const built = await until(page, (b) => __lc.G.b.length === b + 1, b0);
+        const why = built ? '' : ' — ' + JSON.stringify(await page.evaluate(([x, y]) => ({ top: __lc.ui.top(), tool: __lc.tool, pend: __lc.G.pending.length, res: __lc.G.res, at: (document.elementFromPoint(x, y) || {}).id || (document.elementFromPoint(x, y) || {}).className, tile: __lc.view.pick(x, y) }), [spot2.px, spot2.py]));
+        ok(built, 'a tap builds' + why);
         // HUD buttons answer touch
         c = await center(page, '#btn-gods');
         await touchTap(page, cdp, c.x, c.y);

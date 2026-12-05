@@ -140,6 +140,17 @@ export class View {
         this.hover.visible = false;
         this.scene.add(this.hover);
 
+        // the tutorial's marker: a ring on the tile and an arrow bobbing over it
+        this.hintG = new THREE.Group();
+        const hm = new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+        const ring = new THREE.Mesh(new THREE.RingGeometry(0.34, 0.48, 24), hm);
+        ring.rotation.x = -Math.PI / 2;
+        this.hintArrow = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 10), hm);
+        this.hintArrow.rotation.x = Math.PI;           // point down
+        this.hintG.add(ring, this.hintArrow);
+        this.hintG.visible = false;
+        this.scene.add(this.hintG);
+
         // particles
         const MAXP = 800;
         this.P = { n: MAXP, pos: new Float32Array(MAXP * 3).fill(-100), col: new Float32Array(MAXP * 3), vel: new Float32Array(MAXP * 3), life: new Float32Array(MAXP), max: new Float32Array(MAXP), grav: new Float32Array(MAXP), next: 0 };
@@ -228,6 +239,12 @@ export class View {
         const v = new THREE.Vector3(x + 0.5, this.groundAt(x + 0.5, y + 0.5), y + 0.5).project(this.camera);
         const r = this.canvas.getBoundingClientRect();
         return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height };
+    }
+    /** Mark a tile for the tutorial (null clears it). */
+    setHint(tile) {
+        this.hintTile = tile || null;
+        this.hintG.visible = !!tile;
+        if (tile) this.hintG.position.set(tile.x + 0.5, Math.max(0.06, this.groundAt(tile.x + 0.5, tile.y + 0.5)) + 0.06, tile.y + 0.5);
     }
     setHover(tile, ok) {
         if (!tile) { this.hover.visible = false; return; }
@@ -607,6 +624,11 @@ export class View {
         this.shake = Math.max(0, this.shake - dt * 0.8);
         this.rage = Math.max(0, this.rage - dt * 0.5);
 
+        if (this.hintG.visible) {
+            const bob = this.calm ? 0 : Math.sin(time * 4) * 0.12;
+            this.hintArrow.position.y = 0.95 + bob;
+            this.hintG.scale.setScalar(this.calm ? 1 : 1 + Math.sin(time * 4) * 0.06);
+        }
         this.light(G, time);
         this.sea.position.y = Math.sin(time * 0.8) * 0.03;
         this.stepActors(G, dt, time);

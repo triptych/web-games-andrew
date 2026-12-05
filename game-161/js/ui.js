@@ -3,7 +3,8 @@
 
 import { VERSION, DAYS, DAY_LEN, RES } from './config.js';
 import { TOOLS, TOOL_ORDER, GODS, GOD_IDS, RIVAL_INFO, resIcon } from './sim/data.js';
-import { capacity, strikeDamage, allies } from './sim/game.js';
+import { capacity, strikeDamage, allies, census } from './sim/game.js';
+import { QUESTS, CHAPTERS, SIDE, ACHIEVEMENTS, EMBER, currentQuest, achievementsEarned } from './sim/quests.js';
 
 const $ = (id) => document.getElementById(id);
 const ART = (name) => new URL(`../assets/art/${name}.webp`, import.meta.url).href;
@@ -38,10 +39,16 @@ export class UI {
         const changed = () => {
             Object.assign(settings, { sfx: +sfx.value, music: +music.value, voice: +voice.value, touch: touch.value, calm: calm.checked });
             onSettings(settings);
+            document.body.classList.toggle('calm', !!settings.calm);
         };
+        document.body.classList.toggle('calm', !!settings.calm);
         for (const el of [sfx, music, voice, touch, calm]) el.addEventListener('change', changed);
         $('set-delete').addEventListener('click', () => { onDeleteSave(); this.toast('Saved island deleted.'); });
         $('set-reset').addEventListener('click', () => { onResetMeta(); this.toast('Unlocks and friends reset.'); });
+        $('journal').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-tab]');
+            if (b) { audio.ui('click'); this.renderJournal(b.dataset.tab); }
+        });
         $('gods-list').addEventListener('click', (e) => {
             const b = e.target.closest('button[data-cmd]');
             if (b && !b.disabled) this.godsHandler?.(JSON.parse(b.dataset.cmd));
@@ -106,11 +113,41 @@ export class UI {
         const n = G.bombs.length;
         warn.hidden = !(G.rivalOn && n > 0);
         if (n) this.text('hud-warn', `☄️ Ashmaw is throwing lava: ${n} to come`);
-        // tools you can't pay for dim down
+        this.questCard(G);
+        // tools you can't pay for dim down; the current quest's tool pulses until you pick it
         for (const b of $('toolbar').children) {
             const t = TOOLS[b.dataset.tool];
             b.classList.toggle('poor', Object.entries(t.cost).some(([k, v]) => G.res[k] < v));
+            b.classList.toggle('hint', b.dataset.tool === this.hintTool && !b.classList.contains('sel'));
         }
+    }
+
+    /** The card above the toolbar: where you are in the story and what to do next. Refreshed once per game second. */
+    questCard(G) {
+        const el = $('quest');
+        const q = G.q ? currentQuest(G) : null;
+        this.hintTool = q?.hint?.tool || null;
+        if (!G.q) { el.hidden = true; this.questSig = ''; return; }
+        const sig = `${G.ticks}|${G.q.n}|${Object.keys(G.q.side).length}`;
+        if (sig === this.questSig) return;
+        this.questSig = sig;
+        el.hidden = false;
+        if (!q) {
+            $('q-kick').textContent = 'The story is told';
+            $('q-title').textContent = 'The island is yours';
+            $('q-text').textContent = 'Bonus quests and your achievements are in the journal.';
+            $('q-prog').textContent = '';
+            $('q-fill').style.width = '100%';
+            return;
+        }
+        const [cur, tgt] = q.prog(census(G), G);
+        const done = Object.keys(G.q.done).filter((k) => !k.startsWith('ch:')).length;
+        $('q-kick').textContent = `Chapter ${q.ch + 1} · ${CHAPTERS[q.ch].title}`;
+        $('q-title').textContent = q.title;
+        $('q-text').textContent = q.text;
+        $('q-prog').textContent = `${Math.min(cur, tgt)}/${tgt}`;
+        $('q-fill').style.width = Math.round(Math.max(0, Math.min(1, cur / tgt)) * 100) + '%';
+        el.setAttribute('aria-label', `Quest ${done + 1} of ${QUESTS.length}: ${q.title}, ${Math.min(cur, tgt)} of ${tgt}. Open the journal.`);
     }
 
     buildToolbar(G, tool, onPick) {
@@ -146,9 +183,22 @@ export class UI {
         const el = document.createElement('div');
         el.className = 'toast ' + kind;
         el.textContent = text;
-        $('toasts').appendChild(el);
-        while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
-        setTimeout(() => el.remove(), 3300);
+        this.pushToast(el, 3300);
+    }
+    pushToast(el, ms) {
+        const box = $('toasts');
+        box.appendChild(el);
+        while (box.children.length > 4) (box.querySelector('.toast:not(.ach)') || box.firstChild).remove();
+        setTimeout(() => el.remove(), ms);
+    }
+    /** A bigger, longer card for an achievement: icon, name, what it was for and what it paid. */
+    achToast(ach, what, reward = {}, bonus = false) {
+        const el = document.createElement('div');
+        el.className = 'toast ach' + (bonus ? ' bonus' : '');
+        el.setAttribute('role', 'status');
+        const paid = Object.entries(reward).map(([k, v]) => `+${v} ${resIcon(k)}`).join(' ');
+        el.innerHTML = `<span class="ai" aria-hidden="true">${ach[0]}</span><span><small>${bonus ? 'Bonus quest' : 'Achievement'} · ${what}</small><b>${ach[1]}</b>${paid ? `<small class="pay">${paid}</small>` : ''}</span>`;
+        this.pushToast(el, 5200);
     }
 
     // ------------------------------------------------------------------ events
@@ -169,6 +219,8 @@ export class UI {
                 case 'gift': this.toast(`${GODS[e.god].name} is pleased (+${e.gain})`, 'good'); break;
                 case 'wish': this.toast(`${GODS[e.god].emoji} ${GODS[e.god].name}'s wish came true!`, 'good'); break;
                 case 'lapse': this.toast(`${GODS[e.god].name}'s deal lapsed: you could not pay`, 'bad'); break;
+                case 'quest': this.achToast(e.ach, e.title, e.reward, e.side); break;
+                case 'chapter': if (!e.start) this.achToast(e.ach, 'Chapter complete'); break;
                 case 'dawn': if (G.day > 1) this.toast(`Day ${G.day}`); break;
             }
         }
@@ -177,7 +229,7 @@ export class UI {
     // ------------------------------------------------------------------ dialogue
     /** A god (or the rival) speaks. pages: strings. done() runs after the last page. */
     openTalk({ who, pages, voiceKey, done }) {
-        const info = who === 'rival' ? RIVAL_INFO : GODS[who];
+        const info = who === 'rival' ? RIVAL_INFO : who === 'ember' ? EMBER : GODS[who];
         $('talk-name').textContent = info.name;
         $('talk-role').textContent = info.title;
         const face = $('talk-face');
@@ -188,7 +240,8 @@ export class UI {
         img.onload = () => { face.textContent = ''; face.appendChild(img); };
         img.onerror = () => { face.textContent = info.emoji; };
         face.textContent = info.emoji;
-        img.src = ART(who);
+        if (who !== 'ember') img.src = ART(who);       // Ember is a spark of your own fire: no portrait, just the flame
+        face.classList.toggle('spark', who === 'ember');
         let i = 0;
         const show = () => {
             $('talk-text').textContent = pages[i];
@@ -236,6 +289,54 @@ export class UI {
         list.parentElement.scrollTop = keep;
     }
 
+    // ------------------------------------------------------------------ the journal
+    /** Open the journal: the quest list for the current island (if it has a story) and every achievement ever earned. */
+    openJournal(G, meta, tab) {
+        this.journal = { G: G?.q ? G : null, meta };
+        this.renderJournal(tab || (this.journal.G ? 'quests' : 'ach'));
+        this.openScreen('journal');
+    }
+    renderJournal(tab) {
+        const { G, meta } = this.journal;
+        if (tab === 'quests' && !G) tab = 'ach';
+        $('tab-quests').hidden = !G;
+        for (const b of document.querySelectorAll('#journal .tab')) { const on = b.dataset.tab === tab; b.classList.toggle('sel', on); b.setAttribute('aria-selected', String(on)); }
+        const got = new Set([...Object.keys(meta?.ach || {}), ...Object.keys(G?.q?.done || {}), ...Object.keys(G?.q?.side || {})]);
+        $('ach-count').textContent = `${ACHIEVEMENTS.filter((a) => got.has(a.id)).length}/${ACHIEVEMENTS.length}`;
+        const body = $('journal-body');
+        if (tab === 'ach') {
+            body.innerHTML = '<div class="ach-grid">' + ACHIEVEMENTS.map((a) => {
+                const has = got.has(a.id);
+                return `<div class="ach-card${has ? ' got' : ''}${a.chapter ? ' chap' : ''}"><span class="ai" aria-hidden="true">${has ? a.icon : '🔒'}</span><span><b>${a.name}</b><small>${a.desc}</small><small class="from">${has ? 'Earned' : a.from}</small></span></div>`;
+            }).join('') + '</div>';
+            return;
+        }
+        const q = G.q, cur = currentQuest(G), c = census(G);
+        let html = '';
+        CHAPTERS.forEach((chap, i) => {
+            const qs = QUESTS.filter((x) => x.ch === i);
+            const finished = !!q.done['ch:' + chap.id];
+            const now = cur && cur.ch === i;
+            const state = finished ? 'done' : now ? 'now' : 'later';
+            html += `<section class="chap-block ${state}"><h3>${finished ? '✅' : now ? '▶' : '🔒'} Chapter ${i + 1}: ${chap.title}</h3>`;
+            if (state !== 'later') {
+                html += '<ul class="qlist">' + qs.map((x) => {
+                    if (q.done[x.id]) return `<li class="done">✓ ${x.title}</li>`;
+                    if (cur && x.id === cur.id) {
+                        const [n, t] = x.prog(c, G);
+                        return `<li class="cur"><b>${x.title}</b><span>${x.text}</span><span class="q-bar"><i style="width:${Math.round(Math.max(0, Math.min(1, n / t)) * 100)}%"></i></span><small>${Math.min(n, t)}/${t}</small></li>`;
+                    }
+                    return `<li class="later">${x.title}</li>`;
+                }).join('') + '</ul>';
+            } else html += '<p class="dim">Not started.</p>';
+            html += '</section>';
+        });
+        html += '<section class="chap-block"><h3>⭐ Bonus quests</h3>';
+        html += q.n < 6 ? '<p class="dim">They open when you finish the first chapter.</p>' : '<ul class="qlist">' + SIDE.map((x) => (q.side[x.id] ? `<li class="done">✓ ${x.title}</li>` : `<li class="cur"><b>${x.title}</b><span>${x.text}</span></li>`)).join('') + '</ul>';
+        html += '</section>';
+        body.innerHTML = html;
+    }
+
     // ------------------------------------------------------------------ sandbox and end screens
     openSandbox(meta, stock) {
         const tools = (meta?.tools || []).map((k) => TOOLS[k]?.icon).join(' ');
@@ -260,6 +361,7 @@ export class UI {
             heart: 'Too many bombs fell on the crater, and your little volcano went cold. The gods will remember you kindly.',
         };
         $('over-text').textContent = `${pieces[o.kind]} Day ${o.day} · ${G.pop} villagers · score ${o.score}.`;
+        $('over-ach').textContent = G.q ? `🏆 Achievements on this island: ${achievementsEarned(G)} of ${ACHIEVEMENTS.length}` : '';
         $('over-unlocks').textContent = newTools.length ? `Unlocked for the sandbox: ${newTools.map((k) => TOOLS[k].icon + ' ' + TOOLS[k].label).join(', ')}` : 'Everything you unlocked is kept for the sandbox.';
         this.openScreen('over');
     }
