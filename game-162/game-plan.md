@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.0
+**Status:** v1.0.1
 
 ---
 
@@ -98,6 +98,12 @@ tinker building the sky-skiff that reaches Gale Spire, Hushspire, and Vesper at 
 are voiced (the narrator, Maribel, the six sages, Vesper, Jory and eight shopkeepers); the rest is text. The story ends when
 Vesper sings again; the Echo Depths and the life of the towns go on after.
 
+The **Quest** page (the first page of the menu, and an entry on the world map and in the outposts) says what the story
+asks next and where: hire companions and free Sylvara, the two sages in the east in either order, the parts for Jory's
+sky-skiff, Aeris, the last two sages, Hushspire, the Starwell, then the Echo Depths. Its steps tick off as you go, with
+the deepest checkpoint reached. It is worked out from the game state ([js/sim/quest.js](js/sim/quest.js)), never
+stored, and every new quest is announced with a banner once the story scenes end.
+
 ## Controls
 
 | Keyboard | Gamepad | Touch | |
@@ -121,6 +127,7 @@ Tiles are drawn in code. 16 music tracks, 29 effects and 44 voiced lines, all El
 | [js/sim/battle.js](js/sim/battle.js) | the battle: commands, the round in speed order, damage, statuses, reactions, resonance, glyphs, monster AI |
 | [js/sim/party.js](js/sim/party.js) | heroes, stats, levels and class levels, skill trees, gear and sockets |
 | [js/sim/dungeon.js](js/sim/dungeon.js) | floor generation, moving, light, traps, doors, puzzles, monsters, chests, the boss and the sanctum, the Echo Depths |
+| [js/sim/quest.js](js/sim/quest.js) | the current quest and its steps, worked out from the story so far |
 | [js/sim/life.js](js/sim/life.js) | days, shops, prices, forging, crafting, cooking, farming, fishing, trading, jobs |
 | [js/sim/core.js](js/sim/core.js) | shared helpers (rng draws, events, inventory) |
 | [js/sim/bot.js](js/sim/bot.js) | the bot that plays the whole game |
@@ -158,4 +165,8 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.1**: walking out of the south gate with a held d-pad or key froze the game (a frame drew the town's menu after
+  the step had put the party on the map; the exception stopped the frame loop). A finger lifting off the d-pad no
+  longer clicks the dock that appears under it (a villager's words closed at once; on the map it could start a
+  journey). The Quest page and new-quest banners.
 - **1.0.0**: the first release.

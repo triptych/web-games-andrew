@@ -13,6 +13,7 @@ import { count, itemName, sagesFreed, gearName } from '../sim/core.js';
 import { autoBattle } from '../sim/bot.js';
 import { BOSS_FLOOR, floorLevel } from '../sim/dungeon.js';
 import { Sheets } from './sheets.js';
+import { quest } from '../sim/quest.js';
 
 const FOCUSABLE = 'button:not([disabled]), select, input, [tabindex="0"]';
 const REPEAT = 0.13;           // seconds between steps while a direction is held
@@ -36,8 +37,22 @@ export class UI {
         }
         this.bindSettings();
         document.getElementById('btn-menu').addEventListener('click', () => this.openMenu());
+        // the new-quest banner; tapping it opens the quest page
+        this.qb = h('button#quest-banner', { hidden: true, type: 'button', onclick: () => { this.qb.hidden = true; this.openQuest(); } });
+        document.body.append(this.qb);
+        this.pendingQuest = null;
         // tapping the picture: battle targets, dialogue
         document.getElementById('view').addEventListener('pointerdown', (e) => this.onStageTap(e));
+        // A click in the dock or a sheet counts only if the press began in it. The dock appears and moves when the hero
+        // walks out of the gate, so the finger lifting off the d-pad would otherwise "click" the road under it.
+        let downIn = null;
+        window.addEventListener('pointerdown', (e) => { downIn = e.target; }, { capture: true });
+        window.addEventListener('click', (e) => {
+            if (!e.isTrusted || e.detail === 0) return;       // keyboard and scripted clicks
+            for (const box of [this.panel, this.sheets.host]) {
+                if (box.contains(e.target) && !(downIn instanceof Node && box.contains(downIn))) { e.stopPropagation(); e.preventDefault(); return; }
+            }
+        }, { capture: true });
     }
     get G() { return this.getG(); }
 
@@ -85,6 +100,7 @@ export class UI {
         for (const e of events) {
             switch (e.type) {
                 case 'msg': if (!G.battle) this.say(e.text); break;
+                case 'newquest': this.pendingQuest = e; break;
                 case 'chest': if (e.items?.length) this.say(`Found ${e.items.map(nameItem).join(', ')}.`); break;
                 case 'levelup': { const hero = heroBy(G, e.hid); if (hero && G.party.includes(hero.id)) this.toast(`${hero.name} reached level ${e.lv}!`); break; }
                 case 'classup': { const hero = heroBy(G, e.hid); if (hero && G.party.includes(hero.id)) this.toast(`${hero.name}: ${e.cls ? cap(e.cls) : 'class'} level ${e.lv}`); break; }
@@ -114,8 +130,8 @@ export class UI {
         const G = this.G;
         if (!G) return;
         if (this.sheets.open) { this.sheets.frame(dt); this.keys(); return; }
-        const m = mode(G);
-        const busy = this.view.busy();
+        let m = mode(G);
+        let busy = this.view.busy();
         // a held direction walks; a tap steps once
         const st = this.input.state();
         const dir = Math.abs(st.x) > 0.4 || Math.abs(st.y) > 0.4 ? (Math.abs(st.x) >= Math.abs(st.y) ? [Math.sign(st.x), 0] : [0, Math.sign(st.y)]) : this.padDir;
@@ -127,12 +143,18 @@ export class UI {
                 this.held = dir;
                 const r = this.act({ t: m === 'dungeon' ? 'dmove' : 'tmove', dx: dir[0], dy: dir[1] });
                 if (r === 'battle' || r === 'door' || r === 'talk' || r === 'gate' || r === 'prompt' || r === 'stairs') { this.held = null; this.padDir = null; this.input.clear(); }
+                // the step may have changed where we are (the gate puts us on the world map): never render the old mode
+                m = mode(G); busy = this.view.busy();
             }
         } else if (!dir) { this.held = null; this.moveT = 0; }
         if (m === 'shop' && !this.sheets.open) this.sheets.openShop();
         if (m === 'create' && !this.sheets.open) this.sheets.openCreate();
         if (m === 'fishing') this.fishFrame(dt);
         if (m === 'battle' && !busy && G.battle.phase === 'cmd' && this.autoBattle) { this.submitRound(autoBattle(G)); }
+        // a new quest is announced once the story scenes are over and the party is free to move
+        if (this.pendingQuest && (m === 'town' || m === 'world' || m === 'dungeon') && !busy) { this.pendingQuest = null; this.announceQuest(); }
+        if (m === 'talk' && this.lastM !== 'talk') this.talkAt = performance.now();
+        this.lastM = m;
         const sig = this.signature(G, m, busy);
         if (sig !== this.sig) { this.sig = sig; this.render(G, m, busy); }
         this.keys();
@@ -169,7 +191,7 @@ export class UI {
         const isB = k === 'Escape' || k === 'KeyX' || k === 'KeyK';
         if (this.view.busy()) { if (isA) this.view.hurry = true; return; }
         if (m === 'scene') { if (isA) this.nextLine(); return; }
-        if (m === 'talk') { if (isA || isB) { this.audio.blip('back'); this.act({ t: 'close' }); } return; }
+        if (m === 'talk') { if (isA || isB) this.closeTalk(); return; }
         if (m === 'fishing') { if (isA) this.strike(); return; }
         if (m === 'battle' && G.battle.phase === 'over') { if (isA) this.endBattle(); return; }
         if ((m === 'dungeon' || m === 'town' || m === 'world') && isB) { this.openMenu(); return; }
@@ -205,7 +227,7 @@ export class UI {
         const m = mode(G);
         if (this.view.busy()) { this.view.hurry = true; return; }
         if (m === 'scene') this.nextLine();
-        else if (m === 'talk') this.act({ t: 'close' });
+        else if (m === 'talk') this.closeTalk();
         else if (m === 'fishing') this.strike();
         else if (m === 'battle' && G.battle.phase === 'over') this.endBattle();
         else { const f = document.activeElement; if (f && this.panel.contains(f)) f.click(); }
@@ -214,8 +236,25 @@ export class UI {
         if (this.sheets.open) { this.sheets.back(); return; }
         const m = mode(this.G);
         if (m === 'battle' && this.bc) this.battleBack();
-        else if (m === 'talk') this.act({ t: 'close' });
+        else if (m === 'talk') this.closeTalk();
         else if (['dungeon', 'town', 'world'].includes(m)) this.openMenu();
+    }
+    announceQuest() {
+        const q = quest(this.G);
+        if (!q) return;
+        const next = q.steps.find((x) => !x.done);
+        this.qb.replaceChildren(h('span.qb-kicker', '✦ New quest ✦'), h('span.qb-title', q.title), next ? h('span.qb-next', next.text) : '');
+        this.qb.setAttribute('aria-label', `New quest: ${q.title}. Open the quest page.`);
+        this.qb.hidden = false;
+        this.qb.classList.remove('show'); void this.qb.offsetWidth; this.qb.classList.add('show');
+        clearTimeout(this.qbT);
+        this.qbT = setTimeout(() => { this.qb.hidden = true; }, 6000);
+        this.audio.clip?.('gift', { vol: 0.6, rate: 0.9 });
+    }
+    /** The menu, open at the current quest. */
+    openQuest() {
+        this.sheets.tab.menu = 'quest';
+        this.openMenu();
     }
     openMenu() {
         const m = mode(this.G);
@@ -277,9 +316,15 @@ export class UI {
     }
 
     // ------------------------------------------------------------------ talk and prompts
+    /** Close a villager's words, but not in the first moments: the key or finger that walked into them is still down. */
+    closeTalk() {
+        if (performance.now() - (this.talkAt || 0) < 300) return;
+        this.audio.blip('back');
+        this.act({ t: 'close' });
+    }
     talkBox(G) {
         const T = G.talk;
-        return h('div.talk', { onclick: () => this.act({ t: 'close' }), role: 'button', tabindex: '0' },
+        return h('div.talk', { onclick: () => this.closeTalk(), role: 'button', tabindex: '0' },
             T.portrait ? portrait(T.portrait, 72) : null,
             h('div', { style: { flex: '1' } }, h('div.who', T.name), h('div.line', T.text)), h('div.more', '■'));
     }
@@ -327,13 +372,19 @@ export class UI {
                 disabled: !r.open, onclick: () => { this.audio.blip('ok'); const res = this.act({ t: 'travel', to: r.to }); if (res === 'closed') this.toast('That road is closed.'); },
             }));
         }
+        list.append(this.questOpt(G));
         list.append(opt({ icon: icon('book', 20), label: 'Menu', onclick: () => this.openMenu() }));
         out.append(list);
         return out;
     }
+    questOpt(G) {
+        const q = quest(G);
+        return opt({ icon: icon('rune', 20), label: 'Current quest', sub: q ? q.title : null, onclick: () => { this.audio.blip('ok'); this.openQuest(); } });
+    }
     outpostBox(G) {
         const t = G.loc.town;
         const T = TOWNS[t];
+        if (!T) return null;
         const cost = L.innCost(G, t);
         const out = h('div', h('h2', T.name), T.desc ? h('div.dim.small', T.desc) : null);
         const shopName = { harbor: 'Harbour Stores', smithy: 'Miners\' Smithy', arcanum: 'The Scholars\' Arcanum', bazaar: 'The Bazaar' }[T.shop] || 'Shop';
@@ -342,6 +393,7 @@ export class UI {
             opt({ icon: icon('potion', 20), label: shopName, onclick: () => this.act({ t: 'shop', shop: T.shop }) }),
             opt({ icon: icon('trade', 20), label: 'Market', sub: 'Trade goods between towns', onclick: () => this.act({ t: 'shop', shop: 'trading' }) }),
             opt({ icon: icon('fish', 20), label: `Fish: ${FISH_SPOTS[T.fish].name}`, onclick: () => this.act({ t: 'shop', shop: 'docks' }) }),
+            this.questOpt(G),
             opt({ icon: icon('book', 20), label: 'Menu', onclick: () => this.openMenu() }),
             opt({ label: 'Leave town', onclick: () => this.act({ t: 'leave' }) })));
         return out;
@@ -525,7 +577,7 @@ export class UI {
         if (!G || this.sheets.open || this.topScreen()) return;
         const m = mode(G);
         if (m === 'scene') { this.nextLine(); return; }
-        if (m === 'talk') { this.act({ t: 'close' }); return; }
+        if (m === 'talk') { this.closeTalk(); return; }
         if (m === 'fishing') { this.strike(); return; }
         if (m === 'battle' && G.battle.phase === 'over' && !this.view.busy()) { this.endBattle(); return; }
         if (m !== 'battle' || !this.bc || this.view.busy()) return;

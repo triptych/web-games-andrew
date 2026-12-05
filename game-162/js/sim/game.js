@@ -8,6 +8,7 @@ import {
     TOWN_BLOCK, DOORS, NPCS, PLOTS, FISH_SPOTS,
 } from './data/regions.js';
 import { NPC_LINES } from './data/story.js';
+import { quest } from './quest.js';
 import { rnd, rint, rpick, emit, say, addItem, addGear, hasFlag, flag, sagesFreed, gainGold, count } from './core.js';
 import {
     makeHero, heroBy, activeParty, setClass, equip, learn, inscribe, erase, healAll, partyAlive, heroStats, MAX_PARTY,
@@ -293,6 +294,13 @@ const free = (G) => !G.battle && !G.prompt && !G.sceneQ.length && !G.fishing;
 
 /** Apply one player command. Returns a short result code (the UI turns failures into a toast). */
 export function act(G, cmd) {
+    const r = command(G, cmd);
+    // a new quest is announced once, when the story moves on
+    const q = G.heroes.length ? quest(G) : null;
+    if (q && q.id !== G.quest) { G.quest = q.id; emit(G, 'newquest', { id: q.id, title: q.title }); }
+    return r;
+}
+function command(G, cmd) {
     const c = cmd || {};
     switch (c.t) {
         // story and creation

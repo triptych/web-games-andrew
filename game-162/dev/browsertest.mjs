@@ -3,11 +3,13 @@
  *
  * desktop (1280×760): the title boots with no errors and the ← Games link is on top → New Game by click →
  *   Enter reads the prologue (its voice lines load) → the creation sheet → Begin → the intro → Hearthmere.
+ *   The first quest is announced and the menu opens at it; a held arrow key into a villager keeps their words up.
  *   Arrow keys walk the hero; Escape opens and closes the party menu; every Hearthmere counter opens and closes;
  *   a forced battle is won with Enter alone; Save & Quit → Continue restores the same game; 25 s of autoplay
  *   runs into the world and a dungeon. No sideways scroll.
  * phones (touch only, CDP touches) at 390×844 and 844×390: taps through the title and the story, the touch deck
- *   shows, the d-pad walks the hero, B opens the menu, every control is ≥ 44 px and on screen, the canvas sits
+ *   shows, the quest banner opens the quest page, the d-pad walks the hero, a held d-pad into a villager keeps
+ *   their words up, a night at the inn and then the d-pad held out of the south gate (the 1.0.0 freeze), B opens the menu, every control is ≥ 44 px and on screen, the canvas sits
  *   inside the visible viewport, no sideways scroll.
  * nostorage: localStorage throws; the game boots, plays and "saves" without an error.
  * Fails on any console error, page error or failed request (a missing voice line included).
@@ -115,6 +117,27 @@ async function desktop() {
     await page.locator('#sheet .sheet-foot button', { hasText: 'Begin the journey' }).click();
     const m2 = await readStory(page, () => page.keyboard.press('Enter'));
     check(m2 === 'town', `the intro ends in Hearthmere (${m2})`);
+    await page.waitForTimeout(200);
+    const qb = await page.evaluate(() => ({ shown: !document.getElementById('quest-banner').hidden, text: document.getElementById('quest-banner').textContent }));
+    check(qb.shown && qb.text.includes('New quest') && qb.text.includes('The Green Sage'), `the first quest is announced (${qb.text})`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+    const qtab = await page.evaluate(() => ({ on: document.querySelector('#sheet .tab.on')?.textContent, body: document.querySelector('#sheet .quest')?.textContent || '' }));
+    check(qtab.on === 'Quest' && qtab.body.includes('The Green Sage') && qtab.body.includes('Guild'), `the menu opens at the current quest (${qtab.on})`);
+    await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+
+    // a held arrow key into a villager: the words stay up until a new press closes them
+    const home = await pos(page);
+    await page.evaluate(() => { __sb.G.pos = { x: 30, y: 23, face: 0 }; });
+    await page.keyboard.down('ArrowUp');
+    await page.waitForTimeout(60);
+    await page.keyboard.press('Enter');                                                                   // a mashed key
+    for (let i = 0; i < 6; i++) { await page.waitForTimeout(90); await page.keyboard.down('ArrowUp'); }   // and auto-repeat
+    await page.keyboard.up('ArrowUp');
+    await page.waitForTimeout(200);
+    check((await mode(page)) === 'talk', `walking into a villager with a held key (and Enter mashed) keeps their words up (${await mode(page)})`);
+    await page.keyboard.press('Enter'); await page.waitForTimeout(150);
+    check((await mode(page)) === 'town', 'a new Enter then closes them');
+    await page.evaluate((p) => { __sb.G.pos = p; }, home);
 
     const moved = await walk(page, async (d) => {
         const key = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }[d];
@@ -212,6 +235,12 @@ async function phone(w, h) {
     await tap('#sheet .sheet-foot button');
     const m2 = await readStory(page, () => tap('#btn-a'));
     check(m2 === 'town', `A taps through the intro (${m2})`);
+    await page.waitForTimeout(200);
+    await tap('#quest-banner');
+    await page.waitForTimeout(200);
+    check(await page.evaluate(() => __sb.ui.sheets.open && document.querySelector('#sheet .tab.on')?.textContent === 'Quest'), 'tapping the new-quest banner opens the quest page');
+    await shot(page, `ph-${w}-quest`);
+    await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150);
     await shot(page, `ph-${w}-town`);
 
     const cdp = await page.context().newCDPSession(page);
@@ -223,6 +252,36 @@ async function phone(w, h) {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     });
     check(moved, 'the d-pad walks the hero');
+
+    // a held d-pad into a villager: the finger lifting off must not close their words (the dock appears under it)
+    const hold = async (d, ms) => {
+        const b = await page.locator(`.dbtn[data-dir=${d}]`).boundingBox();
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+        await page.waitForTimeout(ms);
+        await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+        await page.waitForTimeout(300);
+    };
+    await page.evaluate(() => { __sb.G.pos = { x: 30, y: 23, face: 0 }; });
+    await hold('up', 500);
+    check((await mode(page)) === 'talk', `holding the d-pad into a villager keeps their words up (${await mode(page)})`);
+    await tap('#btn-a'); await page.waitForTimeout(150);
+    check((await mode(page)) === 'town', 'A closes them');
+
+    // the reported freeze: rest at the inn, then hold the d-pad down out of the south gate
+    await page.evaluate(() => { __sb.G.shop = 'inn'; });
+    await page.waitForTimeout(250);
+    await tap('#sheet .opt');
+    await page.waitForTimeout(250);
+    const day = await page.evaluate(() => __sb.G.day);
+    await tap('#sheet .sheet-foot button'); await page.waitForTimeout(200);
+    await page.evaluate(() => { __sb.G.pos = { x: 23, y: 27, face: 2 }; });
+    await hold('down', 1600);
+    const out = await page.evaluate(() => ({ m: __sb.mode, loc: __sb.G.loc }));
+    check(day === 2 && out.m === 'world' && out.loc.node === 'hearthmere', `after a night at the inn the d-pad walks out of the gate onto the map, and lifting the finger goes nowhere (${out.m} ${out.loc.node})`);
+    await tap('#panel .opt');
+    await page.waitForTimeout(400);
+    check((await mode(page)) === 'town', 'and the game still answers: back into Hearthmere');
+    noErrors('the gate');
 
     const small = await page.evaluate(() => {
         const bad = [];

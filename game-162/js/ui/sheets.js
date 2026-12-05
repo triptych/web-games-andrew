@@ -12,6 +12,7 @@ import { GREETINGS, LORE } from '../sim/data/story.js';
 import { life as L, HERO_CLASSES, fishSpots } from '../sim/game.js';
 import { heroStats, heroAbilities, abilityCost, canWear, gearPower, nodeState, classUnlocked, subUnlocked, canGlyph, xpNext, cpNext, STATS, MAX_PARTY } from '../sim/party.js';
 import { count, gearBy, wornBy, gearValue, sagesFreed, shopTier, gearName } from '../sim/core.js';
+import { quest } from '../sim/quest.js';
 import { heroLook } from '../view/view.js';
 import { ATLAS } from '../view/atlas.js';
 
@@ -109,7 +110,8 @@ export class Sheets {
     openMenu() {
         this.push(() => {
             const G = this.G;
-            const [bar, body] = this.tabs('menu', [['party', 'Party'], ['items', 'Items'], ['jobs', 'Jobs'], ['chron', 'Chronicle'], ['sys', 'System']], (t) => {
+            const [bar, body] = this.tabs('menu', [['quest', 'Quest'], ['party', 'Party'], ['items', 'Items'], ['jobs', 'Jobs'], ['chron', 'Chronicle'], ['sys', 'System']], (t) => {
+                if (t === 'quest') return this.questView();
                 if (t === 'party') return this.partyList();
                 if (t === 'items') return this.itemList();
                 if (t === 'jobs') return this.jobList(false);
@@ -118,6 +120,18 @@ export class Sheets {
             });
             return h('div', h('h2', `Day ${G.day} · ${fmt(G.gold)} G · ${sagesFreed(G)}/6 sages`), bar, body);
         });
+    }
+    /** The current quest: the story so far in a line, and what to do next, ticked off as it is done. */
+    questView() {
+        const q = quest(this.G);
+        if (!q) return h('div');
+        const next = q.steps.find((x) => !x.done);
+        return h('div.quest',
+            h('div.quest-kicker', 'Current quest'),
+            h('h3', q.title),
+            h('p', q.text),
+            h('ul.steps', q.steps.map((x) => h(`li${x.done ? '.done' : x === next ? '.next' : ''}`, h('span.tick', x.done ? '✓' : x === next ? '▶' : '·'), h('span', x.text)))),
+            h('p.small.dim', 'Lost? Maribel at the inn always has news, and the Jobs tab lists the guild work you have taken on.'));
     }
     partyList() {
         const G = this.G;
