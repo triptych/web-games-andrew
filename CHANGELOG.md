@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **SAGEBOUND** (game-162) v1.0.7 (asked for by the owner: "the top game area still seems small on mobile"):
+  - **Map zoom**: Hearthmere, the dungeons and the world map are drawn closer on a phone (1.5× when the picture is under 700 px wide, 1× on a wider screen), so people, paths and monsters are big enough to see. A zoom button beside the menu button cycles 1×, 1.5× and 2×, and Settings has a Map zoom option (Automatic, 1×, 1.5×, 2×). Battles and the outposts' pictures are unchanged.
+  - **A camera that follows the hero**: the hero now glides from tile to tile at walking speed instead of jumping, and the camera stays on them (held inside the map at its edges), so a zoomed-in view slides smoothly instead of jumping a whole tile each step.
+  - **A large dungeon automap**: tap the small map in the corner, tap the new map button (▦) beside the zoom, or press M, to see the floor's map large over the picture, with the unopened chests you have seen and a colour key. Any tap, B, Escape or M closes it.
 - **SAGEBOUND** (game-162) v1.0.6 (asked for by the owner):
   - **Sell all junk**: one gold button at the top of every Sell list (the general stores, the apothecary, the smithy, the trading post) sells the junk at once, and says beforehand what goes and for how much. Junk is junk items (Old Boots) and spare plain gear: common or fine, never forged, no gems, a weapon or armour, and worse than what every hero who could use it already wears. Worn, rare, forged, gemmed and legendary gear and accessories are always kept. The rows it would sell carry a "junk" tag.
   - **Equip best**: a hero's Equip page has two buttons, "Equip best: <name>" and "Equip best: whole party"; the Party list has the second too. Each slot gets the strongest piece the hero's class can use (power for weapons and armour, price and rarity for accessories). Gear on a party hero stays put; a party hero may take a piece from a hero in reserve. A toast says how many pieces changed.

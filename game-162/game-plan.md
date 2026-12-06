@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.6
+**Status:** v1.0.7
 
 ---
 
@@ -167,6 +167,9 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.7**: map zoom (1×, 1.5×, 2×; 1.5× by default on a phone) for Hearthmere, dungeons and the world map, with a
+  zoom button and a Settings option; the hero glides between tiles and the camera follows; the dungeon automap opens
+  large over the picture (tap the corner map, the ▦ button, or M).
 - **1.0.6**: "Sell all junk" in every Sell list and "Equip best" (one hero, or the whole party) on the Equip page and the
   Party list. Every choice is drawn as a raised button, and rows that open a page end in a chevron. Auto-battle's Stop
   button stays on screen while the fight plays (it used to wait for a pause that never came), and auto-battle ends with

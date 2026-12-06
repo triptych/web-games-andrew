@@ -74,6 +74,7 @@ export class UI {
         document.getElementById('set-voice').addEventListener('input', (e) => { s.voice = +e.target.value; upd(); });
         document.getElementById('set-speed').addEventListener('change', (e) => { s.speed = +e.target.value; upd(); });
         document.getElementById('set-touch').addEventListener('change', (e) => { s.touch = e.target.value; upd(); });
+        document.getElementById('set-zoom').addEventListener('change', (e) => { s.zoom = e.target.value; upd(); });
         document.getElementById('set-delete').addEventListener('click', () => { if (window.confirm('Delete your saved game? This cannot be undone.')) this.onSettings(s, 'delete'); });
     }
     fillSettings() {
@@ -83,6 +84,7 @@ export class UI {
         document.getElementById('set-voice').value = s.voice ?? 0.9;
         document.getElementById('set-speed').value = String(s.speed || 1);
         document.getElementById('set-touch').value = s.touch;
+        document.getElementById('set-zoom').value = String(s.zoom || 'auto');
     }
 
     toast(text) {
@@ -206,6 +208,8 @@ export class UI {
         const isA = k === 'Enter' || k === 'Space' || k === 'KeyZ' || k === 'KeyJ';
         const isB = k === 'Escape' || k === 'KeyX' || k === 'KeyK';
         if (m === 'battle' && this.autoBattle && isB) { this.stopAuto(); return; }
+        if (m === 'dungeon' && k === 'KeyM') { this.toggleMap(); return; }
+        if (m === 'dungeon' && isB && this.view.bigMap) { this.toggleMap(false); return; }
         if (this.view.busy()) { if (isA) this.view.hurry = true; return; }
         if (m === 'scene') { if (isA) this.nextLine(); return; }
         if (m === 'talk') { if (isA || isB) this.closeTalk(); return; }
@@ -249,11 +253,14 @@ export class UI {
         else if (m === 'battle' && G.battle.phase === 'over') this.endBattle();
         else { const f = document.activeElement; if (f && this.panel.contains(f)) f.click(); }
     }
+    /** The dungeon's automap: small in the corner, or large over the picture. */
+    toggleMap(on = !this.view.bigMap) { this.view.bigMap = on; this.audio.blip(on ? 'ok' : 'back'); }
     stopAuto() { this.autoBattle = false; this.bc = null; this.sig = ''; this.audio.blip('back'); }
     pressB() {
         if (this.sheets.open) { this.sheets.back(); return; }
         const m = mode(this.G);
         if (m === 'battle' && this.autoBattle) { this.stopAuto(); return; }
+        if (m === 'dungeon' && this.view.bigMap) { this.toggleMap(false); return; }
         if (m === 'battle' && this.bc) this.battleBack();
         else if (m === 'talk') this.closeTalk();
         else if (['dungeon', 'town', 'world'].includes(m)) this.openMenu();
@@ -659,6 +666,13 @@ export class UI {
         if (m === 'talk') { this.closeTalk(); return; }
         if (m === 'fishing') { this.strike(); return; }
         if (m === 'battle' && G.battle.phase === 'over' && !this.view.busy()) { this.endBattle(); return; }
+        if (m === 'dungeon') {
+            // 1.0.7: a tap on the corner map opens the big one; any tap closes it
+            const r = e.currentTarget.getBoundingClientRect(), k = r.width / 384;
+            const x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, q = this.view.mapRect, pad = Math.max(0, (44 / k - (q?.h || 0)) / 2);
+            if (this.view.bigMap || (q && x >= q.x - pad && x <= q.x + q.w + pad && y >= q.y - pad && y <= q.y + q.h + pad)) this.toggleMap();
+            return;
+        }
         if (m !== 'battle' || !this.bc || this.view.busy()) return;
         const r = e.currentTarget.getBoundingClientRect();
         const x = ((e.clientX - r.left) / r.width) * 384, y = ((e.clientY - r.top) / r.height) * 216;
