@@ -150,6 +150,30 @@ export function setClass(G, h, main, sub) {
     h.hp = Math.max(1, Math.round(s.hp * hpF)); h.mp = Math.round(s.mp * mpF);
     return 'ok';
 }
+// How good a piece is for its slot: power for weapons and armour, price and rarity for an accessory.
+export function gearScore(g) { const b = EQUIP[g.id]; return b.slot === 'acc' ? (b.price || 300) * (1 + g.rar) : gearPower(g); }
+// Put the best gear each hero can use on them. Gear worn by a hero in the active party stays put;
+// a hero in the party may take a piece from a hero in reserve. Returns how many slots changed.
+export function autoEquip(G, heroes) {
+    let changed = 0;
+    for (const h of heroes) {
+        const inParty = G.party.includes(h.id);
+        for (const slot of ['weapon', 'armor', 'acc']) {
+            const cur = h.eq[slot] != null ? gearBy(G, h.eq[slot]) : null;
+            let best = cur, bs = cur ? gearScore(cur) : -1;
+            for (const g of G.gear) {
+                if (g === cur || EQUIP[g.id].slot !== slot || !canWear(h, g)) continue;
+                const w = G.heroes.find((o) => o !== h && ['weapon', 'armor', 'acc'].some((s) => o.eq[s] === g.uid));
+                if (w && (!inParty || G.party.includes(w.id))) continue;
+                const sc = gearScore(g);
+                if (sc > bs) { best = g; bs = sc; }
+            }
+            if (best && best !== cur && equip(G, h, slot, best.uid) === 'ok') changed++;
+        }
+    }
+    emit(G, 'autoequip', { n: changed });
+    return changed;
+}
 export function canWear(h, g) {
     const b = EQUIP[g.id], C = CLASSES[h.main];
     if (b.slot === 'acc') return true;

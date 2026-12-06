@@ -11,7 +11,7 @@ import { NPC_LINES } from './data/story.js';
 import { quest } from './quest.js';
 import { rnd, rint, rpick, emit, say, addItem, addGear, hasFlag, flag, sagesFreed, gainGold, count } from './core.js';
 import {
-    makeHero, heroBy, activeParty, setClass, equip, learn, inscribe, erase, healAll, partyAlive, heroStats, MAX_PARTY,
+    makeHero, heroBy, activeParty, setClass, equip, autoEquip, learn, inscribe, erase, healAll, partyAlive, heroStats, MAX_PARTY,
 } from './party.js';
 import { startBattle, runRound } from './battle.js';
 import { dungeonMove, enterFloor, answerRiddle, afterDungeonBattle, BOSS_FLOOR, revealAround } from './dungeon.js';
@@ -372,6 +372,11 @@ function command(G, cmd) {
 
         // the party (anywhere but in a fight)
         case 'equip': { if (G.battle) return 'busy'; const h = heroBy(G, c.hid); return h ? equip(G, h, c.slot, c.uid ?? null) : 'bad'; }
+        case 'autoequip': {
+            if (G.battle) return 'busy';
+            if (c.all) return { changed: autoEquip(G, activeParty(G).concat(G.heroes.filter((x) => !G.party.includes(x.id)))) };
+            const h = heroBy(G, c.hid); return h ? { changed: autoEquip(G, [h]) } : 'bad';
+        }
         case 'learn': { if (G.battle) return 'busy'; const h = heroBy(G, c.hid); return h && learn(h, c.c, c.node) ? 'ok' : 'bad'; }
         case 'inscribe': { if (G.battle) return 'busy'; const h = heroBy(G, c.hid); return h ? inscribe(G, h, c.ab, c.glyph) : 'bad'; }
         case 'erase': { if (G.battle) return 'busy'; const h = heroBy(G, c.hid); return h ? erase(h, c.ab, c.i | 0) : 'bad'; }
@@ -390,6 +395,7 @@ function command(G, cmd) {
         case 'buy': if (!inTown(G)) return 'busy'; return L.buy(G, c.id, c.n || 1, c.shop || null, G.loc.town);
         case 'sell': if (!inTown(G)) return 'busy'; return L.sell(G, c.id, c.n || 1);
         case 'sellGear': if (!inTown(G)) return 'busy'; return L.sellGear(G, c.uid);
+        case 'sellJunk': if (!inTown(G)) return 'busy'; return L.sellJunk(G);
         case 'forge': if (!inTown(G)) return 'busy'; return L.forge(G, c.uid);
         case 'socket': if (!inTown(G)) return 'busy'; return L.socket(G, c.uid, c.slot | 0, c.gem);
         case 'unsocket': if (!inTown(G)) return 'busy'; return L.unsocket(G, c.uid, c.slot | 0);

@@ -162,10 +162,19 @@ export class UI {
         if (m === 'talk' && this.lastM !== 'talk') this.talkAt = performance.now();
         this.lastM = m;
         const sig = this.signature(G, m, busy);
-        if (sig !== this.sig) { this.sig = sig; this.render(G, m, busy); }
+        if (sig !== this.sig) { this.sig = sig; this.render(G, m, busy); this.bsig = null; }
+        // the party's bars follow each hit as it plays; only they are redrawn, so a button never changes under a finger
+        if (m === 'battle') {
+            const bs = this.battleSig(G), old = this.panel.querySelector('.bparty');
+            if (bs !== this.bsig && old) { this.bsig = bs; old.replaceWith(this.partyStatus(G)); }
+        }
         this.keys();
     }
+    /** The party's HP, MP and status as the fight shows them, so the bars move with each hit. */
+    battleSig(G) { return G.battle.units.filter((u) => u.side === 'p').map((u) => { const s = this.view.unit(u.key) || u; return `${Math.round(s.hp)},${Math.round(s.mp ?? 0)},${s.alive},${Object.keys(s.st || {}).join('')}`; }).join(';'); }
     signature(G, m, busy) {
+        // while auto-battle runs the window holds the same Stop button all fight: never rebuild it under a finger
+        if (m === 'battle' && this.autoBattle && G.battle.phase !== 'over') return 'battle|auto';
         const field = this.fieldShown(G, m);
         const parts = [m, busy ? 1 : 0, field ? this.partySig(G) : '', G.loc.at, G.loc.node, G.loc.town, G.sceneQ[0], this.sc?.i, G.prompt?.kind, G.talk?.text, G.battle?.phase, G.battle?.round, G.dun?.floor, G.dun?.torch, JSON.stringify(this.bc?.k), this.bc?.sub, this.autoBattle, G.gold, G.day];
         return parts.join('|');
@@ -196,6 +205,7 @@ export class UI {
         const m = mode(G);
         const isA = k === 'Enter' || k === 'Space' || k === 'KeyZ' || k === 'KeyJ';
         const isB = k === 'Escape' || k === 'KeyX' || k === 'KeyK';
+        if (m === 'battle' && this.autoBattle && isB) { this.stopAuto(); return; }
         if (this.view.busy()) { if (isA) this.view.hurry = true; return; }
         if (m === 'scene') { if (isA) this.nextLine(); return; }
         if (m === 'talk') { if (isA || isB) this.closeTalk(); return; }
@@ -239,9 +249,11 @@ export class UI {
         else if (m === 'battle' && G.battle.phase === 'over') this.endBattle();
         else { const f = document.activeElement; if (f && this.panel.contains(f)) f.click(); }
     }
+    stopAuto() { this.autoBattle = false; this.bc = null; this.sig = ''; this.audio.blip('back'); }
     pressB() {
         if (this.sheets.open) { this.sheets.back(); return; }
         const m = mode(this.G);
+        if (m === 'battle' && this.autoBattle) { this.stopAuto(); return; }
         if (m === 'battle' && this.bc) this.battleBack();
         else if (m === 'talk') this.closeTalk();
         else if (['dungeon', 'town', 'world'].includes(m)) this.openMenu();
@@ -514,11 +526,12 @@ export class UI {
             if (busy) return wrap;
             return this.resultsBox(G);
         }
-        if (busy) { this.bc = null; return wrap; }
+        // 1.0.6: the way out of auto-battle stays on screen while the fight plays (it used to wait for a pause that never came)
         if (this.autoBattle) {
-            wrap.append(h('div.bcmd', opt({ label: 'Stop auto-battle', onclick: () => { this.autoBattle = false; this.sig = ''; } })));
+            wrap.append(h('div.bauto', h('div.small.dim', 'Auto-battle is fighting for you.'), opt({ cls: 'stop', label: 'Stop auto-battle', sub: 'take over from the next round (or press B)', onclick: () => this.stopAuto() })));
             return wrap;
         }
+        if (busy) { this.bc = null; return wrap; }
         if (!this.bc || this.bc.round !== B.round || this.bc.battle !== B) this.startCommands(G);
         // (an ambushed party has no one to command: the round was sent at once)
         if (!this.bc || G.battle !== B || this.view.busy()) return wrap;
@@ -593,7 +606,7 @@ export class UI {
             opt({ icon: icon('heavy', 20), label: 'Defend', onclick: () => this.commit({ kind: 'defend' }) }),
             opt({ label: 'Flee', disabled: !B.canFlee, onclick: () => this.commit({ kind: 'flee' }) }),
             opt({ label: 'Auto', sub: 'this round', onclick: () => this.autoRest() }),
-            opt({ label: 'Auto-battle', sub: 'until it ends', onclick: () => { this.autoBattle = true; this.sig = ''; } }),
+            opt({ label: 'Auto-battle', sub: 'this whole fight', onclick: () => { this.autoBattle = true; this.sig = ''; } }),
             bc.k > 0 ? opt({ label: '← Back', onclick: () => this.battleBack() }) : null));
         return box;
     }
@@ -687,7 +700,7 @@ export class UI {
     endBattle() {
         this.view.lastBattle = null;
         this.bc = null;
-        if (this.G.battle?.result?.how === 'lose') this.autoBattle = false;
+        this.autoBattle = false;       // "until it ends": one fight, never the next one
         this.act({ t: 'battleEnd' });
         this.sig = '';
     }

@@ -8117,3 +8117,11 @@ A turn-based tilt-shift RPG (three.js, sim/view) where the hero's level only fal
 ### game-162 v1.0.5: a phone renders the window taller than headless Chromium
 
 - **Leave slack, and pin what must stay visible.** The portrait party window fit at 412×780 in Playwright, but on the owner's Android phone (412×~750 visible) it overflowed by about 30 px and its menu buttons scrolled out of sight: the phone's font metrics, safe-area insets and browser bars all ate space. Size a phone layout with room to spare: here the touch deck shrank to 48×46 buttons (still ≥ 44 px). Make the buttons at a scrolling window's foot `position: sticky; bottom: 0`, so overflow scrolls the content under them, never the controls away. Test with the fullest content (a party of four), not the first-minute state.
+
+### game-162 v1.0.6: a button that waits for a pause that never comes
+
+- **A "stop" control must be on screen for as long as the thing it stops is running.** SAGEBOUND drew "Stop auto-battle" only when no battle animation was playing, and auto-battle started the next round the moment one ended. The animations never paused long enough to draw the button, so the player was locked in. Draw the stop control first, whatever else is playing, and give it a key too (B, Escape).
+- **Don't rebuild a button under a finger.** A tap is pointerdown and pointerup on the same element. A window rebuilt from a signature (every hit, every round) can swap the button between the two, and the tap is lost. The browser test caught this: "Element is not attached to the DOM". Keep the window still while it shows a control, and update only the parts that change (here the HP bars, swapped in place).
+- **Make choices look pressable.** Flat rows with a faint hover read as text on a phone, where there is no hover. A raised face (light top edge, dark bottom edge, a shadow), a press that sinks, a chevron on rows that open a page, and a flat, dashed look for "not now" make the difference between a list and a set of buttons.
+- **"Sell junk" and "Equip best" belong in the sim.** Both are pure functions of the game state (`junk(G)`, `autoEquip(G, heroes)`), so the store can show what will go before you tap, the simtest checks they never sell worn, rare or better gear and never wear a piece twice, and the bot could use them.
+
