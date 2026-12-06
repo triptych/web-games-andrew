@@ -295,8 +295,10 @@ export class View {
         if (u.side === 'p') {
             const ps = B.units.filter((q) => q.side === 'p');
             const i = ps.indexOf(u), n = ps.length;
-            const y = 92 + (i - (n - 1) / 2) * 34;
-            p = { x: 300 + i * 9, y: y + 20, h: 40 };
+            // 1.0.4: heroes stand a third taller than their 40 game px (they read as small beside the monsters),
+            // in a diagonal file down the right side; four of them still keep their feet on the picture
+            const gap = n >= 4 ? 42 : 46;
+            p = { x: 294 + i * 12, y: Math.round(141 + (i - (n - 1) / 2) * gap), h: 54 };
         } else {
             const es = B.units.filter((q) => q.side === 'e');
             const i = es.indexOf(u), n = es.length;
@@ -346,7 +348,7 @@ export class View {
                 this.sprite(s.sprite, 0, 20, { h: Math.round(34 * (p.k || 1)) });
                 c.restore();
             } else {
-                this.sprite(s.sprite, p.x + step, p.y + bob + (low ? 2 : 0), { h: p.k ? p.h : null, alpha: u.side === 'e' ? Math.max(0.05, s.fade) : 1, white: s.flash * 3 });
+                this.sprite(s.sprite, p.x + step, p.y + bob + (low ? 2 : 0), { h: p.h, alpha: u.side === 'e' ? Math.max(0.05, s.fade) : 1, white: s.flash * 3 });
             }
             if (s.st.guard && s.alive) { c.strokeStyle = 'rgba(160,220,255,0.8)'; c.lineWidth = 1; c.beginPath(); c.arc(p.x, p.y - p.h * 0.5, p.h * 0.55, 0, Math.PI * 2); c.stroke(); }
         }

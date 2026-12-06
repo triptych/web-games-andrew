@@ -155,6 +155,19 @@ for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => a
 
 // ------------------------------------------------------------------ layout
 const stage = document.getElementById('stage');
+/**
+ * A phone on its side (a short landscape screen) has no room to lay a window over the picture: it would hide the
+ * battle and the touch deck would sit on top of it. While a window is up there (a battle, the map, an outpost, words),
+ * the picture moves left and the window takes a column of its own on the right; every choice in it can be tapped,
+ * so the touch deck steps aside. Walking about in Hearthmere or a dungeon keeps the whole picture and the d-pad.
+ */
+let side = false;
+function wantSide() {
+    if (!G || !document.body.classList.contains('short')) return false;
+    const m = mode(G);
+    // a villager's words come and go while walking: they keep the walking layout (the window sits between the d-pad and A/B)
+    return !(m === 'dungeon' || (m === 'town' && G.loc.town === 'hearthmere') || m === 'talk' || m === 'shop' || m === 'create');
+}
 function layout() {
     const vv = window.visualViewport;
     const vw = Math.round(vv ? vv.width : window.innerWidth);
@@ -162,9 +175,13 @@ function layout() {
     const land = vw / vh > 1.25;
     document.body.classList.toggle('landscape', land);
     document.body.classList.toggle('portrait', !land);
+    document.body.classList.toggle('short', land && vh < 560);
+    side = wantSide();
+    document.body.classList.toggle('side', side);
+    const col = side ? Math.round(Math.min(380, Math.max(260, vw * 0.4))) : 0;
     let w, h;
     if (land) {
-        const k = Math.min(vw / W, vh / H);
+        const k = Math.min((vw - col) / W, vh / H);
         w = Math.floor(W * k); h = Math.floor(H * k);
     } else {
         w = vw; h = Math.round(vw * H / W);
@@ -175,7 +192,7 @@ function layout() {
     stage.style.width = `${w}px`;
     stage.style.height = `${h}px`;
     view.resize(w, h);
-    document.getElementById('dock').style.width = land ? `${Math.min(w, vw)}px` : '';
+    document.getElementById('dock').style.width = side ? `${col}px` : land ? `${Math.min(w, vw)}px` : '';
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
 }
 window.addEventListener('resize', layout);
@@ -206,6 +223,7 @@ function frame(now) {
     if (G && bot) runBot();
     if (G) ui.frame(dt);
     else ui.keys();
+    if (wantSide() !== side) layout();
     measureFloor();
     view.update(dt);
     view.draw(G, { title: !G, bell: G ? sagesFreed(G) > 0 : false });
@@ -217,7 +235,7 @@ const panelEl = document.getElementById('panel');
 const whereEl = document.getElementById('hud-where');
 function measureFloor() {
     whereEl.hidden = !!G?.battle;       // the battle's caption takes the top line
-    if (!document.body.classList.contains('landscape') || panelEl.hidden) { view.floor = H; return; }
+    if (!document.body.classList.contains('landscape') || side || panelEl.hidden) { view.floor = H; return; }
     const s = stage.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
     view.floor = Math.max(60, Math.min(H, ((p.top - s.top) / Math.max(1, s.height)) * H));
 }

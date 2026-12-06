@@ -43,6 +43,14 @@ button { font-family: inherit; }
 #dock { position: relative; flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--safe-b); }
 body.landscape #dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; flex: none; pointer-events: none; }
 body.landscape #dock > * { pointer-events: auto; }
+/* a phone on its side with a window up: the picture on the left, the window in a column of its own (main.js) */
+body.side #app { flex-direction: row; justify-content: center; }
+body.side #stage { align-self: center; }
+body.side #dock {
+    position: relative; left: auto; bottom: auto; transform: none; flex: none; height: 100%; pointer-events: auto;
+    padding: calc(4px + var(--safe-t)) calc(4px + var(--safe-r)) calc(4px + var(--safe-b)) 0;
+}
+body.side #touch { display: none; }
 
 /* ------------------------------------------------------------------ windows */
 .win {
@@ -54,6 +62,9 @@ body.landscape #dock > * { pointer-events: auto; }
 }
 #panel { margin: 4px; max-height: 100%; overflow-y: auto; }
 body.landscape #panel { margin: 0 auto 6px; max-height: 44vh; width: min(760px, 96vw); }
+body.side #panel { margin: 0 0 0 4px; width: auto; max-height: 100%; flex: 1 1 auto; }
+/* with the touch deck at the sides, a window over the picture fits between the d-pad and A/B, never under them */
+body.landscape.touch:not(.side) #panel { width: max(280px, min(760px, calc(100vw - 380px))); }
 body.portrait #panel { flex: 1 1 auto; }
 #panel.slim { flex: none; }
 
@@ -115,6 +126,9 @@ body.landscape .bbox { display: grid; grid-template-columns: minmax(0, 1fr) minm
 body.landscape .bbox > :not(.bparty) { grid-column: 2; }
 body.landscape .bbox > .bparty { grid-row: 1 / span 9; }
 body.landscape .bbox .bcmd { margin-top: 0; }
+body.side .bbox { display: block; }
+body.side .bhero { padding: 1px 4px; font-size: 14px; }
+body.side .bcmd .opt { font-size: 14px; }
 
 /* the field window: walking about on a tall screen, the space under the picture shows the party */
 .field { display: flex; flex-direction: column; gap: 5px; }

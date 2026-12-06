@@ -169,7 +169,8 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 - **1.0.4**: dungeons drew dark on an Android phone (the cached tile canvases came back empty after the phone reclaimed
   graphics memory). Tiles now live in ordinary memory and are repainted when the page returns. The party window is
-  tighter, and the Guild no longer suggests a name already in the party.
+  tighter, and the Guild no longer suggests a name already in the party. A phone on its side shows battles, the map and
+  the story in a column beside the picture, with the touch deck put away; heroes stand a third taller in battle.
 - **1.0.3**: on a tall screen, walking about in Hearthmere or a dungeon, the space under the picture shows the party
   (sprite, level, class, HP and MP; tap a hero for their page), the current quest, the supplies in the pack and buttons
   for the menu's pages. The touch deck stays at the bottom of the screen whatever the dock shows.
