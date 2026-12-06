@@ -335,6 +335,15 @@ async function phone(w, h) {
     if (field.portrait) {
         check(field.shown && field.heroes === field.party && !field.overlap, `walking in Hearthmere, the space under the picture shows the party (${field.heroes}/${field.party} heroes)`);
         check(field.gap < 40, `the touch deck sits at the bottom of a tall screen (${field.gap} px above the edge)`);
+        // 1.0.5: on a phone the window scrolled and cut off its menu buttons; they stay on screen and on top now,
+        // with a full party of four
+        await page.evaluate(() => { for (const [name, cls] of [['Gwyn', 'thief'], ['Bree', 'mage'], ['Odo', 'monk']]) __sb.act({ t: 'recruit', name, cls, look: `${cls}_m` }); });
+        await page.waitForTimeout(300);
+        const hidden = await page.evaluate(() => [...document.querySelectorAll('#panel .fmenu .opt')].filter((b) => {
+            const r = b.getBoundingClientRect();
+            return !b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) || r.height < 44;
+        }).map((b) => b.textContent));
+        check(!hidden.length, `the party window's menu buttons are all on screen and ≥ 44 px${hidden.length ? ' (' + hidden.join(', ') + ')' : ''}`);
         await tap('#panel .fhero');
         await page.waitForTimeout(200);
         check(await page.evaluate(() => __sb.ui.sheets.open && !!document.querySelector('#sheet .hero-card')), "tapping a hero opens their page");

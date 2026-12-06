@@ -338,7 +338,7 @@ export class UI {
             supplies(G).map(([ic, label, n]) => h(`span.fs${n ? '' : '.none'}`, { title: label }, icon(ic, 20), h('span', `×${n}`)))));
         if (G.meal) out.append(h('div.small.good.fmeal', `Meal: ${nameOf(G.meal.id)} · ${G.meal.left} battle${G.meal.left === 1 ? '' : 's'} left`));
         out.append(h('div.fmenu', [['party', 'Party', 'sword'], ['items', 'Items', 'potion'], ['jobs', 'Jobs', 'gold'], ['chron', 'Chronicle', 'mat'], ['sys', 'System', 'key']]
-            .map(([t, label, ic]) => opt({ icon: icon(ic, 22), label, onclick: () => this.fieldGo(() => this.openTab(t)) }))));
+            .map(([t, label, ic]) => opt({ icon: icon(ic, 18), label, onclick: () => this.fieldGo(() => this.openTab(t)) }))));
         return out;
     }
     /** A field-window button: a mouse click leaves the focus on it, and a later Z would press it again. */
