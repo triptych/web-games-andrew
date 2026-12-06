@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **SAGEBOUND** (game-162) v1.0.8 (a mobile polish pass asked for by the owner):
+  - **Settings and How to Play opened behind the in-game menu.** Choosing them from the menu's System tab showed nothing: both screens sat under the menu window, which is added to the page later at the same depth. They now open over it, and Done goes back to the menu.
+  - **Battle commands were cut off on a small upright phone** (375×667): the touch deck took the bottom of the screen and Auto-battle fell below it. On a tall screen the d-pad and A/B now step aside while the window is all taps (a battle, the world map's roads, an outpost, a question) and on the title screen, and come back for walking, talk, scenes and fishing. Every command fits, and the party window's supplies are no longer under its menu buttons.
+  - **The place name ran into the gold** on a phone held sideways with a window up (the picture is narrower there). A picture under 600 px wide puts the name under ← Games, as an upright phone does.
+  - **Small controls**: the volume sliders were 16 px tall; they now have a 44 px track and a large gold thumb. Lists in Settings are 44 px tall, and small buttons (×5, All) at least 44 px wide.
+
+### Changed
+- **SAGEBOUND** (game-162) v1.0.8: the menu's tabs sit in an even grid instead of a ragged wrap (one row on a phone held sideways); the menu heading is two parts, "Day 3 · 4,321 G" and "2 of 6 sages freed", instead of one line that broke mid-phrase; each trading-post good is a card with its own Buy, Sell 1 and Sell N buttons (full width under the name on a phone) instead of a cramped row; rows that only inform (market goods, the bestiary) are flat instead of looking like buttons; on a phone held sideways the sheets have smaller headings and padding and sit beside the ← Games link, so a list shows two or three rows instead of one; the quest kicker in the party window is a little larger.
+
 ### Added
 - **SAGEBOUND** (game-162) v1.0.7 (asked for by the owner: "the top game area still seems small on mobile"):
   - **Map zoom**: Hearthmere, the dungeons and the world map are drawn closer on a phone (1.5× when the picture is under 700 px wide, 1× on a wider screen), so people, paths and monsters are big enough to see. A zoom button beside the menu button cycles 1×, 1.5× and 2×, and Settings has a Map zoom option (Automatic, 1×, 1.5×, 2×). Battles and the outposts' pictures are unchanged.
