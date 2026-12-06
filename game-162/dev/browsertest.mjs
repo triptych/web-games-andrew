@@ -195,6 +195,22 @@ async function desktop() {
     for (let i = 0; i < 160 && (await mode(page)) === 'battle'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(110); }
     const after = await page.evaluate(() => ({ m: __sb.mode, bend: __sb.seen.bend || 0 }));
     check(after.m === 'dungeon' && after.bend > 0, `Enter alone wins the battle and returns to the dungeon (${after.m})`);
+    // 1.0.4: a phone that reclaimed graphics memory left the cached tile canvases empty, and dungeons drew dark.
+    // The tiles live in ordinary memory now, and coming back to the page paints them afresh.
+    const tiles = await page.evaluate(async () => {
+        const first = __sb.view.tileCache.values().next().value;
+        const cpu = !!first && first.getContext('2d').getContextAttributes().willReadFrequently === true;
+        document.dispatchEvent(new Event('visibilitychange'));
+        const cleared = __sb.view.tileCache.size === 0;
+        await new Promise((r) => setTimeout(r, 300));
+        const cv = document.getElementById('view');
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let lit = 0;
+        for (let i = 0; i < d.length; i += 4 * 97) if (d[i] + d[i + 1] + d[i + 2] > 90) lit++;
+        return { cpu, cleared, again: __sb.view.tileCache.size, lit: lit / (d.length / (4 * 97)) };
+    });
+    check(tiles.cpu, 'dungeon tiles are kept in ordinary memory, not on the GPU');
+    check(tiles.cleared && tiles.again > 0 && tiles.lit > 0.05, `coming back to the page repaints the dungeon (${tiles.again} tiles, ${Math.round(tiles.lit * 100)}% lit)`);
     noErrors('battle');
 
     const before = await page.evaluate(() => ({ name: __sb.G.heroes[0].name, day: __sb.G.day, n: __sb.G.heroes.length }));
@@ -225,17 +241,19 @@ async function phone(w, h) {
     const page = await open({ width: w, height: h }, { touch: true });
     const tap = async (sel) => {
         const el = page.locator(sel).first();
-        await el.scrollIntoViewIfNeeded();
+        await el.scrollIntoViewIfNeeded({ timeout: 5000 }).catch((e) => { throw new Error(`can't tap ${sel}: ${e.message.split('\n')[0]}`); });
         const b = await el.boundingBox();
         await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
     };
     await tap('[data-act=new]');
     await page.waitForTimeout(150);
     check(await page.evaluate(() => !document.getElementById('touch').hidden), 'a tap shows the touch deck');
-    const m1 = await readStory(page, () => tap('#btn-a'));
+    // a phone on its side reads the story in a column beside the picture, without the touch deck: tap the words
+    const advance = async () => { await page.waitForTimeout(60); await tap((await page.locator('#btn-a').isVisible()) ? '#btn-a' : '#panel .talk'); };
+    const m1 = await readStory(page, advance);
     check(m1 === 'create' || (await sheetOpen(page)), `A taps through the prologue (${m1})`);
     await tap('#sheet .sheet-foot button');
-    const m2 = await readStory(page, () => tap('#btn-a'));
+    const m2 = await readStory(page, advance);
     check(m2 === 'town', `A taps through the intro (${m2})`);
     await page.waitForTimeout(200);
     await tap('#quest-banner');
@@ -327,7 +345,21 @@ async function phone(w, h) {
         check(await page.evaluate(() => __sb.ui.sheets.open && document.querySelector('#sheet .tab.on')?.textContent === 'Items'), 'its Items button opens the Items page');
         for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
         check((await mode(page)) === 'town' && !(await sheetOpen(page)), 'and the menu closes back to the village');
-    } else check(!field.heroes, 'a wide screen keeps the picture clear: no party window over it');
+    } else {
+        check(!field.heroes, 'a wide screen keeps the picture clear: no party window over it');
+        // 1.0.4: a phone on its side puts a window in a column beside the picture, not over it and under the touch deck
+        await page.evaluate(() => { __sb.G.loc = { at: 'world', node: 'hearthmere' }; __sb.act({ t: 'noop' }); });
+        await page.waitForTimeout(400);
+        const sideBy = await page.evaluate(() => {
+            const s = document.getElementById('stage').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect();
+            const deck = [...document.querySelectorAll('#touch button')].some((b) => b.getBoundingClientRect().width > 0);
+            return { side: document.body.classList.contains('side'), deck, apart: p.left >= s.right - 1, inside: p.right <= innerWidth + 1 && p.bottom <= innerHeight + 1 && p.top >= -1, h: Math.round(p.height) };
+        });
+        check(sideBy.side && !sideBy.deck && sideBy.apart && sideBy.inside, `on its side, the map's roads sit in a column beside the picture, on screen, with the deck put away (${JSON.stringify(sideBy)})`);
+        await tap('#panel .opt');          // Enter Hearthmere, by a tap
+        await page.waitForTimeout(400);
+        check((await mode(page)) === 'town' && !(await page.evaluate(() => document.body.classList.contains('side'))) && (await page.locator('#btn-a').isVisible()), 'and walking in the village gives the whole picture and the deck back');
+    }
     noErrors('the field window');
 
     await tap('#btn-b');

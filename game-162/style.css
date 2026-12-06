@@ -43,6 +43,14 @@ button { font-family: inherit; }
 #dock { position: relative; flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--safe-b); }
 body.landscape #dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; flex: none; pointer-events: none; }
 body.landscape #dock > * { pointer-events: auto; }
+/* a phone on its side with a window up: the picture on the left, the window in a column of its own (main.js) */
+body.side #app { flex-direction: row; justify-content: center; }
+body.side #stage { align-self: center; }
+body.side #dock {
+    position: relative; left: auto; bottom: auto; transform: none; flex: none; height: 100%; pointer-events: auto;
+    padding: calc(4px + var(--safe-t)) calc(4px + var(--safe-r)) calc(4px + var(--safe-b)) 0;
+}
+body.side #touch { display: none; }
 
 /* ------------------------------------------------------------------ windows */
 .win {
@@ -54,6 +62,9 @@ body.landscape #dock > * { pointer-events: auto; }
 }
 #panel { margin: 4px; max-height: 100%; overflow-y: auto; }
 body.landscape #panel { margin: 0 auto 6px; max-height: 44vh; width: min(760px, 96vw); }
+body.side #panel { margin: 0 0 0 4px; width: auto; max-height: 100%; flex: 1 1 auto; }
+/* with the touch deck at the sides, a window over the picture fits between the d-pad and A/B, never under them */
+body.landscape.touch:not(.side) #panel { width: max(280px, min(760px, calc(100vw - 380px))); }
 body.portrait #panel { flex: 1 1 auto; }
 #panel.slim { flex: none; }
 
@@ -115,21 +126,24 @@ body.landscape .bbox { display: grid; grid-template-columns: minmax(0, 1fr) minm
 body.landscape .bbox > :not(.bparty) { grid-column: 2; }
 body.landscape .bbox > .bparty { grid-row: 1 / span 9; }
 body.landscape .bbox .bcmd { margin-top: 0; }
+body.side .bbox { display: block; }
+body.side .bhero { padding: 1px 4px; font-size: 14px; }
+body.side .bcmd .opt { font-size: 14px; }
 
 /* the field window: walking about on a tall screen, the space under the picture shows the party */
-.field { display: flex; flex-direction: column; gap: 6px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
 .fquest .fq-k { font-family: var(--head); font-size: 9px; color: var(--gold); margin-right: 4px; }
 .fquest .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fparty { display: grid; grid-template-columns: 1fr; gap: 3px; }
 @media (min-width: 600px) { .fparty { grid-template-columns: 1fr 1fr; } }
 .fhero {
-    display: grid; grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: center;
-    min-height: 52px; padding: 4px 8px 4px 4px; text-align: left; font: inherit; font-size: 15px; color: var(--text);
+    display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: center;
+    min-height: 46px; padding: 2px 8px 2px 4px; text-align: left; font: inherit; font-size: 15px; color: var(--text);
     background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000;
 }
 .fhero:hover, .fhero:focus-visible { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.35); outline: none; }
 .fhero.ko { opacity: 0.5; }
-.fh-spr { display: flex; justify-content: center; align-items: flex-end; height: 44px; overflow: hidden; }
+.fh-spr { display: flex; justify-content: center; align-items: flex-end; height: 40px; overflow: hidden; }
 .fh-main { display: flex; flex-direction: column; min-width: 0; }
 .fh-name, .fh-cls { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fh-cls { font-size: 12px; color: var(--dim); }
@@ -138,9 +152,9 @@ body.landscape .bbox .bcmd { margin-top: 0; }
 .fh-bar b { font-weight: normal; font-size: 10px; color: var(--text); }
 .fh-bar .bar { min-width: 24px; }
 .fh-bar .num { min-width: 4.2em; text-align: right; }
-.fsup { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px 6px; padding: 6px 8px; min-height: 44px; font: inherit; font-size: 14px; color: var(--text); background: rgba(0, 0, 0, 0.22); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000; }
+.fsup { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 3px 4px; min-height: 44px; font: inherit; font-size: 14px; color: var(--text); background: rgba(0, 0, 0, 0.22); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000; }
 .fsup:hover, .fsup:focus-visible { border-color: rgba(255, 255, 255, 0.35); outline: none; }
-.fsup .fs { display: flex; align-items: center; gap: 4px; }
+.fsup .fs { display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 12px; line-height: 1.1; }
 .fsup .fs.none { opacity: 0.4; }
 .fmenu { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .fmenu .opt { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 12px; text-align: center; }

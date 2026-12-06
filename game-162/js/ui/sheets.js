@@ -485,7 +485,7 @@ export class Sheets {
     recruitTab() {
         const G = this.G;
         const cost = L.recruitCost(G);
-        const st = this.rec || (this.rec = { cls: 'knight', sex: 'f', name: HERO_NAMES[(Math.random() * HERO_NAMES.length) | 0] });
+        const st = this.rec || (this.rec = { cls: 'knight', sex: 'f', name: freshName(G) });
         const box = h('div');
         box.append(h('p.small', `${G.heroes.length}/8 heroes. ${cost ? `The next recruit asks ${fmt(cost)} G.` : 'The first three companions join for free.'} Up to ${MAX_PARTY} fight; the rest wait in reserve and still learn.`));
         box.append(h('div.row', h('span', 'Name'), h('input', { type: 'text', value: st.name, maxlength: '12', oninput: (e) => { st.name = e.target.value; } })));
@@ -764,6 +764,13 @@ export class Sheets {
 }
 
 // ------------------------------------------------------------------ text helpers
+/** A suggested name for a recruit that nobody in the company already has (two Gwyns are one too many). */
+function freshName(G) {
+    const taken = new Set(G.heroes.map((x) => x.name.toLowerCase()));
+    const free = HERO_NAMES.filter((n) => !taken.has(n.toLowerCase()));
+    const pool = free.length ? free : HERO_NAMES;
+    return pool[(Math.random() * pool.length) | 0];
+}
 const FAIL = {
     poor: 'Not enough gold.', mats: 'You are missing materials.', ore: 'Not enough ore.', locked: 'Not yet.', full: 'No room.', notsold: 'Not sold here.',
     bad: 'That won\'t work.', none: 'You have none.', cannot: 'They can\'t use that.', needgift: 'Past +6 needs the forge-sage\'s flame.', max: 'It can\'t go higher.',

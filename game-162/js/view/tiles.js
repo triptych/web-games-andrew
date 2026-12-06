@@ -8,6 +8,9 @@ export const TILE = 16;
 function canvas() {
     const cv = document.createElement('canvas');
     cv.width = cv.height = TILE;
+    // Kept in ordinary memory, not on the GPU: a phone that reclaims graphics memory (another app, the screen off)
+    // empties GPU canvases, and a tile painted once would then draw blank for ever (1.0.4: dungeons went dark).
+    cv.getContext('2d', { willReadFrequently: true });
     return cv;
 }
 /** A small deterministic noise for speckles (no Math.random: a tile must paint the same every time). */
