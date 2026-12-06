@@ -136,6 +136,7 @@ export class Sheets {
     partyList() {
         const G = this.G;
         const box = h('div.list');
+        box.append(this.bestBar(null));
         for (const id of G.party) box.append(this.heroRow(G.heroes.find((x) => x.id === id), true));
         const bench = G.heroes.filter((x) => !G.party.includes(x.id));
         if (bench.length) { box.append(h('h3', 'In reserve (they earn a third of the XP)')); for (const x of bench) box.append(this.heroRow(x, false)); }
@@ -149,7 +150,7 @@ export class Sheets {
             icon: spriteEl(heroLook(x), 36),
             label: h('span', x.name, ' ', h('span.dim.small', `Lv ${x.lv} ${CLASSES[x.main].name}${x.sub ? ' / ' + CLASSES[x.sub].name : ''}`)),
             sub: h('span', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px', marginTop: '3px' } }, h('span', bar(x.hp, s.hp), `${x.hp}/${s.hp}`), h('span', bar(x.mp, s.mp, 'mp'), `${x.mp}/${s.mp}`)),
-            right: active ? '' : 'reserve',
+            right: active ? '' : 'reserve', go: true,
             onclick: () => this.push(() => this.heroPage(x.id)),
         });
     }
@@ -190,14 +191,27 @@ export class Sheets {
         }
         return box;
     }
+    // Two buttons: equip the best gear on one hero, or on the whole party (hid null: the whole party only).
+    bestBar(hid) {
+        const G = this.G;
+        const x = hid != null ? G.heroes.find((q) => q.id === hid) : null;
+        const run = (cmd, who) => {
+            const r = this.act(cmd);
+            if (r && typeof r === 'object') this.ui.toast(r.changed ? `${who}: ${r.changed} piece${r.changed === 1 ? '' : 's'} changed.` : `${who}: already wearing the best you have.`);
+        };
+        return h('div.bestbar',
+            x ? h('button.btn.sm.act', { type: 'button', disabled: !!G.battle, onclick: () => run({ t: 'autoequip', hid: x.id }, x.name) }, icon('sword', 20), ` Equip best: ${x.name}`) : null,
+            h('button.btn.sm.act', { type: 'button', disabled: !!G.battle, onclick: () => run({ t: 'autoequip', all: true }, 'The party') }, icon('heavy', 20), ' Equip best: whole party'));
+    }
     equipTab(x) {
         const G = this.G;
         const box = h('div.list');
+        box.append(this.bestBar(x.id));
         for (const slot of ['weapon', 'armor', 'acc']) {
             const g = x.eq[slot] != null ? gearBy(G, x.eq[slot]) : null;
             box.append(opt({
                 icon: g ? itemIcon(g.id) : icon('mat'), label: h('span', h('span.dim.small', `${slot === 'acc' ? 'Accessory' : slot === 'weapon' ? 'Weapon' : 'Armour'}: `), g ? gearLabel(g) : '—'),
-                sub: g ? gearDesc(g) : null, onclick: () => this.push(() => this.pickGear(x.id, slot)),
+                sub: g ? gearDesc(g) : null, go: true, onclick: () => this.push(() => this.pickGear(x.id, slot)),
             }));
         }
         return box;
@@ -445,17 +459,32 @@ export class Sheets {
         if (!ids.length) box.append(h('div.dim', 'Sold out.'));
         return box;
     }
+    // One button to sell all the junk: junk items, and plain spare gear no hero would rather wear.
+    junkRow() {
+        const G = this.G;
+        const j = L.junk(G);
+        const n = j.items.reduce((t, x) => t + x[1], 0) + j.gear.length;
+        const what = [...j.items.map(([id, k]) => `${nameOf(id)}${k > 1 ? ' ×' + k : ''}`), ...(j.gear.length ? [`${j.gear.length} piece${j.gear.length === 1 ? '' : 's'} of spare gear`] : [])];
+        return opt({
+            icon: icon('gold'), cls: 'junk', disabled: !n,
+            label: h('span', h('b', 'Sell all junk'), ' ', h('span.dim.small', n ? `${n} thing${n === 1 ? '' : 's'}` : '')),
+            sub: n ? what.join(' · ') : 'No junk: worn, better, gemmed, forged and rare gear is kept.',
+            right: n ? h('span.gold', `+${fmt(j.gold)} G`) : null,
+            onclick: () => { const r = this.act({ t: 'sellJunk' }); if (r && typeof r === 'object') this.ui.toast(`Sold ${n} thing${n === 1 ? '' : 's'} for ${fmt(r.gold)} G.`); },
+        });
+    }
     sellList(filter) {
         const G = this.G;
         const box = h('div.list');
+        box.append(this.junkRow());
         const ids = Object.keys(G.inv).filter((id) => ITEMS[id] && !['key', 'rod'].includes(ITEMS[id].cat) && filter(ITEMS[id])).sort();
         for (const id of ids) {
             const p = L.sellPrice(G, id);
-            const row = h('div.row2', { style: { flexWrap: 'nowrap' } }, opt({ icon: itemIcon(id), label: nameOf(id), sub: `you have ${count(G, id)}`, right: h('span.gold', `${fmt(p)} G`), onclick: () => this.act({ t: 'sell', id, n: 1 }) }));
+            const row = h('div.row2', { style: { flexWrap: 'nowrap' } }, opt({ icon: itemIcon(id), label: h('span', nameOf(id), ITEMS[id].cat === 'junk' ? h('span.chip.junkchip', 'junk') : null), sub: `you have ${count(G, id)}`, right: h('span.gold', `${fmt(p)} G`), onclick: () => this.act({ t: 'sell', id, n: 1 }) }));
             if (count(G, id) > 1) row.append(h('button.btn.sm', { onclick: () => this.act({ t: 'sell', id, n: count(this.G, id) }) }, 'All'));
             box.append(row);
         }
-        if (!ids.length) box.append(h('div.dim', 'Nothing to sell.'));
+        if (!ids.length) box.append(h('div.dim', 'Nothing else to sell.'));
         return box;
     }
     storeTabs(shop, town) {
@@ -665,8 +694,10 @@ export class Sheets {
     sellGearTab() {
         const G = this.G;
         const box = h('div.list');
-        for (const g of G.gear.filter((q) => !wornBy(G, q.uid) && !EQUIP[q.id].legend)) box.append(opt({ icon: itemIcon(g.id), label: gearLabel(g), sub: gearDesc(g), right: h('span.gold', `${fmt(Math.round(gearValue(g) * 0.4))} G`), onclick: () => this.act({ t: 'sellGear', uid: g.uid }) }));
-        if (!box.children.length) box.append(h('div.dim', 'Nothing spare to sell.'));
+        box.append(this.junkRow());
+        const junk = new Set(L.junk(G).gear);
+        for (const g of G.gear.filter((q) => !wornBy(G, q.uid) && !EQUIP[q.id].legend)) box.append(opt({ icon: itemIcon(g.id), label: h('span', gearLabel(g), junk.has(g.uid) ? h('span.chip.junkchip', 'junk') : null), sub: gearDesc(g), right: h('span.gold', `${fmt(Math.round(gearValue(g) * 0.4))} G`), onclick: () => this.act({ t: 'sellGear', uid: g.uid }) }));
+        if (box.children.length === 1) box.append(h('div.dim', 'Nothing spare to sell.'));
         return box;
     }
     arcanum(town) {

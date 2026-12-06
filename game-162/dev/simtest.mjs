@@ -164,6 +164,35 @@ if (want('rules')) {
     ok(G.heroes.every((h) => h.eq.weapon != null && h.eq.armor != null), 'every hero starts armed and armoured');
     ok(Gm.act(G, { t: 'recruit', name: 'X', cls: 'monk' }) === 'poor' || G.recruits > 3, 'the fourth companion costs gold');
 
+    // equip best and sell junk
+    {
+        const J = ready(12);
+        const ash = J.heroes[0], lark = J.heroes.find((x) => x.main === 'mage');
+        const w0 = core.gearBy(J, ash.eq.weapon);
+        const big = core.addGear(J, 'sword5', 0), old = core.addGear(J, 'sword1', 0), shiny = core.addGear(J, 'sword1', 2);
+        core.addItem(J, 'old_boot', 2);
+        let jk = life.junk(J);
+        ok(!jk.gear.includes(big.uid) && !jk.gear.includes(shiny.uid), 'junk keeps an upgrade and rare gear');
+        ok(jk.gear.includes(old.uid) || party.gearScore(old) > party.gearScore(w0), 'junk takes a plain sword nobody wants');
+        ok(jk.items.some(([id, n]) => id === 'old_boot' && n === 2), 'junk takes the old boots');
+        const r1 = Gm.act(J, { t: 'autoequip', hid: ash.id });
+        ok(r1.changed >= 1 && ash.eq.weapon === big.uid, `equip best gives ${ash.name} the best sword (${r1.changed} changed)`);
+        ok(Gm.act(J, { t: 'autoequip', hid: ash.id }).changed === 0, 'equip best again changes nothing');
+        ok(lark.eq.weapon == null || !core.gearBy(J, lark.eq.weapon).id.startsWith('sword'), 'a mage is not handed a sword');
+        const all = Gm.act(J, { t: 'autoequip', all: true });
+        ok(typeof all.changed === 'number' && J.heroes.every((x) => ['weapon', 'armor', 'acc'].every((sl) => x.eq[sl] == null || party.canWear(x, core.gearBy(J, x.eq[sl])))), `equip best for all keeps every piece wearable (${all.changed} changed)`);
+        const worn = J.heroes.flatMap((x) => ['weapon', 'armor', 'acc'].map((sl) => x.eq[sl]).filter((u) => u != null));
+        ok(new Set(worn).size === worn.length, 'no piece is worn twice');
+        jk = life.junk(J);
+        const g0 = J.gold, n0 = J.gear.length;
+        const r2 = Gm.act(J, { t: 'sellJunk' });
+        ok(r2 !== 'none' && J.gold === g0 + jk.gold && J.gear.length === n0 - jk.gear.length && core.count(J, 'old_boot') === 0, `sell junk sells it all for ${jk.gold} G`);
+        ok(J.gear.includes(big) && J.gear.includes(shiny) && worn.every((u) => core.gearBy(J, u)), 'and keeps worn, better and rare gear');
+        ok(Gm.act(J, { t: 'sellJunk' }) === 'none', 'with no junk left it sells nothing');
+        J.battle = { phase: 'cmd' };
+        ok(Gm.act(J, { t: 'autoequip', all: true }) === 'busy', 'no equipping mid-battle');
+    }
+
     // battle: a weak foe falls, xp and gold arrive
     const gold0 = G.gold, xp0 = G.heroes[0].xp;
     battle.startBattle(G, [{ mid: 'mosslet', lv: 1 }], { kind: 'normal' });

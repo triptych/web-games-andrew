@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.5
+**Status:** v1.0.6
 
 ---
 
@@ -167,6 +167,10 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.6**: "Sell all junk" in every Sell list and "Equip best" (one hero, or the whole party) on the Equip page and the
+  Party list. Every choice is drawn as a raised button, and rows that open a page end in a chevron. Auto-battle's Stop
+  button stays on screen while the fight plays (it used to wait for a pause that never came), and auto-battle ends with
+  its fight.
 - **1.0.5**: the portrait party window cut off its menu buttons on a phone. The touch deck is smaller (still ≥ 44 px a
   button), the rows are trimmed, and the menu buttons are pinned to the bottom of the window.
 - **1.0.4**: dungeons drew dark on an Android phone (the cached tile canvases came back empty after the phone reclaimed
