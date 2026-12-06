@@ -191,6 +191,11 @@ function updateZoomBtn() {
     if (mapBtn.hidden === dun) mapBtn.hidden = !dun;
     hud.classList.toggle('mappable', dun);
     if (!dun && view.bigMap && m !== 'battle') view.bigMap = false;
+    // 1.0.8: on a tall screen, a window of choices (a battle, the world map, an outpost, a question) is all taps:
+    // the d-pad and A/B step aside so the window has the whole height under the picture. The title has no deck either.
+    const nodeck = !G || m === 'battle' || m === 'world' || m === 'prompt' || (m === 'town' && G.loc.town !== 'hearthmere');
+    if (document.body.classList.contains('nodeck') !== nodeck) document.body.classList.toggle('nodeck', nodeck);
+    if (document.body.classList.contains('attitle') === !!G) document.body.classList.toggle('attitle', !G);
     mapBtn.classList.toggle('on', view.bigMap);
     mapBtn.setAttribute('aria-pressed', String(view.bigMap));
     const label = `${view.zoom}×`;
@@ -229,6 +234,8 @@ function layout() {
     stage.style.height = `${h}px`;
     view.resize(w, h);
     view.zoom = zoomFor(w);
+    // a narrow picture (a phone, or one beside a window) puts the place name under ← Games, clear of the gold
+    document.body.classList.toggle('narrowstage', w < 600);
     document.getElementById('dock').style.width = side ? `${col}px` : land ? `${Math.min(w, vw)}px` : '';
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
 }

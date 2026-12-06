@@ -419,6 +419,26 @@ async function phone(w, h) {
         const closed = await page.evaluate(() => !__sb.view.bigMap);
         check(opened && closed, `in a dungeon the map button opens a large automap and a tap closes it (${opened} ${closed})`);
         await page.evaluate(() => { const G = __sb.G; G.dun = null; G.loc = { at: 'town', town: 'hearthmere', node: 'hearthmere' }; __sb.act({ t: 'noop' }); });
+        // 1.0.8: a window of choices on a tall screen (a battle, the world map) gets the whole height: the deck steps aside
+        await page.evaluate(async () => {
+            const { startBattle } = await import('./js/sim/battle.js');
+            startBattle(__sb.G, [{ mid: 'dire_rat', lv: 1 }], { bg: 'bg-forest' });
+            __sb.act({ t: 'noop' });
+        });
+        await page.waitForFunction(() => !__sb.view.busy() && !!document.querySelector('#panel .bcmd'), null, { timeout: 8000 }).catch(() => {});
+        const bfit = await page.evaluate(() => {
+            const deck = [...document.querySelectorAll('#touch button')].some((b) => b.getBoundingClientRect().width > 0);
+            const p = document.getElementById('panel'), opts = [...p.querySelectorAll('.bcmd .opt, .bauto .opt')];
+            const last = opts.at(-1)?.getBoundingClientRect();
+            return { deck, n: opts.length, lastBottom: Math.round(last?.bottom ?? 0), h: innerHeight, scrolls: p.scrollHeight > p.clientHeight + 1 };
+        });
+        check(!bfit.deck && bfit.n >= 7 && bfit.lastBottom <= bfit.h && !bfit.scrolls, `in a battle on a tall screen the deck steps aside and every command fits (${JSON.stringify(bfit)})`);
+        await page.evaluate(() => { __sb.ui.autoBattle = true; __sb.ui.sig = ''; });
+        await page.waitForFunction(() => __sb.G.battle?.phase === 'over' && !__sb.view.busy(), null, { timeout: 30000 }).catch(() => {});
+        await page.evaluate(() => __sb.ui.endBattle());
+        await page.waitForFunction(() => __sb.mode === 'town', null, { timeout: 5000 }).catch(() => {});
+        await page.waitForTimeout(150);
+        check(await page.locator('#btn-a').isVisible(), 'and walking about brings the deck back');
     } else {
         check(!field.heroes, 'a wide screen keeps the picture clear: no party window over it');
         // 1.0.4: a phone on its side puts a window in a column beside the picture, not over it and under the touch deck
@@ -427,9 +447,12 @@ async function phone(w, h) {
         const sideBy = await page.evaluate(() => {
             const s = document.getElementById('stage').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect();
             const deck = [...document.querySelectorAll('#touch button')].some((b) => b.getBoundingClientRect().width > 0);
-            return { side: document.body.classList.contains('side'), deck, apart: p.left >= s.right - 1, inside: p.right <= innerWidth + 1 && p.bottom <= innerHeight + 1 && p.top >= -1, h: Math.round(p.height) };
+            // 1.0.8: the place name and the gold must not run into each other on the smaller picture
+            const a = document.getElementById('hud-where').getBoundingClientRect(), g = document.getElementById('hud-gold').getBoundingClientRect();
+            const clash = a.width > 0 && a.right > g.left && a.left < g.right && a.bottom > g.top && a.top < g.bottom;
+            return { side: document.body.classList.contains('side'), deck, apart: p.left >= s.right - 1, inside: p.right <= innerWidth + 1 && p.bottom <= innerHeight + 1 && p.top >= -1, h: Math.round(p.height), clash };
         });
-        check(sideBy.side && !sideBy.deck && sideBy.apart && sideBy.inside, `on its side, the map's roads sit in a column beside the picture, on screen, with the deck put away (${JSON.stringify(sideBy)})`);
+        check(sideBy.side && !sideBy.deck && sideBy.apart && sideBy.inside && !sideBy.clash, `on its side, the map's roads sit in a column beside the picture, on screen, with the deck put away (${JSON.stringify(sideBy)})`);
         await tap('#panel .opt');          // Enter Hearthmere, by a tap
         await page.waitForTimeout(400);
         check((await mode(page)) === 'town' && !(await page.evaluate(() => document.body.classList.contains('side'))) && (await page.locator('#btn-a').isVisible()), 'and walking in the village gives the whole picture and the deck back');
@@ -461,6 +484,25 @@ async function phone(w, h) {
     });
     check(!pinned.length, `the menu's tabs and Close stay pinned over a long list${pinned.length ? ' (' + pinned.join(' ') + ')' : ''}`);
     await tap('#btn-b'); await page.waitForTimeout(150);
+    // 1.0.8: every setting is a thumb-sized control (the sliders were 16 px tall)
+    if (!(await sheetOpen(page))) await page.evaluate(() => __sb.ui.openMenu());
+    await page.waitForTimeout(150);
+    await tap('#sheet .tab:has-text("System")'); await page.waitForTimeout(150);
+    await tap('#sheet .opt:has-text("Settings")'); await page.waitForTimeout(150);
+    const sets = await page.evaluate(() => {
+        const bad = [];
+        const d = document.querySelector('#settings [data-close]').getBoundingClientRect();
+        if (!document.querySelector('#settings').contains(document.elementFromPoint(d.left + d.width / 2, d.top + d.height / 2))) bad.push('Settings is under the menu');
+        for (const el of document.querySelectorAll('#settings input, #settings select, #settings button')) {
+            const r = el.getBoundingClientRect();
+            if (r.width && (r.height < 44 || r.width < 44)) bad.push(`${el.id || el.textContent} ${Math.round(r.width)}×${Math.round(r.height)}`);
+        }
+        return bad;
+    });
+    check(!sets.length, `Settings opens over the menu, and its sliders, lists and buttons are ≥ 44 px${sets.length ? ' (' + sets.join('; ') + ')' : ''}`);
+    await tap('#settings [data-close]'); await page.waitForTimeout(150);
+    check(await page.evaluate(() => document.getElementById('settings').hidden && __sb.ui.sheets.open), 'and Done goes back to the menu');
+    for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
     check(await noHScroll(page), 'no sideways scroll');
     noErrors(`phone ${w}×${h}`);
 }

@@ -51,6 +51,8 @@ body.side #dock {
     padding: calc(4px + var(--safe-t)) calc(4px + var(--safe-r)) calc(4px + var(--safe-b)) 0;
 }
 body.side #touch { display: none; }
+/* 1.0.8: a tall screen showing a window of choices (battle, world map, outpost, a question) and the title: no deck */
+body.portrait.nodeck #touch, body.attitle #touch { display: none; }
 
 /* ------------------------------------------------------------------ windows */
 .win {
@@ -99,6 +101,8 @@ h3 { font-size: 11px; color: var(--accent); margin: 10px 0 6px; }
 .opt:active:not([disabled]), .btn:active:not([disabled]), .tab:active:not([disabled]), .node:active:not([disabled]), .fhero:active, .fsup:active {
     transform: translateY(2px); box-shadow: var(--key-pressed); filter: brightness(0.92);
 }
+/* 1.0.8: a row that only informs (a market price, a bestiary card) uses the row's shape but not the button face */
+div.opt, div.opt:hover { background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.16); box-shadow: none; cursor: default; transform: none; filter: none; }
 /* off: flat and dashed, so it reads as "not now" rather than "not a button" */
 .opt[disabled], .opt.off, .btn[disabled], .node[disabled], .tab[disabled] {
     background: rgba(0, 0, 0, 0.22); border: 1px dashed rgba(255, 255, 255, 0.22); box-shadow: none; opacity: 0.6; cursor: default; transform: none; filter: none;
@@ -125,8 +129,8 @@ h3 { font-size: 11px; color: var(--accent); margin: 10px 0 6px; }
 .opt .grow { flex: 1; min-width: 0; }
 .cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 4px; }
 .row2 { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 0 0 8px; }
-.tab { min-height: 44px; padding: 6px 12px; border-radius: 7px; font-size: 14px; }
+.tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 4px; margin: 0 0 8px; }
+.tab { min-height: 44px; padding: 6px 8px; border-radius: 7px; font-size: 14px; text-align: center; }
 /* the open tab is pressed in and lit */
 .tab.on, .tab.on:hover { background: linear-gradient(180deg, #ffe48a, var(--accent)); color: #1a1400; text-shadow: none; border-color: #fff3c4; border-bottom-color: #8a6a10; box-shadow: inset 0 2px 3px rgba(120, 80, 0, 0.45); transform: translateY(1px); }
 
@@ -165,7 +169,7 @@ body.side .bcmd .opt { font-size: 14px; }
 
 /* the field window: walking about on a tall screen, the space under the picture shows the party */
 .field { display: flex; flex-direction: column; gap: 4px; }
-.fquest .fq-k { font-family: var(--head); font-size: 9px; color: var(--gold); margin-right: 4px; }
+.fquest .fq-k { font-family: var(--head); font-size: 10px; color: var(--gold); margin-right: 4px; }
 .fquest { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
 .fquest .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fparty { display: grid; grid-template-columns: 1fr; gap: 3px; }
@@ -217,7 +221,8 @@ body.landscape #touch > * { pointer-events: auto; }
 #hud > * { pointer-events: auto; }
 #hud-where { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-family: var(--head); font-size: 10px; padding: 5px 8px; background: rgba(10, 12, 40, 0.75); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 /* narrow screens: the place name drops under the ← Games link so it never crowds the gold */
-@media (max-width: 560px) { #hud-where { top: 56px; left: 6px; transform: none; max-width: calc(100% - 12px); font-size: 9px; } }
+body.narrowstage #hud-where { top: 56px; left: 6px; transform: none; max-width: calc(100% - 12px); }
+@media (max-width: 560px) { #hud-where { top: 56px; left: 6px; transform: none; max-width: calc(100% - 12px); } }
 #hud-gold { position: absolute; top: 6px; right: 58px; font-size: 14px; padding: 5px 8px; background: rgba(10, 12, 40, 0.75); border-radius: 4px; color: var(--gold); }
 .ibtn { position: absolute; top: 4px; right: 6px; width: 44px; height: 44px; font-size: 20px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, 0.6); background: rgba(20, 30, 90, 0.8); color: #fff; cursor: pointer; }
 /* 1.0.7: the map zoom sits beside the menu button wherever there is a map to zoom */
@@ -233,6 +238,8 @@ body.landscape #touch > * { pointer-events: auto; }
 /* ------------------------------------------------------------------ screens: full-height sheets over everything */
 .screen { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: calc(54px + var(--safe-t)) calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l)); background: rgba(4, 5, 16, 0.55); }
 .screen[hidden] { display: none; }
+/* 1.0.8: Settings and How to Play open over the in-game menu (#sheet, added later), not hidden behind it */
+#settings, #howto { z-index: 35; }
 .sheet {
     width: min(820px, 100%); max-height: 100%; overflow-y: auto;
     background: linear-gradient(180deg, var(--win-a), var(--win-b));
@@ -248,12 +255,19 @@ body.landscape #touch > * { pointer-events: auto; }
 .sheet p { line-height: 1.4; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; }
 .row input[type=range] { flex: 1; max-width: 220px; }
-select, input[type=text] { font-family: inherit; font-size: 16px; min-height: 40px; padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.5); background: #0b1040; color: var(--text); }
+/* 1.0.8: sliders with a track and thumb big enough for a thumb (the native ones are 16 px tall) */
+input[type=range] { -webkit-appearance: none; appearance: none; height: 44px; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: #0b1040; border: 1px solid rgba(255, 255, 255, 0.5); }
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: #0b1040; border: 1px solid rgba(255, 255, 255, 0.5); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; background: linear-gradient(180deg, #ffe48a, var(--accent)); border: 2px solid #fff3c4; box-shadow: 0 2px 0 #7a5a08; }
+input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(180deg, #ffe48a, var(--accent)); border: 2px solid #fff3c4; box-shadow: 0 2px 0 #7a5a08; }
+input[type=range]:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+select, input[type=text] { font-family: inherit; font-size: 16px; min-height: 44px; padding: 4px 8px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.5); background: #0b1040; color: var(--text); }
 .btn { min-height: 44px; padding: 8px 16px; font-size: 16px; border-radius: 7px; }
 .btn.primary, .btn.primary:hover { background: linear-gradient(180deg, #ffe48a 0%, var(--accent) 55%, #e0a92a 100%); color: #1a1400; text-shadow: none; border-color: #fff3c4; border-bottom-color: #7a5a08; }
 .btn.danger { border-color: var(--bad); color: #ffd0d0; margin-top: 10px; }
 .btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
-.btn.sm { min-height: 44px; padding: 4px 10px; font-size: 14px; }
+.btn.sm { min-height: 44px; min-width: 44px; padding: 4px 10px; font-size: 14px; }
 
 #title { background: transparent; align-items: flex-end; padding-bottom: calc(24px + var(--safe-b)); }
 .title-sheet { width: min(420px, 100%); text-align: center; background: linear-gradient(180deg, rgba(43, 58, 158, 0.88), rgba(18, 26, 82, 0.92)); }
@@ -311,6 +325,30 @@ body.qb-on #toasts { top: calc(170px + var(--safe-t)); }
 .quest ul.steps li.done .tick { color: var(--good); }
 .quest ul.steps li.next { outline: 1px solid var(--gold); }
 .quest ul.steps li.next .tick { color: var(--gold); }
+
+/* 1.0.8: the menu's heading: the day and gold on one line, the sages on the next */
+.mhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 10px; margin: 4px 0 10px; }
+.mhead h2 { margin: 0; }
+.mhead .sages { font-size: 14px; color: var(--dim); }
+/* 1.0.8: a trading-post line: what it is on top, then its buttons; on a wide window they sit side by side */
+.mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 6px 8px; border-radius: 7px; background: rgba(0, 0, 0, 0.22); border: 1px solid rgba(255, 255, 255, 0.16); }
+.mrow .mi { display: flex; align-items: center; gap: 8px; flex: 1 1 200px; min-width: 0; }
+.mrow .mi .grow { flex: 1; min-width: 0; }
+.mrow .mi .sub { display: block; font-size: 13px; color: var(--dim); }
+.mrow .mb { display: flex; gap: 6px; flex: 0 0 auto; margin-left: auto; }
+.mrow .mb .btn { min-width: 64px; }
+@media (max-width: 420px) { .mrow .mb { flex: 1 1 100%; } .mrow .mb .btn { flex: 1; } }
+
+/* 1.0.8: a phone on its side: the sheets give their rows the height and keep the headings small */
+body.short .sheet { padding: 8px 12px; scroll-padding: 56px 0 64px; }
+body.short .sheet h2 { font-size: 12px; margin: 2px 0 6px; }
+body.short .sheet-foot { margin: 8px -12px -8px; bottom: -8px; padding: 4px 12px 6px; }
+body.short .sheet .tabs { top: -8px; margin: 0 -12px 6px; padding: 4px 12px; }
+body.short .tabs { grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); }
+body.short .tab { padding: 4px; font-size: 13px; }
+body.short .shop-head .scene-art { width: 90px; }
+/* the sheet moves beside the ← Games link instead of under it */
+body.short .screen { padding-top: calc(8px + var(--safe-t)); padding-left: calc(100px + var(--safe-l)); }
 
 .noscript { padding: 40px; text-align: center; }
 

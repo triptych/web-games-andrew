@@ -118,7 +118,7 @@ export class Sheets {
                 if (t === 'chron') return this.chronicle();
                 return this.system();
             });
-            return h('div', h('h2', `Day ${G.day} · ${fmt(G.gold)} G · ${sagesFreed(G)}/6 sages`), bar, body);
+            return h('div', h('div.mhead', h('h2', `Day ${G.day} · ${fmt(G.gold)} G`), h('span.sages', `${sagesFreed(G)} of 6 sages freed`)), bar, body);
         });
     }
     /** The current quest: the story so far in a line, and what to do next, ticked off as it is done. */
@@ -734,11 +734,13 @@ export class Sheets {
             const b = L.tradeBuy(G, mk, g), s = L.tradeSell(G, mk, g);
             const base = ITEMS[g].price;
             const hint = s > base * 1.15 ? h('span.good', ' wanted here') : b < base * 0.85 ? h('span.good', ' cheap here') : '';
-            list.append(h('div.row2', { style: { flexWrap: 'nowrap' } },
-                h('div.opt', { style: { cursor: 'default', flex: '1' } }, itemIcon(g), h('span.grow', ITEMS[g].name, hint, h('span.sub', `buy ${fmt(b)} · sell ${fmt(s)} · have ${count(G, g)}`))),
-                h('button.btn.sm', { disabled: !listed || G.gold < b, onclick: () => this.act({ t: 'trade', good: g, n: 1 }) }, 'Buy'),
-                h('button.btn.sm', { disabled: !count(G, g), onclick: () => this.act({ t: 'trade', good: g, n: -1 }) }, 'Sell'),
-                h('button.btn.sm', { disabled: !count(G, g), onclick: () => this.act({ t: 'trade', good: g, n: -count(this.G, g) }) }, 'All')));
+            const have = count(G, g);
+            list.append(h('div.mrow',
+                h('div.mi', itemIcon(g), h('span.grow', ITEMS[g].name, hint, h('span.sub', `buy ${fmt(b)} · sell ${fmt(s)} · have ${have}`))),
+                h('div.mb',
+                    h('button.btn.sm', { disabled: !listed || G.gold < b, onclick: () => this.act({ t: 'trade', good: g, n: 1 }) }, 'Buy'),
+                    h('button.btn.sm', { disabled: !have, onclick: () => this.act({ t: 'trade', good: g, n: -1 }) }, 'Sell 1'),
+                    h('button.btn.sm', { disabled: !have, onclick: () => this.act({ t: 'trade', good: g, n: -count(this.G, g) }) }, have > 1 ? `Sell ${have}` : 'Sell all'))));
         }
         box.append(list);
         if (town === 'hearthmere') { box.append(h('h3', 'Sell anything else')); box.append(this.sellList((it) => it.cat !== 'trade')); }

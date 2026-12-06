@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.7
+**Status:** v1.0.8
 
 ---
 
@@ -167,6 +167,11 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.8**: a mobile polish pass. On a tall screen the touch deck steps aside for windows that are all taps (a
+  battle, the world map, an outpost, a question, the title), so every battle command fits; Settings and How to Play
+  open over the in-game menu instead of behind it; thumb-sized sliders and lists; tabs in an even grid; trading-post
+  lines with their own Buy and Sell buttons; the menu heading on two lines; compact sheets on a phone held sideways; the
+  place name kept clear of the gold.
 - **1.0.7**: map zoom (1×, 1.5×, 2×; 1.5× by default on a phone) for Hearthmere, dungeons and the world map, with a
   zoom button and a Settings option; the hero glides between tiles and the camera follows; the dungeon automap opens
   large over the picture (tap the corner map, the ▦ button, or M).
