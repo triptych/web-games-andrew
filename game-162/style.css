@@ -131,14 +131,15 @@ body.side .bhero { padding: 1px 4px; font-size: 14px; }
 body.side .bcmd .opt { font-size: 14px; }
 
 /* the field window: walking about on a tall screen, the space under the picture shows the party */
-.field { display: flex; flex-direction: column; gap: 5px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
 .fquest .fq-k { font-family: var(--head); font-size: 9px; color: var(--gold); margin-right: 4px; }
+.fquest { min-height: 44px; padding-top: 2px; padding-bottom: 2px; }
 .fquest .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .fparty { display: grid; grid-template-columns: 1fr; gap: 3px; }
 @media (min-width: 600px) { .fparty { grid-template-columns: 1fr 1fr; } }
 .fhero {
     display: grid; grid-template-columns: 56px minmax(0, 1fr) minmax(0, 1.15fr); gap: 8px; align-items: center;
-    min-height: 46px; padding: 2px 8px 2px 4px; text-align: left; font: inherit; font-size: 15px; color: var(--text);
+    min-height: 44px; padding: 1px 8px 1px 4px; text-align: left; font: inherit; font-size: 15px; color: var(--text);
     background: rgba(255, 255, 255, 0.04); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000;
 }
 .fhero:hover, .fhero:focus-visible { background: rgba(255, 255, 255, 0.13); border-color: rgba(255, 255, 255, 0.35); outline: none; }
@@ -152,22 +153,24 @@ body.side .bcmd .opt { font-size: 14px; }
 .fh-bar b { font-weight: normal; font-size: 10px; color: var(--text); }
 .fh-bar .bar { min-width: 24px; }
 .fh-bar .num { min-width: 4.2em; text-align: right; }
-.fsup { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 3px 4px; min-height: 44px; font: inherit; font-size: 14px; color: var(--text); background: rgba(0, 0, 0, 0.22); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000; }
+.fsup { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; padding: 2px 4px; min-height: 44px; font: inherit; font-size: 14px; color: var(--text); background: rgba(0, 0, 0, 0.22); border: 1px solid transparent; border-radius: 5px; cursor: pointer; text-shadow: 1px 1px 0 #000; }
 .fsup:hover, .fsup:focus-visible { border-color: rgba(255, 255, 255, 0.35); outline: none; }
 .fsup .fs { display: flex; flex-direction: column; align-items: center; gap: 0; font-size: 12px; line-height: 1.1; }
 .fsup .fs.none { opacity: 0.4; }
-.fmenu { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.fmenu .opt { flex-direction: column; justify-content: center; gap: 2px; padding: 6px 2px; font-size: 12px; text-align: center; }
+/* the menu's buttons stay pinned to the bottom of the window: if the party is long on a small phone, it scrolls under them */
+.fmenu { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; position: sticky; bottom: -8px; z-index: 1; margin: 0 -10px -8px; padding: 4px 10px 6px; background: var(--win-b); border-top: 1px solid rgba(255, 255, 255, 0.15); }
+.fmenu .opt { flex-direction: column; justify-content: center; gap: 1px; padding: 3px 2px; font-size: 12px; text-align: center; background: rgba(255, 255, 255, 0.07); }
 .fmenu .opt .grow { flex: none; }
 .fmenu .opt:focus-visible::before { content: none; }
 
 /* touch deck */
-#touch { display: flex; justify-content: space-between; align-items: flex-end; padding: 6px 14px 10px; flex: none; }
+#touch { display: flex; justify-content: space-between; align-items: flex-end; padding: 4px 14px 6px; flex: none; }
 /* on a tall screen the deck stays at the bottom, under the thumbs, whatever the dock above it shows */
 body.portrait #touch { margin-top: auto; }
 body.landscape #touch { position: fixed; left: 0; right: 0; bottom: calc(6px + var(--safe-b)); pointer-events: none; padding: 0 calc(16px + var(--safe-r)) 0 calc(16px + var(--safe-l)); }
 body.landscape #touch > * { pointer-events: auto; }
-#dpad { display: grid; grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); }
+/* 1.0.5: a smaller deck (still ≥ 44 px a button) leaves the window above it room for the whole party and its buttons */
+#dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 46px); gap: 2px; }
 #dpad [data-dir=up] { grid-area: 1 / 2; } #dpad [data-dir=left] { grid-area: 2 / 1; }
 #dpad [data-dir=right] { grid-area: 2 / 3; } #dpad [data-dir=down] { grid-area: 3 / 2; }
 .dbtn, .tbtn {
@@ -176,8 +179,8 @@ body.landscape #touch > * { pointer-events: auto; }
 }
 .dbtn:active, .tbtn:active, .dbtn.on { background: rgba(255, 204, 77, 0.6); }
 #abtns { display: flex; gap: 14px; align-items: flex-end; }
-.tbtn { width: 64px; height: 64px; border-radius: 50%; font-family: var(--head); font-size: 16px; }
-#btn-b { width: 54px; height: 54px; margin-bottom: 22px; }
+.tbtn { width: 60px; height: 60px; border-radius: 50%; font-family: var(--head); font-size: 16px; }
+#btn-b { width: 50px; height: 50px; margin-bottom: 20px; }
 
 /* HUD on the stage */
 #hud { position: absolute; inset: 0; pointer-events: none; }
