@@ -389,6 +389,36 @@ async function phone(w, h) {
         await page.waitForFunction(() => __sb.G.battle?.phase === 'over' && !__sb.view.busy(), null, { timeout: 30000 }).catch(() => {});
         await page.evaluate(() => __sb.ui.endBattle());
         check(!(await page.evaluate(() => __sb.ui.autoBattle)), 'auto-battle ends with its fight: the next one starts with the commands');
+        // 1.0.7: the map is drawn closer on a phone, the camera follows the hero, and the zoom button cycles 1×, 1.5×, 2×
+        await page.waitForFunction(() => __sb.mode === 'town', null, { timeout: 5000 }).catch(() => {});
+        await page.evaluate(() => __sb.ui.hideBanner());
+        await page.waitForTimeout(150);
+        const z0 = await page.evaluate(() => ({ z: __sb.view.zoom, btn: !document.getElementById('btn-zoom').hidden }));
+        check(z0.z === 1.5 && z0.btn, `a phone draws Hearthmere at 1.5× with a zoom button (${JSON.stringify(z0)})`);
+        const zs = [];
+        for (let i = 0; i < 3; i++) { await tap('#btn-zoom'); await page.waitForTimeout(80); zs.push(await page.evaluate(() => __sb.view.zoom)); }
+        check(zs.join() === '2,1,1.5', `the zoom button cycles 2×, 1×, 1.5× (${zs.join()})`);
+        const glide = await page.evaluate(async () => {
+            const x0 = __sb.G.pos.x; __sb.act({ t: 'tmove', dx: x0 > 20 ? -1 : 1, dy: 0 });
+            await new Promise((r) => setTimeout(r, 40)); const mid = __sb.view.fol?.x;
+            await new Promise((r) => setTimeout(r, 400)); return { x0, x1: __sb.G.pos.x, mid, end: __sb.view.fol?.x };
+        });
+        check(glide.x1 !== glide.x0 && glide.mid !== glide.x0 && glide.mid !== glide.x1 && glide.end === glide.x1, `the hero glides a step instead of jumping (${JSON.stringify(glide)})`);
+        // 1.0.7: the dungeon's automap, small in the corner or large over the picture
+        await page.evaluate(() => {
+            const G = __sb.G; G.loc = { at: 'world', node: 'thornwood' };
+            __sb.act({ t: 'enter', d: 'forest', floor: 1 });
+            while (__sb.mode === 'scene') __sb.act({ t: 'scene' });
+            __sb.ui.hideBanner();
+        });
+        await page.waitForTimeout(250);
+        await tap('#btn-map'); await page.waitForTimeout(150);
+        const opened = await page.evaluate(() => __sb.view.bigMap && __sb.view.mapRect.w > 150);
+        await page.waitForTimeout(400);
+        await tap('#view'); await page.waitForTimeout(150);
+        const closed = await page.evaluate(() => !__sb.view.bigMap);
+        check(opened && closed, `in a dungeon the map button opens a large automap and a tap closes it (${opened} ${closed})`);
+        await page.evaluate(() => { const G = __sb.G; G.dun = null; G.loc = { at: 'town', town: 'hearthmere', node: 'hearthmere' }; __sb.act({ t: 'noop' }); });
     } else {
         check(!field.heroes, 'a wide screen keeps the picture clear: no party window over it');
         // 1.0.4: a phone on its side puts a window in a column beside the picture, not over it and under the touch deck

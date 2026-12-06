@@ -32,6 +32,11 @@ export class View {
         this.walk = null;         // world map travel animation { from, to, t }
         this.speed = 1;
         this.floor = H;           // the lowest picture row not under a window (main.js measures it)
+        this.bigMap = false;      // 1.0.7: the dungeon's automap drawn large over the picture (toggled by the player)
+        this.mapRect = null;      // where the automap was last drawn, in field pixels (a tap there toggles it)
+        this.zoom = 1;            // 1.0.7: how close the map is drawn in Hearthmere, dungeons and the world map (main.js sets it)
+        this.fol = null;          // where the hero is drawn, gliding a step behind the tile they stand on { key, x, y }
+        this.dt = 1 / 60;
         this.hurry = false;       // a press during playback: run the queue faster until it empties
         this.onBeat = null;       // called with each battle event as it plays (the audio listens)
         this.t = 0;
@@ -158,6 +163,7 @@ export class View {
     // ------------------------------------------------------------------ the frame
     update(dt) {
         this.t += dt;
+        this.dt = dt;
         if (this.hurry && !this.bq.length && this.bt <= 0) this.hurry = false;
         const sp = this.speed * (this.hurry ? 3 : 1);
         if (this.trans > 0) this.trans = Math.max(0, this.trans - dt);
@@ -383,17 +389,36 @@ export class View {
         }
     }
 
+    // ------------------------------------------------------------------ the camera
+    /** Where to draw the hero: it glides to the tile they stand on at walking speed, so a step is a slide, not a jump. */
+    follow(key, x, y) {
+        const f = this.fol;
+        if (!f || f.key !== key || Math.abs(f.x - x) + Math.abs(f.y - y) > 2.5) return (this.fol = { key, x, y });
+        const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy), v = Math.min(0.1, this.dt) * 8.5;
+        if (d <= v) { f.x = x; f.y = y; } else { f.x += (dx / d) * v; f.y += (dy / d) * v; }
+        return f;
+    }
+    /** A camera on the hero (fx, fy in tiles) over a map of mw × mh tiles at zoom Z, held inside the map (plus a margin). */
+    camera(fx, fy, mw, mh, Z, margin = 0) {
+        const vw = W / Z, vh = H / Z;
+        const cx = Math.max(-margin, Math.min(mw * TILE - vw + margin, fx * TILE + 8 - vw / 2));
+        const cy = Math.max(-margin, Math.min(mh * TILE - vh + margin, fy * TILE + 8 - vh / 2));
+        // whole screen pixels, so the tiles never shimmer as the camera glides
+        return { camX: Math.round(cx * Z) / Z, camY: Math.round(cy * Z) / Z, vw, vh };
+    }
+
     // ------------------------------------------------------------------ dungeon
     drawDungeon(G) {
         const D = G.dun;
         const DG = DUNGEONS[D.d];
         const c = this.cx;
-        const cols = Math.ceil(W / TILE) + 1, rows = Math.ceil(H / TILE) + 1;
-        let camX = D.px * TILE + 8 - W / 2, camY = D.py * TILE + 8 - H / 2;
-        camX = Math.max(-16, Math.min(D.w * TILE - W + 16, camX));
-        camY = Math.max(-16, Math.min(D.h * TILE - H + 16, camY));
-        camX = Math.round(camX); camY = Math.round(camY);
+        const Z = this.zoom;
+        const f = this.follow(`d:${D.d}:${D.floor}`, D.px, D.py);
+        const { camX, camY, vw, vh } = this.camera(f.x, f.y, D.w, D.h, Z, 16);
+        const cols = Math.ceil(vw / TILE) + 2, rows = Math.ceil(vh / TILE) + 2;
         const x0 = Math.floor(camX / TILE), y0 = Math.floor(camY / TILE);
+        c.save();
+        c.scale(Z, Z);
         const vis = new Set(D.vis);
         const pal = DG.tiles;
         for (let ty = y0; ty < y0 + rows; ty++) {
@@ -455,7 +480,7 @@ export class View {
         }
         // the party leader
         const lead = G.heroes.find((h) => h.id === G.party[0]);
-        const px = D.px * TILE - camX + 8, py = D.py * TILE - camY + 15;
+        const px = f.x * TILE - camX + 8, py = f.y * TILE - camY + 15;
         c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(px, py, 6, 2.5, 0, 0, Math.PI * 2); c.fill();
         this.sprite(heroLook(lead), px, py - (Math.floor(this.t * 4) % 2), { h: 22, flip: D.face === 1 });
         // darkness beyond the light
@@ -466,8 +491,9 @@ export class View {
                 if (D.seen[i] && !vis.has(i)) { c.fillStyle = 'rgba(4,4,16,0.55)'; c.fillRect(tx * TILE - camX, ty * TILE - camY, TILE, TILE); }
             }
         }
-        // a soft vignette
-        const g = c.createRadialGradient(px, py - 6, 30, px, py - 6, 220);
+        c.restore();
+        // a soft vignette, round the hero on the screen
+        const g = c.createRadialGradient(px * Z, (py - 6) * Z, 30 * Z, px * Z, (py - 6) * Z, 220);
         g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.55)');
         c.fillStyle = g; c.fillRect(0, 0, W, H);
         // (the floor's name and the torch are in the HUD)
@@ -517,12 +543,26 @@ export class View {
         else { c.fillRect(sx + 2, sy + 4, 12, 4); c.fillStyle = '#ffd75a'; c.fillRect(sx + 7, sy + 7, 2, 3); }
         c.fillStyle = '#2a1a0a'; c.fillRect(sx + 2, sy + 13, 12, 1);
     }
+    /** The automap: small in the top right corner, or (bigMap) large over the picture. Remembers where it was drawn. */
     minimap(D) {
         const c = this.cx;
-        const s = D.w * 2 > 96 ? 1 : 2, mw = D.w * s, mh = D.h * s;
-        // top right, just under the HUD's menu button (54 css px down, whatever the scale)
         const k = (this.cv.clientWidth || W) / W;
-        const ox = W - mw - 4, oy = Math.min(H - mh - 4, Math.ceil(54 / k));
+        let s, ox, oy;
+        if (this.bigMap) {
+            // as large as fits under the HUD, centred, over a dimmed dungeon
+            const top = Math.ceil(52 / k), room = H - top - 16;
+            s = Math.max(1, Math.min((W - 16) / D.w, room / D.h));
+            s = s >= 2 ? Math.floor(s) : Math.floor(s * 2) / 2;
+            ox = Math.round((W - D.w * s) / 2); oy = Math.round(top + (room - D.h * s) / 2);
+            c.fillStyle = 'rgba(0,0,16,0.72)';
+            c.fillRect(0, 0, W, H);
+        } else {
+            s = D.w * 2 > 96 ? 1 : 2;
+            // top right, just under the HUD's menu button (54 css px down, whatever the scale)
+            ox = W - D.w * s - 4; oy = Math.min(H - D.h * s - 4, Math.ceil(54 / k));
+        }
+        const mw = D.w * s, mh = D.h * s;
+        this.mapRect = { x: ox - 1, y: oy - 1, w: mw + 2, h: mh + 2 };
         c.fillStyle = 'rgba(0,0,20,0.55)';
         c.fillRect(ox - 1, oy - 1, mw + 2, mh + 2);
         for (let i = 0; i < D.t.length; i++) {
@@ -532,6 +572,17 @@ export class View {
             c.fillStyle = t === T.DOWN ? '#ffd75a' : t === T.UP ? '#7cf09a' : t === T.CRYSTAL ? '#7ce8ff' : t === T.ALTAR ? '#ffffff' : 'rgba(170,190,255,0.45)';
             c.fillRect(ox + (i % D.w) * s, oy + ((i / D.w) | 0) * s, s, s);
         }
+        if (this.bigMap) {
+            // the big map also marks unopened chests you have seen, and the stairs down stand out
+            for (const ch of D.chests) if (!ch.open && D.seen[ch.y * D.w + ch.x]) { c.fillStyle = ch.vault ? '#ffe08a' : '#c08040'; c.fillRect(ox + ch.x * s + s * 0.15, oy + ch.y * s + s * 0.15, s * 0.7, s * 0.7); }
+            // a key along the bottom, each entry measured so they never run into each other
+            const key = [['■ down', '#ffd75a'], ['■ up', '#7cf09a'], ['■ chest', '#c08040'], ['■ you', '#ff5a5a'], ['· tap to close', '#cfd8ff']];
+            c.font = FONT;
+            const gap = 10, widths = key.map(([t]) => c.measureText(t).width);
+            let x = Math.round((W - widths.reduce((a, b) => a + b, 0) - gap * (key.length - 1)) / 2);
+            c.fillStyle = 'rgba(0,0,16,0.8)'; c.fillRect(0, H - 13, W, 13);
+            key.forEach(([t, col], i) => { this.text(t, x, H - 11, { color: col }); x += widths[i] + gap; });
+        }
         c.fillStyle = Math.floor(this.t * 4) % 2 ? '#ff5a5a' : '#fff';
         c.fillRect(ox + D.px * s, oy + D.py * s, s, s);
     }
@@ -540,11 +591,13 @@ export class View {
     drawHearth(G, S) {
         const c = this.cx;
         const p = G.pos;
-        let camX = p.x * TILE + 8 - W / 2, camY = p.y * TILE + 8 - H / 2;
-        camX = Math.round(Math.max(0, Math.min(HEARTH_W * TILE - W, camX)));
-        camY = Math.round(Math.max(0, Math.min(HEARTH_H * TILE - H, camY)));
-        const x0 = Math.floor(camX / TILE), y0 = Math.floor(camY / TILE);
-        const cols = Math.ceil(W / TILE) + 1, rows = Math.ceil(H / TILE) + 1;
+        const Z = this.zoom;
+        const f = this.follow('hearthmere', p.x, p.y);
+        const { camX, camY, vw, vh } = this.camera(f.x, f.y, HEARTH_W, HEARTH_H, Z);
+        const x0 = Math.max(0, Math.floor(camX / TILE)), y0 = Math.max(0, Math.floor(camY / TILE));
+        const cols = Math.ceil(vw / TILE) + 2, rows = Math.ceil(vh / TILE) + 2;
+        c.save();
+        c.scale(Z, Z);
         const anim = Math.floor(this.t * 2) % 2;
         c.imageSmoothingEnabled = false;
         for (let ty = y0; ty < y0 + rows && ty < HEARTH_H; ty++) {
@@ -569,16 +622,16 @@ export class View {
         // the buildings: walls, roofs, doors and signs
         for (const [d, r] of Object.entries(ROOFS)) {
             const sx = r.x * TILE - camX, sy = r.y * TILE - camY;
-            if (sx > W || sy > H || sx + r.w * TILE < 0 || sy + r.h * TILE < 0) continue;
+            if (sx > vw || sy > vh || sx + r.w * TILE < 0 || sy + r.h * TILE < 0) continue;
             building(c, sx, sy, r, d, this.t);
         }
         // people, sorted by row so the nearer ones stand in front
         const people = G.npcs.map((n) => ({ ...NPCS.find((q) => q.id === n.id), x: n.x, y: n.y }));
-        people.push({ id: 'you', x: p.x, y: p.y });
+        people.push({ id: 'you', x: f.x, y: f.y });
         people.sort((a, b) => a.y - b.y);
         for (const n of people) {
             const sx = n.x * TILE - camX + 8, sy = n.y * TILE - camY + 15;
-            if (sx < -20 || sy < -20 || sx > W + 20 || sy > H + 30) continue;
+            if (sx < -20 || sy < -20 || sx > vw + 20 || sy > vh + 30) continue;
             c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(sx, sy, 6, 2.5, 0, 0, Math.PI * 2); c.fill();
             if (n.id === 'you') {
                 const lead = G.heroes.find((h) => h.id === G.party[0]);
@@ -600,6 +653,7 @@ export class View {
         }
         // the bell tower rings once a sage is free
         if (S.bell) { const r = ROOFS.B; this.text('♪', r.x * TILE - camX + 50 + Math.sin(this.t * 6) * 6, r.y * TILE - camY - 10 - (this.t * 20) % 20, { color: '#ffd75a' }); }
+        c.restore();
         // evening light, deepening with the days
         const dusk = (G.day % 4) === 3 ? 0.18 : 0;
         if (dusk) { c.fillStyle = `rgba(40,20,80,${dusk})`; c.fillRect(0, 0, W, H); }
@@ -618,9 +672,12 @@ export class View {
         }
         const mk = im ? im.naturalWidth / 768 : 1;     // the picture is larger than the 768×429 map coordinates
         const mw = 768, mh = 429;
-        const camX = Math.round(Math.max(0, Math.min(mw - W, ax - W / 2)));
-        const camY = Math.round(Math.max(0, Math.min(mh - H, ay - H / 2)));
-        if (im) c.drawImage(im, camX * mk, camY * mk, W * mk, H * mk, 0, 0, W, H);
+        const Z = this.zoom, vw = W / Z, vh = H / Z;
+        const camX = Math.round(Math.max(0, Math.min(mw - vw, ax - vw / 2)) * Z) / Z;
+        const camY = Math.round(Math.max(0, Math.min(mh - vh, ay - vh / 2)) * Z) / Z;
+        c.save();
+        c.scale(Z, Z);
+        if (im) c.drawImage(im, camX * mk, camY * mk, vw * mk, vh * mk, 0, 0, vw, vh);
         // roads
         for (const [a, b, , gate] of EDGES) {
             const A = NODES[a], B = NODES[b];
@@ -634,7 +691,7 @@ export class View {
         // places
         for (const [id, N] of Object.entries(NODES)) {
             const x = N.x - camX, y = N.y - camY;
-            if (x < -30 || y < -30 || x > W + 30 || y > H + 30) continue;
+            if (x < -30 || y < -30 || x > vw + 30 || y > vh + 30) continue;
             const known = G.townsSeen[id] || G.dungeonsSeen[N.dungeon] || roadsOpenTo(G, id);
             if (!known) continue;
             const cleared = N.dungeon && (G.sages[N.dungeon] || (N.dungeon === 'hush' && G.flags.ending) || (N.dungeon === 'starwell' && G.flags.starwell_clear));
@@ -653,6 +710,7 @@ export class View {
         const bob = Math.round(Math.abs(Math.sin(this.t * (this.walk ? 12 : 3))) * 2);
         this.sprite(heroLook(lead), ax - camX, ay - camY - 6 - bob, { h: 20, flip: this.walk ? NODES[this.walk.to].x > NODES[this.walk.from].x : false });
         if (G.flags.skylark) this.text('⛵', ax - camX + 10, ay - camY - 22, { color: '#fff' });
+        c.restore();
         void S;
     }
 }

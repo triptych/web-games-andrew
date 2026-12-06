@@ -52,6 +52,8 @@
                 <div id="hud-where"></div>
                 <div id="hud-gold"></div>
                 <button id="btn-menu" class="ibtn" aria-label="Menu">☰</button>
+                <button id="btn-zoom" class="ibtn" aria-label="Map zoom" hidden>1×</button>
+                <button id="btn-map" class="ibtn" aria-label="Dungeon map" aria-pressed="false" hidden>▦</button>
             </div>
             <div id="log" aria-live="polite"></div>
         </div>
@@ -96,8 +98,9 @@
                 <tr><td>Arrows / WASD</td><td>Walk, choose</td></tr>
                 <tr><td>Enter / Space / Z</td><td>Confirm, talk, advance</td></tr>
                 <tr><td>Esc / X</td><td>Back, open the menu</td></tr>
+                <tr><td>M</td><td>Dungeon map, large or small (or tap the map in the corner)</td></tr>
             </table>
-            <p>Touch: the d-pad walks, <b>A</b> confirms, <b>B</b> opens the menu. Every window can also be tapped.</p>
+            <p>Touch: the d-pad walks, <b>A</b> confirms, <b>B</b> opens the menu. Every window can also be tapped. The buttons beside the menu zoom the map (1×, 1.5×, 2×) and, in a dungeon, open the large map.</p>
             <p>Free the six sages from their dungeons. Each one teaches your whole party a Sage Art, gives a Gift that opens new paths, and hands over a legendary weapon. A cleared dungeon opens its Echo Depths: floors without end. Not sure where to go? The menu opens at your current <b>Quest</b>.</p>
             <p>Battles are turn-based: choose every hero's command, then watch the round play out. Hit weaknesses, chain elements into reactions, and inscribe glyphs into your spells. Falling in battle is never the end: you wake at the inn, a little poorer.</p>
             <p>Between dungeons: farm, fish, cook meals that bless the next battles, craft at the workshop, forge your gear and trade goods between towns.</p>
@@ -114,6 +117,9 @@
             <label class="row">Voices <input type="range" id="set-voice" min="0" max="1" step="0.05"></label>
             <label class="row">Battle speed
                 <select id="set-speed"><option value="1">Normal</option><option value="1.6">Fast</option><option value="2.5">Fastest</option></select>
+            </label>
+            <label class="row">Map zoom
+                <select id="set-zoom"><option value="auto">Automatic</option><option value="1">Whole view (1×)</option><option value="1.5">Closer (1.5×)</option><option value="2">Closest (2×)</option></select>
             </label>
             <label class="row">Touch controls
                 <select id="set-touch"><option value="auto">Automatic</option><option value="on">Always</option><option value="off">Never</option></select>

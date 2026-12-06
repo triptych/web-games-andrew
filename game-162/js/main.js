@@ -65,6 +65,7 @@ const ui = new UI({
         audio.setVolumes(s.sfx, s.music, s.voice);
         view.speed = +s.speed || 1;
         updateTouch();
+        layout();
     },
     onQuit: () => { if (G) saveGame(G); toTitle(); },
 });
@@ -161,6 +162,41 @@ const stage = document.getElementById('stage');
  * the picture moves left and the window takes a column of its own on the right; every choice in it can be tapped,
  * so the touch deck steps aside. Walking about in Hearthmere or a dungeon keeps the whole picture and the d-pad.
  */
+// 1.0.7: the map (Hearthmere, a dungeon, the world map) is drawn closer on a phone, so its people and paths are
+// big enough to see; the camera follows the hero. Automatic is 1.5× on a picture under 700 px wide, else 1×.
+const ZOOMS = [1, 1.5, 2];
+function zoomFor(w) {
+    const z = +settings.zoom;
+    if (ZOOMS.includes(z)) return z;
+    return w < 700 ? 1.5 : 1;
+}
+const zoomBtn = document.getElementById('btn-zoom');
+zoomBtn.addEventListener('click', () => {
+    audio.init();
+    const next = ZOOMS[(ZOOMS.indexOf(view.zoom) + 1) % ZOOMS.length];
+    settings.zoom = String(next);
+    saveSettings(settings);
+    view.zoom = next;
+    zoomBtn.blur();
+});
+const mapBtn = document.getElementById('btn-map');
+mapBtn.addEventListener('click', () => { audio.init(); ui.toggleMap(); mapBtn.blur(); });
+/** The zoom button shows where there is a map to zoom: Hearthmere's streets, a dungeon, the world map. */
+function updateZoomBtn() {
+    const m = G ? mode(G) : 'title';
+    const on = !!G && !G.battle && (m === 'dungeon' || m === 'world' || (m === 'town' && G.loc.town === 'hearthmere'));
+    if (zoomBtn.hidden === on) zoomBtn.hidden = !on;
+    hud.classList.toggle('zoomable', on);
+    const dun = on && m === 'dungeon';
+    if (mapBtn.hidden === dun) mapBtn.hidden = !dun;
+    hud.classList.toggle('mappable', dun);
+    if (!dun && view.bigMap && m !== 'battle') view.bigMap = false;
+    mapBtn.classList.toggle('on', view.bigMap);
+    mapBtn.setAttribute('aria-pressed', String(view.bigMap));
+    const label = `${view.zoom}×`;
+    if (zoomBtn.textContent !== label) { zoomBtn.textContent = label; zoomBtn.setAttribute('aria-label', `Map zoom ${label}. Tap for ${ZOOMS[(ZOOMS.indexOf(view.zoom) + 1) % ZOOMS.length]}×.`); }
+}
+
 let side = false;
 function wantSide() {
     if (!G || !document.body.classList.contains('short')) return false;
@@ -192,6 +228,7 @@ function layout() {
     stage.style.width = `${w}px`;
     stage.style.height = `${h}px`;
     view.resize(w, h);
+    view.zoom = zoomFor(w);
     document.getElementById('dock').style.width = side ? `${col}px` : land ? `${Math.min(w, vw)}px` : '';
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
 }
@@ -224,6 +261,7 @@ function frame(now) {
     if (G) ui.frame(dt);
     else ui.keys();
     if (wantSide() !== side) layout();
+    updateZoomBtn();
     measureFloor();
     view.update(dt);
     view.draw(G, { title: !G, bell: G ? sagesFreed(G) > 0 : false });
@@ -234,7 +272,7 @@ function frame(now) {
 const panelEl = document.getElementById('panel');
 const whereEl = document.getElementById('hud-where');
 function measureFloor() {
-    whereEl.hidden = !!G?.battle;       // the battle's caption takes the top line
+    whereEl.hidden = !!G?.battle || (view.bigMap && !!G?.dun);    // the battle's caption takes the top line; the big map has the whole picture
     if (!document.body.classList.contains('landscape') || side || panelEl.hidden) { view.floor = H; return; }
     const s = stage.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
     view.floor = Math.max(60, Math.min(H, ((p.top - s.top) / Math.max(1, s.height)) * H));
