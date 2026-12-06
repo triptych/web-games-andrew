@@ -195,6 +195,22 @@ async function desktop() {
     for (let i = 0; i < 160 && (await mode(page)) === 'battle'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(110); }
     const after = await page.evaluate(() => ({ m: __sb.mode, bend: __sb.seen.bend || 0 }));
     check(after.m === 'dungeon' && after.bend > 0, `Enter alone wins the battle and returns to the dungeon (${after.m})`);
+    // 1.0.4: a phone that reclaimed graphics memory left the cached tile canvases empty, and dungeons drew dark.
+    // The tiles live in ordinary memory now, and coming back to the page paints them afresh.
+    const tiles = await page.evaluate(async () => {
+        const first = __sb.view.tileCache.values().next().value;
+        const cpu = !!first && first.getContext('2d').getContextAttributes().willReadFrequently === true;
+        document.dispatchEvent(new Event('visibilitychange'));
+        const cleared = __sb.view.tileCache.size === 0;
+        await new Promise((r) => setTimeout(r, 300));
+        const cv = document.getElementById('view');
+        const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let lit = 0;
+        for (let i = 0; i < d.length; i += 4 * 97) if (d[i] + d[i + 1] + d[i + 2] > 90) lit++;
+        return { cpu, cleared, again: __sb.view.tileCache.size, lit: lit / (d.length / (4 * 97)) };
+    });
+    check(tiles.cpu, 'dungeon tiles are kept in ordinary memory, not on the GPU');
+    check(tiles.cleared && tiles.again > 0 && tiles.lit > 0.05, `coming back to the page repaints the dungeon (${tiles.again} tiles, ${Math.round(tiles.lit * 100)}% lit)`);
     noErrors('battle');
 
     const before = await page.evaluate(() => ({ name: __sb.G.heroes[0].name, day: __sb.G.day, n: __sb.G.heroes.length }));

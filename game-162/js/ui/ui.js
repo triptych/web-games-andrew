@@ -326,7 +326,7 @@ export class UI {
                 type: 'button', 'aria-label': `${x.name}, level ${x.lv} ${cls}, HP ${x.hp} of ${s.hp}, MP ${x.mp} of ${s.mp}`,
                 onclick: () => this.fieldGo(() => this.openHero(x.id)),
             },
-            h('span.fh-spr', spriteEl(heroLook(x), 40)),
+            h('span.fh-spr', spriteEl(heroLook(x), 36)),
             h('span.fh-main', h('span.fh-name', x.name), h('span.fh-cls', `Lv ${x.lv} ${cls}`)),
             h('span.fh-bars',
                 h('span.fh-bar', h('b', 'HP'), bar(x.hp, s.hp), h('span.num', `${x.hp}/${s.hp}`)),

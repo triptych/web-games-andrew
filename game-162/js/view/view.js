@@ -37,6 +37,13 @@ export class View {
         this.t = 0;
         this.tileCache = new Map();
         this.lastBattle = null;
+        // If the page's graphics are lost and restored, or the page comes back from the background, paint the tiles
+        // afresh: a cached tile canvas can come back empty (they are cheap to repaint, a few dozen per floor).
+        const repaint = () => this.tileCache.clear();
+        canvas.addEventListener('contextlost', repaint);
+        canvas.addEventListener('contextrestored', repaint);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) repaint(); });
+        window.addEventListener('pageshow', repaint);
     }
     load(name) {
         if (this.img[name]) return this.img[name];
