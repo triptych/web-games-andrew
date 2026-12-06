@@ -347,6 +347,13 @@ async function phone(w, h) {
         await tap('#panel .fhero');
         await page.waitForTimeout(200);
         check(await page.evaluate(() => __sb.ui.sheets.open && !!document.querySelector('#sheet .hero-card')), "tapping a hero opens their page");
+        // 1.0.6: equip best, from a hero's Equip page
+        await page.evaluate(async () => { const core = await import('./js/sim/core.js'); core.addGear(__sb.G, 'sword4', 0); });
+        await tap('#sheet .tab[data-k=tab-hero-eq]'); await page.waitForTimeout(150);
+        const lead = await page.evaluate(() => __sb.G.heroes[0].eq.weapon);
+        await tap('#sheet .bestbar .btn'); await page.waitForTimeout(150);
+        const best = await page.evaluate(() => { const G = __sb.G; const g = G.gear.find((x) => x.uid === G.heroes[0].eq.weapon); return g?.id; });
+        check(best === 'sword4' && lead !== null, `"Equip best" puts the better sword on the hero (${best})`);
         await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150);
         for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
         await tap('#panel .fmenu .opt:nth-child(2)');
@@ -354,6 +361,34 @@ async function phone(w, h) {
         check(await page.evaluate(() => __sb.ui.sheets.open && document.querySelector('#sheet .tab.on')?.textContent === 'Items'), 'its Items button opens the Items page');
         for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
         check((await mode(page)) === 'town' && !(await sheetOpen(page)), 'and the menu closes back to the village');
+        // 1.0.6: sell all junk at the smithy, in one tap
+        await page.evaluate(async () => { const core = await import('./js/sim/core.js'); core.addItem(__sb.G, 'old_boot', 3); core.addGear(__sb.G, 'sword1', 0); __sb.G.shop = 'smithy'; });
+        await page.waitForTimeout(250);
+        await tap('#sheet .tab[data-k=tab-smith-hearthmere-sell]'); await page.waitForTimeout(150);
+        const g0 = await page.evaluate(() => __sb.G.gold);
+        await tap('#sheet .opt.junk'); await page.waitForTimeout(150);
+        const sold = await page.evaluate(() => ({ boots: __sb.G.inv.old_boot || 0, gold: __sb.G.gold, off: document.querySelector('#sheet .opt.junk')?.disabled }));
+        check(sold.boots === 0 && sold.gold > g0 && sold.off, `"Sell all junk" sells the boots and spare gear (+${sold.gold - g0} G)`);
+        for (let i = 0; i < 3 && (await sheetOpen(page)); i++) { await tap('#sheet .sheet-foot button'); await page.waitForTimeout(150); }
+        // 1.0.6: auto-battle can be stopped while the fight is playing (the button used to wait for a pause that never came)
+        await page.evaluate(async () => {
+            const { startBattle } = await import('./js/sim/battle.js');
+            startBattle(__sb.G, [{ mid: 'dire_rat', lv: 3 }, { mid: 'dire_rat', lv: 3 }, { mid: 'mosslet', lv: 3 }], { bg: 'bg-forest' });
+            __sb.act({ t: 'noop' });
+        });
+        await page.waitForTimeout(900);
+        await tap('#panel .opt:has-text("Auto-battle")');
+        await page.waitForFunction(() => __sb.view.busy(), null, { timeout: 5000 }).catch(() => {});
+        const during = await page.evaluate(() => ({ busy: __sb.view.busy(), stop: !!document.querySelector('#panel .opt.stop') }));
+        check(during.stop, `while auto-battle plays, its Stop button is on screen (${JSON.stringify(during)})`);
+        await tap('#panel .opt.stop');
+        await page.waitForFunction(() => __sb.G.battle?.phase === 'over' || (!__sb.view.busy() && !!document.querySelector('#panel .bcmd')), null, { timeout: 15000 }).catch(() => {});
+        const back = await page.evaluate(() => ({ auto: __sb.ui.autoBattle, cmds: !!document.querySelector('#panel .bcmd'), ph: __sb.G.battle?.phase }));
+        check(!back.auto && (back.cmds || back.ph === 'over'), `stopping it hands the next round back to the player (${JSON.stringify(back)})`);
+        await page.evaluate(() => { __sb.ui.autoBattle = true; __sb.ui.sig = ''; });
+        await page.waitForFunction(() => __sb.G.battle?.phase === 'over' && !__sb.view.busy(), null, { timeout: 30000 }).catch(() => {});
+        await page.evaluate(() => __sb.ui.endBattle());
+        check(!(await page.evaluate(() => __sb.ui.autoBattle)), 'auto-battle ends with its fight: the next one starts with the commands');
     } else {
         check(!field.heroes, 'a wide screen keeps the picture clear: no party window over it');
         // 1.0.4: a phone on its side puts a window in a column beside the picture, not over it and under the touch deck

@@ -74,7 +74,8 @@ export const fmt = (n) => Math.round(n).toLocaleString('en-US');
 export const pct = (v) => `${Math.round(v * 100)}%`;
 export function bar(v, max, cls = '') { return h(`div.bar${cls ? '.' + cls : ''}`, h('i', { style: { width: `${Math.max(0, Math.min(100, (v / Math.max(1, max)) * 100))}%` } })); }
 /** A menu row: a button with an icon, a label, a right-hand note and an optional sub line. */
-export function opt({ icon: ic = null, label, right = null, sub = null, onclick, disabled = false, cls = '' } = {}) {
-    return h(`button.opt${cls ? '.' + cls : ''}`, { onclick: disabled ? null : onclick, disabled, type: 'button' },
-        ic, h('span.grow', label, sub ? h('span.sub', sub) : null), right != null ? h('span.r', right) : null);
+// A menu choice drawn as a button. `go` adds a chevron: the choice opens another page.
+export function opt({ icon: ic = null, label, right = null, sub = null, onclick, disabled = false, cls = '', go = false } = {}) {
+    return h(`button.opt${cls ? '.' + cls : ''}${go ? '.go' : ''}`, { onclick: disabled ? null : onclick, disabled, type: 'button' },
+        ic, h('span.grow', label, sub ? h('span.sub', sub) : null), right != null && right !== '' ? h('span.r', right) : null, go ? h('span.chev', { 'aria-hidden': 'true' }, '›') : null);
 }

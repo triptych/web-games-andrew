@@ -6,7 +6,7 @@ import { MEALS, CRAFT_BY_ID, MASTERWORK } from './data/recipes.js';
 import { TOWNS, MARKETS, MARKET_GOODS, FISH_SPOTS, APOTHECARY, ARCANUM_GLYPHS, SHARD_SHOP, SEED_SHOP, PANTRY, DOCK_SHOP, PLOTS, DUNGEONS, DUNGEON_ORDER } from './data/regions.js';
 import { MONSTERS } from './data/monsters.js';
 import { rnd, rint, rpick, rweighted, emit, say, addItem, takeItem, count, hasAll, takeAll, gainGold, addGear, rollAffixes, gearBy, wornBy, gearValue, sagesFreed, shopTier, hasGift, hasFlag, flag, itemName, hashStr } from './core.js';
-import { healAll, heroStats, activeParty, makeHero, MAX_ROSTER, MAX_PARTY } from './party.js';
+import { healAll, heroStats, activeParty, makeHero, canWear, gearScore, MAX_ROSTER, MAX_PARTY } from './party.js';
 
 // ------------------------------------------------------------------ days
 export function advanceDay(G, n = 1) {
@@ -97,6 +97,36 @@ export function sellGear(G, uid) {
     gainGold(G, p);
     emit(G, 'sell', { gear: g.id, gold: p });
     return 'ok';
+}
+
+// Junk: junk items, and spare plain gear (common or fine, +0, no gems; weapons and armour only)
+// that no hero would rather wear than what they have on in that slot.
+export function junk(G) {
+    const items = Object.keys(G.inv).filter((id) => ITEMS[id]?.cat === 'junk' && count(G, id) > 0).map((id) => [id, count(G, id)]);
+    const gear = [];
+    for (const g of G.gear) {
+        const b = EQUIP[g.id];
+        if (b.slot === 'acc' || b.legend || g.rar > 1 || g.plus > 0 || g.sock.some((x) => x) || wornBy(G, g.uid)) continue;
+        const sc = gearScore(g);
+        const wanted = G.heroes.some((h) => {
+            if (!canWear(h, g)) return false;
+            const cur = h.eq[b.slot] != null ? gearBy(G, h.eq[b.slot]) : null;
+            return !cur || gearScore(cur) < sc;
+        });
+        if (!wanted) gear.push(g.uid);
+    }
+    let gold = items.reduce((t, [id, n]) => t + sellPrice(G, id) * n, 0);
+    for (const uid of gear) gold += Math.round(gearValue(gearBy(G, uid)) * 0.4);
+    return { items, gear, gold };
+}
+export function sellJunk(G) {
+    const j = junk(G);
+    if (!j.items.length && !j.gear.length) return 'none';
+    for (const [id, n] of j.items) takeItem(G, id, n);
+    G.gear = G.gear.filter((g) => !j.gear.includes(g.uid));
+    gainGold(G, j.gold);
+    emit(G, 'sell', { junk: true, n: j.items.reduce((t, x) => t + x[1], 0) + j.gear.length, gold: j.gold });
+    return j;
 }
 
 // ------------------------------------------------------------------ the smith
