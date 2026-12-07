@@ -31,7 +31,6 @@ export class View {
         this.trans = 0;           // battle swirl-in
         this.walk = null;         // world map travel animation { from, to, t }
         this.speed = 1;
-        this.floor = H;           // the lowest picture row not under a window (main.js measures it)
         this.bigMap = false;      // 1.0.7: the dungeon's automap drawn large over the picture (toggled by the player)
         this.mapRect = null;      // where the automap was last drawn, in field pixels (a tap there toggles it)
         this.zoom = 1;            // 1.0.7: how close the map is drawn in Hearthmere, dungeons and the world map (main.js sets it)
@@ -317,10 +316,9 @@ export class View {
                 p = { x, y: Math.min(204, y + Math.min(30, h * 0.3)), h };
             }
         }
-        // when a window covers the bottom of the picture (landscape), fit the field into what is left
-        const floor = Math.min(H - 6, this.floor || H), top = 30;
-        const k = Math.max(0.66, Math.min(1, (floor - top) / (206 - 40)));
-        if (k < 1) { p.y = top + (p.y - 40) * k + 10 * (1 - k); p.h = Math.round(p.h * k); p.k = k; }
+        // 1.0.9: the field keeps one size and place for the whole fight. It used to shrink to fit above the battle
+        // window on a wide screen, and that window changes height between the commands and the moves playing out,
+        // so the party jumped between two sizes every round.
         return p;
     }
     drawBattle(G) {
@@ -351,7 +349,7 @@ export class View {
             if (ko) {
                 // a fallen hero lies down
                 c.save(); c.translate(p.x, p.y - 6); c.rotate(-Math.PI / 2); c.globalAlpha = 0.85;
-                this.sprite(s.sprite, 0, 20, { h: Math.round(34 * (p.k || 1)) });
+                this.sprite(s.sprite, 0, 20, { h: 34 });
                 c.restore();
             } else {
                 this.sprite(s.sprite, p.x + step, p.y + bob + (low ? 2 : 0), { h: p.h, alpha: u.side === 'e' ? Math.max(0.05, s.fade) : 1, white: s.flash * 3 });

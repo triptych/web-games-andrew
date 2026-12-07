@@ -269,20 +269,16 @@ function frame(now) {
     else ui.keys();
     if (wantSide() !== side) layout();
     updateZoomBtn();
-    measureFloor();
+    updateWhere();
     view.update(dt);
     view.draw(G, { title: !G, bell: G ? sagesFreed(G) > 0 : false });
     audio.play(musicFor());
 }
 
-/** How far down the picture is still visible above the dock's window (landscape overlays it). */
-const panelEl = document.getElementById('panel');
+/** The place name hides in a battle (its caption takes the top line) and over the big map. */
 const whereEl = document.getElementById('hud-where');
-function measureFloor() {
+function updateWhere() {
     whereEl.hidden = !!G?.battle || (view.bigMap && !!G?.dun);    // the battle's caption takes the top line; the big map has the whole picture
-    if (!document.body.classList.contains('landscape') || side || panelEl.hidden) { view.floor = H; return; }
-    const s = stage.getBoundingClientRect(), p = panelEl.getBoundingClientRect();
-    view.floor = Math.max(60, Math.min(H, ((p.top - s.top) / Math.max(1, s.height)) * H));
 }
 
 function runBot() {
