@@ -132,7 +132,7 @@ export function plan(G, { bonus = true } = {}) {
 /** Play until won or stuck. Returns a log of { quest, tale } in order. */
 export function playThrough(G, opts = {}) {
     const log = [];
-    for (let guard = 0; guard < 400 && !G.won; guard++) {
+    for (let guard = 0; guard < 3000 && !G.won; guard++) {
         const p = plan(G, opts);
         if (!p) break;
         for (const c of p) act(G, c);

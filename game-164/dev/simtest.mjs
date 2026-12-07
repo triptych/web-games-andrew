@@ -30,6 +30,7 @@ const TL = await import('../js/sim/data/tales.js');
 const ST = await import('../js/sim/story.js');
 const Gm = await import('../js/sim/game.js');
 const Bt = await import('../js/sim/bot.js');
+const BK = await import('../js/sim/data/books.js');
 
 let fails = 0, checks = 0;
 const ok = (cond, msg) => {
@@ -100,13 +101,21 @@ if (want('content')) {
             q.give.forEach((g) => known(g, `quest ${q.id}`));
             q.pages.forEach((p) => ok(TL.TALE_BY_ID[p], `quest ${q.id}: page ${p} exists`));
         }
-        ok(T.quests.some((q) => q.main) || T.id === 'own', `${T.id} has a main quest`);
+        ok(T.quests.some((q) => q.main) || T.free, `${T.id} has a main quest`);
         // each slot can be filled by something in the kingdom
         for (const s of T.slots) ok(EL.ELEMENTS.some((e) => ST.fits(s, e)), `${T.id} slot ${s.k} can be filled`);
     }
     const unusedTags = EL.TAGS.filter((t) => !usedTags.has(t));
     ok(!unusedTags.length, `every tag is on some element (unused: ${unusedTags.join(' ') || 'none'})`);
-    console.log(`  ${EL.ELEMENTS.length} elements · ${TL.TALES.length} tales (${TL.TALES.filter((t) => t.id !== 'own' && t.id !== 'finale').length} village tales + finale + free play) · ${TL.QUESTS.length} quests (${TL.QUESTS.filter((q) => q.main).length} main) · ${condTags.size} tags tested by tales`);
+    for (const B of BK.BOOKS) {
+        const wins = TL.QUESTS.filter((q) => q.win && q.book === B.id);
+        ok(wins.length === 1 && wins[0].id === B.win, `${B.id}: its win quest ${B.win} is the one winning quest in the book`);
+        ok(B.needs.every((n) => BK.BOOK_BY_ID[n]), `${B.id}: the books it needs exist`);
+        ok(TL.VILLAGES.some((v) => v.book === B.id && v.need === 0), `${B.id}: has a place open from the start`);
+    }
+    const per = BK.BOOKS.map((B) => `${B.short} ${TL.TALES.filter((t) => t.book === B.id).length}/${EL.ELEMENTS.filter((e) => e.book === B.id).length}`).join(', ');
+    console.log(`  ${EL.ELEMENTS.length} elements · ${TL.TALES.length} tales · ${TL.QUESTS.length} quests (${TL.QUESTS.filter((q) => q.main).length} main) · ${condTags.size} tags tested by tales`);
+    console.log(`  tales/stickers per book: ${per}`);
 }
 
 // ------------------------------------------------------------------ rules
@@ -141,12 +150,39 @@ if (want('rules')) {
     Gm.act(G, { t: 'play', tale: 'wedding' });
     ok(G.sparks === 1 && !drain(G).some((e) => e.type === 'quest'), 'a quest is only done once');
     ok(!Gm.act(G, { t: 'travel', to: 'moss' }), 'Mossbrook is lost in the grey at 1 spark');
-    G.sparks = 3;
+    G.done['spell-frog'] = G.done['woods-wolf'] = G.done['pigs-firm'] = true;
+    ok(Gm.bookSparks(G, 'kingdom') === 4, 'sparks are counted per book, from the main quests done');
     ok(Gm.act(G, { t: 'travel', to: 'moss' }) && G.pages.includes('sleeping') && Gm.has(G, 'fairy'), 'at 3 sparks Mossbrook opens: its tales and gifts');
     const n = G.pages.length;
     Gm.act(G, { t: 'travel', to: 'thimble' }); Gm.act(G, { t: 'travel', to: 'moss' });
     ok(G.pages.length === n, 'a second visit gives nothing more');
     ok(!Gm.act(G, { t: 'openbox' }), 'the whole sticker box is free play only');
+    ok(!Gm.act(G, { t: 'travel', to: 'dock' }), 'the other books stay shut until the kingdom\'s last tale is told');
+
+    // books: finishing the kingdom opens the three genre books; finishing those opens the Multiverse
+    G = Gm.newGame(3);
+    for (const q of TL.QUESTS) if (q.book === 'kingdom' && q.main && !q.win) G.done[q.id] = true;
+    G.pages.push('finale');
+    for (const id of ['prince', 'pegasus', 'magicsword', 'wish']) G.found[id] ||= 99;
+    drain(G);
+    for (const [k, el] of Object.entries({ H: 'prince', S: 'pegasus', T: 'magicsword', M: 'wish' })) Gm.act(G, { t: 'place', tale: 'finale', slot: k, el });
+    Gm.act(G, { t: 'play', tale: 'finale' });
+    let evs = drain(G);
+    ok(G.done.finale && G.free && !G.won, 'the kingdom\'s last tale is free play, not the end of the library');
+    ok(evs.some((e) => e.type === 'bookdone' && e.book === 'kingdom'), 'and says the book is finished');
+    ok(['stars', 'monsters', 'pirates'].every((b) => evs.some((e) => e.type === 'book' && e.book === b)) && !evs.some((e) => e.type === 'book' && e.book === 'multiverse'), 'the three genre books open, the Multiverse does not');
+    ok(evs.some((e) => e.type === 'village' && e.village === 'dock'), 'and each new book\'s first place opens');
+    ok(Gm.act(G, { t: 'travel', to: 'dock' }) && Gm.has(G, 'robot') && G.pages.includes('st-launch'), 'Moonbase Dock gives its stickers and tales');
+    ok(!Gm.act(G, { t: 'travel', to: 'rusty' }), 'the Rusty Planet waits for 3 of the Starlight Voyages\' own sparks');
+    Gm.act(G, { t: 'openbox' });
+    ok(Gm.has(G, 'snowqueen') && !Gm.has(G, 'newstar'), 'the sticker box gives every sticker of finished books only');
+    for (const b of ['stars', 'monsters', 'pirates']) G.done[BK.BOOK_BY_ID[b].win] = true;
+    ok(Gm.bookOpen(G, 'multiverse') && Gm.villageOpen(G, 'crossroads') && !Gm.villageOpen(G, 'nexus'), 'with all three finished, the Multiverse opens at its first place');
+    // an old one-book save loads: its win is free play now
+    const v1 = { ...Gm.serialize(Gm.newGame(4)), v: 1, won: true, free: true };
+    v1.done = { finale: true };
+    const L = Gm.deserialize(v1);
+    ok(L.v === 2 && L.free && !L.won && Gm.bookOpen(L, 'stars'), 'a version 1 save loads as free play with the new books open');
 
     // transformation crafts and morphs
     G = Gm.newGame(2);
