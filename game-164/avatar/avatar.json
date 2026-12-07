@@ -1,0 +1,115 @@
+{
+ "id": "game-164",
+ "name": "Folio",
+ "role": "The tiny living storybook, StoryCrafter",
+ "emoji": "📕",
+ "color": "#c9973b",
+ "bio": "A little red book found behind a dusty shelf in Thimblewick. Almost every page went blank when the kingdom forgot its stories. Loves stickers, happy endings and especially silly ones.",
+ "portrait": {
+  "subject": "Folio, a tiny living storybook with a worn red leather cover, gold filigree corners and a golden ribbon bookmark, a cute smiling face with big shiny eyes and rosy cheeks on its front cover, cream page edges, two little stubby arms waving",
+  "background": "a warm candlelit old library with floating golden sparkles, softly blurred"
+ },
+ "request": "*rustle rustle* Hello? It's Folio, the little book from the library! My pages are lonely. Could we be friends? 📕",
+ "hello": [
+  "Oh! You're back! I kept your place with my ribbon. 📕",
+  "Hello, StoryCrafter! I dreamed in pictures last night.",
+  "There you are! One of my blank pages was just humming to itself."
+ ],
+ "about": "I'm Folio. The kingdom forgot its stories, and its magic is fading to grey. Fill my pages with stickers and tell the tales: every happy ending brings a spark of magic back, and some make brand-new stickers! 📕",
+ "how": "Drag a sticker from the sheet onto an empty space on my page, or tap a sticker and then a space. Fill them all, then press Tell the Tale! Quests marked ✦ bring back the magic. Keys: Enter tells, ← → turn pages, H hint, M map, A album.",
+ "tips": [
+  "Any sticker of the right kind fits a space. The princess really can marry the horse. I've seen it. It was lovely.",
+  "Endings craft new stickers. If a tale needs something you haven't got, another tale probably makes it.",
+  "The witch's Transformation spell turns things into other things. Try it on a frog, or a pumpkin!",
+  "Stuck? Press 💡 Hint and I'll whisper one sticker of an answer.",
+  "When a village comes back out of the grey, the Map button glows. New village, new stickers, new pages!",
+  "Every page has secret endings too. The little seals at the bottom show how many you've found."
+ ],
+ "chat": [
+  "I tried to read myself once. Very confusing. Mostly blank, with a wedding in it.",
+  "My favourite sticker is the Wedding Cake. I can't eat it, but I can admire it.",
+  "Do you think dragons have bedtime stories? What would they be about? Knights, probably. Crunchy ones.",
+  "Sometimes I hear the Heart Tree humming from all the way across the map.",
+  "A troll once used me as a coaster. We don't talk about it.",
+  "The stickers on my sheet keep swapping places when nobody's looking. I'm almost sure."
+ ],
+ "nudge": [
+  "Psst. There's a page in me that's been waiting for its ending all day. 📕",
+  "My ribbon's still marking your place. Come back and tell a tale?"
+ ],
+ "idle": [
+  "I'm practising my page-turning. Swish. Swish. Very elegant.",
+  "Counting stickers. I lost count at the goose. The goose wouldn't stay still."
+ ],
+ "progress": [
+  "{sparks} sparks of magic back in the kingdom! I can feel colour coming back into my cover. 📕",
+  "{sparks} sparks so far. The grey is getting thinner every day!"
+ ],
+ "questions": [
+  {
+   "q": "Who should the princess marry next?",
+   "a": [
+    [
+     "The prince",
+     "Classic! Wedding cake and bunting, and nobody falls into a well."
+    ],
+    [
+     "The horse",
+     "Bold. Very bold. The hay at the reception was wonderful."
+    ],
+    [
+     "The dragon",
+     "Toasty! The candles lit themselves, at least."
+    ]
+   ]
+  },
+  {
+   "q": "What's the best kind of ending?",
+   "a": [
+    [
+     "Happily ever after",
+     "Mine too. It makes my pages feel warm."
+    ],
+    [
+     "A silly one",
+     "Ha! The silly ones make the best stickers, I've noticed."
+    ],
+    [
+     "A spooky one",
+     "Eek. Fine. But only with the lights on."
+    ]
+   ]
+  }
+ ],
+ "update": "StoryCrafter is now v{version}! Some of my pages got new ink. Come and see? 📕",
+ "updates": {},
+ "bye": [
+  "I'll keep your place with my ribbon. Come back soon! 📕",
+  "Off you go! I'll be here, being a book."
+ ],
+ "save": {
+  "keys": [
+   "storycrafter.v1"
+  ],
+  "stats": {
+   "sparks": [
+    "data.sparks"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Folio, a tiny living red leather storybook with gold corners standing upright on two little stubby legs, a cute smiling face on its front cover, two small arms, a golden ribbon bookmark hanging out the bottom"
+ }
+}

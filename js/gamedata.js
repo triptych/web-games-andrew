@@ -2553,7 +2553,7 @@ const games = [
         description: "A 16-bit roguelike RPG in the spirit of the old dungeon crawlers, with turn-based battles in the style of early Final Fantasy and no permadeath: a wiped party wakes at the inn, healed, a fifth of its gold lost and its loot and levels kept. The seventh sage, Vesper, has gone silent, and the Hush is draining the colour out of the world of Elyndra. From the lively village of Hearthmere, with its inn, guild hall, kitchen, workshop, smithy, arcanum, apothecary, trading post, farm and fishing pier, you travel the world map to six regions and their dungeons: Thornwood Deep, the Sunken Choir under the sea, the volcanic Cinderheart Forge, Gale Spire in the sky, the Endless Athenaeum and the Glass Tombs of the desert. Each is eight procedurally drawn floors and a boss: traps, locked doors, riddle doors, pressure plates, gathering spots, chests, roaming monsters and a hazard of its own that one of the earlier sages teaches you to cross. Clear it and meet its sage (Sylvara, Maelis, Ignar, Aeris, Quillon and Sahra), who gives you a legendary weapon, a field power and a new art; a cleared dungeon then opens an endless mode that goes as deep as you dare. Build a party of four from eight classes (fighter, knight, thief, ranger, monk, mage, cleric, druid), each with a deep skill tree; give each hero a second class, and unlock five advanced ones (spellblade, paladin, shadow, warden, sagecaller). Spells use nine elements with status effects, elemental reactions and resonance, and are carved with 17 glyphs (amplify, spread, echo, siphon, eight element infusions and more) that change how they work. Gear comes in five rarities with affixes and gem sockets, and the smithy forges and masterworks it. Between dives, cook 34 meals for buffs, craft 76 recipes, fish 24 species with a timing minigame, farm 13 crops, and trade goods between six towns at shifting prices. 72 monsters in 8 lands, 139 abilities, 231 items and 112 pieces of gear. Generated with ElevenLabs: painted pixel art, 16 music tracks, 29 effects and 44 voiced lines for the narrator, the sages and the townsfolk. Plays by keyboard, gamepad or touch, and saves as you go.",
         icon: '🧙',
         folder: 'game-162',
-        version: '1.0.8',
+        version: '1.0.9',
         cssClass: 'sagebound',
         genre: 'rpg',
         tags: [
@@ -2581,6 +2581,24 @@ const games = [
             { emoji: '⭐', label: 'Ticks & ink stars' },
             { emoji: '🎙️', label: 'Meshy, fal & ElevenLabs' },
             { emoji: '🧊', label: 'three.js' }
+        ]
+    },
+    {
+        id: 'game-164',
+        title: 'StoryCrafter',
+        description: "A cozy sticker-book story puzzle. You find a tiny red book in an old library: the kingdom has forgotten its stories, its magic is fading to grey, and only one page is left. Fill each tale's empty spaces with painted stickers (any sticker of the right kind fits, so the princess can marry the horse), press Tell the Tale! and watch it play out on a little puppet stage. Different stickers make different endings, and many endings craft new stickers that other tales need. 32 tales, 266 hand-painted stickers, seven villages to bring back out of the mist, and free play with the whole sticker box once the last tale is told.",
+        icon: '📕',
+        folder: 'game-164',
+        version: '1.0.0',
+        cssClass: 'storycrafter',
+        genre: 'puzzle',
+        tags: [
+            { emoji: '📕', label: 'Magical sticker book' },
+            { emoji: '🎭', label: 'Tales played on a stage' },
+            { emoji: '✨', label: 'Endings craft stickers' },
+            { emoji: '🗺️', label: 'Seven villages' },
+            { emoji: '🎨', label: 'fal & ElevenLabs' },
+            { emoji: '🌿', label: 'Cozy' }
         ]
     }
 ];
