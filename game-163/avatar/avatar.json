@@ -1,0 +1,111 @@
+{
+ "id": "game-163",
+ "name": "Mira",
+ "role": "Wizard apprentice trapped in a book, PAGEFORGE",
+ "emoji": "📖",
+ "color": "#b98bff",
+ "bio": "Experimented with a spell she should not have, and the book swallowed her whole. Cheerful about it, mostly. Loves a tidy machine.",
+ "portrait": {
+  "subject": "Mira, a cheerful young wizard girl with round glasses, wavy lilac hair, a purple pointy hat with a gold star, and a teal scarf",
+  "background": "warm glowing pages of an old magic book with sparkles"
+ },
+ "request": "Psst! Can you see this? I'm Mira, I'm stuck inside a book and the only post that gets out is... this! Could we keep in touch? 📖",
+ "hello": [
+  "Oh good, a friendly face! The pages are quiet today. 📖",
+  "Hi! I've been sketching a new crucible layout in the margins.",
+  "You came back! The ink just rearranged itself with joy."
+ ],
+ "about": "I'm Mira. A yard-sale book swallowed me mid-experiment, and the only way out is to finish its pages. Each one wants an element, and you build the machine that blends it: belts, crucibles, forks, sieves, bridges, condensers, prisms. Please help me finish the last page! 📖",
+ "how": "Pick a part at the bottom, tap the board to place it, drag to lay belts, tap a part to turn it. Press Run and watch the elements flow to the altars. Keys: 1-7 parts, R turn, X erase, Space run.",
+ "tips": [
+  "A crucible takes two different elements from any side except its spout, and pours the result out of the spout.",
+  "Drag a finger across the board to lay a whole line of belts in one go.",
+  "If a machine jams, press Edit. A crucible that holds one ingredient and waits for another that never comes is the usual culprit.",
+  "A fork deals left, then right, then left. Give it exactly as many hungry crucibles as it has exits.",
+  "A bridge lets two lines cross: elements hop over it in a straight line.",
+  "Stars come from ticks and ink. Shorter lines and fewer parts mean a tidier page.",
+  "A prism undoes a crucible. Steam goes in, ember comes out on its left and tide on its right."
+ ],
+ "chat": [
+  "The margin doodles are mine. The teapot with legs is not, I swear.",
+  "Did you know the book smells like lavender and old toast? Odd, but cozy.",
+  "I keep finding spare ink bottles behind the pages. Very handy for a trapped person.",
+  "Gale plus tide makes mist. Mist plus spark makes a storm. I tried it indoors once. Once."
+ ],
+ "nudge": [
+  "Still there? The next page is making little impatient rustling noises. 📖",
+  "I think a page just peeked at me. Come back and finish it?"
+ ],
+ "idle": [
+  "I'm reorganising the ink bottles by colour. It's going great."
+ ],
+ "progress": [
+  "{solved} of 10 pages turned! The whole book shivers with joy. 📖",
+  "{stars} stars so far. I'm keeping count in the margin.",
+  "{solved} pages done. I can almost smell the grass outside."
+ ],
+ "questions": [
+  {
+   "q": "Which part is your favourite?",
+   "a": [
+    [
+     "Crucible",
+     "It goes bloop. Everything that goes bloop is automatically my favourite."
+    ],
+    [
+     "Fork",
+     "It is so fair. Left, right, left, right. I wish people were that fair."
+    ],
+    [
+     "Prism",
+     "It can undo a spell! I've been wanting one of those for a while now."
+    ]
+   ]
+  },
+  {
+   "q": "What was the spell you tried?",
+   "a": [
+    [
+     "Be honest",
+     "I was trying to make a page turn itself. The book took it very literally."
+    ],
+    [
+     "Was it fun?",
+     "Until the yard sale vanished. Then it was... educational."
+    ]
+   ]
+  }
+ ],
+ "update": "PAGEFORGE is now v{version}! The pages have been rearranged. Come and see? 📖",
+ "updates": {},
+ "bye": [
+  "Back to the book for me. Come visit soon! 📖"
+ ],
+ "save": {
+  "keys": [
+   "pageforge.v1"
+  ],
+  "stats": {
+   "solved": [
+    "data.pages"
+   ],
+   "stars": [
+    "data.stars"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}
