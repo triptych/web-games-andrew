@@ -51,6 +51,7 @@
             <div id="where" class="chip" title="Where you are">Thimblewick</div>
             <div id="sparks" title="Sparks of magic restored"><div id="spark-stars"></div><span id="spark-count">0 / 24</span></div>
             <nav id="top-btns">
+                <button class="tbtn" data-act="shelf" title="The library shelf (L)"><span>📚</span><b>Shelf</b></button>
                 <button class="tbtn" data-act="contents" title="Contents (C)"><span>☰</span><b>Pages</b></button>
                 <button class="tbtn" data-act="map" title="Map (M)"><span>🗺</span><b>Map</b></button>
                 <button class="tbtn" data-act="album" title="Album (A)"><span>✿</span><b>Album</b></button>
@@ -88,6 +89,7 @@
                 <button data-kind="thing">Things</button>
                 <button data-kind="place">Places</button>
                 <button data-kind="magic">Magic</button>
+                <button id="tray-book" class="bookf" aria-pressed="false" title="Show only this book's stickers" hidden>📖 This book</button>
             </div>
             <div id="tray-grid"></div>
             <div id="tray-note"></div>
@@ -150,7 +152,7 @@
                 <tr><td>Drag / tap</td><td>place a sticker; tap a placed sticker to peel it off</td></tr>
                 <tr><td>Enter</td><td>tell the tale</td></tr>
                 <tr><td>← →</td><td>turn the page</td></tr>
-                <tr><td>H · C · M · A</td><td>hint · pages · map · album</td></tr>
+                <tr><td>H · C · M · A · L</td><td>hint · pages · map · album · library shelf</td></tr>
                 <tr><td>Space / click</td><td>next line on the stage</td></tr>
                 <tr><td>Esc</td><td>menu</td></tr>
             </table>
@@ -203,11 +205,24 @@
         </div>
     </div>
 
+    <div id="library" class="screen" hidden>
+        <div class="sheet parchment wide">
+            <h2>The Library</h2>
+            <p class="shelf-note" id="shelf-note"></p>
+            <div id="shelf"></div>
+            <div class="sheet-foot"><button class="btn primary" data-close>Back to the book</button></div>
+        </div>
+    </div>
+
     <div id="map" class="screen" hidden>
         <div class="map-wrap">
+            <h2 id="map-title"></h2>
             <div id="map-box"><img src="art/map.webp" alt="The kingdom" id="map-img"><div id="map-pins"></div></div>
             <div id="map-info"></div>
-            <button class="btn primary map-close" data-close>Back to the book</button>
+            <div class="map-btns">
+                <button class="btn" id="map-shelf">📚 The shelf</button>
+                <button class="btn primary map-close" data-close>Back to the book</button>
+            </div>
         </div>
     </div>
 
@@ -232,6 +247,7 @@
                 <button data-kind="place">Places</button>
                 <button data-kind="magic">Magic</button>
             </div>
+            <div id="album-books" class="tabs"></div>
             <div id="album-grid"></div>
             <div id="album-detail"></div>
             <div class="sheet-foot"><button class="btn primary" data-close>Close</button></div>
@@ -240,7 +256,8 @@
 
     <div id="won" class="screen" hidden>
         <div class="sheet parchment">
-            <h2>The Kingdom Remembers</h2>
+            <img id="won-img" class="won-cover" alt="">
+            <h2 id="won-title">The Kingdom Remembers</h2>
             <p id="won-text"></p>
             <div class="sheet-foot"><button id="won-ok" class="btn primary">Free play!</button></div>
         </div>

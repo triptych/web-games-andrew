@@ -24,9 +24,15 @@ StoryCrafter: fill each tale's empty spaces with stickers, tell it on a little s
 
 ## Content
 
-- 32 tales (`js/sim/data/tales.js`): five per village, the finale, and the free-play tale.
-- 266 elements (`js/sim/data/elements.js`): people, creatures, things, places and magic, each with tags (`royal`,
-  `wicked`, `giant`, `cursed`...) that the tales' conditions test.
+- Five books (`js/sim/data/books.js`): Fablemere (fairy tales), The Starlight Voyages (science fiction), Moonlit
+  Monsters, Pirate Tides, and The Multiverse. Fablemere's last tale opens the three genre books; finishing all three
+  opens the Multiverse. Each book's places open with that book's own sparks; a book is done when its `win` quest is.
+- 90 tales: `tales-kingdom.js` and `tales-kingdom-more.js` (38), and 13 each in `tales-stars.js`, `tales-monsters.js`,
+  `tales-pirates.js` and `tales-multiverse.js` (whose tales test stickers from different books). `tales.js` gathers them.
+- 572 elements: `el-kingdom.js`, `el-stars.js`, `el-monsters.js`, `el-pirates.js`, `el-multiverse.js`, gathered by
+  `elements.js`, which adds each sticker's book and genre tag. People, creatures, things, places and magic, each with
+  tags (`royal`, `wicked`, `robot`, `undead`, `pirate`...) that the tales' conditions test. `dsl.js` holds the helpers
+  the tale files are written with.
 - Art: every sticker, backdrop, village, the map, the cover and the leather desk painted with fal
   ([dev/art/README.md](dev/art/README.md)). Sound: five music tracks and 33 effects from ElevenLabs
   ([dev/audio/README.md](dev/audio/README.md)), with a synth fallback.
@@ -40,7 +46,7 @@ StoryCrafter: fill each tale's empty spaces with stickers, tell it on a little s
 | `js/sim/bot.js` | Pure. Groups stickers by how they answer a tale's tests and searches the combinations: `solve` (a quest), `plan` (the next move), `playThrough`, `hint` (the Hint button). |
 | `js/view/stage.js` | Canvas 2D theatre: curtains, backdrop, actors, verb poses, morphs, crafted stickers flying to the book, particles. Reads `G.last` only. |
 | `js/ui/book.js` | The open book and the sticker tray: rendering, drag and drop, tap-tap placement, peeling, hints. |
-| `js/ui/screens.js` | The screen stack, toasts, Folio's tips, the top bar, contents, map, arrival, album. |
+| `js/ui/screens.js` | The screen stack, toasts, Folio's tips, the top bar (this book's sparks), contents and album grouped by book, each book's map, the library shelf, arrival, and badges for stickers not painted yet. |
 | `js/audio.js` | Effects as AudioBuffers, music through `<audio>` with crossfades, synth fallbacks. |
 | `js/save.js` | Guarded localStorage: settings and one saved book (`storycrafter.v1`). |
 | `js/main.js` | Boot, modes (title / book / stage), the `act` wrapper that routes events to UI and sound, keys, saving, `?debug=1` hooks. |
@@ -48,7 +54,7 @@ StoryCrafter: fill each tale's empty spaces with stickers, tell it on a little s
 ## Controls
 
 Drag a sticker onto a space, or tap a sticker then a space (or a space then a sticker). Tap or drag a placed sticker
-off to peel it. Enter tells the tale, ← → turn pages, H hint, C contents, M map, A album, Esc menu. On the stage,
+off to peel it. Enter tells the tale, ← → turn pages, H hint, C contents, M map, A album, L the library shelf, Esc menu. On the stage,
 Space / Enter / click step the caption, Esc skips.
 
 ## Testing
@@ -59,3 +65,6 @@ sticker reachable) and `browsertest.mjs` (desktop drag-and-drop through to the e
 ## Changelog
 
 - **1.0.0**: first release. 32 tales, 266 stickers, seven villages, free play.
+- **1.1.0**: a library of five books (science fiction, monsters, pirates and the Multiverse after Fablemere), six more
+  Fablemere tales: 90 tales, 572 stickers, 23 places. The shelf, per-book maps, sparks, music, contents, album and tray
+  filter; save format 2 (1.0 saves migrate). 63 of the 306 new stickers are painted; the rest wait for fal credits.

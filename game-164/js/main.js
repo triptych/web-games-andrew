@@ -2,8 +2,9 @@
 // keyboard shortcuts, saving, and the ?debug=1 hooks. The game is turn-based: nothing runs on a clock except the stage.
 
 import { VERSION } from './config.js';
-import { newGame, act as simAct, ready } from './sim/game.js';
-import { TALE_BY_ID, VILLAGE_BY_ID, QUEST_BY_ID } from './sim/data/tales.js';
+import { newGame, act as simAct, ready, bookAt } from './sim/game.js';
+import { TALE_BY_ID, VILLAGE_BY_ID, VILLAGES, QUEST_BY_ID } from './sim/data/tales.js';
+import { BOOK_BY_ID } from './sim/data/books.js';
 import { BY_ID } from './sim/data/elements.js';
 import { plan } from './sim/bot.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
@@ -24,6 +25,8 @@ let mode = 'title';
 const seen = {};          // every sim event type seen, for the tests
 let deferred = [];        // events held back until the telling's result card is closed
 let telling = false;
+/** The music of the book you are in. */
+const tune = () => (G ? BOOK_BY_ID[bookAt(G)].music : 'village');
 
 // ------------------------------------------------------------------ the act() wrapper
 function act(cmd) {
@@ -46,7 +49,7 @@ function handle(evs) {
             case 'arrive': arrive = e; break;
             case 'gift': if (arrive || !telling) gifts.push(e.el); else deferred.push(e); break;
             case 'page': if (arrive) pages.push(e.tale); else if (telling) deferred.push(e); else S.toast(`A new page: ${TALE_BY_ID[e.tale].title}`); break;
-            case 'box': S.toast(`The sticker box is open: ${e.count} more stickers to play with!`, { life: 4 }); audio.fx('craft'); book.render(); break;
+            case 'box': S.toast(e.count ? `The sticker box is open: ${e.count} more stickers to play with!` : 'Every sticker from your finished books is already in your tray.', { life: 4 }); if (e.count) audio.fx('craft'); book.render(); break;
             case 'told': break;
             default: if (telling) deferred.push(e); else afterEvent(e);
         }
@@ -68,6 +71,7 @@ function handle(evs) {
     }
 }
 
+let bookDoneAt = -1e9;
 /** An event shown once the telling is over (or straight away outside one). */
 function afterEvent(e) {
     switch (e.type) {
@@ -75,7 +79,17 @@ function afterEvent(e) {
         case 'crafted': guide.tip('craft'); break;
         case 'page': S.toast(`A new page in your book: ${TALE_BY_ID[e.tale].title}`); guide.tip('page'); break;
         case 'spark': audio.fx('spark'); break;
-        case 'village': S.toast(`${VILLAGE_BY_ID[e.village].name} has come back out of the grey! Open the map to travel there.`, { life: 5 }); guide.tip('map'); break;
+        case 'village': {
+            const B = BOOK_BY_ID[VILLAGE_BY_ID[e.village].book];
+            if (VILLAGE_BY_ID[e.village].need === 0) break; // a book's first place opens with the book itself
+            S.toast(`${VILLAGE_BY_ID[e.village].name} has come back out of the grey! Open the map${B.id === bookAt(G) ? '' : ` of ${B.short}`} to travel there.`, { life: 5 });
+            guide.tip('map');
+            break;
+        }
+        case 'book': // finishing a book announces the books it opens on its own screen
+            if (performance.now() - bookDoneAt > 1500) S.toast(`A new book is on the shelf: ${BOOK_BY_ID[e.book].title}!`, { life: 5 });
+            guide.tip('shelf'); S.renderTop(G); break;
+        case 'bookdone': bookDoneAt = performance.now(); setTimeout(() => { if (!G.won) showBookDone(e.book); }, 400); break;
         case 'won': setTimeout(showWon, 400); break;
         default: break;
     }
@@ -100,7 +114,7 @@ function openBook() {
     $('stage').hidden = true;
     S.renderTop(G);
     book.render();
-    audio.play('village');
+    audio.play(tune());
     guide.tip('start');
 }
 
@@ -196,7 +210,7 @@ function backToBook() {
     const evs = deferred; deferred = [];
     book.render();
     S.renderTop(G);
-    audio.play('village');
+    audio.play(tune());
     guide.resume();
     for (const e of evs) afterEvent(e);
     saveNow();
@@ -208,14 +222,46 @@ $('stage-skip').addEventListener('click', () => stage.skip());
 $('result-again').addEventListener('click', () => startStage());
 $('result-back').addEventListener('click', () => backToBook());
 
-// ------------------------------------------------------------------ the end of the game
-function showWon() {
-    $('won-text').textContent = 'The last tale is told, and the Heart Tree blazes with every story in the kingdom. The grey melts away, the villages sing, and your little book is full. ' +
-        'Free play is open: every page is in your book, and the sticker box (✦ Box, at the top) holds every sticker in the kingdom. Make whatever tales you like!';
+// ------------------------------------------------------------------ finishing a book, and the end of the game
+const BOOK_END = {
+    kingdom: 'The last tale is told, and the Heart Tree blazes with every story in Fablemere. The grey melts away and the villages sing. '
+        + 'And on the library shelf, three new books have appeared: The Starlight Voyages, Moonlit Monsters and Pirate Tides. '
+        + 'Your sticker box (✦ Box, at the top) now holds every Fablemere sticker, so you can take any of them along.',
+    stars: 'A brand-new star blazes at the heart of the galaxy, and every moonbase and rocket lights up to cheer. The Starlight Voyages are restored!',
+    monsters: 'The moon rolls back into the sky over the graveyard, and every friendly monster dances till dawn. Moonlit Monsters is restored!',
+    pirates: 'The whirlpool calms, the sea shines, and the treasure turns out to be the crew you met along the way (and also a lot of gold). Pirate Tides is restored!',
+    multiverse: '',
+};
+let doneBook = null;
+function showBookDone(b) {
+    const B = BOOK_BY_ID[b];
+    doneBook = b;
+    $('won-img').hidden = false;
+    $('won-img').classList.remove('nopic'); delete $('won-img').dataset.fell;
+    $('won-img').src = `art/cover-${b}.webp`;
+    $('won-title').textContent = `${B.short} Remembers`;
+    const opened = ['stars', 'monsters', 'pirates'].every((x) => G.done[BOOK_BY_ID[x].win]) && b !== 'kingdom'
+        ? ' All three new books are restored, and something stranger has appeared on the shelf: The Multiverse, where stickers from every book mix.' : '';
+    $('won-text').textContent = BOOK_END[b] + opened + (b === 'kingdom' ? '' : ` Every ${B.short} sticker is in your sticker box now.`);
+    $('won-ok').textContent = 'To the library shelf';
     audio.play('finale');
     S.show('won');
 }
-$('won-ok').addEventListener('click', () => { S.hide('won'); S.renderTop(G); book.render(); audio.play('village'); });
+function showWon() {
+    doneBook = null;
+    $('won-img').hidden = true;
+    $('won-title').textContent = 'Every Story Is Told';
+    $('won-text').textContent = 'The doors between the books swing shut gently, each world whole again and every page full of tales. Fablemere, the stars, the moonlit hills, '
+        + 'the pirate seas and the Multiverse all remember their stories, because you told them. Free play is open: every page in every book, and the sticker box holds every sticker there is. Make whatever tales you like!';
+    $('won-ok').textContent = 'Free play!';
+    audio.play('finale');
+    S.show('won');
+}
+function wonOk() {
+    S.hide('won'); S.renderTop(G); book.render(); audio.play(tune());
+    if (doneBook) { doneBook = null; openPanel('shelf'); }
+}
+$('won-ok').addEventListener('click', wonOk);
 
 // ------------------------------------------------------------------ the title, the intro, menus
 const INTRO = [
@@ -295,16 +341,31 @@ $('top-btns').addEventListener('click', (e) => {
 function openPanel(a) {
     if (mode !== 'book') return;
     if (a === 'contents') { S.renderContents(G, book.tale, (t) => { S.hide('contents'); book.goto(t); }); S.show('contents'); }
-    else if (a === 'map') { S.renderMap(G, travel); S.show('map'); audio.play('title'); }
+    else if (a === 'map') openMap(bookAt(G));
+    else if (a === 'shelf') { S.renderShelf(G, openShelfBook); S.show('library'); audio.play('title'); }
     else if (a === 'album') { album.render(); S.show('album'); }
     else if (a === 'box') act({ t: 'openbox' });
     else if (a === 'pause') S.show('pause');
     audio.fx('page', { vol: 0.5 });
 }
+function openMap(b) {
+    S.renderMap(G, b, travel);
+    S.show('map');
+    audio.play('title');
+}
+/** A book picked on the shelf: its map, or straight to its first place if you have never been. */
+function openShelfBook(b) {
+    S.hide('library');
+    if (VILLAGES.some((v) => v.book === b && G.visited[v.id])) { openMap(b); return; }
+    const first = VILLAGES.find((v) => v.book === b && v.need === 0);
+    travel(first.id);
+}
+$('map-shelf').addEventListener('click', () => { S.hide('map'); openPanel('shelf'); });
+
 function travel(v) {
-    if (v === G.at && G.visited[v]) { S.hide('map'); audio.play('village'); return; }
+    if (v === G.at && G.visited[v]) { S.hide('map'); audio.play(tune()); return; }
     act({ t: 'travel', to: v });
-    if (!S.isOpen('arrive')) { S.hide('map'); audio.play('village'); }
+    if (!S.isOpen('arrive')) { S.hide('map'); audio.play(tune()); }
 }
 
 // closing buttons and the map's music
@@ -312,7 +373,7 @@ document.addEventListener('click', (e) => {
     const c = e.target.closest('[data-close]'); if (!c) return;
     const scr = c.closest('.screen');
     S.hide(scr.id);
-    if (scr.id === 'map' || scr.id === 'arrive') audio.play('village');
+    if (scr.id === 'map' || scr.id === 'arrive' || scr.id === 'library') audio.play(tune());
 });
 
 // settings
@@ -341,7 +402,7 @@ window.addEventListener('keydown', (e) => {
     const k = e.key;
     const topScreen = S.top();
     if (k === 'Escape') {
-        if (topScreen && !['title', 'intro', 'won'].includes(topScreen)) { S.hide(topScreen); if (topScreen === 'map') audio.play('village'); }
+        if (topScreen && !['title', 'intro', 'won'].includes(topScreen)) { S.hide(topScreen); if (['map', 'library'].includes(topScreen)) audio.play(tune()); }
         else if (mode === 'stage') { if (!$('result').hidden) backToBook(); else stage.skip(); }
         else if (mode === 'book' && !topScreen) {
             if (book.picked || book.pickedSlot) book.unpick(); else S.show('pause');
@@ -365,6 +426,7 @@ window.addEventListener('keydown', (e) => {
     else if (key === 'c') openPanel('contents');
     else if (key === 'm') openPanel('map');
     else if (key === 'a') openPanel('album');
+    else if (key === 'l') openPanel('shelf');
 });
 
 // ------------------------------------------------------------------ sizing, audio unlock, saving in the background
@@ -405,7 +467,7 @@ if (DEBUG) {
         if (!G) return;
         if (mode === 'stage') { if (!$('result').hidden) backToBook(); else stage.skip(); return; }
         const t = S.top();
-        if (t === 'won') { $('won-ok').click(); return; }
+        if (t === 'won') { wonOk(); return; }
         if (t) { S.hide(t); return; }
         if (G.won) { clearInterval(auto); auto = 0; return; }
         const p = plan(G);

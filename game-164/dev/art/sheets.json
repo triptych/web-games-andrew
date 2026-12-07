@@ -1352,5 +1352,1591 @@
    "num_images": 1,
    "thinking_level": "minimal"
   }
+ },
+ {
+  "name": "sheet-kingdom-magenta-00",
+  "key": "magenta",
+  "ids": [
+   "tortoise",
+   "hare",
+   "goldilocks",
+   "babybear"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a wise old tortoise with a patterned shell and a tiny scarf (full-body creature, three-quarter view).\ntop-right: a lanky boastful hare in a racing vest, stretching (full-body creature, three-quarter view).\nbottom-left: a little girl with bouncy golden curls and a blue pinafore holding a spoon (full-body character, three-quarter view).\nbottom-right: a small brown bear cub in a striped jumper holding a tiny bowl (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-kingdom-magenta-01",
+  "key": "magenta",
+  "ids": [
+   "selkie",
+   "seal",
+   "gerda",
+   "kai"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a gentle selkie woman with dark sea-wet hair holding a silvery sealskin coat (full-body character, three-quarter view).\ntop-right: a round grey seal with big dark eyes and whiskers, lying on a rock (full-body creature, three-quarter view).\nbottom-left: a brave little girl in a red cloak and fur boots trudging through snow (full-body character, three-quarter view).\nbottom-right: a little boy in a blue scarf and woolly hat with rosy cheeks (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-kingdom-magenta-02",
+  "key": "magenta",
+  "ids": [
+   "reindeer",
+   "scarf",
+   "tinychair",
+   "firepepper"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a friendly reindeer with big antlers, a red harness and jingle bells (full-body creature, three-quarter view).\ntop-right: a long stripy hand-knitted woolly scarf (a single object, no face).\nbottom-left: a tiny wooden chair with a heart carved in the back (a single object, no face).\nbottom-right: a glowing red chilli pepper with little flames flickering off it (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-kingdom-magenta-03",
+  "key": "magenta",
+  "ids": [
+   "nightcap",
+   "iceskates",
+   "trophy",
+   "sealskin"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a long striped nightcap with a bobble on the end (a single object, no face).\ntop-right: a pair of white ice skates with silver blades and red laces (a single object, no face).\nbottom-left: a shining golden winner's cup with two handles and a ribbon (a single object, no face).\nbottom-right: a shimmering silver-grey sealskin coat glittering like moonlit water (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-kingdom-magenta-04",
+  "key": "magenta",
+  "ids": [
+   "hotcocoa",
+   "mattresstower",
+   "icesplinter"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 3 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big steaming mug of hot cocoa with marshmallows (a single object, no face).\ntop-right: an impossibly tall wobbly stack of colourful mattresses and quilts with a ladder (a little floating diorama island of this place, no faces).\nbottom-left: a sharp glittering splinter of icy mirror glass (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-00",
+  "key": "magenta",
+  "ids": [
+   "astronaut",
+   "cadet",
+   "scientist",
+   "skipper"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a cheerful astronaut woman in a white and orange spacesuit holding her round helmet (full-body character, three-quarter view).\ntop-right: an eager boy space cadet in a blue jumpsuit with a too-big bubble helmet (full-body character, three-quarter view).\nbottom-left: an old woman scientist with wild white hair, round goggles and a lab coat full of pens (full-body character, three-quarter view).\nbottom-right: a dashing starship captain with a silver jacket, a cape and a square jaw (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-01",
+  "key": "magenta",
+  "ids": [
+   "mechanic",
+   "alienprincess",
+   "stargazer",
+   "robot"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young mechanic woman in oily overalls with a giant wrench and a headlamp (full-body character, three-quarter view).\ntop-right: a graceful blue alien princess with antennae, a shimmering gown and a star tiara (full-body character, three-quarter view).\nbottom-left: a dreamy old astronomer in a starry dressing gown peering up through spectacles (full-body character, three-quarter view).\nbottom-right: a friendly round tin robot with a dome head, antenna and claw hands (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-02",
+  "key": "magenta",
+  "ids": [
+   "evilbot",
+   "android",
+   "alien",
+   "martian"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a boxy black robot with red glowing eyes and pincer hands, scowling (full-body character, three-quarter view).\ntop-right: an elegant silver android woman with glowing blue lines and calm eyes (full-body character, three-quarter view).\nbottom-left: a little round green alien with three eyes on stalks and a big smile (full-body character, three-quarter view).\nbottom-right: a skinny red martian with a bubble helmet and a mischievous grin (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-03",
+  "key": "magenta",
+  "ids": [
+   "moonminer",
+   "starchild",
+   "robodog",
+   "spacewhale"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a stocky moon miner with a helmet lamp, a pickaxe and moon dust on his boots (full-body character, three-quarter view).\ntop-right: a small glowing child made of starlight with sparkly hair and a big smile (full-body character, three-quarter view).\nbottom-left: a little metal robot dog with springy legs and a wagging antenna tail (full-body creature, three-quarter view).\nbottom-right: an enormous gentle whale swimming through space, its skin speckled with stars (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-04",
+  "key": "magenta",
+  "ids": [
+   "moonbunny",
+   "spacebeast",
+   "rockmunch",
+   "moonmoth"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a fluffy white rabbit with long ears hopping in low gravity, dust puffs behind it (full-body creature, three-quarter view).\ntop-right: a big lumpy green alien beast with six tentacles and a toothy grin (full-body creature, three-quarter view).\nbottom-left: a huge round rocky alien creature with a wide mouth, crunching a boulder (full-body creature, three-quarter view).\nbottom-right: a pale glowing moth with wide silver wings like crescent moons (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-05",
+  "key": "magenta",
+  "ids": [
+   "spacehamster",
+   "spacecow",
+   "robotbird",
+   "raygun"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a chubby golden hamster in a tiny space helmet inside a running wheel (full-body creature, three-quarter view).\ntop-right: a spotted cow floating in space in a bubble helmet, jumping over a moon (full-body creature, three-quarter view).\nbottom-left: a little clockwork tin bird with propeller wings and a key in its back (full-body creature, three-quarter view).\nbottom-right: a shiny retro ray gun with chrome rings and a red tip (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-06",
+  "key": "magenta",
+  "ids": [
+   "jetpack",
+   "spacesuit",
+   "lightblade",
+   "wrench"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a red and silver jetpack with twin rocket nozzles and little flames (a single object, no face).\ntop-right: a puffy white spacesuit with a round glass helmet and orange stripes (a single object, no face).\nbottom-left: a glowing blue energy sword with a silver hilt (a single object, no face).\nbottom-right: a big chrome adjustable wrench with glowing blue grips (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-07",
+  "key": "magenta",
+  "ids": [
+   "powercell",
+   "starmap",
+   "foodcube",
+   "meteor"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a glowing green battery canister humming with energy (a single object, no face).\ntop-right: a rolled-out navy star chart covered in constellations and dotted routes (a single object, no face).\nbottom-left: a silver pouch of space food and a stack of colourful dried food cubes (a single object, no face).\nbottom-right: a glowing hot meteorite rock with orange cracks, still smoking (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-08",
+  "key": "magenta",
+  "ids": [
+   "moonrock",
+   "stardust",
+   "radio",
+   "telescope"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a grey cratered moon rock with a glittering vein (a single object, no face).\ntop-right: a little glass jar of swirling golden stardust (a single object, no face).\nbottom-left: a chunky retro space radio with a long antenna and big dials (a single object, no face).\nbottom-right: a brass telescope on a tripod pointed at the sky (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-09",
+  "key": "magenta",
+  "ids": [
+   "moonboots",
+   "robotarm",
+   "satellite",
+   "goldenrecord"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a pair of chunky bouncy silver moon boots with springs on the soles (a single object, no face).\ntop-right: a jointed silver robot arm with a three-fingered claw (a single object, no face).\nbottom-left: a little satellite with solar panel wings and a dish antenna (a single object, no face).\nbottom-right: a shining golden record engraved with tiny pictures of the stars (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-10",
+  "key": "magenta",
+  "ids": [
+   "starcandy",
+   "spacepizza",
+   "cardboardrocket",
+   "popsicle"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a handful of glowing star-shaped candies in pastel colours (a single object, no face).\ntop-right: a round pizza with floating toppings and stringy cheese drifting in zero gravity (a single object, no face).\nbottom-left: a home-made rocket of cardboard boxes, a colander helmet and crayon flames (a single object, no face).\nbottom-right: a frosty rainbow ice lolly shaped like a rocket (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-11",
+  "key": "magenta",
+  "ids": [
+   "starlantern",
+   "teleporter",
+   "moonbase",
+   "rocket"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a little paper lantern with a real star twinkling inside (a single object, no face).\ntop-right: a round glowing teleporter pad with a shimmering beam of light (a single object, no face).\nbottom-left: a cozy moonbase of white domes with round windows on a grey cratered moon (a little floating diorama island of this place, no faces).\nbottom-right: a classic red and white rocket ship with fins and round portholes on a launch pad (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-12",
+  "key": "magenta",
+  "ids": [
+   "redplanet",
+   "spacestation",
+   "asteroid",
+   "icemoon"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a dusty red desert planet with rust-coloured rocks and two small moons in the sky (a little floating diorama island of this place, no faces).\ntop-right: a ring-shaped space station with solar panels and lit windows orbiting a blue planet (a little floating diorama island of this place, no faces).\nbottom-left: a lumpy floating asteroid with craters and a little flag on top (a little floating diorama island of this place, no faces).\nbottom-right: a glittering icy moon with frozen blue cliffs and snowy craters (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-13",
+  "key": "magenta",
+  "ids": [
+   "oldstar",
+   "ringplanet",
+   "lunarlander",
+   "antigrav"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a huge dim golden star at the heart of the galaxy, fading and flickering (a little floating diorama island of this place, no faces).\ntop-right: a big pastel planet with wide sparkly rings around it (a little floating diorama island of this place, no faces).\nbottom-left: a spidery gold moon lander with four legs standing on grey dust (a little floating diorama island of this place, no faces).\nbottom-right: a little silver anti-gravity gadget with things floating up around it (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-14",
+  "key": "magenta",
+  "ids": [
+   "shrinkray",
+   "freezeray",
+   "hologram",
+   "hyperdrive"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a chunky green shrink ray zapping a beam with tiny sparkles (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a pale blue freeze ray with frosty icicles on its barrel (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a flickering blue hologram projector showing a see-through little figure (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a glowing hyperdrive engine core with streaking light lines (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-15",
+  "key": "magenta",
+  "ids": [
+   "forcefield",
+   "starwish",
+   "timewarp",
+   "medal"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shimmering bubble-shaped force field glowing soft blue (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a bright falling star with a long sparkling tail (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a spinning silver clock melting into a swirl of light (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a gold medal shaped like a star on a blue ribbon (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-16",
+  "key": "magenta",
+  "ids": [
+   "robopony",
+   "saucer",
+   "comet",
+   "moontree"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shiny chrome robot pony with a glowing mane and wheels for hooves (full-body creature, three-quarter view).\ntop-right: a classic silver flying saucer with a glass dome and blinking lights (a little floating diorama island of this place, no faces).\nbottom-left: a bright blazing comet with a smiling face and a long fiery tail (full-body creature, three-quarter view).\nbottom-right: a tall silver tree with glowing fruit growing on a red alien hill (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-17",
+  "key": "magenta",
+  "ids": [
+   "starflower",
+   "babywhale",
+   "tinyrocket",
+   "twinbots"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a flower with petals that glow like a tiny star in a pot of red dust (a single object, no face).\ntop-right: a tiny baby whale floating in space, speckled with stars (full-body creature, three-quarter view).\nbottom-left: a toy-sized red and white rocket ship small enough to hold in one hand (a single object, no face).\nbottom-right: two identical friendly tin robots holding hands (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-magenta-18",
+  "key": "magenta",
+  "ids": [
+   "galacticcrown",
+   "newstar"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 2 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a golden crown with a ring of tiny orbiting planets (a single object, no face).\ntop-right: a brand new star blazing gold and white with rays of light (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-green-00",
+  "key": "green",
+  "ids": [
+   "overlord",
+   "blob",
+   "starcat",
+   "cosmicegg"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a purple four-eyed alien emperor with a tall collar, a cape and a tiny crown (full-body character, three-quarter view).\ntop-right: a wobbly pink jelly blob alien with one big eye (full-body creature, three-quarter view).\nbottom-left: a purple cat with a galaxy-patterned coat and tiny glowing antennae (full-body creature, three-quarter view).\nbottom-right: a speckled purple alien egg glowing from inside (a single object, no face).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-green-01",
+  "key": "green",
+  "ids": [
+   "cloner",
+   "wormhole",
+   "starcrystal"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 3 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a twin-barrelled purple cloning ray with a doubled shimmering beam (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a swirling purple wormhole tunnel spiralling into the stars (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a sparkling violet crystal with a star glowing inside (a single object, no face).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-stars-blue-00",
+  "key": "blue",
+  "ids": [
+   "nebulajelly",
+   "nebula",
+   "jungleplanet",
+   "warship"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a glowing pink and teal jellyfish drifting through space with trailing ribbons (full-body creature, three-quarter view).\ntop-right: a glowing pink and teal nebula cloud full of twinkling baby stars (a little floating diorama island of this place, no faces).\nbottom-left: a lush purple and green alien jungle planet with giant glowing mushrooms (a little floating diorama island of this place, no faces).\nbottom-right: a spiky purple alien warship with green lights and a big scowling face on the front (a little floating diorama island of this place, no faces).\nBackground: plain flat solid blue (#0000ff), no shadow, no scenery, no grid lines. Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-00",
+  "key": "magenta",
+  "ids": [
+   "vampire",
+   "mummy",
+   "zombie",
+   "skeleton"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a pale friendly vampire count with slicked hair, a high-collared black and red cape and tiny fangs (full-body character, three-quarter view).\ntop-right: a shuffling mummy wrapped in dusty bandages with one loose end trailing and big round eyes (full-body character, three-quarter view).\nbottom-left: a goofy green zombie in a torn cardigan with stitches and a lopsided smile (full-body character, three-quarter view).\nbottom-right: a cheerful skeleton in a top hat, waving a bony hand (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-01",
+  "key": "magenta",
+  "ids": [
+   "banshee",
+   "ghostgirl",
+   "gravedigger",
+   "monsterhunter"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a wispy pale banshee with long floating silver hair, singing with her mouth wide open (full-body character, three-quarter view).\ntop-right: a little see-through ghost girl in an old-fashioned nightgown holding a candle (full-body character, three-quarter view).\nbottom-left: a stooped old gravedigger with a lantern, a spade and a patched coat (full-body character, three-quarter view).\nbottom-right: a bold monster hunter woman with a long coat, a crossbow on her back and a lantern (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-02",
+  "key": "magenta",
+  "ids": [
+   "trickortreater",
+   "madscientist",
+   "boghag",
+   "imp"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a small child in a homemade bedsheet ghost costume holding a pumpkin bucket (full-body character, three-quarter view).\ntop-right: a wild-haired mad scientist in a stained lab coat and goggles, rubbing his hands together (full-body character, three-quarter view).\nbottom-left: a warty old swamp witch with reeds in her hair, a frog on her hat and a crooked ladle (full-body character, three-quarter view).\nbottom-right: a tiny red imp with bat wings, little horns and a pointy tail, grinning (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-03",
+  "key": "magenta",
+  "ids": [
+   "headless",
+   "witchgirl",
+   "butler",
+   "goblin"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a headless horseman in a black riding cloak holding a carved pumpkin head under his arm (full-body character, three-quarter view).\ntop-right: a little witch girl with a too-big pointed hat, freckles and a bent wand (full-body character, three-quarter view).\nbottom-left: a very tall gloomy butler in a tailcoat holding a candelabra (full-body character, three-quarter view).\nbottom-right: a little green goblin with big ears and a sack, sneaking (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-04",
+  "key": "magenta",
+  "ids": [
+   "blackcat",
+   "nightmare",
+   "ghostdog",
+   "bogbeast"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sleek black cat with an arched back and glowing yellow eyes (full-body creature, three-quarter view).\ntop-right: a midnight-black horse with a smoky mane and glowing blue eyes (full-body creature, three-quarter view).\nbottom-left: a floppy-eared see-through ghost puppy with a glowing collar (full-body creature, three-quarter view).\nbottom-right: a big shaggy swamp monster covered in weeds and lily pads, looking shy (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-05",
+  "key": "magenta",
+  "ids": [
+   "shadowhound",
+   "gargoyle",
+   "skelecat",
+   "cerberpup"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a huge shadowy black hound with smoky edges and glowing red eyes (full-body creature, three-quarter view).\ntop-right: a grumpy little stone gargoyle with bat wings, perched on a ledge (full-body creature, three-quarter view).\nbottom-left: a playful skeleton cat with a bow on its bony tail (full-body creature, three-quarter view).\nbottom-right: a big fluffy black puppy with three happy heads and three wagging tongues (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-06",
+  "key": "magenta",
+  "ids": [
+   "wisp",
+   "slime",
+   "moonowl",
+   "werecub"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a little floating blue flame spirit with a cheeky face, glowing in the mist (full-body creature, three-quarter view).\ntop-right: a little blob of wobbly green slime with two happy eyes, leaving a trail (full-body creature, three-quarter view).\nbottom-left: a silver owl with a glowing crescent moon on its chest (full-body creature, three-quarter view).\nbottom-right: a fluffy little werewolf pup howling at the moon with a tiny squeak (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-07",
+  "key": "magenta",
+  "ids": [
+   "coffin",
+   "cobweb",
+   "candelabra",
+   "garlic"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a polished wooden coffin with a velvet pillow and a little brass plaque (a single object, no face).\ntop-right: a big glittering cobweb with a little spider in the middle (a single object, no face).\nbottom-left: a tall silver candelabra with three dripping candles (a single object, no face).\nbottom-right: a plaited string of white garlic bulbs (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-08",
+  "key": "magenta",
+  "ids": [
+   "bandages",
+   "tombstone",
+   "skull",
+   "bone"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a roll of old yellowed bandages unspooling (a single object, no face).\ntop-right: a mossy cracked tombstone reading R.I.P. with a little flower in front (a single object, no face).\nbottom-left: a white skull with a candle melting on top (a single object, no face).\nbottom-right: a big white cartoon dog bone (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-09",
+  "key": "magenta",
+  "ids": [
+   "treatbag",
+   "cape",
+   "mask",
+   "musicbox"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a bulging orange bag spilling wrapped sweets and lollipops (a single object, no face).\ntop-right: a swishy black cape with a red silk lining and a tall collar (a single object, no face).\nbottom-left: a rubbery green monster mask with googly eyes (a single object, no face).\nbottom-right: an old wooden music box with a tiny dancing skeleton on top (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-10",
+  "key": "magenta",
+  "ids": [
+   "teddy",
+   "brew",
+   "monsterbook",
+   "sunglasses"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a patched teddy bear with button eyes and big stitches (a single object, no face).\ntop-right: a bubbling green potion in a round flask with smoke curling out (a single object, no face).\nbottom-left: a thick old book with fangs on its cover and an eye on its clasp (a single object, no face).\nbottom-right: a pair of cool black sunglasses (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-11",
+  "key": "magenta",
+  "ids": [
+   "nightlight",
+   "moonstone",
+   "scarysheet",
+   "candyapple"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a little glowing mushroom-shaped nightlight (a single object, no face).\ntop-right: a smooth glowing white moonstone shining like a little moon (a single object, no face).\nbottom-left: a white bedsheet costume with two eye holes cut out (a single object, no face).\nbottom-right: a shiny red toffee apple on a stick (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-12",
+  "key": "magenta",
+  "ids": [
+   "fangs",
+   "organ",
+   "moonpie",
+   "oddsock"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a set of plastic joke vampire fangs (a single object, no face).\ntop-right: a grand old pipe organ draped in cobwebs, its pipes glowing (a single object, no face).\nbottom-left: a round pie with a crescent moon cut into its golden crust (a single object, no face).\nbottom-right: a single stripy odd sock with a hole in the toe (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-13",
+  "key": "magenta",
+  "ids": [
+   "hollowtown",
+   "pumpkinpatch",
+   "mansion",
+   "lab"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a crooked little town of leaning houses with pumpkin-lit windows at twilight (a little floating diorama island of this place, no faces).\ntop-right: a moonlit pumpkin patch full of big orange pumpkins and curly vines (a little floating diorama island of this place, no faces).\nbottom-left: a tall haunted manor on a misty hill with crooked towers and one lit window (a little floating diorama island of this place, no faces).\nbottom-right: a mad scientist's tower laboratory with sparking coils, bubbling flasks and a big lever (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-14",
+  "key": "magenta",
+  "ids": [
+   "graveyard",
+   "bog",
+   "crypt",
+   "belltower"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a moonlit graveyard with crooked tombstones, a twisted tree and a wrought-iron gate (a little floating diorama island of this place, no faces).\ntop-right: a misty marsh with glowing green water, reeds and floating lily pads (a little floating diorama island of this place, no faces).\nbottom-left: a stone crypt door with carved bats and an iron ring, ivy all over (a little floating diorama island of this place, no faces).\nbottom-right: a tall crooked bell tower with bats flying round its big bell (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-15",
+  "key": "magenta",
+  "ids": [
+   "spookywoods",
+   "tomb",
+   "carnival",
+   "moonhill"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a dark twisted forest with glowing eyes between the trees (a little floating diorama island of this place, no faces).\ntop-right: the inside of a pyramid tomb with painted walls, golden pots and a stone sarcophagus (a little floating diorama island of this place, no faces).\nbottom-left: a spooky carnival at night with a creaky ferris wheel, striped tents and string lights (a little floating diorama island of this place, no faces).\nbottom-right: a tall grassy hill under a dark moonless sky with a single old tree on top (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-16",
+  "key": "magenta",
+  "ids": [
+   "lightning",
+   "haunting",
+   "trickspell",
+   "moonbeam"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a crackling zig-zag lightning bolt in a stormy cloud (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a swirl of ghostly wisps with spooky faces (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a magic swirl of sweets and pranks bursting from a pumpkin bucket (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a soft silver moonbeam shining down from above (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-17",
+  "key": "magenta",
+  "ids": [
+   "scare",
+   "howl",
+   "jackolantern",
+   "pumpkinking"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big fluffy cloud shaped like a shouting ghost going BOO (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a wolf howling at the moon with swirling sound waves (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a grinning carved jack-o'-lantern glowing orange from inside (a single object, no face).\nbottom-right: a tall spindly figure with a grinning pumpkin head wearing a crown and a leafy cape (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-18",
+  "key": "magenta",
+  "ids": [
+   "patchwork",
+   "mummycat",
+   "swampcake",
+   "flypotion"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big friendly stitched-together monster with bolts in his neck and a flower in his hand (full-body character, three-quarter view).\ntop-right: a little cat wrapped in bandages with one eye peeking out (full-body creature, three-quarter view).\nbottom-left: a lumpy green birthday cake with lily pads, candles and a frog on top (a single object, no face).\nbottom-right: a sky-blue potion bottle with little wings, floating (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-magenta-19",
+  "key": "magenta",
+  "ids": [
+   "newmoon"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 1 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a great glowing full silver moon with a gentle smiling face (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-green-00",
+  "key": "green",
+  "ids": [
+   "vampiress",
+   "giantspider",
+   "vampirebat",
+   "witchhat"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: an elegant vampire countess in a purple gown with a bat brooch and a lace parasol (full-body character, three-quarter view).\ntop-right: a huge fuzzy purple spider with eight googly eyes and a big grin (full-body creature, three-quarter view).\nbottom-left: a little purple vampire bat with tiny fangs and a cape-like wings (full-body creature, three-quarter view).\nbottom-right: a tall crooked purple witch hat with a buckle and stars (a single object, no face).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-green-01",
+  "key": "green",
+  "ids": [
+   "monsterbrew",
+   "gigglepotion"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 2 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a cauldron of bubbling purple monster brew with eyeballs floating in it (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a pink fizzing potion bottle with laughing bubbles (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-monsters-blue-00",
+  "key": "blue",
+  "ids": [
+   "hex"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 1 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a purple hex sign glowing in a puff of green smoke (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid blue (#0000ff), no shadow, no scenery, no grid lines. Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-00",
+  "key": "magenta",
+  "ids": [
+   "redbeard",
+   "piratequeen",
+   "cabinboy",
+   "firstmate"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big jolly pirate captain with a bushy red beard, a feathered tricorn hat and a hook hand (full-body character, three-quarter view).\ntop-right: a bold pirate queen in a crimson coat with gold buttons, a cutlass and a crown on her tricorn (full-body character, three-quarter view).\nbottom-left: a small cabin boy in a striped shirt and rolled-up trousers, holding a mop (full-body character, three-quarter view).\nbottom-right: a tough first mate woman with a bandana, braids and a coil of rope over her shoulder (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-01",
+  "key": "magenta",
+  "ids": [
+   "cook",
+   "navigator",
+   "admiral",
+   "smuggler"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a round jolly ship's cook with a wooden spoon, an apron and a pot of stew (full-body character, three-quarter view).\ntop-right: an old navigator woman with spectacles, a sextant and charts under her arm (full-body character, three-quarter view).\nbottom-left: a stiff navy admiral in a blue coat with gold epaulettes and a bicorne hat (full-body character, three-quarter view).\nbottom-right: a sly smuggler in a long dark coat with a lantern and a barrel under his arm (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-02",
+  "key": "magenta",
+  "ids": [
+   "castaway",
+   "siren",
+   "governor",
+   "lookout"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sunburnt castaway with a long white beard, ragged clothes and a coconut (full-body character, three-quarter view).\ntop-right: a beautiful siren with sea-green hair and a shimmering tail, singing on a rock (full-body character, three-quarter view).\nbottom-left: a pompous harbour governor with a curly white wig and a fat purse (full-body character, three-quarter view).\nbottom-right: a young lookout sailor up in a crow's nest with a spyglass (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-03",
+  "key": "magenta",
+  "ids": [
+   "shipwright",
+   "shantysinger",
+   "parrot",
+   "shark"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shipwright woman with a hammer, a carpenter's pencil and a plank on her shoulder (full-body character, three-quarter view).\ntop-right: a cheerful bearded sailor singing with one foot on a barrel and a squeezebox (full-body character, three-quarter view).\nbottom-left: a bright red and blue parrot with a little pirate hat (full-body creature, three-quarter view).\nbottom-right: a grey shark with a toothy grin poking out of the waves (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-04",
+  "key": "magenta",
+  "ids": [
+   "narwhal",
+   "seahorse",
+   "pelican",
+   "walrus"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a pale narwhal with a long spiral tusk glittering like a unicorn horn (full-body creature, three-quarter view).\ntop-right: a golden seahorse with a curly tail and a tiny saddle (full-body creature, three-quarter view).\nbottom-left: a big white pelican with a huge orange beak pouch full of fish (full-body creature, three-quarter view).\nbottom-right: a wise old walrus with long tusks and a monocle (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-05",
+  "key": "magenta",
+  "ids": [
+   "starfish",
+   "shipcat",
+   "giantclam",
+   "manta"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a smiling orange starfish waving one arm (full-body creature, three-quarter view).\ntop-right: a scruffy ginger ship's cat with an eyepatch and a tiny bandana (full-body creature, three-quarter view).\nbottom-left: a huge frilly blue clam opening a little to show a pearl (full-body creature, three-quarter view).\nbottom-right: a graceful dark blue manta ray gliding with wide wings (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-06",
+  "key": "magenta",
+  "ids": [
+   "pufferfish",
+   "krakenbaby",
+   "anglerfish",
+   "cutlass"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a round spiky yellow pufferfish all puffed up with surprise (full-body creature, three-quarter view).\ntop-right: a tiny cute baby kraken with curly tentacles and big eyes (full-body creature, three-quarter view).\nbottom-left: a goofy deep-sea anglerfish with a glowing lure on its head and wonky teeth (full-body creature, three-quarter view).\nbottom-right: a curved pirate cutlass with a gold basket hilt (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-07",
+  "key": "magenta",
+  "ids": [
+   "spyglass",
+   "compass",
+   "doubloons",
+   "jollyroger"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a brass and leather pirate spyglass, extended (a single object, no face).\ntop-right: an old brass compass whose needle glows and spins (a single object, no face).\nbottom-left: a heap of shiny gold doubloon coins (a single object, no face).\nbottom-right: a black pirate flag with a white skull and crossed bones, fluttering (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-08",
+  "key": "magenta",
+  "ids": [
+   "cannon",
+   "barrel",
+   "eyepatch",
+   "tricorn"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a black iron cannon on a wooden carriage with a stack of cannonballs (a single object, no face).\ntop-right: a round wooden barrel with a tap, labelled with a lemon (a single object, no face).\nbottom-left: a black pirate eyepatch on a string (a single object, no face).\nbottom-right: a black pirate tricorn hat with a skull badge and a big feather (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-09",
+  "key": "magenta",
+  "ids": [
+   "plank",
+   "shipwheel",
+   "coconut",
+   "accordion"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a long sturdy wooden plank (a single object, no face).\ntop-right: a big wooden ship's steering wheel with spokes (a single object, no face).\nbottom-left: a hairy brown coconut, split open to show white inside (a single object, no face).\nbottom-right: a red sailor's accordion squeezebox, mid-squeeze (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-10",
+  "key": "magenta",
+  "ids": [
+   "cursedcoin",
+   "oar",
+   "divinghelmet",
+   "bananas"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a single gold coin with a skull on it, glowing with an eerie green light (a single object, no face).\ntop-right: a long wooden rowing oar (a single object, no face).\nbottom-left: an old brass diving helmet with round windows (a single object, no face).\nbottom-right: a big bunch of yellow bananas (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-11",
+  "key": "magenta",
+  "ids": [
+   "hook",
+   "seaglass",
+   "pirateduck",
+   "lifebuoy"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shiny silver pirate hook on a leather cuff (a single object, no face).\ntop-right: a handful of smooth frosted sea glass pebbles in green, blue and amber (a single object, no face).\nbottom-left: a yellow rubber duck wearing a tiny pirate hat and eyepatch (a single object, no face).\nbottom-right: a red and white striped lifebuoy ring (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-12",
+  "key": "magenta",
+  "ids": [
+   "pirateship",
+   "galleon",
+   "tavern",
+   "harbour"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a jolly pirate ship with patched black sails, a skull flag and cannons (a little floating diorama island of this place, no faces).\ntop-right: a grand white and gold navy galleon with tall sails and flags (a little floating diorama island of this place, no faces).\nbottom-left: a cozy seaside tavern with a swinging sign, lanterns and barrels by the door (a little floating diorama island of this place, no faces).\nbottom-right: a busy little harbour with wooden docks, boats, crates and gulls (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-13",
+  "key": "magenta",
+  "ids": [
+   "reef",
+   "skullisland",
+   "shipwreck",
+   "lagoon"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a colourful underwater coral reef with fish, sea fans and sunbeams (a little floating diorama island of this place, no faces).\ntop-right: a jungle island with a giant skull-shaped rock and a dark cave mouth (a little floating diorama island of this place, no faces).\nbottom-left: a sunken shipwreck on the seabed covered in barnacles, fish swimming through (a little floating diorama island of this place, no faces).\nbottom-right: a turquoise lagoon with a white sand beach and leaning palm trees (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-14",
+  "key": "magenta",
+  "ids": [
+   "desertisland",
+   "seacave",
+   "sunkencity",
+   "whirlpool"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a tiny desert island with one palm tree and a bottle on the sand (a little floating diorama island of this place, no faces).\ntop-right: a dark sea cave with glittering water and a pile of treasure inside (a little floating diorama island of this place, no faces).\nbottom-left: a sunken city of shell towers and arches glowing deep under the sea (a little floating diorama island of this place, no faces).\nbottom-right: a huge swirling whirlpool in a dark sea with spray and lightning (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-15",
+  "key": "magenta",
+  "ids": [
+   "fairwind",
+   "sirensong",
+   "tidecall",
+   "piratecurse"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a puffy-cheeked cloud blowing a strong friendly wind (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: swirling musical notes made of sea foam and moonlight (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a great curling wave glowing turquoise with magic (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a ghostly green skull made of swirling gold coins (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-16",
+  "key": "magenta",
+  "ids": [
+   "seafog",
+   "bottlemessage",
+   "raft",
+   "blackpearl"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a thick rolling sea fog with a ship's outline vanishing into it (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a green glass bottle with a rolled-up letter inside and a cork (a single object, no face).\nbottom-left: a little wooden raft of lashed logs with a shirt for a sail (a little floating diorama island of this place, no faces).\nbottom-right: a big shining black pearl with a rainbow sheen in an open shell (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-17",
+  "key": "magenta",
+  "ids": [
+   "ghostpirate",
+   "ghostship",
+   "pirateshoard",
+   "goldentooth"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a see-through glowing green ghost pirate with a tricorn and a ghostly cutlass (full-body character, three-quarter view).\ntop-right: a glowing green ghost ship with tattered sails sailing on mist (a little floating diorama island of this place, no faces).\nbottom-left: an overflowing pirate treasure chest of gold, pearls, jewels and crowns (a single object, no face).\nbottom-right: an enormous curved white tooth as big as a rowing boat (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-magenta-18",
+  "key": "magenta",
+  "ids": [
+   "sandcastle",
+   "oldsandwich",
+   "heartofsea"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 3 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a grand sandcastle with turrets, a moat and a shell flag (a little floating diorama island of this place, no faces).\ntop-right: a very old, very squashed sandwich with seaweed poking out (a single object, no face).\nbottom-left: a glowing heart-shaped sea jewel swirling with waves and light (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-pirates-green-00",
+  "key": "green",
+  "ids": [
+   "jellyfish",
+   "octopuschef",
+   "conch"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 3 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a glowing pink jellyfish with long frilly tentacles (full-body creature, three-quarter view).\ntop-right: a purple octopus in a chef's hat stirring four pots at once (full-body creature, three-quarter view).\nbottom-left: a big pink spiral conch shell (a single object, no face).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines. Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-00",
+  "key": "magenta",
+  "ids": [
+   "traveller",
+   "librarian",
+   "portal",
+   "doorway"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young explorer girl with goggles, a patchwork coat of many worlds and a glowing key (full-body character, three-quarter view).\ntop-right: an old librarian owl-like man with half-moon spectacles, a cardigan and a tower of books (full-body character, three-quarter view).\nbottom-left: a swirling round doorway of rainbow light (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a lone wooden door standing open in a field, light from another world pouring through (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-01",
+  "key": "magenta",
+  "ids": [
+   "mixer",
+   "mirrorpool",
+   "patchworld",
+   "nexus"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a whimsical brass machine with two funnels on top, gears, pipes and a chute at the bottom (a single object, no face).\ntop-right: a perfectly still silver pool reflecting an upside-down sky (a little floating diorama island of this place, no faces).\nbottom-left: a patchwork landscape where a castle, a rocket pad, a haunted house and a pirate cove are stitched together (a little floating diorama island of this place, no faces).\nbottom-right: a shining hall of floating open books joined by bridges of light (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-02",
+  "key": "magenta",
+  "ids": [
+   "pagewind",
+   "everyink",
+   "mixbot",
+   "spacepirate"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a whirlwind of loose storybook pages fluttering through the air (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a bottle of ink that swirls with every colour, a quill dipping into it (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a little round robot made of mismatched parts: a teapot, a drum and a lantern (full-body creature, three-quarter view).\nbottom-right: a swashbuckling pirate in a spacesuit with a laser cutlass and a robot parrot (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-03",
+  "key": "magenta",
+  "ids": [
+   "dragonrocket",
+   "alienwitch",
+   "mermaidastronaut",
+   "ghostknight"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a dragon with chrome wings, a jet engine tail and a saddle (full-body creature, three-quarter view).\ntop-right: a green three-eyed witch in a pointed hat with a planet-ringed broom (full-body character, three-quarter view).\nbottom-left: a mermaid in a bubble helmet swimming among the stars (full-body character, three-quarter view).\nbottom-right: a glowing see-through knight in old armour with a lantern (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-04",
+  "key": "magenta",
+  "ids": [
+   "pirateunicorn",
+   "cyberwolf",
+   "mummypharaoh",
+   "frogalien"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a white unicorn with an eyepatch, a tricorn hat and a golden horn (full-body creature, three-quarter view).\ntop-right: a sleek metal wolf with glowing blue eyes and circuit-patterned fur (full-body creature, three-quarter view).\nbottom-left: a mummy in a golden pharaoh headdress and jewelled collar (full-body character, three-quarter view).\nbottom-right: a little green frog with three eyes and antennae sitting on a lily pad saucer (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-05",
+  "key": "magenta",
+  "ids": [
+   "skeletonpirate",
+   "robotdragon",
+   "wizardbot",
+   "stargalleon"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a rattling skeleton pirate with a tricorn hat and a gold tooth (full-body character, three-quarter view).\ntop-right: a brass clockwork dragon with gears and a wind-up key in its back, puffing steam (full-body creature, three-quarter view).\nbottom-left: a robot with a long white cotton-wool beard and a starry pointed hat (full-body character, three-quarter view).\nbottom-right: a pirate galleon with glowing sails flying through outer space (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-06",
+  "key": "magenta",
+  "ids": [
+   "castleinspace",
+   "hauntedrocket",
+   "candyplanet",
+   "pumpkincoach"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a fairytale castle with turrets on a little floating asteroid among the stars (a little floating diorama island of this place, no faces).\ntop-right: a creaky old rocket with ghosts at its portholes and cobwebs on its fins (a little floating diorama island of this place, no faces).\nbottom-left: a little planet made of candy with lollipop trees and a frosting sea (a little floating diorama island of this place, no faces).\nbottom-right: a big orange pumpkin turned into a rocket with fins and flames (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-07",
+  "key": "magenta",
+  "ids": [
+   "jellyghost",
+   "everycake",
+   "shydragon",
+   "kindvillain"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a glowing see-through jellyfish ghost with a sheet-like hood (full-body creature, three-quarter view).\ntop-right: a towering cake with a layer from every world: a castle, a rocket, a pumpkin and a ship (a single object, no face).\nbottom-left: a small pastel dragon hiding behind its own wings, blushing (full-body creature, three-quarter view).\nbottom-right: a tall man in a black cloak now covered in flower patches, holding a tea tray (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-magenta-08",
+  "key": "magenta",
+  "ids": [
+   "happyghost",
+   "nicepirate",
+   "grumpyrobot",
+   "everybook"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a round white ghost with rosy cheeks and a party hat (full-body character, three-quarter view).\ntop-right: a pirate in a pastel coat handing out flowers instead of plundering (full-body character, three-quarter view).\nbottom-left: a robot reflected backwards, with its face on the back of its head (full-body character, three-quarter view).\nbottom-right: a glowing open book with every world spilling out of its pages: castles, rockets, ghosts and ships (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-multiverse-green-00",
+  "key": "green",
+  "ids": [
+   "robotknight",
+   "vampireprincess",
+   "krakennaut",
+   "goodwitch"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shining knight made of chrome with a jet-powered lance and a plume of wires (full-body character, three-quarter view).\ntop-right: a sweet vampire princess with a tiny tiara, a bat cape and pink fangs (full-body character, three-quarter view).\nbottom-left: a giant purple kraken drifting through space with stars in its tentacles (full-body creature, three-quarter view).\nbottom-right: a smiling witch in a pink pointed hat with a heart-tipped wand (full-body character, three-quarter view).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines. A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
  }
 ]

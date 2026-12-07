@@ -32,6 +32,7 @@ export class Book {
         this.toast = toast;
         this.page = 0;             // index into G.pages
         this.kind = 'all';
+        this.mine = false;         // the tray shows only the stickers of the book this page belongs to
         this.picked = null;        // a sticker id waiting for a space
         this.pickedSlot = null;    // a slot key waiting for a sticker
         this.drag = null;
@@ -142,7 +143,13 @@ export class Book {
     renderTray() {
         const G = this.G;
         const grid = $('tray-grid');
-        const ids = foundList(G).filter((id) => this.kind === 'all' || BY_ID[id].tags[0] === this.kind);
+        // the book filter only matters once stickers from more than one book are in the tray
+        const multi = new Set(foundList(G).map((id) => BY_ID[id].book)).size > 1;
+        $('tray-book').hidden = !multi;
+        const mine = multi && this.mine, book = this.T?.book;
+        $('tray-book').classList.toggle('on', mine);
+        $('tray-book').setAttribute('aria-pressed', String(mine));
+        const ids = foundList(G).filter((id) => (this.kind === 'all' || BY_ID[id].tags[0] === this.kind) && (!mine || BY_ID[id].book === book));
         // newest finds first, so a fresh craft is easy to spot
         ids.reverse();
         const have = new Map([...grid.children].map((n) => [n.dataset.id, n]));
@@ -217,6 +224,7 @@ export class Book {
         if (h.slot) {
             const b = $('slots').querySelector(`[data-k="${h.slot}"]`);
             b?.classList.remove('hint'); void b?.offsetWidth; b?.classList.add('hint');
+            if (this.mine && BY_ID[h.el].book !== this.T.book) { this.mine = false; this.renderTray(); }
             if (this.kind !== 'all' && BY_ID[h.el].tags[0] !== this.kind) this.setKind('all');
             const n = $('tray-grid').querySelector(`[data-id="${h.el}"]`);
             if (n) { n.classList.remove('hint'); void n.offsetWidth; n.classList.add('hint'); n.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
@@ -231,7 +239,8 @@ export class Book {
 
     // ------------------------------------------------------------------ input: taps and drags
     _wire() {
-        $('tray-tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) this.setKind(b.dataset.kind); });
+        $('tray-tabs').addEventListener('click', (e) => { const b = e.target.closest('button[data-kind]'); if (b) this.setKind(b.dataset.kind); });
+        $('tray-book').addEventListener('click', () => { this.mine = !this.mine; this.renderTray(); });
         $('btn-play').addEventListener('click', () => this.onPlay());
         $('btn-hint').addEventListener('click', () => this.hint());
         $('btn-clear').addEventListener('click', () => { if (this.act({ t: 'clear', tale: this.T.id })) { this.audio.fx('peel'); this.render(); } });

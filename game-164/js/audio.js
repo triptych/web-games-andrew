@@ -6,7 +6,7 @@
 const SFX = ['peel', 'place', 'page', 'book', 'nope', 'craft', 'quest', 'spark', 'travel', 'curtain', 'cheer', 'roar', 'morph',
     'magic', 'wed', 'fight', 'boom', 'splash', 'fly', 'eat', 'gold', 'sleep', 'freeze', 'steal', 'grow', 'love', 'flee', 'burn',
     'laugh', 'cry', 'sail', 'dance', 'build'];
-const MUSIC = { title: true, village: true, stage: true, finale: true, win: false };
+const MUSIC = { title: true, village: true, stage: true, finale: true, win: false, stars: true, monsters: true, pirates: true, multiverse: true };
 
 // stage verbs that borrow another verb's sound
 const VERB = {

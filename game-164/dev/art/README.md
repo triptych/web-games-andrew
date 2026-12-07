@@ -42,3 +42,18 @@ with a painted white margin are cropped and scaled back to size.
 
 `raw/` (the original downloads, ~110 MB) is not in git. `jobs.tsv` maps every fal request id to its name and
 `urls.tsv` lists the result URLs.
+
+## 1.1: the new books
+
+`node game-164/dev/art/prompts.mjs new` builds requests only for pictures that `art/` lacks: sticker sheets grouped
+by book and key colour (`sheet-<book>-<key>-NN`), the new tale backdrops and places, the four new books' maps
+(`map-stars`, `map-monsters`, `map-pirates`, `map-multiverse`, with each place drawn where its `x`, `y` put it) and a
+cover for every book (`cover-<book>`, 640 px wide, for the library shelf). Every prompt gets a one-line genre note
+(`GENRE` in `prompts.mjs`) so each book keeps its own flavour inside the shared painted style. The 163 requests are
+already appended to `sheets.json` and `scenes.json`.
+
+Status: fal ran out of credits after the first 16 sheets, so 63 new stickers are painted (every new Fablemere
+sticker and 44 of Starlight's). The other 147 requests are still to run: submit them in groups of 16 with the
+`sc164-<name>` submission keys, record `name<TAB>request_id` in `jobs.tsv`, then `grab.mjs` and `export.py` as above.
+Until then the game shows a badge in the book's colour with the sticker's name, and paper or cloth colours for a
+missing scene, place, map or cover; `dev/browsertest.mjs` lists the unpainted pictures instead of failing on them.
