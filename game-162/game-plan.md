@@ -2,7 +2,7 @@
 
 **Genre:** 16-bit roguelike RPG: procedural dungeon crawling, turn-based party battles, and village life
 **Engine:** Vanilla JS, Canvas 2D at 384×216 for the world and battles, DOM sheets for menus; ElevenLabs art and audio
-**Status:** v1.0.8
+**Status:** v1.0.9
 
 ---
 
@@ -167,6 +167,8 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Changelog
 
+- **1.0.9**: the battle field keeps one size for the whole fight; it no longer shrinks to fit above the battle window
+  (whose height changes between the commands and the moves playing out, so the party jumped between two sizes).
 - **1.0.8**: a mobile polish pass. On a tall screen the touch deck steps aside for windows that are all taps (a
   battle, the world map, an outpost, a question, the title), so every battle command fits; Settings and How to Play
   open over the in-game menu instead of behind it; thumb-sized sliders and lists; tabs in an even grid; trading-post

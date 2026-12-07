@@ -192,7 +192,14 @@ async function desktop() {
     check((await mode(page)) === 'battle', 'a battle starts');
     await page.waitForTimeout(900);
     await shot(page, 'dk-battle');
-    for (let i = 0; i < 160 && (await mode(page)) === 'battle'; i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(110); }
+    // 1.0.9: the party keeps one size and place all fight, whether the window shows the commands or a move playing out
+    const looks = new Set();
+    const look = () => page.evaluate(() => { const B = __sb.G.battle; if (!B) return null; const u = B.units.find((q) => q.side === 'p'); const p = __sb.view.unitPos(u.key); return p && `${Math.round(p.x)},${Math.round(p.y)},${p.h}`; });
+    for (let i = 0; i < 160 && (await mode(page)) === 'battle'; i++) {
+        const l = await look(); if (l) looks.add(l);
+        await page.keyboard.press('Enter'); await page.waitForTimeout(110);
+    }
+    check(looks.size === 1, `the party stays the same size and place through the fight, the window's height notwithstanding (${[...looks].join(' | ')})`);
     const after = await page.evaluate(() => ({ m: __sb.mode, bend: __sb.seen.bend || 0 }));
     check(after.m === 'dungeon' && after.bend > 0, `Enter alone wins the battle and returns to the dungeon (${after.m})`);
     // 1.0.4: a phone that reclaimed graphics memory left the cached tile canvases empty, and dungeons drew dark.

@@ -8125,6 +8125,10 @@ A turn-based tilt-shift RPG (three.js, sim/view) where the hero's level only fal
 - **Make choices look pressable.** Flat rows with a faint hover read as text on a phone, where there is no hover. A raised face (light top edge, dark bottom edge, a shadow), a press that sinks, a chevron on rows that open a page, and a flat, dashed look for "not now" make the difference between a list and a set of buttons.
 - **"Sell junk" and "Equip best" belong in the sim.** Both are pure functions of the game state (`junk(G)`, `autoEquip(G, heroes)`), so the store can show what will go before you tap, the simtest checks they never sell worn, rare or better gear and never wear a piece twice, and the bot could use them.
 
+### game-162 v1.0.9: don't fit the picture to a window whose size changes
+
+- **Scaling a scene to the space left by an overlay makes the scene pulse whenever the overlay changes height.** SAGEBOUND shrank its battle field to fit above the battle window on a wide screen. That window is shorter while an attack plays (only the party's bars) than when the commands show, so the party jumped between sizes every turn, which the owner found "very disruptive". Keep the scene at one size and place; if an overlay must not cover it, give the overlay a fixed size, or measure once per scene and never again. The test samples the hero's position and size through a whole fight and expects exactly one value.
+
 ### game-162 v1.0.8: a mobile polish pass, found by screenshots and an audit
 
 - **Audit every screen on several phones, then look at the pictures.** A throwaway Playwright script opened each screen of SAGEBOUND (title, story, every counter, every menu tab, every battle sub-window, fishing, the big map) at 360×740, 390×844, 412×915, 375×667, 844×390 and 667×375, saved a screenshot of each, and flagged in the page: sideways scroll, tap targets under 44 px or off screen, tap targets on top of each other (`elementFromPoint` at the overlap), text clipped by its box, and fonts under 11 px. The flags found the small sliders and the HUD collision; the screenshots found the rest (cut-off commands, a one-row sheet, a ragged tab wrap).
