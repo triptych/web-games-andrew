@@ -287,14 +287,14 @@ window.addEventListener('pagehide', () => { dirty = true; saveNow(); });
 
 let last = performance.now();
 function frame(now) {
+    requestAnimationFrame(frame);
     const dt = Math.min(MAX_FRAME, (now - last) / 1000); last = now;
     const k = input.next(); if (k) handleKey(k);
     if (mode === 'play' && G.run) step(G, {}, dt * FAST);
     drainEvents();
     if (resultPending && now >= resultPending) { resultPending = null; if (mode === 'play' && G.run?.status === 'won') showResult(); }
     if (dirty && now - lastSave > 1500) saveNow();
-    view.frame(G, dt);
-    requestAnimationFrame(frame);
+    try { view.frame(G, dt); } catch (err) { console.error(err); }
 }
 
 // ---- boot ---------------------------------------------------------------------------

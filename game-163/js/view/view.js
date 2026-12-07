@@ -116,7 +116,7 @@ export class View {
     // ---- building the page -------------------------------------------------------------
 
     setPage(G) {
-        this.page = G.page; this.sigBoard = ''; this.lastTick = -1; this.lastRun = null;
+        this.page = G.page || null; this.sigBoard = ''; this.lastTick = -1; this.lastRun = null;
         this.clearOrbs();
         this.rebuildStatic();
         this.fit();
@@ -349,7 +349,8 @@ export class View {
 
     frame(G, dt) {
         this.time += dt;
-        if (this.page) {
+        if (this.page && G.page !== this.page) { this.setPage(G); }   // the game moved on (contents page, another page)
+        if (this.page && G.board) {
             this.syncBoard(G);
             this.syncOrbs(G);
             const speed = (G.run ? G.speed : 1);
