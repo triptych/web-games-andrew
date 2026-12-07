@@ -1988,6 +1988,17 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 204, 77, 0.6);
 }
 
+.game-preview.pageforge,
+.carousel-slide-bg.pageforge {
+    background: linear-gradient(135deg, #2a1745 0%, #5a3a8c 55%, #c9893a 100%);
+}
+
+.game-card.pageforge .play-button {
+    background: linear-gradient(135deg, #5a3a8c, #c9893a);
+    color: #fff8e0;
+    box-shadow: 0 0 14px rgba(201, 137, 58, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

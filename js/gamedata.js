@@ -2564,6 +2564,24 @@ const games = [
             { emoji: '🎙️', label: 'ElevenLabs art & sound' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-163',
+        title: 'PAGEFORGE',
+        description: "A Zachtronics-style casual puzzler. You find a wizard's tome at a yard sale and fall into it, where Mira, a cheerful young wizard, has been trapped since an experiment went wrong. Each of ten pages asks for an element: lay belts, crucibles, forks, sieves, bridges, condensers and prisms on a tick-by-tick board to blend fire, tide, gale and stone into steam, clouds, storms, clay and finally aether. Finished pages turn into new parts, and the last page sets her free. Meshy 3D parts, fal art, ElevenLabs music and sound.",
+        icon: '📖',
+        folder: 'game-163',
+        version: '1.0.0',
+        cssClass: 'pageforge',
+        genre: 'puzzle',
+        tags: [
+            { emoji: '⚗️', label: 'Build-a-machine puzzles' },
+            { emoji: '📖', label: 'Ten pages, one story' },
+            { emoji: '🔧', label: 'Seven magical parts' },
+            { emoji: '⭐', label: 'Ticks & ink stars' },
+            { emoji: '🎙️', label: 'Meshy, fal & ElevenLabs' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 
