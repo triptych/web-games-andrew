@@ -95,7 +95,7 @@ export function phrase(e) {
     const name = e.name.charAt(0).toLowerCase() + e.name.slice(1);
     return (art ? art + ' ' : '') + name;
 }
-export const plainName = (e) => (e.tags.includes('named') ? e.name : e.name.charAt(0).toLowerCase() + e.name.slice(1));
+export const plainName = (e) => (e.tags.includes('named') ? e.name : e.name.toLowerCase());
 
 function fill(text, els, made) {
     let s = text.replace(/\{([A-Z])(?:\.(says|name))?\}|\{made\}/g, (m, k, f) => {

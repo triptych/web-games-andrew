@@ -1,0 +1,39 @@
+{
+  "name": "StoryCrafter",
+  "short_name": "StoryCrafter",
+  "description": "StoryCrafter — a cozy sticker-book story puzzle. Fill fairytale templates with painted stickers, play them out on a little stage, craft new stickers from the endings, and travel the kingdom restoring its lost magic.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3a2416",
+  "theme_color": "#3a2416",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
