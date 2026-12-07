@@ -51,3 +51,5 @@ game-160/dev/tex/raw/
 game-160/dev/art/raw/
 game-160/dev/audio/raw/
 game-160/dev/audio/urls.txt
+# StoryCrafter: raw fal sheets and scenes (~110 MB) stay out of git; see game-164/dev/art/README.md
+game-164/dev/art/raw/
