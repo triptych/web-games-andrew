@@ -2571,7 +2571,7 @@ const games = [
         description: "A Zachtronics-style casual puzzler. You find a wizard's tome at a yard sale and fall into it, where Mira, a cheerful young wizard, has been trapped since an experiment went wrong. Each of ten pages asks for an element: lay belts, crucibles, forks, sieves, bridges, condensers and prisms on a tick-by-tick board to blend fire, tide, gale and stone into steam, clouds, storms, clay and finally aether. Finished pages turn into new parts, and the last page sets her free. Meshy 3D parts, fal art, ElevenLabs music and sound.",
         icon: '📖',
         folder: 'game-163',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'pageforge',
         genre: 'puzzle',
         tags: [
