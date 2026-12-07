@@ -1,6 +1,6 @@
 // PAGEFORGE — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const SAVE_KEY = 'pageforge.v1';
 
 export const TICK = 0.5;                  // seconds of game time per machine tick at 1× speed

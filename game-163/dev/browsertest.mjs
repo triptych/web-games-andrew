@@ -144,6 +144,14 @@ if (want('desktop')) {
     check((await page.evaluate(() => __pf.G.run.status)) === 'jam', 'an empty board jams');
     check((await page.evaluate(() => document.getElementById('status').textContent)).includes('Edit'), 'the jam status says what to do');
     await page.keyboard.press('Space');
+    // leaving a page through the contents and opening another must redraw the board (the 1.0.0 frozen-canvas bug)
+    await page.keyboard.press('Escape');
+    await hitSel(page, false, '#pause [data-act="contents"]');
+    await page.waitForTimeout(300);
+    await hitSel(page, false, '#toc .page-btn.next');
+    await page.waitForTimeout(400);
+    check(await page.evaluate(() => __pf.view.page && __pf.view.page.id === __pf.G.pageId), 'the view follows the page after a trip to the contents');
+    noErrors('contents trip');
     // progress persists
     await page.evaluate(() => __pf.setMode('title'));
     await page.reload();
