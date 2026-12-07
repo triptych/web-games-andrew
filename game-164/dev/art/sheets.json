@@ -1,0 +1,1356 @@
+[
+ {
+  "name": "sheet-magenta-00",
+  "key": "magenta",
+  "ids": [
+   "prince",
+   "knave",
+   "villain",
+   "villager"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young prince with a golden circlet, blue doublet and red cape (full-body character, three-quarter view).\ntop-right: a grinning knave in patched motley with a feathered cap, hiding a playing card (full-body character, three-quarter view).\nbottom-left: a tall villain in a black cloak with a curly moustache and a sly grin (full-body character, three-quarter view).\nbottom-right: a friendly round-faced villager with an apron and a straw hat (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-01",
+  "key": "magenta",
+  "ids": [
+   "king",
+   "witch",
+   "wizard",
+   "fairy"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: an old jolly king with a white beard, ermine robe and big crown (full-body character, three-quarter view).\ntop-right: a crooked old witch with a pointed hat, green skin and a gnarled staff (full-body character, three-quarter view).\nbottom-left: a kindly old wizard with a long white beard, starry blue robe and pointed hat (full-body character, three-quarter view).\nbottom-right: a tiny fairy with glittering dragonfly wings and a flower-petal dress (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-02",
+  "key": "magenta",
+  "ids": [
+   "shepherd",
+   "shepherdess",
+   "miller",
+   "maid"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young shepherd with a crook and a woolly vest (full-body character, three-quarter view).\ntop-right: a shepherdess in a blue bonnet carrying a crook with a ribbon (full-body character, three-quarter view).\nbottom-left: a flour-dusted boastful miller with a big belly and a sack of grain (full-body character, three-quarter view).\nbottom-right: a freckled young woman in a flour-dusted dress with braided hair (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-03",
+  "key": "magenta",
+  "ids": [
+   "woodcutter",
+   "huntsman",
+   "baker",
+   "tailor"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a burly woodcutter in a red plaid shirt with a big axe (full-body character, three-quarter view).\ntop-right: a huntsman in green with a feathered hat, a bow and a quiver (full-body character, three-quarter view).\nbottom-left: a cheerful baker woman in a white apron holding a fresh loaf (full-body character, three-quarter view).\nbottom-right: a skinny little tailor with a measuring tape round his neck and a needle (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-04",
+  "key": "magenta",
+  "ids": [
+   "cobbler",
+   "grandma",
+   "red",
+   "jack"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: an old cobbler with spectacles and a leather apron holding a tiny shoe (full-body character, three-quarter view).\ntop-right: a sweet grandmother with a white bun, spectacles and a knitted shawl (full-body character, three-quarter view).\nbottom-left: a little girl in a bright red riding hood carrying a basket (full-body character, three-quarter view).\nbottom-right: a scruffy farm boy with a patched shirt and a cheeky grin (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-05",
+  "key": "magenta",
+  "ids": [
+   "hansel",
+   "gretel",
+   "cinderella",
+   "snowwhite"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a little boy in lederhosen dropping breadcrumbs (full-body character, three-quarter view).\ntop-right: a little girl with blonde pigtails in a dirndl dress (full-body character, three-quarter view).\nbottom-left: a gentle young woman in a patched grey dress holding a broom (full-body character, three-quarter view).\nbottom-right: a kind princess with short black hair, a deep red hooded cloak over a cream gown, a songbird on her hand (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-06",
+  "key": "magenta",
+  "ids": [
+   "rapunzel",
+   "rumpel",
+   "giant",
+   "ogre"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young woman with an impossibly long golden braid coiled around her (full-body character, three-quarter view).\ntop-right: a tiny wrinkled imp-man with a long nose, pointy hat and a sly grin (full-body character, three-quarter view).\nbottom-left: a huge clumsy giant with a club, a tunic and a bushy beard (full-body character, three-quarter view).\nbottom-right: a grumpy green ogre with tusks, a big belly and a bone necklace (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-07",
+  "key": "magenta",
+  "ids": [
+   "troll",
+   "dwarf",
+   "elf",
+   "mermaid"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a mossy grey bridge troll with a big nose and long arms (full-body character, three-quarter view).\ntop-right: a stout little dwarf with a long braided beard, a lantern and a pickaxe (full-body character, three-quarter view).\nbottom-left: a tiny barefoot elf with pointed ears and a leaf cap holding a little hammer (full-body character, three-quarter view).\nbottom-right: a mermaid with a teal fish tail, flowing red hair and a seashell top (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-08",
+  "key": "magenta",
+  "ids": [
+   "pirate",
+   "captain",
+   "fisherman",
+   "fishwife"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a swaggering pirate with an eyepatch, a tricorn hat and a parrot on his shoulder (full-body character, three-quarter view).\ntop-right: a confident sea captain woman with a navy coat, a spyglass and a captain's hat (full-body character, three-quarter view).\nbottom-left: an old fisherman in a yellow raincoat holding a fishing rod (full-body character, three-quarter view).\nbottom-right: a grumpy fisherman's wife with crossed arms, a headscarf and a frown (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-09",
+  "key": "magenta",
+  "ids": [
+   "bard",
+   "jester",
+   "stepmother",
+   "stepsisters"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a smiling travelling bard with a lute and a feathered hat (full-body character, three-quarter view).\ntop-right: a jester in a red and yellow belled hat juggling balls (full-body character, three-quarter view).\nbottom-left: a haughty stepmother with a tall grey hairdo and a sneer (full-body character, three-quarter view).\nbottom-right: two bickering stepsisters in garish frilly gowns (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-10",
+  "key": "magenta",
+  "ids": [
+   "thief",
+   "snowqueen",
+   "sailor",
+   "keeper"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sneaky thief in a dark hood and mask tiptoeing with a sack (full-body character, three-quarter view).\ntop-right: an icy snow queen with pale blue skin, a crown of icicles and a white fur cloak (full-body character, three-quarter view).\nbottom-left: a young sailor in a striped shirt with a rope coiled on his shoulder (full-body character, three-quarter view).\nbottom-right: an old lighthouse keeper with a white beard, a cap and a lantern (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-11",
+  "key": "magenta",
+  "ids": [
+   "apprentice",
+   "sorcerer",
+   "scarecrow",
+   "ghost"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a little apprentice witch with a too-big pointed hat and a tiny broom (full-body character, three-quarter view).\ntop-right: a dark sorcerer with a hooded black robe, a skull staff and glowing eyes (full-body character, three-quarter view).\nbottom-left: a floppy friendly scarecrow with a burlap face, straw hands and a patched hat (full-body character, three-quarter view).\nbottom-right: a little round white ghost with a sad face and a rattling chain (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-12",
+  "key": "magenta",
+  "ids": [
+   "nanny",
+   "alchemist",
+   "hermit",
+   "horse"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a goose girl with a white headscarf herding with a long stick (full-body character, three-quarter view).\ntop-right: a wild-haired alchemist with goggles holding a bubbling green flask (full-body character, three-quarter view).\nbottom-left: a wise old hermit in a ragged robe with a walking stick and a long grey beard (full-body character, three-quarter view).\nbottom-right: a chestnut horse with a white blaze and a braided mane (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-13",
+  "key": "magenta",
+  "ids": [
+   "wolf",
+   "cat",
+   "goose",
+   "bear"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big bad grey wolf with yellow eyes and a toothy grin (full-body creature, three-quarter view).\ntop-right: a sly ginger tabby cat with a curling tail (full-body creature, three-quarter view).\nbottom-left: a white farm goose with an orange beak, mid-honk (full-body creature, three-quarter view).\nbottom-right: a big brown bear standing on its hind legs (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-14",
+  "key": "magenta",
+  "ids": [
+   "fox",
+   "owl",
+   "raven",
+   "dragon"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sly red fox with a bushy white-tipped tail (full-body creature, three-quarter view).\ntop-right: a wise brown owl with big round eyes and spectacles (full-body creature, three-quarter view).\nbottom-left: a glossy black raven with a beady eye (full-body creature, three-quarter view).\nbottom-right: a great red dragon with golden belly scales, wings spread, breathing a wisp of smoke (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-15",
+  "key": "magenta",
+  "ids": [
+   "swan",
+   "goat",
+   "cow",
+   "hen"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: an elegant white swan gliding (full-body creature, three-quarter view).\ntop-right: a scruffy white billy goat with curly horns and a beard (full-body creature, three-quarter view).\nbottom-left: a gentle brown and white milk cow with a bell (full-body creature, three-quarter view).\nbottom-right: a busy little red hen with a wheat stalk in her beak (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-16",
+  "key": "magenta",
+  "ids": [
+   "dog",
+   "donkey",
+   "rooster",
+   "bee"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a loyal shaggy brown dog with floppy ears (full-body creature, three-quarter view).\ntop-right: a grey donkey with long ears and a woven saddle blanket (full-body creature, three-quarter view).\nbottom-left: a proud rooster with a red comb and rainbow tail feathers (full-body creature, three-quarter view).\nbottom-right: a fuzzy round bumblebee (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-17",
+  "key": "magenta",
+  "ids": [
+   "snake",
+   "serpent",
+   "whale",
+   "dolphin"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a coiled green snake with a forked tongue and sleepy eyes (full-body creature, three-quarter view).\ntop-right: a giant blue-green sea serpent with fins, coiling out of waves (full-body creature, three-quarter view).\nbottom-left: a big friendly blue whale spouting water (full-body creature, three-quarter view).\nbottom-right: a smiling grey dolphin leaping (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-18",
+  "key": "magenta",
+  "ids": [
+   "fish",
+   "crab",
+   "gull",
+   "turtle"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a small shimmering golden fish with a tiny crown on its head (full-body creature, three-quarter view).\ntop-right: a little red crab waving its claws (full-body creature, three-quarter view).\nbottom-left: a cheeky white seagull with a yellow beak (full-body creature, three-quarter view).\nbottom-right: a wise old sea turtle with a mossy shell (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-19",
+  "key": "magenta",
+  "ids": [
+   "lion",
+   "monkey",
+   "stag",
+   "rabbit"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a majestic lion with a golden mane (full-body creature, three-quarter view).\ntop-right: a mischievous little monkey with a curly tail (full-body creature, three-quarter view).\nbottom-left: a noble white stag with grand antlers (full-body creature, three-quarter view).\nbottom-right: a soft white rabbit with long ears (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-20",
+  "key": "magenta",
+  "ids": [
+   "hedgehog",
+   "squirrel",
+   "spider",
+   "bat"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a round little hedgehog with a mushroom on its spines (full-body creature, three-quarter view).\ntop-right: a red squirrel holding an acorn (full-body creature, three-quarter view).\nbottom-left: a friendly fuzzy spider dangling from a silver thread (full-body creature, three-quarter view).\nbottom-right: a little brown bat hanging upside down (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-21",
+  "key": "magenta",
+  "ids": [
+   "yeti",
+   "griffin",
+   "ant",
+   "goldfinch"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big furry white yeti with blue face and huge feet (full-body creature, three-quarter view).\ntop-right: a griffin with an eagle head and wings and a lion body (full-body creature, three-quarter view).\nbottom-left: a tiny hardworking ant carrying a crumb (full-body creature, three-quarter view).\nbottom-right: a little yellow songbird singing on a twig (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-22",
+  "key": "magenta",
+  "ids": [
+   "peacock",
+   "ox",
+   "apple",
+   "gold"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a peacock with its jewel-blue tail fanned out (full-body creature, three-quarter view).\ntop-right: a giant friendly blue ox (full-body creature, three-quarter view).\nbottom-left: a shiny red apple with a leaf (a single object, no face).\nbottom-right: a glittering pile of gold coins (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-23",
+  "key": "magenta",
+  "ids": [
+   "crown",
+   "sword",
+   "shield",
+   "bow"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a golden royal crown with red rubies (a single object, no face).\ntop-right: a knight's steel sword with a leather-wrapped hilt (a single object, no face).\nbottom-left: a round wooden shield with a painted sun (a single object, no face).\nbottom-right: a longbow with a single arrow (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-24",
+  "key": "magenta",
+  "ids": [
+   "axe",
+   "wheel",
+   "straw",
+   "mirror"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a woodcutter's axe with a red handle (a single object, no face).\ntop-right: an old wooden spinning wheel (a single object, no face).\nbottom-left: a bundle of golden straw tied with string (a single object, no face).\nbottom-right: an oval hand mirror with a silver frame (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-25",
+  "key": "magenta",
+  "ids": [
+   "lamp",
+   "key",
+   "ring",
+   "beans"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a dusty brass oil lamp (a single object, no face).\ntop-right: a big old iron key (a single object, no face).\nbottom-left: a gold ring with a heart-shaped ruby (a single object, no face).\nbottom-right: five speckled magic beans glowing faintly green in a palm-sized pouch (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-26",
+  "key": "magenta",
+  "ids": [
+   "egg",
+   "harp",
+   "cloak",
+   "boots"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a speckled brown egg (a single object, no face).\ntop-right: a small wooden harp with silver strings (a single object, no face).\nbottom-left: a dark green travelling cloak with a brass clasp (a single object, no face).\nbottom-right: a pair of tall brown leather boots (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-27",
+  "key": "magenta",
+  "ids": [
+   "map",
+   "chest",
+   "basket",
+   "bread"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a rolled old parchment map (a single object, no face).\ntop-right: a wooden treasure chest overflowing with gold and jewels (a single object, no face).\nbottom-left: a wicker basket with a checked cloth, bread and jam (a single object, no face).\nbottom-right: a round crusty loaf of bread (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-28",
+  "key": "magenta",
+  "ids": [
+   "pie",
+   "cheese",
+   "honey",
+   "pumpkin"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a steaming golden lattice pie (a single object, no face).\ntop-right: a wheel of yellow cheese with holes (a single object, no face).\nbottom-left: a clay honey pot dripping golden honey (a single object, no face).\nbottom-right: a big round orange pumpkin (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-29",
+  "key": "magenta",
+  "ids": [
+   "pea",
+   "feather",
+   "pearl",
+   "net"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a single green pea on a tiny velvet cushion (a single object, no face).\ntop-right: a long shimmering white feather (a single object, no face).\nbottom-left: a big glowing white pearl in an open clam shell (a single object, no face).\nbottom-right: a bundled fishing net with cork floats (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-30",
+  "key": "magenta",
+  "ids": [
+   "rope",
+   "ladder",
+   "needle",
+   "flute"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a coil of sturdy rope (a single object, no face).\ntop-right: a tall wooden ladder (a single object, no face).\nbottom-left: a silver sewing needle with red thread (a single object, no face).\nbottom-right: a wooden pipe flute with ribbons (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-31",
+  "key": "magenta",
+  "ids": [
+   "drum",
+   "bell",
+   "candle",
+   "lantern"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a small red marching drum with sticks (a single object, no face).\ntop-right: a shiny brass hand bell (a single object, no face).\nbottom-left: a lit candle in a brass holder (a single object, no face).\nbottom-right: a glowing iron lantern (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-32",
+  "key": "magenta",
+  "ids": [
+   "star",
+   "wand",
+   "spellbook",
+   "broom"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a small glowing fallen star with a sparkling tail (a single object, no face).\ntop-right: a slim wooden magic wand with a sparkling tip (a single object, no face).\nbottom-left: a thick old spellbook with a brass clasp and a glowing rune (a single object, no face).\nbottom-right: a witch's twiggy broomstick (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-33",
+  "key": "magenta",
+  "ids": [
+   "cauldron",
+   "candy",
+   "porridge",
+   "clover"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a black iron cauldron bubbling with green brew (a single object, no face).\ntop-right: a heap of colourful candies and lollipops (a single object, no face).\nbottom-left: a wooden bowl of steaming porridge with a spoon (a single object, no face).\nbottom-right: a bright green four-leaf clover (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-34",
+  "key": "magenta",
+  "ids": [
+   "horseshoe",
+   "coin",
+   "jewel",
+   "ball"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shiny iron horseshoe (a single object, no face).\ntop-right: a single bright silver coin (a single object, no face).\nbottom-left: a big sparkling blue sapphire (a single object, no face).\nbottom-right: a shining golden ball (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-35",
+  "key": "magenta",
+  "ids": [
+   "crystal",
+   "hammer",
+   "shovel",
+   "pickaxe"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a misty crystal ball on a little stand (a single object, no face).\ntop-right: a sturdy wooden hammer (a single object, no face).\nbottom-left: a garden shovel with a wooden handle (a single object, no face).\nbottom-right: a miner's pickaxe (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-36",
+  "key": "magenta",
+  "ids": [
+   "seeds",
+   "acorn",
+   "teapot",
+   "quill"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a little cloth pouch of flower seeds (a single object, no face).\ntop-right: a single glossy acorn with a cap (a single object, no face).\nbottom-left: a round flowery teapot with a steaming spout (a single object, no face).\nbottom-right: a feather quill pen in an inkpot (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-37",
+  "key": "magenta",
+  "ids": [
+   "letter",
+   "snowflake",
+   "mattress",
+   "anchor"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sealed letter with a red wax heart seal (a single object, no face).\ntop-right: a big perfect crystal snowflake (a single object, no face).\nbottom-left: a towering wobbly pile of colourful mattresses (a single object, no face).\nbottom-right: a heavy iron ship's anchor (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-38",
+  "key": "magenta",
+  "ids": [
+   "bricks",
+   "bottle",
+   "cottage",
+   "castle"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a neat stack of red clay bricks (a single object, no face).\ntop-right: a glass bottle with a rolled message inside (a single object, no face).\nbottom-left: a cosy thatched cottage with a round door and a smoking chimney (a little floating diorama island of this place, no faces).\nbottom-right: a fairytale castle with tall pointed blue-roofed towers (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-39",
+  "key": "magenta",
+  "ids": [
+   "tower",
+   "forest",
+   "cave",
+   "village"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a tall lonely stone tower with one window at the very top (a little floating diorama island of this place, no faces).\ntop-right: a cluster of tall dark pine trees with a winding path (a little floating diorama island of this place, no faces).\nbottom-left: a rocky cave entrance in a hillside (a little floating diorama island of this place, no faces).\nbottom-right: a cluster of little timber-framed village houses around a well (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-40",
+  "key": "magenta",
+  "ids": [
+   "sea",
+   "island",
+   "mountain",
+   "bridge"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a curling blue ocean wave with white foam (a little floating diorama island of this place, no faces).\ntop-right: a tiny island with one palm tree and white sand (a little floating diorama island of this place, no faces).\nbottom-left: a tall snow-capped mountain peak (a little floating diorama island of this place, no faces).\nbottom-right: a humped old stone bridge over a stream (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-41",
+  "key": "magenta",
+  "ids": [
+   "mill",
+   "swamp",
+   "well",
+   "meadow"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a windmill with turning sails (a little floating diorama island of this place, no faces).\ntop-right: a misty swamp pond with reeds and lily pads (a little floating diorama island of this place, no faces).\nbottom-left: a round stone wishing well with a little roof and bucket (a little floating diorama island of this place, no faces).\nbottom-right: a sunny meadow patch with wildflowers (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-42",
+  "key": "magenta",
+  "ids": [
+   "ballroom",
+   "dungeon",
+   "beach",
+   "lighthouse"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a grand ballroom floor with a chandelier and marble columns (a little floating diorama island of this place, no faces).\ntop-right: a stone dungeon cell with a barred door and a torch (a little floating diorama island of this place, no faces).\nbottom-left: a sandy beach with seashells and a little wave (a little floating diorama island of this place, no faces).\nbottom-right: a red and white striped lighthouse on a rock (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-43",
+  "key": "magenta",
+  "ids": [
+   "volcano",
+   "market",
+   "river",
+   "ship"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a small smoking volcano with glowing lava (a little floating diorama island of this place, no faces).\ntop-right: a colourful market stall with a striped awning and fruit (a little floating diorama island of this place, no faces).\nbottom-left: a curving blue river with stepping stones (a little floating diorama island of this place, no faces).\nbottom-right: a wooden sailing ship with white sails (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-44",
+  "key": "magenta",
+  "ids": [
+   "hut",
+   "library",
+   "throne",
+   "sleepspell"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a crooked wooden hut standing on giant chicken legs (a little floating diorama island of this place, no faces).\ntop-right: a cosy round library with tall bookshelves and a ladder (a little floating diorama island of this place, no faces).\nbottom-left: a golden throne on red carpet steps (a little floating diorama island of this place, no faces).\nbottom-right: a drifting cloud of blue sleepy sparkles with a crescent moon (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-45",
+  "key": "magenta",
+  "ids": [
+   "curse",
+   "blessing",
+   "growth",
+   "shrink"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a crackling dark green and black swirl of wicked magic with a skull wisp (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a soft golden glow of light with tiny white doves (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a green magic sprout spiralling upward with leaves and sparkles (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a tiny swirl of magic with arrows pointing inward (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-46",
+  "key": "magenta",
+  "ids": [
+   "wish",
+   "fire",
+   "frost",
+   "kiss"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shooting star with a glowing golden trail (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a dancing magical orange flame (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a swirl of icy blue frost magic with snowflakes (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a glowing golden heart with a little pair of lips and sparkles (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-47",
+  "key": "magenta",
+  "ids": [
+   "goldtouch",
+   "flight",
+   "speech",
+   "mooncurse"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a glowing golden hand with shimmering sparkles (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a pair of glowing feathery magic wings (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a speech bubble made of magic sparkles (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a full moon with a howling wolf silhouette and dark mist (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-48",
+  "key": "magenta",
+  "ids": [
+   "luck",
+   "storm",
+   "invisibility",
+   "heir"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sparkling rainbow with a horseshoe and a clover (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a dark rain cloud with a lightning bolt (a compact glowing magical emblem of light and swirls, no faces).\nbottom-left: a shimmering transparent swirl with a faint outline of a hand (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a chubby royal baby with a tiny crown and a rattle (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-49",
+  "key": "magenta",
+  "ids": [
+   "frogprince",
+   "swanprincess",
+   "werewolf",
+   "toad"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a green frog wearing a tiny golden crown (full-body creature, three-quarter view).\ntop-right: a white swan wearing a tiny crown, with sad eyes (full-body creature, three-quarter view).\nbottom-left: a hulking shaggy werewolf in torn trousers howling at the moon (full-body creature, three-quarter view).\nbottom-right: a lumpy brown warty toad (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-50",
+  "key": "magenta",
+  "ids": [
+   "unicorn",
+   "pegasus",
+   "goldengoose",
+   "beast"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a white unicorn with a spiral golden horn and rainbow mane (full-body creature, three-quarter view).\ntop-right: a white winged horse with feathered wings spread (full-body creature, three-quarter view).\nbottom-left: a goose with shining golden feathers (full-body creature, three-quarter view).\nbottom-right: a huge furry horned beast in a torn princely blue coat (full-body creature, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-51",
+  "key": "magenta",
+  "ids": [
+   "statue",
+   "gingerman",
+   "carriage",
+   "slipper"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a shining solid gold statue of a startled person (a single object, no face).\ntop-right: a running gingerbread man with icing buttons and a cheeky smile (full-body character, three-quarter view).\nbottom-left: a glittering carriage shaped like a pumpkin with golden wheels (a single object, no face).\nbottom-right: a sparkling glass slipper with a little heel (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-52",
+  "key": "magenta",
+  "ids": [
+   "goldthread",
+   "goldenegg",
+   "beanstalk",
+   "cloudland"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a spool of shining spun golden thread (a single object, no face).\ntop-right: a solid golden egg glowing softly (a single object, no face).\nbottom-left: a gigantic twisting green beanstalk rising into the clouds (a little floating diorama island of this place, no faces).\nbottom-right: a giant's castle sitting on fluffy clouds (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-53",
+  "key": "magenta",
+  "ids": [
+   "dragonegg",
+   "babydragon",
+   "hoard",
+   "magicsword"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a big red and gold scaled dragon egg with a crack glowing orange (a single object, no face).\ntop-right: a cute chubby baby dragon with tiny wings and a puff of smoke (full-body creature, three-quarter view).\nbottom-left: a mountain of gold coins, goblets and crowns (a single object, no face).\nbottom-right: a glowing silver sword with runes shining blue (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-54",
+  "key": "magenta",
+  "ids": [
+   "poisonapple",
+   "sleepdraught",
+   "magicmirror",
+   "cloakinvis"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a red apple, half of it glowing sickly green with a dark wisp (a single object, no face).\ntop-right: a little blue bottle with a moon-shaped stopper and sleepy sparkles (a single object, no face).\nbottom-left: an ornate golden wall mirror with a mysterious face in the glass (a single object, no face).\nbottom-right: a shimmering half-transparent silver cloak (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-55",
+  "key": "magenta",
+  "ids": [
+   "leagueboots",
+   "newclothes",
+   "treasuremap",
+   "goldenharp"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: tall magical boots with little wings at the heels (a single object, no face).\ntop-right: an empty clothes hanger with a few sparkles where clothes should be (a single object, no face).\nbottom-left: a pirate treasure map with a red X and a skull (a single object, no face).\nbottom-right: a golden harp with a carved lady's face that sings (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-56",
+  "key": "magenta",
+  "ids": [
+   "seaprincess",
+   "voiceshell",
+   "kraken",
+   "icepalace"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young woman with seaweed in her hair and a shimmering sea-green gown (full-body character, three-quarter view).\ntop-right: a pearly seashell with a glowing music note floating out (a single object, no face).\nbottom-left: a gigantic red kraken with huge tentacles rising from the sea (full-body creature, three-quarter view).\nbottom-right: a glittering palace made of ice crystals (a little floating diorama island of this place, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-57",
+  "key": "magenta",
+  "ids": [
+   "newspell",
+   "crownoflight",
+   "mermaidpearl",
+   "dragonscale"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a fresh swirl of rainbow magic shaped like a ribbon bow (a compact glowing magical emblem of light and swirls, no faces).\ntop-right: a delicate crown made of tiny glowing stars (a single object, no face).\nbottom-left: a huge glowing blue-green pearl with swirling sea inside (a single object, no face).\nbottom-right: a glowing heart-shaped ember in a dragon scale (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-58",
+  "key": "magenta",
+  "ids": [
+   "stonetroll",
+   "wishfish",
+   "gingerhouse",
+   "glasscoffin"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a troll frozen into grey stone, mid-grumble (a single object, no face).\ntop-right: a sparkling rainbow fish trailing stars (full-body creature, three-quarter view).\nbottom-left: a gingerbread cottage with candy roof, icing and lollipops (a little floating diorama island of this place, no faces).\nbottom-right: a glass case on a flowery bier in the forest (a single object, no face).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-59",
+  "key": "magenta",
+  "ids": [
+   "braid",
+   "heroine",
+   "emberknight",
+   "fairyqueen"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a very long golden braid of hair tied with a ribbon (a single object, no face).\ntop-right: a brave young woman in leather armour with a dragon-scale cape (full-body character, three-quarter view).\nbottom-left: a knight in armour that glows red like embers (full-body character, three-quarter view).\nbottom-right: a radiant fairy queen with butterfly wings and a crown of flowers (full-body character, three-quarter view).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-magenta-60",
+  "key": "magenta",
+  "ids": [
+   "greedking",
+   "phoenix",
+   "kingdomheart"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 3 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a king turned shimmering gold from his crown to his toes, looking hungry (full-body character, three-quarter view).\ntop-right: a radiant phoenix with flaming gold and crimson feathers (full-body creature, three-quarter view).\nbottom-left: a glowing heart made of storybook pages and golden light (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid magenta (#ff00ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-green-00",
+  "key": "green",
+  "ids": [
+   "princess",
+   "queen",
+   "godmother",
+   "knight"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a young princess in a rose-pink gown with a small tiara (full-body character, three-quarter view).\ntop-right: a graceful queen in a purple gown with a jewelled crown (full-body character, three-quarter view).\nbottom-left: a plump smiling fairy godmother in a lilac cloak holding a star wand (full-body character, three-quarter view).\nbottom-right: a knight in shining silver armour with a plumed helmet (full-body character, three-quarter view).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-green-01",
+  "key": "green",
+  "ids": [
+   "seawitch",
+   "emperor",
+   "evilqueen",
+   "mouse"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a sea witch with a swirling purple tentacled skirt, wild white hair and a shell necklace (full-body character, three-quarter view).\ntop-right: a pompous plump emperor admiring himself, with a huge crown and fancy robes (full-body character, three-quarter view).\nbottom-left: a beautiful cold wicked queen in black and purple with a high collar (full-body character, three-quarter view).\nbottom-right: a tiny grey mouse with big pink ears holding a crumb (full-body creature, three-quarter view).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-green-02",
+  "key": "green",
+  "ids": [
+   "pig",
+   "octopus",
+   "spindle",
+   "rose"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a cheerful little pink pig in a tiny straw hat (full-body creature, three-quarter view).\ntop-right: a curious purple octopus with eight curly arms (full-body creature, three-quarter view).\nbottom-left: a sharp wooden spindle with spun wool, faintly glowing purple (a single object, no face).\nbottom-right: a single red rose (a single object, no face).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-green-03",
+  "key": "green",
+  "ids": [
+   "potion",
+   "shell",
+   "transformation",
+   "lovespell"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a round glass bottle of bubbling pink potion with a cork (a single object, no face).\ntop-right: a pink spiral conch shell (a single object, no face).\nbottom-left: a swirling purple and gold magic spiral with sparkles (a compact glowing magical emblem of light and swirls, no faces).\nbottom-right: a glowing pink heart made of sparkles (a compact glowing magical emblem of light and swirls, no faces).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-green-04",
+  "key": "green",
+  "ids": [
+   "cake",
+   "puss",
+   "lovepotion",
+   "enchantedrose"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 4 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a tall white tiered wedding cake with pink roses (a single object, no face).\ntop-right: a swashbuckling ginger cat in tall boots and a plumed hat (full-body creature, three-quarter view).\nbottom-left: a heart-shaped bottle of glowing pink love potion (a single object, no face).\nbottom-right: a glowing red rose under a glass dome with falling petals (a single object, no face).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-green-05",
+  "key": "green",
+  "ids": [
+   "sleepingbeauty"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 1 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a princess fast asleep on a rose-covered bed (full-body character, three-quarter view).\nBackground: plain flat solid green (#00ff00), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "sheet-blue-00",
+  "key": "blue",
+  "ids": [
+   "frog",
+   "garden"
+  ],
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A 2x2 grid of 2 separate storybook sticker paintings, one centred in each quarter, each fully visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\ntop-left: a plump green frog sitting on a lily pad (full-body creature, three-quarter view).\ntop-right: a walled garden with roses and a little gate (a little floating diorama island of this place, no faces).\nBackground: plain flat solid blue (#0000ff), no shadow, no scenery, no grid lines.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ }
+]

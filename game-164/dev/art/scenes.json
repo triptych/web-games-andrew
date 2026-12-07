@@ -1,0 +1,557 @@
+[
+ {
+  "name": "tale-wedding",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a sunny village green with an apple tree, bunting, a flower arch and a long table set for a feast. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-spell",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a crooked witch's cottage kitchen with a bubbling cauldron, jars of herbs, a black cat on a shelf and candlelight. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-woods",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a winding storybook forest path through tall trees and ferns, a little cottage with smoke in the distance. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-pigs",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a grassy hillside with a little building plot, a picket fence, a wheelbarrow and a big blue sky. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-market",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a cheerful village market square with striped stalls, baskets of fruit, a fountain and bunting. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-sleeping",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a rose-covered castle courtyard overgrown with thorny briars and climbing roses, soft dreamy light. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-frogwell",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a mossy old stone well in a sunlit forest glade with ferns, mushrooms and lily pads. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-ginger",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a dark enchanted forest clearing at dusk with a trail of breadcrumbs and glowing mushrooms. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-ball",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a cosy cinder-strewn kitchen hearth at night with a big window showing a distant glowing palace. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-spin",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a high stone tower room at night with a spinning wheel, heaps of golden straw and moonlight through the window. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-mermaid",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a glowing underwater grotto with coral, kelp, shells, shafts of light and bubbles. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-fishwish",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a little wooden fishing jetty at sunset with a rowing boat, nets and a tumbledown hut by the sea. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-pirate",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a tropical treasure island cove with palm trees, a rowing boat on the sand and a pirate ship at anchor. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-serpent",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a stormy green sea with towering waves, a small sailing ship and dark clouds parting over the horizon. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-lighthouse",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a red and white lighthouse on a rocky point on a wild stormy night, waves crashing, a beam of light. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-hoard",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a vast mountain cavern lit by glowing lava cracks, with heaps of gold coins, goblets and crowns. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-egg",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a warm volcanic hillside nest of twigs and glowing embers under a pink sunset sky. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-beanstalk",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a cottage garden at dawn with a giant twisting beanstalk rising into fluffy clouds. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-troll",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: an old humped stone bridge over a rushing mountain stream, with a dark arch beneath it and green pastures beyond. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-knight",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a craggy mountaintop under a dramatic sunset with a ruined tower and smoke curling from a cave. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-slipper",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a grand palace hall with a sweeping staircase, red carpet, velvet cushion and tall windows. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-clothes",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a bustling royal parade street with bunting, cobblestones, cheering townsfolk and a palace balcony. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-mirror",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a dark gothic royal chamber with purple curtains, candelabras and an ornate golden wall mirror. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-midas",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a sumptuous golden treasure room with marble pillars, a fountain and gold-leaf ceilings. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-tourney",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a medieval tournament field with striped tents, fluttering banners, a wooden jousting fence and grandstands. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-tower",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a tall lonely stone tower in a misty dark forest with a single window at the top, ivy climbing up. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-moon",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a moonlit forest road with a huge glowing full moon, silver mist and silhouetted trees. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-newspell",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a cosy cluttered witch's workshop with tall shelves of potions, a cauldron, hanging herbs and a big round window. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-bargain",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a misty crossroads at midnight with a crooked signpost, a lantern on a post and bare twisted trees. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-beauty",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a gloomy enchanted castle hall in winter with a grand fireplace, dusty chandeliers and frosted rose garden beyond. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-finale",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: a giant ancient glowing heart tree with golden leaves on a hill, grey mist swirling around its roots, a starry sky. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "tale-own",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook scene: an open storybook landscape where the pages unfold into hills, a castle, a forest and a sea under a golden sky. Wide storybook backdrop, painted edge to edge, soft depth and atmospheric perspective, with an open uncluttered area across the lower middle where characters will stand. No people, no animals, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-thimble",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a cozy meadow village of thatched cottages, a duck pond, an old stone library and rolling green hills at golden hour. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-moss",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a fairytale village of mushroom-roofed cottages beneath enormous mossy trees, fireflies and little streams. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-salt",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a seaside fishing village of crooked colourful houses on a windy bay, a harbour with boats, gulls and a lighthouse. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-ember",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a mountain mining village of stone houses clinging to a steep slope, a smoking volcano peak and a dragon silhouette in the sky. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-glimmer",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a grand fairytale royal city of white towers, blue roofs and golden banners on a hill above a river. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-witch",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a spooky but charming hollow in a dark twisted wood with crooked witch cottages, purple lanterns and a big moon. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "village-heart",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A storybook vignette of a place: a giant ancient glowing tree on a hill at the centre of a kingdom, misty grey veil around it, warm light inside. Painted edge to edge, inviting and warm, no people, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "4:3",
+   "resolution": "1K",
+   "output_format": "jpeg",
+   "num_images": 1,
+   "thinking_level": "minimal"
+  }
+ },
+ {
+  "name": "map",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A hand-painted bird's-eye storybook map of a small fairytale kingdom on aged cream parchment, painted like a picture-book endpaper. Geography: gentle green meadows and a duck pond in the lower left; an ancient mossy fey forest in the upper left; a dark purple twisted wood at the top a little left of centre; snowy mountains with one smoking volcano at the top centre right; a white-towered royal city on a hill on the right; a blue bay with little boats and a lighthouse in the lower right; and in the exact centre a gentle hill with an enormous ancient tree. Winding dotted roads link them all, a little river runs from the mountains to the bay. Soft compass rose in a corner (no letters). No text, no labels, no names anywhere.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1
+  }
+ },
+ {
+  "name": "cover",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A tiny old storybook lying on a dusty library table in a beam of warm light, its worn leather cover embossed with golden filigree vines and a small empty golden frame in the middle, faint magical sparkles drifting up from it, stacks of old books and a candle softly out of focus behind. No text or letters on the book or anywhere.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1
+  }
+ },
+ {
+  "name": "paper",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A flat, evenly lit, seamless texture of warm cream watercolour paper with very faint soft fibres and a subtle mottled wash, seen straight on. No objects, no marks, no vignette, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1
+  }
+ },
+ {
+  "name": "leather",
+  "endpoint_id": "google/nano-banana-2.1",
+  "input": {
+   "prompt": "A flat, evenly lit, seamless texture of rich warm brown bookbinding leather with fine grain and a soft worn sheen, seen straight on. No stitching, no objects, no vignette, no text.",
+   "system_prompt": "Lush hand-painted fairytale picture-book illustration in gouache and watercolour: soft brush texture, warm golden light, palette of honey gold, rose, moss, cream, terracotta and dusty blue, rounded charming shapes, friendly expressive faces. No text, letters, logos, watermarks or frames.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png",
+   "num_images": 1
+  }
+ }
+]
