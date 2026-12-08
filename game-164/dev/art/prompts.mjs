@@ -3,13 +3,28 @@
  * the stickers and can be regenerated.
  *
  *   node game-164/dev/art/prompts.mjs [stickers|scenes|all] [id,id,...]   > requests.json
+ *   node game-164/dev/art/prompts.mjs new                                 > requests.json   (only pictures art/ lacks)
  *
  * Each line of output is one request: { name, endpoint_id, input }. Stickers: four Elements to a 1K sheet,
  * on a flat key colour the subject doesn't use (the export cuts it out). Scenes: tale backdrops, village pictures,
  * the kingdom map, the book's cover and paper, 1K 16:9 (desktop size is enough; the stickers show at ~200 px).
  */
+import fs from 'node:fs';
 import { ELEMENTS } from '../../js/sim/data/elements.js';
 import { TALES, VILLAGES } from '../../js/sim/data/tales.js';
+import { BOOKS } from '../../js/sim/data/books.js';
+
+const ART = new URL('../../art/', import.meta.url);
+const missing = (file) => !fs.existsSync(new URL(file, ART));
+
+/** One line per book, added to a prompt so each book keeps its own flavour inside the shared painted style. */
+export const GENRE = {
+    kingdom: '',
+    stars: ' Retro storybook science fiction: rounded rockets, chrome and portholes, friendly aliens, starry indigo skies, still painted in warm gouache.',
+    monsters: ' Cute, friendly, spooky Halloween storybook: moonlit purples, pumpkin orange and misty greens, nothing gory or frightening, still painted in warm gouache.',
+    pirates: ' Sunny swashbuckling seafaring storybook: turquoise sea, sun-bleached wood, rope and brass, still painted in warm gouache.',
+    multiverse: ' A playful mash-up of fairy tale, space age, spooky and pirate storybooks, iridescent portal light, still painted in warm gouache.',
+};
 
 export const ENDPOINT = 'google/nano-banana-2.1';
 
@@ -44,19 +59,25 @@ const KIND = {
 const SLOT = ['top-left', 'top-right', 'bottom-left', 'bottom-right'];
 
 /** Stickers four to a 1K sheet (512 px cells; they show at ~200 px). Grouped by key colour, in element order. */
-export function sheetRequests() {
-    const byKey = {};
-    for (const e of ELEMENTS) (byKey[keyFor(e)] ||= []).push(e);
+export function sheetRequests(onlyNew = false) {
+    // the first book's sheets were numbered by key colour alone (sheets.json keeps them); new ones by book and key
+    const groups = {};
+    for (const e of ELEMENTS) {
+        if (onlyNew && !missing(`el-${e.id}.webp`)) continue;
+        const g = onlyNew ? `${e.book}-${keyFor(e)}` : keyFor(e);
+        (groups[g] ||= []).push(e);
+    }
     const out = [];
-    for (const [key, list] of Object.entries(byKey)) {
+    for (const [g, list] of Object.entries(groups)) {
+        const key = keyFor(list[0]);
         for (let i = 0; i < list.length; i += 4) {
             const four = list.slice(i, i + 4);
             const parts = four.map((e, j) => `${SLOT[j]}: ${e.art} (${KIND[e.tags[0]]}).`).join('\n');
             const prompt = `A 2x2 grid of ${four.length} separate storybook sticker paintings, one centred in each quarter, each fully `
                 + `visible with a wide margin and a thin white die-cut sticker outline, nothing crossing the middle lines.\n${parts}\n`
-                + `Background: plain flat solid ${key} (${KEYS[key]}), no shadow, no scenery, no grid lines.`;
+                + `Background: plain flat solid ${key} (${KEYS[key]}), no shadow, no scenery, no grid lines.${GENRE[four[0].book] || ''}`;
             out.push({
-                name: `sheet-${key}-${String(i / 4).padStart(2, '0')}`, key, ids: four.map((e) => e.id), endpoint_id: ENDPOINT,
+                name: `sheet-${g}-${String(i / 4).padStart(2, '0')}`, key, ids: four.map((e) => e.id), endpoint_id: ENDPOINT,
                 input: { prompt, system_prompt: STYLE, aspect_ratio: '1:1', resolution: '1K', output_format: 'png', num_images: 1, thinking_level: 'minimal' },
             });
         }
@@ -70,10 +91,10 @@ const SCENE = ' Wide storybook backdrop, painted edge to edge, soft depth and at
 export function sceneRequests() {
     const out = [];
     for (const t of TALES) {
-        out.push({ name: `tale-${t.id}`, endpoint_id: ENDPOINT, input: { prompt: `A storybook scene: ${t.art}.${SCENE}`, system_prompt: STYLE, aspect_ratio: '16:9', resolution: '1K', output_format: 'jpeg', num_images: 1, thinking_level: 'minimal' } });
+        out.push({ name: `tale-${t.id}`, endpoint_id: ENDPOINT, input: { prompt: `A storybook scene: ${t.art}.${SCENE}${GENRE[t.book]}`, system_prompt: STYLE, aspect_ratio: '16:9', resolution: '1K', output_format: 'jpeg', num_images: 1, thinking_level: 'minimal' } });
     }
     for (const v of VILLAGES) {
-        out.push({ name: `village-${v.id}`, endpoint_id: ENDPOINT, input: { prompt: `A storybook vignette of a place: ${v.art}. Painted edge to edge, inviting and warm, no people, no text.`, system_prompt: STYLE, aspect_ratio: '4:3', resolution: '1K', output_format: 'jpeg', num_images: 1, thinking_level: 'minimal' } });
+        out.push({ name: `village-${v.id}`, endpoint_id: ENDPOINT, input: { prompt: `A storybook vignette of a place: ${v.art}. Painted edge to edge, inviting and warm, no people, no text.${GENRE[v.book]}`, system_prompt: STYLE, aspect_ratio: '4:3', resolution: '1K', output_format: 'jpeg', num_images: 1, thinking_level: 'minimal' } });
     }
     out.push({
         name: 'map', endpoint_id: ENDPOINT,
@@ -87,6 +108,30 @@ export function sceneRequests() {
             system_prompt: STYLE, aspect_ratio: '16:9', resolution: '1K', output_format: 'png', num_images: 1,
         },
     });
+    // each later book's map, with its places where the book's data puts them (x, y are fractions of the picture)
+    for (const b of BOOKS.filter((x) => x.art)) {
+        const where = VILLAGES.filter((v) => v.book === b.id).map((v) => `${v.art.split(',')[0]} at about ${Math.round(v.x * 100)}% across and ${Math.round(v.y * 100)}% down`).join('; ');
+        out.push({
+            name: b.map, endpoint_id: ENDPOINT,
+            input: {
+                prompt: `A hand-painted bird's-eye storybook map on aged cream parchment, painted like a picture-book endpaper: ${b.art}. `
+                    + `Places: ${where}. Winding dotted paths link them. Soft compass rose in a corner (no letters). No text, no labels, no names anywhere.${GENRE[b.id]}`,
+                system_prompt: STYLE, aspect_ratio: '16:9', resolution: '1K', output_format: 'png', num_images: 1,
+            },
+        });
+    }
+    // every book's cover, for the library shelf
+    for (const b of BOOKS) {
+        out.push({
+            name: `cover-${b.id}`, endpoint_id: ENDPOINT,
+            input: {
+                prompt: `The front cover of a small precious hardback storybook, seen straight on and filling the picture, bound in cloth the colour `
+                    + `${b.colour} with gilded corners and a painted oval vignette in the middle showing ${b.art || 'a fairytale kingdom of a castle, a forest, a village and a glowing heart tree'}. `
+                    + `Gold filigree border. No title, no text, no letters anywhere.${GENRE[b.id]}`,
+                system_prompt: STYLE, aspect_ratio: '3:4', resolution: '1K', output_format: 'jpeg', num_images: 1, thinking_level: 'minimal',
+            },
+        });
+    }
     out.push({
         name: 'cover', endpoint_id: ENDPOINT,
         input: {
@@ -121,6 +166,7 @@ if (process.argv[1] && process.argv[1].endsWith('prompts.mjs')) {
     let reqs = [];
     if (what === 'stickers' || what === 'all') reqs.push(...sheetRequests());
     if (what === 'scenes' || what === 'all') reqs.push(...sceneRequests());
+    if (what === 'new') reqs.push(...sheetRequests(true), ...sceneRequests().filter((r) => missing(`${r.name}.webp`) && r.name !== 'paper'));
     if (only.length) reqs = reqs.filter((r) => only.includes(r.name) || (r.ids || []).some((id) => only.includes(id)));
     process.stdout.write(JSON.stringify(reqs, null, 1));
 }

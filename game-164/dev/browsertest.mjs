@@ -6,7 +6,9 @@
  *   tells the tale; clicks on the caption step through it; the result card shows the main quest; Back returns to the
  *   book with the spark lit and the new pages. A placed sticker dragged off the page is peeled. M opens the map and Esc
  *   closes it; the contents and the album open and close; Save & Close → Continue restores the same book; autoplay
- *   runs to the end of the game and the won screen opens free play. No sideways scroll.
+ *   finishes Fablemere, whose screen leads to the library shelf (three books open, the Multiverse locked); a new book
+ *   takes you to its first place, with its own sparks and map; autoplay then finishes every book and the won screen
+ *   opens free play. No sideways scroll.
  * phones (touch only) at 390×844 and 844×390: taps through the title and the intro, tap-a-sticker-then-tap-a-space
  *   fills the page, a tap tells the tale and taps step the caption, the result card's buttons are on screen; every
  *   top-bar control and the play button are ≥ 44 px; no sideways scroll.
@@ -23,8 +25,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BASE, serveFromDisk } from './serve.mjs';
+import { ELEMENTS } from '../js/sim/data/elements.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
+const missingArt = new Set();
 const OUT = path.join(HERE, 'shots');
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const want = (name) => !ONLY.length || ONLY.includes(name);
@@ -52,10 +56,20 @@ async function open(viewport, { touch = false, nostorage = false } = {}) {
     }, nostorage);
     const page = await ctx.newPage();
     errors = [];
-    page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+    // a picture that has not been painted yet (no file in art/) falls back to a badge or the paper: listed, not an error
+    const unpainted = (u) => /\/art\/[\w-]+\.webp$/.test(u) && !fs.existsSync(path.join(HERE, '..', new URL(u).pathname.replace(/^\/game-164\//, '')));
+    // (the browser also logs every 404 to the console; the response handler below decides whether it matters)
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: .*404/.test(m.text())) errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
-    page.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+    // an <img> removed while its picture is still loading (a screen changed) aborts the request; that is not an error
+    page.on('requestfailed', (r) => {
+        if (r.failure()?.errorText === 'net::ERR_ABORTED' && /\/art\/[^/]+\.webp$/.test(new URL(r.url()).pathname)) return;
+        errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+    });
+    page.on('response', (r) => {
+        if (r.status() === 404 && unpainted(r.url())) { missingArt.add(new URL(r.url()).pathname.split('/').pop()); return; }
+        if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`);
+    });
     await page.goto(`${BASE}/game-164/index.html?debug=1`);
     await page.waitForFunction(() => window.__sc && !document.getElementById('title').hidden, null, { timeout: 30000 });
     return page;
@@ -173,15 +187,36 @@ if (want('desktop')) {
 
     // the whole game
     await page.evaluate(() => { __sc.autoplay(true, 25); });
-    await page.waitForFunction(() => __sc.top === 'won' || (__sc.G.won && !__sc.autoplaying), null, { timeout: 180000, polling: 10 });
+    // finishing Fablemere opens three more books: its screen leads to the library shelf
+    await page.waitForFunction(() => __sc.top === 'won' || __sc.G.done.finale, null, { timeout: 180000, polling: 10 });
     await page.evaluate(() => __sc.autoplay(false));
-    await sleep(500);
+    await page.evaluate(() => { if (__sc.mode === 'stage') __sc.back(); });
+    await page.waitForSelector('#won', { state: 'visible', timeout: 5000 });
+    check((await page.textContent('#won-title')).includes('Fablemere'), 'finishing the kingdom shows its book-done screen');
+    await click('#won-ok');
+    check(await page.locator('#library').isVisible(), 'and then the library shelf');
+    check(await page.locator('.bk-cover:not(.locked)').count() === 4 && await page.locator('.bk-cover.locked').count() === 1, 'three new books are open on the shelf, the Multiverse is locked');
+    await shot(page, 'desktop-shelf');
+    await click('.bk-cover[data-book="stars"]');
+    await page.waitForFunction(() => __sc.G.at === 'dock' && __sc.top === 'arrive', null, { timeout: 5000 });
+    check(true, 'a new book on the shelf takes you to its first place');
+    await click('#arrive [data-close]');
+    check(await page.evaluate(() => document.body.dataset.book === 'stars' && document.getElementById('spark-stars').children.length === 12), 'the top bar counts the book\'s own sparks');
+    await page.keyboard.press('m');
+    check(await page.locator('#map-title').textContent() === 'The Starlight Voyages', 'M opens the book\'s own map');
+    await page.keyboard.press('Escape');
+    // every book
+    await page.evaluate(() => { __sc.autoplay(true, 25); });
+    await page.waitForFunction(() => __sc.G.won, null, { timeout: 300000, polling: 50 });
+    await page.evaluate(() => { __sc.autoplay(false); if (__sc.mode === 'stage') __sc.back(); });
+    await page.waitForSelector('#won', { state: 'visible', timeout: 5000 });
     await shot(page, 'desktop-won');
-    check(await page.evaluate(() => __sc.G.won), 'autoplay finishes the game');
-    if (await page.locator('#won').isVisible()) await click('#won-ok');
+    check(await page.evaluate(() => __sc.G.won), 'autoplay finishes every book');
+    check((await page.textContent('#won-title')).includes('Every Story'), 'the last book shows the end of the game');
+    await click('#won-ok');
     check(await page.locator('#btn-box').isVisible(), 'free play shows the sticker box');
     await click('#btn-box');
-    check(await page.evaluate(() => Object.keys(__sc.G.found).length) > 250, 'the sticker box opens every sticker');
+    check(await page.evaluate(() => Object.keys(__sc.G.found).length) === ELEMENTS.length, 'the sticker box opens every sticker');
     noErrors('desktop');
 }
 
@@ -237,5 +272,7 @@ if (want('nostorage')) {
 }
 
 if (browser) await browser.close();
+// every picture the game asks for is painted; a missing one still shows a fallback, but it is a bug
+if (missingArt.size) { fails++; console.log(`\n  FAIL missing pictures: ${missingArt.size}, e.g. ${[...missingArt].slice(0, 6).join(', ')}`); }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

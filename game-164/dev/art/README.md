@@ -42,3 +42,18 @@ with a painted white margin are cropped and scaled back to size.
 
 `raw/` (the original downloads, ~110 MB) is not in git. `jobs.tsv` maps every fal request id to its name and
 `urls.tsv` lists the result URLs.
+
+## 1.1: the new books
+
+`node game-164/dev/art/prompts.mjs new` builds requests only for pictures that `art/` lacks: sticker sheets grouped
+by book and key colour (`sheet-<book>-<key>-NN`), the new tale backdrops and places, the four new books' maps
+(`map-stars`, `map-monsters`, `map-pirates`, `map-multiverse`, with each place drawn where its `x`, `y` put it) and a
+cover for every book (`cover-<book>`, 640 px wide, for the library shelf). Every prompt gets a one-line genre note
+(`GENRE` in `prompts.mjs`) so each book keeps its own flavour inside the shared painted style. The 163 requests are
+already appended to `sheets.json` and `scenes.json`.
+
+Status: all 163 are painted. fal ran out of credits after the first 16 sheets; the other 147 ran later in groups of
+16 with `sc164b-<name>` keys. One sheet, `sheet-monsters-green-00`, came back with no image and was run once more with
+gentler wording (no fangs) as `sc164c-`. Every `name<TAB>request_id` is in `jobs.tsv`. `node dev/artcheck.mjs` checks
+that every sticker, tale scene, place, map and cover the game names has its picture in `art/`; the game still shows a
+badge or paper colours if one fails to load, and `dev/browsertest.mjs` fails on any missing picture.

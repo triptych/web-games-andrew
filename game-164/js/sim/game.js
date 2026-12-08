@@ -7,16 +7,21 @@
 //   { t: 'clear',  tale }             peel every sticker off a page
 //   { t: 'play',   tale }             tell the tale: crafts, endings, quests, rewards, sparks
 //   { t: 'travel', to }               go to a village (gifts and its tales on the first visit)
-//   { t: 'openbox' }                  free play only: every sticker in the kingdom
+//   { t: 'openbox' }                  free play only: every sticker of every finished book
 //
 // Events: placed, removed, nope (with a reason), told (the whole outcome), crafted, quest, page, gift, spark,
-// village (a new village opened), arrive, won.
+// village (a new place opened), book (a new book opened), bookdone, arrive, won (the whole library is finished).
+//
+// Books: the library holds several books (data/books.js). A book opens when the books it needs are finished; its
+// places open as that book's own sparks come back; finishing its last tale finishes it. Finishing the first book
+// (the kingdom) is free play (`G.free`); finishing the Multiverse, the last one, is `G.won`.
 
 import { BY_ID, ELEMENTS } from './data/elements.js';
-import { TALES, TALE_BY_ID, VILLAGES, VILLAGE_BY_ID, START, MAIN_COUNT } from './data/tales.js';
+import { TALES, TALE_BY_ID, VILLAGES, VILLAGE_BY_ID, START, QUESTS, MAIN_COUNT } from './data/tales.js';
+import { BOOKS, BOOK_BY_ID } from './data/books.js';
 import { resolve, meets, fits } from './story.js';
 
-export const SAVE_V = 1;
+export const SAVE_V = 2;
 
 export function newGame(seed = 1) {
     const G = {
@@ -59,7 +64,15 @@ function addPage(G, tale) {
 
 export const has = (G, id) => !!G.found[id];
 export const foundList = (G) => Object.keys(G.found).sort((a, b) => G.found[a] - G.found[b]);
-export const villageOpen = (G, v) => G.free || G.sparks >= VILLAGE_BY_ID[v].need;
+export const bookDone = (G, b) => !!G.done[BOOK_BY_ID[b].win];
+export const bookOpen = (G, b) => BOOK_BY_ID[b].needs.every((n) => bookDone(G, n));
+/** Sparks restored in one book: its main quests done, not counting the one that finishes it. */
+export const bookSparks = (G, b) => QUESTS.reduce((n, q) => n + (q.main && !q.win && q.book === b && G.done[q.id] ? 1 : 0), 0);
+export function villageOpen(G, v) {
+    const V = VILLAGE_BY_ID[v];
+    return bookOpen(G, V.book) && (bookDone(G, V.book) || bookSparks(G, V.book) >= V.need);
+}
+const openSets = (G) => ({ v: VILLAGES.filter((v) => villageOpen(G, v.id)).map((v) => v.id), b: BOOKS.filter((b) => bookOpen(G, b.id)).map((b) => b.id) });
 export const taleOpen = (G, tale) => G.pages.includes(tale);
 
 /** Every slot filled? */
@@ -105,7 +118,8 @@ export function act(G, cmd) {
         case 'travel': {
             const v = VILLAGE_BY_ID[cmd.to];
             if (!v) return nope(G, 'No such place.');
-            if (!villageOpen(G, cmd.to)) return nope(G, `${v.name} is still lost in the grey. Restore ${v.need} sparks of magic to find it.`);
+            if (!bookOpen(G, v.book)) return nope(G, `${v.name} is in a book that is still locked.`);
+            if (!villageOpen(G, cmd.to)) return nope(G, `${v.name} is still lost in the grey. Restore ${v.need} sparks of ${BOOK_BY_ID[v.book].short}'s magic to find it.`);
             G.at = cmd.to;
             const first = !G.visited[cmd.to];
             G.visited[cmd.to] = true;
@@ -119,7 +133,7 @@ export function act(G, cmd) {
         case 'openbox': {
             if (!G.free) return nope(G, 'The whole sticker box opens in free play, after the last tale.');
             let n = 0;
-            for (const e of ELEMENTS) if (give(G, e.id, false)) n++;
+            for (const e of ELEMENTS) if ((G.won || bookDone(G, e.book)) && give(G, e.id, false)) n++;
             G.events.push({ type: 'box', count: n });
             return true;
         }
@@ -140,6 +154,7 @@ function play(G, tale) {
     if (newEnding) ends.push(out.end);
     const crafted = out.made.filter((id) => give(G, id, false));
     const quests = [];
+    const before = openSets(G);
     for (const q of T.quests) {
         if (G.done[q.id] || !meets(T, slots, out, q.need)) continue;
         G.done[q.id] = true;
@@ -154,18 +169,23 @@ function play(G, tale) {
         for (const id of q.give) give(G, id, true, 'gift');
         for (const p of q.pages) addPage(G, p);
         if (q.main && !q.win) {
-            const before = G.sparks;
             G.sparks++;
-            G.events.push({ type: 'spark', sparks: G.sparks });
-            for (const v of VILLAGES) if (v.need > before && v.need <= G.sparks) G.events.push({ type: 'village', village: v.id });
+            G.events.push({ type: 'spark', sparks: G.sparks, book: T.book, bookSparks: bookSparks(G, T.book) });
         }
-        if (q.win && !G.won) {
-            G.won = true;
-            G.free = true;
-            for (const t of TALES) addPage(G, t.id);
-            G.events.push({ type: 'won' });
+        if (q.win) {
+            for (const t of TALES) if (t.book === T.book) addPage(G, t.id);
+            G.events.push({ type: 'bookdone', book: T.book });
+            if (T.book === 'kingdom') G.free = true;
+            if (BOOKS.every((b) => bookDone(G, b.id)) && !G.won) {
+                G.won = true;
+                for (const t of TALES) addPage(G, t.id);
+                G.events.push({ type: 'won' });
+            }
         }
     }
+    const after = openSets(G);
+    for (const b of after.b) if (!before.b.includes(b)) G.events.push({ type: 'book', book: b });
+    for (const v of after.v) if (!before.v.includes(v)) G.events.push({ type: 'village', village: v });
     return true;
 }
 
@@ -177,6 +197,8 @@ function kindWords(kinds) {
 export { kindWords };
 
 export const progress = (G) => ({ sparks: G.sparks, of: MAIN_COUNT, found: Object.keys(G.found).length, of2: ELEMENTS.length });
+/** The book a player is in: the one their current place belongs to. */
+export const bookAt = (G) => VILLAGE_BY_ID[G.at]?.book || 'kingdom';
 
 // ------------------------------------------------------------------ save
 export function serialize(G) {
@@ -185,8 +207,22 @@ export function serialize(G) {
 }
 
 export function deserialize(d) {
+    if (d && d.v === 1) d = { ...d, v: 2, won: false };   // v1 had one book: its `won` is free play now, and stays
     if (!d || d.v !== SAVE_V) throw new Error('unknown save version');
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
+    if (!VILLAGE_BY_ID[G.at]) G.at = 'thimble';
+    // catch an old save up with content added since: gifts and pages of the places it has been, rewards of its quests
+    for (const v of VILLAGES) {
+        if (!G.visited[v.id]) continue;
+        for (const id of v.gifts) give(G, id, false);
+        if (v.id !== 'thimble') for (const t of v.tales) if (!G.pages.includes(t)) G.pages.push(t);
+    }
+    for (const q of QUESTS) {
+        if (!G.done[q.id]) continue;
+        for (const id of q.give) give(G, id, false);
+        for (const t of q.pages) if (!G.pages.includes(t)) G.pages.push(t);
+    }
+    G.fresh = G.fresh || {};
     // drop anything a later content change removed, rather than half-loading it
     for (const id of Object.keys(G.found)) if (!BY_ID[id]) delete G.found[id];
     G.pages = G.pages.filter((t) => TALE_BY_ID[t]);

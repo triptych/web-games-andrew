@@ -148,11 +148,13 @@ def scenes(only):
         if not src:
             print('missing', name); continue
         im = Image.open(src).convert('RGB')
-        if name != 'map':
+        if not name.startswith('map') and not name.startswith('cover-'):
             im = trim_white(im)
         if name == 'leather':
             width = 512
-        elif name in ('map', 'cover'):
+        elif name.startswith('cover-'):
+            width = 640
+        elif name.startswith('map') or name == 'cover':
             width = 1376
         if im.width > width:
             im = im.resize((width, round(im.height * width / im.width)), Image.LANCZOS)
