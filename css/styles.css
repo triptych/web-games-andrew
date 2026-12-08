@@ -2010,6 +2010,17 @@ h1 {
     box-shadow: 0 0 14px rgba(233, 184, 102, 0.6);
 }
 
+.game-preview.lexeum,
+.carousel-slide-bg.lexeum {
+    background: linear-gradient(135deg, #0d1120 0%, #2b3566 50%, #e7b858 100%);
+}
+
+.game-card.lexeum .play-button {
+    background: linear-gradient(135deg, #2b3566, #e7b858);
+    color: #fff8e6;
+    box-shadow: 0 0 14px rgba(231, 184, 88, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-164 games, `game-001` through `game-164`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+165 games, `game-001` through `game-165`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -205,6 +205,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 162 | [SAGEBOUND](game-162/) | A 16-bit roguelike RPG with early-Final-Fantasy turn-based battles and no permadeath: free six elemental sages (forest, sea, volcano, sky, academy, desert) from procedural eight-floor dungeons with traps, riddles and hazards, then dive their endless modes. Party of four from eight classes with skill trees, a second class and five advanced ones; nine elements, reactions and spell glyphs; forging and gem sockets; cooking, crafting, fishing, farming and trading across six towns. ElevenLabs art, music, effects and 44 voiced lines. | Canvas 2D |
 | 163 | [PAGEFORGE](game-163/) | A Zachtronics-style casual puzzler about a wizard's tome from a yard sale: build belt, crucible, fork, sieve, bridge, condenser and prism machines to blend elements, turn ten pages and free Mira from the book. three.js with Meshy 3D parts, fal art and ElevenLabs music |
 | 164 | [StoryCrafter](game-164/) | A cozy sticker-book story puzzle: fill fairytale templates with painted stickers, tell them on a little puppet stage, craft new stickers from the endings and travel seven villages restoring the kingdom's magic. 32 tales, 266 fal-painted stickers, ElevenLabs music |
+| 165 | [LEXEUM](game-165/) | A text adventure played with a word-tile board: wake up locked in a midnight museum with no words, spell them back on a crossword board (every word you make is yours to reuse), then build commands from them to explore nine rooms, solve puzzles, find four golden tiles and say the password to escape. ElevenLabs art, music and effects | DOM |
 
 ### Highlights
 

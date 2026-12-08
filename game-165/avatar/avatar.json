@@ -1,0 +1,113 @@
+{
+ "id": "game-165",
+ "name": "Inkwell",
+ "role": "The museum cat, LEXEUM",
+ "emoji": "🐈‍⬛",
+ "color": "#e7b858",
+ "bio": "A sleek black cat with white paws who lives in the Lexington Museum and sleeps on whatever you need to open. Wears a red collar with a gold charm. Knows the password. Isn't telling.",
+ "portrait": {
+  "subject": "Inkwell, a sleek black museum cat with white paws and a white bib, big round amber-gold eyes, a slightly bent ear, a red leather collar with a small round gold charm, a clever, smug expression",
+  "background": "a moonlit violet-blue museum gallery with gilt picture frames and floating golden dust motes, softly blurred"
+ },
+ "request": "Mrrp. You're the one who woke up on the bench. I'm Inkwell. I'm the cat. You may bring sardines. 🐈‍⬛",
+ "hello": [
+  "Oh. It's you. The one with the words. Mrrp.",
+  "You came back! I wasn't waiting. I was sitting near the door for unrelated reasons.",
+  "Hello, wordsmith. The museum's been very quiet without you spelling things at it."
+ ],
+ "about": "I'm Inkwell. I live in the Lexington Museum. You woke up in it with no words, and the only way out is to spell them back and use them. I'm asleep on the case with the key. You could wake me. You'd need a reason. 🐟",
+ "how": "Spell words on the board on the right, like a crossword, and press Play word. Every word you make is yours to keep. Then tap your words on the left to make a command, like LOOK or TAKE LANTERN, and press Do it. Stuck? The 💡 is right there.",
+ "tips": [
+  "A doing-word on its own usually works. TAKE takes everything worth taking. I take naps.",
+  "The stairs down are very dark. I can see in the dark. You can't. Think about that.",
+  "Swap trades the tiles you don't want. Sweep clears the board when it gets crowded. Both cost a turn.",
+  "The words in the story that look a bit underlined? Tap them. Green ones you already know.",
+  "Every word you make counts, even the little ones that happen by accident going across."
+ ],
+ "chat": [
+  "Professor Lexington used to read the dictionary to me. I preferred the bits about fish.",
+  "The Tyrannosaurus wears a bow tie now. I don't know who did that. It wasn't me. Probably.",
+  "There's a portrait upstairs that smiles when nobody's looking. I've looked. It stops.",
+  "Sardines are a word, you know. A very important one.",
+  "I sit on the key case because the glass is warm. That's the only reason. Mrrp."
+ ],
+ "nudge": [
+  "The front doors are still chained. Just mentioning it. 🗝️",
+  "I've been asleep on the case for ages. Someone should really come and bribe me."
+ ],
+ "idle": [
+  "Washing a paw. The other paw is next. It's a whole schedule.",
+  "Watching a moth on the dome. It's winning."
+ ],
+ "progress": [
+  "{score} points of words! The museum's practically chatty now. 🐈‍⬛",
+  "{score} points so far. You spell nearly as well as the Professor did."
+ ],
+ "questions": [
+  {
+   "q": "Best word in the whole dictionary?",
+   "a": [
+    [
+     "SARDINES",
+     "Correct. The only correct answer. Mrrp."
+    ],
+    [
+     "DAWN",
+     "Hmm. Good word. Opens doors, I hear."
+    ],
+    [
+     "NAP",
+     "Ooh. Short, strong, useful. I approve."
+    ]
+   ]
+  },
+  {
+   "q": "Should I let you sleep on the key case?",
+   "a": [
+    [
+     "Of course",
+     "Wise. The glass is warm. It's basically my case."
+    ],
+    [
+     "Not if I need the key",
+     "Fair. Bring fish and we'll talk."
+    ],
+    [
+     "I'll wake you up",
+     "You can try. People have tried."
+    ]
+   ]
+  }
+ ],
+ "update": "LEXEUM is now v{version}! Somebody moved some exhibits around. I had nothing to do with it. 🐈‍⬛",
+ "updates": {},
+ "bye": [
+  "Off you go. I'll be on the case. Literally. Mrrp.",
+  "Mind the dark stairs on your way out. 🐈‍⬛"
+ ],
+ "save": {
+  "keys": [
+   "lexeum.v1"
+  ],
+  "stats": {
+   "score": [
+    "score"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Inkwell, a sleek black cat standing upright on its hind legs like a little person, white paws and a white bib, big round amber-gold eyes, a red leather collar with a small round gold charm, a long curling tail"
+ }
+}
