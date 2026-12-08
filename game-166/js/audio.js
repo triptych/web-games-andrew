@@ -233,6 +233,7 @@ export class Audio {
                 case 'home': this.play('stairs', { vol: 0.6, rate: 1.2 }); break;
                 case 'death': this.play('hurt', { vol: 1, rate: 0.6 }); this.tone({ freq: 400, to: 80, dur: 1.2, type: 'triangle', vol: 0.12 }); break;
                 // Oakhaven
+                case 'returnPotion': this.play('coin', { vol: 0.5 }); break;
                 case 'buy': this.play('potion', { vol: 0.6 }); this.play('coin', { vol: 0.4 }); break;
                 case 'stall': this.play('levelup', { vol: 0.6, rate: 0.9 }); this.play('anvil', { vol: 0.4, delay: 0.1 }); break;
                 case 'bless': this.play('beacon', { vol: 0.6, rate: 1.2 }); break;

@@ -7,6 +7,7 @@ import { STEP, MAX_FRAME } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
+import { Mouse } from './mouse.js';
 import { UI } from './ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, step, act } from './sim/game.js';
@@ -22,6 +23,7 @@ audio.setVolumes(settings.sfx, settings.music, settings.voice);
 const input = new Input();
 const view = new View(document.getElementById('view'));
 view.setShake(settings.shake !== 'off');
+const mouse = new Mouse(document.getElementById('view'), view);
 
 let G = newGame(1);          // the title screen has Oakhaven behind it
 let mode = 'title';          // title | play
@@ -42,6 +44,7 @@ const ui = new UI({
     start: (depth) => setOut(depth),
 });
 view.onResize = () => { ui.cache.spots = null; };
+mouse.onHint = (t) => ui.toast(t, 2600);
 
 // ------------------------------------------------------------------ menus
 function refreshTitle() { document.getElementById('btn-continue').hidden = !hasSave(); }
@@ -86,6 +89,7 @@ for (const b of document.querySelectorAll('.spot')) {
         else ui.openNpc(G, s);
     });
 }
+document.getElementById('v-belt').addEventListener('click', () => { if (!ui.anyScreen() && G.scene === 'village') ui.openNpc(G, 'fennick', 'brews'); });
 document.getElementById('v-bag').addEventListener('click', () => { if (!ui.anyScreen()) ui.openSatchel(G); });
 document.getElementById('v-go').addEventListener('click', () => { if (!ui.anyScreen()) { audio.ui('click'); ui.openDepart(G); } });
 document.getElementById('v-menu').addEventListener('click', () => pause());
@@ -206,11 +210,13 @@ function frame(now) {
     // back from a menu: the key or tap that closed it must not also act in the game
     if (running && !wasRunning) input.flush();
     wasRunning = running;
+    mouse.setActive(running && !bot);
     if (running) {
         acc += dt * FAST;
         let n = 0;
         while (acc >= STEP && n < 12 * FAST) {
-            const inp = bot ? botInput(G, bot) : input.state();
+            // the mouse turns its order (walk here, fight that, open this) into the same input as a stick
+            const inp = bot ? botInput(G, bot) : mouse.apply(G, input.state(), STEP);
             step(G, inp, STEP);
             input.consumeEdges();             // only once a step has seen them
             acc -= STEP;
@@ -224,6 +230,7 @@ function frame(now) {
         if (bot && mode === 'play' && G.scene === 'village') { ui.closeAll(); botVillage(G, bot); }
     }
     flushEvents();
+    mouse.hover(G);
     view.frame(G, dt, time);
     audio.update(G, mode, dt);
     ui.update(dt);
@@ -244,7 +251,7 @@ if (DEBUG) {
     window.__ld = {
         get G() { return G; },
         get mode() { return mode; },
-        seen, view, ui, audio, input, act: (a) => { const r = act(G, a); flushEvents(); return r; },
+        seen, view, ui, audio, input, mouse, act: (a) => { const r = act(G, a); flushEvents(); return r; },
         start(seed = 1) { startGame(newGame(seed)); return G; },
         setOut,
         autoplay(on = true, skill = 1) { bot = on ? makeBot({ skill }) : null; },

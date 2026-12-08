@@ -35,6 +35,7 @@ const Cb = await import('../js/sim/combat.js');
 const L = await import('../js/sim/loot.js');
 const Dt = await import('../js/sim/data.js');
 const Qs = await import('../js/sim/quests.js');
+const Pa = await import('../js/sim/path.js');
 const { makeRng } = await import('../js/rng.js');
 
 let fails = 0, checks = 0;
@@ -255,10 +256,56 @@ if (want('rules')) {
         const st = L.heroStats(G.meta);
         ok(['maxHp', 'maxMana', 'wdmg', 'sdmg', 'speedMul', 'light'].every((k) => Number.isFinite(st[k]) && st[k] > 0), 'derived hero stats are finite');
     }
+    {   // click-to-move paths (js/sim/path.js) and the aim angle the mouse sends
+        const G = Gm.newGame(21);
+        Gm.startRun(G, 1);
+        const R = G.run, m = R.map, p = G.p;
+        // reveal the whole floor, then ask for the way to the stairs
+        R.seen.fill(1);
+        const P = Pa.findPath(G, m.stairs.x, m.stairs.y);
+        let steps = true, walk = true, prev = { x: Math.floor(p.x) + 0.5, y: Math.floor(p.y) + 0.5 };
+        for (const q of P.pts.slice(0, -1)) {
+            const dx = Math.abs(Math.floor(q.x) - Math.floor(prev.x)), dy = Math.abs(Math.floor(q.y) - Math.floor(prev.y));
+            if (dx > 1 || dy > 1) steps = false;
+            if (D.tileAt(m, q.x, q.y) !== D.T.FLOOR) walk = false;
+            prev = q;
+        }
+        ok(P.pts.length > 5 && steps && walk, 'a path to the stairs steps tile to tile over floor');
+        const end = P.pts[P.pts.length - 1];
+        ok(Math.hypot(end.x - m.stairs.x, end.y - m.stairs.y) < 1.2, 'and ends at the stairs');
+        // only what has been seen: in the dark the path stops at the nearest known tile
+        R.seen.fill(0);
+        for (let y = Math.floor(p.y) - 2; y <= Math.floor(p.y) + 2; y++) for (let x = Math.floor(p.x) - 2; x <= Math.floor(p.x) + 2; x++) R.seen[D.idx(x, y)] = 1;
+        const Q = Pa.findPath(G, m.stairs.x, m.stairs.y);
+        ok(!Q.exact && Q.pts.every((q) => Math.abs(q.x - p.x) < 3 && Math.abs(q.y - p.y) < 3), 'a path never goes through tiles the player has not seen');
+        ok(Pa.clearWalk(m, p.x, p.y, p.x, p.y) && !Pa.clearWalk(m, 0.5, 0.5, 5.5, 0.5), 'clearWalk is clear on the spot and blocked through walls');
+        // aim: an attack or a spell with an angle turns Wick to it first
+        const A = arena(22);
+        A.p.face = 0;
+        Gm.step(A, { x: 0, y: 0, atk: true, aim: Math.PI / 2 }, C.STEP);
+        ok(Math.abs(A.p.face - Math.PI / 2) < 0.01 || A.events.some((e) => e.type === 'swing' && Math.abs(e.ang - Math.PI / 2) < 1.2), 'an aimed swing faces the aim');
+        const B = arena(23);
+        B.p.face = 0;
+        Gm.step(B, { x: 0, y: 0, cast: true, aim: Math.PI }, C.STEP);
+        const cast = B.events.find((e) => e.type === 'cast');
+        ok(cast && Math.abs(Math.cos(cast.ang) + 1) < 0.05, 'an aimed spell flies toward the aim');
+        const Dd = arena(24);
+        Dd.p.face = 0;
+        Gm.step(Dd, { x: 0, y: 0, dash: true, aim: -Math.PI / 2 }, C.STEP);
+        ok(Math.abs(Dd.p.dashAng + Math.PI / 2) < 0.01, 'an aimed dash goes toward the aim');
+    }
     {   // the village
         const G = Gm.newGame(14), M = G.meta;
         M.belt = ['red', 'red', 'red'].slice(0, G.st.belt);
         ok(!Gm.act(G, { type: 'buyPotion', kind: 'red' }).ok, 'cannot buy with a full belt');
+        {   // giving one back makes room, for half its gold
+            const g0 = M.gold, n0 = M.belt.length;
+            M.belt[1] = 'blue';
+            const back = Gm.act(G, { type: 'returnPotion', i: 1 });
+            ok(back.ok && M.belt.length === n0 - 1 && !M.belt.includes('blue') && M.gold === g0 + Math.floor(Dt.POTIONS.blue.cost.gold / 2), 'a potion given back leaves the belt and pays half its gold');
+            ok(!Gm.act(G, { type: 'returnPotion', i: 9 }).ok, 'an empty slot cannot be given back');
+            ok(Gm.act(G, { type: 'buyPotion', kind: 'red' }).ok === (M.gold >= Dt.POTIONS.red.cost.gold), 'and then there is room to buy');
+        }
         M.belt = [];
         M.gold = 0;
         const r = Gm.act(G, { type: 'buyPotion', kind: 'red' });

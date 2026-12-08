@@ -69,6 +69,9 @@ b { color: var(--accent); font-weight: 700; }
 .badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: #e04a3a; color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
 
 /* ---------------------------------------------------------------- HUD */
+/* mouse play in the Deepwood: the pointer says what a click will do */
+#view.cur-foe { cursor: crosshair; }
+#view.cur-use { cursor: pointer; }
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: var(--pixel); }
 #hud button { pointer-events: auto; }
 #hud-stats { position: absolute; top: calc(48px + var(--safe-t)); left: calc(10px + var(--safe-l)); width: min(200px, 44vw); display: flex; flex-direction: column; gap: 4px; }
@@ -106,6 +109,11 @@ b { color: var(--accent); font-weight: 700; }
 #village { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
 #village button { pointer-events: auto; }
 #v-top { position: absolute; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); left: 110px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; align-items: center; pointer-events: none; }
+#v-belt { pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; padding: 4px 8px; background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+#v-belt:hover, #v-belt:focus-visible { border-color: var(--accent); }
+#v-belt .empty { width: 15px; height: 21px; border: 1px dashed rgba(255, 220, 160, 0.3); border-radius: 3px; }
+.belt-list .belt-empty { opacity: 0.6; border-style: dashed; }
+.belt-list .belt-empty .ico-box { border: 1px dashed rgba(255, 220, 160, 0.25); }
 #v-beacons { font-family: var(--pixel); color: var(--accent); background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
 .spot {
     position: absolute; transform: translate(-50%, -50%); white-space: nowrap;

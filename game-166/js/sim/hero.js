@@ -67,7 +67,8 @@ export function updateHero(G, inp, dt) {
         return;
     }
 
-    // ---- attacks
+    // ---- attacks (a mouse click turns Wick toward what it points at first)
+    if (inp.aim != null && p.swingT <= 0) p.face = inp.aim;
     if (inp.atk) p.atkBuf = 0.3;
     if (p.spin2 > 0) { p.spin2 -= dt; if (p.spin2 <= 0) swingHits(G, 2, true); }
     if (p.swung && p.swingT <= 0) {
@@ -85,7 +86,7 @@ export function updateHero(G, inp, dt) {
         p.el = (p.el + 1) % S.elements.length;
         G.events.push({ type: 'swap', el: S.elements[p.el] });
     }
-    if (inp.cast && p.spellCd <= 0) cast(G);
+    if (inp.cast && p.spellCd <= 0) { if (inp.aim != null) p.face = inp.aim; cast(G); }
     if (inp.potion) drinkPotion(G);
     if (inp.use) interact(G);
 
@@ -111,7 +112,7 @@ export function updateHero(G, inp, dt) {
 function startDash(G, inp) {
     const p = G.p, S = G.st;
     const moving = Math.hypot(inp.x, inp.y) > 0.15;
-    p.dashAng = moving ? Math.atan2(inp.y, inp.x) : p.face;
+    p.dashAng = moving ? Math.atan2(inp.y, inp.x) : inp.aim != null ? inp.aim : p.face;
     p.face = p.dashAng;
     p.dashT = DASH.time;
     p.inv = Math.max(p.inv, DASH.iframes);

@@ -53,6 +53,10 @@ export class View {
         this.mg = this.mini.getContext('2d');
         this.fx = new FX();
         this.cam = { x: 0, y: 0, init: false };
+        this.ox = 0; this.oy = 0;
+        this.target = null;        // the foe a mouse order is after (an id), ringed on the ground
+        this.marker = null;        // where the last click landed: { x, y, c }
+        this.markT = 0; this.markOf = null;
         this.floorCanvas = null;
         this.floorKey = null;
         this.bigMap = false;
@@ -98,6 +102,20 @@ export class View {
     }
 
     setShake(on) { this.fx.shakeOn = on; }
+
+    /** A point on the screen (client px) as a point in the Deepwood (tiles), from the last frame's camera. */
+    toWorld(cx, cy) {
+        const r = this.canvas.getBoundingClientRect();
+        const bx = (cx - r.left) * (this.canvas.width / Math.max(1, r.width)) / this.zoom;
+        const by = (cy - r.top) * (this.canvas.height / Math.max(1, r.height)) / this.zoom;
+        return { x: (bx + this.ox) / S, y: (by + this.oy) / S };
+    }
+    /** The other way: a point in the Deepwood as client px (the tests click with it). */
+    toScreen(x, y) {
+        const r = this.canvas.getBoundingClientRect();
+        const k = this.zoom / (this.canvas.width / Math.max(1, r.width));
+        return { x: r.left + (x * S - this.ox) * k, y: r.top + (y * S - this.oy) * k };
+    }
 
     onEvents(G, events) {
         for (const e of events) {
@@ -185,6 +203,23 @@ export class View {
         for (const ws of [m.waystone, m.homestone]) if (ws) lights.push({ x: ws.x, y: ws.y, r: 2.4, c: '#6fffe0', a: 0.25 });
         for (const q of m.posts) if (q.lit) lights.push({ x: q.x, y: q.y - 0.8, r: 4.6 * flick, c: '#ffcf8a', a: 0.3 });
         for (const pr of m.props) if (pr.kind === 'amethyst') lights.push({ x: pr.x, y: pr.y, r: 1.3, c: '#c48af0', a: 0.2 });
+
+        // ---- mouse orders: a ring where the click landed, and one under the foe being chased
+        if (this.marker !== this.markOf) { this.markOf = this.marker; this.markT = 0; }
+        this.markT += dt;
+        if (this.marker && this.markT < 0.6) {
+            const k2 = this.markT / 0.6, mk = this.marker;
+            b.globalAlpha = 1 - k2; b.strokeStyle = mk.c; b.lineWidth = 1;
+            b.beginPath(); b.ellipse(X(mk.x), Y(mk.y), 3 + 6 * (1 - k2), 2 + 4 * (1 - k2), 0, 0, Math.PI * 2); b.stroke();
+            b.globalAlpha = 1;
+        }
+        const tf = this.target != null && R.foes.find((f) => f.id === this.target && f.hp > 0);
+        if (tf) {
+            const rr = tf.r * S * (tf.big ? 1.4 : 1) + 3, foot = Math.round(tf.r * S * 0.7);
+            b.globalAlpha = 0.55 + 0.25 * Math.sin(this.t * 8); b.strokeStyle = '#ff7a5a'; b.lineWidth = 1;
+            b.beginPath(); b.ellipse(X(tf.x), Y(tf.y) + foot, rr, rr * 0.5, 0, 0, Math.PI * 2); b.stroke();
+            b.globalAlpha = 1;
+        }
 
         // ---- the sorted layer: props, chests, posts, drops, foes, Wick
         const list = [];

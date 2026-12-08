@@ -163,6 +163,8 @@ function stepInner(G, inp, dt) {
     const i = {
         x: inp.x || 0, y: inp.y || 0, atk: !!(inp.atk ?? inp.a), cast: !!inp.cast, dash: !!inp.dash,
         dashHeld: !!(inp.dashHeld ?? inp.dash), swap: !!inp.swap, potion: !!inp.potion, use: !!inp.use,
+        // an angle to face before a swing or a spell (the mouse aims with it; keys and sticks leave it out)
+        aim: Number.isFinite(inp.aim) ? inp.aim : null,
     };
     updateHero(G, i, dt);
     if (G.scene !== 'dungeon') return;
