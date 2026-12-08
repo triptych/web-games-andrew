@@ -34,6 +34,7 @@ const D = await import('../js/sim/dungeon.js');
 const Cb = await import('../js/sim/combat.js');
 const L = await import('../js/sim/loot.js');
 const Dt = await import('../js/sim/data.js');
+const Qs = await import('../js/sim/quests.js');
 const { makeRng } = await import('../js/rng.js');
 
 let fails = 0, checks = 0;
@@ -288,6 +289,64 @@ if (want('rules')) {
     }
 }
 
+// ------------------------------------------------------------------ 2b. the opening talk and the quests
+if (want('rules') || want('quests')) {
+    section('quests');
+    const ids = Qs.QUESTS.map((q) => q.id);
+    ok(new Set(ids).size === ids.length && Qs.QUESTS.every((q) => ['fennick', 'brun', 'pip'].includes(q.who) && q.goal >= 1 && (q.on || q.have) && q.task && q.offer && q.thanks && q.reward),
+        `${ids.length} quests, each with a giver, a goal, words and a reward`);
+    {
+        const G = Gm.newGame(31), M = G.meta;
+        ok(!M.intro && M.quest.i === 0 && Qs.currentQuest(G).id === 'firstlight', 'a new game starts before the opening talk, on the first quest');
+        ok(Gm.act(G, { type: 'intro' }).ok && M.intro && !Gm.act(G, { type: 'intro' }).ok, 'the opening talk is heard once');
+        ok(!Gm.act(G, { type: 'quest' }).ok, 'an unfinished quest cannot be handed in');
+    }
+    {   // an event quest: light a post in the Deepwood, hand it in at home
+        const G = arena(32), M = G.meta, p = G.p;
+        G.run.map.posts.push({ x: p.x + 0.8, y: p.y, lit: false });
+        const ev = run(G, (g, t) => ({ ...NONE, use: t < DT }), 0.1);
+        ok(count(ev, 'post') === 1 && M.quest.ready && count(ev, 'questReady') === 1, 'lighting a lantern post finishes First Light');
+        ok(!Gm.act(G, { type: 'quest' }).ok, 'quests are handed in in Oakhaven, not in the Deepwood');
+        G.run.pending = 'home'; run(G, NONE, DT * 2);
+        ok(!Gm.act(G, { type: 'quest', who: 'brun' }).ok, 'only the quest giver takes it');
+        const g0 = M.gold;
+        ok(Gm.act(G, { type: 'quest', who: 'pip' }).ok && M.gold === g0 + Qs.QUESTS[0].reward.gold && Qs.currentQuest(G).id === 'practice' && M.quest.n === 0 && !M.quest.ready,
+            'handing it in pays the reward and starts the next quest');
+    }
+    {   // counting kills
+        const G = arena(33), M = G.meta;
+        M.quest.i = ids.indexOf('practice');
+        for (let k = 0; k < 7; k++) dummy(G, 'slime', 1.2, 0, 1);
+        run(G, (g, t) => ({ ...NONE, atk: Math.floor(t / 0.3) !== Math.floor((t - DT) / 0.3) }), 6);
+        ok(M.quest.n === 7 && !M.quest.ready, `kills count toward Blade Practice (${M.quest.n}/8)`);
+        dummy(G, 'slime', 1.2, 0, 1);
+        run(G, (g, t) => ({ ...NONE, atk: Math.floor(t / 0.3) !== Math.floor((t - DT) / 0.3) }), 2);
+        ok(M.quest.ready && M.quest.n === 8, 'the eighth kill finishes it');
+    }
+    {   // state quests: met at once, even when the next one is already done
+        const G = Gm.newGame(34), M = G.meta;
+        M.quest.i = ids.indexOf('hearth');
+        M.gold = 5000; Object.assign(M.mats, { moss: 99, cogs: 99, dust: 99, amber: 99 });
+        ok(Gm.act(G, { type: 'beacon' }).ok && M.quest.ready, 'lighting the Hearth Beacon finishes its quest');
+        Gm.act(G, { type: 'bless', key: 'vigor' });
+        ok(Gm.act(G, { type: 'quest' }).ok && Qs.currentQuest(G).id === 'blessing' && M.quest.ready, 'a quest already met by the time it starts is ready at once');
+        M.quest.i = ids.indexOf('mist'); M.quest.ready = false; M.quest.n = 0;
+        M.hearts = [true, true, true];
+        for (let k = 0; k < 4; k++) Gm.act(G, { type: 'beacon' });
+        ok(M.ended && M.quest.ready, 'the last beacon finishes the last quest');
+        Gm.act(G, { type: 'quest' });
+        ok(Qs.currentQuest(G) === null && !Gm.act(G, { type: 'quest' }).ok, 'after the last quest there are no more');
+    }
+    {   // an old save, from before quests, skips what is behind it
+        const G = Gm.newGame(35), M = G.meta;
+        Object.assign(M, { beacons: 3, deepest: 3, bossBeat: { 1: 1 } });
+        const d = JSON.parse(JSON.stringify(Gm.serialize(G)));
+        delete d.meta.quest; delete d.meta.intro;
+        const H = Gm.deserialize(d);
+        ok(H.meta.intro && Qs.currentQuest(H).id === 'heart', `an old save skips the opening talk and the quests behind it (now on ${Qs.currentQuest(H).id})`);
+    }
+}
+
 // ------------------------------------------------------------------ 3. determinism
 if (want('determinism')) {
     section('determinism');
@@ -370,7 +429,7 @@ if (want('bot')) {
             }
         }, limit);
         const M = G.meta;
-        rows.push({ seed, skill, min: +(t / 60).toFixed(1), ended: M.ended, beacons: M.beacons, lvl: M.level, deaths: M.deaths, runs: M.runs, bosses: bossT.join('/'), ms: Date.now() - t0 });
+        rows.push({ seed, skill, quest: G.meta.quest.i, min: +(t / 60).toFixed(1), ended: M.ended, beacons: M.beacons, lvl: M.level, deaths: M.deaths, runs: M.runs, bosses: bossT.join('/'), ms: Date.now() - t0 });
         ok(!broken, `seed ${seed} skill ${skill}: per-step invariants hold${broken ? ` (${broken})` : ''}`);
         if (skill >= 1) {
             ok(M.ended && t < 3600, `seed ${seed}: a skilled bot lights every beacon within an hour (${(t / 60).toFixed(1)} min)`);
@@ -381,6 +440,7 @@ if (want('bot')) {
         } else {
             ok(!M.ended, `seed ${seed}: a weak bot is nowhere near done after 25 minutes (${M.beacons} beacons)`);
         }
+        if (M.ended) ok(M.quest.i >= Qs.QUESTS.length - 1, `seed ${seed}: every quest was handed in along the way (${M.quest.i}/${Qs.QUESTS.length})`);
         if (bossT.length) ok(Math.min(...bossT) >= 12, `seed ${seed}: no boss falls in under 12 s (${bossT.join('/')})`);
     }
     console.table(rows);

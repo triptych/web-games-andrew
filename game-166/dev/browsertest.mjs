@@ -107,7 +107,16 @@ async function desktop() {
     await shot(page, 'desktop-title');
 
     await click(page, '#title-menu [data-act="new"]');
-    await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village' && !document.getElementById('village').hidden, 'New Game opens Oakhaven');
+    await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village' && !document.getElementById('intro').hidden, 'New Game opens Oakhaven with the opening talk');
+    await shot(page, 'desktop-intro');
+    // Enter on the focused Next: the first press finishes the typing, the next moves on
+    for (let k = 0; k < 20; k++) {
+        if (await Q(page, () => document.getElementById('intro').hidden)) break;
+        await page.keyboard.press('Enter');
+        await page.waitForTimeout(60);
+    }
+    await until(page, () => document.getElementById('intro').hidden && __ld.G.meta.intro, 'Enter steps through the talk to the end');
+    await until(page, () => !document.getElementById('quest').hidden && /First Light/.test(document.getElementById('quest').textContent), 'the first quest shows on the quest card');
     await click(page, '.spot[data-spot="fennick"]');
     await until(page, () => !document.getElementById('npc').hidden, 'clicking Fennick opens the apothecary sheet');
     await page.keyboard.press('Escape');
@@ -131,6 +140,8 @@ async function desktop() {
     await until(page, () => (__ld.seen.swing || 0) >= 1, 'Space swings (the press reaches a sim step)');
     await page.keyboard.press('Shift');
     await until(page, () => (__ld.seen.dash || 0) >= 1, 'Shift dashes');
+    // a spell pressed mid-dash is dropped (as in 1.0), so wait for the dash to end first
+    await until(page, () => __ld.G.p.dashT <= 0 && !__ld.G.p.air, 'the dash ends');
     await page.keyboard.press('KeyE');
     await until(page, () => (__ld.seen.cast || 0) >= 1, 'E casts a spell');
 
@@ -155,7 +166,8 @@ async function desktop() {
 
     if (await Q(page, () => __ld.G.scene === 'village')) await click(page, '#v-go');
     await until(page, () => __ld.G.scene === 'dungeon', 'back in the Deepwood');
-    await Q(page, () => { __ld.G.p.hp = 0; });
+    // the blow that drops Wick to 0 is what ends a run (combat.js hurtP), so set both
+    await Q(page, () => { __ld.G.p.hp = 0; __ld.G.run.dead = true; });
     await until(page, () => __ld.G.scene === 'village' && !document.getElementById('result').hidden, 'falling in battle carries Wick home and shows the result sheet');
     await shot(page, 'desktop-result');
     await click(page, '#result [data-close]');
@@ -164,6 +176,18 @@ async function desktop() {
     await until(page, () => !document.getElementById('satchel').hidden, 'I opens the satchel');
     await page.keyboard.press('Escape');
     await until(page, () => document.getElementById('satchel').hidden, 'Escape closes it');
+
+    // a finished quest: the card says so, Pip's spot is marked, and the card takes you to Pip to hand it in
+    const q0 = await Q(page, () => __ld.G.meta.quest.i);
+    await Q(page, () => { const Q = __ld.G.meta.quest; Q.ready = true; Q.n = 1; });
+    await until(page, () => document.getElementById('quest').classList.contains('ready') && document.querySelector('.spot.q-ready'), 'a finished quest marks the card and its giver');
+    await click(page, '#quest');
+    await until(page, () => !document.getElementById('npc').hidden && document.getElementById('nq-claim'), 'the quest card opens the giver with a Hand in button');
+    const g0 = await Q(page, () => __ld.G.meta.gold);
+    await page.keyboard.press('Enter');
+    await until(page, ([i, g]) => __ld.G.meta.quest.i === i + 1 && __ld.G.meta.gold > g, 'Enter on Hand in pays the reward and moves to the next quest', 30000, [q0, g0]);
+    await shot(page, 'desktop-handin');
+    await page.keyboard.press('Escape');
     reportErrors('desktop');
 }
 
@@ -183,13 +207,20 @@ async function phone(w, h) {
         const e = document.querySelector(s);
         if (e.hidden) return { s: `${s} (hidden for now)`, ok: true };
         const r = e.getBoundingClientRect();
-        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 };
+        // layout size, not the box: a sheet may still be scaling in as it opens
+        return { s, ok: e.offsetWidth >= 44 && e.offsetHeight >= 44 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 };
     }), sels);
 
     check(await backLinkOk(page), '← Games link is on top');
     await tapSel('#title-menu [data-act="new"]');
-    await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village', 'a tap on New Game opens Oakhaven');
-    for (const z of await sizes(['#v-menu', '#v-bag', '#v-go', '.spot[data-spot="fennick"]', '.spot[data-spot="brun"]', '.spot[data-spot="pip"]', '.spot[data-spot="beacons"]', '.spot[data-spot="shrine"]'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village' && !document.getElementById('intro').hidden, 'a tap on New Game opens Oakhaven with the opening talk');
+    for (const z of await sizes(['#intro-next', '#intro-skip'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    await tapSel('#intro-next');
+    await until(page, () => __ld.ui.introI === 1 || (__ld.ui.typing && __ld.ui.typing.i >= __ld.ui.typing.text.length), 'a tap on Next moves the talk along');
+    await shot(page, `phone-${w}x${h}-intro`);
+    await tapSel('#intro-skip');
+    await until(page, () => document.getElementById('intro').hidden && __ld.G.meta.intro && !document.getElementById('quest').hidden, 'Skip ends the talk and shows the quest card');
+    for (const z of await sizes(['#quest', '#v-menu', '#v-bag', '#v-go', '.spot[data-spot="fennick"]', '.spot[data-spot="brun"]', '.spot[data-spot="pip"]', '.spot[data-spot="beacons"]', '.spot[data-spot="shrine"]'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
 
     await tapSel('.spot[data-spot="brun"]');
     await until(page, () => !document.getElementById('npc').hidden, 'a tap on Brun opens the forge sheet');

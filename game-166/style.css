@@ -115,6 +115,10 @@ b { color: var(--accent); font-weight: 700; }
 }
 .spot:nth-child(2) { animation-delay: -0.6s; } .spot:nth-child(3) { animation-delay: -1.2s; } .spot:nth-child(4) { animation-delay: -1.8s; } .spot:nth-child(5) { animation-delay: -2.4s; }
 .spot.new::after { content: '!'; margin-left: 4px; color: #2a1608; background: var(--accent); border-radius: 50%; width: 18px; height: 18px; line-height: 18px; text-align: center; font-size: 13px; }
+.spot.q-new::after, .spot.q-ready::after { margin-left: 4px; color: #2a1608; background: var(--accent); border-radius: 50%; width: 20px; height: 20px; line-height: 20px; text-align: center; font-size: 13px; box-shadow: 0 0 10px var(--accent); animation: pulse 1.2s ease-in-out infinite; }
+.spot.q-new::after { content: '!'; }
+.spot.q-ready::after { content: '✔'; background: var(--good); box-shadow: 0 0 10px var(--good); }
+@keyframes pulse { 50% { transform: scale(1.18); } }
 .spot-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); }
 @keyframes bob { 0%, 100% { margin-top: 0; } 50% { margin-top: -3px; } }
 #v-bottom { position: absolute; left: 0; right: 0; bottom: calc(14px + var(--safe-b)); display: flex; justify-content: center; gap: 10px; padding: 0 10px; }
@@ -147,7 +151,8 @@ b { color: var(--accent); font-weight: 700; }
 #banner .b2 { display: block; font-size: clamp(14px, 3vw, 18px); color: var(--text); text-shadow: 0 2px 0 #000; margin-top: 4px; }
 @keyframes banner { 0% { opacity: 0; transform: translateY(10px) scale(0.96); } 12%, 75% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 #toasts { position: fixed; left: 50%; bottom: calc(18% + var(--safe-b)); transform: translateX(-50%); z-index: 60; pointer-events: none; display: flex; flex-direction: column; gap: 6px; align-items: center; width: max-content; max-width: 92vw; }
-.toast { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; animation: toast 3s forwards; font-size: 15px; display: flex; gap: 6px; align-items: center; }
+.toast { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; animation: toast 3s forwards; font-size: 15px; text-align: center; }
+.toast .ico { vertical-align: middle; margin: 0 3px; }
 @keyframes toast { 0% { opacity: 0; transform: translateY(6px); } 8%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
 /* ---------------------------------------------------------------- screens */
@@ -239,6 +244,47 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
 .node .rk { display: block; font-family: var(--pixel); font-size: 11px; color: var(--accent); }
 .branch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 
+/* the quest card */
+.quest-card {
+    position: fixed; z-index: 12; left: calc(10px + var(--safe-l)); top: calc(52px + var(--safe-t));
+    max-width: min(310px, calc(100vw - 20px)); display: flex; gap: 8px; align-items: flex-start; text-align: left;
+    background: rgba(28, 20, 15, 0.86); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px 7px 7px;
+    color: var(--text); font: inherit; font-size: 14px; line-height: 1.25; min-height: 44px; cursor: pointer;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4); animation: rise 0.3s;
+}
+.quest-card:disabled { cursor: default; opacity: 1; }
+.quest-card.in-dungeon { pointer-events: none; font-size: 13px; max-width: min(250px, 46vw); background: rgba(20, 14, 10, 0.7); }
+.quest-card.ready { border-color: var(--good); box-shadow: 0 0 14px rgba(155, 224, 122, 0.45); }
+.q-who { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--c); border: 2px solid var(--accent); color: var(--accent); font-family: var(--pixel); display: grid; place-items: center; font-size: 13px; }
+.quest-card.ready .q-who { border-color: var(--good); color: var(--good); }
+.q-txt { display: flex; flex-direction: column; min-width: 0; }
+.q-name { font-family: var(--pixel); color: var(--accent); font-size: 14px; }
+.q-hint { color: var(--text); }
+.npc-quest { display: flex; gap: 10px; align-items: center; margin: 10px 0 4px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--accent); background: rgba(255, 207, 106, 0.07); }
+.npc-quest.ready { border: 1px solid var(--good); background: rgba(155, 224, 122, 0.1); }
+.nq-txt { flex: 1; min-width: 0; font-size: 15px; }
+.nq-txt .dim { font-size: 13px; margin-top: 2px; }
+.nq-name { font-family: var(--pixel); color: var(--accent); }
+.npc-quest.ready .nq-name { color: var(--good); }
+.nq-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+#npc-quest[hidden] { display: none; }
+
+/* the opening talk */
+.intro-screen { background: rgba(4, 6, 8, 0.72); }
+.intro-sheet { max-width: 640px; }
+.intro-head { display: flex; gap: 16px; align-items: center; min-height: 150px; }
+#intro-portrait { flex: none; width: 150px; height: 150px; border-radius: 10px; image-rendering: pixelated; border: 2px solid #6a4a2a; box-shadow: 0 0 0 2px #1a100a; }
+.intro-talk { flex: 1; min-width: 0; }
+.intro-line { font-size: 18px; font-style: italic; min-height: 4.2em; }
+#intro.narrator .intro-talk { text-align: center; }
+#intro.narrator .intro-line { font-style: normal; font-size: 19px; color: #f6e7c6; }
+.intro-step { margin-right: auto; font-size: 13px; }
+@media (max-width: 480px) {
+    .intro-head { flex-direction: column; align-items: center; text-align: center; }
+    #intro-portrait { width: 112px; height: 112px; }
+    .intro-line { font-size: 16px; min-height: 5.5em; }
+}
+
 /* villagers */
 .npc-head { display: flex; gap: 14px; align-items: flex-start; }
 #npc-portrait { flex: none; width: 150px; height: 150px; border-radius: 10px; image-rendering: pixelated; border: 2px solid #6a4a2a; box-shadow: 0 0 0 2px #1a100a; }
@@ -263,4 +309,7 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
     #pad { transform: scale(0.85); transform-origin: right bottom; }
     .screen { padding-top: calc(44px + var(--safe-t)); }
     #npc-portrait { width: 100px; height: 100px; }
+    #intro-portrait { width: 96px; height: 96px; }
+    .intro-head { min-height: 0; }
+    .quest-card.in-dungeon { max-width: 200px; }
 }

@@ -111,4 +111,14 @@ export const VOICES = {
     ] },
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify({ IMAGES, MUSIC, SFX, VOICES }, null, 1));
+/** The opening talk (v1.1): one clip per line, same voices, `eleven_v4`. Pip's second line is QUESTS[0].offer. */
+export const INTRO_VOICES = {
+    'intro-fennick-0': 'Wick! Oh, thank the stars, a lantern-bearer at last. Come in out of the damp, dear.',
+    'intro-brun-0': "The mist creeps closer every night. Without the beacons, it'll have the whole outpost by spring.",
+    'intro-pip-0': "The beacons burn on what's down there: moss, cogs, wisp dust. And the Lantern Hearts the old guardians keep! I've mapped the way in. Well, the first bit.",
+    'intro-fennick-1': "Your lantern keeps the dark off you, dear. Bring back what you find, and we'll do the rest.",
+    'intro-brun-1': 'Here. A twig of a sword and a little oak wand. Better than nothing. Barely.',
+    'intro-pip-1': 'Start small! The old lantern posts in the ruins have gone dark. Light one for me, so I can see it from the tent. Walk up to it and give it a poke!',
+};
+
+if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify({ IMAGES, MUSIC, SFX, VOICES, INTRO_VOICES }, null, 1));

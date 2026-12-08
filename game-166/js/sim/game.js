@@ -14,6 +14,7 @@ import { newHero, updateHero } from './hero.js';
 import { updateFoes } from './foes.js';
 import { updateShots } from './combat.js';
 import { newMeta, act as metaAct, maxStartDepth } from './meta.js';
+import { updateQuests, migrateQuests } from './quests.js';
 
 export const SAVE_VERSION = 1;
 
@@ -67,13 +68,13 @@ export function startRun(G, depth = 1) {
     const R = makeRun(G, (depth - 1) * FLOORS_PER_DEPTH, { gold: 0, moss: 0, cogs: 0, dust: 0, amber: 0 });
     G.p = newHero(G, R.map.entry.x, R.map.entry.y);
     G.events.push({ type: 'depart', depth });
+    updateQuests(G, G.events.length);   // a quest about reaching a depth may be met on arrival
     return { ok: true };
 }
 
 /** One action from the UI or the bot. Village actions live in meta.js; starting a run is here. */
 export function act(G, a) {
-    if (a.type === 'start') return startRun(G, a.depth);
-    return metaAct(G, a);
+    return a.type === 'start' ? startRun(G, a.depth) : metaAct(G, a);
 }
 
 function descend(G) {
@@ -149,6 +150,13 @@ function bossArena(G) {
 /** Advance one fixed step. inp = { x, y, atk, cast, dash, dashHeld, swap, potion, use }: x and y in [-1, 1]
  *  (y down); the rest are presses since the last step, except dashHeld, which is the button held now. */
 export function step(G, inp, dt) {
+    const from = G.events.length;
+    stepInner(G, inp, dt);
+    // quests count what just happened (and re-read the state it changed)
+    if (G.events.length > from) updateQuests(G, from);
+}
+
+function stepInner(G, inp, dt) {
     G.t += dt;
     if (G.scene !== 'dungeon') return;
     if (G.hitstop > 0) { G.hitstop = Math.max(0, G.hitstop - dt); return; }
@@ -181,6 +189,7 @@ export function deserialize(d) {
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
     G.rng.setState(rngState);
     G.st = heroStats(G.meta);
+    migrateQuests(G);
     return G;
 }
 

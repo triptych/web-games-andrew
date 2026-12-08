@@ -46,6 +46,7 @@ export class Audio {
         this.filter.connect(this.music);
         for (const n of SFX) this.load('sfx-' + n, n);
         for (const who of ['fennick', 'brun', 'pip']) for (let i = 0; i < 4; i++) this.load(`vo-${who}-${i}`, `vo-${who}-${i}`);
+        for (const who of ['fennick', 'brun', 'pip']) for (let i = 0; i < 2; i++) this.load(`intro-${who}-${i}`, `intro-${who}-${i}`);
         if (this.want) this.playMusic(this.want);
     }
 
@@ -107,9 +108,11 @@ export class Audio {
     }
 
     // ------------------------------------------------------------------ voices
-    say(who, n) {
+    say(who, n) { this.sayClip(`vo-${who}-${n}`); }
+    stopVoice() { try { this.voiceSrc?.stop(); } catch { /* already over */ } }
+    sayClip(key) {
         if (!this.ctx || this.ctx.state !== 'running') return;
-        const b = this.buf[`vo-${who}-${n}`];
+        const b = this.buf[key];
         if (!b) return;
         try { this.voiceSrc?.stop(); } catch { /* already over */ }
         const src = this.ctx.createBufferSource();
@@ -209,6 +212,8 @@ export class Audio {
                 case 'nomana': case 'nopotion': case 'bagfull': this.ui('no'); break;
                 case 'heal': break;
                 case 'levelup': this.play('levelup', { vol: 0.8 }); break;
+                case 'questReady': this.play('chest', { vol: 0.6, rate: 1.2 }); this.tone({ freq: 880, to: 1320, dur: 0.25, type: 'triangle', vol: 0.12 }); break;
+                case 'questDone': this.play('coin', { vol: 0.8 }); this.play('loot', { vol: 0.5, delay: 0.12 }); break;
                 case 'post': this.play('beacon', { vol: 0.5, rate: 1.3 }); break;
                 case 'tele': this.play('telegraph', { vol: 0.25, gap: 0.12 }); break;
                 case 'alert': if (e.kind === 'goblin' || e.kind === 'slinger') this.play('goblin', { vol: 0.4, gap: 0.4, rate: 1.15 }); break;

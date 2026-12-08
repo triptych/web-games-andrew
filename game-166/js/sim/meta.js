@@ -4,6 +4,7 @@
 import { POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, SLOTS, AFFIXES } from './data.js';
 import { rollItem, heroStats, salvageValue, upgradeCost, maxUpgrade, itemName, itemScore } from './loot.js';
 import { BAG_MAX } from './hero.js';
+import { newQuestState, claimQuest, currentQuest, updateQuests } from './quests.js';
 
 export function newMeta(G) {
     const blade = rollItem(G, G.rng, { slot: 'blade', ilvl: 1, rarity: 'common' });
@@ -15,6 +16,7 @@ export function newMeta(G) {
         blessings: {}, stalls: { apothecary: 0, smithy: 0, cartographer: 0 }, deepest: 0, bossBeat: {},
         level: 1, xp: 0, points: 0, skills: {}, equip: { blade, focus, cloak: null, charm: null }, bag: [], belt: ['red', 'red'],
         ended: false, runs: 0, deaths: 0, kills: 0, talk: { fennick: 0, brun: 0, pip: 0 }, last: null,
+        intro: false, quest: newQuestState(),
     };
 }
 
@@ -70,7 +72,15 @@ export function findItem(G, id) {
 /** Is this bag item better than what's in its slot? */
 export const isUpgrade = (G, it) => !G.meta.equip[it.slot] || itemScore(it) > itemScore(G.meta.equip[it.slot]);
 
+/** One village action. Quests then count what it did (a claim checks the next quest itself). */
 export function act(G, a) {
+    const from = G.events.length;
+    const r = villageAct(G, a);
+    if (a.type !== 'quest') updateQuests(G, from);
+    return r;
+}
+
+function villageAct(G, a) {
     const M = G.meta;
     const fail = (msg) => ({ ok: false, msg });
     const ok = (msg, ev) => { if (ev) G.events.push(ev); return { ok: true, msg }; };
@@ -190,6 +200,22 @@ export function act(G, a) {
             if (relicKey && !Object.keys(f.it.affixes).some((k) => AFFIXES[k].relic)) f.it.affixes[relicKey] = fresh.affixes[relicKey] ?? 1;
             f.it.name = itemName(f.it); refresh(G);
             return ok(`Reforged: ${f.it.name}.`, { type: 'upgrade', who: 'brun' });
+        }
+        case 'intro': {
+            if (M.intro) return fail('Already heard it.');
+            M.intro = true;
+            return ok('', { type: 'intro' });
+        }
+        case 'quest': {
+            if (!inVillage) return fail('Hand it in back in Oakhaven.');
+            const q = currentQuest(G);
+            if (a.who && q && q.who !== a.who) return fail('That task is for someone else.');
+            return claimQuest(G);
+        }
+        case 'questSeen': {
+            if (M.quest.seen) return fail('');
+            M.quest.seen = true;
+            return { ok: true, msg: '' };
         }
         case 'talk': {
             if (!M.talk[a.who] && M.talk[a.who] !== 0) return fail('Nobody here.');

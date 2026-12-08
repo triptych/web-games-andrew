@@ -4,6 +4,7 @@
 //
 // skill (0..1) sets how quickly and how often it reads a telegraph and gets out of the way.
 
+import { currentQuest } from './quests.js';
 import { PLAYER, COMBO, DASH, SPELLS } from '../config.js';
 import { POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, SLOTS } from './data.js';
 import { T, tileAt, idx, W, H, leapReachable, floodWalk, roomCenter } from './dungeon.js';
@@ -421,6 +422,15 @@ export function botVillage(G, bot) {
     const doo = (a) => { const r = act(G, a); if (r.ok) log.push(a.type + (a.key || a.kind || a.stall || '')); return r.ok; };
     if (M.deaths > bot.lastDeaths) bot.deathsRow++; else bot.deathsRow = 0;
     bot.lastDeaths = M.deaths;
+    // the opening talk, then hand in whatever quest is done (rewards first, spending after)
+    if (!M.intro) doo({ type: 'intro' });
+    while (M.quest.ready && doo({ type: 'quest' }));
+    while (M.quest.ready && doo({ type: 'quest' }));
+    // do what the current quest asks when it's a purchase (a player following the quests would)
+    const q = currentQuest(G);
+    if (q && !M.quest.ready && q.id === 'blessing') doo({ type: 'bless', key: 'vigor' });
+    if (q && !M.quest.ready && q.id === 'stall') for (const s of ['smithy', 'apothecary', 'cartographer']) if (doo({ type: 'stall', stall: s })) break;
+    while (M.quest.ready && doo({ type: 'quest' }));
     // gear: wear the best of each slot, salvage the rest
     for (const it of [...M.bag]) if (isUpgrade(G, it)) doo({ type: 'equip', id: it.id });
     for (const it of [...M.bag]) doo({ type: 'salvage', id: it.id });
@@ -448,6 +458,8 @@ export function botVillage(G, bot) {
         const order = Object.keys(BLESSINGS).sort((a, b) => (M.blessings[a] || 0) - (M.blessings[b] || 0));
         for (const k of order) doo({ type: 'bless', key: k });
     }
+    // and whatever the shopping finished
+    while (M.quest.ready && doo({ type: 'quest' }));
     // set off
     const depth = Math.max(1, maxStartDepth(G) - (bot.deathsRow >= 2 ? 1 : 0));
     startRun(G, depth);

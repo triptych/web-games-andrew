@@ -126,11 +126,11 @@ export const BLESSINGS = {
 // ------------------------------------------------------------------ the Beacon Lanterns
 // Lighting all five drives the mist from Oakhaven: the ending. Each also gives a lasting boon.
 export const BEACONS = [
-    { name: 'The Hearth Beacon', cost: { gold: 120, moss: 10 }, boon: '+1 potion in your belt' },
-    { name: 'The Forge Beacon', cost: { gold: 240, cogs: 10, moss: 8 }, boon: '+8% damage' },
-    { name: 'The Mossback Beacon', cost: { gold: 400, moss: 16, heart: 1 }, boon: '+0.6 lantern radius' },
-    { name: 'The Gearmother Beacon', cost: { gold: 580, cogs: 18, dust: 10, heart: 2 }, boon: '+20 max health' },
-    { name: 'The Hollow Beacon', cost: { gold: 800, dust: 16, amber: 10, heart: 3 }, boon: 'The mist lifts from Oakhaven' },
+    { name: 'The Hearth Beacon', cost: { gold: 140, moss: 10 }, boon: '+1 potion in your belt' },
+    { name: 'The Forge Beacon', cost: { gold: 280, cogs: 10, moss: 8 }, boon: '+8% damage' },
+    { name: 'The Mossback Beacon', cost: { gold: 450, moss: 16, heart: 1 }, boon: '+0.6 lantern radius' },
+    { name: 'The Gearmother Beacon', cost: { gold: 650, cogs: 18, dust: 10, heart: 2 }, boon: '+20 max health' },
+    { name: 'The Hollow Beacon', cost: { gold: 880, dust: 16, amber: 10, heart: 3 }, boon: 'The mist lifts from Oakhaven' },
 ];
 
 // ------------------------------------------------------------------ the skill tree

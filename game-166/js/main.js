@@ -102,6 +102,8 @@ function startGame(g) {
     view.floorKey = null;
     updateTouch();
     saveGame(G);
+    // the first visit to Oakhaven opens with the villagers' welcome
+    if (G.scene === 'village' && !G.meta.intro && !bot) ui.openIntro(G);
 }
 
 function setOut(depth) {
@@ -147,6 +149,7 @@ function syncScene() {
     scene = s;
     ui.showVillage(s === 'village');
     ui.showHud(s === 'dungeon');
+    if (s === 'title') ui.hideQuest(); else ui.cache.quest = null;
     view.bigMap = false;
     ui.cache = {};
 }
