@@ -1,0 +1,36 @@
+# Lanterns of the Deepwood — dev harnesses
+
+Plain Node scripts, no build step, no test framework. Run from the repo root.
+
+| Command | What it does |
+|---|---|
+| `node game-166/dev/simtest.mjs` | Headless, in Node. **purity**: `js/sim/`, `js/rng.js` and `js/config.js` never touch the DOM, a canvas, storage, `Math.random` or the clock. **rules**: the start, walking and walls, the three-hit combo and its aim assist, the dash's i-frames, the charged leap and falling into a chasm, each spell, telegraphs that hit only where they warned, vision cones and sneak attacks, death halving what you carry, loot rolls and affixes, and every village action (stalls, blessings, potions, beacons, skills, gear). **determinism**: same seed and inputs → same game; a save mid-floor round-trips and plays on identically; an unknown save version is refused. **generation**: `SEEDS` seeds × six floors are connected, reachable and keep their homestone, stairs and boss arena. **bot**: whole campaigns at skills 1, 0.6 and 0 with per-step invariants, a balance table and asserted bands (the perfect bot finishes in 20–60 minutes with ≤ 3 deaths, the middling one finishes, the clumsy one has not by 25 minutes, no boss falls in under 12 s). `ONLY=purity,rules,determinism,generation,bot`, `SEEDS=n` (default 30), `VERBOSE=1`. |
+| `node game-166/dev/browsertest.mjs` | Real Chromium. **desktop**: title and back link, New Game into Oakhaven, a villager's sheet opens and Escape closes it, Into the Deepwood, real keys walk, swing (Space), dash (Shift) and cast (E), pause freezes the sim, Save & Quit → Continue restores the floor, falling in battle shows the result sheet and brings you home, I opens the satchel. **phones** (touch only, real CDP touches) at 390×844 and 844×390: taps through the menus and Oakhaven, a sheet opened by a tap stays open after the finger lifts, the touch deck appears in the Deepwood, the stick walks, the buttons swing, dash and cast, every control ≥ 44 px and on screen, no sideways scroll, the canvas matches the visible viewport. **nostorage**: boots and plays with `localStorage` throwing. Fails on any console error, page error or failed request. `ONLY=desktop,phones,nostorage`. Screenshots in `dev/shots/`. |
+| `node game-166/dev/play.mjs name "js" [waitMs] [w h] [touch]` | Opens the game with `?debug=1`, runs a snippet (`return` prints a value), screenshots to `dev/shots/name.png`. |
+
+The browser scripts need `playwright` and a static server on port 8166:
+
+```bash
+python3 -m http.server 8166          # repo root
+mkdir -p dev/node_modules && ln -s "$(npm root -g)/playwright" dev/node_modules/playwright
+ln -s ../../dev/node_modules game-166/dev/node_modules
+
+## Debug hooks (`?debug=1`)
+
+`window.__ld` has `G` (the live game), `mode`, `seen` (a count of every sim event drained), `view`, `ui`, `audio`,
+`input`, `act(a)` (a village action), `start(seed)`, `setOut(depth)` (leave Oakhaven for a depth),
+`autoplay(on, skill)` (the bot plays in real time), `ff(seconds, skill)` (the bot plays ahead synchronously,
+village included; one bot is kept across calls), `save()` and `hasSave()`. `&fast=N` runs N× the simulation a
+frame.
+
+For example, the boss of the first depth:
+
+```bash
+node game-166/dev/play.mjs boss "__ld.start(5); __ld.setOut(1); let k = 0; while (k++ < 300 && !(__ld.G.run && __ld.G.run.foes.some((f) => f.boss))) __ld.ff(1); return __ld.G.run.floor" 1400
+```
+
+## Assets
+
+The art, music, effects and voices were made with ElevenLabs; how, and how to remake them, is in
+[art/README.md](art/README.md) and [audio/README.md](audio/README.md).
+

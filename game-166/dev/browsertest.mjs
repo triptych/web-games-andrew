@@ -1,0 +1,261 @@
+/**
+ * browsertest.mjs — Lanterns of the Deepwood in real Chromium.
+ *
+ * desktop (1280×760): boot to the title with no errors, the ← Games link on top → New Game by
+ *   click → Oakhaven → a villager's sheet opens and Escape closes it → Into the Deepwood → real
+ *   key presses walk, swing (Space), dash (Shift) and cast (E) → Escape pauses and the sim stops
+ *   → Resume → Save & Quit → Continue restores the floor → falling in battle shows the result
+ *   sheet and brings you home → the satchel opens with I. No sideways scroll; the canvas fills
+ *   the window.
+ * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the menus and
+ *   Oakhaven, the touch deck appears in the Deepwood, the stick moves Pip, the buttons swing,
+ *   dash and cast, every control is ≥ 44 px and on screen, a sheet opened by a tap stays open
+ *   after the finger lifts, no sideways scroll, the canvas matches the visible viewport.
+ * nostorage: localStorage throws; the game still boots and plays.
+ * Fails on any console error, page error or failed request.
+ *
+ *   python3 -m http.server 8166          # from the REPO ROOT
+ *   node game-166/dev/browsertest.mjs
+ *
+ * Env: BASE (default http://127.0.0.1:8166), ONLY=desktop,phones,nostorage, THREE_PKG.
+ */
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const PKG = process.env.THREE_PKG ?? [path.join(HERE, 'package'), path.join(HERE, '../../dev/package')].find((p) => fs.existsSync(p));
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8166';
+const OUT = path.join(HERE, 'shots');
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const want = (name) => !ONLY.length || ONLY.includes(name);
+fs.mkdirSync(OUT, { recursive: true });
+
+let fails = 0;
+let errors = [];
+let browser = null;
+
+async function open(viewport, { touch = false, nostorage = false } = {}) {
+    if (browser) await browser.close();
+    browser = await chromium.launch({
+        executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
+    });
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    await ctx.addInitScript((ns) => {
+        if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+        else try { localStorage.clear(); } catch { /* */ }
+    }, nostorage);
+    const page = await ctx.newPage();
+    if (PKG) {
+        // No network to the CDN? Serve the genuine three.js package from disk.
+        await page.route('https://unpkg.com/**', (route) => {
+            const rel = new URL(route.request().url()).pathname.replace(/^\/three@0\.165\.0\//, '');
+            const file = path.join(PKG, rel);
+            if (!fs.existsSync(file)) return route.abort();
+            route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(file) });
+        });
+    }
+    await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('requestfailed', (r) => { if (!r.url().includes('favicon')) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
+    await page.goto(`${BASE}/game-166/index.html?debug=1&fast=4`);
+    await page.waitForFunction(() => window.__ld && __ld.mode === 'title', null, { timeout: 60000 });
+    return page;
+}
+
+const check = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL', msg); } else console.log('  ok', msg); return cond; };
+const Q = (page, fn, arg) => page.evaluate(fn, arg);
+const shot = async (page, name) => { await page.screenshot({ path: path.join(OUT, `bt-${name}.png`) }); };
+// SwiftShader draws a few frames a second: wait on state, never on the clock.
+const until = (page, fn, msg, timeout = 30000, arg = null) =>
+    page.waitForFunction(fn, arg, { timeout, polling: 100 }).then(() => check(true, msg), () => check(false, msg));
+// Playwright's click() waits for animation frames to settle, which SwiftShader never does; click from inside.
+const click = (page, sel) => Q(page, (s) => { const e = document.querySelector(s); if (!e) return false; e.click(); return true; }, sel);
+const backLinkOk = (page) => Q(page, () => {
+    const a = document.getElementById('back-link');
+    if (!a || a.getAttribute('href') !== '../index.html') return false;
+    const r = a.getBoundingClientRect();
+    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return r.width > 0 && r.top >= 0 && (top === a || a.contains(top));
+});
+const layout = (page) => Q(page, () => {
+    const vv = window.visualViewport;
+    const c = document.getElementById('view').getBoundingClientRect();
+    return {
+        noHScroll: document.documentElement.scrollWidth <= innerWidth + 1,
+        canvas: Math.abs(c.width - (vv?.width ?? innerWidth)) < 2 && Math.abs(c.height - (vv?.height ?? innerHeight)) < 2 && c.left === 0 && c.top === 0,
+    };
+});
+const reportErrors = (label) => { check(errors.length === 0, `${label}: no console errors, page errors or failed requests`); for (const e of errors.slice(0, 8)) console.log('    ', e); };
+
+// ======================================================================
+const walked = (page) => Q(page, () => { const p = __ld.G.p; return { x: p.x, y: p.y }; });
+const moved = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+async function desktop() {
+    console.log('\n== desktop 1280×760');
+    const page = await open({ width: 1280, height: 760 });
+    check(await backLinkOk(page), '← Games link is on top and points at ../index.html');
+    check(await Q(page, () => !document.getElementById('title').hidden), 'title screen is up');
+    check(await Q(page, () => document.getElementById('btn-continue').hidden), 'no Continue without a save');
+    const L = await layout(page);
+    check(L.noHScroll && L.canvas, 'no sideways scroll; the canvas fills the window');
+    await shot(page, 'desktop-title');
+
+    await click(page, '#title-menu [data-act="new"]');
+    await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village' && !document.getElementById('village').hidden, 'New Game opens Oakhaven');
+    await click(page, '.spot[data-spot="fennick"]');
+    await until(page, () => !document.getElementById('npc').hidden, 'clicking Fennick opens the apothecary sheet');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('npc').hidden, 'Escape closes it');
+    await shot(page, 'desktop-village');
+
+    await click(page, '#v-go');
+    await until(page, () => __ld.G.scene === 'dungeon' && !document.getElementById('hud').hidden, 'Into the Deepwood starts a run and shows the HUD');
+
+    // walk: whichever way the start room is open
+    const p0 = await walked(page);
+    for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+        await page.keyboard.down(k);
+        const ok = await page.waitForFunction((p) => Math.hypot(__ld.G.p.x - p.x, __ld.G.p.y - p.y) > 1, p0, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+        await page.keyboard.up(k);
+        if (ok) break;
+    }
+    check(moved(await walked(page), p0) > 1, 'held arrow keys walk Pip');
+
+    await page.keyboard.press('Space');
+    await until(page, () => (__ld.seen.swing || 0) >= 1, 'Space swings (the press reaches a sim step)');
+    await page.keyboard.press('Shift');
+    await until(page, () => (__ld.seen.dash || 0) >= 1, 'Shift dashes');
+    await page.keyboard.press('KeyE');
+    await until(page, () => (__ld.seen.cast || 0) >= 1, 'E casts a spell');
+
+    await page.keyboard.press('Escape');
+    await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
+    const t0 = await Q(page, () => __ld.G.t);
+    await page.waitForTimeout(500);
+    check(await Q(page, (t) => __ld.G.t === t, t0), 'the sim stops while paused');
+    await click(page, '#pause-menu [data-act="resume"]');
+    // wait for the sim to run again, not just for the screen to close: Resume flushes presses on its next frame
+    await until(page, (t) => document.getElementById('pause').hidden && __ld.G.t > t, 'Resume closes the pause screen and the sim runs again', 30000, t0);
+
+    await shot(page, 'desktop-play');
+    const snap = await Q(page, () => { __ld.ff(5); return { floor: __ld.G.run && __ld.G.run.floor, kills: __ld.G.run && __ld.G.run.kills, scene: __ld.G.scene }; });
+    await Q(page, () => document.querySelector('#btn-pause').click());
+    await until(page, () => !document.getElementById('pause').hidden, 'the ❚❚ button pauses');
+    await click(page, '#pause-menu [data-act="quit"]');
+    await until(page, () => __ld.mode === 'title' && !document.getElementById('btn-continue').hidden, 'Save & Quit returns to the title with Continue');
+    await click(page, '#title-menu [data-act="continue"]');
+    await until(page, (s) => __ld.mode === 'play' && __ld.G.scene === s.scene && (!__ld.G.run || (__ld.G.run.floor === s.floor && __ld.G.run.kills === s.kills)),
+        'Continue restores the saved game', 30000, snap);
+
+    if (await Q(page, () => __ld.G.scene === 'village')) await click(page, '#v-go');
+    await until(page, () => __ld.G.scene === 'dungeon', 'back in the Deepwood');
+    await Q(page, () => { __ld.G.p.hp = 0; });
+    await until(page, () => __ld.G.scene === 'village' && !document.getElementById('result').hidden, 'falling in battle carries Wick home and shows the result sheet');
+    await shot(page, 'desktop-result');
+    await click(page, '#result [data-close]');
+    await until(page, () => document.getElementById('result').hidden && !document.getElementById('village').hidden, 'the result sheet closes onto Oakhaven');
+    await page.keyboard.press('KeyI');
+    await until(page, () => !document.getElementById('satchel').hidden, 'I opens the satchel');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('satchel').hidden, 'Escape closes it');
+    reportErrors('desktop');
+}
+
+// ======================================================================
+async function phone(w, h) {
+    console.log(`\n== phone ${w}×${h} (touch only)`);
+    const page = await open({ width: w, height: h }, { touch: true });
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+    const tapSel = async (sel) => {
+        const r = await Q(page, (s) => { const e = document.querySelector(s); const b = e?.getBoundingClientRect(); return b && b.width && { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
+        if (!r) return false;
+        await page.touchscreen.tap(r.x, r.y);
+        return true;
+    };
+    const sizes = (sels) => Q(page, (ss) => ss.map((s) => {
+        const e = document.querySelector(s);
+        if (e.hidden) return { s: `${s} (hidden for now)`, ok: true };
+        const r = e.getBoundingClientRect();
+        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= -1 && r.top >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 };
+    }), sels);
+
+    check(await backLinkOk(page), '← Games link is on top');
+    await tapSel('#title-menu [data-act="new"]');
+    await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village', 'a tap on New Game opens Oakhaven');
+    for (const z of await sizes(['#v-menu', '#v-bag', '#v-go', '.spot[data-spot="fennick"]', '.spot[data-spot="brun"]', '.spot[data-spot="pip"]', '.spot[data-spot="beacons"]', '.spot[data-spot="shrine"]'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
+
+    await tapSel('.spot[data-spot="brun"]');
+    await until(page, () => !document.getElementById('npc').hidden, 'a tap on Brun opens the forge sheet');
+    await page.waitForTimeout(300);
+    check(await Q(page, () => !document.getElementById('npc').hidden), 'the sheet stays open after the finger lifts');
+    await shot(page, `phone-${w}x${h}-npc`);
+    await tapSel('#npc .sheet-foot [data-close]');
+    await until(page, () => document.getElementById('npc').hidden, 'a tap on Close closes it');
+
+    await tapSel('#v-go');
+    await until(page, () => __ld.G.scene === 'dungeon' && !document.getElementById('touch').hidden, 'a tap on Into the Deepwood starts a run with the touch deck');
+
+    const L = await layout(page);
+    check(L.noHScroll, 'no sideways scroll');
+    check(L.canvas, 'the canvas matches the visible viewport');
+    for (const z of await sizes(['#t-atk', '#t-dash', '#t-cast', '#t-use', '#t-potion', '#t-swap', '#btn-pause', '#btn-bag', '#btn-map'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
+
+    // drag the stick with a real touch, trying each way out of the start room
+    const zone = await Q(page, () => { const r = document.getElementById('stick-zone').getBoundingClientRect(); return { x: r.left + r.width * 0.45, y: r.top + r.height * 0.55 }; });
+    const p0 = await walked(page);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        await touch('touchStart', zone.x, zone.y);
+        for (let i = 1; i <= 6; i++) await touch('touchMove', zone.x + dx * i * 10, zone.y + dy * i * 10);
+        const ok = await page.waitForFunction((p) => Math.hypot(__ld.G.p.x - p.x, __ld.G.p.y - p.y) > 1, p0, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+        await touch('touchEnd', 0, 0);
+        if (ok) break;
+    }
+    check(moved(await walked(page), p0) > 1, 'dragging the stick walks Wick');
+
+    for (const [sel, ev, what] of [['#t-atk', 'swing', 'swings'], ['#t-dash', 'dash', 'dashes'], ['#t-cast', 'cast', 'casts']]) {
+        const n = await Q(page, (e) => __ld.seen[e] || 0, ev);
+        await tapSel(sel);
+        await until(page, ([e, k]) => (__ld.seen[e] || 0) > k, `tapping ${sel} ${what}`, 30000, [ev, n]);
+        await page.waitForTimeout(250);
+    }
+    await shot(page, `phone-${w}x${h}`);
+
+    await tapSel('#btn-pause');
+    await until(page, () => !document.getElementById('pause').hidden, 'tapping ❚❚ pauses');
+    await page.waitForTimeout(300);
+    check(await Q(page, () => !document.getElementById('pause').hidden), 'the pause screen stays open after the finger lifts');
+    await tapSel('#pause-menu [data-act="resume"]');
+    await until(page, () => document.getElementById('pause').hidden, 'a tap on Resume closes it');
+    reportErrors(`phone ${w}×${h}`);
+}
+
+// ======================================================================
+async function nostorage() {
+    console.log('\n== blocked storage');
+    const page = await open({ width: 1280, height: 760 }, { nostorage: true });
+    await click(page, '#title-menu [data-act="new"]');
+    await until(page, () => __ld.mode === 'play', 'boots and starts a game with localStorage throwing');
+    await Q(page, () => __ld.ff(3));
+    check(await Q(page, () => __ld.save() === false), 'saving fails quietly');
+    reportErrors('nostorage');
+}
+
+try {
+    if (want('desktop')) await desktop();
+    if (want('phones')) { await phone(390, 844); await phone(844, 390); }
+    if (want('nostorage')) await nostorage();
+} catch (err) {
+    fails++;
+    console.log('  FAIL threw:', err.message);
+} finally {
+    if (browser) await browser.close();
+}
+console.log(`\n${fails ? `${fails} FAILED` : 'all passed'} · screenshots in ${path.relative(process.cwd(), OUT)}`);
+process.exit(fails ? 1 : 0);

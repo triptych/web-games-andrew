@@ -2021,6 +2021,17 @@ h1 {
     box-shadow: 0 0 14px rgba(231, 184, 88, 0.6);
 }
 
+.game-preview.lanterns-deepwood,
+.carousel-slide-bg.lanterns-deepwood {
+    background: linear-gradient(135deg, #0e1a1a 0%, #2b4a2e 50%, #ffcf6a 100%);
+}
+
+.game-card.lanterns-deepwood .play-button {
+    background: linear-gradient(135deg, #4a3222, #ffb347);
+    color: #fff6e0;
+    box-shadow: 0 0 14px rgba(255, 207, 106, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -1,0 +1,39 @@
+{
+  "name": "Lanterns of the Deepwood",
+  "short_name": "Lanterns",
+  "description": "Lanterns of the Deepwood — a cozy top-down action RPG: dive into lantern-lit forest ruins for loot, then come home to Oakhaven to brew, forge, and relight the five Beacon Lanterns.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0e1a1a",
+  "theme_color": "#0e1a1a",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
