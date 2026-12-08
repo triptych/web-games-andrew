@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Lanterns of the Deepwood audio pipeline: raw ElevenLabs downloads -> game-166/audio/*.mp3 (needs ffmpeg).
 
-    python3 -I game-166/dev/audio/process.py RAW_DIR
+    python3 -I game-166/dev/audio/process.py RAW_DIR            # everything
+    python3 -I game-166/dev/audio/process.py RAW_DIR intro      # only the opening talk's lines
 
-RAW_DIR holds music-*.mp3, sfx-*.mp3 and the three voice takes vo-fennick.mp3, vo-brun.mp3, vo-pip.mp3
+RAW_DIR holds music-*.mp3, sfx-*.mp3, the three voice takes vo-fennick.mp3, vo-brun.mp3, vo-pip.mp3, and the
+opening talk's lines intro-<who>-<n>.mp3 (one clip per line)
 (see dev/audio/README.md and dev/art/prompts.mjs for every prompt).
 
 Each voice take holds four lines with long pauses between them. takes.json gives each line's [start, end] in
@@ -59,8 +61,23 @@ def main(raw):
                'loudnorm=I=-16:TP=-1.5,afade=t=in:d=0.02,areverse,afade=t=in:d=0.06,areverse',
                '-ac', '1', '-b:a', '64k', os.path.join(OUT, f'vo-{who}-{i}.mp3'))
         print(who, [round(b - a, 2) for a, b in lines])
+    intro(raw)
     print('wrote', OUT)
 
 
+def intro(raw):
+    """The opening talk: one clip per line, trimmed of silence at both ends like the effects."""
+    for f in sorted(os.listdir(raw)):
+        if not (f.startswith('intro-') and f.endswith('.mp3')):
+            continue
+        ff('-i', os.path.join(raw, f), '-af', 'silenceremove=start_periods=1:start_threshold=-50dB,loudnorm=I=-16:TP=-1.5,areverse,'
+           'silenceremove=start_periods=1:start_threshold=-55dB,afade=t=in:d=0.06,areverse,afade=t=in:d=0.02',
+           '-ac', '1', '-b:a', '64k', os.path.join(OUT, f))
+        print('intro', f)
+
+
 if __name__ == '__main__':
-    main(sys.argv[1])
+    if len(sys.argv) > 2 and sys.argv[2] == 'intro':
+        intro(sys.argv[1])
+    else:
+        main(sys.argv[1])

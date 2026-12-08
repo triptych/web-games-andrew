@@ -12,6 +12,7 @@ import { floorName } from './sim/game.js';
 import { lightRadius } from './sim/combat.js';
 import { FRAMES } from './view/atlas.js';
 import { Portrait } from './view/portrait.js';
+import { QUESTS, currentQuest } from './sim/quests.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -64,6 +65,24 @@ const LINES = {
         ],
     },
 };
+// The opening talk, the first time you arrive in Oakhaven. `clip` is a voiced line in audio/.
+const INTRO = [
+    { who: null, text: 'Oakhaven Outpost was the last warm light at the edge of the Deepwood. Then the mist rolled in, and one by one its five Beacon Lanterns went out.' },
+    { who: 'fennick', clip: 'intro-fennick-0', text: 'Wick! Oh, thank the stars, a lantern-bearer at last. Come in out of the damp, dear.' },
+    { who: 'brun', clip: 'intro-brun-0', text: 'The mist creeps closer every night. Without the beacons, it\'ll have the whole outpost by spring.' },
+    { who: 'pip', clip: 'intro-pip-0', text: 'The beacons burn on what\'s down there: moss, cogs, wisp dust. And the Lantern Hearts the old guardians keep! I\'ve mapped the way in. Well, the first bit.' },
+    { who: 'fennick', clip: 'intro-fennick-1', text: 'Your lantern keeps the dark off you, dear. Bring back what you find, and we\'ll do the rest.' },
+    { who: 'brun', clip: 'intro-brun-1', text: 'Here. A twig of a sword and a little oak wand. Better than nothing. Barely.' },
+    { who: 'pip', clip: 'intro-pip-1', text: QUESTS[0].offer, quest: true },
+];
+const READY_LINE = {
+    fennick: 'Oh, you\'ve done it already? Come here and let me look at you. Here\'s something for your trouble.',
+    brun: 'Back, and in one piece. Done what I asked? Good. Come and get your due.',
+    pip: 'You did it! You did it! Quick, tell me everything, and take this!',
+};
+const PLACE = { fennick: "Fennick's apothecary", brun: "Brun's forge", pip: "Pip's map tent" };
+const SHORT = { fennick: 'Fennick', brun: 'Brun', pip: 'Pip' };
+
 const SPOTS = { fennick: [0.50, 0.40], brun: [0.19, 0.64], pip: [0.82, 0.61], beacons: [0.515, 0.595], shrine: [0.38, 0.87] };
 
 export class UI {
@@ -77,6 +96,8 @@ export class UI {
         this.touchOn = false;
         this.cache = {};
         this.portrait = new Portrait($('npc-portrait'));
+        this.introP = new Portrait($('intro-portrait'));
+        this.introI = 0;
         this.npc = null; this.npcTab = null;
         this.bagTab = 'gear'; this.bagSel = null; this.skillSel = null;
         this.greeted = {};
@@ -124,6 +145,16 @@ export class UI {
             this.bagTab = t.dataset.tab; this.bagSel = null;
             this.renderSatchel();
         });
+        // the opening talk
+        $('intro-next').addEventListener('click', () => { this.audio.ui('click'); this.nextIntro(); });
+        $('intro-skip').addEventListener('click', () => { this.audio.ui('close'); this.closeScreen('intro'); });
+        // the quest card: in Oakhaven it takes you to whoever gave the quest
+        $('quest').addEventListener('click', () => {
+            const G = this.G, q = G && currentQuest(G);
+            if (!q || G.scene !== 'village' || this.anyScreen()) return;
+            this.audio.ui('click');
+            this.openNpc(G, q.who);
+        });
         $('npc-chat').addEventListener('click', () => {
             if (!this.npc) return;
             this.audio.ui('click');
@@ -148,6 +179,7 @@ export class UI {
     closeScreen(id) {
         $(id).hidden = true;
         this.stack = this.stack.filter((s) => s !== id);
+        if (id === 'intro' && this.G && !this.G.meta.intro) this.finishIntro();
         if (id === 'npc' && this.npc) {
             if (this.clock - this.voiceT > 5) { this.audio.say(this.npc, 3); this.voiceT = this.clock; }
             this.npc = null;
@@ -289,7 +321,20 @@ export class UI {
         const next = BEACONS[M.beacons];
         const ready = next && canAfford(G, price(G, next.cost));
         document.querySelector('.spot[data-spot=beacons]').classList.toggle('new', !!ready);
+        // who has news: a new quest (!) or one to hand in (✔)
+        const q = M.intro && currentQuest(G);
+        const mark = q ? `${q.who}|${M.quest.ready ? 'ready' : M.quest.seen ? '' : 'new'}` : '';
+        if (this.cache.mark !== mark) {
+            this.cache.mark = mark;
+            for (const b of document.querySelectorAll('.spot')) {
+                const on = q && b.dataset.spot === q.who;
+                b.classList.toggle('q-new', !!on && !M.quest.seen && !M.quest.ready);
+                b.classList.toggle('q-ready', !!on && M.quest.ready);
+            }
+        }
+        this.questCard(G, 'village');
     }
+    
 
     openNpc(G, who) {
         this.G = G;
@@ -299,7 +344,13 @@ export class UI {
         $('npc-name').textContent = C.name;
         $('npc-role').textContent = C.role;
         this.npcTab = { fennick: 'brews', brun: 'upgrade', pip: 'expedition' }[who];
-        if (!this.greeted[who]) {
+        const q = currentQuest(G);
+        if (q && q.who === who && (!G.meta.quest.seen || G.meta.quest.ready)) {
+            this.greeted[who] = true;
+            this.setLine(G.meta.quest.ready ? READY_LINE[who] : q.offer);
+            if (G.meta.quest.ready) { this.audio.say(who, 0); this.voiceT = this.clock; }
+            this.act({ type: 'questSeen' });
+        } else if (!this.greeted[who]) {
             this.greeted[who] = true;
             this.setLine(LINES[who].voiced[0]);
             this.audio.say(who, 0);
@@ -311,11 +362,107 @@ export class UI {
         this.audio.ui('open');
         this.renderNpc();
         this.openScreen('npc');
+        $('nq-claim')?.focus({ preventScroll: true });
     }
-    setLine(text) {
-        const el = $('npc-line');
+    setLine(text, el = $('npc-line')) {
         el.textContent = '';
         this.typing = { el, text: `“${text}”`, i: 0 };
+    }
+
+    // ------------------------------------------------------------------ the opening talk
+    openIntro(G) {
+        this.G = G;
+        this.introI = 0;
+        this.renderIntro();
+        this.openScreen('intro');
+        $('intro-next').focus({ preventScroll: true });
+    }
+    renderIntro() {
+        const L = INTRO[this.introI];
+        const C = L.who && CAST[L.who];
+        $('intro').classList.toggle('narrator', !C);
+        $('intro-portrait').hidden = !C;
+        if (C) this.introP.set(L.who, C.bg);
+        $('intro-name').textContent = C ? C.name : '';
+        const el = $('intro-line');
+        if (C) this.setLine(L.text, el);
+        else { el.textContent = ''; this.typing = { el, text: L.text, i: 0 }; }
+        $('intro-step').textContent = `${this.introI + 1} / ${INTRO.length}`;
+        $('intro-next').textContent = this.introI === INTRO.length - 1 ? 'Let\'s go! ▸' : 'Next ▸';
+        if (L.clip) this.audio.sayClip(L.clip);
+    }
+    nextIntro() {
+        const ty = this.typing;
+        // the first press finishes the line being typed; the next one moves on
+        if (ty && ty.el === $('intro-line') && ty.i < ty.text.length) { ty.i = ty.text.length; ty.el.textContent = ty.text; return; }
+        if (this.introI < INTRO.length - 1) { this.introI++; this.renderIntro(); return; }
+        this.closeScreen('intro');
+    }
+    finishIntro() {
+        this.act({ type: 'intro' });
+        this.act({ type: 'questSeen' });
+        this.audio.stopVoice();
+        const q = currentQuest(this.G);
+        if (q) this.toast(`New quest: <b>${esc(q.name)}</b>. ${esc(q.task)}.`, 4200);
+        this.cache.quest = null;
+    }
+
+    // ------------------------------------------------------------------ quests
+    questText(G) {
+        const q = currentQuest(G), Q = G.meta.quest;
+        if (!q) return null;
+        const prog = q.goal > 1 ? ` (${Q.n}/${q.goal})` : '';
+        let hint = q.task + prog;
+        if (Q.ready) hint = `Done! Return to ${PLACE[q.who]} for your reward.`;
+        else if (q.id === 'skill' && !G.meta.points) hint = 'Reach the next level in the Deepwood, then learn a skill in your satchel.';
+        return { q, ready: Q.ready, hint };
+    }
+    /** The quest card: under ← Games in Oakhaven, under the potion belt in the Deepwood. */
+    questCard(G, where) {
+        const t = this.questText(G);
+        const key = t ? `${where}|${t.q.id}|${t.hint}|${t.ready}|${this.view.cssW}x${this.view.cssH}` : 'none';
+        if (this.cache.quest === key) return;
+        this.cache.quest = key;
+        const el = $('quest');
+        el.hidden = !t || !G.meta.intro;
+        if (!t) return;
+        el.classList.toggle('ready', t.ready);
+        el.classList.toggle('in-dungeon', where === 'dungeon');
+        el.innerHTML = `<span class="q-who" style="--c:${CAST[t.q.who].bg}">${t.ready ? '✔' : '!'}</span><span class="q-txt"><span class="q-name">${esc(t.q.name)} <span class="dim">· ${SHORT[t.q.who]}</span></span><span class="q-hint">${esc(t.hint)}</span></span>`;
+        el.disabled = where !== 'village';
+        if (where === 'dungeon') {
+            const kit = $('hud-kit').getBoundingClientRect();
+            el.style.top = Math.round(kit.bottom + 8) + 'px';
+        } else el.style.top = '';
+    }
+    hideQuest() { $('quest').hidden = true; this.cache.quest = null; }
+    /** The quest panel on the giver's sheet: the task, or the hand-in. */
+    renderNpcQuest() {
+        const G = this.G, who = this.npc, box = $('npc-quest');
+        const t = this.questText(G);
+        if (!t || t.q.who !== who) { box.innerHTML = ''; box.hidden = true; return; }
+        box.hidden = false;
+        const q = t.q;
+        const reward = Object.entries(q.reward).map(([k, n]) => `<span>${icon(MAT_ICON[k], 1.5)}${n}</span>`).join('');
+        box.innerHTML = `<div class="npc-quest ${t.ready ? 'ready' : ''}">
+            <div class="nq-txt"><div class="nq-name">${t.ready ? '✔ ' : ''}${esc(q.name)}</div>
+            <div>${esc(t.ready ? 'Done! ' + q.task + '.' : t.hint)}</div>
+            ${t.ready ? '' : `<div class="dim">${esc(q.how)}</div>`}</div>
+            <div class="nq-acts"><span class="cost">${reward}</span>${t.ready ? '<button class="btn primary" id="nq-claim">Hand in</button>' : ''}</div></div>`;
+        const b = $('nq-claim');
+        if (b) b.addEventListener('click', () => {
+            this.audio.ui('click');
+            const r = this.act({ type: 'quest', who });
+            if (!r?.ok) { this.toast(esc(r?.msg || '')); return; }
+            this.portrait.joy();
+            this.setLine(q.thanks);
+            this.audio.say(who, 2);
+            this.voiceT = this.clock;
+            // the next quest may be this villager's too: offer it straight after
+            const n = currentQuest(G);
+            if (n && n.who === who) { this.pendingOffer = { who, text: n.offer, at: this.clock + Math.max(3, q.thanks.length / 40) }; this.act({ type: 'questSeen' }); }
+            this.refresh();
+        });
     }
     renderNpc() {
         const G = this.G, M = G.meta, who = this.npc;
@@ -327,6 +474,7 @@ export class UI {
         }[who];
         $('npc-tabs').innerHTML = tabs.map(([k, n]) => `<button class="tab ${this.npcTab === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
         this.bind($('npc-tabs'), '[data-k]', (d) => { this.npcTab = d.k; this.renderNpc(); });
+        this.renderNpcQuest();
         const body = $('npc-body');
         let h = '';
         const stallName = { fennick: 'apothecary', brun: 'smithy', pip: 'cartographer' }[who];
@@ -571,6 +719,7 @@ export class UI {
             $('t-swap').hidden = S.elements.length < 2;
             box.innerHTML = S.elements.map((e, i) => `<span class="${i === p.el % S.elements.length ? 'on' : ''}" style="background:${EL_COLOR[e]};color:${EL_COLOR[e]}" title="${EL_NAME[e]}"></span>`).join('');
         });
+        this.questCard(G, 'dungeon');
         // the boss
         const boss = R.foes.find((f) => f.boss && f.hp > 0 && f.st !== 'sleep');
         $('boss-bar').hidden = !boss;
@@ -639,6 +788,13 @@ export class UI {
                 case 'seal': this.toast('The gates slam shut!', 1800); break;
                 case 'beacon': this.banner(e.name, 'blazes up over Oakhaven'); break;
                 case 'depart': this.greeted = {}; break;
+                case 'questReady': this.toast(`✔ <b>${esc(e.name)}</b> done! Return to ${PLACE[e.who]}.`, 4000); break;
+                case 'questDone': {
+                    const n = currentQuest(G);
+                    this.toast(`<b>${esc(e.name)}</b> complete! ${Object.entries(e.reward).map(([k, v]) => `${icon(MAT_ICON[k], 1.5)}${v}`).join(' ')}`, 3200);
+                    if (n) setTimeout(() => this.toast(`New quest from ${SHORT[n.who]}: <b>${esc(n.name)}</b>`, 3600), 900);
+                    break;
+                }
             }
         }
     }
@@ -647,6 +803,9 @@ export class UI {
     update(dt) {
         this.clock += dt;
         if (this.top() === 'npc') this.portrait.draw(dt);
+        if (this.top() === 'intro' && !$('intro-portrait').hidden) this.introP.draw(dt);
+        const po = this.pendingOffer;
+        if (po && this.clock >= po.at) { this.pendingOffer = null; if (this.top() === 'npc' && this.npc === po.who) this.setLine(po.text); }
         const ty = this.typing;
         if (ty && ty.i < ty.text.length) {
             ty.i = Math.min(ty.text.length, ty.i + Math.max(1, Math.round(dt * 70)));

@@ -24,6 +24,37 @@ fifth beacon ends the tale.
 3. **Death** sends you home with half of what you carried, and each newly found item has an even
    chance to be lost. Gear you wore and everything already banked is safe.
 
+## The opening talk and the quests (1.1)
+
+A new game opens on a short talk in Oakhaven: a narrator line about the mist, then Fennick, Brun and Pip
+in turn (portraits, typed text, a voiced clip each), ending on Pip's first task. Next (Enter) finishes the
+typing, then moves on; Skip ends it. It plays once (`meta.intro`).
+
+Then sixteen quests, one at a time, walk a player through everything the game has, in the order they
+need it. Each comes from one villager, is shown on a quest card (top left; a tap opens the giver in
+Oakhaven) and on the giver's spot (! for new, ✔ for done), and is handed in at the giver's sheet for a
+small reward. Then the next one is offered.
+
+| # | Giver | Quest | Teaches |
+|---|---|---|---|
+| 1 | Pip | First Light | light a lantern post (interacting) |
+| 2 | Brun | Blade Practice | defeat eight foes (combat) |
+| 3 | Pip | The Way Home | come home by the homestone or a waystone |
+| 4 | Brun | Something Better | wear a found piece of gear |
+| 5 | Fennick | A Wiser Fox | spend a skill point |
+| 6 | Fennick | The Hearth Beacon | light the first beacon |
+| 7 | Fennick | The Old Oak | buy a blessing at the shrine |
+| 8 | Pip | The Old Stairs | reach the second floor |
+| 9 | Brun | Mossback | beat the first guardian |
+| 10 | Brun | Fixing Up | upgrade a stall |
+| 11–16 | all three | Rootdeep, The Gearmother, Three Lights, The Hollow Heart, The Hollow Warden, Lift the Mist | the rest of the campaign, ending on the fifth beacon |
+
+`js/sim/quests.js` is pure. A quest either counts sim events (`on: { type }`) or reads the game's
+state (`have(G)`), so progress made before a quest started still counts. `step`, `act` and `startRun`
+run `updateQuests` over the events they just pushed. A save from 1.0 skips the intro and starts at the
+first quest it has not already done, without paying rewards for the earlier ones. The rewards are
+small, and the beacons cost a little more gold to match (140/280/450/650/880).
+
 ## Combat
 
 - **Combo.** Three presses in rhythm: two blade cuts, then a 360° staff spin carrying the current
@@ -65,7 +96,8 @@ js/sim/             pure: no DOM, no clock, no Math.random
   foes.js           foe AI (state machine + vision cone + flow field) and the three bosses
   combat.js         damage both ways, crits, status effects, kills, drops, xp, projectiles
   loot.js           item rolls, names, scores, salvage, upgrade costs, derived hero stats
-  meta.js           Oakhaven actions (buy, stall, bless, beacon, learn, equip, salvage, upgrade, ...)
+  meta.js           Oakhaven actions (buy, stall, bless, beacon, learn, equip, salvage, upgrade, quest, ...)
+  quests.js         the quest chain: data, progress from events and state, hand-in, old-save migration
   game.js           newGame, step, act, runs and floors, death, boss arenas, save/load
   bot.js            an auto-player for tests, balance and the title screen's attract mode
 js/view/            Canvas 2D: pixel world from the atlas, lighting, fog, particles, the village
@@ -87,13 +119,13 @@ js/input.js         keyboard, gamepad and the touch deck → the sim's input sha
 
 Last ladder run:
 
-| seed | skill | minutes | deaths | runs | boss fights (s) |
-|---|---|---|---|---|---|
-| 1 | 1 | 25.0 | 0 | 5 | 50/31/57 |
-| 2 | 1 | 29.1 | 1 | 6 | 45/70/70/41 |
-| 3 | 0.6 | 27.7 | 2 | 5 | 33/37/48/25 |
-| 4 | 0.6 | 27.9 | 0 | 6 | 22/29/50/34/31 |
-| 5 | 0 | 25 (unfinished, 4 beacons) | 2 | 9 | 21/44 |
+| seed | skill | quests handed in | minutes | deaths | runs | boss fights (s) |
+|---|---|---|---|---|---|---|
+| 1 | 1 | 16/16 | 27.4 | 1 | 6 | 50/29/48 |
+| 2 | 1 | 16/16 | 29.1 | 0 | 7 | 36/30/66/35 |
+| 3 | 0.6 | 16/16 | 22.2 | 2 | 5 | 33/37/54 |
+| 4 | 0.6 | 16/16 | 24.1 | 0 | 5 | 18/51/47/29 |
+| 5 | 0 | 14 | 25 (unfinished, 4 beacons) | 2 | 6 | 21/37/35 |
 
 ## Assets
 
@@ -104,3 +136,5 @@ be drawn without the atlas, so the game still plays if a file fails to load.
 ## Changelog
 
 - **1.0.0**: first release.
+- **1.1.0**: an opening talk in Oakhaven (six new voiced lines) and a chain of sixteen quests with a
+  quest card, markers on the givers and hand-in rewards; beacons cost a little more gold.

@@ -104,6 +104,9 @@
         </div>
     </div>
 
+    <!-- the current quest: under the back link in Oakhaven, under the kit in the Deepwood -->
+    <button id="quest" class="quest-card" hidden aria-live="polite"></button>
+
     <div id="banner" aria-live="polite"></div>
     <div id="toasts" aria-live="polite"></div>
 
@@ -135,6 +138,7 @@
                 <tr><td>F</td><td>Open chests, light lantern posts, take stairs and waystones</td></tr>
                 <tr><td>M · I · Esc</td><td>Map · Satchel · Pause</td></tr>
             </table>
+            <p><b>Follow the quests.</b> Fennick, Brun and Pip each have work for you, shown under the ← Games link. A <b>!</b> over a villager means a new task; <b>✔</b> means come and collect your reward.</p>
             <p><b>Read the floor.</b> Every attack is drawn on the ground in red before it lands. Step out of it, or dash through it.</p>
             <p><b>Shadow Wisps</b> can only be struck inside lantern light: yours, or a lit lantern post's.</p>
             <p><b>Falling</b> in the Deepwood sends you home with half of what you carried. Use a waystone to bring everything home.</p>
@@ -175,6 +179,23 @@
     </div>
 
     <!-- a villager: portrait, words, and their stall -->
+    <div id="intro" class="screen intro-screen" hidden>
+        <div class="sheet intro-sheet">
+            <div class="intro-head">
+                <canvas id="intro-portrait" width="200" height="200" aria-hidden="true"></canvas>
+                <div class="intro-talk">
+                    <div class="npc-name" id="intro-name"></div>
+                    <p class="intro-line" id="intro-line"></p>
+                </div>
+            </div>
+            <div class="sheet-foot">
+                <span class="dim intro-step" id="intro-step"></span>
+                <button class="btn" id="intro-skip">Skip</button>
+                <button class="btn primary" id="intro-next">Next ▸</button>
+            </div>
+        </div>
+    </div>
+
     <div id="npc" class="screen" hidden>
         <div class="sheet wide npc-sheet">
             <div class="npc-head">
@@ -186,6 +207,7 @@
                     <button class="btn small" id="npc-chat">Chat</button>
                 </div>
             </div>
+            <div id="npc-quest"></div>
             <div class="tabs" id="npc-tabs" role="tablist"></div>
             <div class="list" id="npc-body"></div>
             <div class="sheet-foot"><div class="purse" id="npc-purse"></div><button class="btn primary" data-close>Farewell</button></div>
