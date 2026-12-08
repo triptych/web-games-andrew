@@ -100,10 +100,12 @@ js/sim/             pure: no DOM, no clock, no Math.random
   quests.js         the quest chain: data, progress from events and state, hand-in, old-save migration
   game.js           newGame, step, act, runs and floors, death, boss arenas, save/load
   bot.js            an auto-player for tests, balance and the title screen's attract mode
+  path.js           click-to-move paths over explored tiles (Dijkstra, 8 directions, no corner cutting)
 js/view/            Canvas 2D: pixel world from the atlas, lighting, fog, particles, the village
 js/ui.js            DOM screens, HUD, the villagers' sheets, inventory, skills, beacons
 js/audio.js         ElevenLabs music, effects and voices; Web Audio synthesis as the fallback
 js/input.js         keyboard, gamepad and the touch deck → the sim's input shape
+js/mouse.js         mouse play: click orders (walk, fight, use) steered into the same input shape
 ```
 
 `G.events` carries everything the view, the UI and the audio need (`swing`, `hurt`, `land`, `chest`,
@@ -140,3 +142,6 @@ be drawn without the atlas, so the game still plays if a file fails to load.
   quest card, markers on the givers and hand-in rewards; beacons cost a little more gold.
 - **1.2.0**: the potion belt is shown in Oakhaven's top bar, in Fennick's sheet and in a satchel tab,
   and Fennick takes a potion back for half its gold to make room.
+- **1.3.0**: mouse play in the Deepwood: click to walk (along a path over explored tiles), click a foe to
+  fight it, click a chest, post, stairs, waystone, pot or item to use it, right-click to cast; dash, leap
+  and E aim at the pointer while the mouse is in use.

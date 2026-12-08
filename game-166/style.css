@@ -69,6 +69,9 @@ b { color: var(--accent); font-weight: 700; }
 .badge { display: inline-block; min-width: 20px; padding: 0 6px; margin-left: 6px; border-radius: 10px; background: #e04a3a; color: #fff; font-size: 13px; line-height: 20px; text-align: center; }
 
 /* ---------------------------------------------------------------- HUD */
+/* mouse play in the Deepwood: the pointer says what a click will do */
+#view.cur-foe { cursor: crosshair; }
+#view.cur-use { cursor: pointer; }
 #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; font-family: var(--pixel); }
 #hud button { pointer-events: auto; }
 #hud-stats { position: absolute; top: calc(48px + var(--safe-t)); left: calc(10px + var(--safe-l)); width: min(200px, 44vw); display: flex; flex-direction: column; gap: 4px; }

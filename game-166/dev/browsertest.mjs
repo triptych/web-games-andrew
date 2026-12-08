@@ -96,6 +96,83 @@ const reportErrors = (label) => { check(errors.length === 0, `${label}: no conso
 const walked = (page) => Q(page, () => { const p = __ld.G.p; return { x: p.x, y: p.y }; });
 const moved = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+/** Put Wick a few tiles from a thing on this floor, with the floor revealed, and return where it is on screen. */
+async function besideThing(page, kind) {
+    const ok = await Q(page, async (kind) => {
+        const G = __ld.G, m = G.run.map;
+        const { blocked } = await import('./js/sim/world.js');
+        const { W, T } = await import('./js/sim/dungeon.js');
+        const all = kind === 'foe' ? G.run.foes.filter((f) => f.hp > 0 && !f.boss) : kind === 'chest' ? m.chests.filter((c) => !c.open) : m.posts.filter((q) => !q.lit);
+        // teleporting next to foes again and again must not end the run: full health, a long moment untouchable
+        G.p.hp = G.st.maxHp; G.p.inv = 20;
+        G.run.seen.fill(1);
+        for (const o of all) for (let r = 2.5; r < 5; r += 0.5) for (let k = 0; k < 24; k++) {
+            window.__thing = o;
+            const a = k / 24 * Math.PI * 2, x = o.x + Math.cos(a) * r, y = o.y + Math.sin(a) * r;
+            if (m.tiles[Math.floor(y) * W + Math.floor(x)] !== T.FLOOR || blocked(m, x, y, 0.4)) continue;
+            // the same side of any chasm: a path from here must reach it
+            const { findPath } = await import('./js/sim/path.js');
+            const sx = G.p.x, sy = G.p.y;
+            G.p.x = x; G.p.y = y;
+            const P = findPath(G, o.x, o.y);
+            if (!P || Math.hypot(P.end.x - o.x, P.end.y - o.y) > 1.2) { G.p.x = sx; G.p.y = sy; continue; }
+            if (kind === 'foe') o.st = 'sleep';
+            return true;
+        }
+        return false;
+    }, kind);
+    if (!ok) return null;
+    await page.waitForTimeout(700);             // the camera eases onto Wick's new spot
+    return Q(page, (kind) => { const o = window.__thing; return __ld.view.toScreen(o.x, o.y - (kind === 'foe' ? 0.35 : kind === 'post' ? 0.8 : 0)); }, kind);
+}
+
+async function mousePlay(page) {
+    // the ground: a seen floor spot a few tiles off, with a clear way to it
+    const g = await Q(page, async () => {
+        const G = __ld.G, p = G.p, m = G.run.map;
+        const { W, T } = await import('./js/sim/dungeon.js');
+        const { clearWalk } = await import('./js/sim/path.js');
+        for (let r = 4; r >= 2; r -= 0.5) for (let k = 0; k < 16; k++) {
+            const a = k / 16 * Math.PI * 2, x = p.x + Math.cos(a) * r, y = p.y + Math.sin(a) * r;
+            if (m.tiles[Math.floor(y) * W + Math.floor(x)] === T.FLOOR && G.run.seen[Math.floor(y) * W + Math.floor(x)] && clearWalk(m, p.x, p.y, x, y)) {
+                const s = __ld.view.toScreen(x, y);
+                return { x, y, sx: s.x, sy: s.y };
+            }
+        }
+        return null;
+    });
+    check(!!g, 'a spot to walk to');
+    if (g) {
+        await page.mouse.click(g.sx, g.sy);
+        await until(page, (g) => Math.hypot(__ld.G.p.x - g.x, __ld.G.p.y - g.y) < 0.6 && !__ld.mouse.order, 'a click on the ground walks Wick there', 30000, g);
+    }
+    const post = await besideThing(page, 'post');
+    if (post) {
+        await page.mouse.move(post.x, post.y);
+        await until(page, () => document.getElementById('view').classList.contains('cur-use'), 'the pointer changes over a lantern post');
+        await page.mouse.click(post.x, post.y);
+        await until(page, () => window.__thing.lit, 'a click on a lantern post walks to it and lights it');
+    } else console.log('  (no unlit post on this floor: skipped)');
+    const chest = await besideThing(page, 'chest');
+    if (chest) {
+        await page.mouse.click(chest.x, chest.y);
+        await until(page, () => window.__thing.open, 'a click on a chest walks to it and opens it');
+    } else console.log('  (no chest within reach on this floor: skipped)');
+    const foe = await besideThing(page, 'foe');
+    if (foe) {
+        const hp0 = await Q(page, () => window.__thing.hp);
+        await page.mouse.move(foe.x, foe.y);
+        await until(page, () => document.getElementById('view').classList.contains('cur-foe'), 'the pointer changes over a foe');
+        await page.mouse.click(foe.x, foe.y);
+        await until(page, (hp0) => window.__thing.hp < hp0 || window.__thing.hp <= 0, 'a click on a foe walks up to it and strikes', 30000, hp0);
+    } else console.log('  (no foe on foot on this floor: skipped)');
+    // a right-click casts toward the pointer
+    const c0 = await Q(page, () => __ld.seen.cast || 0);
+    await page.waitForTimeout(600);             // the spell cooldown from the E test above
+    await page.mouse.click(640, 200, { button: 'right' });
+    await until(page, (c0) => (__ld.seen.cast || 0) > c0, 'a right-click casts a spell', 30000, c0);
+}
+
 async function desktop() {
     console.log('\n== desktop 1280×760');
     const page = await open({ width: 1280, height: 760 });
@@ -144,6 +221,9 @@ async function desktop() {
     await until(page, () => __ld.G.p.dashT <= 0 && !__ld.G.p.air, 'the dash ends');
     await page.keyboard.press('KeyE');
     await until(page, () => (__ld.seen.cast || 0) >= 1, 'E casts a spell');
+
+    // the mouse: click the ground to walk there, click a post, a chest or a foe to go and use or fight it
+    await mousePlay(page);
 
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
