@@ -77,6 +77,13 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     else ui.openScreen(a);
 });
 document.getElementById('btn-pause').addEventListener('click', () => pause());
+// a click on a potion in the HUD drinks that one
+document.getElementById('hud-belt').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-i]');
+    if (!b || ui.anyScreen()) return;
+    input.drink(+b.dataset.i);
+    b.blur();                 // a focused button would take Space (attack) as a click: drinking again
+});
 document.getElementById('btn-bag').addEventListener('click', () => { if (!ui.anyScreen()) ui.openSatchel(G); });
 document.getElementById('btn-map').addEventListener('click', () => { view.bigMap = !view.bigMap; audio.ui('click'); });
 

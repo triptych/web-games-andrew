@@ -188,6 +188,11 @@ async function mousePlay(page) {
         await until(page, () => __ld.G.scene === 'dungeon', 'and back into the Deepwood');
         await page.waitForTimeout(500);
     }
+    // potions: a click on one in the HUD drinks it; low health says how
+    await Q(page, () => { __ld.G.meta.belt = ['red', 'blue']; __ld.G.p.hp = 8; __ld.G.p.inv = 20; });
+    await until(page, () => document.querySelectorAll('#hud-belt .hud-pot').length === 2 && /Low on health/.test(document.getElementById('toasts').textContent), 'low health says how to drink a potion');
+    await click(page, '#hud-belt .hud-pot[data-i="0"]');
+    await until(page, () => __ld.G.meta.belt.join() === 'blue' && __ld.G.p.hp > 8, 'a click on a potion in the HUD drinks it');
     // a right-click casts toward the pointer
     const c0 = await Q(page, () => __ld.seen.cast || 0);
     await page.waitForTimeout(600);             // the spell cooldown from the E test above

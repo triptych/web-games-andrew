@@ -774,10 +774,17 @@ export class UI {
         });
         const belt = M.belt.join(',') + '/' + S.belt;
         this.set('hud-belt', 'belt', belt, (el) => {
-            let h = M.belt.map((k) => icon(POTIONS[k].icon, 2)).join('');
+            // each potion is a button: a click drinks that one (R drinks whichever suits the moment)
+            let h = M.belt.map((k, i) => `<button class="hud-pot" data-i="${i}" title="${esc(POTIONS[k].name)}: ${esc(POTIONS[k].desc)} Click to drink, or press R." aria-label="Drink ${esc(POTIONS[k].name)}">${icon(POTIONS[k].icon, 2)}</button>`).join('');
             for (let i = M.belt.length; i < S.belt; i++) h += '<span class="empty"></span>';
+            if (M.belt.length) h += '<span class="key-hint" aria-hidden="true">R</span>';
             el.innerHTML = h;
         });
+        // the first time health runs low with a potion to hand, say how to drink it
+        if (!this.potHint && M.belt.length && p.hp > 0 && p.hp < S.maxHp * 0.35) {
+            this.potHint = true;
+            this.toast(this.touchOn ? 'Low on health! Tap the potion button (or a potion at the top left) to drink.' : 'Low on health! Press <b>R</b> or click a potion at the top left to drink.', 4000);
+        }
         const el = `${S.elements.join(',')}:${p.el % S.elements.length}`;
         this.set('hud-el', 'el', el, (box) => {
             $('t-swap').hidden = S.elements.length < 2;
