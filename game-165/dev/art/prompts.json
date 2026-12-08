@@ -1,0 +1,135 @@
+[
+ {
+  "name": "rotunda",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: the grand marble rotunda of an old abandoned natural-history museum at night. A cracked glass dome overhead lets in silver moonlight that pools on a checkered marble floor. A worn wooden bench in the middle with a folded paper brochure on it. At the back, huge bronze double front doors wrapped in a heavy iron chain held by a big brass padlock. Archways lead off left, right and straight ahead into darkness, and a stone stairway descends into black at one side. Dust sheets, a fallen velvet rope, ivy creeping in through a broken window."
+ },
+ {
+  "name": "hall",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: the Hall of Giants, a long vaulted museum gallery at night dominated by a towering Tyrannosaurus rex skeleton mounted mid-stride on a stone plinth, moonlight slanting through tall arched windows and throwing rib-cage shadows across the floor. Smaller fossil cases line the walls. At the far end, a stout arched oak door with iron bands and a brass keyhole, firmly shut. Archways open to the left and to the right."
+ },
+ {
+  "name": "shop",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: a dusty abandoned museum gift shop at night. Shelves of faded plush dinosaurs, toy mummies, snow globes and postcard racks; an old brass cash register on the counter; a small round tin of sardines with a picture of a fish on its lid sitting on the counter; on a glass optics shelf, a single loose round brass-rimmed telescope lens catching the moonlight. Cobwebs, a toppled spinner rack, moonlight through a shop window."
+ },
+ {
+  "name": "security",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: a cramped old museum security office at night. A wall of dead, dark CRT monitors; a cluttered wooden desk with an open leather logbook, a cold mug and a guard's peaked cap; an old brass oil lantern (unlit) standing on the desk next to a small box of matches; a corkboard of faded pinned papers; a key cabinet with empty hooks. Moonlight from a small high window and the faint glow of the hallway through the doorway."
+ },
+ {
+  "name": "basement",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: deep shadows, warm amber lantern light, drifting dust motes, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: the museum basement storeroom, lit only by the warm pool of light from a lantern held at the bottom of a stone stair. A huge old iron boiler with pipes and gauges, stacked wooden shipping crates, a crated stuffed bear, a draped statue, and on a hook on the brick wall a large iron winding crank handle shaped like a bent L. Beyond the lantern light everything falls into black."
+ },
+ {
+  "name": "egypt",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: the Egyptian wing of an old museum at night. A painted gold-and-lapis sarcophagus lies in a glass-less case at the center; tall sandstone pillars; jackal-headed statues guarding the corners; one whole wall is a great carved stone slab covered in rows of carved pictures of birds, eyes and suns (decorative carvings only, no readable writing) with a small square stone panel set into its middle. Moonlight falls across sand-colored stone."
+ },
+ {
+  "name": "gallery",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: a museum portrait gallery at night, walls covered with gilt-framed oil portraits of stern Victorian scholars whose eyes seem to watch. In the middle stands a waist-high glass display case on a mahogany base, and curled up asleep on top of the glass is a sleek black cat with white paws, wearing a red collar with a small round gold charm. Inside the case, on red velvet, lies an old ornate brass key. Moonlight from a skylight falls on the cat."
+ },
+ {
+  "name": "clock",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: inside the base of a museum clock tower at night. Enormous still brass gears, pendulum and clockwork fill the room behind the back of a giant translucent clock face (its hands frozen, the face without any numerals), moonlight glowing through it. A square winding socket in the mechanism at waist height. A wooden ladder climbs up through a trapdoor in the ceiling toward a faint starry glow. Pigeon feathers and dust on the floorboards."
+ },
+ {
+  "name": "observatory",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, deep soft shadows, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: a small round rooftop observatory at the top of a museum clock tower. A big antique brass refracting telescope on a cast-iron mount points up at the domed ceiling; the copper dome's slit is shut, with only a thin line of starlight showing. A large iron lever on the wall beside a toothed track. Star charts (pictures of constellations only) pinned around the curved wall, an armillary sphere, a worn leather armchair."
+ },
+ {
+  "name": "title",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Atmospheric painted key art for a cozy-mysterious word puzzle adventure game, in rich digital gouache like a classic hand-painted adventure game: moonlight blues and violets with warm amber and gold accents, drifting dust motes. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: the moonlit facade and front steps of a grand old abandoned Victorian museum with columns and a cracked glass dome, ivy on the stone, at night under a sky full of stars. Wooden board-game letter tiles (blank faces, no letters on them) are drifting up out of a single glowing window like fireflies and swirling into the night sky. A small black cat with a red collar sits on the top step looking up at them. The upper middle third of the picture is open night sky, kept clear for a title."
+ },
+ {
+  "name": "ending",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in rich digital gouache like a classic hand-painted adventure game: soft rose and gold dawn light, long gentle shadows, a hopeful mood. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: the great bronze front doors of an old museum standing wide open at sunrise, a broken iron chain and an open brass padlock lying on the top step. Seen from inside the dim rotunda looking out, golden dawn light pours in across the marble floor. Outside, a quiet tree-lined city square, pigeons taking off. A sleek black cat with white paws and a red collar sits silhouetted in the doorway, looking back over its shoulder."
+ },
+ {
+  "name": "observatory-open",
+  "model": "gemini-nano-banana-2.1",
+  "params": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Atmospheric painted background for a cozy-mysterious text adventure game, in the style of a classic hand-painted point-and-click adventure scene redone in rich digital gouache: moonlight blues and violets, warm amber accents, drifting dust motes, completely empty of people. No text, letters, numbers, logos, signs with writing, watermarks, borders, frames or user-interface elements anywhere.\n\nScene: a small round rooftop observatory at the top of a museum clock tower, its copper dome slit now rolled wide open to a brilliant night sky full of stars and the Milky Way. A big antique brass refracting telescope on a cast-iron mount points up through the opening, a fresh glass lens gleaming in its end. A large iron lever on the wall pulled down. Starlight floods the room, star charts (pictures of constellations only) on the curved wall, an armillary sphere, a worn leather armchair."
+ },
+ {
+  "name": "avatar",
+  "model": "gemini-nano-banana-2.1",
+  "params": {},
+  "prompt": "A cute chibi character avatar portrait for a phone messaging app contact picture. Head and shoulders, centered, facing the viewer with a warm friendly expression and big shiny eyes. Polished painterly 3D-rendered cartoon style, soft rim light, glossy highlights, high contrast so it reads at 32 pixels. Square, full-bleed, a simple soft background that reaches every edge. No border, no frame, no circle, no text, no letters. Character: Inkwell, a sleek black museum cat with white paws and a white bib, big round amber-gold eyes, one ear slightly bent, a red leather collar with a small round gold charm, looking clever and a little smug. Background: soft moonlit violet-blue with gentle golden dust motes. Square 1:1 image."
+ },
+ {
+  "name": "icon",
+  "model": "gemini-nano-banana-2.1",
+  "params": {},
+  "prompt": "A polished mobile game app icon. Square, full-bleed, no rounded corners, no border, no frame, no text, no letters, no numbers. One bold, centered subject with a strong clear silhouette, filling the middle 70% of the frame, on a simple rich background that reaches every edge. Painterly 3D-rendered cartoon style with soft rim light, glossy highlights and high contrast, so it still reads at 32 pixels. Subject: a small sleek black cat with a red collar sitting on top of a blank cream wooden board-game letter tile (no letter on it), an old brass key at its paws, golden sparkles. Background: deep moonlit violet with the faint arch of a museum dome. Square 1:1 image."
+ },
+ {
+  "name": "sprite",
+  "model": "recraft-v4.1-flash",
+  "params": {},
+  "prompt": "16-bit pixel art JRPG character turnaround sheet, SNES overworld sprite style, chibi, chunky proportions about 2.5 heads tall with a big head, thick sturdy limbs and a bold simple silhouette. Character: Inkwell, a sleek black cat standing upright on its hind legs like a little person, white paws and a white bib, big round amber-gold eyes, a red leather collar with a small round gold charm, a long curling tail. Five full-body standing views of this same character in one horizontal row, evenly spaced, same size, feet level, gaps between them. Left to right: front view; three-quarter front view turned right; right side profile; three-quarter back view; back view. Crisp pixels, thick dark outline, clear readable face with large expressive eyes with highlights, saturated colours, strong two-tone cel shading with bright highlights. Flat solid pure green (#00FF00) background, no shadows, no text."
+ },
+ {
+  "name": "gallery-empty",
+  "model": "gemini-nano-banana-2.1",
+  "params": {},
+  "prompt": "Same painting, same room, same framing, lighting and style: but the black cat is gone from the top of the display case, and the glass lid of the case stands propped open; the ornate brass key is gone, leaving an empty key-shaped dent in the red velvet. Change nothing else. No text.",
+  "edit_of": "gallery"
+ }
+]

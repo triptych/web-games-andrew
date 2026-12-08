@@ -1,0 +1,213 @@
+[
+ {
+  "name": "music-title",
+  "model": "eleven_music_v2_5",
+  "params": {
+   "duration_seconds": 60,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Gentle, mysterious and whimsical instrumental title theme for a cozy puzzle adventure set in an abandoned museum at night: music-box celesta melody, soft pizzicato strings, warm clarinet, a slow waltz feel in 3/4, a hint of wonder and melancholy, 84 bpm, light and uncluttered, ending so it can loop."
+ },
+ {
+  "name": "music-explore",
+  "model": "eleven_music_v2_5",
+  "params": {
+   "duration_seconds": 90,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Quiet, thoughtful background music for exploring an empty moonlit museum while solving word puzzles: sparse felt piano, soft harp arpeggios, low warm string pad, occasional glockenspiel twinkle and a ticking clock-like pizzicato, curious and calm rather than scary, 76 bpm, steady and unobtrusive so the player can think, no big climax, loops seamlessly."
+ },
+ {
+  "name": "music-dawn",
+  "model": "eleven_music_v2_5",
+  "params": {
+   "duration_seconds": 30,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Uplifting sunrise finale for a cozy puzzle adventure: the doors of an old museum swing open at dawn. Rising strings, warm French horn melody, harp glissando, gentle bells, a swelling hopeful major-key resolution that ends on a long warm chord."
+ },
+ {
+  "name": "sfx-tile",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A single small wooden letter tile set down on a wooden game board, one crisp soft clack, close-up, dry."
+ },
+ {
+  "name": "sfx-word",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5
+  },
+  "prompt": "A word spelled correctly: a quick cascade of wooden tiles clicking into place followed by a warm, magical rising chime shimmer."
+ },
+ {
+  "name": "sfx-learn",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "prompt": "A forgotten word remembered: a soft whoosh of a book page turning, then a sparkling bright bell-like magic chime that rings out and fades."
+ },
+ {
+  "name": "sfx-bad",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.5
+  },
+  "prompt": "A gentle wrong-answer sound: a dull, hollow double wooden knock, soft and low, not harsh."
+ },
+ {
+  "name": "sfx-bag",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Shaking a small velvet drawstring bag full of wooden game tiles, a rattle and shuffle of tiles inside cloth."
+ },
+ {
+  "name": "sfx-sweep",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Sweeping a handful of wooden game tiles off a wooden board with one hand, a clattering slide and tiles dropping into a cloth bag."
+ },
+ {
+  "name": "sfx-steps",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1.6,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Four soft footsteps in leather shoes on a marble floor in a large empty echoing hall."
+ },
+ {
+  "name": "sfx-take",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Picking up a small object and slipping it into a coat pocket, a quick cloth rustle and a light tap."
+ },
+ {
+  "name": "sfx-page",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Unfolding and turning an old dry paper page, a crisp papery rustle."
+ },
+ {
+  "name": "sfx-match",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A wooden match struck on a matchbox and flaring, then an oil lantern wick catching with a soft whoomp and a steady gentle flame."
+ },
+ {
+  "name": "sfx-meow",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A sleepy house cat waking up with a short happy chirping meow, then a contented soft purr."
+ },
+ {
+  "name": "sfx-door",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "An old iron key turning in a heavy lock with a solid clunk, then a heavy oak door slowly creaking open."
+ },
+ {
+  "name": "sfx-clock",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 5,
+   "prompt_influence": 0.5
+  },
+  "prompt": "A huge old tower clock being wound with a ratcheting crank, its brass gears whirring back to life and ticking, then one deep resonant bell toll."
+ },
+ {
+  "name": "sfx-stone",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A heavy stone panel grinding and sliding open in an ancient tomb wall, with a little trickle of sand."
+ },
+ {
+  "name": "sfx-dome",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 3,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A big iron lever pulled down with a clank, then a metal observatory dome shutter rumbling and rolling open on old rails."
+ },
+ {
+  "name": "sfx-lens",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A glass lens screwed into a brass telescope fitting, a fine metallic thread scrape and a satisfying small click."
+ },
+ {
+  "name": "sfx-golden",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Finding a treasure: a radiant magical golden shimmer, glittering harp-like sparkles and a warm resonant gong-chime."
+ },
+ {
+  "name": "sfx-unlock",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 4,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Brass letter-wheels on a big padlock clicking round, the shackle snapping open, a heavy iron chain slithering and clanking to a stone floor, then huge bronze doors groaning open."
+ },
+ {
+  "name": "sfx-ambience",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 20,
+   "prompt_influence": 0.4,
+   "loop": true
+  },
+  "prompt": "Room tone of a huge empty museum at night: very soft wind sighing through a cracked glass dome, faint distant creaks, a slow far-off clock tick, quiet and spacious."
+ },
+ {
+  "name": "sfx-case",
+  "model": "eleven_text_to_sound_v2",
+  "params": {
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "A glass display case lid on old hinges being lifted open, a small squeak and a light glassy clink."
+ }
+]

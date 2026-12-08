@@ -2600,6 +2600,24 @@ const games = [
             { emoji: '🎨', label: 'fal & ElevenLabs' },
             { emoji: '🌿', label: 'Cozy' }
         ]
+    },
+    {
+        id: 'game-165',
+        title: 'LEXEUM',
+        description: "A text adventure that you play with a word-tile board. You wake up on a bench in the Lexington Museum at midnight, locked in, and you've forgotten every word you knew except WAKE. Spell words on the crossword-style board on the right and they come back to you, for good: every word you make, crosswords included, can be used again as often as you like. Then build commands from your words on the left (LOOK, WEST, TAKE LANTERN, FEED CAT, SAY ...) to explore nine painted rooms, light the way into the dark stores, bribe a sleeping cat, wind a stopped clock, mend a telescope and answer a riddle. Four golden tiles hidden in the museum's wonders spell the password for the front doors. Tap, drag or type tiles; the bag nudges you toward the letters the story needs, and a hint is always one tap away.",
+        icon: '🗝️',
+        folder: 'game-165',
+        version: '1.0.0',
+        cssClass: 'lexeum',
+        genre: 'story',
+        tags: [
+            { emoji: '🔤', label: 'Spell your commands' },
+            { emoji: '🏛️', label: 'Midnight museum escape' },
+            { emoji: '🐈‍⬛', label: 'A cat called Inkwell' },
+            { emoji: '🧩', label: 'Puzzles & a riddle' },
+            { emoji: '🎨', label: 'ElevenLabs art & sound' },
+            { emoji: '📄', label: 'DOM, vanilla JS' }
+        ]
     }
 ];
 
