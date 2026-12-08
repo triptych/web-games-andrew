@@ -1,15 +1,87 @@
-// The DOM layer: screens, the HUD, toasts, settings and the touch deck. Reads the sim; never changes it.
+// The DOM layer: screens, the HUD, Oakhaven's hotspots, the villagers' sheets, the satchel, toasts and
+// banners. Reads the sim; every change goes through the act() it is handed (the sim's own rules).
 
-import { VERSION, ROUND } from './config.js';
+import { VERSION, XP } from './config.js';
+import {
+    POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, PATHS, CAST, SLOTS, SLOT_NAMES, RARITY, AFFIXES, MATS, BOSSES, BASE_STAT, depthInfo,
+} from './sim/data.js';
+import { baseValue, affixValue, itemScore, salvageValue, upgradeCost, maxUpgrade } from './sim/loot.js';
+import { price, canAfford, skillState, maxStartDepth } from './sim/meta.js';
+import { nearestUsable, BAG_MAX } from './sim/hero.js';
+import { floorName } from './sim/game.js';
+import { lightRadius } from './sim/combat.js';
+import { FRAMES } from './view/atlas.js';
+import { Portrait } from './view/portrait.js';
 
 const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const SHEET = { w: 256, h: 133 };
+const MAT_ICON = { gold: 'i_gold', moss: 'i_moss', cogs: 'i_cogs', dust: 'i_dust', amber: 'i_amber', heart: 'i_heart' };
+const SLOT_ICON = { blade: 'i_blade', focus: 'i_focus', cloak: 'i_cloak', charm: 'i_charm' };
+const EL_COLOR = { fire: '#ff9a3a', frost: '#7fd0ff', spark: '#fff27a' };
+const EL_NAME = { fire: 'Fire', frost: 'Frost', spark: 'Spark' };
+
+/** A sprite from the sheet as an inline element. */
+export function icon(name, scale = 2) {
+    const f = FRAMES[name];
+    if (!f) return '';
+    const [x, y, w, h] = f;
+    return `<span class="ico" style="width:${w * scale}px;height:${h * scale}px;background-position:-${x * scale}px -${y * scale}px;background-size:${SHEET.w * scale}px ${SHEET.h * scale}px"></span>`;
+}
+
+// ------------------------------------------------------------------ the villagers' words
+// [0]-[3] are voiced (audio/vo-<who>-<n>.mp3); the tips are not.
+const LINES = {
+    fennick: {
+        voiced: ['Come in, come in, little lantern-bearer. Mind the drying herbs.', 'A good brew for a brave heart. Off you pop!', 'Oh, that one will do you good.', 'Come home safe, dear. The kettle will be on.'],
+        tips: [
+            'Hearthberry for scrapes, Moonwell when your spells run dry. And never, ever lick a Moss Slime.',
+            'Shadow Wisps can\'t be touched outside a lantern\'s glow, dear. Keep them close to your light, or light a lantern post.',
+            'Mossmend heals slow and steady. Drink it before the big fight, not halfway through.',
+            'The big slimes split when they burst. Mind your toes.',
+            'The Hollow Warden hates the light. Down in the Heart, the lantern posts are your friends.',
+        ],
+    },
+    brun: {
+        voiced: ['Ha! The little fox returns. What have you dragged out of the ruins?', 'Steel that remembers the forge. Swing it true.', 'Now that is fine work, if I say so myself.', 'Go on, then. Keep your blade up and your lantern higher.'],
+        tips: [
+            'Three swings in rhythm and the third one spins your staff. It carries whatever spell you have ready.',
+            'Clockwork Beetles charge in a straight line. Step aside and let the wall do the work.',
+            'Salvage the junk, upgrade the keepers. Commons make good scrap.',
+            'The Gearmother stuns herself when she charges into a wall. That is your moment.',
+            'A Relic carries an old power: chain lightning, embers, frost. Don\'t you sell those to me cheap.',
+        ],
+    },
+    pip: {
+        voiced: ['Oh! Oh! You are back! Did you see the old stairs? Did you map them?', 'Every step you take, I draw. The Deepwood is getting smaller, I promise!', 'Hoo! That is the best news I have heard all season!', 'Bring me back a story. And maybe a map. Mostly the map!'],
+        tips: [
+            'Hold the dash to charge a leap! Let go, and whoosh, right over a chasm. The islands always hide the best chests.',
+            'Red on the ground means trouble is coming. Step out of it, or dash right through!',
+            'Every floor has a homestone where you arrive. Touch it to come home with everything you carry.',
+            'Lantern posts mend you and light the whole room. And wisps can\'t hide in their light!',
+            'The Mossback Troll jumps. Watch for the big red circle and get out from under it.',
+            'Once you have beaten a depth\'s guardian, I can send you straight down there. Just ask!',
+        ],
+    },
+};
+const SPOTS = { fennick: [0.50, 0.40], brun: [0.19, 0.64], pip: [0.82, 0.61], beacons: [0.515, 0.595], shrine: [0.38, 0.87] };
 
 export class UI {
-    constructor({ audio, settings, onSettings, onDeleteSave }) {
+    constructor({ audio, settings, view, onSettings, onDeleteSave, act, start }) {
         this.audio = audio;
         this.settings = settings;
-        this.stack = [];                   // open screens, top last
+        this.view = view;
+        this.act = act;
+        this.start = start;
+        this.stack = [];
         this.touchOn = false;
+        this.cache = {};
+        this.portrait = new Portrait($('npc-portrait'));
+        this.npc = null; this.npcTab = null;
+        this.bagTab = 'gear'; this.bagSel = null; this.skillSel = null;
+        this.greeted = {};
+        this.voiceT = -99;
+        this.clock = 0;
         $('version').textContent = 'v' + VERSION;
 
         // A press that began outside a screen (the finger that opened it) must not click inside it
@@ -25,14 +97,45 @@ export class UI {
             b.addEventListener('click', () => { audio.ui('close'); this.closeTop(); });
         }
 
-        const sfx = $('set-sfx'), music = $('set-music'), touch = $('set-touch');
-        sfx.value = settings.sfx; music.value = settings.music; touch.value = settings.touch;
+        // settings
+        const ids = ['set-sfx', 'set-music', 'set-voice', 'set-touch', 'set-shake'];
+        const [sfx, music, voice, touch, shake] = ids.map($);
+        sfx.value = settings.sfx; music.value = settings.music; voice.value = settings.voice; touch.value = settings.touch; shake.value = settings.shake;
         const changed = () => {
-            Object.assign(settings, { sfx: +sfx.value, music: +music.value, touch: touch.value });
+            Object.assign(settings, { sfx: +sfx.value, music: +music.value, voice: +voice.value, touch: touch.value, shake: shake.value });
             onSettings(settings);
         };
-        for (const el of [sfx, music, touch]) el.addEventListener('change', changed);
+        for (const el of [sfx, music, voice, touch, shake]) { el.addEventListener('change', changed); el.addEventListener('input', changed); }
+        $('set-mute').addEventListener('click', () => {
+            const off = settings.sfx + settings.music + settings.voice > 0;
+            if (off) { this.unmute = { sfx: settings.sfx, music: settings.music, voice: settings.voice }; sfx.value = music.value = voice.value = 0; }
+            else { const u = this.unmute || { sfx: 0.8, music: 0.6, voice: 0.9 }; sfx.value = u.sfx; music.value = u.music; voice.value = u.voice; }
+            changed();
+            this.syncMute();
+        });
+        this.syncMute();
         $('set-delete').addEventListener('click', () => { onDeleteSave(); this.toast('Saved game deleted.'); });
+
+        // satchel tabs
+        $('bag-tabs').addEventListener('click', (e) => {
+            const t = e.target.closest('[data-tab]');
+            if (!t) return;
+            this.audio.ui('click');
+            this.bagTab = t.dataset.tab; this.bagSel = null;
+            this.renderSatchel();
+        });
+        $('npc-chat').addEventListener('click', () => {
+            if (!this.npc) return;
+            this.audio.ui('click');
+            this.act({ type: 'talk', who: this.npc });
+            const L = LINES[this.npc].tips;
+            this.setLine(L[(this.G.meta.talk[this.npc] - 1) % L.length]);
+        });
+    }
+
+    syncMute() {
+        const s = this.settings;
+        $('set-mute').textContent = s.sfx + s.music + s.voice > 0 ? 'Mute all' : 'Unmute';
     }
 
     // ------------------------------------------------------------------ screens
@@ -45,14 +148,22 @@ export class UI {
     closeScreen(id) {
         $(id).hidden = true;
         this.stack = this.stack.filter((s) => s !== id);
+        if (id === 'npc' && this.npc) {
+            if (this.clock - this.voiceT > 5) { this.audio.say(this.npc, 3); this.voiceT = this.clock; }
+            this.npc = null;
+        }
         if (this.top()) this.focusFirst(this.top());
     }
     closeTop() { if (this.top()) this.closeScreen(this.top()); }
+    closeAll() { for (const id of [...this.stack]) this.closeScreen(id); }
     top() { return this.stack[this.stack.length - 1] || null; }
     anyScreen() { return this.stack.length > 0; }
-
-    buttons(id) { return [...$(id).querySelectorAll('button, select, input')].filter((b) => !b.hidden && b.offsetParent !== null); }
-    focusFirst(id) { this.buttons(id)[0]?.focus({ preventScroll: true }); }
+    buttons(id) { return [...$(id).querySelectorAll('button, select, input')].filter((b) => !b.hidden && !b.disabled && b.offsetParent !== null); }
+    focusFirst(id) {
+        const list = this.buttons(id);
+        // prefer the sheet's first real choice over its tabs
+        (list.find((b) => !b.classList.contains('tab')) || list[0])?.focus({ preventScroll: true });
+    }
     /** Arrow keys move focus through the top screen's controls; Enter is the browser's own click. */
     moveFocus(dir) {
         const list = this.buttons(this.top());
@@ -60,25 +171,486 @@ export class UI {
         const i = list.indexOf(document.activeElement);
         list[(i + dir + list.length) % list.length].focus();
     }
-
-    // ------------------------------------------------------------------ HUD
-    showHud(on) { $('hud').hidden = !on; this.setTouch(this.touchOn, on); }
-    hud(G) {
-        $('hud-score').textContent = G.score;
-        $('hud-time').textContent = Math.max(0, Math.ceil(ROUND.seconds - G.t));
+    moveVillageFocus(dir) {
+        const list = [...document.querySelectorAll('#village button')].filter((b) => b.offsetParent !== null);
+        const i = list.indexOf(document.activeElement);
+        list[(i + dir + list.length) % list.length]?.focus();
     }
+
+    // ------------------------------------------------------------------ small pieces
+    toast(html, ms = 3000) {
+        const el = document.createElement('div');
+        el.className = 'toast';
+        el.innerHTML = html;
+        const box = $('toasts');
+        box.appendChild(el);
+        while (box.children.length > 4) box.firstChild.remove();
+        setTimeout(() => el.remove(), ms);
+    }
+    banner(big, small = '') {
+        $('banner').innerHTML = `<div class="b"><div class="b1">${esc(big)}</div>${small ? `<div class="b2">${esc(small)}</div>` : ''}</div>`;
+    }
+    costHTML(G, cost) {
+        const c = price(G, cost), M = G.meta;
+        const out = [];
+        for (const k in c) {
+            if (!c[k]) continue;
+            if (k === 'heart') { const have = M.hearts[c.heart - 1]; out.push(`<span class="${have ? '' : 'no'}">${icon('i_heart', 1.5)}${['Mossback', 'Gearmother', 'Hollow'][c.heart - 1]} Heart</span>`); continue; }
+            const have = k === 'gold' ? M.gold : M.mats[k] || 0;
+            out.push(`<span class="${have >= c[k] ? '' : 'no'}">${icon(MAT_ICON[k], 1.5)}${c[k]}</span>`);
+        }
+        return `<span class="cost">${out.join('')}</span>`;
+    }
+    purseHTML(G) {
+        const M = G.meta;
+        return `<span>${icon('i_gold', 1.5)}${M.gold}</span>` + ['moss', 'cogs', 'dust', 'amber'].map((k) => `<span title="${MATS[k].name}">${icon(MAT_ICON[k], 1.5)}${M.mats[k]}</span>`).join('');
+    }
+    run(a, { joy = true } = {}) {
+        const r = this.act(a);
+        if (!r) return r;
+        if (!r.ok) { this.toast(esc(r.msg)); this.audio.ui('no'); if (this.npc) this.portrait.no(); }
+        else {
+            if (r.msg) this.toast(esc(r.msg));
+            if (this.npc && joy) {
+                this.portrait.joy();
+                if (this.clock - this.voiceT > 6) {
+                    const n = this.G.meta.runs % 2 ? 1 : 2;
+                    this.audio.say(this.npc, n);
+                    this.setLine(LINES[this.npc].voiced[n]);
+                    this.voiceT = this.clock;
+                }
+            }
+        }
+        this.refresh();
+        return r;
+    }
+    refresh() {
+        const t = this.top();
+        if (t === 'npc') this.renderNpc();
+        else if (t === 'shrine') this.renderShrine();
+        else if (t === 'beacons') this.renderBeacons();
+        else if (t === 'satchel') this.renderSatchel();
+        else if (t === 'depart') this.renderDepart();
+    }
+    bind(root, sel, fn) {
+        for (const el of root.querySelectorAll(sel)) el.addEventListener('click', (e) => { this.audio.ui('click'); fn(el.dataset, e); });
+    }
+
+    // ------------------------------------------------------------------ items
+    affixLines(it) {
+        return Object.keys(it.affixes).map((a) => {
+            const A = AFFIXES[a];
+            const v = affixValue(it, a);
+            const txt = A.label.replace('{v}', A.pct ? Math.round(v * 100) : (Math.round(v * 10) / 10));
+            return `<span class="aff ${A.relic ? 'relic' : ''}">${esc(txt)}</span>`;
+        }).join('');
+    }
+    baseLine(it) {
+        const v = baseValue(it);
+        return { blade: `${v} weapon damage`, focus: `${v} spell power`, cloak: `+${Math.round(v)} max health`, charm: `+${v} lantern radius` }[it.slot];
+    }
+    itemRow(G, it, acts = '', { sel = false, cmp = true } = {}) {
+        const eq = G.meta.equip[it.slot];
+        let delta = '';
+        if (cmp && eq && eq !== it) {
+            const d = itemScore(it) - itemScore(eq);
+            delta = d > 0 ? ' <span class="cmp-up">▲ better</span>' : d < 0 ? ' <span class="cmp-down">▼</span>' : '';
+        } else if (cmp && !eq) delta = ' <span class="cmp-up">▲ empty slot</span>';
+        return `<div class="item ${sel ? 'sel' : ''}" data-id="${it.id}">
+            <div class="ico-box rar-${it.rarity}">${icon(SLOT_ICON[it.slot], 2)}</div>
+            <div class="txt"><div class="name rar-${it.rarity}">${esc(it.name)}${delta}</div>
+            <div class="sub">${RARITY[it.rarity].name} ${SLOT_NAMES[it.slot].toLowerCase()} · ilvl ${it.ilvl} · ${this.baseLine(it)}</div>${this.affixLines(it)}</div>
+            <div class="acts">${acts}</div></div>`;
+    }
+
+    // ------------------------------------------------------------------ Oakhaven
+    showVillage(on) { $('village').hidden = !on; }
+    village(G) {
+        this.G = G;
+        const M = G.meta;
+        const purse = this.purseHTML(G);
+        if (this.cache.vpurse !== purse) { $('v-purse').innerHTML = purse; this.cache.vpurse = purse; }
+        const bt = `Beacons ${M.beacons}/5`;
+        if (this.cache.vb !== bt) { $('v-beacons').textContent = bt; this.cache.vb = bt; }
+        const pts = M.points;
+        $('v-points').hidden = !pts; $('v-points').textContent = pts;
+        // keep the hotspots over the painting
+        const key = `${this.view.cssW}x${this.view.cssH}`;
+        if (this.cache.spots !== key) {
+            this.cache.spots = key;
+            for (const b of document.querySelectorAll('.spot')) {
+                const [fx, fy] = SPOTS[b.dataset.spot];
+                const p = this.view.villagePoint(fx, fy);
+                const hw = b.offsetWidth / 2 || 70;
+                b.style.left = Math.max(hw + 6, Math.min(this.view.cssW - hw - 6, p.x)) + 'px';
+                b.style.top = Math.max(96, Math.min(this.view.cssH - 96, p.y)) + 'px';
+            }
+        }
+        const next = BEACONS[M.beacons];
+        const ready = next && canAfford(G, price(G, next.cost));
+        document.querySelector('.spot[data-spot=beacons]').classList.toggle('new', !!ready);
+    }
+
+    openNpc(G, who) {
+        this.G = G;
+        this.npc = who;
+        const C = CAST[who];
+        this.portrait.set(who, C.bg);
+        $('npc-name').textContent = C.name;
+        $('npc-role').textContent = C.role;
+        this.npcTab = { fennick: 'brews', brun: 'upgrade', pip: 'expedition' }[who];
+        if (!this.greeted[who]) {
+            this.greeted[who] = true;
+            this.setLine(LINES[who].voiced[0]);
+            this.audio.say(who, 0);
+            this.voiceT = this.clock;
+        } else {
+            const L = LINES[who].tips;
+            this.setLine(L[G.meta.talk[who] % L.length]);
+        }
+        this.audio.ui('open');
+        this.renderNpc();
+        this.openScreen('npc');
+    }
+    setLine(text) {
+        const el = $('npc-line');
+        el.textContent = '';
+        this.typing = { el, text: `“${text}”`, i: 0 };
+    }
+    renderNpc() {
+        const G = this.G, M = G.meta, who = this.npc;
+        if (!who) return;
+        const tabs = {
+            fennick: [['brews', 'Brews'], ['stall', 'Improve stall']],
+            brun: [['upgrade', 'Upgrade'], ['salvage', 'Salvage'], ...(M.stalls.smithy >= 2 ? [['reforge', 'Reforge']] : []), ['stall', 'Improve forge']],
+            pip: [['expedition', 'Expedition'], ['stall', 'Improve tent'], ['journal', 'Journal']],
+        }[who];
+        $('npc-tabs').innerHTML = tabs.map(([k, n]) => `<button class="tab ${this.npcTab === k ? 'on' : ''}" data-k="${k}">${n}</button>`).join('');
+        this.bind($('npc-tabs'), '[data-k]', (d) => { this.npcTab = d.k; this.renderNpc(); });
+        const body = $('npc-body');
+        let h = '';
+        const stallName = { fennick: 'apothecary', brun: 'smithy', pip: 'cartographer' }[who];
+        if (this.npcTab === 'stall') {
+            const S = STALLS[stallName], l = M.stalls[stallName];
+            h += `<p class="dim">${esc(S.name)}, level ${l} of ${S.max}.</p>`;
+            S.perks.forEach((perk, i) => {
+                const done = i <= l;
+                h += `<div class="item"><div class="ico-box">${done ? '✔' : i}</div><div class="txt"><div class="name ${done ? 'good' : ''}">Level ${i}</div><div class="sub">${esc(perk)}</div></div>
+                    <div class="acts">${i === l + 1 ? `${this.costHTML(G, S.cost(l))}<button class="btn" data-a="stall">Improve</button>` : ''}</div></div>`;
+            });
+            body.innerHTML = h;
+            this.bind(body, '[data-a=stall]', () => this.run({ type: 'stall', stall: stallName }));
+        } else if (this.npcTab === 'brews') {
+            h += `<p class="dim">Your belt: ${M.belt.length}/${G.st.belt} ${M.belt.map((k) => icon(POTIONS[k].icon, 1.5)).join('')}</p>`;
+            for (const [k, P] of Object.entries(POTIONS)) {
+                const locked = (P.stall || 0) > M.stalls.apothecary;
+                h += `<div class="item"><div class="ico-box">${icon(P.icon, 2)}</div><div class="txt"><div class="name">${esc(P.name)}</div><div class="sub">${locked ? `Fennick needs her stall at level ${P.stall}.` : esc(P.desc)}</div></div>
+                    <div class="acts">${locked ? '' : `${this.costHTML(G, P.cost)}<button class="btn" data-k="${k}">Buy</button>`}</div></div>`;
+            }
+            body.innerHTML = h;
+            this.bind(body, 'button[data-k]', (d) => this.run({ type: 'buyPotion', kind: d.k }));
+        } else if (this.npcTab === 'upgrade') {
+            const cap = maxUpgrade(M.stalls.smithy);
+            h += `<p class="dim">Brun can work gear up to +${cap}. Each step adds 12% to everything it does.</p>`;
+            const items = [...SLOTS.map((s) => M.equip[s]).filter(Boolean), ...M.bag];
+            for (const it of items) {
+                const worn = M.equip[it.slot] === it;
+                const acts = it.up >= cap ? '<span class="dim">finest</span>' : `${this.costHTML(G, upgradeCost(it))}<button class="btn" data-id="${it.id}">+${it.up + 1}</button>`;
+                h += this.itemRow(G, it, (worn ? '<span class="good">worn</span> ' : '') + acts, { cmp: false });
+            }
+            body.innerHTML = h;
+            this.bind(body, 'button[data-id]', (d) => this.run({ type: 'upgrade', id: +d.id }));
+        } else if (this.npcTab === 'salvage') {
+            h += `<p class="dim">Break down what you don't need into gold and materials. Bag ${M.bag.length}/${BAG_MAX}.</p>`;
+            if (M.bag.some((it) => it.rarity === 'common')) h += '<button class="btn" id="salv-all">Salvage spare commons</button>';
+            if (!M.bag.length) h += '<p>Your bag is empty.</p>';
+            for (const it of M.bag) {
+                const v = salvageValue(it, M.stalls.smithy);
+                const out = Object.entries(v).filter(([, n]) => n).map(([k, n]) => `<span>${icon(MAT_ICON[k], 1.5)}${n}</span>`).join('');
+                h += this.itemRow(G, it, `<span class="cost">${out}</span><button class="btn" data-id="${it.id}">Salvage</button>`);
+            }
+            body.innerHTML = h;
+            this.bind(body, 'button[data-id]', (d) => this.run({ type: 'salvage', id: +d.id }));
+            this.bind(body, '#salv-all', () => this.run({ type: 'salvageCommons' }));
+        } else if (this.npcTab === 'reforge') {
+            h += '<p class="dim">Re-roll an item\'s enchantments. A Relic keeps its relic power.</p>';
+            const items = [...SLOTS.map((s) => M.equip[s]).filter(Boolean), ...M.bag].filter((it) => Object.keys(it.affixes).length);
+            for (const it of items) h += this.itemRow(G, it, `${this.costHTML(G, { gold: 40 + 10 * it.ilvl, amber: 1 })}<button class="btn" data-id="${it.id}">Reforge</button>`, { cmp: false });
+            if (!items.length) h += '<p>Nothing enchanted to reforge yet.</p>';
+            body.innerHTML = h;
+            this.bind(body, 'button[data-id]', (d) => this.run({ type: 'reforge', id: +d.id }));
+        } else if (this.npcTab === 'expedition') {
+            const max = M.stalls.cartographer >= 1 ? maxStartDepth(G) : 1;
+            h += `<p class="dim">${M.stalls.cartographer >= 1 ? 'Pick where to begin. Each depth\'s second floor ends with its guardian.' : 'Improve Pip\'s tent and Pip can send you straight to any depth you have reached.'}</p>`;
+            for (let d = 1; d <= max; d++) {
+                const D = depthInfo(d);
+                h += `<div class="item"><div class="ico-box">${icon('i_map', 2)}</div><div class="txt"><div class="name">Depth ${d}: ${esc(D.name)}${d > 3 ? ' (deeper)' : ''}</div><div class="sub">Guardian: ${esc(BOSSES[D.boss].name)}${M.bossBeat[d] ? ' · <span class="good">beaten</span>' : ''}</div></div>
+                    <div class="acts"><button class="btn primary" data-d="${d}">Set out</button></div></div>`;
+            }
+            body.innerHTML = h;
+            this.bind(body, 'button[data-d]', (d) => { this.closeAll(); this.start(+d.d); });
+        } else if (this.npcTab === 'journal') {
+            const hearts = M.hearts.map((x, i) => (x ? ['Mossback', 'Gearmother', 'Hollow'][i] : null)).filter(Boolean);
+            h += `<div class="stats">
+                <div>Expeditions</div><div>${M.runs}</div>
+                <div>Times carried home</div><div>${M.deaths}</div>
+                <div>Deepest floor</div><div>${M.deepest ? esc(floorName(M.deepest)) : '—'}</div>
+                <div>Foes felled</div><div>${M.kills}</div>
+                <div>Lantern Hearts</div><div>${hearts.length ? hearts.join(', ') : 'none yet'}</div>
+                <div>Beacons lit</div><div>${M.beacons}/5</div></div>`;
+            if (M.last) h += `<p class="dim">Last time: ${M.last.died ? 'carried home from' : 'came home from'} ${esc(M.last.name)}.</p>`;
+            body.innerHTML = h;
+        }
+        $('npc-purse').innerHTML = this.purseHTML(G);
+    }
+
+    openShrine(G) { this.G = G; this.audio.ui('open'); this.renderShrine(); this.openScreen('shrine'); }
+    renderShrine() {
+        const G = this.G, M = G.meta;
+        let h = '';
+        for (const [k, B] of Object.entries(BLESSINGS)) {
+            const l = M.blessings[k] || 0;
+            const pips = '●'.repeat(l) + '○'.repeat(B.max - l);
+            h += `<div class="item"><div class="ico-box">${icon('i_amber', 2)}</div><div class="txt"><div class="name">${esc(B.name)} <span class="dim">${pips}</span></div><div class="sub">${esc(B.desc)} per blessing</div></div>
+                <div class="acts">${l < B.max ? `${this.costHTML(G, B.cost(l))}<button class="btn" data-k="${k}">Bless</button>` : '<span class="good">complete</span>'}</div></div>`;
+        }
+        $('shrine-body').innerHTML = h;
+        this.bind($('shrine-body'), 'button[data-k]', (d) => this.run({ type: 'bless', key: d.k }));
+        $('shrine-purse').innerHTML = this.purseHTML(G);
+    }
+
+    openBeacons(G) { this.G = G; this.audio.ui('open'); this.renderBeacons(); this.openScreen('beacons'); }
+    renderBeacons() {
+        const G = this.G, M = G.meta;
+        let h = '';
+        BEACONS.forEach((B, i) => {
+            const lit = i < M.beacons, next = i === M.beacons;
+            h += `<div class="item ${next ? 'sel' : ''}"><div class="ico-box">${icon(lit ? 'post_lit' : 'post', 1.5)}</div>
+                <div class="txt"><div class="name ${lit ? 'good' : ''}">${esc(B.name)}</div><div class="sub">${lit ? 'Burning bright. ' : ''}${esc(B.boon)}</div></div>
+                <div class="acts">${next ? `${this.costHTML(G, B.cost)}<button class="btn primary" data-a="light">Light it</button>` : lit ? '✔' : '<span class="dim">later</span>'}</div></div>`;
+        });
+        $('beacons-body').innerHTML = h;
+        this.bind($('beacons-body'), '[data-a=light]', () => this.run({ type: 'beacon' }));
+        $('beacons-purse').innerHTML = this.purseHTML(G);
+    }
+
+    openDepart(G) {
+        this.G = G;
+        if (G.meta.stalls.cartographer < 1 || maxStartDepth(G) <= 1) { this.start(1); return; }
+        this.renderDepart();
+        this.openScreen('depart');
+    }
+    renderDepart() {
+        const G = this.G;
+        let h = '';
+        for (let d = 1; d <= maxStartDepth(G); d++) h += `<button class="btn ${d === maxStartDepth(G) ? 'primary' : ''}" data-d="${d}">Depth ${d}: ${esc(depthInfo(d).name)}</button>`;
+        $('depart-body').innerHTML = h;
+        this.bind($('depart-body'), 'button[data-d]', (d) => { this.closeAll(); this.start(+d.d); });
+    }
+
+    // ------------------------------------------------------------------ the satchel
+    openSatchel(G, tab) {
+        this.G = G;
+        if (tab) this.bagTab = tab;
+        this.bagSel = null;
+        this.audio.ui('open');
+        this.renderSatchel();
+        this.openScreen('satchel');
+    }
+    renderSatchel() {
+        const G = this.G, M = G.meta;
+        for (const t of document.querySelectorAll('#bag-tabs .tab')) t.classList.toggle('on', t.dataset.tab === this.bagTab);
+        $('bag-points').hidden = !M.points; $('bag-points').textContent = M.points;
+        const body = $('bag-body');
+        let h = '';
+        if (this.bagTab === 'gear') {
+            h += '<div class="gear-slots">';
+            for (const s of SLOTS) {
+                const it = M.equip[s];
+                h += `<button class="slot" data-slot="${s}"><span class="lbl">${SLOT_NAMES[s]}</span>${it ? `${icon(SLOT_ICON[s], 2)}<span class="rar-${it.rarity}">${esc(it.name)}</span>` : '<span class="dim">empty</span>'}</button>`;
+            }
+            h += '</div>';
+            const sel = this.bagSel && (M.bag.find((i) => i.id === this.bagSel) || SLOTS.map((s) => M.equip[s]).find((i) => i && i.id === this.bagSel));
+            if (sel) {
+                const worn = M.equip[sel.slot] === sel;
+                const acts = worn ? (sel.slot === 'cloak' || sel.slot === 'charm' ? '<button class="btn" data-a="unequip">Take off</button>' : '') : '<button class="btn primary" data-a="equip">Equip</button>';
+                h += `<div class="detail">${this.itemRow(G, sel, acts)}</div>`;
+            }
+            h += `<h3>Bag ${M.bag.length}/${BAG_MAX}</h3>`;
+            if (!M.bag.length) h += '<p class="dim">Nothing in your bag. Chests and fallen foes drop gear.</p>';
+            h += '<div class="list">';
+            for (const it of M.bag) h += this.itemRow(G, it, `<button class="btn" data-eq="${it.id}">Equip</button>`, { sel: it.id === this.bagSel });
+            h += '</div>';
+            body.innerHTML = h;
+            this.bind(body, '.slot', (d) => { const it = M.equip[d.slot]; this.bagSel = it ? it.id : null; this.renderSatchel(); });
+            this.bind(body, '.list .item .txt', (d, e) => { this.bagSel = +e.currentTarget.closest('.item').dataset.id; this.renderSatchel(); });
+            this.bind(body, 'button[data-eq]', (d) => { this.run({ type: 'equip', id: +d.eq }, { joy: false }); });
+            this.bind(body, '[data-a=equip]', () => { this.run({ type: 'equip', id: sel.id }, { joy: false }); });
+            this.bind(body, '[data-a=unequip]', () => { this.run({ type: 'unequip', slot: sel.slot }, { joy: false }); this.bagSel = null; this.renderSatchel(); });
+        } else if (this.bagTab === 'skills') {
+            h += `<p class="dim">${M.points ? `<b>${M.points}</b> skill point${M.points > 1 ? 's' : ''} to spend.` : 'Level up in the Deepwood to earn skill points.'} Tap a skill to read it.</p><div class="tree">`;
+            for (const [pk, P] of Object.entries(PATHS)) {
+                const keys = Object.keys(SKILLS).filter((k) => SKILLS[k].path === pk);
+                const node = (k) => {
+                    const S = SKILLS[k], st = skillState(G, k);
+                    return `<button class="node ${st.rank ? 'has' : ''} ${st.can ? 'can' : ''} ${this.skillSel === k ? 'sel' : ''}" data-k="${k}">${esc(S.name)}<span class="rk">${st.rank}/${st.max}</span></button>`;
+                };
+                const t = (n) => keys.filter((k) => SKILLS[k].tier === n);
+                const [a3, b3] = t(3), [a4, b4] = t(4);
+                h += `<div class="path" style="--pc:${P.color}"><h4>${esc(P.name)}</h4>${node(t(1)[0])}${node(t(2)[0])}<div class="branch">${node(a3)}${node(b3)}</div><div class="branch">${node(a4)}${node(b4)}</div></div>`;
+            }
+            h += '</div>';
+            if (this.skillSel) {
+                const S = SKILLS[this.skillSel], st = skillState(G, this.skillSel);
+                const need = S.needs && !st.unlocked ? `<span class="bad">Needs ${esc(SKILLS[S.needs].name)}.</span> ` : '';
+                h += `<div class="detail"><div class="name" style="color:${PATHS[S.path].color}">${esc(S.name)} <span class="dim">(${st.rank}/${st.max})</span></div><p>${esc(S.desc)}</p>${need}
+                    ${st.rank < st.max ? `<button class="btn primary" data-a="learn" ${st.can ? '' : 'disabled'}>Learn (1 point)</button>` : '<span class="good">Mastered</span>'}</div>`;
+            }
+            body.innerHTML = h;
+            this.bind(body, '.node', (d) => { this.skillSel = d.k; this.renderSatchel(); });
+            this.bind(body, '[data-a=learn]', () => { this.run({ type: 'learn', key: this.skillSel }, { joy: false }); });
+        } else {
+            const S = G.st;
+            const pct = (v) => Math.round(v * 100) + '%';
+            const need = XP.toNext(M.level);
+            h += `<div class="stats">
+                <div>Level</div><div>${M.level}</div>
+                <div>Experience</div><div>${M.xp} / ${need}</div>
+                <div>Health</div><div>${Math.round(S.maxHp)}</div>
+                <div>Mana</div><div>${Math.round(S.maxMana)} (+${Math.round(S.manaRegen * 10) / 10}/s)</div>
+                <div>Weapon damage</div><div>${Math.round(S.wdmg * S.dmgMul * 10) / 10}</div>
+                <div>Spell power</div><div>${Math.round(S.sdmg * S.spellMul * 10) / 10}</div>
+                <div>Spells</div><div>${S.elements.map((e) => EL_NAME[e]).join(', ')}</div>
+                <div>Critical chance</div><div>${pct(Math.min(0.6, S.crit))}</div>
+                <div>Damage reduction</div><div>${pct(Math.min(0.6, S.armor))}</div>
+                <div>Lifesteal</div><div>${pct(S.steal)}</div>
+                <div>Move speed</div><div>${pct(S.speedMul)}</div>
+                <div>Lantern radius</div><div>${Math.round(S.light * 10) / 10}</div>
+                <div>Gold found</div><div>${pct(S.goldMul)}</div>
+                <div>Potion belt</div><div>${S.belt}</div></div>`;
+            body.innerHTML = h;
+        }
+    }
+
+    // ------------------------------------------------------------------ the HUD
+    showHud(on) { $('hud').hidden = !on; this.setTouch(this.touchOn, on); }
     setTouch(on, playing = !$('hud').hidden) {
         this.touchOn = on;
         $('touch').hidden = !(on && playing);
     }
-    toast(text) {
-        const el = document.createElement('div');
-        el.className = 'toast';
-        el.textContent = text;
-        $('toasts').appendChild(el);
-        setTimeout(() => el.remove(), 2500);
+    set(id, key, val, fn) {
+        if (this.cache[key] === val) return;
+        this.cache[key] = val;
+        fn($(id), val);
     }
+    hud(G) {
+        this.G = G;
+        const p = G.p, S = G.st, M = G.meta, R = G.run;
+        if (!p || !R) return;
+        const hp = Math.max(0, p.hp) / S.maxHp;
+        this.set('hud-stats', 'hp', Math.round(hp * 200), (el) => { el.querySelector('.hp i').style.transform = `scaleX(${hp})`; });
+        this.set('hp-text', 'hpt', `${Math.ceil(Math.max(0, p.hp))}/${Math.round(S.maxHp)}`, (el, v) => { el.textContent = v; });
+        const mp = p.mana / S.maxMana;
+        this.set('hud-stats', 'mp', Math.round(mp * 100), () => { document.querySelector('#hud-stats .mp i').style.transform = `scaleX(${mp})`; });
+        const xp = M.xp / XP.toNext(M.level);
+        this.set('hud-stats', 'xp', Math.round(xp * 100), () => { document.querySelector('#hud-stats .xp i').style.transform = `scaleX(${Math.min(1, xp)})`; });
+        this.set('hud-floor', 'floor', `${floorName(R.floor)} · Lv ${M.level}`, (el, v) => { el.textContent = v; });
+        const c = R.carried;
+        const carry = `${c.gold}|${c.moss}|${c.cogs}|${c.dust}|${c.amber}`;
+        this.set('hud-carry', 'carry', carry, (el) => {
+            el.innerHTML = `<span>${icon('i_gold', 1.5)}${c.gold}</span>` + ['moss', 'cogs', 'dust', 'amber'].filter((k) => c[k]).map((k) => `<span>${icon(MAT_ICON[k], 1.5)}${c[k]}</span>`).join('');
+        });
+        const belt = M.belt.join(',') + '/' + S.belt;
+        this.set('hud-belt', 'belt', belt, (el) => {
+            let h = M.belt.map((k) => icon(POTIONS[k].icon, 2)).join('');
+            for (let i = M.belt.length; i < S.belt; i++) h += '<span class="empty"></span>';
+            el.innerHTML = h;
+        });
+        const el = `${S.elements.join(',')}:${p.el % S.elements.length}`;
+        this.set('hud-el', 'el', el, (box) => {
+            $('t-swap').hidden = S.elements.length < 2;
+            box.innerHTML = S.elements.map((e, i) => `<span class="${i === p.el % S.elements.length ? 'on' : ''}" style="background:${EL_COLOR[e]};color:${EL_COLOR[e]}" title="${EL_NAME[e]}"></span>`).join('');
+        });
+        // the boss
+        const boss = R.foes.find((f) => f.boss && f.hp > 0 && f.st !== 'sleep');
+        $('boss-bar').hidden = !boss;
+        if (boss) {
+            const B = BOSSES[boss.kind];
+            this.set('boss-name', 'bossn', B.name, (e, v) => {
+                e.textContent = v;
+                const bar = document.querySelector('#boss-bar .bar');
+                bar.querySelectorAll('.pip').forEach((x) => x.remove());
+                for (const ph of B.phases.slice(1)) { const d = document.createElement('div'); d.className = 'pip'; d.style.left = ph * 100 + '%'; bar.appendChild(d); }
+            });
+            this.set('boss-bar', 'bosshp', Math.round(boss.hp / boss.maxHp * 400), () => { document.querySelector('#boss-bar .bar i').style.transform = `scaleX(${boss.hp / boss.maxHp})`; });
+        } else this.cache.bossn = null;
+        // what F would do here
+        const u = nearestUsable(G);
+        const what = u ? { chest: u.o.kind === 'relic' ? 'Open the relic chest' : 'Open the chest', post: 'Light the lantern post', stairs: 'Take the stairs down', home: 'Return to Oakhaven' }[u.what] : '';
+        this.set('prompt', 'prompt', what + (this.touchOn ? 't' : 'k'), (e) => {
+            e.hidden = !what;
+            e.innerHTML = what ? `${this.touchOn ? '<kbd>✋</kbd>' : '<kbd>F</kbd>'}${what}` : '';
+            $('t-use').classList.toggle('hot', !!what);
+        });
+    }
+
+    // ------------------------------------------------------------------ results and the ending
+    showResult(G) {
+        const L = G.meta.last;
+        if (!L) return;
+        $('result-title').textContent = L.died ? 'The fireflies carried you home' : 'Home to Oakhaven';
+        const rows = [];
+        rows.push(['Reached', esc(L.name)]);
+        rows.push(['Foes felled', L.kills]);
+        const kept = Object.entries(L.kept).filter(([, n]) => n).map(([k, n]) => `${icon(MAT_ICON[k], 1.5)}${n}`).join(' ');
+        rows.push([L.died ? 'Kept' : 'Brought home', kept || '—']);
+        if (L.died) {
+            const lost = Object.entries(L.lost).filter(([, n]) => n).map(([k, n]) => `${icon(MAT_ICON[k], 1.5)}${n}`).join(' ');
+            if (lost) rows.push(['Lost in the dark', `<span class="bad">${lost}</span>`]);
+        }
+        rows.push(['Gear found', L.items + (L.lostItems.length ? ` <span class="bad">(${L.lostItems.length} lost)</span>` : '')]);
+        let h = `<div class="result-grid">${rows.map(([a, b]) => `<div class="dim">${a}</div><div>${b}</div>`).join('')}</div>`;
+        if (L.died) h += '<p class="dim">Half of what you carried and some of the gear you found stayed in the Deepwood. A waystone brings everything home.</p>';
+        if (G.meta.points) h += `<p>You have <b>${G.meta.points}</b> skill point${G.meta.points > 1 ? 's' : ''} to spend. Open your satchel.</p>`;
+        $('result-body').innerHTML = h;
+        this.openScreen('result');
+    }
+    showEnding(G) {
+        const M = G.meta;
+        $('ending-stats').textContent = `${M.runs} expeditions · ${M.kills} foes felled · carried home ${M.deaths} time${M.deaths === 1 ? '' : 's'} · level ${M.level}`;
+        this.openScreen('ending');
+    }
+
+    // ------------------------------------------------------------------ the game's events
     onEvents(G, events) {
-        for (const e of events) if (e.type === 'over') $('over-text').textContent = `You collected ${G.score / 10} sparks.`;
+        this.G = G;
+        for (const e of events) {
+            switch (e.type) {
+                case 'floor': this.banner(e.name, e.boss ? `${BOSSES[depthInfo(e.depth).boss].name} waits on this floor` : e.floor % 2 === 0 ? `Depth ${e.depth}` : ''); break;
+                case 'boss': if (e.phase === 0) this.banner(BOSSES[e.kind].name, 'Guardian of the depth'); else this.toast(`<b>${esc(BOSSES[e.kind].name)}</b> grows desperate!`); break;
+                case 'bossDead': this.banner(`${BOSSES[e.kind].name} falls!`, e.heart ? 'A Lantern Heart! Take it home to the beacons.' : 'The stairs lead deeper.'); break;
+                case 'levelup': this.toast(`<b>Level ${e.lvl}!</b> A skill point to spend in your satchel.`); break;
+                case 'loot': this.toast(`${icon('i_key', 1)} <span class="rar-${e.rarity}">${esc(e.name)}</span>`, 2600); break;
+                case 'bagfull': this.toast('Your bag is full. Salvage at Brun\'s forge.'); break;
+                case 'nopotion': this.toast('Your potion belt is empty.', 1600); break;
+                case 'post': this.toast('Lantern post lit: health and mana restored.', 2200); break;
+                case 'secondwind': this.toast('<b>Second Wind!</b>'); break;
+                case 'fall': this.toast('You tumbled into the chasm. Charge the leap longer!', 2400); break;
+                case 'seal': this.toast('The gates slam shut!', 1800); break;
+                case 'beacon': this.banner(e.name, 'blazes up over Oakhaven'); break;
+                case 'depart': this.greeted = {}; break;
+            }
+        }
+    }
+
+    /** Called every frame: the portrait, and typing out a villager's line. */
+    update(dt) {
+        this.clock += dt;
+        if (this.top() === 'npc') this.portrait.draw(dt);
+        const ty = this.typing;
+        if (ty && ty.i < ty.text.length) {
+            ty.i = Math.min(ty.text.length, ty.i + Math.max(1, Math.round(dt * 70)));
+            ty.el.textContent = ty.text.slice(0, ty.i);
+        }
     }
 }

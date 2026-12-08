@@ -2618,6 +2618,25 @@ const games = [
             { emoji: '🎨', label: 'ElevenLabs art & sound' },
             { emoji: '📄', label: 'DOM, vanilla JS' }
         ]
+    },
+    {
+        id: 'game-166',
+        title: 'Lanterns of the Deepwood',
+        description: "A cozy action RPG and dungeon crawler. Wick, a fox with a lantern, dives into procedurally built forest ruins, caverns and the Hollow Heart under Oakhaven Outpost, a lantern-lit village slowly being swallowed by mist. Fight in real time with a three-hit sword combo, a dash that makes you untouchable for a moment (hold it to charge a leap across chasms) and fire, frost and spark spells, against slimes, goblins, clockwork beetles and shadow wisps that telegraph every attack and only notice you inside their vision cones. A three-phase guardian waits at the bottom of each depth. Loot comes in Common, Enchanted and Relic tiers with affixes like chain lightning, lifesteal and a wider lantern; spend level-ups in a three-path skill tree. Back home, upgrade Fennick's apothecary, Brun's forge and Pip's map tent, pray at the oak shrine for blessings, and light the five Beacon Lanterns to push the mist back for good. Lantern lighting with fog of war, fireflies, hit-stop, screenshake and damage numbers; ElevenLabs art, music, effects and voices.",
+        icon: '🏮',
+        folder: 'game-166',
+        version: '1.0.0',
+        cssClass: 'lanterns-deepwood',
+        genre: 'dungeon',
+        tags: [
+            { emoji: '🦊', label: 'A fox with a lantern' },
+            { emoji: '⚔️', label: 'Real-time combat' },
+            { emoji: '🏚️', label: 'Procedural ruins' },
+            { emoji: '💎', label: 'Loot & a skill tree' },
+            { emoji: '🏘️', label: 'Restore the village' },
+            { emoji: '🎨', label: 'ElevenLabs art & sound' },
+            { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
+        ]
     }
 ];
 

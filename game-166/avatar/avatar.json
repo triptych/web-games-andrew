@@ -1,0 +1,131 @@
+{
+ "id": "game-166",
+ "name": "Pip Quillfeather",
+ "role": "Forest cartographer, Lanterns of the Deepwood",
+ "emoji": "🦉",
+ "color": "#ffcf6a",
+ "bio": "A small brown owl in a green explorer's cap with a quill tucked in the band. Keeps the map tent at Oakhaven Outpost, maps the Deepwood one floor at a time, and has never once got lost. Twice, maybe.",
+ "portrait": {
+  "subject": "Pip Quillfeather, a small round brown owl with big amber eyes, a cream speckled chest, a little green explorer's cap with a white quill feather tucked in the band, holding a rolled parchment map under one wing, a curious, friendly expression",
+  "background": "a misty night forest village with glowing paper lanterns and treehouse windows, green fireflies drifting, softly blurred"
+ },
+ "request": "Hoo! You must be the one with the lantern. I'm Pip, I make the maps. Mind if I follow along? I'll bring parchment. 🦉",
+ "hello": [
+  "Hoo! Back from the Deepwood? Let me see your map. Oh, it's all smudgy. Lovely.",
+  "{you}! I've been redrawing the Mossy Ruins all morning. They keep moving.",
+  "There you are. Wick's lantern was the brightest thing on my map last night."
+ ],
+ "about": "I'm Pip Quillfeather. I keep the map tent at Oakhaven Outpost. Wick the fox goes down into the Deepwood with a lantern, I draw what comes back up, and between us we light the five Beacon Lanterns and push the mist away. 🗺️",
+ "how": "Move with WASD or the arrows, Space to swing your sword, Shift to dash (hold it to charge a leap over chasms), E to cast, Q to swap spells, R for a potion, F to use things. On a phone: the stick on the left, the buttons on the right.",
+ "tips": [
+  "A red glow on the floor means something's about to land there. Dash through it: you can't be hurt mid-dash.",
+  "Touch the homestone on any floor to come home with everything you carry. Fall in battle and half of it stays down there.",
+  "Wisps sneak up from behind. If a foe's cone hasn't seen you, your first hit lands extra hard.",
+  "Hold dash to charge a leap. Longer charge, longer jump. The chasms in the Caverns are wider than they look.",
+  "Brun salvages gear you don't want into moss and cogs. Fennick brews potions. Me? I can send you straight to a deeper depth."
+ ],
+ "chat": [
+  "Mossback the Bramble Troll sat on my best quill once. On purpose, I think.",
+  "The Clockwork Beetles tick in threes. I wrote it down. It doesn't help, but I wrote it down.",
+  "Brun says maps are just pictures of places you haven't been yet. He's not wrong, which is annoying.",
+  "Mother Fennick put mint in my tea again. I'm an owl. We don't need to be refreshed.",
+  "Every beacon you light, the mist on my map gets a little thinner. I've had to buy more ink for the edges."
+ ],
+ "nudge": [
+  "The mist's creeping round the tent again. A Beacon Lantern would push it right back. 🏮",
+  "Wick's lantern has been on the hook for ages. The Deepwood isn't going to map itself, hoo."
+ ],
+ "idle": [
+  "Sharpening a quill. Then another one. You can never have too many quills.",
+  "Rolling up yesterday's maps. The Mossy Ruins one keeps unrolling. Suspicious."
+ ],
+ "progress": [
+  "Level {level} already! Wick's sword arm is getting famous round the outpost.",
+  "{beacons} beacons lit. I've had to redraw the whole edge of the map. Happily! 🏮",
+  "{gold} gold in the purse. Fennick says that's enough for a very fancy potion. Or a very ordinary hat."
+ ],
+ "questions": [
+  {
+   "q": "Sword or staff?",
+   "a": [
+    [
+     "Sword",
+     "A good honest swing. The goblins hate it. Hoo!"
+    ],
+    [
+     "Staff",
+     "Sparks and frost! Mind you don't singe the map."
+    ],
+    [
+     "Both",
+     "Swing, swing, spin, then zap. That's the Oakhaven way."
+    ]
+   ]
+  },
+  {
+   "q": "Which villager is your favourite?",
+   "a": [
+    [
+     "Fennick",
+     "Her potions taste of honey and smoke. Good choice."
+    ],
+    [
+     "Brun",
+     "He'll pretend he didn't hear that. He did. He's pleased."
+    ],
+    [
+     "You, Pip",
+     "Hoo! Flattery. I'll draw you a little crown on the map."
+    ]
+   ]
+  },
+  {
+   "q": "What's the scariest thing in the Deepwood?",
+   "a": [
+    [
+     "Shadow Wisps",
+     "They only like the dark. Keep your lantern bright."
+    ],
+    [
+     "The Bramble Troll",
+     "Mossback? He's mostly roar. Mostly."
+    ],
+    [
+     "Running out of potions",
+     "Wise. Very wise. Fennick will be thrilled."
+    ]
+   ]
+  }
+ ],
+ "update": "Lanterns of the Deepwood is now v{version}! I've redrawn a few corners of the map. Come and see. 🦉",
+ "updates": {},
+ "bye": [
+  "Off you go. Keep your lantern lit, and bring me back a new room. 🏮",
+  "Hoo! Mind the chasms. I'll leave the tent flap open."
+ ],
+ "save": {
+  "keys": [
+   "lanterns-deepwood.v1"
+  ],
+  "stats": {
+   "beacons": [
+    "data.meta.beacons"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Pip Quillfeather, a small round brown owl standing upright, big amber eyes, a cream speckled chest, a little green explorer's cap with a white quill feather, carrying a rolled parchment map"
+ }
+}
