@@ -294,6 +294,21 @@ if (want('rules')) {
         Gm.step(Dd, { x: 0, y: 0, dash: true, aim: -Math.PI / 2 }, C.STEP);
         ok(Math.abs(Dd.p.dashAng + Math.PI / 2) < 0.01, 'an aimed dash goes toward the aim');
     }
+    {   // leaving a floor asks first: use alone only asks; use + sure (the player's yes) leaves
+        const G = arena(41), p = G.p, m = G.run.map;
+        m.waystone = { x: p.x + 0.8, y: p.y };
+        let ev = run(G, (g, t) => ({ ...NONE, use: t < DT }), 0.1);
+        ok(count(ev, 'askLeave') === 1 && ev.find((e) => e.type === 'askLeave').what === 'home' && G.scene === 'dungeon', 'a waystone asks before it takes Wick home');
+        ev = run(G, (g, t) => ({ ...NONE, use: t < DT, sure: t < DT }), 0.1);
+        ok(G.scene === 'village' && count(ev, 'home') === 1, 'and a yes takes him home');
+        const S = arena(42), f0 = S.run.floor, sm = S.run.map;
+        sm.waystone = null; sm.homestone = null;
+        sm.stairs = { x: S.p.x + 0.8, y: S.p.y };
+        ev = run(S, (g, t) => ({ ...NONE, use: t < DT }), 0.1);
+        ok(count(ev, 'askLeave') === 1 && S.run.floor === f0, 'the stairs ask too, and stay put without a yes');
+        run(S, (g, t) => ({ ...NONE, use: t < DT, sure: t < DT }), 0.1);
+        ok(S.run.floor === f0 + 1, 'a yes takes the stairs down');
+    }
     {   // the village
         const G = Gm.newGame(14), M = G.meta;
         M.belt = ['red', 'red', 'red'].slice(0, G.st.belt);

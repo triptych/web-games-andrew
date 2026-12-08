@@ -88,7 +88,7 @@ export function updateHero(G, inp, dt) {
     }
     if (inp.cast && p.spellCd <= 0) { if (inp.aim != null) p.face = inp.aim; cast(G); }
     if (inp.potion) drinkPotion(G);
-    if (inp.use) interact(G);
+    if (inp.use) interact(G, inp);
 
     // ---- walking
     const len = Math.hypot(inp.x, inp.y);
@@ -297,7 +297,7 @@ export function nearestUsable(G, range = 1.5) {
     return best;
 }
 
-function interact(G) {
+function interact(G, inp = {}) {
     const u = nearestUsable(G);
     if (!u) return;
     const R = G.run, S = G.st, p = G.p;
@@ -320,8 +320,11 @@ function interact(G) {
         const r = roomAt(R.map, u.o.x, u.o.y);
         if (r) for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) R.seen[idx(x, y)] = 1;
         G.events.push({ type: 'post', x: u.o.x, y: u.o.y });
-    } else {
+    } else if (inp.sure) {
         R.pending = u.what === 'stairs' ? 'descend' : 'home';
+    } else {
+        // leaving a floor can't be undone: the player is asked first, and a yes comes back as use + sure
+        G.events.push({ type: 'askLeave', what: u.what, x: u.o.x, y: u.o.y });
     }
 }
 

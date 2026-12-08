@@ -112,6 +112,9 @@ b { color: var(--accent); font-weight: 700; }
 #v-belt { pointer-events: auto; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; padding: 4px 8px; background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
 #v-belt:hover, #v-belt:focus-visible { border-color: var(--accent); }
 #v-belt .empty { width: 15px; height: 21px; border: 1px dashed rgba(255, 220, 160, 0.3); border-radius: 3px; }
+.leave-sheet { max-width: 440px; }
+.leave-sheet .sheet-foot { gap: 10px; }
+.leave-carry { margin: 8px 0; }
 .belt-list .belt-empty { opacity: 0.6; border-style: dashed; }
 .belt-list .belt-empty .ico-box { border: 1px dashed rgba(255, 220, 160, 0.25); }
 #v-beacons { font-family: var(--pixel); color: var(--accent); background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }

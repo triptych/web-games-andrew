@@ -274,7 +274,7 @@ export function botInput(G, bot) {
     // ---- 4. loot, chests, posts, islands
     const goal = pickGoal(G, bot);
     if (goal) {
-        if (goal.use && dist(p, goal) < 1.2) { out.use = true; return out; }
+        if (goal.use && dist(p, goal) < 1.2) { out.use = true; out.sure = true; return out; }
         if (goal.leap) { bot.leap = goal.leap; return out; }
         const v = steer(G, bot, goal.x, goal.y);
         if (goal.kind === 'out') { bot.leap = islandExit(G); return out; }

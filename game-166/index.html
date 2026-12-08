@@ -136,7 +136,7 @@
                 <tr><td>E / L</td><td>Cast your spell (it aims itself)</td></tr>
                 <tr><td>Q</td><td>Swap spell (once you know more than one)</td></tr>
                 <tr><td>R</td><td>Drink a potion</td></tr>
-                <tr><td>F</td><td>Open chests, light lantern posts, take stairs and waystones</td></tr>
+                <tr><td>F</td><td>Open chests, light lantern posts, take stairs and waystones (these ask first: leaving a floor can't be undone)</td></tr>
                 <tr><td>M · I · Esc</td><td>Map · Satchel · Pause</td></tr>
             </table>
             <p><b>Or play with the mouse.</b> Click the ground to walk there (hold the button to keep walking toward the pointer). Click a foe to go and strike it: click again for the next hit of the combo, or hold to keep fighting. Click a chest, a lantern post, the stairs, a waystone, a pot or a dropped item to go and use it. Right-click casts a spell toward the pointer. Dash, leap (hold Shift) and E aim at the pointer too.</p>
@@ -244,6 +244,15 @@
             </div>
             <div id="bag-body"></div>
             <div class="sheet-foot"><button class="btn primary" data-close>Close</button></div>
+        </div>
+    </div>
+
+    <!-- Leaving a floor can't be undone: the stairs and the waystones ask first. Stay is focused. -->
+    <div id="leave" class="screen" hidden>
+        <div class="sheet leave-sheet" role="alertdialog" aria-labelledby="leave-title" aria-describedby="leave-text">
+            <h2 id="leave-title"></h2>
+            <div id="leave-text"></div>
+            <div class="sheet-foot"><button class="btn" data-close id="leave-no">Stay</button><button class="btn primary" id="leave-yes"></button></div>
         </div>
     </div>
 

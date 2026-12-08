@@ -145,3 +145,4 @@ be drawn without the atlas, so the game still plays if a file fails to load.
 - **1.3.0**: mouse play in the Deepwood: click to walk (along a path over explored tiles), click a foe to
   fight it, click a chest, post, stairs, waystone, pot or item to use it, right-click to cast; dash, leap
   and E aim at the pointer while the mouse is in use.
+- **1.3.1**: the waystones and the stairs ask before they take Wick off a floor (Stay is focused).

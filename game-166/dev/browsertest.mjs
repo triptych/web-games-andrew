@@ -102,7 +102,7 @@ async function besideThing(page, kind) {
         const G = __ld.G, m = G.run.map;
         const { blocked } = await import('./js/sim/world.js');
         const { W, T } = await import('./js/sim/dungeon.js');
-        const all = kind === 'foe' ? G.run.foes.filter((f) => f.hp > 0 && !f.boss) : kind === 'chest' ? m.chests.filter((c) => !c.open) : m.posts.filter((q) => !q.lit);
+        const all = kind === 'foe' ? G.run.foes.filter((f) => f.hp > 0 && !f.boss) : kind === 'chest' ? m.chests.filter((c) => !c.open) : kind === 'home' ? [m.homestone || m.waystone].filter(Boolean) : m.posts.filter((q) => !q.lit);
         // teleporting next to foes again and again must not end the run: full health, a long moment untouchable
         G.p.hp = G.st.maxHp; G.p.inv = 20;
         G.run.seen.fill(1);
@@ -166,6 +166,28 @@ async function mousePlay(page) {
         await page.mouse.click(foe.x, foe.y);
         await until(page, (hp0) => window.__thing.hp < hp0 || window.__thing.hp <= 0, 'a click on a foe walks up to it and strikes', 30000, hp0);
     } else console.log('  (no foe on foot on this floor: skipped)');
+    // a waystone asks before it ends the run: Stay (focused, or Escape) keeps Wick here; F asks again; Go home leaves
+    const home = await besideThing(page, 'home');
+    check(!!home, 'a waystone on the first floor');
+    if (home) {
+        await page.mouse.click(home.x, home.y);
+        await until(page, () => !document.getElementById('leave').hidden && document.activeElement?.id === 'leave-no', 'a click on a waystone asks first, with Stay focused');
+        await page.waitForTimeout(400);
+        check(await Q(page, () => __ld.G.scene === 'dungeon'), 'and does not leave while it asks');
+        await page.keyboard.press('Escape');
+        await until(page, () => document.getElementById('leave').hidden && __ld.G.scene === 'dungeon', 'Escape (Stay) keeps Wick in the Deepwood');
+        await Q(page, () => { const o = window.__thing; __ld.G.p.x = o.x + 0.9; __ld.G.p.y = o.y; });
+        await page.waitForTimeout(200);
+        await page.keyboard.press('KeyF');
+        await until(page, () => !document.getElementById('leave').hidden, 'F at a waystone asks too');
+        await click(page, '#leave-yes');
+        await until(page, () => __ld.G.scene === 'village' && !document.getElementById('result').hidden, 'Go home takes Wick home');
+        await click(page, '#result [data-close]');
+        await until(page, () => document.getElementById('result').hidden, 'the result sheet closes');
+        await click(page, '#v-go');
+        await until(page, () => __ld.G.scene === 'dungeon', 'and back into the Deepwood');
+        await page.waitForTimeout(500);
+    }
     // a right-click casts toward the pointer
     const c0 = await Q(page, () => __ld.seen.cast || 0);
     await page.waitForTimeout(600);             // the spell cooldown from the E test above
