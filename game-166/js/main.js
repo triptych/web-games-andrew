@@ -34,6 +34,7 @@ let saveT = 0;
 let bot = null;
 let wasRunning = false;
 let scene = null;
+let sureNext = false;        // the player said yes to leaving: the next step uses the stairs or waystone for real
 const seen = {};             // a count of every sim event drained, for the tests
 
 const ui = new UI({
@@ -194,6 +195,7 @@ function flushEvents() {
         if ((e.type === 'home' || e.type === 'death') && !bot) { ui.closeAll(); ui.showResult(G); saveGame(G); }
         if (e.type === 'ending' && !bot) setTimeout(() => ui.showEnding(G), 1200);
         if (e.type === 'depart') { ui.closeAll(); }
+        if (e.type === 'askLeave' && !bot && !ui.anyScreen()) ui.openLeave(G, e.what, () => { sureNext = true; });
     }
 }
 
@@ -216,7 +218,8 @@ function frame(now) {
         let n = 0;
         while (acc >= STEP && n < 12 * FAST) {
             // the mouse turns its order (walk here, fight that, open this) into the same input as a stick
-            const inp = bot ? botInput(G, bot) : mouse.apply(G, input.state(), STEP);
+            let inp = bot ? botInput(G, bot) : mouse.apply(G, input.state(), STEP);
+            if (sureNext) { inp = { ...inp, use: true, sure: true }; sureNext = false; }
             step(G, inp, STEP);
             input.consumeEdges();             // only once a step has seen them
             acc -= STEP;

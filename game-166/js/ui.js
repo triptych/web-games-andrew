@@ -616,6 +616,28 @@ export class UI {
         $('beacons-purse').innerHTML = this.purseHTML(G);
     }
 
+    /** Ask before the stairs or a waystone takes Wick off this floor. onYes leaves. */
+    openLeave(G, what, onYes) {
+        this.G = G;
+        const R = G.run;
+        if (!R) return;
+        const home = what === 'home';
+        const carried = Object.entries(R.carried).filter(([, n]) => n > 0).map(([k, n]) => `<span>${icon(MAT_ICON[k], 1.5)}${n}</span>`).join('');
+        const found = G.meta.bag.filter((it) => it.fresh).length;
+        const closed = R.map.chests.filter((c) => !c.open && R.seen[Math.floor(c.y) * R.map.w + Math.floor(c.x)] === 1).length;
+        $('leave-title').textContent = home ? 'Go home to Oakhaven?' : 'Take the stairs down?';
+        let h = home
+            ? `<p>The waystone carries Wick home with everything you found this trip. This run ends, and the next trip into the Deepwood starts fresh.</p>`
+            : `<p>On to <b>${esc(floorName(R.floor + 1))}</b>. There is no way back up to this floor.</p>`;
+        if (carried || found) h += `<p class="purse leave-carry">${home ? 'Bringing home:' : 'Carrying:'} ${carried}${found ? `<span>${icon('i_blade', 1.5)}${found} new item${found > 1 ? 's' : ''}</span>` : ''}</p>`;
+        if (closed) h += `<p class="dim">${closed} chest${closed > 1 ? 's' : ''} you've seen on this floor ${closed > 1 ? 'are' : 'is'} still closed.</p>`;
+        $('leave-text').innerHTML = h;
+        $('leave-yes').textContent = home ? 'Go home' : 'Go down';
+        $('leave-yes').onclick = () => { this.audio.ui('click'); this.closeScreen('leave'); onYes(); };
+        this.audio.ui('open');
+        this.openScreen('leave');
+    }
+
     openDepart(G) {
         this.G = G;
         if (G.meta.stalls.cartographer < 1 || maxStartDepth(G) <= 1) { this.start(1); return; }

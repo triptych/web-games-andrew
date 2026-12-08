@@ -165,6 +165,8 @@ function stepInner(G, inp, dt) {
         dashHeld: !!(inp.dashHeld ?? inp.dash), swap: !!inp.swap, potion: !!inp.potion, use: !!inp.use,
         // an angle to face before a swing or a spell (the mouse aims with it; keys and sticks leave it out)
         aim: Number.isFinite(inp.aim) ? inp.aim : null,
+        // the stairs and the waystones only take you when this is set (after the player said yes)
+        sure: !!inp.sure,
     };
     updateHero(G, i, dt);
     if (G.scene !== 'dungeon') return;
