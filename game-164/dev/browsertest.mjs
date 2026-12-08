@@ -61,7 +61,11 @@ async function open(viewport, { touch = false, nostorage = false } = {}) {
     // (the browser also logs every 404 to the console; the response handler below decides whether it matters)
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource: .*404/.test(m.text())) errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`));
+    // an <img> removed while its picture is still loading (a screen changed) aborts the request; that is not an error
+    page.on('requestfailed', (r) => {
+        if (r.failure()?.errorText === 'net::ERR_ABORTED' && /\/art\/[^/]+\.webp$/.test(new URL(r.url()).pathname)) return;
+        errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`);
+    });
     page.on('response', (r) => {
         if (r.status() === 404 && unpainted(r.url())) { missingArt.add(new URL(r.url()).pathname.split('/').pop()); return; }
         if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`);
@@ -268,6 +272,7 @@ if (want('nostorage')) {
 }
 
 if (browser) await browser.close();
-if (missingArt.size) console.log(`\nnot painted yet (shown with fallbacks): ${missingArt.size} pictures, e.g. ${[...missingArt].slice(0, 6).join(', ')}`);
+// every picture the game asks for is painted; a missing one still shows a fallback, but it is a bug
+if (missingArt.size) { fails++; console.log(`\n  FAIL missing pictures: ${missingArt.size}, e.g. ${[...missingArt].slice(0, 6).join(', ')}`); }
 console.log(fails ? `\n${fails} FAILED` : '\nall passed');
 process.exit(fails ? 1 : 0);

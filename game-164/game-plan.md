@@ -67,4 +67,4 @@ sticker reachable) and `browsertest.mjs` (desktop drag-and-drop through to the e
 - **1.0.0**: first release. 32 tales, 266 stickers, seven villages, free play.
 - **1.1.0**: a library of five books (science fiction, monsters, pirates and the Multiverse after Fablemere), six more
   Fablemere tales: 90 tales, 572 stickers, 23 places. The shelf, per-book maps, sparks, music, contents, album and tray
-  filter; save format 2 (1.0 saves migrate). 63 of the 306 new stickers are painted; the rest wait for fal credits.
+  filter; save format 2 (1.0 saves migrate). Every new sticker, scene, place, map and cover is painted.

@@ -52,8 +52,8 @@ cover for every book (`cover-<book>`, 640 px wide, for the library shelf). Every
 (`GENRE` in `prompts.mjs`) so each book keeps its own flavour inside the shared painted style. The 163 requests are
 already appended to `sheets.json` and `scenes.json`.
 
-Status: fal ran out of credits after the first 16 sheets, so 63 new stickers are painted (every new Fablemere
-sticker and 44 of Starlight's). The other 147 requests are still to run: submit them in groups of 16 with the
-`sc164-<name>` submission keys, record `name<TAB>request_id` in `jobs.tsv`, then `grab.mjs` and `export.py` as above.
-Until then the game shows a badge in the book's colour with the sticker's name, and paper or cloth colours for a
-missing scene, place, map or cover; `dev/browsertest.mjs` lists the unpainted pictures instead of failing on them.
+Status: all 163 are painted. fal ran out of credits after the first 16 sheets; the other 147 ran later in groups of
+16 with `sc164b-<name>` keys. One sheet, `sheet-monsters-green-00`, came back with no image and was run once more with
+gentler wording (no fangs) as `sc164c-`. Every `name<TAB>request_id` is in `jobs.tsv`. `node dev/artcheck.mjs` checks
+that every sticker, tale scene, place, map and cover the game names has its picture in `art/`; the game still shows a
+badge or paper colours if one fails to load, and `dev/browsertest.mjs` fails on any missing picture.
