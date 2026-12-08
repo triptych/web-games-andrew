@@ -1,0 +1,157 @@
+"""Turn the raw ElevenLabs images into Lanterns of the Deepwood's pixel-art files.
+
+    python3 -I game-166/dev/art/export.py RAW_DIR     # RAW_DIR holds the PNGs named in dev/art/prompts.mjs
+
+Writes game-166/art/sprites.png (every sprite packed in one sheet), art/portraits.png, art/village.webp,
+art/title.webp, and js/view/atlas.js (each frame's [x, y, w, h] in the sheet).
+
+Each sheet was painted on flat magenta. blobs.py cuts the figures out as connected shapes; each one is then
+shrunk with an area filter to its size in game pixels (the game draws a 16 px tile), its alpha hardened to
+on/off and its colours cut to a small palette without dithering, so a painting becomes crisp 16-bit pixel art
+that the game draws with nearest-neighbour scaling. Sprites are stored facing the way the model drew them;
+FACE in the atlas says which way that is, and the view mirrors them at draw time.
+"""
+import json
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GAME = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, HERE)
+from blobs import blobs  # noqa: E402
+
+RAW = sys.argv[1]
+OUT = os.path.join(GAME, 'art')
+os.makedirs(OUT, exist_ok=True)
+
+# sheet -> [(id, height in game px)] in blobs.py reading order (checked by eye against the sheets)
+SHEETS = {
+    'hero': [('hero_front', 26), ('hero_back', 26), ('hero_side', 26), ('hero_lunge', 26)],
+    'foes': [('slime', 15), ('goblin', 23), ('slinger', 23), ('beetle', 17), ('wisp', 18), ('hexer', 26)],
+    'bosses': [('troll', 58), ('gearmother', 58), ('warden', 66)],
+    'props': [('chest', 15), ('chest_open', 16), ('relic', 15), ('relic_open', 16),
+              ('post', 26), ('post_lit', 26), ('brazier', 18), ('pillar', 28),
+              ('mushrooms', 13), ('bush', 15), ('pot', 13), ('crate', 15),
+              ('stairs', 18), ('waystone', 20), ('stump', 13), ('amethyst', 14)],
+    'icons': [('i_blade', 14), ('i_focus', 14), ('i_cloak', 14), ('i_charm', 14),
+              ('i_gold', 10), ('i_moss', 12), ('i_cogs', 12), ('i_dust', 12),
+              ('i_red', 12), ('i_orange', 12), ('i_green', 12), ('i_blue', 12),
+              ('i_amber', 12), ('i_heart', 13), ('i_map', 12), ('i_key', 12)],
+}
+# which way each sprite faces as painted: 1 = right, -1 = left, 0 = toward the viewer (never mirrored)
+FACE = {'hero_side': 1, 'hero_lunge': 1, 'beetle': 1, 'wisp': -1, 'goblin': 1, 'slinger': 1, 'hexer': -1}
+COLORS = {'bosses': 40, 'hero': 28}
+PORTRAITS = ['fennick', 'brun', 'pip', 'fennick_joy', 'brun_joy', 'pip_joy']
+PORTRAIT_H = 96
+
+
+def pixelize(img, w, h, colors=24):
+    """Area-downscale to w x h, harden alpha, quantize without dithering."""
+    small = img.resize((w, h), Image.BOX)
+    a = np.array(small)
+    on = a[..., 3] >= 120
+    rgb = a[..., :3].astype(np.float32)
+    frac = np.maximum(a[..., 3].astype(np.float32) / 255.0, 0.5)[..., None]
+    a[..., :3] = np.clip(rgb / frac, 0, 255).astype(np.uint8)
+    q = Image.fromarray(a[..., :3], 'RGB').quantize(colors=colors, method=Image.Quantize.MEDIANCUT,
+                                                    dither=Image.Dither.NONE).convert('RGB')
+    out = np.zeros((h, w, 4), np.uint8)
+    out[..., :3] = np.array(q)
+    out[..., 3] = on * 255
+    out[~on] = 0
+    return Image.fromarray(out, 'RGBA')
+
+
+def outline(img):
+    """A 1 px dark outline around the sprite, so it reads against any floor."""
+    a = np.array(img)
+    on = a[..., 3] > 0
+    grow = on.copy()
+    grow[1:] |= on[:-1]; grow[:-1] |= on[1:]; grow[:, 1:] |= on[:, :-1]; grow[:, :-1] |= on[:, 1:]
+    edge = grow & ~on
+    a[edge] = (20, 14, 22, 255)
+    return Image.fromarray(a, 'RGBA')
+
+
+def pad(img, p=1):
+    out = Image.new('RGBA', (img.width + 2 * p, img.height + 2 * p))
+    out.paste(img, (p, p))
+    return out
+
+
+def cut(sheet, entries):
+    _, bl = blobs(os.path.join(RAW, sheet + '.png'))
+    assert len(bl) == len(entries), (sheet, len(bl), len(entries))
+    res = {}
+    for (name, h), b in zip(entries, bl):
+        img = Image.fromarray(b['img'], 'RGBA')
+        w = max(1, round(img.width * h / img.height))
+        res[name] = outline(pad(pixelize(img, w, h, COLORS.get(sheet, 24))))
+    return res
+
+
+def pack(frames, width=256):
+    """Shelf packing, tallest first. Returns the sheet and {name: [x, y, w, h]}."""
+    order = sorted(frames, key=lambda n: (-frames[n].height, n))
+    x = y = shelf = 0
+    rects = {}
+    for n in order:
+        im = frames[n]
+        if x + im.width > width:
+            x, y, shelf = 0, y + shelf + 1, 0
+        rects[n] = [x, y, im.width, im.height]
+        x += im.width + 1
+        shelf = max(shelf, im.height)
+    sheet = Image.new('RGBA', (width, y + shelf))
+    for n, (x, y, w, h) in rects.items():
+        sheet.paste(frames[n], (x, y))
+    return sheet, rects
+
+
+def main():
+    frames = {}
+    for sheet, entries in SHEETS.items():
+        frames.update(cut(sheet, entries))
+    sheet, rects = pack(frames)
+    sheet.save(os.path.join(OUT, 'sprites.png'), optimize=True)
+
+    # portraits: six busts, cut and shrunk to PORTRAIT_H tall, packed in a row in one PNG
+    _, bl = blobs(os.path.join(RAW, 'portraits.png'), holes=False)
+    assert len(bl) == 6, len(bl)
+    ports = []
+    for b in bl:
+        img = Image.fromarray(b['img'], 'RGBA')
+        w = round(img.width * PORTRAIT_H / img.height)
+        ports.append(pixelize(img, w, PORTRAIT_H, 48))
+    pw = max(p.width for p in ports)
+    psheet = Image.new('RGBA', (pw * 6, PORTRAIT_H))
+    prects = {}
+    for i, (name, p) in enumerate(zip(PORTRAITS, ports)):
+        x = i * pw + (pw - p.width) // 2
+        psheet.paste(p, (x, 0))
+        prects[name] = [x, 0, p.width, PORTRAIT_H]
+    psheet.save(os.path.join(OUT, 'portraits.png'), optimize=True)
+
+    # backdrops: shrunk to a quarter, palette-cut, saved as lossless webp (the game scales them up pixelated)
+    for name, w in (('village', 688), ('title', 688)):
+        im = Image.open(os.path.join(RAW, name + '.png')).convert('RGB')
+        h = round(im.height * w / im.width)
+        sm = im.resize((w, h), Image.BOX).quantize(colors=96, method=Image.Quantize.MEDIANCUT,
+                                                    dither=Image.Dither.NONE).convert('RGB')
+        sm.save(os.path.join(OUT, name + '.webp'), lossless=True, quality=100, method=6)
+
+    js = ['// Written by dev/art/export.py from the ElevenLabs sheets. Do not edit by hand.',
+          '// FRAMES: [x, y, w, h] in art/sprites.png. FACE: which way a sprite faces as painted (1 right, -1 left).',
+          f'export const FRAMES = {json.dumps(rects, separators=(",", ":"))};',
+          f'export const FACE = {json.dumps(FACE, separators=(",", ":"))};',
+          f'export const PORTRAITS = {json.dumps(prects, separators=(",", ":"))};',
+          f'export const BACKDROP = {{ w: 688, h: 384 }};', '']
+    open(os.path.join(GAME, 'js', 'view', 'atlas.js'), 'w').write('\n'.join(js))
+    print('sprites', sheet.size, len(rects), 'portraits', psheet.size)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,70 +1,187 @@
-// The simulation. Pure: no DOM, no rendering library, no Math.random, no clock.
-// The view reads G and drains G.events; the tests and the bot drive step() directly.
+// The simulation's front door. Pure: no DOM, no rendering library, no Math.random, no clock.
+// The view reads G and drains G.events; the tests and the bot drive step() and act() directly.
+//
+// G.scene is 'village' (Oakhaven, all menus: act() in meta.js) or 'dungeon' (a run: step()).
+// G.meta is everything that lasts between runs; G.run is the current floor; G.p is the hero.
 
-import { FIELD, PLAYER, PICKUP, ROUND } from '../config.js';
+import { DEATH_KEEP, PLAYER } from '../config.js';
 import { makeRng } from '../rng.js';
+import { BOSSES, DEPTHS, depthInfo, FLOORS_PER_DEPTH } from './data.js';
+import { generateFloor, T, idx, W, H, roomCenter } from './dungeon.js';
+import { heroStats } from './loot.js';
+import { makeFoe } from './combat.js';
+import { newHero, updateHero } from './hero.js';
+import { updateFoes } from './foes.js';
+import { updateShots } from './combat.js';
+import { newMeta, act as metaAct, maxStartDepth } from './meta.js';
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const SAVE_VERSION = 1;
 
 export function newGame(seed = 1) {
     const G = {
-        v: 1,                       // save format version
-        seed,
-        rng: makeRng(seed),
-        t: 0,
-        score: 0,
-        over: false,
-        player: { x: FIELD.w / 2, y: FIELD.h / 2, vx: 0, vy: 0, dash: 0 },
-        pickups: [],
+        v: SAVE_VERSION, seed, rng: makeRng(seed), nextId: 0, t: 0,
+        scene: 'village', meta: null, run: null, p: null, hitstop: 0,
         events: [],                 // { type, ... } since the last drain; never saved
     };
-    for (let i = 0; i < PICKUP.count; i++) spawnPickup(G);
+    G.meta = newMeta(G);
+    G.st = heroStats(G.meta);
     return G;
 }
 
-function spawnPickup(G) {
-    G.pickups.push({ x: G.rng.range(1, FIELD.w - 1), y: G.rng.range(1, FIELD.h - 1) });
+export const floorDepth = (floor) => Math.floor(floor / FLOORS_PER_DEPTH) + 1;
+export const isBossFloor = (floor) => floor % FLOORS_PER_DEPTH === FLOORS_PER_DEPTH - 1;
+export const floorName = (floor) => `${depthInfo(floorDepth(floor)).name}${floorDepth(floor) > 3 ? ` (Depth ${floorDepth(floor)})` : ''}, floor ${floor % FLOORS_PER_DEPTH + 1}`;
+
+function makeRun(G, floor, carried) {
+    const depth = floorDepth(floor);
+    const boss = isBossFloor(floor);
+    const frng = makeRng((G.rng() * 2147483647) | 0);
+    const map = generateFloor(frng, floor, { boss });
+    const R = {
+        floor, depth, map, seen: new Array(W * H).fill(0), foes: [], shots: [], drops: [], rings: [],
+        carried, kills: 0, windUsed: false, sealed: false, bossDone: !boss, dark: 0, seenT: 0, pending: null, dead: false,
+    };
+    G.run = R;
+    for (const s of map.spawns) {
+        const f = makeFoe(G, s.kind, s.x, s.y, s.room, !!s.boss);
+        if (s.boss) { f.t2 = 3; f.t3 = 2.5; }
+        else if (s.kind === 'slime' && depth >= 2 && G.rng() < 0.3) { f.big = true; f.r = 0.58; f.hp = f.maxHp = Math.round(f.maxHp * 1.8); }
+        R.foes.push(f);
+    }
+    // Pip's maps: every room's outline is known on arrival
+    if (G.meta.stalls.cartographer >= 1) {
+        for (const r of map.rooms) for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) R.seen[idx(x, y)] = 2;
+    }
+    G.meta.deepest = Math.max(G.meta.deepest, floor);
+    G.events.push({ type: 'floor', floor, depth, name: floorName(floor), boss, biome: map.biome });
+    return R;
 }
 
-/** Advance one fixed step. inp = { x, y, a }: x and y in [-1, 1] (y down), a = pressed since the last step. */
-export function step(G, inp, dt) {
-    if (G.over) return;
-    G.t += dt;
-    const p = G.player;
-    const len = Math.hypot(inp.x, inp.y);
-    const k = len > 1 ? 1 / len : 1;              // diagonals are not faster
-    if (inp.a && p.dash <= 0) { p.dash = 0.25; G.events.push({ type: 'dash' }); }
-    const speed = PLAYER.speed * (p.dash > 0 ? 2.2 : 1);
-    p.dash = Math.max(0, p.dash - dt);
-    p.vx = inp.x * k * speed;
-    p.vy = inp.y * k * speed;
-    p.x = clamp(p.x + p.vx * dt, PLAYER.radius, FIELD.w - PLAYER.radius);
-    p.y = clamp(p.y + p.vy * dt, PLAYER.radius, FIELD.h - PLAYER.radius);
+/** Leave Oakhaven for the Deepwood, starting at `depth` (1 unless the cartographer's skip allows). */
+export function startRun(G, depth = 1) {
+    if (G.scene !== 'village') return { ok: false, msg: 'Already out in the Deepwood.' };
+    depth = Math.max(1, Math.min(depth, maxStartDepth(G)));
+    G.st = heroStats(G.meta);
+    G.scene = 'dungeon';
+    G.meta.runs++;
+    const R = makeRun(G, (depth - 1) * FLOORS_PER_DEPTH, { gold: 0, moss: 0, cogs: 0, dust: 0, amber: 0 });
+    G.p = newHero(G, R.map.entry.x, R.map.entry.y);
+    G.events.push({ type: 'depart', depth });
+    return { ok: true };
+}
 
-    for (let i = G.pickups.length - 1; i >= 0; i--) {
-        const c = G.pickups[i];
-        if (Math.hypot(c.x - p.x, c.y - p.y) < PLAYER.radius + PICKUP.radius) {
-            G.pickups.splice(i, 1);
-            G.score += PICKUP.score;
-            G.events.push({ type: 'pickup', x: c.x, y: c.y });
-            spawnPickup(G);
-        }
+/** One action from the UI or the bot. Village actions live in meta.js; starting a run is here. */
+export function act(G, a) {
+    if (a.type === 'start') return startRun(G, a.depth);
+    return metaAct(G, a);
+}
+
+function descend(G) {
+    const R = G.run, p = G.p;
+    const next = makeRun(G, R.floor + 1, R.carried);
+    p.x = next.map.entry.x; p.y = next.map.entry.y; p.safe = { x: p.x, y: p.y };
+    p.kx = p.ky = 0; p.air = null; p.dashT = 0; p.charging = false;
+    // a short breather on the stairs: a little health and all your mana back
+    p.hp = Math.min(G.st.maxHp, p.hp + G.st.maxHp * 0.15);
+    p.mana = G.st.maxMana;
+    G.events.push({ type: 'descend', floor: next.floor });
+}
+
+/** Back to Oakhaven: everything carried is banked. */
+function goHome(G, died) {
+    const M = G.meta, R = G.run;
+    const c = { ...R.carried };
+    const fresh = M.bag.filter((it) => it.fresh);
+    let lostItems = [];
+    if (died) {
+        for (const k in c) c[k] = Math.floor(c[k] * DEATH_KEEP);
+        // each newly found item has an even chance to be lost in the dark
+        lostItems = fresh.filter(() => G.rng() < 0.5);
+        M.bag = M.bag.filter((it) => !lostItems.includes(it));
+        M.deaths++;
     }
-    if (G.t >= ROUND.seconds) {
-        G.over = true;
-        G.events.push({ type: 'over', score: G.score });
+    M.gold += c.gold;
+    for (const k of ['moss', 'cogs', 'dust', 'amber']) M.mats[k] += c[k];
+    for (const it of M.bag) delete it.fresh;
+    M.last = {
+        died, floor: R.floor, depth: R.depth, name: floorName(R.floor), kills: R.kills,
+        kept: c, lost: died ? Object.fromEntries(Object.keys(R.carried).map((k) => [k, R.carried[k] - c[k]])) : null,
+        items: fresh.length - lostItems.length, lostItems: lostItems.map((it) => it.name),
+    };
+    G.scene = 'village';
+    G.run = null;
+    G.p = null;
+    G.hitstop = 0;
+    G.events.push({ type: died ? 'death' : 'home', ...M.last });
+}
+
+/** Inside the arena with its boss alive: shut the gates. Boss down: open them and raise the stairs. */
+function bossArena(G) {
+    const R = G.run, p = G.p, m = R.map;
+    if (!m.boss) return;
+    const arena = m.rooms[m.exit];
+    const boss = R.foes.find((f) => f.boss);
+    if (!R.sealed && boss && p.x > arena.x + 1 && p.y > arena.y + 1 && p.x < arena.x + arena.w - 1 && p.y < arena.y + arena.h - 1) {
+        R.sealed = true;
+        for (const [x, y] of m.gates) m.tiles[idx(x, y)] = T.GATE;
+        G.events.push({ type: 'seal' });
     }
+    if (R.sealed && !R.bossDone && !boss) {
+        R.bossDone = true;
+        for (const [x, y] of m.gates) m.tiles[idx(x, y)] = T.FLOOR;
+        for (const f of R.foes) if (f.summoned) { f.hp = 0; G.events.push({ type: 'poof', x: f.x, y: f.y }); }
+        R.foes = R.foes.filter((f) => f.hp > 0);
+        R.shots = R.shots.filter((s) => s.from !== 'e');
+        R.rings = [];
+        R.dark = 0;
+        const c = roomCenter(arena);
+        m.stairs = { x: Math.floor(c.x) + 0.5, y: Math.floor(c.y) + 0.5 };
+        m.waystone = { x: m.stairs.x + 2, y: m.stairs.y };
+        const kind = depthInfo(R.depth).boss, heart = BOSSES[kind].heart;
+        G.meta.bossBeat[R.depth] = (G.meta.bossBeat[R.depth] || 0) + 1;
+        const first = !G.meta.hearts[heart - 1];
+        if (first) G.meta.hearts[heart - 1] = true;
+        else R.carried.amber += 3;
+        G.events.push({ type: 'bossDead', kind, heart: first ? heart : 0, x: c.x, y: c.y });
+    }
+}
+
+/** Advance one fixed step. inp = { x, y, atk, cast, dash, dashHeld, swap, potion, use }: x and y in [-1, 1]
+ *  (y down); the rest are presses since the last step, except dashHeld, which is the button held now. */
+export function step(G, inp, dt) {
+    G.t += dt;
+    if (G.scene !== 'dungeon') return;
+    if (G.hitstop > 0) { G.hitstop = Math.max(0, G.hitstop - dt); return; }
+    const i = {
+        x: inp.x || 0, y: inp.y || 0, atk: !!(inp.atk ?? inp.a), cast: !!inp.cast, dash: !!inp.dash,
+        dashHeld: !!(inp.dashHeld ?? inp.dash), swap: !!inp.swap, potion: !!inp.potion, use: !!inp.use,
+    };
+    updateHero(G, i, dt);
+    if (G.scene !== 'dungeon') return;
+    updateFoes(G, dt);
+    updateShots(G, dt);
+    bossArena(G);
+    const R = G.run;
+    if (R.dead) { goHome(G, true); return; }
+    if (R.pending === 'descend') { R.pending = null; descend(G); }
+    else if (R.pending === 'home') { R.pending = null; goHome(G, false); }
 }
 
 export function serialize(G) {
-    const { rng, events, ...rest } = G;
-    return JSON.parse(JSON.stringify({ ...rest, rngState: rng.state() }));
+    const { rng, events, st, ...rest } = G;
+    // keys starting with _ are caches; typed arrays (the foes' flow field) save as plain arrays
+    const out = JSON.parse(JSON.stringify(rest, (k, v) => (k.startsWith('_') ? undefined : ArrayBuffer.isView(v) ? Array.from(v) : v)));
+    out.rngState = rng.state();
+    return out;
 }
 
 export function deserialize(d) {
-    if (!d || d.v !== 1) throw new Error('unknown save version');
+    if (!d || d.v !== SAVE_VERSION) throw new Error('unknown save version');
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
     G.rng.setState(rngState);
+    G.st = heroStats(G.meta);
     return G;
 }
+
+export { DEPTHS, PLAYER };
