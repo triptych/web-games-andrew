@@ -172,8 +172,20 @@ async function desktop() {
     await shot(page, 'desktop-result');
     await click(page, '#result [data-close]');
     await until(page, () => document.getElementById('result').hidden && !document.getElementById('village').hidden, 'the result sheet closes onto Oakhaven');
+    await Q(page, () => { __ld.G.meta.belt = ['red', 'blue']; });
+    // the potion belt: shown in Oakhaven's top bar, which opens Fennick's brews with a Give back per potion
+    await until(page, () => document.querySelectorAll('#v-belt .ico').length === __ld.G.meta.belt.length && __ld.G.meta.belt.length > 0, 'the top bar shows the potion belt');
+    await click(page, '#v-belt');
+    await until(page, () => !document.getElementById('npc').hidden && document.querySelectorAll('#npc-body [data-ret]').length === __ld.G.meta.belt.length, 'the belt opens Fennick with a Give back for each potion');
+    const nb = await Q(page, () => __ld.G.meta.belt.length);
+    await click(page, '#npc-body [data-ret="0"]');
+    await until(page, (n) => __ld.G.meta.belt.length === n - 1 && document.querySelectorAll('#npc-body [data-ret]').length === n - 1, 'Give back takes the potion off the belt', 30000, nb);
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('npc').hidden, 'Escape closes Fennick');
     await page.keyboard.press('KeyI');
     await until(page, () => !document.getElementById('satchel').hidden, 'I opens the satchel');
+    await click(page, '#bag-tabs [data-tab="potions"]');
+    await until(page, () => /Potion belt/.test(document.getElementById('bag-body').textContent), 'the satchel has a Potions tab with the belt');
     await page.keyboard.press('Escape');
     await until(page, () => document.getElementById('satchel').hidden, 'Escape closes it');
 
@@ -220,7 +232,7 @@ async function phone(w, h) {
     await shot(page, `phone-${w}x${h}-intro`);
     await tapSel('#intro-skip');
     await until(page, () => document.getElementById('intro').hidden && __ld.G.meta.intro && !document.getElementById('quest').hidden, 'Skip ends the talk and shows the quest card');
-    for (const z of await sizes(['#quest', '#v-menu', '#v-bag', '#v-go', '.spot[data-spot="fennick"]', '.spot[data-spot="brun"]', '.spot[data-spot="pip"]', '.spot[data-spot="beacons"]', '.spot[data-spot="shrine"]'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    for (const z of await sizes(['#quest', '#v-belt', '#v-menu', '#v-bag', '#v-go', '.spot[data-spot="fennick"]', '.spot[data-spot="brun"]', '.spot[data-spot="pip"]', '.spot[data-spot="beacons"]', '.spot[data-spot="shrine"]'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
 
     await tapSel('.spot[data-spot="brun"]');
     await until(page, () => !document.getElementById('npc').hidden, 'a tap on Brun opens the forge sheet');

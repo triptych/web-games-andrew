@@ -259,6 +259,14 @@ if (want('rules')) {
         const G = Gm.newGame(14), M = G.meta;
         M.belt = ['red', 'red', 'red'].slice(0, G.st.belt);
         ok(!Gm.act(G, { type: 'buyPotion', kind: 'red' }).ok, 'cannot buy with a full belt');
+        {   // giving one back makes room, for half its gold
+            const g0 = M.gold, n0 = M.belt.length;
+            M.belt[1] = 'blue';
+            const back = Gm.act(G, { type: 'returnPotion', i: 1 });
+            ok(back.ok && M.belt.length === n0 - 1 && !M.belt.includes('blue') && M.gold === g0 + Math.floor(Dt.POTIONS.blue.cost.gold / 2), 'a potion given back leaves the belt and pays half its gold');
+            ok(!Gm.act(G, { type: 'returnPotion', i: 9 }).ok, 'an empty slot cannot be given back');
+            ok(Gm.act(G, { type: 'buyPotion', kind: 'red' }).ok === (M.gold >= Dt.POTIONS.red.cost.gold), 'and then there is room to buy');
+        }
         M.belt = [];
         M.gold = 0;
         const r = Gm.act(G, { type: 'buyPotion', kind: 'red' });

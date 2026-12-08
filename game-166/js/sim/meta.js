@@ -80,6 +80,11 @@ export function act(G, a) {
     return r;
 }
 
+/** What Fennick gives back for a potion off the belt: half the gold it costs now. */
+export function potionRefund(G, kind) {
+    return Math.floor((price(G, POTIONS[kind].cost).gold || 0) / 2);
+}
+
 function villageAct(G, a) {
     const M = G.meta;
     const fail = (msg) => ({ ok: false, msg });
@@ -90,11 +95,21 @@ function villageAct(G, a) {
             const P = POTIONS[a.kind];
             if (!P || !inVillage) return fail('Not here.');
             if ((P.stall || 0) > M.stalls.apothecary) return fail('Fennick hasn\'t learned that brew yet.');
-            if (M.belt.length >= G.st.belt) return fail('Your potion belt is full.');
+            if (M.belt.length >= G.st.belt) return fail('Your potion belt is full. Give one back to Fennick to make room.');
             const c = price(G, P.cost);
             if (!canAfford(G, c)) return fail('You can\'t afford that.');
             pay(G, c); M.belt.push(a.kind);
             return ok(`${P.name} added to your belt.`, { type: 'buy', what: a.kind, who: 'fennick' });
+        }
+        case 'returnPotion': {
+            // Fennick takes a potion back off the belt for half its gold (the materials in it are spent)
+            const kind = M.belt[a.i];
+            if (!inVillage) return fail('Fennick is back in Oakhaven.');
+            if (!kind) return fail('That belt slot is empty.');
+            const back = potionRefund(G, kind);
+            M.belt.splice(a.i, 1);
+            M.gold += back;
+            return ok(`${POTIONS[kind].name} given back${back ? ` for ${back} gold` : ''}.`, { type: 'returnPotion', what: kind, gold: back });
         }
         case 'stall': {
             const S = STALLS[a.stall];

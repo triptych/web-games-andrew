@@ -6,7 +6,7 @@ import {
     POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, PATHS, CAST, SLOTS, SLOT_NAMES, RARITY, AFFIXES, MATS, BOSSES, BASE_STAT, depthInfo,
 } from './sim/data.js';
 import { baseValue, affixValue, itemScore, salvageValue, upgradeCost, maxUpgrade } from './sim/loot.js';
-import { price, canAfford, skillState, maxStartDepth } from './sim/meta.js';
+import { price, canAfford, skillState, maxStartDepth, potionRefund } from './sim/meta.js';
 import { nearestUsable, BAG_MAX } from './sim/hero.js';
 import { floorName } from './sim/game.js';
 import { lightRadius } from './sim/combat.js';
@@ -237,6 +237,23 @@ export class UI {
         const M = G.meta;
         return `<span>${icon('i_gold', 1.5)}${M.gold}</span>` + ['moss', 'cogs', 'dust', 'amber'].map((k) => `<span title="${MATS[k].name}">${icon(MAT_ICON[k], 1.5)}${M.mats[k]}</span>`).join('');
     }
+    /** The potion belt, a row per slot. With manage (in Oakhaven), each potion has a Give back button. */
+    beltHTML(G, manage) {
+        const M = G.meta, cap = G.st.belt;
+        let h = `<div class="belt-list" role="list">`;
+        for (let i = 0; i < Math.max(cap, M.belt.length); i++) {
+            const k = M.belt[i];
+            if (!k) { h += `<div class="item belt-empty" role="listitem"><div class="ico-box"></div><div class="txt"><div class="name dim">Empty slot</div></div></div>`; continue; }
+            const P = POTIONS[k], back = potionRefund(G, k);
+            h += `<div class="item" role="listitem"><div class="ico-box">${icon(P.icon, 2)}</div><div class="txt"><div class="name">${esc(P.name)}</div><div class="sub">${esc(P.desc)}</div></div>
+                <div class="acts">${manage ? `<button class="btn" data-ret="${i}" aria-label="Give back ${esc(P.name)} for ${back} gold">Give back${back ? ` <span class="cost">${icon('i_gold', 1.5)}${back}</span>` : ''}</button>` : ''}</div></div>`;
+        }
+        return h + '</div>';
+    }
+    bindBelt(body) {
+        this.bind(body, 'button[data-ret]', (d) => this.run({ type: 'returnPotion', i: +d.ret }, { joy: false }));
+    }
+
     run(a, { joy = true } = {}) {
         const r = this.act(a);
         if (!r) return r;
@@ -302,6 +319,14 @@ export class UI {
         const M = G.meta;
         const purse = this.purseHTML(G);
         if (this.cache.vpurse !== purse) { $('v-purse').innerHTML = purse; this.cache.vpurse = purse; }
+        const belt = M.belt.join(',') + '/' + G.st.belt;
+        if (this.cache.vbelt !== belt) {
+            this.cache.vbelt = belt;
+            let bh = M.belt.map((k) => icon(POTIONS[k].icon, 1.5)).join('');
+            for (let i = M.belt.length; i < G.st.belt; i++) bh += '<span class="empty"></span>';
+            $('v-belt').innerHTML = bh;
+            $('v-belt').setAttribute('aria-label', `Potion belt, ${M.belt.length} of ${G.st.belt}: ${M.belt.map((k) => POTIONS[k].name).join(', ') || 'empty'}. Opens Fennick's apothecary.`);
+        }
         const bt = `Beacons ${M.beacons}/5`;
         if (this.cache.vb !== bt) { $('v-beacons').textContent = bt; this.cache.vb = bt; }
         const pts = M.points;
@@ -336,14 +361,14 @@ export class UI {
     }
     
 
-    openNpc(G, who) {
+    openNpc(G, who, tab) {
         this.G = G;
         this.npc = who;
         const C = CAST[who];
         this.portrait.set(who, C.bg);
         $('npc-name').textContent = C.name;
         $('npc-role').textContent = C.role;
-        this.npcTab = { fennick: 'brews', brun: 'upgrade', pip: 'expedition' }[who];
+        this.npcTab = tab || { fennick: 'brews', brun: 'upgrade', pip: 'expedition' }[who];
         const q = currentQuest(G);
         if (q && q.who === who && (!G.meta.quest.seen || G.meta.quest.ready)) {
             this.greeted[who] = true;
@@ -433,7 +458,11 @@ export class UI {
         if (where === 'dungeon') {
             const kit = $('hud-kit').getBoundingClientRect();
             el.style.top = Math.round(kit.bottom + 8) + 'px';
-        } else el.style.top = '';
+        } else {
+            // on a narrow screen Oakhaven's top bar wraps to a second row (purse, belt, beacons): go under it
+            const top = $('v-top').getBoundingClientRect();
+            el.style.top = top.height > 56 ? Math.round(top.bottom + 8) + 'px' : '';
+        }
     }
     hideQuest() { $('quest').hidden = true; this.cache.quest = null; }
     /** The quest panel on the giver's sheet: the task, or the hand-in. */
@@ -489,7 +518,11 @@ export class UI {
             body.innerHTML = h;
             this.bind(body, '[data-a=stall]', () => this.run({ type: 'stall', stall: stallName }));
         } else if (this.npcTab === 'brews') {
-            h += `<p class="dim">Your belt: ${M.belt.length}/${G.st.belt} ${M.belt.map((k) => icon(POTIONS[k].icon, 1.5)).join('')}</p>`;
+            const full = M.belt.length >= G.st.belt;
+            h += `<h3>Your potion belt ${M.belt.length}/${G.st.belt}</h3>`;
+            h += this.beltHTML(G, true);
+            h += `<p class="dim">${full ? '<b>Your belt is full.</b> Give a potion back to make room for another. ' : ''}Fennick takes a potion back for half its gold. In the Deepwood, R (or the potion button) drinks whichever one suits the moment best.</p>`;
+            h += '<h3>Brews</h3>';
             for (const [k, P] of Object.entries(POTIONS)) {
                 const locked = (P.stall || 0) > M.stalls.apothecary;
                 h += `<div class="item"><div class="ico-box">${icon(P.icon, 2)}</div><div class="txt"><div class="name">${esc(P.name)}</div><div class="sub">${locked ? `Fennick needs her stall at level ${P.stall}.` : esc(P.desc)}</div></div>
@@ -497,6 +530,7 @@ export class UI {
             }
             body.innerHTML = h;
             this.bind(body, 'button[data-k]', (d) => this.run({ type: 'buyPotion', kind: d.k }));
+            this.bindBelt(body);
         } else if (this.npcTab === 'upgrade') {
             const cap = maxUpgrade(M.stalls.smithy);
             h += `<p class="dim">Brun can work gear up to +${cap}. Each step adds 12% to everything it does.</p>`;
@@ -635,6 +669,14 @@ export class UI {
             this.bind(body, 'button[data-eq]', (d) => { this.run({ type: 'equip', id: +d.eq }, { joy: false }); });
             this.bind(body, '[data-a=equip]', () => { this.run({ type: 'equip', id: sel.id }, { joy: false }); });
             this.bind(body, '[data-a=unequip]', () => { this.run({ type: 'unequip', slot: sel.slot }, { joy: false }); this.bagSel = null; this.renderSatchel(); });
+        } else if (this.bagTab === 'potions') {
+            const home = G.scene === 'village';
+            h += `<h3>Potion belt ${M.belt.length}/${G.st.belt}</h3>`;
+            h += this.beltHTML(G, home);
+            h += `<p class="dim">${home ? 'Give a potion back for half its gold, or buy more at Fennick\'s apothecary.' : 'R (or the potion button) drinks whichever one suits the moment best. Fennick sells more in Oakhaven.'}
+                The belt grows with Fennick's stall, the Hearth Beacon and the Alchemist skill.</p>`;
+            body.innerHTML = h;
+            this.bindBelt(body);
         } else if (this.bagTab === 'skills') {
             h += `<p class="dim">${M.points ? `<b>${M.points}</b> skill point${M.points > 1 ? 's' : ''} to spend.` : 'Level up in the Deepwood to earn skill points.'} Tap a skill to read it.</p><div class="tree">`;
             for (const [pk, P] of Object.entries(PATHS)) {

@@ -86,6 +86,7 @@ for (const b of document.querySelectorAll('.spot')) {
         else ui.openNpc(G, s);
     });
 }
+document.getElementById('v-belt').addEventListener('click', () => { if (!ui.anyScreen() && G.scene === 'village') ui.openNpc(G, 'fennick', 'brews'); });
 document.getElementById('v-bag').addEventListener('click', () => { if (!ui.anyScreen()) ui.openSatchel(G); });
 document.getElementById('v-go').addEventListener('click', () => { if (!ui.anyScreen()) { audio.ui('click'); ui.openDepart(G); } });
 document.getElementById('v-menu').addEventListener('click', () => pause());

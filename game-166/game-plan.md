@@ -138,3 +138,5 @@ be drawn without the atlas, so the game still plays if a file fails to load.
 - **1.0.0**: first release.
 - **1.1.0**: an opening talk in Oakhaven (six new voiced lines) and a chain of sixteen quests with a
   quest card, markers on the givers and hand-in rewards; beacons cost a little more gold.
+- **1.2.0**: the potion belt is shown in Oakhaven's top bar, in Fennick's sheet and in a satchel tab,
+  and Fennick takes a potion back for half its gold to make room.
