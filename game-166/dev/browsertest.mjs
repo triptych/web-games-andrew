@@ -117,6 +117,8 @@ async function besideThing(page, kind) {
             const P = findPath(G, o.x, o.y);
             if (!P || Math.hypot(P.end.x - o.x, P.end.y - o.y) > 1.2) { G.p.x = sx; G.p.y = sy; continue; }
             if (kind === 'foe') o.st = 'sleep';
+            // a foe standing over a chest or a post would take the click (a click on a foe fights it): clear them
+            else G.run.foes = G.run.foes.filter((f) => Math.hypot(f.x - o.x, f.y - o.y) > 6 && Math.hypot(f.x - x, f.y - y) > 6);
             return true;
         }
         return false;
@@ -257,6 +259,18 @@ async function desktop() {
     const t0 = await Q(page, () => __ld.G.t);
     await page.waitForTimeout(500);
     check(await Q(page, (t) => __ld.G.t === t, t0), 'the sim stops while paused');
+    // a screen opened from Pause draws over it (they share a z-index, and How to Play comes first in the page)
+    for (const s of ['howto', 'settings']) {
+        await click(page, `#pause-menu [data-act="${s}"]`);
+        await until(page, (s) => {
+            const sheet = document.querySelector(`#${s} .sheet`);
+            if (!sheet || document.getElementById(s).hidden) return false;
+            const r = sheet.getBoundingClientRect();
+            return sheet.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+        }, `${s === 'howto' ? 'How to Play' : 'Settings'} from Pause is on top of it`, 30000, s);
+        await page.keyboard.press('Escape');
+        await until(page, (s) => document.getElementById(s).hidden && !document.getElementById('pause').hidden, 'Escape goes back to Pause', 30000, s);
+    }
     await click(page, '#pause-menu [data-act="resume"]');
     // wait for the sim to run again, not just for the screen to close: Resume flushes presses on its next frame
     await until(page, (t) => document.getElementById('pause').hidden && __ld.G.t > t, 'Resume closes the pause screen and the sim runs again', 30000, t0);

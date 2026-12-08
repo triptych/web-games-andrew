@@ -174,6 +174,8 @@ export class UI {
         if (this.top() === id) return;
         $(id).hidden = false;
         this.stack = this.stack.filter((s) => s !== id).concat(id);
+        // the newest screen draws on top, whatever its place in the page (How to Play from Pause came out under it)
+        this.stack.forEach((s, i) => { $(s).style.zIndex = 50 + i; });
         this.focusFirst(id);
     }
     closeScreen(id) {
