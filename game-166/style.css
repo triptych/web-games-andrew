@@ -88,6 +88,12 @@ b { color: var(--accent); font-weight: 700; }
 #hud-kit { position: absolute; top: calc(98px + var(--safe-t)); left: calc(10px + var(--safe-l)); display: flex; gap: 8px; align-items: center; }
 #hud-belt { display: flex; gap: 2px; }
 #hud-belt .ico { filter: drop-shadow(0 1px 0 #000); }
+#hud-belt { align-items: center; }
+.hud-pot { padding: 2px 3px; border-radius: 6px; background: transparent; border: 1px solid transparent; cursor: pointer; line-height: 0; }
+.hud-pot:hover, .hud-pot:focus-visible { background: rgba(255, 220, 160, 0.14); border-color: rgba(255, 220, 160, 0.45); }
+.hud-pot:active { transform: translateY(1px); }
+#hud-belt .key-hint { margin-left: 4px; font-size: 11px; line-height: 1; padding: 2px 5px; border-radius: 4px; border: 1px solid rgba(255, 220, 160, 0.4); color: var(--accent); background: rgba(28, 20, 15, 0.7); }
+@media (pointer: coarse) { #hud-belt .key-hint { display: none; } }
 #hud-belt .empty { width: 20px; height: 28px; border: 1px dashed rgba(255, 220, 160, 0.25); border-radius: 4px; }
 #hud-el { display: flex; gap: 4px; }
 #hud-el span { width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(0, 0, 0, 0.6); opacity: 0.35; }

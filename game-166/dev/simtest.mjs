@@ -294,6 +294,18 @@ if (want('rules')) {
         Gm.step(Dd, { x: 0, y: 0, dash: true, aim: -Math.PI / 2 }, C.STEP);
         ok(Math.abs(Dd.p.dashAng + Math.PI / 2) < 0.01, 'an aimed dash goes toward the aim');
     }
+    {   // drinking: R picks what suits the moment; a click on a belt slot drinks that one
+        const G = arena(43), M = G.meta, p = G.p;
+        M.belt = ['red', 'blue', 'red'];
+        p.hp = G.st.maxHp * 0.3; p.mana = 0;
+        let ev = run(G, (g, t) => ({ ...NONE, drink: t < DT ? 1 : null }), 0.05);
+        ok(ev.some((e) => e.type === 'potion' && e.kind === 'blue') && M.belt.join() === 'red,red' && p.mana > G.st.maxMana * 0.9, 'a chosen belt slot is the potion drunk');
+        const hp0 = p.hp;
+        ev = run(G, (g, t) => ({ ...NONE, potion: t < DT }), 0.05);
+        ok(ev.some((e) => e.type === 'potion' && e.kind === 'red') && p.hp > hp0 && M.belt.length === 1, 'R still drinks whichever suits the moment');
+        ev = run(G, (g, t) => ({ ...NONE, drink: t < DT ? 5 : null }), 0.05);
+        ok(ev.some((e) => e.type === 'potion') && M.belt.length === 0, 'an empty slot number falls back to the best potion');
+    }
     {   // leaving a floor asks first: use alone only asks; use + sure (the player's yes) leaves
         const G = arena(41), p = G.p, m = G.run.map;
         m.waystone = { x: p.x + 0.8, y: p.y };

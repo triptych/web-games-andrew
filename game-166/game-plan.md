@@ -146,3 +146,5 @@ be drawn without the atlas, so the game still plays if a file fails to load.
   fight it, click a chest, post, stairs, waystone, pot or item to use it, right-click to cast; dash, leap
   and E aim at the pointer while the mouse is in use.
 - **1.3.1**: the waystones and the stairs ask before they take Wick off a floor (Stay is focused).
+- **1.3.2**: the potions in the HUD are buttons (a click drinks that one), with an R hint and a low-health toast;
+  How to Play and Settings opened from Pause draw on top of it.

@@ -29,6 +29,7 @@ export class Input {
         this.pad = { x: 0, y: 0, prev: [] };
         this.lastDevice = 'keys';
         this.onTouch = null;                // called once when a touch is first seen
+        this.drinkI = null;                 // a belt slot clicked in the HUD, held like an edge until a step drinks it
 
         window.addEventListener('keydown', (e) => {
             const tag = e.target?.tagName;
@@ -113,6 +114,7 @@ export class Input {
     }
 
     press(action) { this.edges[action] = true; }
+    drink(i) { this.drinkI = i; }
 
     _pollPad() {
         const pads = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -147,10 +149,10 @@ export class Input {
             if (Math.hypot(sx, sy) > 0.2) { x = sx; y = sy; } else { x = sx * 0.02; y = sy * 0.02; }
         }
         const dashHeld = k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyK') || k.has('KeyX') || this.held.dash || !!this.padDash;
-        return { x, y, ...this.edges, dashHeld: dashHeld || this.edges.dash };
+        return { x, y, ...this.edges, dashHeld: dashHeld || this.edges.dash, drink: this.drinkI };
     }
 
-    consumeEdges() { for (const e of EDGES) this.edges[e] = false; }
+    consumeEdges() { for (const e of EDGES) this.edges[e] = false; this.drinkI = null; }
     /** The next queued press, or null. Menus take one per frame. */
     next() { return this.queue.shift() || null; }
     /** Drop queued presses, so a mashed key can't fall through into the next screen. */

@@ -88,6 +88,7 @@ export function updateHero(G, inp, dt) {
     }
     if (inp.cast && p.spellCd <= 0) { if (inp.aim != null) p.face = inp.aim; cast(G); }
     if (inp.potion) drinkPotion(G);
+    else if (inp.drink != null) drinkPotion(G, inp.drink);
     if (inp.use) interact(G, inp);
 
     // ---- walking
@@ -267,14 +268,15 @@ function cast(G) {
     G.events.push({ type: 'cast', el, x: p.x, y: p.y, ang, big: overload });
 }
 
-/** Drink the most useful potion in the belt. */
-export function drinkPotion(G) {
+/** Drink a potion: the one in belt slot i, or else the most useful one for the moment. */
+export function drinkPotion(G, i = null) {
     const p = G.p, S = G.st, belt = G.meta.belt;
     if (!belt.length) { G.events.push({ type: 'nopotion' }); return false; }
     const hurt = p.hp < S.maxHp * 0.9;
     const order = hurt ? ['red', 'green', 'orange', 'blue'] : p.mana < S.maxMana * 0.5 ? ['blue', 'orange', 'green', 'red'] : ['orange', 'blue', 'green', 'red'];
-    const kind = order.find((k) => belt.includes(k));
-    belt.splice(belt.indexOf(kind), 1);
+    const pick = i != null && belt[i] ? i : belt.indexOf(order.find((k) => belt.includes(k)));
+    const kind = belt[pick];
+    belt.splice(pick, 1);
     if (kind === 'red') healP(G, S.maxHp * 0.45 * S.potionMul);
     else if (kind === 'blue') { p.mana = S.maxMana; p.buffs.surge = 10; }
     else if (kind === 'green') p.buffs.regen = 10;

@@ -167,6 +167,8 @@ function stepInner(G, inp, dt) {
         aim: Number.isFinite(inp.aim) ? inp.aim : null,
         // the stairs and the waystones only take you when this is set (after the player said yes)
         sure: !!inp.sure,
+        // a belt slot to drink from (a click on a potion in the HUD); R drinks the best one instead
+        drink: Number.isInteger(inp.drink) ? inp.drink : null,
     };
     updateHero(G, i, dt);
     if (G.scene !== 'dungeon') return;
