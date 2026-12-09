@@ -52,6 +52,29 @@ WALKS = {'hero': 26, 'slime': 15, 'goblin': 23, 'slinger': 23, 'beetle': 17, 'wi
          'troll': 58, 'gearmother': 58, 'warden': 66}
 # a sheet whose right-facing columns the model drew facing left is mirrored on the way in
 WALK_MIRROR = set()
+# the front and back views are near-symmetric, and the model sometimes swaps what is held from one shoulder to
+# the other between steps (Wick's staff, in 1.4.0): a frame there that matches its column better mirrored is
+# mirrored, so a walk down or up doesn't flip the staff every step
+SYMMETRIC_COLS = (0, 4)
+
+
+def likeness(a, b):
+    """How different two figures look (lower is closer): colour and coverage at a small common size."""
+    def small(im):
+        x = np.array(im.convert('RGBa').resize((24, 32), Image.BOX).convert('RGBA')).astype(np.float32)
+        return x
+    x, y = small(a), small(b)
+    return float(np.abs(x - y).mean())
+
+
+def mirror_odd(imgs):
+    """imgs: the three steps of one column. Returns which to mirror, picking the reference that needs fewest."""
+    flip = lambda im: im.transpose(Image.FLIP_LEFT_RIGHT)
+    better = [[i != j and likeness(flip(imgs[j]), imgs[i]) < likeness(imgs[j], imgs[i]) * 0.9 for j in range(3)]
+              for i in range(3)]
+    # the passing pose (1) is the reference on a tie
+    ref = min((1, 0, 2), key=lambda i: sum(better[i]))
+    return [better[ref][j] for j in range(3)]
 PORTRAITS = ['fennick', 'brun', 'pip', 'fennick_joy', 'brun_joy', 'pip_joy']
 PORTRAIT_H = 96
 
@@ -120,10 +143,18 @@ def walk_frames():
         assert len(bl) == 15, (name, len(bl))
         # blobs come in reading order: row by row, left to right
         k = h * DENSITY / float(np.median([b['h'] for b in bl[5:10]]))
+        raw = [Image.fromarray(b['img'], 'RGBA') for b in bl]
+        odd = set()
+        for col in SYMMETRIC_COLS:
+            for row, m in enumerate(mirror_odd([raw[r * 5 + col] for r in range(3)])):
+                if m:
+                    odd.add(row * 5 + col)
+        if odd:
+            print('  mirrored to match their column:', name, sorted(f'{i % 5}_{i // 5}' for i in odd))
         for i, b in enumerate(bl):
             row, col = divmod(i, 5)
-            img = Image.fromarray(b['img'], 'RGBA')
-            if name in WALK_MIRROR:
+            img = raw[i]
+            if (name in WALK_MIRROR) != (i in odd):
                 img = img.transpose(Image.FLIP_LEFT_RIGHT)
             fr = pad(shrink(img, max(1, round(img.width * k)), max(1, round(img.height * k))))
             # the anchor: the middle of the lowest third (the feet), so a tail or staff doesn't shift the body

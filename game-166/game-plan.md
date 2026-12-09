@@ -160,3 +160,4 @@ per game pixel and drawn at the screen's own resolution; the tiles and effects s
 - **1.4.0**: eight-direction walk cycles for Wick, every foe and every guardian, and sharp sprites: the
   characters, props and loot are painted at three times the detail and the Deepwood is drawn at the
   screen's own resolution instead of being scaled up from 16 px a tile.
+- **1.4.1**: Wick's staff stays on one shoulder when he walks up or down (two walk frames mirrored).
