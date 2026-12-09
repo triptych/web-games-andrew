@@ -118,10 +118,11 @@ async function besideThing(page, kind) {
             if (!P || Math.hypot(P.end.x - o.x, P.end.y - o.y) > 1.2) { G.p.x = sx; G.p.y = sy; continue; }
             // an order from the last click (chasing a foe) would walk Wick straight back: drop it
             __ld.mouse.cancel();
-            // a foe standing over a chest or a post would take the click (a click on a foe fights it), and a crowd
-            // round the one being fought could end the run: clear the others
-            G.run.foes = G.run.foes.filter((f) => f === o || (Math.hypot(f.x - o.x, f.y - o.y) > 6 && Math.hypot(f.x - x, f.y - y) > 6));
-            if (kind === 'foe') o.st = 'sleep';
+            // a foe standing over a chest or a post would take the click (a click on a foe fights it), a crowd
+            // round the one being fought could end the run, and one wandering in could take the click: only the
+            // target stays, and it stands still
+            G.run.foes = kind === 'foe' ? [o] : [];
+            if (kind === 'foe') { o.st = 'stun'; o.stT = 999; o.aware = false; }
             return true;
         }
         return false;
@@ -306,9 +307,11 @@ async function desktop() {
     await until(page, (t) => document.getElementById('pause').hidden && __ld.G.t > t, 'Resume closes the pause screen and the sim runs again', 30000, t0);
 
     await shot(page, 'desktop-play');
-    const snap = await Q(page, () => { __ld.ff(5); return { floor: __ld.G.run && __ld.G.run.floor, kills: __ld.G.run && __ld.G.run.kills, scene: __ld.G.scene }; });
+    await Q(page, () => __ld.ff(5));
     await Q(page, () => document.querySelector('#btn-pause').click());
     await until(page, () => !document.getElementById('pause').hidden, 'the ❚❚ button pauses');
+    // what Continue must bring back: read once paused, so the live game can't move on before the save
+    const snap = await Q(page, () => ({ floor: __ld.G.run && __ld.G.run.floor, kills: __ld.G.run && __ld.G.run.kills, scene: __ld.G.scene }));
     await click(page, '#pause-menu [data-act="quit"]');
     await until(page, () => __ld.mode === 'title' && !document.getElementById('btn-continue').hidden, 'Save & Quit returns to the title with Continue');
     await click(page, '#title-menu [data-act="continue"]');

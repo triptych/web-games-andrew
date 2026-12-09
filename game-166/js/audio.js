@@ -187,7 +187,7 @@ export class Audio {
         for (const e of events) {
             switch (e.type) {
                 case 'swing': this.play(e.i === 2 ? 'swing3' : 'swing', { rate: 0.95 + e.i * 0.06, vol: 0.7 }); break;
-                case 'hit': this.play(e.heavy || e.crit ? 'heavy' : 'hit', { rate: e.boss ? 0.8 : 0.9 + Math.random() * 0.2, vol: e.heavy ? 0.8 : 0.6 }); if (e.kind === 'beetle' || e.kind === 'gearmother') this.play('clank', { vol: 0.4 }); break;
+                case 'hit': if (e.el === 'burn') { this.play('fire', { vol: 0.15, rate: 1.7, gap: 0.2 }); break; } this.play(e.heavy || e.crit ? 'heavy' : 'hit', { rate: e.boss ? 0.8 : 0.9 + Math.random() * 0.2, vol: e.heavy ? 0.8 : 0.6 }); if (e.kind === 'beetle' || e.kind === 'gearmother') this.play('clank', { vol: 0.4 }); break;
                 case 'phase': this.play('wisp', { vol: 0.3, rate: 1.6 }); break;
                 case 'kill':
                     if (e.boss) break;
