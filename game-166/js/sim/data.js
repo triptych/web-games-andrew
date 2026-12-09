@@ -16,6 +16,12 @@ export const DEPTHS = [
 export const depthInfo = (d) => DEPTHS[((d - 1) % 3) + 1];
 export const FLOORS_PER_DEPTH = 2;
 
+// Checkpoints: every fifth floor of the whole Deepwood (floor 5, 10, 15, ... counted from the top; floor indexes
+// 4, 9, 14, ...). Clear one (every foe defeated, every chest opened, every lantern post lit) and later
+// expeditions can start on the floor below it.
+export const CHECKPOINT_EVERY = 5;
+export const isCheckpoint = (floor) => (floor + 1) % CHECKPOINT_EVERY === 0;
+
 // ------------------------------------------------------------------ the Mistdeep (the post-game, from depth 4 on)
 // When the beacons lift the mist from Oakhaven it sinks into the Deepwood. Every depth past the third is the
 // Mistdeep, and it has no bottom: foes keep growing (config.depthMul), and so do the rewards.

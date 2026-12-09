@@ -8,6 +8,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Lanterns of the Deepwood** (game-166) v1.6.0 (asked for by the owner): **checkpoints.** Every fifth floor of the Deepwood (floors 5, 10, 15, ... counted from the top) is a checkpoint. Defeat every foe, open every chest and light every lantern post on it, and from then on an expedition can start on the floor below it.
+  - Only the checkpoint floors need clearing, and never to go on: the stairs on every floor, checkpoints included, still lead down, so nothing can lock you in.
+  - On a checkpoint floor a tag under the purse counts what is left ("⚑ Checkpoint: 12 foes, 1 chest, 2 posts left"), a toast explains it on arrival, and a banner says when it is cleared.
+  - **Into the Deepwood** now offers every floor you may start on, numbered from the top ("Floor 11 · Mistdeep 6: The Hollow Heart", with "below checkpoint floor 10, cleared"). This works even before Pip's tent is improved, and Pip's Expedition tab shows the same list. With many choices, it shows the top three and the deepest five.
+  - In the sim: `startRun(G, depth, floor)` and the `start` action take a floor from `startFloors(G)`, and cleared checkpoints are saved in `meta.checkpoints`; a save from 1.5 loads with none. [simtest.mjs](game-166/dev/simtest.mjs) has a checkpoints section, covering:
+    - a shut chest keeps a floor uncleared, and clearing everything clears it once;
+    - the floor below then becomes a start, and only checkpoints count;
+    - the stairs work on an uncleared checkpoint, and the save round-trips.
+  - The generation check also proves every foe, post and chest on 150 checkpoint floors is reachable, so a checkpoint can always be cleared. [browsertest.mjs](game-166/dev/browsertest.mjs) clears floor 10 and starts on floor 11 from the departure sheet.
 - **WORLDBREAK: Champions of the Garden** (game-167) v1.0.3:
   - **Every fighter has real attack frames now** (asked for by the owner: "using fal nano banana 3 add additional frames for each character's attack, kick, etc"). Each fighter has five new poses drawn by fal's Nano Banana 3 from their own sprite: punch, kick, special, guard and hurt. The fight shows them by move and state: jabs, heavies, rushes and grabs punch; sweeps, air heavies and dives kick; projectiles, beams and summons use the special pose; blocking guards; and getting hit flinches. The old lean and squash transforms still play over them, softened, and spins keep their full rotation. Afterimages, hit flashes and the camera's edge framing follow the frame on screen.
     - [dev/art/poses.py](game-167/dev/art/poses.py) cuts each 3×2 sheet into its frames and scales them to the sprite. It writes `art/fighters/poses/<key>.webp` (five frames, stored at 60% size) and `js/view/posemeta.js`. [dev/art/poses-src.json](game-167/dev/art/poses-src.json) keeps the prompt, the settings and every sheet's fal URL.

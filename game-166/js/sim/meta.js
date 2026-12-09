@@ -1,7 +1,7 @@
 // Oakhaven: everything you do between runs. Pure. The UI and the bot both go through act(G, action),
 // which checks the rules, pays the price, pushes events and returns { ok, msg }.
 
-import { POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, SLOTS, AFFIXES, CONSTELLATIONS, constellationCost } from './data.js';
+import { POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, SLOTS, AFFIXES, CONSTELLATIONS, constellationCost, FLOORS_PER_DEPTH } from './data.js';
 import { rollItem, heroStats, salvageValue, upgradeCost, maxUpgrade, itemName, itemScore } from './loot.js';
 import { BAG_MAX } from './hero.js';
 import { newQuestState, claimQuest, currentQuest, updateQuests } from './quests.js';
@@ -18,6 +18,7 @@ export function newMeta(G) {
         ended: false, runs: 0, deaths: 0, kills: 0, talk: { fennick: 0, brun: 0, pip: 0 }, last: null,
         intro: false, quest: newQuestState(),
         stars: {}, champs: 0,          // the Mistdeep: constellation ranks, champions felled
+        checkpoints: [],               // checkpoint floors cleared (indexes): an expedition may start below each
     };
 }
 
@@ -52,6 +53,15 @@ export function maxStartDepth(G) {
     let d = 1;
     while (G.meta.bossBeat[d]) d++;
     return d;
+}
+
+/** Floors an expedition may start on (indexes, sorted): the top, the first floor of each depth Pip's maps
+ *  reach (with the tent improved), and the floor below every cleared checkpoint. */
+export function startFloors(G) {
+    const M = G.meta, out = new Set([0]);
+    if (M.stalls.cartographer >= 1) for (let d = 1; d <= maxStartDepth(G); d++) out.add((d - 1) * FLOORS_PER_DEPTH);
+    for (const f of M.checkpoints || []) out.add(f + 1);
+    return [...out].sort((a, b) => a - b);
 }
 
 export function skillState(G, key) {

@@ -21,6 +21,11 @@ fifth beacon ends the tale, and opens the Mistdeep: a post-game with no bottom.
    After that the biomes loop, harder. Each depth has two floors, and the second ends in a
    multi-phase boss: the Mossback Troll, the Gearmother, the Hollow Warden. The stairs lead
    on; a waystone (after a boss, or the homestone on the first floor) leads home with what you carry.
+   **Checkpoints (1.6):** every fifth floor counted from the top (5, 10, 15, ...) is a checkpoint. Clear it
+   (every foe defeated, every chest opened, every lantern post lit) and later expeditions may start on the floor
+   below it (`meta.startFloors`, `meta.checkpoints`). Nothing else needs clearing, and the stairs always lead on,
+   so nothing locks. The HUD counts what is left on a checkpoint; the generation test proves every foe, post
+   and chest on one is in reach.
 3. **Death** sends you home with half of what you carried, and each newly found item has an even
    chance to be lost. Gear you wore and everything already banked is safe.
 
@@ -193,3 +198,4 @@ per game pixel and drawn at the screen's own resolution; the tiles and effects s
 - **1.5.1**: a fireball's burn ticks look and sound like burning (embers, a small orange number, a soft
   crackle) instead of a fresh hit each time.
 - **1.5.2**: spells break pots and crates (the one a bolt hits, and those around a fireball's blast).
+- **1.6.0**: checkpoints every fifth floor: clear one fully to start on the floor below it next time.

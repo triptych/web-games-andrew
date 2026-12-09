@@ -4,12 +4,12 @@
 import { VERSION, XP } from './config.js';
 import {
     POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, PATHS, CAST, SLOTS, SLOT_NAMES, RARITY, AFFIXES, MATS, BOSSES, BASE_STAT, depthInfo,
-    OMENS, CHAMPIONS, CONSTELLATIONS, constellationCost, isMistdeep, MISTDEEP,
+    OMENS, CHAMPIONS, CONSTELLATIONS, constellationCost, isMistdeep, MISTDEEP, isCheckpoint, CHECKPOINT_EVERY,
 } from './sim/data.js';
 import { baseValue, affixValue, itemScore, salvageValue, upgradeCost, maxUpgrade } from './sim/loot.js';
-import { price, canAfford, skillState, maxStartDepth, potionRefund } from './sim/meta.js';
+import { price, canAfford, skillState, potionRefund, startFloors } from './sim/meta.js';
 import { nearestUsable, BAG_MAX } from './sim/hero.js';
-import { floorName } from './sim/game.js';
+import { floorName, floorDepth, clearLeft } from './sim/game.js';
 import { lightRadius } from './sim/combat.js';
 import { FRAMES } from './view/atlas.js';
 import { Portrait } from './view/portrait.js';
@@ -18,8 +18,12 @@ import { QUESTS, currentQuest } from './sim/quests.js';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SHEET = { w: 256, h: 133 };
-/** The depths Pip offers: the first three, then the last four you can reach (the list would grow for ever). */
-const departDepths = (max) => [...new Set([1, 2, 3, max - 3, max - 2, max - 1, max])].filter((d) => d >= 1 && d <= max).sort((a, b) => a - b);
+/** The floors to offer: all of them when there are few, else the top three and the deepest five. */
+const offerFloors = (list) => (list.length <= 8 ? list : [...list.slice(0, 3), ...list.slice(-5)]);
+/** What a start floor is: the first floor of a depth, or the floor below a cleared checkpoint. */
+const startWhy = (G, f) => [f % 2 ? 'the guardian\'s floor' : 'the first floor of the depth', G.meta.checkpoints.includes(f - 1) ? `below checkpoint floor ${f}, cleared` : ''].filter(Boolean).join(' · ');
+/** "Floor 9 · Mistdeep 5: Rootdeep Caverns": the floor counted from the top, then its depth. */
+const startLabel = (f) => { const d = floorDepth(f); return `Floor ${f + 1} · ${isMistdeep(d) ? `Mistdeep ${d}: ` : ''}${depthInfo(d).name}`; };
 const OMENS_LINE = (d) => (d >= 10 ? 'three omens a floor' : d >= 7 ? 'two omens a floor' : 'an omen a floor');
 const MAT_ICON = { gold: 'i_gold', moss: 'i_moss', cogs: 'i_cogs', dust: 'i_dust', amber: 'i_amber', star: 'i_star', heart: 'i_heart' };
 const SLOT_ICON = { blade: 'i_blade', focus: 'i_focus', cloak: 'i_cloak', charm: 'i_charm' };
@@ -572,15 +576,15 @@ export class UI {
             body.innerHTML = h;
             this.bind(body, 'button[data-id]', (d) => this.run({ type: 'reforge', id: +d.id }));
         } else if (this.npcTab === 'expedition') {
-            const max = M.stalls.cartographer >= 1 ? maxStartDepth(G) : 1;
-            h += `<p class="dim">${M.stalls.cartographer >= 1 ? 'Pick where to begin. Each depth\'s second floor ends with its guardian.' : 'Improve Pip\'s tent and Pip can send you straight to any depth you have reached.'}</p>`;
-            for (const d of departDepths(max)) {
-                const D = depthInfo(d), deep = isMistdeep(d);
-                h += `<div class="item ${deep ? 'deep' : ''}"><div class="ico-box">${icon(deep ? 'i_star' : 'i_map', 2)}</div><div class="txt"><div class="name">${deep ? `Mistdeep ${d}` : `Depth ${d}`}: ${esc(D.name)}</div><div class="sub">Guardian: ${esc(BOSSES[D.boss].name)}${M.bossBeat[d] ? ' · <span class="good">beaten</span>' : ''}${deep ? ` · ${OMENS_LINE(d)}` : ''}</div></div>
-                    <div class="acts"><button class="btn primary" data-d="${d}">Set out</button></div></div>`;
+            const floors = offerFloors(startFloors(G));
+            h += `<p class="dim">${M.stalls.cartographer >= 1 ? 'Pick where to begin. Each depth\'s second floor ends with its guardian.' : 'Improve Pip\'s tent and Pip can send you straight to any depth you have reached.'} Clear a checkpoint (every ${CHECKPOINT_EVERY}th floor: every foe, chest and lantern post) to start on the floor below it.</p>`;
+            for (const f of floors) {
+                const d = floorDepth(f), D = depthInfo(d), deep = isMistdeep(d), why = startWhy(G, f);
+                h += `<div class="item ${deep ? 'deep' : ''}"><div class="ico-box">${icon(deep ? 'i_star' : 'i_map', 2)}</div><div class="txt"><div class="name">${esc(startLabel(f))}</div><div class="sub">${esc(why)} · Guardian: ${esc(BOSSES[D.boss].name)}${M.bossBeat[d] ? ' · <span class="good">beaten</span>' : ''}${deep ? ` · ${OMENS_LINE(d)}` : ''}</div></div>
+                    <div class="acts"><button class="btn primary" data-f="${f}">Set out</button></div></div>`;
             }
             body.innerHTML = h;
-            this.bind(body, 'button[data-d]', (d) => { this.closeAll(); this.start(+d.d); });
+            this.bind(body, 'button[data-f]', (d) => { this.closeAll(); this.start(1, +d.f); });
         } else if (this.npcTab === 'journal') {
             const hearts = M.hearts.map((x, i) => (x ? ['Mossback', 'Gearmother', 'Hollow'][i] : null)).filter(Boolean);
             h += `<div class="stats">
@@ -666,17 +670,20 @@ export class UI {
 
     openDepart(G) {
         this.G = G;
-        if (G.meta.stalls.cartographer < 1 || maxStartDepth(G) <= 1) { this.start(1); return; }
+        if (startFloors(G).length <= 1) { this.start(1); return; }
         this.renderDepart();
         this.openScreen('depart');
     }
     renderDepart() {
         const G = this.G;
         let h = '';
-        const max = maxStartDepth(G);
-        for (const d of departDepths(max)) h += `<button class="btn ${d === max ? 'primary' : ''}" data-d="${d}">${isMistdeep(d) ? 'Mistdeep' : 'Depth'} ${d}: ${esc(depthInfo(d).name)}</button>`;
+        const all = startFloors(G), floors = offerFloors(all), deepest = all[all.length - 1];
+        for (const f of floors) {
+            const why = startWhy(G, f);
+            h += `<button class="btn ${f === deepest ? 'primary' : ''}" data-f="${f}"><span>${esc(startLabel(f))}</span><small class="dim">${esc(why)}</small></button>`;
+        }
         $('depart-body').innerHTML = h;
-        this.bind($('depart-body'), 'button[data-d]', (d) => { this.closeAll(); this.start(+d.d); });
+        this.bind($('depart-body'), 'button[data-f]', (d) => { this.closeAll(); this.start(1, +d.f); });
     }
 
     // ------------------------------------------------------------------ the satchel
@@ -803,9 +810,17 @@ export class UI {
             el.innerHTML = `<span>${icon('i_gold', 1.5)}${c.gold}</span>` + ['moss', 'cogs', 'dust', 'amber', 'star'].filter((k) => c[k]).map((k) => `<span>${icon(MAT_ICON[k], 1.5)}${c[k]}</span>`).join('');
         });
         // the floor's omens, under the purse (the Mistdeep only)
-        this.set('hud-omens', 'omens', (R.omens || []).join(','), (el) => {
-            el.hidden = !R.omens?.length;
-            el.innerHTML = (R.omens || []).map((k) => `<span class="omen ${OMENS[k].good ? 'good' : ''}" title="${esc(OMENS[k].desc)}">${esc(OMENS[k].name)}</span>`).join('');
+        // on a checkpoint floor: what is left before it counts as cleared
+        let cp = '';
+        if (isCheckpoint(R.floor)) {
+            const l = clearLeft(R);
+            const left = [[l.foes, 'foe', 'foes'], [l.chests, 'chest', 'chests'], [l.posts, 'post', 'posts']].filter(([n]) => n).map(([n, a, b]) => `${n} ${n === 1 ? a : b}`);
+            cp = R.clearDone ? '⚑ Checkpoint cleared' : `⚑ Checkpoint: ${left.join(', ')} left`;
+        }
+        this.set('hud-omens', 'omens', (R.omens || []).join(',') + '|' + cp, (el) => {
+            el.hidden = !R.omens?.length && !cp;
+            el.innerHTML = (cp ? `<span class="omen checkpoint ${R.clearDone ? 'done' : ''}" title="Clear every foe, chest and lantern post on this floor to start on the floor below it next time.">${esc(cp)}</span>` : '')
+                + (R.omens || []).map((k) => `<span class="omen ${OMENS[k].good ? 'good' : ''}" title="${esc(OMENS[k].desc)}">${esc(OMENS[k].name)}</span>`).join('');
         });
         const belt = M.belt.join(',') + '/' + S.belt;
         this.set('hud-belt', 'belt', belt, (el) => {
@@ -884,9 +899,11 @@ export class UI {
                 case 'floor': {
                     const omens = (e.omens || []).map((k) => OMENS[k].name).join(' · ');
                     this.banner(e.name, e.boss ? `${BOSSES[depthInfo(e.depth).boss].name} waits on this floor${omens ? ` · ${omens}` : ''}` : omens ? `Omens: ${omens}` : e.floor % 2 === 0 ? `Depth ${e.depth}` : '');
+                    if (e.checkpoint) setTimeout(() => this.toast(`<b>Checkpoint: floor ${e.floor + 1}.</b> Defeat every foe, open every chest and light every lantern post, and Pip can start you on the floor below next time.`, 5200), 1400);
                     if (e.deep && !this.mistSeen) { this.mistSeen = true; setTimeout(() => this.toast('<b>The Mistdeep.</b> Gold-ringed <b>champions</b> drop Starlight. Spend it at the Starwell by the Oak Shrine.', 5200), 1800); }
                     break;
                 }
+                case 'floorClear': this.banner('Checkpoint cleared!', e.first ? `Next time you can start on floor ${e.next + 1}` : 'Cleared again'); break;
                 case 'kill': if (e.champ) this.toast(`${icon('i_star', 1.5)} <b>${esc(CHAMPIONS[e.champ].name)} champion</b> felled!`, 2200); break;
                 case 'boss': if (e.phase === 0) this.banner(BOSSES[e.kind].name, 'Guardian of the depth'); else this.toast(`<b>${esc(BOSSES[e.kind].name)}</b> grows desperate!`); break;
                 case 'bossDead': this.banner(`${BOSSES[e.kind].name} falls!`, e.heart ? 'A Lantern Heart! Take it home to the beacons.' : 'The stairs lead deeper.'); break;

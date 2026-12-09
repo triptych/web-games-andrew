@@ -588,6 +588,68 @@ if (want('rules') || want('mistdeep')) {
     }
 }
 
+// ------------------------------------------------------------------ 2d. checkpoints: clear every fifth floor, start below it
+if (want('rules') || want('checkpoints')) {
+    section('checkpoints');
+    ok([0, 1, 2, 3, 4, 9, 14].map(Dt.isCheckpoint).join() === 'false,false,false,false,true,true,true', 'floors 5, 10, 15 (indexes 4, 9, 14) are checkpoints');
+    /** A run on floor index `floor`, as if its start were allowed. */
+    const onFloor = (seed, floor) => {
+        const G = Gm.newGame(seed);
+        G.meta.checkpoints = floor > 0 ? [floor - 1] : [];
+        Gm.startRun(G, 1, floor);
+        G.events.length = 0;
+        return G;
+    };
+    /** Clear everything on the floor but `keep` foes, chests and posts. */
+    const clearAll = (G, keep = {}) => {
+        const R = G.run;
+        R.foes.slice(keep.foes || 0).forEach((f) => { f.hp = 0; });
+        R.foes = R.foes.filter((f) => f.hp > 0);
+        R.map.chests.slice(keep.chests || 0).forEach((c) => { c.open = true; });
+        R.map.posts.slice(keep.posts || 0).forEach((q) => { q.lit = true; });
+        G.p.inv = 99;
+    };
+    {
+        const G = Gm.newGame(60);
+        ok(Gm.startFloors(G).join() === '0' && !Gm.act(G, { type: 'start', floor: 5 }).ok, 'a new game can only start at the top');
+    }
+    {
+        const G = onFloor(61, 4), M = G.meta;
+        ok(G.run.floor === 4 && Gm.clearLeft(G.run).foes > 0, `a run can start on an allowed floor (floor ${G.run.floor + 1}, ${Gm.clearLeft(G.run).foes} foes)`);
+        M.checkpoints = [];
+        ok(G.run.map.chests.length + G.run.map.posts.length > 0, 'the checkpoint floor has chests or posts to see to');
+        clearAll(G, { chests: G.run.map.chests.length ? 1 : 0, posts: G.run.map.chests.length ? 0 : 1 });
+        let ev = run(G, NONE, DT * 3);
+        ok(count(ev, 'floorClear') === 0 && !M.checkpoints.length, 'one chest shut (or post dark) and the floor is not cleared');
+        clearAll(G);
+        ev = run(G, NONE, DT * 3);
+        const e = ev.find((x) => x.type === 'floorClear');
+        ok(e && e.first && e.next === 5 && M.checkpoints.join() === '4' && count(ev, 'floorClear') === 1, 'every foe, chest and post done: the checkpoint is cleared once');
+        G.run.pending = 'home'; run(G, NONE, DT * 2);
+        ok(Gm.startFloors(G).includes(5) && Gm.act(G, { type: 'start', floor: 5 }).ok && G.run.floor === 5, 'next time, Pip can start Wick on floor 6, the one below');
+        const H = Gm.deserialize(JSON.parse(JSON.stringify(Gm.serialize(G))));
+        ok(H.meta.checkpoints.join() === '4', 'a cleared checkpoint is saved');
+    }
+    {   // a floor that is not a checkpoint gives nothing for clearing it
+        const G = onFloor(62, 3);
+        clearAll(G);
+        const ev = run(G, NONE, DT * 3);
+        ok(count(ev, 'floorClear') === 0 && G.meta.checkpoints.join() === '2', 'clearing floor 4 (not a checkpoint) unlocks nothing new');
+    }
+    {   // no soft lock: an uncleared checkpoint still has its stairs, and the floors between need nothing
+        const G = onFloor(64, 4);
+        G.run.pending = 'descend';
+        run(G, NONE, DT * 2);
+        ok(G.run.floor === 5 && !G.meta.checkpoints.includes(4), 'the stairs on an uncleared checkpoint still lead down');
+    }
+    {   // a 1.5 save without checkpoints loads with none
+        const G = Gm.newGame(63);
+        const d = JSON.parse(JSON.stringify(Gm.serialize(G)));
+        delete d.meta.checkpoints;
+        ok(Gm.deserialize(d).meta.checkpoints.length === 0, 'an older save loads with no checkpoints cleared');
+    }
+}
+
 // ------------------------------------------------------------------ 3. determinism
 if (want('determinism')) {
     section('determinism');
@@ -643,6 +705,21 @@ if (want('generation')) {
         }
     }
     ok(bad.length === 0, `${floors} floors (${islands} relic islands) are sound${bad.length ? ': ' + bad.slice(0, 6).join('; ') : ''}`);
+    // a checkpoint must always be clearable: every foe and post on foot, every chest on foot or a leap away
+    const cbad = [];
+    let cps = 0;
+    for (let s = 1; s <= SEEDS; s++) for (const fl of [4, 9, 14, 19, 24]) {
+        const m = D.generateFloor(makeRng(s * 7919 + fl), fl, { boss: Gm.isBossFloor(fl) });
+        cps++;
+        const reach = D.floodWalk(m, m.rooms[m.start]);
+        const walk = (o) => reach[D.idx(Math.floor(o.x), Math.floor(o.y))];
+        const onIsland = (o) => m.islands.find((isl) => { const r = m.rooms[isl.room]; return o.x >= r.x && o.y >= r.y && o.x < r.x + r.w && o.y < r.y + r.h; });
+        const where = `seed ${s} floor ${fl + 1}`;
+        for (const sp of m.spawns) if (!walk(sp) && !onIsland(sp)) cbad.push(`${where}: a ${sp.kind} out of reach`);
+        for (const q of m.posts) if (!walk(q) && !onIsland(q)) cbad.push(`${where}: a post out of reach`);
+        for (const c of m.chests) if (!walk(c) && !onIsland(c)) cbad.push(`${where}: a chest out of reach`);
+    }
+    ok(cbad.length === 0, `${cps} checkpoint floors can be cleared: every foe, post and chest is in reach${cbad.length ? ': ' + cbad.slice(0, 6).join('; ') : ''}`);
 }
 
 // ------------------------------------------------------------------ 5. bot and balance

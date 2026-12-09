@@ -6,7 +6,7 @@
 
 import { DEATH_KEEP, PLAYER } from '../config.js';
 import { makeRng } from '../rng.js';
-import { BOSSES, DEPTHS, depthInfo, FLOORS_PER_DEPTH, OMENS, CHAMPIONS, MAT_KEYS, omenCount, championShare, isMistdeep } from './data.js';
+import { BOSSES, DEPTHS, depthInfo, FLOORS_PER_DEPTH, isCheckpoint, OMENS, CHAMPIONS, MAT_KEYS, omenCount, championShare, isMistdeep } from './data.js';
 import { generateFloor, T, idx, W, H, roomCenter } from './dungeon.js';
 import { freeSpotNear } from './world.js';
 import { heroStats } from './loot.js';
@@ -14,7 +14,7 @@ import { makeFoe, makeChampion } from './combat.js';
 import { newHero, updateHero } from './hero.js';
 import { updateFoes } from './foes.js';
 import { updateShots } from './combat.js';
-import { newMeta, act as metaAct, maxStartDepth } from './meta.js';
+import { newMeta, act as metaAct, maxStartDepth, startFloors } from './meta.js';
 import { updateQuests, migrateQuests } from './quests.js';
 
 export const SAVE_VERSION = 1;
@@ -53,6 +53,7 @@ function makeRun(G, floor, carried) {
         floor, depth, map, seen: new Array(W * H).fill(0), foes: [], shots: [], drops: [], rings: [],
         carried, kills: 0, windUsed: false, sealed: false, bossDone: !boss, dark: 0, seenT: 0, pending: null, dead: false,
         omens: rollOmens(G, depth),
+        clearDone: false,
     };
     G.run = R;
     let spawns = map.spawns;
@@ -85,18 +86,48 @@ function makeRun(G, floor, carried) {
         for (const r of map.rooms) for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) R.seen[idx(x, y)] = 2;
     }
     G.meta.deepest = Math.max(G.meta.deepest, floor);
-    G.events.push({ type: 'floor', floor, depth, name: floorName(floor), boss, biome: map.biome, omens: R.omens, deep: isMistdeep(depth) });
+    G.events.push({ type: 'floor', floor, depth, name: floorName(floor), boss, biome: map.biome, omens: R.omens, deep: isMistdeep(depth), checkpoint: isCheckpoint(floor) });
     return R;
 }
 
-/** Leave Oakhaven for the Deepwood, starting at `depth` (1 unless the cartographer's skip allows). */
-export function startRun(G, depth = 1) {
+/** What is left to do on a floor before it counts as cleared: foes standing, chests shut, posts dark. */
+export function clearLeft(R) {
+    return {
+        foes: R.foes.filter((f) => f.hp > 0).length,
+        chests: R.map.chests.filter((c) => !c.open).length,
+        posts: R.map.posts.filter((q) => !q.lit).length,
+    };
+}
+
+/** A checkpoint floor with nothing left on it: later expeditions may start on the floor below. */
+function checkClear(G) {
+    const R = G.run, M = G.meta;
+    if (R.clearDone || !isCheckpoint(R.floor)) return;
+    const l = clearLeft(R);
+    if (l.foes || l.chests || l.posts) return;
+    R.clearDone = true;
+    const first = !M.checkpoints.includes(R.floor);
+    if (first) { M.checkpoints.push(R.floor); M.checkpoints.sort((a, b) => a - b); }
+    G.events.push({ type: 'floorClear', floor: R.floor, next: R.floor + 1, first, name: floorName(R.floor + 1) });
+}
+
+/** Leave Oakhaven for the Deepwood, starting at `depth` (1 unless the cartographer's skip allows), or at a
+ *  `floor` from startFloors (the first floor of a depth, or the floor below a cleared checkpoint). */
+export function startRun(G, depth = 1, floor = null) {
     if (G.scene !== 'village') return { ok: false, msg: 'Already out in the Deepwood.' };
-    depth = Math.max(1, Math.min(depth, maxStartDepth(G)));
+    let f;
+    if (Number.isInteger(floor)) {
+        if (!startFloors(G).includes(floor)) return { ok: false, msg: 'Pip has no way to that floor yet.' };
+        f = floor;
+    } else {
+        depth = Math.max(1, Math.min(depth, maxStartDepth(G)));
+        f = (depth - 1) * FLOORS_PER_DEPTH;
+    }
+    depth = floorDepth(f);
     G.st = heroStats(G.meta);
     G.scene = 'dungeon';
     G.meta.runs++;
-    const R = makeRun(G, (depth - 1) * FLOORS_PER_DEPTH, { gold: 0, moss: 0, cogs: 0, dust: 0, amber: 0, star: 0 });
+    const R = makeRun(G, f, { gold: 0, moss: 0, cogs: 0, dust: 0, amber: 0, star: 0 });
     G.p = newHero(G, R.map.entry.x, R.map.entry.y);
     G.events.push({ type: 'depart', depth });
     updateQuests(G, G.events.length);   // a quest about reaching a depth may be met on arrival
@@ -105,7 +136,7 @@ export function startRun(G, depth = 1) {
 
 /** One action from the UI or the bot. Village actions live in meta.js; starting a run is here. */
 export function act(G, a) {
-    return a.type === 'start' ? startRun(G, a.depth) : metaAct(G, a);
+    return a.type === 'start' ? startRun(G, a.depth, a.floor ?? null) : metaAct(G, a);
 }
 
 function descend(G) {
@@ -208,6 +239,7 @@ function stepInner(G, inp, dt) {
     updateFoes(G, dt);
     updateShots(G, dt);
     bossArena(G);
+    checkClear(G);
     const R = G.run;
     if (R.dead) { goHome(G, true); return; }
     if (R.pending === 'descend') { R.pending = null; descend(G); }
@@ -232,10 +264,12 @@ export function deserialize(d) {
     M.mats.star = M.mats.star || 0;
     M.stars = M.stars || {};
     M.champs = M.champs || 0;
+    M.checkpoints = M.checkpoints || [];
+    if (G.run) G.run.clearDone = !!G.run.clearDone;
     if (G.run) { G.run.carried.star = G.run.carried.star || 0; G.run.omens = G.run.omens || []; }
     G.st = heroStats(G.meta);
     migrateQuests(G);
     return G;
 }
 
-export { DEPTHS, PLAYER };
+export { DEPTHS, PLAYER, startFloors };
