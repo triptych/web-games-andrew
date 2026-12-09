@@ -28,7 +28,7 @@ versus for one or two players, and training.
   circles. S+H is the super (one bar), ↓S+H the ultimate (three bars); one-button macros exist for both.
 - **Cancels**: L → L (twice) → H → special → super. A special can always be cancelled into a super.
 - **Guarding**: hold back. Lows need a crouch, overheads and jump-ins a standing guard. Only specials and
-  supers chip. →H or ←H up close throws; L or H within 8 frames techs it.
+  supers chip. L+H up close throws (←L+H throws behind; →H or ←H up close still works); L or H within 8 frames techs it.
 - **Tag teams** (added at the owner's request: "allow for characters to swap in and out during
   fighting"). T tags the next teammate in with a diving entry; ↓T calls an assist for one move. T right
   after a hit connects is a tag cancel (one bar). T during a super is a crossover: the partner comes in

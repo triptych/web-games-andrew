@@ -114,6 +114,14 @@ table.keys th { color: var(--cyan); font-weight: 600; }
     #title-menu { gap: 6px; }
     #title-menu .btn { min-height: 40px; font-size: 19px; padding: 2px 18px; }
 }
+/* a landscape phone: nine buttons don't fit one above the other, so two columns under Story */
+@media (max-height: 520px) and (min-width: 600px) {
+    #title-menu { display: grid; grid-template-columns: 1fr 1fr; width: min(360px, 42vw); }
+    #title-menu .btn { min-height: 44px; font-size: 17px; padding: 2px 8px; }
+    #title-menu [data-act="story"] { grid-column: 1 / -1; }
+    .logo span { font-size: clamp(48px, 9vw, 96px); }
+    .logo small { font-size: clamp(16px, 2.8vw, 28px); }
+}
 
 /* ---------------------------------------------------------------- character select */
 .select { flex-direction: column; align-items: stretch; justify-content: flex-start; padding-top: calc(46px + var(--safe-t)); background: rgba(6, 4, 14, 0.9); gap: 8px; }
@@ -300,12 +308,30 @@ table.keys th { color: var(--cyan); font-weight: 600; }
 #trainer-hud .tr-name { font-size: 17px; color: #d8d0ff; }
 #trainer-hud .tr-how { margin-top: 2px; font-size: 18px; line-height: 1.25; }
 #trainer-hud kbd { display: inline-block; min-width: 22px; padding: 0 5px; border: 1px solid #fff; border-radius: 4px; background: #2a1f5c; font: 16px var(--num); }
+#trainer-hud .tr-skip { pointer-events: auto; align-self: center; min-height: 44px; margin-top: 6px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; background: rgba(255, 255, 255, 0.1); color: #fff; font: 15px var(--num); cursor: pointer; }
+#trainer-hud .tr-skip:hover, #trainer-hud .tr-skip:focus-visible { background: rgba(255, 255, 255, 0.26); }
 #trainer-hud .tr-dots { margin-top: 4px; display: flex; gap: 4px; justify-content: center; }
 #trainer-hud .tr-dots i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255, 255, 255, 0.22); }
 #trainer-hud .tr-dots i.ok { background: #9cf5b8; }
 #trainer-hud .tr-dots i.cur { outline: 2px solid var(--accent); outline-offset: 1px; }
 #trainer-hud .tr-keys { margin-top: 3px; font-size: 13px; color: #b8b0d8; }
 #trainer-hud .tr-keys:empty { display: none; }
+/* a landscape phone: a two-line strip under the bars, clear of the fighters */
+@media (max-height: 500px) and (min-width: 600px) {
+    #trainer-hud {
+        top: calc(86px + var(--safe-t)); width: min(780px, calc(100vw - 16px)); padding: 2px 6px;
+        display: grid; grid-template-columns: 44px auto 1fr 44px auto; align-items: center; column-gap: 8px;
+        grid-template-areas: "prev count title next skip" "prev how how next skip";
+    }
+    #trainer-hud .tr-top { display: contents; }
+    #trainer-hud [data-tr="prev"] { grid-area: prev; }
+    #trainer-hud [data-tr="next"] { grid-area: next; }
+    #trainer-hud #tr-count { grid-area: count; font-size: 13px; }
+    #trainer-hud .tr-title { grid-area: title; font-size: 19px; text-align: left; }
+    #trainer-hud .tr-how { grid-area: how; font-size: 15px; margin: 0; text-align: left; }
+    #trainer-hud .tr-skip { grid-area: skip; margin: 0; padding: 0 10px; font-size: 13px; }
+    #trainer-hud .tr-name, #trainer-hud .tr-dots, #trainer-hud .tr-keys { display: none; }
+}
 @media (max-width: 520px) {
     #trainer-hud { top: calc(150px + var(--safe-t)); padding: 4px 8px 6px; }
     #trainer-hud .tr-title { font-size: 21px; }

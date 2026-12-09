@@ -1,6 +1,8 @@
 // The CPU fighter. It reads G and returns the same input a player sends ({ x, y, L, H, S, T }), so it
 // plays by the rules a person does: it buffers presses, cancels on contact and spends meter.
 // Level 1 is sleepy (slow to react, rarely blocks), level 8 blocks most things and punishes whiffs.
+// After each attack it takes a breather in neutral (shorter at higher levels): it spaces itself and
+// blocks, but starts nothing, so a player gets turns of their own.
 // Pure: its randomness comes from its own seeded generator.
 
 import { makeRng } from '../rng.js';
@@ -9,11 +11,13 @@ import { kitOf, moveOf, pointOf } from './match.js';
 const RANGE = { shoto: 230, rushdown: 120, zoner: 400, grappler: 110, heavy: 170, speedster: 140, summoner: 380, beast: 130, boss: 300 };
 
 export function makeBot(lvl = 4, seed = 7, mode = 'cpu') {
-    return { lvl: Math.max(1, Math.min(8, lvl)), rng: makeRng(seed), mode, plan: [], wait: 0, hold: { x: 0, y: 0 }, t: 0, lastHp: 0 };
+    return { lvl: Math.max(1, Math.min(8, lvl)), rng: makeRng(seed), mode, plan: [], wait: 0, hold: { x: 0, y: 0 }, t: 0, lastHp: 0, rest: 0, drift: 0, atk: false };
 }
 
 /** Seconds of thought, in frames: how long the bot keeps its last decision before looking again. */
 const reactOf = (lvl) => Math.round(24 - lvl * 2.4);
+/** The breather after an attack, in frames: about 0.7 s at level 1 down to 0.2 s at level 8, give or take. */
+const restOf = (lvl, r) => Math.round((48 - lvl * 4.6) * (0.6 + 0.8 * r()));
 
 export function botInput(G, side, B) {
     B.t++;
@@ -33,6 +37,7 @@ export function botInput(G, side, B) {
         if (last) B.plan.shift();
         // the hit had time to land: drop the rest of a combo that whiffed (better bots confirm)
         if (last && s.check && !P.contact && B.lvl >= 3) B.plan = [];
+        if (!B.plan.length && B.atk) breather(B);
         return out;
     }
     const r = B.rng;
@@ -50,6 +55,7 @@ export function botInput(G, side, B) {
     if (B.wait > 0) { B.wait--; out.x = B.hold.x; out.y = B.hold.y; return out; }
     B.hold = { x: 0, y: 0 };
     if (!free) return out;
+    if (B.rest > 0) { B.rest--; out.x = B.drift * toward; return out; }
     const m = O.st === 'attack' ? moveOf(O) : null;
     const pref = RANGE[K.arch] || 200;
     const meter = T.meter;
@@ -76,7 +82,7 @@ export function botInput(G, side, B) {
             if (K.sp.N.kind === 'cmdgrab' && r() < 0.6) return plan(B, [{ b: ['S'], n: 2 }]);
             return plan(B, [{ f: 1, b: ['H'], n: 2 }]);
         }
-        if (roll < 0.7) return combo(B, K, meter, lvl);
+        if (roll < 0.36 + lvl * 0.04) return combo(B, K, meter, lvl);
         if (roll < 0.8 && K.sp.D.kind === 'overhead') return plan(B, [{ y: 1, b: ['S'], n: 2 }]);
         return plan(B, [{ f: -1, n: 8 + Math.round(r() * 10) }]);
     }
@@ -90,6 +96,8 @@ export function botInput(G, side, B) {
             const pick = ['F', 'N'].find((s) => ['fireball', 'orb', 'multishot', 'pillar', 'beam', 'lob'].includes(K.sp[s].kind));
             if (pick) return special(B, K, pick);
         }
+        // lower levels stop and look now and then instead of walking straight in
+        if (r() < 0.32 - lvl * 0.03) return plan(B, [{ n: 10 + Math.round(r() * 14) }]);
         return plan(B, [{ f: 1, n: 8 + Math.round(r() * 12) }]);
     }
     if (dist < pref - 80) {
@@ -98,12 +106,21 @@ export function botInput(G, side, B) {
         return plan(B, [{ f: -1, n: 10 }]);
     }
     // at their range: poke, shoot, or wait
-    const roll = r();
-    if (roll < 0.25) return special(B, K, pref > 300 ? (r() < 0.6 ? 'N' : 'F') : 'F');
-    if (roll < 0.45) return plan(B, [{ y: 1, b: ['H'], n: 2 }, { n: 12 }]);
-    if (roll < 0.55 && meter >= 200 && pref > 300) return plan(B, [{ b: ['S', 'H'], n: 2 }]);
-    if (roll < 0.62) return plan(B, [{ f: 1, y: -1, n: 4 }, { f: 1, n: 16 }, { b: ['H'], n: 2 }, { n: 12 }]);
+    const roll = r(), sp = 0.08 + lvl * 0.015, poke = sp + 0.1 + lvl * 0.01;
+    if (roll < sp) return special(B, K, pref > 300 ? (r() < 0.6 ? 'N' : 'F') : 'F');
+    if (roll < poke) return plan(B, [{ y: 1, b: ['H'], n: 2 }, { n: 12 }]);
+    if (roll < poke + 0.08 && meter >= 200 && pref > 300) return plan(B, [{ b: ['S', 'H'], n: 2 }]);
+    if (roll < poke + 0.14) return plan(B, [{ f: 1, y: -1, n: 4 }, { f: 1, n: 16 }, { b: ['H'], n: 2 }, { n: 12 }]);
     return plan(B, [{ f: r() < 0.5 ? 1 : 0, n: reactOf(lvl) }]);
+}
+
+/** Done attacking: stand, step back or edge in for a moment before starting anything else. */
+function breather(B) {
+    const r = B.rng;
+    B.atk = false;
+    B.rest = restOf(B.lvl, r);
+    const d = r();
+    B.drift = d < 0.4 ? 0 : d < 0.75 ? -1 : 1;
 }
 
 /** How far a super reaches, roughly, from its kind. */
@@ -118,6 +135,7 @@ function superPlan(B, meter, lvl) {
 
 function plan(B, steps) {
     B.plan = steps.map((s) => ({ ...s, n0: s.n }));
+    B.atk = steps.some((s) => s.b && s.b.some((b) => b !== 'T'));
     return { x: 0, y: 0, L: false, H: false, S: false, T: false };   // the plan starts next frame
 }
 
@@ -131,7 +149,7 @@ function combo(B, K, meter, lvl) {
     const len = lvl <= 2 ? 2 : lvl <= 4 ? 3 : sig.length;
     for (let i = 0; i < Math.min(len, sig.length); i++) {
         const id = sig[i];
-        if (id === 'sup' && meter < 100) break;
+        if (id === 'sup' && (meter < 100 || lvl < 5)) break;   // below hard, combos end before the super
         const s = id === 'L2' ? { y: 1, b: ['L'] } : id === 'L5' ? { b: ['L'] } : id === 'H5' ? { b: ['H'] } : id === 'H2' ? { y: 1, b: ['H'] }
             : id === 'sup' ? (meter >= 300 && lvl >= 6 ? { y: 1, b: ['S', 'H'] } : { b: ['S', 'H'] }) : { ...SLOT_DIR[id], b: ['S'] };
         // wait for this hit to land before the next press (L presses chain faster)
@@ -165,6 +183,17 @@ function dummy(G, B, P, O, E, out) {
         out.x = -toward;
         const t = incoming(G, P, E);
         out.y = t === 'low' ? 1 : 0;
+    }
+    else if (B.mode === 'poke' || B.mode === 'low') {
+        // the tutorial's sparring partner: walks in and swings now and then, high (heavy) or low (crouching light)
+        if (B.wait > 0) B.wait--;
+        const dist = Math.abs(O.x - P.x);
+        if (P.st !== 'idle' && P.st !== 'land') return out;
+        if (dist > (B.mode === 'low' ? 95 : 140)) out.x = toward;   // close enough for the swing to reach
+        else if (B.wait === 0) {
+            if (B.mode === 'low') { out.y = 1; out.L = true; } else out.H = true;
+            B.wait = 75;
+        }
     }
     return out;
 }

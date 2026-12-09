@@ -20,8 +20,12 @@
  * poses: every pose atlas loads and fits its meta; a bot fight shows the frames; a heavy attack draws the punch.
  * trainer: Title → Trainer → pick → J passes the first lesson (saved), ‹ › step, a full clear shows the
  *   result and the title count; on a portrait phone the panel sits between the bars and the touch deck.
+ * tutorial: a brand-new player's Story starts the tutorial, and real keys pass every lesson (D, A, W, S,
+ *   D-D dash, A-A backdash, blocking the sparring partner high and low, J K L, U throw, I super, O tag,
+ *   ; assist), naming the keys as they go; TUTORIAL CLEAR continues to Story and is saved. A second new
+ *   player skips it from Arcade and lands in Arcade's select. Every other section plays as a returning player.
  *
- * Env: BASE, ONLY=desktop,phones,poses,trainer,nostorage.
+ * Env: BASE, ONLY=desktop,phones,poses,trainer,tutorial,nostorage.
  */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -47,7 +51,7 @@ let fails = 0;
 let errors = [];
 let browser = null;
 
-async function open(viewport, { touch = false, nostorage = false } = {}) {
+async function open(viewport, { touch = false, nostorage = false, fresh = false } = {}) {
     if (browser) await browser.close();
     browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
@@ -62,10 +66,11 @@ async function open(viewport, { touch = false, nostorage = false } = {}) {
         });
     }
     await ctx.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
-    await ctx.addInitScript((ns) => {
+    // a clean save each time; one that has done the tutorial unless `fresh` (a brand-new player)
+    await ctx.addInitScript(([ns, fr]) => {
         if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
-        else try { localStorage.clear(); } catch { /* */ }
-    }, nostorage);
+        else try { localStorage.clear(); if (!fr) localStorage.setItem('worldbreak-garden.v1', JSON.stringify({ v: 1, tutorial: true })); } catch { /* */ }
+    }, [nostorage, fresh]);
     const page = await ctx.newPage();
     errors = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
@@ -132,8 +137,8 @@ if (want('desktop')) {
     await until(page, (t) => __wb.G.tick > t, 'Resume runs it again', 5000, t0);
 
     const tags = await Q(page, () => __wb.seen.tag || 0);
-    for (let i = 0; i < 12 && (await Q(page, () => __wb.seen.tag || 0)) === tags; i++) { await page.keyboard.press('KeyU'); await page.waitForTimeout(250); }
-    check((await Q(page, () => __wb.seen.tag || 0)) > tags, 'U tags the next teammate in');
+    for (let i = 0; i < 12 && (await Q(page, () => __wb.seen.tag || 0)) === tags; i++) { await page.keyboard.press('KeyO'); await page.waitForTimeout(250); }
+    check((await Q(page, () => __wb.seen.tag || 0)) > tags, 'O tags the next teammate in');
 
     await Q(page, () => { __wb.autoplay(8); __wb.run.bots[1] = __wb.run.bots[0]; __wb.ff(600); });
     await until(page, () => !document.getElementById('result').hidden, 'the match ends on the result sheet', 15000);
@@ -329,6 +334,74 @@ if (want('trainer')) {
     check(box.navOk, 'the lesson buttons are at least 44 px');
     await shot(ph, 'trainer-phone');
     errCheck('trainer phone');
+}
+
+// ------------------------------------------------------------------ tutorial
+if (want('tutorial')) {
+    console.log('\n== tutorial');
+    const page = await open({ width: 1280, height: 720 }, { fresh: true });
+    await page.click('#title-menu [data-act="story"]');
+    await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight' && __wb.lessons?.tutorial && !document.getElementById('trainer-hud').hidden, "a new player's Story starts with the tutorial", 30000);
+    check(await Q(page, () => /Tutorial · 1 \/ 15/.test(document.getElementById('tr-count').textContent) && !document.querySelector('#trainer-hud .tr-skip').hidden), 'the panel counts 1 / 15 and offers Skip');
+    check(await Q(page, () => document.querySelector('#tr-how kbd')?.textContent === 'D'), 'the first lesson names the key: D');
+    check(await Q(page, () => /J light/.test(document.getElementById('tr-keys').textContent)), 'the legend lists the keys');
+    await shot(page, 'tutorial');
+    const at = (id) => Q(page, (i) => __wb.lessons?.lesson?.id === i || !__wb.lessons?.tutorial, id);
+    const hold = async (keys, ms) => { for (const k of keys) await page.keyboard.down(k); await page.waitForTimeout(ms); for (const k of keys) await page.keyboard.up(k); };
+    // the page runs at fast=3, so a quick human double tap (about 0.2 s) is a third of that here
+    const tap2 = async (k) => { await hold([k], 25); await page.waitForTimeout(25); await hold([k], 25); };
+    // each lesson: do it (again, if need be) until the panel moves on
+    const lesson = async (id, act, msg, tries = 8) => {
+        await until(page, (i) => __wb.lessons?.lesson?.id === i && !__wb.lessons.wait, `lesson: ${msg}`, 8000, id);
+        for (let k = 0; k < tries && (await at(id)); k++) { await act(); await page.waitForTimeout(250); }
+        check(await Q(page, (i) => !!__wb.lessons?.done.has(i), id), `${msg}: passed`);
+    };
+    await lesson('fwd', () => hold(['KeyD'], 500), 'hold D to walk forward');
+    await lesson('back', () => hold(['KeyA'], 500), 'hold A to walk back');
+    await lesson('jump', () => hold(['KeyW'], 80), 'W jumps');
+    await lesson('crouch', () => hold(['KeyS'], 400), 'hold S to crouch');
+    await lesson('dash', () => tap2('KeyD'), 'D D dashes');
+    await lesson('backdash', () => tap2('KeyA'), 'A A backdashes');
+    await lesson('block', () => hold(['KeyA'], 2500), 'hold A to block the sparring partner', 6);
+    await lesson('low', () => hold(['KeyS', 'KeyA'], 2500), 'hold S+A to block low', 6);
+    await lesson('L', () => hold(['KeyJ'], 60), 'J: light attack');
+    await lesson('H', () => hold(['KeyK'], 60), 'K: heavy attack');
+    await lesson('S', () => hold(['KeyL'], 60), 'L: special');
+    await lesson('throw', async () => {
+        // walk up to them first
+        for (let i = 0; i < 20 && (await Q(page, () => Math.abs(__wb.point(0).x - __wb.point(1).x))) > 95; i++) await hold([await Q(page, () => (__wb.point(1).x > __wb.point(0).x ? 'KeyD' : 'KeyA'))], 120);
+        await hold(['KeyU'], 60);
+    }, 'walk in and U throws');
+    await lesson('super', () => hold(['KeyI'], 60), 'I: super');
+    await lesson('tag', () => hold(['KeyO'], 60), 'O: tag');
+    await lesson('assist', () => hold(['Semicolon'], 60), '; calls an assist');
+    await until(page, () => !document.getElementById('result').hidden && /TUTORIAL CLEAR/.test(document.getElementById('res-title').textContent), 'every lesson done shows TUTORIAL CLEAR', 10000);
+    check(await Q(page, () => { try { return JSON.parse(localStorage.getItem('worldbreak-garden.v1')).tutorial === true; } catch { return false; } }), 'the tutorial is saved as done');
+    await shot(page, 'tutorial-clear');
+    await Q(page, () => [...document.querySelectorAll('#result-menu button')].find((b) => /Continue to Story/.test(b.textContent)).click());
+    await until(page, () => document.getElementById('result').hidden && __wb.mode !== 'fight' && !__wb.lessons, 'Continue goes on to Story');
+    await Q(page, () => __wb.toTitle());
+    await page.click('#title-menu [data-act="arcade"]');
+    await until(page, () => !document.getElementById('select').hidden, 'once done, Arcade goes straight to its select');
+    errCheck('tutorial');
+    // another new player skips it
+    const p2 = await open({ width: 1280, height: 720 }, { fresh: true });
+    await p2.click('#title-menu [data-act="arcade"]');
+    await until(p2, () => __wb.lessons?.tutorial && !document.getElementById('trainer-hud').hidden, "a new player's Arcade starts with the tutorial too", 30000);
+    await p2.click('#trainer-hud .tr-skip');
+    await until(p2, () => !document.getElementById('select').hidden && !__wb.lessons, 'Skip tutorial goes on to Arcade');
+    check(await Q(p2, () => JSON.parse(localStorage.getItem('worldbreak-garden.v1')).tutorial === true), 'skipping counts: it is not asked again');
+    errCheck('tutorial skip');
+    // a landscape phone: every title button on screen, and the lesson strip clear of the fighters
+    const ph = await open({ width: 844, height: 390 }, { touch: true, fresh: true });
+    check(await Q(ph, () => [...document.querySelectorAll('#title-menu .btn')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.height >= 44; })), 'landscape phone: all nine title buttons are on screen and at least 44 px tall');
+    await Q(ph, () => __wb.startTutorial(null));
+    await until(ph, () => __wb.mode === 'fight' && !document.getElementById('trainer-hud').hidden, 'the tutorial runs on a landscape phone', 30000);
+    await ph.waitForTimeout(1000);
+    const strip = await Q(ph, () => { const r = document.getElementById('trainer-hud').getBoundingClientRect(), v = __wb.view; return { bottom: r.bottom, heads: v.ground - 200 * 1.18 * v.cam.s, skip: document.querySelector('#trainer-hud .tr-skip').getBoundingClientRect().height }; });
+    check(strip.bottom < strip.heads && strip.skip >= 44, `landscape phone: the lesson strip ends above the fighters' heads (${Math.round(strip.bottom)} < ${Math.round(strip.heads)}), Skip ≥ 44 px`);
+    await shot(ph, 'tutorial-landscape');
+    errCheck('tutorial landscape');
 }
 
 // ------------------------------------------------------------------ nostorage

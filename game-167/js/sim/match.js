@@ -54,7 +54,7 @@ function makeTeam(side, keys, ctrl) {
 
 /**
  * opts: { seed, teams: [[keys], [keys]], stage, rounds (wins needed), timer (s, 0 = none),
- *         training: { dummy, meter } | null, ctrl: ['human'|'cpu', …], meter: [start, start] }
+ *         training: { dummy, meter, safe } | null, ctrl: ['human'|'cpu', …], meter: [start, start] }
  */
 export function newMatch(o = {}) {
     const seed = (o.seed ?? 1) >>> 0;
@@ -106,6 +106,9 @@ const clampX = (f) => { const lim = STAGE_HALF - kitOf(f.key).stats.w / 2; f.x =
 const atWall = (f) => Math.abs(f.x) >= STAGE_HALF - kitOf(f.key).stats.w / 2 - 2;
 
 // ---------------------------------------------------------------------------- input
+/** Two taps of a direction up to this many frames apart (0.3 s) make a dash (forward) or a backdash (back). */
+const DASH_TAP = 18;
+
 /** Numpad direction relative to facing: 6 forward, 4 back, 8 up, 2 down. */
 function numpad(x, y, face) {
     const fx = x * face;
@@ -128,11 +131,11 @@ function readInput(G, T, inp) {
     // double tap → dash. A tap is the stick leaving neutral to a side.
     const x = Math.abs(T.held.x) > 0.5 ? sgn(T.held.x) : 0;
     if (x && x !== T.prevX) {
-        if (x === T.lastTap && G.frame - T.lastTapF <= 14) { T.dashReq = x * P.face > 0 ? 'f' : 'b'; T.dashReqF = G.frame; T.lastTap = 0; }
+        if (x === T.lastTap && G.frame - T.lastTapF <= DASH_TAP) { T.dashReq = x * P.face > 0 ? 'f' : 'b'; T.dashReqF = G.frame; T.lastTap = 0; }
         else { T.lastTap = x; T.lastTapF = G.frame; }
     }
     T.prevX = x;
-    if (T.dashReq && G.frame - T.dashReqF > 4) T.dashReq = null;
+    if (T.dashReq && G.frame - T.dashReqF > 8) T.dashReq = null;   // waits a moment for a fighter still landing
 }
 
 /** Did the stick go through seq (numpad digits) in the last `within` frames, ending near now? */
@@ -245,6 +248,7 @@ function control(G, T, rng) {
         else if (P.st === 'attack' && P.contact && T.meter >= 100) ok = tagOut(G, T, true);
         if (ok) { T.buf = T.buf.filter((e) => e !== tb); if (!down) return; act = canAct(P); }
     }
+    if (P.st === 'attack' && P.fresh && P.t <= 2 && P.y === 0 && T.buf.length && together(G, T, P)) return;
     if (act && tryAttack(G, T, P, O, act)) return;
     if (act === 'free') moveGround(G, T, P, O);
     else if (act === 'air') {
@@ -259,10 +263,16 @@ function control(G, T, rng) {
     if (P.st === 'idle' || P.st === 'land') P.guard = T.held.x * sgn(P.x - O.x) > 0.3 && threatened(G, P);
 }
 
+/** Is a hit about to land on f? An attack still coming out close by, or a shot closing in. Holding back
+ *  then stands f in guard; otherwise holding back walks away (and still blocks whatever does arrive). */
 function threatened(G, f) {
     const E = G.teams[other(f.side)];
-    for (const e of E.f) if (onField(e) && e.st === 'attack' && Math.abs(e.x - f.x) < 330) return true;
-    for (const s of G.shots) if (s.side !== f.side && Math.abs(s.x - f.x) < 300) return true;
+    for (const e of E.f) {
+        if (!onField(e) || e.st !== 'attack') continue;
+        const m = moveOf(e);
+        if (m && e.t <= m.startup + m.active && Math.abs(e.x - f.x) < (m.beam ? 700 : 240)) return true;
+    }
+    for (const s of G.shots) if (s.side !== f.side && Math.abs(s.x - f.x) < 190 && (s.vx || 0) * (f.x - s.x) >= 0) return true;
     return false;
 }
 
@@ -274,7 +284,7 @@ function moveGround(G, T, P, O) {
         const fwd = T.dashReq === 'f';
         T.dashReq = null;
         setState(P, fwd ? 'dash' : 'backdash');
-        P.vx = (fwd ? K.dash : -K.dash * 0.9) * P.face;
+        P.vx = (fwd ? K.dash * 1.8 : -K.dash * 2.0) * P.face;
         if (!fwd) P.inv = 7;
         G.events.push({ type: 'dash', fid: P.id, side: T.side, back: !fwd });
         return;
@@ -320,6 +330,8 @@ function tryAttack(G, T, P, O, act) {
         if (down && T.meter >= K.ult.meter) mv = 'ult';
         else if (T.meter >= K.sup.meter) mv = 'sup';
     }
+    // L+H together: a throw (it whiffs if nobody is in reach), back + L+H throws them behind
+    if (!mv && act === 'free' && !air && (newest.b === 'L' || newest.b === 'H') && has('L') && has('H')) mv = 'throw';
     if (!mv) {
         if (newest.b === 'S') {
             if (air) mv = P.airSp < 1 ? 'A' : null;
@@ -353,9 +365,30 @@ function tryAttack(G, T, P, O, act) {
     if (mv === 'jL' || mv === 'jH') { if (P.airN >= 2) return false; P.airN++; }
     T.buf = [];
     startMove(G, T, P, mv, back(d, mv));
+    P.fresh = act !== 'cancel';
     return true;
 }
-const back = (d, mv) => mv === 'throw' && d === 4;
+
+/** Two buttons pressed a frame or two apart count as pressed together, as on a keyboard they usually are:
+ *  a light or heavy normal that has just started becomes a throw when the other one follows (L+H), and a
+ *  special or heavy becomes the super (S+H, ↓ for the ultimate) when there is meter for it. */
+function together(G, T, P) {
+    const K = kitOf(P.key), first = { L5: 'L', L2: 'L', H5: 'H', H2: 'H', N: 'S', F: 'S', D: 'S', U: 'S' }[P.mid];
+    if (!first) return false;
+    const got = (b) => T.buf.find((e) => e.b === b);
+    let mv = null, e = null;
+    if ((first === 'L' && (e = got('H'))) || (first === 'H' && (e = got('L')))) mv = 'throw';
+    else if ((first === 'S' && (e = got('H'))) || (first === 'H' && (e = got('S')))) {
+        if (e.d <= 3 && T.meter >= K.ult.meter) mv = 'ult';
+        else if (T.meter >= K.sup.meter) mv = 'sup';
+    }
+    if (!mv) return false;
+    T.buf = [];
+    startMove(G, T, P, mv, back(e.d, mv));
+    P.fresh = false;
+    return true;
+}
+const back = (d, mv) => mv === 'throw' && (d === 4 || d === 7);
 
 function throwable(P, O, range) {
     if (!O || O.dead || O.y > 0 || O.inv > 0) return false;
@@ -726,7 +759,7 @@ function resolve(G, T, a, m, d, h) {
     const prevBar = Math.floor(T.meter / 100);
     d.hp -= dmg;
     d.rec = Math.max(d.hp, d.rec - dmg * 0.5);
-    if (G.training && G.training.dummySide === d.side) d.hp = Math.max(1, d.hp);
+    if (guarded(G, d)) d.hp = Math.max(1, d.hp);
     d.combo++; d.comboDmg += dmg;
     T.show = { hits: d.combo, dmg: d.comboDmg, t: G.frame };
     T.meter = Math.min(METER_MAX, T.meter + dmg * 0.5);
@@ -757,7 +790,7 @@ function resolve(G, T, a, m, d, h) {
 }
 
 function ko(G, a, d, dir) {
-    if (G.training && G.training.dummySide === d.side) { d.hp = 1; return; }
+    if (guarded(G, d)) { d.hp = 1; return; }
     d.hp = 0; d.rec = 0; d.dead = true;
     setState(d, 'hurtAir'); d.vy = 14; d.y = Math.max(1, d.y); d.vx = dir * 6; d.kd = 2; d.lock = null;
     const D = G.teams[d.side];
@@ -835,7 +868,7 @@ function runLock(G, T, a) {
             const scale = Math.max(0.5, 1 - 0.04 * d.combo);
             const dmg = Math.max(1, Math.round(hit.dmg * DMG * power(a) * kitOf(d.key).stats.def * scale));
             d.hp -= dmg; d.rec = Math.max(d.hp, d.rec - dmg * 0.5); d.combo++; d.comboDmg += dmg;
-            if (G.training && G.training.dummySide === d.side) d.hp = Math.max(1, d.hp);
+            if (guarded(G, d)) d.hp = Math.max(1, d.hp);
             T.show = { hits: d.combo, dmg: d.comboDmg, t: G.frame };
             G.hitstop = Math.max(G.hitstop, 3);
             G.events.push({ type: 'hit', side: a.side, fid: d.id, by: a.id, x: d.x - dir * 20, y: 90 + (L.n % 3) * 30, dmg, rank: 3, el: kitOf(a.key).el, combo: d.combo, heavy: false, lock: true });
@@ -930,6 +963,9 @@ function bodies(G) {
     }
 }
 
+/** In training the dummy can't be knocked out; with training.safe (the tutorial) neither can the player. */
+function guarded(G, d) { return !!G.training && (G.training.dummySide === d.side || !!G.training.safe); }
+
 function endCombo(G, T, d) {
     if (d.combo >= 2) G.events.push({ type: 'comboEnd', side: other(d.side), hits: d.combo, dmg: d.comboDmg });
     d.combo = 0; d.comboDmg = 0; d.jug = 0; d.noJug = false;
@@ -947,7 +983,7 @@ function upkeep(G, T) {
         const tr = G.training;
         if (tr.meter === 'inf') T.meter = METER_MAX;
         const P = pointOf(T);
-        if (tr.dummySide === T.side && P.combo === 0 && P.st === 'idle' && P.hp < P.maxHp) { P.idleT = (P.idleT || 0) + 1; if (P.idleT > 50) { P.hp = P.rec = P.maxHp; P.idleT = 0; } }
+        if ((tr.dummySide === T.side || tr.safe) && P.combo === 0 && P.st === 'idle' && P.hp < P.maxHp) { P.idleT = (P.idleT || 0) + 1; if (P.idleT > 50) { P.hp = P.rec = P.maxHp; P.idleT = 0; } }
     }
     const P = pointOf(T);
     // a fallen point fighter is replaced by the next teammate standing

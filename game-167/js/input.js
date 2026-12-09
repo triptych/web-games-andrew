@@ -3,26 +3,64 @@
 //
 // - Directions are read fresh every frame. Button presses are *edges*: they stay set until a sim step
 //   consumes them, so a tap shorter than one step is never lost.
-// - In one-player mode every key set drives player 1. In two-player mode player 1 has WASD and F/G/H/R,
-//   player 2 the arrows and J/K/L/I or the numpad. Gamepad 1 is player 1 and gamepad 2 is player 2; with
-//   one pad in two-player mode the pad is player 2.
-// - Macros: super (S+H) and assist (↓+T) have keys and buttons of their own.
+// - The layout is the one PC fighting games ship with: the left hand moves on WASD (W or Space jumps,
+//   S crouches, hold away to block, tap twice to dash), the right hand fights on J K L with U I O above:
+//
+//        U throw   I super   O tag        (; assist)
+//        J light   K heavy   L special
+//
+//   Arrow-key players fight on Z X C (light, heavy, special) and V (tag) instead.
+// - In two-player mode player 1 has WASD with F G H / R T Y (and V assist), player 2 the arrows with the
+//   same J K L / U I O as one player, or the numpad (1 2 3 / 4 5 6, 0 assist). Gamepad 1 is player 1 and
+//   gamepad 2 is player 2; with one pad in two-player mode the pad is player 2.
+// - Throw (L+H), super (S+H) and assist (↓+T) are two inputs at once; each has a key of its own, and
+//   pressing the two buttons a frame or two apart works as well (the sim allows for it).
 
 const KEYS_1P = {
-    move: { KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' },
-    btn: { KeyJ: 'L', KeyZ: 'L', KeyK: 'H', KeyX: 'H', KeyL: 'S', KeyC: 'S', KeyU: 'T', KeyV: 'T', Space: 'T', KeyO: 'SH', KeyB: 'SH', KeyI: 'AS', KeyN: 'AS' },
+    move: { KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', Space: 'u', ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' },
+    btn: {
+        KeyJ: 'L', KeyK: 'H', KeyL: 'S', KeyU: 'TH', KeyI: 'SH', KeyO: 'T', Semicolon: 'AS',
+        KeyZ: 'L', KeyX: 'H', KeyC: 'S', KeyV: 'T',
+    },
 };
 const KEYS_2P = [
-    { move: { KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r' }, btn: { KeyF: 'L', KeyG: 'H', KeyH: 'S', KeyR: 'T', KeyT: 'SH', KeyY: 'AS' } },
+    { move: { KeyW: 'u', KeyS: 'd', KeyA: 'l', KeyD: 'r', Space: 'u' }, btn: { KeyF: 'L', KeyG: 'H', KeyH: 'S', KeyR: 'TH', KeyT: 'SH', KeyY: 'T', KeyV: 'AS' } },
     {
         move: { ArrowUp: 'u', ArrowDown: 'd', ArrowLeft: 'l', ArrowRight: 'r' },
-        btn: { KeyJ: 'L', Numpad1: 'L', Comma: 'L', KeyK: 'H', Numpad2: 'H', Period: 'H', KeyL: 'S', Numpad3: 'S', Slash: 'S', KeyI: 'T', Numpad0: 'T', ShiftRight: 'T', KeyO: 'SH', Numpad6: 'SH', KeyU: 'AS', Numpad4: 'AS' },
+        btn: {
+            KeyJ: 'L', KeyK: 'H', KeyL: 'S', KeyU: 'TH', KeyI: 'SH', KeyO: 'T', Semicolon: 'AS',
+            Numpad1: 'L', Numpad2: 'H', Numpad3: 'S', Numpad4: 'TH', Numpad5: 'SH', Numpad6: 'T', Numpad0: 'AS',
+        },
     },
 ];
 const NO_SCROLL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
-// pad: A light, X heavy, Y special, B tag, RB/RT super, LB/LT assist
-const PAD_PLAY = { 0: 'L', 2: 'H', 3: 'S', 1: 'T', 5: 'SH', 7: 'SH', 4: 'AS', 6: 'AS' };
+// pad (Xbox names; the same places on any standard pad): X light, Y heavy, B special, A throw,
+// RB or RT super, LB tag, LT assist. Start pauses.
+const PAD_PLAY = { 2: 'L', 3: 'H', 1: 'S', 0: 'TH', 5: 'SH', 7: 'SH', 4: 'T', 6: 'AS' };
 const PAD_MENU = { 0: 'Enter', 1: 'Escape', 9: 'KeyP', 8: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight', 2: 'KeyX', 3: 'KeyY' };
+
+/** What to call each input on screen, per device (lessons write [L], [THROW], [FWD] … and get these).
+ *  FWD and BACK are for a fighter facing right, as the player starts every fight. */
+export const LABELS = {
+    keys: { L: 'J', H: 'K', S: 'L', T: 'O', THROW: 'U', SUPER: 'I', ASSIST: ';', UP: 'W', DOWN: 'S', BACK: 'A', FWD: 'D' },
+    keysP1: { L: 'F', H: 'G', S: 'H', T: 'Y', THROW: 'R', SUPER: 'T', ASSIST: 'V', UP: 'W', DOWN: 'S', BACK: 'A', FWD: 'D' },   // two players: player 1
+    pad: { L: 'X', H: 'Y', S: 'B', T: 'LB', THROW: 'A', SUPER: 'RB', ASSIST: 'LT', UP: '↑', DOWN: '↓', BACK: '←', FWD: '→' },
+    touch: { L: 'L', H: 'H', S: 'S', T: 'TAG', THROW: '→ + H', SUPER: 'SUPER', ASSIST: 'ASSIST', UP: '↑', DOWN: '↓', BACK: '←', FWD: '→' },
+};
+/** One line naming the main inputs, for the lesson panels. */
+export const LEGEND = {
+    keys: 'Move WASD (Space jumps too) · J light · K heavy · L special · U throw · I super · O tag · ; assist',
+    pad: 'Move with the stick · X light · Y heavy · B special · A throw · RB super · LB tag · LT assist',
+    touch: '',
+};
+
+/** Move notation (↓L, →S, S+H, ↓T …) with each button written as the key or button that presses it. */
+export function keyText(s, dev = 'keys') {
+    const K = LABELS[dev] || LABELS.keys;
+    if (dev === 'touch') return s;              // the touch buttons are lettered L H S already
+    return s.replace(/↓\s?T\b/g, '\u0000ASSIST').replace(/S\+H/g, '\u0000SUPER').replace(/L\+H/g, '\u0000THROW')
+        .replace(/\b([LHST])\b/g, (_, b) => K[b]).replace(/\u0000(ASSIST|SUPER|THROW)/g, (_, b) => K[b]);
+}
 
 function blank() { return { L: false, H: false, S: false, T: false, force: 0 }; }
 
@@ -73,6 +111,7 @@ export class Input {
     press(p, b) {
         const e = this.edges[p];
         if (b === 'SH') { e.S = true; e.H = true; }
+        else if (b === 'TH') { e.L = true; e.H = true; }
         else if (b === 'AS') { e.T = true; e.force = 3; }      // hold ↓ for a few frames with the T
         else e[b] = true;
     }
