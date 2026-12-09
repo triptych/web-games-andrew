@@ -42,7 +42,9 @@ turns to mush when shrunk and big flat shapes stay sharp. `export.py` cuts the 1
 sheet by one factor (set by the passing poses) so the frames line up, keeps the soft edges (premultiplied
 alpha, so no magenta fringe) and stores them at `DENSITY` = 3 sheet pixels per game pixel in `art/actors.png`
 as `<name>_<dir>_<step>`, with an anchor at the feet so a tail or a staff doesn't shift the body between
-frames. The props and loot icons go in at the same density. The view draws the Deepwood at the screen's own
+frames. The model sometimes swaps what is held from one shoulder to the other between steps (Wick's staff in the
+back and front views), so in those two near-symmetric columns a frame that looks more like its column when
+mirrored is mirrored (`SYMMETRIC_COLS`; the export prints which). The props and loot icons go in at the same density. The view draws the Deepwood at the screen's own
 resolution, so on a desktop screen (3 device pixels a game pixel) a sheet pixel is a screen pixel, and on a
 2× screen it is 2×2; the left-facing directions are the right-facing ones mirrored.
 
