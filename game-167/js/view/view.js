@@ -82,7 +82,9 @@ export class View {
         this.w = w; this.h = h; this.dpr = dpr;
         this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr);
         this.c.style.width = w + 'px'; this.c.style.height = h + 'px';
-        this.ground = Math.round(h * 0.87);
+        // portrait phones: stand the fight above the thumbs, closer in
+        this.portrait = h > w * 1.15;
+        this.ground = Math.round(h * (this.portrait ? 0.6 : 0.87));
         this.onResize?.();
     }
     setShake(on) { this.shakeOn = on; }
@@ -110,6 +112,7 @@ export class View {
                 case 'warp': this.fx.push({ type: 'warp', x: e.from, y: 100, t: 0, life: 0.35 }, { type: 'warp', x: e.to, y: 100, t: 0, life: 0.35 }); break;
                 case 'super':
                     this.flash = { t: 0, dur: e.ult ? 1.2 : 0.72, side: e.side, key: e.key, name: e.name, ult: e.ult, el: EL_COLOR[e.el] || '#fff' };
+                    this.banner = null;      // the cut-in owns the middle of the screen
                     break;
                 case 'tag': this.say(e.dhc ? 'CROSSOVER!' : e.cancel ? 'TAG CANCEL' : 'TAG', '', SIDE_COLOR[e.side], 0.7, true, e.side); break;
                 case 'assist': this.say('ASSIST', '', SIDE_COLOR[e.side], 0.6, true, e.side); break;
@@ -186,7 +189,7 @@ export class View {
         const xs = [A, B].filter((f) => this.visible(f) && f.st !== 'exit');
         const mid = xs.length ? xs.reduce((s, f) => s + f.x, 0) / xs.length : 0;
         const gap = xs.length === 2 ? Math.abs(A.x - B.x) : 0;
-        const vw = Math.max(760, gap + 400);
+        const vw = Math.max(this.portrait ? 520 : 760, gap + 400);
         const s = Math.min(this.w / vw, (this.h * 0.5) / 300);
         const half = this.w / s / 2;
         const lim = Math.max(0, STAGE_HALF + 60 - half);
@@ -212,13 +215,21 @@ export class View {
         if (!im.complete || !im.naturalWidth) return;
         const iw = im.naturalWidth, ih = im.naturalHeight, F = info.floor;
         const floorY = this.ground + camY * s * 0.6;
-        const bs = Math.max(floorY / (F * ih), (H - floorY) / ((1 - F) * ih), (W * 1.3) / iw);
+        // portrait: fit the painting above the floor line and run its last rows on down under the deck
+        const bs = this.portrait
+            ? Math.max(floorY / (F * ih), (W * 1.3) / iw)
+            : Math.max(floorY / (F * ih), (H - floorY) / ((1 - F) * ih), (W * 1.3) / iw);
         const dw = iw * bs, dh = ih * bs;
         const extra = dw - W;
         const p = Math.max(-1, Math.min(1, camX / STAGE_HALF));
         const x = -extra / 2 - p * extra / 2 * 0.95;
         const y = floorY - F * dh;
         ctx.drawImage(im, x, y, dw, dh);
+        if (y + dh < H) {
+            ctx.drawImage(im, 0, ih - 6, iw, 6, x, y + dh - 1, dw, H - (y + dh) + 1);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.fillRect(0, y + dh, W, H - (y + dh));
+        }
         // a soft vignette keeps the fighters forward of the painting
         const g = ctx.createLinearGradient(0, 0, 0, H);
         g.addColorStop(0, 'rgba(0,0,0,0.35)'); g.addColorStop(0.25, 'rgba(0,0,0,0)'); g.addColorStop(0.85, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.3)');
@@ -556,7 +567,8 @@ export class View {
             const left = F.side === 0;
             const x = left ? W * 0.22 + slide : W * 0.78 - slide;
             ctx.globalAlpha = a;
-            ctx.translate(x, -bandH / 2 + meta.fy * sc * 0.55);
+            // the body's top just inside the band, so it shows head and chest (about half the body)
+            ctx.translate(x, -bandH / 2 + bandH * 0.05 + (meta.fy - meta.top) * sc);
             ctx.scale((left ? 1 : -1) * sc, sc);
             ctx.drawImage(im, -meta.fx, -meta.fy);
             ctx.restore();
@@ -620,20 +632,24 @@ export class View {
             const bs = small ? 26 : 34;
             const benchW = (T.f.length - 1) * (bs + 4) + 6;
             const px = left ? 8 + benchW : W - 8 - benchW - portrait;
-            const x0 = left ? px + portrait + 10 : px - 10 - Math.min(barW, px - 10 - W / 2 - 40);
-            const bw = left ? Math.min(barW, W / 2 - 40 - x0) : px - 10 - x0;
+            // narrow (portrait) screens: the bar gets its own row under the portraits, half the width each
+            const narrow = W < 520;
+            let x0 = left ? px + portrait + 10 : px - 10 - Math.min(barW, px - 10 - W / 2 - 40);
+            let bw = left ? Math.min(barW, W / 2 - 40 - x0) : px - 10 - x0;
+            if (narrow) { x0 = left ? 8 : W / 2 + 30; bw = W / 2 - 38; }
+            const by = narrow ? top + portrait + 10 : top + 4;     // the bar's top; the name and dots hang under it
             // the point fighter's portrait and bar
             ctx.fillStyle = 'rgba(0,0,0,0.55)';
             ctx.fillRect(px - 2, top - 2, portrait + 4, portrait + 4);
             this.head(P.key, px, top, portrait, !left, P.dead ? 0.4 : 1);
             ctx.strokeStyle = SIDE_COLOR[T.side]; ctx.lineWidth = 2; ctx.strokeRect(px - 2, top - 2, portrait + 4, portrait + 4);
-            this.bar(x0, top + 4, bw, barH, P, left);
+            this.bar(x0, by, bw, barH, P, left);
             ctx.font = `${small ? 14 : 19}px "Barlow Condensed", "Arial Narrow", sans-serif`;
             ctx.fillStyle = '#fff'; ctx.textAlign = left ? 'left' : 'right';
             ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,0.8)';
             const name = BY_KEY[P.key].name.toUpperCase();
-            ctx.strokeText(name, left ? x0 : x0 + bw, top + barH + (small ? 18 : 24));
-            ctx.fillText(name, left ? x0 : x0 + bw, top + barH + (small ? 18 : 24));
+            ctx.strokeText(name, left ? x0 : x0 + bw, by - 4 + barH + (small ? 18 : 24));
+            ctx.fillText(name, left ? x0 : x0 + bw, by - 4 + barH + (small ? 18 : 24));
             // the bench: small portraits with their health, the next one in line first
             const bench = [];
             for (let k = 1; k < T.f.length; k++) bench.push(T.f[(T.point + k) % T.f.length]);
@@ -665,7 +681,7 @@ export class View {
                 const cx = left ? x0 + bw - 10 - i * 18 : x0 + 10 + i * 18;
                 ctx.fillStyle = i < T.wins ? '#ffd23f' : 'rgba(0,0,0,0.5)';
                 ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-                ctx.beginPath(); ctx.arc(cx, top + barH + 16, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.arc(cx, by - 4 + barH + 16, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
             }
             // meter: three segments at the bottom
             // with the touch deck up the bottom corners belong to the thumbs: tuck it under the name
@@ -673,7 +689,7 @@ export class View {
             let mx = left ? 16 : W - 16 - mw, my = H - (small ? 14 : 24) - mh;
             if (this.touch) {
                 mw = Math.min(bw * 0.6, 260); mh = small ? 8 : 12;
-                mx = left ? x0 : x0 + bw - mw; my = top + barH + (small ? 26 : 34);
+                mx = left ? x0 : x0 + bw - mw; my = by - 4 + barH + (small ? 26 : 34);
             }
             const bars = Math.floor(T.meter / 100);
             ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(mx - 2, my - 2, mw + 4, mh + 4);
@@ -698,7 +714,7 @@ export class View {
             if (c) {
                 c.t += dt;
                 if (c.t > 1.4) this.combo[T.side] = null;
-                else if (c.hits >= 2) {
+                else if (c.hits >= 2 && !this.flash) {
                     const cx = left ? 24 : W - 24;
                     const cyy = H * 0.36;
                     ctx.globalAlpha = Math.min(1, (1.4 - c.t) * 3);

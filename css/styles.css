@@ -2032,6 +2032,17 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 207, 106, 0.6);
 }
 
+.game-preview.worldbreak,
+.carousel-slide-bg.worldbreak {
+    background: linear-gradient(135deg, #120a24 0%, #ff3d8b 55%, #ffd23f 100%);
+}
+
+.game-card.worldbreak .play-button {
+    background: linear-gradient(135deg, #ff3d8b, #ffb02e);
+    color: #1a0a1e;
+    box-shadow: 0 0 14px rgba(255, 61, 139, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -1,0 +1,230 @@
+/**
+ * browsertest.mjs — WORLDBREAK in real Chromium.
+ *
+ * desktop (1280×720): boot to the title with no errors, the ← Games link → Versus by click →
+ *   character select keeps focus off its buttons (Enter picks, never presses Back) → three picks
+ *   by keys → a stage → the VS splash → the fight. Real keys walk (D) and attack (J), Escape
+ *   pauses and the sim stops, Resume, U tags the next fighter in, the CPU finishing the match
+ *   shows the result sheet, and Title goes back. Story: Chapter 1's scene steps with Enter and
+ *   skips with Escape into its fight; Quit to Title from Pause. How to Play and Settings open
+ *   and close with Escape. No sideways scroll; the canvas fills the window.
+ * phones (touch only, real CDP touches) at 844×390 and 390×844: taps through Versus, select and
+ *   the stages, the touch deck appears in the fight, the stick walks, L attacks, every control
+ *   is ≥ 44 px and on screen, no sideways scroll, the canvas matches the visible viewport.
+ * nostorage: localStorage throws; the game still boots and fights.
+ * Fails on any console error, page error or failed request.
+ *
+ *   node game-167/dev/browsertest.mjs                     # serves the repo from disk itself
+ *   BASE=http://127.0.0.1:8167 node game-167/dev/browsertest.mjs   # or a static server at the repo root
+ *
+ * Env: BASE, ONLY=desktop,phones,nostorage.
+ */
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const { chromium } = createRequire(import.meta.url)('playwright');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '../..');
+const BASE = process.env.BASE || 'http://wb.local';
+const OUT = path.join(HERE, 'shots');
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const want = (name) => !ONLY.length || ONLY.includes(name);
+fs.mkdirSync(OUT, { recursive: true });
+
+const TYPES = {
+    '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp',
+    '.png': 'image/png', '.jpg': 'image/jpeg', '.mp3': 'audio/mpeg', '.json': 'application/json', '.woff2': 'font/woff2',
+    '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
+};
+
+let fails = 0;
+let errors = [];
+let browser = null;
+
+async function open(viewport, { touch = false, nostorage = false } = {}) {
+    if (browser) await browser.close();
+    browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+    const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
+    if (!process.env.BASE) {
+        // no server: answer every request from the repo on disk
+        await ctx.route('http://wb.local/**', async (r) => {
+            let p = decodeURIComponent(new URL(r.request().url()).pathname);
+            if (p.endsWith('/')) p += 'index.html';
+            const file = path.join(ROOT, p);
+            if (!file.startsWith(ROOT) || !fs.existsSync(file)) return r.fulfill({ status: 404, body: '' });
+            r.fulfill({ status: 200, contentType: TYPES[path.extname(p)] || 'application/octet-stream', body: fs.readFileSync(file) });
+        });
+    }
+    await ctx.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+    await ctx.addInitScript((ns) => {
+        if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
+        else try { localStorage.clear(); } catch { /* */ }
+    }, nostorage);
+    const page = await ctx.newPage();
+    errors = [];
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('requestfailed', (r) => { if (!r.url().includes('favicon')) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
+    page.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('favicon')) errors.push(`http ${r.status()}: ${r.url()}`); });
+    await page.goto(`${BASE}/game-167/index.html?debug=1&fast=3`);
+    await page.waitForFunction(() => window.__wb && !document.getElementById('title').hidden, null, { timeout: 30000 });
+    return page;
+}
+
+const check = (cond, msg) => { if (!cond) { fails++; console.log('  FAIL', msg); } else console.log('  ok', msg); return cond; };
+const Q = (page, fn, arg) => page.evaluate(fn, arg);
+const shot = (page, name) => page.screenshot({ path: path.join(OUT, `bt-${name}.png`) });
+const until = (page, fn, msg, timeout = 20000, arg = null) =>
+    page.waitForFunction(fn, arg, { timeout, polling: 50 }).then(() => check(true, msg), () => check(false, msg));
+const visible = (page, id) => Q(page, (i) => { const e = document.getElementById(i); return !!e && !e.hidden && e.getClientRects().length > 0; }, id);
+const noSideScroll = (page) => Q(page, () => document.documentElement.scrollWidth <= window.innerWidth + 1);
+const canvasFits = (page) => Q(page, () => {
+    const c = document.getElementById('view').getBoundingClientRect();
+    const vw = window.visualViewport?.width || innerWidth, vh = window.visualViewport?.height || innerHeight;
+    return Math.abs(c.width - vw) < 2 && Math.abs(c.height - vh) < 2;
+});
+const errCheck = (label) => { check(errors.length === 0, `${label}: no console errors, page errors or failed requests${errors.length ? '\n    ' + errors.join('\n    ') : ''}`); errors = []; };
+const p1x = (page) => Q(page, () => __wb.point(0).x);
+
+// ------------------------------------------------------------------ desktop
+if (want('desktop')) {
+    console.log('\n== desktop 1280×720');
+    const page = await open({ width: 1280, height: 720 });
+    check(await Q(page, () => document.getElementById('back-link')?.getAttribute('href') === '../index.html'), 'the ← Games link goes to the collection');
+    check(/\d+\.\d+\.\d+/.test(await Q(page, () => document.getElementById('version').textContent)), 'the title shows the version');
+    check(await noSideScroll(page), 'no sideways scroll on the title');
+    await shot(page, 'title');
+
+    await page.click('#title-menu [data-act="versus"]');
+    await until(page, () => !document.getElementById('versus').hidden, 'Versus opens its setup sheet');
+    await page.click('#versus [data-act="go"]');
+    await until(page, () => !document.getElementById('select').hidden && document.getElementById('versus').hidden, 'Choose Fighters opens character select');
+    check(await Q(page, () => document.activeElement === document.body || !document.activeElement || document.activeElement.tagName !== 'BUTTON'), 'no button in character select holds focus');
+    for (const k of ['ArrowRight', 'Enter', 'ArrowRight', 'Enter', 'ArrowDown', 'Enter']) { await page.keyboard.press(k); await page.waitForTimeout(80); }
+    await shot(page, 'select');
+    await until(page, () => !document.getElementById('stages').hidden, 'three picks by keys lead to the stage choice');
+    await page.click('#stage-grid .stage-card:nth-child(2)');
+    await until(page, () => !document.getElementById('vs').hidden, 'a stage card shows the VS splash');
+    await until(page, () => __wb.mode === 'fight' && __wb.G && __wb.G.phase === 'fight', 'the fight starts', 30000);
+    check(await canvasFits(page), 'the canvas fills the window');
+
+    await Q(page, () => { __wb.run.bots[1] = null; });   // an idle opponent, so nothing pushes P1 around
+    const x0 = await p1x(page);
+    await page.keyboard.down('KeyD'); await page.waitForTimeout(450); await page.keyboard.up('KeyD');
+    check((await p1x(page)) > x0 + 10, 'holding D walks forward');
+    const sw = await Q(page, () => __wb.seen.swing || 0);
+    await page.keyboard.press('KeyJ');
+    await until(page, (n) => (__wb.seen.swing || 0) > n, 'J swings a light attack', 5000, sw);
+    await shot(page, 'fight');
+
+    await page.keyboard.press('Escape');
+    await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
+    const t0 = await Q(page, () => __wb.G.tick);
+    await page.waitForTimeout(400);
+    check((await Q(page, () => __wb.G.tick)) === t0, 'the sim stops while paused');
+    await page.click('#pause-menu [data-act="resume"]');
+    await until(page, (t) => __wb.G.tick > t, 'Resume runs it again', 5000, t0);
+
+    const tags = await Q(page, () => __wb.seen.tag || 0);
+    for (let i = 0; i < 12 && (await Q(page, () => __wb.seen.tag || 0)) === tags; i++) { await page.keyboard.press('KeyU'); await page.waitForTimeout(250); }
+    check((await Q(page, () => __wb.seen.tag || 0)) > tags, 'U tags the next teammate in');
+
+    await Q(page, () => { __wb.autoplay(8); __wb.run.bots[1] = __wb.run.bots[0]; __wb.ff(600); });
+    await until(page, () => !document.getElementById('result').hidden, 'the match ends on the result sheet', 15000);
+    await shot(page, 'result');
+    await Q(page, () => [...document.querySelectorAll('#result-menu button')].find((b) => b.textContent === 'Title').click());
+    await until(page, () => !document.getElementById('title').hidden, 'Title goes back to the title');
+
+    // story: the scene steps and skips into the chapter's fight
+    await page.click('#title-menu [data-act="story"]');
+    await until(page, () => !document.getElementById('chapters').hidden, 'Story opens the chapter list');
+    await page.click('#ch-play');
+    await until(page, () => !document.getElementById('scene').hidden, 'Play opens the chapter scene');
+    const line = () => Q(page, () => document.querySelector('#scene').textContent);
+    const l0 = await line();
+    await page.waitForTimeout(600);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+    check((await line()) !== l0, 'Enter steps the scene on');
+    // Chapter 1 is the prologue and then the chapter's own scene: Escape skips each
+    for (let i = 0; i < 4 && (await visible(page, 'scene')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
+    await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight', 'Escape skips the scenes into the chapter fight', 30000);
+    await shot(page, 'story');
+    await page.keyboard.press('Escape');
+    await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses the story fight');
+    await page.click('#pause-menu [data-act="quit"]');
+    await until(page, () => !document.getElementById('title').hidden && __wb.mode !== 'fight', 'Quit to Title leaves the fight');
+
+    for (const id of ['howto', 'settings']) {
+        await page.click(`#title-menu [data-act="${id}"]`);
+        await until(page, (i) => !document.getElementById(i).hidden, `${id} opens`, 5000, id);
+        await page.keyboard.press('Escape');
+        await until(page, (i) => document.getElementById(i).hidden, `Escape closes ${id}`, 5000, id);
+    }
+    check(await noSideScroll(page), 'no sideways scroll');
+    errCheck('desktop');
+}
+
+// ------------------------------------------------------------------ phones
+if (want('phones')) {
+    for (const [w, h] of [[844, 390], [390, 844]]) {
+        console.log(`\n== phone ${w}×${h} (touch only)`);
+        const page = await open({ width: w, height: h }, { touch: true });
+        const cdp = await page.context().newCDPSession(page);
+        const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+        const tap = async (sel) => {
+            const r = await Q(page, (s) => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; }, sel);
+            if (!r) return check(false, `tap target ${sel} exists`);
+            await page.touchscreen.tap(r.x, r.y);
+            await page.waitForTimeout(120);
+            return true;
+        };
+        await tap('#title-menu [data-act="versus"]');
+        await until(page, () => !document.getElementById('versus').hidden, 'a tap opens Versus');
+        await tap('#versus [data-act="go"]');
+        await until(page, () => !document.getElementById('select').hidden, 'a tap opens character select');
+        for (const n of [3, 4, 5]) { await tap(`#sel-grid .tile:nth-child(${n})`); await tap(`#sel-grid .tile:nth-child(${n})`); }
+        await until(page, () => !document.getElementById('stages').hidden, 'taps pick a team (first tap points, second picks)');
+        await tap('#stage-grid .stage-card:nth-child(3)');
+        await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight', 'a tap on a stage starts the fight', 30000);
+        await until(page, () => !document.getElementById('touch').hidden, 'the touch deck is up in the fight');
+        const ctrls = await Q(page, () => [...document.querySelectorAll('#touch .tbtn, #btn-pause')].map((e) => {
+            const b = e.getBoundingClientRect();
+            return { id: e.id, ok: b.width >= 44 && b.height >= 44 && b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight };
+        }));
+        check(ctrls.length >= 7 && ctrls.every((c) => c.ok), `every touch control is ≥ 44 px and on screen${ctrls.filter((c) => !c.ok).map((c) => ' ' + c.id).join('')}`);
+        check(await canvasFits(page), 'the canvas matches the visible viewport');
+        check(await noSideScroll(page), 'no sideways scroll');
+
+        const zone = await Q(page, () => { const b = document.getElementById('stick-zone').getBoundingClientRect(); return { x: b.x + Math.min(90, b.width / 2), y: b.y + b.height * 0.6 }; });
+        await Q(page, () => { __wb.run.bots[1] = null; });
+        const x0 = await p1x(page);
+        await touch('touchStart', zone.x, zone.y);
+        for (let i = 1; i <= 6; i++) { await touch('touchMove', zone.x + i * 10, zone.y); await page.waitForTimeout(30); }
+        await page.waitForTimeout(450);
+        await touch('touchEnd', 0, 0);
+        check((await p1x(page)) > x0 + 10, 'the stick walks forward');
+        const sw = await Q(page, () => __wb.seen.swing || 0);
+        await tap('#t-L');
+        await until(page, (n) => (__wb.seen.swing || 0) > n, 'the L button attacks', 5000, sw);
+        await shot(page, `phone-${w}x${h}`);
+        errCheck(`phone ${w}×${h}`);
+    }
+}
+
+// ------------------------------------------------------------------ nostorage
+if (want('nostorage')) {
+    console.log('\n== nostorage');
+    const page = await open({ width: 1024, height: 640 }, { nostorage: true });
+    await Q(page, () => { __wb.fight([['c001', 'c028', 'c137'], ['c022', 'c064', 'c014']], { stage: 'castle', bot: 5 }); });
+    await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight', 'boots and fights with localStorage blocked', 30000);
+    await Q(page, () => __wb.ff(20));
+    check(await Q(page, () => __wb.G.tick > 600), 'the fight runs');
+    errCheck('nostorage');
+}
+
+await browser?.close();
+console.log(fails ? `\n${fails} FAILED` : '\nall passed');
+process.exit(fails ? 1 : 0);

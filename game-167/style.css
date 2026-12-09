@@ -258,7 +258,7 @@ table.keys th { color: var(--cyan); font-weight: 600; }
 #t-S { right: 6px; bottom: 50px; border-color: var(--hot); }
 #t-T { right: 120px; bottom: 82px; font-size: 17px; border-color: var(--cyan); }
 #t-SH { right: 40px; bottom: 126px; width: 70px; height: 54px; border-radius: 27px; font-size: 16px; border-color: var(--accent); }
-#t-AS { right: 186px; bottom: 112px; width: 58px; height: 46px; border-radius: 23px; font-size: 13px; }
+#t-AS { right: 184px; bottom: 108px; width: 62px; height: 52px; border-radius: 26px; font-size: 13px; }
 @media (max-height: 420px) { #pad { transform: scale(0.88); transform-origin: right bottom; } }
 
 #toasts { position: fixed; top: calc(120px + var(--safe-t)); left: 50%; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }

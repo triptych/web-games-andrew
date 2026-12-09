@@ -58,8 +58,12 @@ export function botInput(G, side, B) {
         if (K.sp.U.kind === 'uprising' || K.sp.U.kind === 'antiair_shot' || K.sp.U.kind === 'spinkick') return plan(B, [{ f: -1, b: ['S'], n: 2 }]);
         return plan(B, [{ y: 0, b: ['H'], n: 2 }]);
     }
-    // punish a whiffed move in its recovery
-    if (m && O.t > m.startup + m.active && !O.contact && dist < 190 && r() < lvl * 0.1) return combo(B, K, meter, lvl);
+    // punish a whiffed move in its recovery: with a super when it reaches, else a combo
+    const whiff = m && O.t > m.startup + m.active && !O.contact;
+    if (whiff && meter >= 100 && lvl >= 3 && dist < reachOf(K.sup) && r() < 0.1 + lvl * 0.05) return superPlan(B, meter, lvl);
+    if (whiff && dist < 190 && r() < lvl * 0.1) return combo(B, K, meter, lvl);
+    // a full bar stock is wasted meter: look for a chance to spend it
+    if (meter >= 300 && dist < reachOf(K.sup) && P.y === 0 && O.st !== 'block' && r() < 0.012 * lvl) return superPlan(B, meter, lvl);
     // tag out when hurting and a teammate is fresher
     const bench = T.f.filter((f) => !f.dead && f.field === 'bench');
     if (bench.length && T.tagCd === 0 && P.hp < P.maxHp * 0.3 && bench.some((f) => f.hp > P.hp * 1.6) && r() < 0.03 * lvl) return plan(B, [{ b: ['T'], n: 2 }]);
@@ -102,6 +106,16 @@ export function botInput(G, side, B) {
     return plan(B, [{ f: r() < 0.5 ? 1 : 0, n: reactOf(lvl) }]);
 }
 
+/** How far a super reaches, roughly, from its kind. */
+function reachOf(sup) {
+    return { super_beam: 880, super_barrage: 640, super_pillar: 560, super_rush: 330, super_grab: 135 }[sup.kind] || 200;
+}
+/** A super, or with three bars and a good enough player, the ultimate (↓S+H). */
+function superPlan(B, meter, lvl) {
+    const ult = meter >= 300 && lvl >= 4 && B.rng() < 0.6;
+    return plan(B, [{ ...(ult ? { y: 1 } : {}), b: ['S', 'H'], n: 2 }, { n: 20 }]);
+}
+
 function plan(B, steps) {
     B.plan = steps.map((s) => ({ ...s, n0: s.n }));
     return { x: 0, y: 0, L: false, H: false, S: false, T: false };   // the plan starts next frame
@@ -119,7 +133,7 @@ function combo(B, K, meter, lvl) {
         const id = sig[i];
         if (id === 'sup' && meter < 100) break;
         const s = id === 'L2' ? { y: 1, b: ['L'] } : id === 'L5' ? { b: ['L'] } : id === 'H5' ? { b: ['H'] } : id === 'H2' ? { y: 1, b: ['H'] }
-            : id === 'sup' ? { b: ['S', 'H'] } : { ...SLOT_DIR[id], b: ['S'] };
+            : id === 'sup' ? (meter >= 300 && lvl >= 6 ? { y: 1, b: ['S', 'H'] } : { b: ['S', 'H'] }) : { ...SLOT_DIR[id], b: ['S'] };
         // wait for this hit to land before the next press (L presses chain faster)
         const m = K.normals[id] || K.sp[id] || K[id];
         steps.push({ ...s, n: 2 });

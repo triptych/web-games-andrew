@@ -457,7 +457,7 @@ if (DEBUG) {
     window.__wb = {
         get G() { return G; },
         get mode() { return mode; },
-        get fight() { return fight; },
+        get run() { return fight; },   // the fight in progress (fight() below starts one)
         seen, view, ui, audio, input, progress: () => progress,
         /** Start a fight straight away: teams, stage, players; both sides played by bots at level `bot` if given. */
         fight(teams, o = {}) {
