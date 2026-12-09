@@ -6,7 +6,7 @@
  *   node game-166/dev/play.mjs phone "__ld.start(3)" 800 390 844 touch
  *
  * The snippet runs with ?debug=1, so window.__ld is there (see dev/README.md). It is the body of
- * an async function: `return` a value to print it. Q='&fast=4' adds URL parameters.
+ * an async function: `return` a value to print it. Q='&fast=4' adds URL parameters, DSF=2 a device pixel ratio.
  * Screenshot: game-166/dev/shots/<name>.png.
  */
 import { chromium } from 'playwright';
@@ -25,7 +25,7 @@ const browser = await chromium.launch({
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
 });
 const isTouch = touch === 'touch';
-const page = await (await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, hasTouch: isTouch, isMobile: isTouch })).newPage();
+const page = await (await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +(process.env.DSF || 1), hasTouch: isTouch, isMobile: isTouch })).newPage();
 if (PKG) {
     await page.route('https://unpkg.com/**', (route) => {
         const file = path.join(PKG, new URL(route.request().url()).pathname.replace(/^\/three@0\.165\.0\//, ''));

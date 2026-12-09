@@ -101,7 +101,8 @@ js/sim/             pure: no DOM, no clock, no Math.random
   game.js           newGame, step, act, runs and floors, death, boss arenas, save/load
   bot.js            an auto-player for tests, balance and the title screen's attract mode
   path.js           click-to-move paths over explored tiles (Dijkstra, 8 directions, no corner cutting)
-js/view/            Canvas 2D: pixel world from the atlas, lighting, fog, particles, the village
+js/view/            Canvas 2D at the screen's resolution: pixel-art tiles and effects, painted sprites with
+                    8-way walk cycles (art/actors.png), lighting, fog, particles, the village
 js/ui.js            DOM screens, HUD, the villagers' sheets, inventory, skills, beacons
 js/audio.js         ElevenLabs music, effects and voices; Web Audio synthesis as the fallback
 js/input.js         keyboard, gamepad and the touch deck → the sim's input shape
@@ -135,6 +136,14 @@ The art, music, effects and voices were generated with ElevenLabs. The prompts a
 scripts are in `dev/art/` and `dev/audio/`. Every sound has a Web Audio fallback, and the world can
 be drawn without the atlas, so the game still plays if a file fails to load.
 
+**Walk cycles (1.4).** Wick, the six foes and the three guardians each have a sheet of 15 frames: five
+painted directions (down, down-right, right, up-right, up) by three walk steps (two strides and the
+passing pose; a slime's are squashed, round and stretched, a wisp's and the Warden's drift). The view
+mirrors the right-facing three for the left, which makes eight directions, and picks the step from the
+distance walked (tracked by the view, not the sim), so pushing into a wall doesn't walk on the spot and
+a foe's cycle matches its pace. The frames, and the props and dropped loot, are stored at 3 sheet pixels
+per game pixel and drawn at the screen's own resolution; the tiles and effects stay chunky pixel art.
+
 ## Changelog
 
 - **1.0.0**: first release.
@@ -148,3 +157,6 @@ be drawn without the atlas, so the game still plays if a file fails to load.
 - **1.3.1**: the waystones and the stairs ask before they take Wick off a floor (Stay is focused).
 - **1.3.2**: the potions in the HUD are buttons (a click drinks that one), with an R hint and a low-health toast;
   How to Play and Settings opened from Pause draw on top of it.
+- **1.4.0**: eight-direction walk cycles for Wick, every foe and every guardian, and sharp sprites: the
+  characters, props and loot are painted at three times the detail and the Deepwood is drawn at the
+  screen's own resolution instead of being scaled up from 16 px a tile.

@@ -1,7 +1,7 @@
 // Lanterns of the Deepwood — tuning and constants. Shared by the sim, the view and the tests.
 // World units are tiles (the view draws a tile as 16 px). Times are seconds.
 
-export const VERSION = '1.3.2';
+export const VERSION = '1.4.0';
 export const SAVE_KEY = 'lanterns-deepwood.v1';
 
 export const STEP = 1 / 120;              // fixed simulation step (s)
