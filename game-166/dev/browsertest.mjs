@@ -380,6 +380,29 @@ async function desktop() {
         "the floor's omens show under the purse");
     check(await Q(page, () => __ld.G.run.foes.some((f) => f.champ)), 'the Mistdeep floor has champions');
     await shot(page, 'desktop-mistdeep');
+
+    // checkpoints: floor 10 says what is left; clearing it offers floor 11 at the next departure
+    await Q(page, () => { __ld.G.run.pending = 'descend'; });
+    await until(page, () => __ld.G.run?.floor === 9 && /Checkpoint: .*left/.test(document.getElementById('hud-omens').textContent), 'a checkpoint floor shows what is left to clear');
+    await Q(page, () => {
+        const R = __ld.G.run;
+        for (const f of R.foes) f.hp = 0;
+        R.foes = [];
+        for (const c of R.map.chests) c.open = true;
+        for (const q of R.map.posts) q.lit = true;
+        __ld.G.p.inv = 99;
+    });
+    await until(page, () => __ld.G.meta.checkpoints.includes(9) && /Checkpoint cleared/.test(document.getElementById('hud-omens').textContent), 'clearing it marks the checkpoint cleared');
+    await shot(page, 'desktop-checkpoint');
+    await Q(page, () => { __ld.G.run.pending = 'home'; });
+    await until(page, () => __ld.G.scene === 'village' && !document.getElementById('result').hidden, 'home again');
+    await click(page, '#result [data-close]');
+    await until(page, () => document.getElementById('result').hidden, 'the result sheet closes');
+    await click(page, '#v-go');
+    await until(page, () => !document.getElementById('depart').hidden && document.querySelector('#depart-body [data-f="10"]'), 'Into the Deepwood offers floor 11, below the cleared checkpoint');
+    await shot(page, 'desktop-depart');
+    await click(page, '#depart-body [data-f="10"]');
+    await until(page, () => __ld.G.scene === 'dungeon' && __ld.G.run.floor === 10, 'and starts Wick there');
     reportErrors('desktop');
 }
 

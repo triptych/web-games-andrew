@@ -105,6 +105,9 @@ b { color: var(--accent); font-weight: 700; }
 #hud-carry span { display: inline-flex; align-items: center; gap: 2px; }
 #hud-omens { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 46vw; }
 #hud-omens .omen { font-size: 11px; padding: 2px 6px; border-radius: 9px; background: rgba(40, 30, 60, 0.75); border: 1px solid rgba(190, 160, 255, 0.45); color: #d9ccff; text-shadow: 0 1px 0 #000; }
+#hud-omens .omen.checkpoint { border-color: rgba(255, 211, 106, 0.6); color: #ffe7a8; background: rgba(60, 44, 16, 0.8); }
+#hud-omens .omen.checkpoint.done { border-color: rgba(127, 208, 74, 0.7); color: #c8f0a0; background: rgba(24, 50, 20, 0.8); }
+#depart-body .btn small { display: block; font-size: 11px; margin-top: 2px; }
 #hud-omens .omen.good { border-color: rgba(207, 230, 255, 0.6); color: #e8f4ff; background: rgba(30, 50, 80, 0.75); }
 .ico-star { display: inline-block; line-height: 1; color: #e8f4ff; text-shadow: 0 0 6px #8fc4ff, 0 0 2px #fff; vertical-align: middle; }
 .starwell-h { display: flex; align-items: center; gap: 6px; margin: 14px 0 2px; color: #e8f4ff; }

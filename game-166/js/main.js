@@ -42,7 +42,7 @@ const ui = new UI({
     onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.setShake(s.shake !== 'off'); updateTouch(); },
     onDeleteSave: () => { clearSave(); refreshTitle(); },
     act: (a) => { const r = act(G, a); flushEvents(); if (r?.ok) saveGame(G); return r; },
-    start: (depth) => setOut(depth),
+    start: (depth, floor = null) => setOut(depth, floor),
 });
 view.onResize = () => { ui.cache.spots = null; };
 mouse.onHint = (t) => ui.toast(t, 2600);
@@ -118,9 +118,9 @@ function startGame(g) {
     if (G.scene === 'village' && !G.meta.intro && !bot) ui.openIntro(G);
 }
 
-function setOut(depth) {
+function setOut(depth, floor = null) {
     if (G.scene !== 'village') return;
-    const r = act(G, { type: 'start', depth });
+    const r = act(G, { type: 'start', depth, floor });
     if (!r.ok) { ui.toast(r.msg); return; }
     document.activeElement?.blur?.();
     input.flush();
