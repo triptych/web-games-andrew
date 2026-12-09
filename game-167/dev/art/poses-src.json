@@ -184,5 +184,5 @@
     "c098": "made with the reworded prompt (seed 167098)",
     "c143": "declined again (content_policy_violation); keeps its single sprite"
   },
-  "originals": "dev/art/poses-raw/<key>.webp: every sheet as fal returned it, saved as lossless WebP (pixel for pixel the same as the PNG)"
+  "originals": "dev/art/poses-raw/<key>.webp: every sheet as fal returned it, as lossless WebP. Every visible pixel and alpha value matches the PNG; only the colour under fully transparent pixels is dropped."
 }
