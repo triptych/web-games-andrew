@@ -137,7 +137,8 @@ export class UI {
 
     // ------------------------------------------------------------------ character select
     /**
-     * opts: { players: 1|2, size, cpuPick (player 1 also picks the second team), pool (keys), title, onDone(teams), onBack() }
+     * opts: { players: 1|2, size, cpuPick (player 1 also picks the second team), pool (keys), title, marks (a Set of
+     *   keys shown with a ✓), onDone(teams), onBack() }
      */
     openSelect(opts) {
         const pool = opts.pool || PLAYABLE;
@@ -149,7 +150,7 @@ export class UI {
         for (const key of pool) {
             const F = BY_KEY[key];
             const b = document.createElement('button');
-            b.className = 'tile'; b.dataset.key = key; b.tabIndex = -1;
+            b.className = 'tile' + (opts.marks?.has(key) ? ' cleared' : ''); b.dataset.key = key; b.tabIndex = -1;
             b.setAttribute('aria-label', `${F.name}, from ${F.title}`);
             b.title = `${F.name} · ${F.title}`;
             b.appendChild(face(key));

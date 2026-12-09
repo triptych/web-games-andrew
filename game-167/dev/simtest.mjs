@@ -14,6 +14,8 @@
  *    the bench, the next teammate jumping in after a KO.
  * 5. determinism: same seed and inputs → same fight; a save round trip mid-fight plays on identically.
  * 6. bot: GAMES bot-vs-bot matches finish, with per-step invariants; a level 8 bot beats a level 1.
+ * 7. trainer: for every playable fighter, pressing what each Trainer lesson says passes that lesson, the
+ *    signature combo included, and nothing else passes it.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -292,6 +294,79 @@ if (want('bot')) {
         if (G.winner === (g % 2 ? 1 : 0)) strong++;
     }
     ok(strong >= 6, `a level 8 bot beats a level 1 bot (${strong}/8)`);
+}
+
+if (want('trainer')) {
+    section('trainer');
+    const Tr = await import('../js/trainer.js');
+    // what a player presses for each lesson: steps of { x, y, b (buttons, pressed on the step's first frame), n frames }
+    const DIR = { N: {}, F: { x: 1 }, D: { y: 1 }, U: { x: -1 } };
+    const press = (K, id) => {
+        if (id === 'L5') return [{ b: ['L'], n: 2 }];
+        if (id === 'H5') return [{ b: ['H'], n: 2 }];
+        if (id === 'L2') return [{ y: 1, b: ['L'], n: 2 }];
+        if (id === 'H2') return [{ y: 1, b: ['H'], n: 2 }];
+        if (id === 'air') return [{ y: -1, n: 6 }, { n: 4 }, { b: ['L'], n: 2 }];
+        if (id === 'A') return [{ y: -1, n: 6 }, { n: 4 }, { b: ['S'], n: 2 }];
+        if (id === 'throw') return [{ x: 1, b: ['H'], n: 2 }];
+        if (id === 'sup') return [{ b: ['S', 'H'], n: 2 }];
+        if (id === 'ult') return [{ y: 1, b: ['S', 'H'], n: 2 }];
+        return [{ ...DIR[id], b: ['S'], n: 2 }];
+    };
+    // the signature combo, as the lesson says: each part pressed the moment the one before connects
+    const playCombo = (G, tr, K, parts = K.combo) => {
+        const D = M.pointOf(G.teams[1]);
+        let i = 0, wait = 0, seen = 0, idle = 0;
+        for (let f = 0; f < 600; f++) {
+            let inp = {};
+            if (D.combo > 0 && D.combo !== seen) wait = 1;
+            seen = D.combo;
+            if (i < parts.length && (i === 0 || wait > 0) && (wait === 0 || --wait === 0)) {
+                const p = press(K, parts[i] === 'sup' ? 'sup' : parts[i])[0];
+                inp = { x: p.x || 0, y: p.y || 0, ...Object.fromEntries(p.b.map((b) => [b, true])) };
+                i++; wait = -1;
+            }
+            M.step(G, [inp, {}]); G.events.length = 0;
+            const l = tr.watch(G);
+            if (l) return l;
+            if (i >= parts.length && ++idle > 120) break;
+        }
+        return null;
+    };
+    const play = (G, tr, steps, extra = 90) => {
+        const list = steps.flatMap((s) => Array.from({ length: s.n }, (_, i) => ({ x: s.x || 0, y: s.y || 0, L: false, H: false, S: false, T: false, ...(i === 0 ? Object.fromEntries((s.b || []).map((b) => [b, true])) : {}) })));
+        for (let i = 0; i < list.length + extra; i++) {
+            M.step(G, [list[i] || {}, {}]); G.events.length = 0;
+            const l = tr.watch(G);
+            if (l) return l;
+        }
+        return null;
+    };
+    const tr0 = { dummy: 'stand', meter: 'inf', dummySide: 1 };
+    let passed = 0, total = 0;
+    const miss = [];
+    for (const key of Fi.PLAYABLE) {
+        const lessons = Tr.lessonsFor(key);
+        const K = M.kitOf(key);
+        for (const [i, l] of lessons.entries()) {
+            const G = ready([[key], ['c001']], { training: tr0, meter: [300, 0], x0: -40, x1: l.id === 'throw' || l.id === 'combo' ? 20 : 60 });
+            const tr = new Tr.Trainer(key);
+            tr.go(i);
+            total++;
+            const got = l.id === 'combo' ? playCombo(G, tr, K) : play(G, tr, press(K, l.id));
+            if (got && got.id === l.id) passed++; else miss.push(`${key}:${l.id}`);
+        }
+    }
+    ok(miss.length === 0, `every lesson passes when played as written (${passed}/${total})${miss.length ? ': ' + miss.slice(0, 12).join(' ') : ''}`);
+    // the wrong move passes nothing: a jab during the sweep lesson, or a combo cut short
+    {
+        const G = ready([['c001'], ['c021']], { training: tr0 });
+        const tr = new Tr.Trainer('c001'); tr.go(3);
+        ok(play(G, tr, [{ b: ['L'], n: 2 }], 40) === null, 'a jab does not pass the sweep lesson');
+        const G2 = ready([['c001'], ['c021']], { training: tr0, meter: [300, 0] });
+        const t2 = new Tr.Trainer('c001'); t2.go(t2.lessons.length - 1);
+        ok(playCombo(G2, t2, M.kitOf('c001'), M.kitOf('c001').combo.slice(0, 3)) === null, 'half the combo does not pass the combo lesson');
+    }
 }
 
 console.log(`\n${checks - fails}/${checks} checks passed`);

@@ -1,6 +1,7 @@
 # WORLDBREAK: art
 
-Every picture in the game was made with ElevenLabs (the creative flow tools), model **`gemini-nano-banana-2.1`**:
+The fighter line-ups and the stages were made with ElevenLabs (the creative flow tools), model **`gemini-nano-banana-2.1`**;
+the pose frames (below) with fal's Nano Banana 3:
 
 | What | Images | Settings |
 |---|---|---|
@@ -73,6 +74,33 @@ From left to right:
 
 Background: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface.
 ```
+
+## Pose frames (v1.0.3)
+
+Each fighter also has five pose frames: **punch, kick, special, guard and hurt**. They were made with fal's
+**Nano Banana 3** (`google/nano-banana-3/edit`), one sheet per fighter, with that fighter's own sprite
+(`art/fighters/<key>.webp`) as the reference image. Each sheet is 2K, 16:9 (2720×1530), a transparent
+PNG, with seed 167000 + the fighter's number (UNTITLED 167200, UNTITLED, Final Build 167201).
+
+[poses-src.json](poses-src.json) holds the prompt, the settings and the fal URL of every sheet. Every sheet
+used the same prompt. It asks for six frames in a 3×2 grid, IDLE PUNCH KICK on top and SPECIAL GUARD HURT
+below, all facing right like the reference. fal's content filter declined c098 and c143, and those two
+keep their single sprite.
+
+- Download the sheets as `RAW_DIR/<key>.png` (the URLs are in `poses-src.json`).
+- Run `python3 -I game-167/dev/art/poses.py RAW_DIR [PREVIEW_DIR]`. It:
+  - finds the empty gap between the rows and the two gaps in each row, and takes every shape in a cell as that frame;
+  - scales the sheet so its IDLE frame matches the sprite's 440 px body;
+  - writes `art/fighters/poses/<key>.webp` (the other five frames in a row, at 60% size) and
+    `js/view/posemeta.js` (each frame's rectangle and foot point).
+- The IDLE frame is only the yardstick: standing still uses the original sprite.
+- Frames drawn facing left are listed in [poses-flip.json](poses-flip.json) and mirrored. Only c022's hurt
+  frame needed it.
+- `PREVIEW_DIR` gets contact sheets: each fighter's sprite, then its five frames, on one foot line. Every
+  sheet was checked by eye.
+
+`js/view/view.js` picks the frame from the fighter's state and the move's kind (`FRAME_OF`). The wind-up
+keeps the sprite. The strike shows the frame from halfway through the startup to partway into the recovery.
 
 ## Stages
 

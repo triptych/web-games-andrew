@@ -65,6 +65,20 @@
 
     <div id="toasts" aria-live="polite"></div>
 
+    <!-- Trainer: the lesson in progress, over the fight -->
+    <div id="trainer-hud" hidden>
+        <div class="tr-top">
+            <button class="tr-nav" data-tr="prev" aria-label="Previous lesson">‹</button>
+            <span id="tr-count"></span>
+            <button class="tr-nav" data-tr="next" aria-label="Next lesson">›</button>
+        </div>
+        <div class="tr-title" id="tr-title"></div>
+        <div class="tr-name" id="tr-name"></div>
+        <div class="tr-how" id="tr-how" aria-live="polite"></div>
+        <div class="tr-dots" id="tr-dots"></div>
+        <div class="tr-keys" id="tr-keys"></div>
+    </div>
+
     <!-- ============================================================ screens -->
     <div id="title" class="screen">
         <div class="title-wrap">
@@ -73,6 +87,7 @@
                 <button data-act="story" class="btn primary">Story <em id="story-badge"></em></button>
                 <button data-act="arcade" class="btn">Arcade</button>
                 <button data-act="versus" class="btn">Versus</button>
+                <button data-act="trainer" class="btn">Trainer <em id="trainer-badge"></em></button>
                 <button data-act="training" class="btn">Training</button>
                 <button data-act="howto" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>

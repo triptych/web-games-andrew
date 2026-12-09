@@ -1,11 +1,13 @@
 // The Canvas 2D view. Reads G, answers events with effects, never writes G.
 //
-// Each fighter is one painted sprite (art/fighters/<key>.webp). Motion comes from pose transforms: a
-// breath, a lean, a lunge, a squash, a spin. Effects are drawn over the sprites: smears, sparks,
+// Each fighter is a painted sprite (art/fighters/<key>.webp) plus five pose frames (punch, kick, special,
+// guard, hurt in art/fighters/poses/<key>.webp) shown while attacking, guarding or getting hit. Motion comes
+// from pose transforms over those pictures: a breath, a lean, a lunge, a squash, a spin. Effects are drawn over the sprites: smears, sparks,
 // projectiles, beams, the super cut-in. The HUD (health, meter, timer, combo) is drawn on the canvas too.
 
 import { STAGE_HALF, BODY_H, METER_MAX } from '../config.js';
 import { SPRITES, SPRITE_H, HEAD, ATLAS_COLS } from './spritemeta.js';
+import { POSES, POSE_SCALE } from './posemeta.js';
 import { STAGES } from './stages.js';
 import { BY_KEY } from '../sim/fighters.js';
 import { kitOf, moveOf, pointOf } from '../sim/match.js';
@@ -17,6 +19,18 @@ export const EL_COLOR = {
 const SIDE_COLOR = ['#ff5a6a', '#4ab0ff'];
 const DEG = Math.PI / 180;
 const DRAW_H = BODY_H * 1.18;
+
+// The pose frame for each move kind (an index into POSES[key]); moves not listed keep the sprite.
+const PUNCH = 0, KICK = 1, SPECIAL = 2, GUARD = 3, HURT = 4;
+const FRAME_OF = {
+    L5: PUNCH, H5: PUNCH, L2: PUNCH, jL: PUNCH, throw: PUNCH, dashpunch: PUNCH, flurry: PUNCH, armorcharge: PUNCH, overhead: PUNCH,
+    uprising: PUNCH, cmdgrab: PUNCH, slam: PUNCH, super_rush: PUNCH, super_grab: PUNCH,
+    H2: KICK, jH: KICK, spinkick: KICK, slide: KICK, divekick: KICK, stomp: KICK, pounce: KICK, tagin: KICK,
+    fireball: SPECIAL, lob: SPECIAL, orb: SPECIAL, multishot: SPECIAL, beam: SPECIAL, pillar: SPECIAL, trap: SPECIAL, antiair_shot: SPECIAL,
+    airshot: SPECIAL, charge: SPECIAL, teleport: SPECIAL, super_beam: SPECIAL, super_pillar: SPECIAL, super_barrage: SPECIAL, counter: GUARD,
+};
+// kinds whose own motion (a spin, a roll) is the whole look: their frame keeps the full rotation
+const SPIN = new Set(['spinkick', 'rollattack', 'divekick', 'stomp', 'pounce', 'tagin', 'slide']);
 
 export class View {
     constructor(canvas) {
@@ -53,25 +67,68 @@ export class View {
         return im;
     }
     sprite(key) { return this.load(`art/fighters/${key}.webp`); }
-    /** A one-colour silhouette of a sprite, made once: hit flashes and afterimages draw it over the sprite. */
-    silhouette(key, color) {
-        const id = key + '|' + color;
-        this.sil ||= {};
-        if (this.sil[id]) return this.sil[id];
+    poseSheet(key) { return POSES[key] ? this.load(`art/fighters/poses/${key}.webp`) : null; }
+    /**
+     * What to draw for a fighter in pose frame fi (-1: the sprite): the image, the source rectangle and where it
+     * goes in sprite px around the foot point. Falls back to the sprite while the frames are loading.
+     */
+    picture(key, fi = -1) {
+        const meta = SPRITES[key];
+        const R = fi >= 0 && POSES[key]?.[fi];
+        const sheet = R && this.poseSheet(key);
+        if (R && sheet.complete && sheet.naturalWidth) {
+            const [x, y, w, h, fx, fy] = R, k = 1 / POSE_SCALE;
+            return { im: sheet, fi, src: [x, y, w, h], dst: [-fx * k, -fy * k, w * k, h * k] };
+        }
         const im = this.sprite(key);
         if (!im.complete || !im.naturalWidth) return null;
+        return { im, fi: -1, src: [0, 0, im.naturalWidth, im.naturalHeight], dst: [-meta.fx, -meta.fy, meta.w, meta.h] };
+    }
+    blit(ctx, pic, im = pic.im, whole = false) {
+        const [sx, sy, sw, sh] = whole ? [0, 0, im.width, im.height] : pic.src;
+        ctx.drawImage(im, sx, sy, sw, sh, ...pic.dst);
+    }
+    /** A one-colour silhouette of a picture, made once: hit flashes and afterimages draw it over the sprite. */
+    silhouette(key, color, pic = this.picture(key)) {
+        if (!pic) return null;
+        const id = key + '|' + pic.fi + '|' + color;
+        this.sil ||= {};
+        if (this.sil[id]) return this.sil[id];
+        const [sx, sy, sw, sh] = pic.src;
         const c = document.createElement('canvas');
-        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.width = sw; c.height = sh;
         const x = c.getContext('2d');
-        x.drawImage(im, 0, 0);
+        x.drawImage(pic.im, sx, sy, sw, sh, 0, 0, sw, sh);
         x.globalCompositeOperation = 'source-in';
         x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
         return (this.sil[id] = c);
     }
+    /** The pose frame a fighter shows now, or -1 for the sprite. */
+    frameOf(G, f) {
+        if (!POSES[f.key]) return -1;
+        switch (f.st) {
+            case 'blockstun': return GUARD;
+            case 'hitstun': case 'thrown': case 'held': return HURT;
+            case 'hurtAir': return f.t < 24 && !f.dead ? HURT : -1;
+            case 'idle': return f.guard && !f.crouch ? GUARD : -1;
+            case 'attack': {
+                const m = moveOf(f);
+                if (!m) return -1;
+                const fr = FRAME_OF[f.mid === 'tagin' ? 'tagin' : m.kind] ?? (m.rank >= 3 ? SPECIAL : PUNCH);
+                // the wind-up keeps the sprite; the strike shows the frame through the first half of the recovery
+                const su = m.startup, end = su + m.active + Math.ceil(m.recovery * 0.6);
+                if (fr === GUARD) return f.t <= su + m.active ? GUARD : -1;
+                if (SPIN.has(f.mid === 'tagin' ? 'tagin' : m.kind)) return f.t >= Math.min(su, 3) ? fr : -1;
+                if (f.lock) return fr;
+                return f.t >= Math.max(1, Math.floor(su * 0.5)) && f.t < end ? fr : -1;
+            }
+        }
+        return -1;
+    }
     stageImg(key) { return this.load(`art/stages/${key}.webp`); }
     /** Fetch every image a match will need before it starts. */
     preload(keys, stage) {
-        const ims = [...keys.map((k) => this.sprite(k)), this.stageImg(stage), this.atlas];
+        const ims = [...keys.map((k) => this.sprite(k)), ...keys.map((k) => this.poseSheet(k)).filter(Boolean), this.stageImg(stage), this.atlas];
         return Promise.all(ims.map((im) => (im.complete ? Promise.resolve() : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 4000); }))));
     }
 
@@ -89,7 +146,7 @@ export class View {
     }
     setShake(on) { this.shakeOn = on; }
     setStage(key) { this.stage = key; this.stageImg(key); }
-    reset() { this.fx = []; this.ghosts = []; this.flash = null; this.banner = null; this.combo = [null, null]; this.white = 0; this.shake = 0; this.spin = {}; }
+    reset() { this.fx = []; this.ghosts = []; this.shown = {}; this.flash = null; this.banner = null; this.combo = [null, null]; this.white = 0; this.shake = 0; this.spin = {}; }
 
     // ------------------------------------------------------------------ events
     onEvents(G, ev) {
@@ -213,7 +270,10 @@ export class View {
         const meta = SPRITES[f.key];
         if (!meta) return [f.x - 60, f.x + 60];
         const k = (DRAW_H * (f.key === 'untitled2' ? 1.3 : 1)) / SPRITE_H;
-        const back = meta.fx * k, front = (meta.w - meta.fx) * k;
+        let back = meta.fx * k, front = (meta.w - meta.fx) * k;
+        // the frame on screen now, when it reaches further than the sprite
+        const R = POSES[f.key]?.[this.shown?.[f.id] ?? -1];
+        if (R) { const q = k / POSE_SCALE; back = Math.max(back, R[4] * q); front = Math.max(front, (R[2] - R[4]) * q); }
         return f.face > 0 ? [f.x - back, f.x + front] : [f.x - front, f.x + back];
     }
     snapCam() { this.camInit = false; }
@@ -260,7 +320,7 @@ export class View {
     }
 
     /** The pose for a fighter this frame: offsets in world units, rotation, squash and stretch. */
-    pose(G, f, time) {
+    pose(G, f, time, fi = -1) {
         const P = { dx: 0, dy: 0, rot: 0, sx: 1, sy: 1, alpha: 1, flash: 0, pivot: 0.45, jitter: 0 };
         const breath = Math.sin(time * 3.2 + f.id * 1.7) * 0.014;
         const m = f.st === 'attack' ? moveOf(f) : null;
@@ -314,15 +374,22 @@ export class View {
             if (f.lock) { P.dx = 18 + Math.sin(G.frame * 1.3) * 10; P.rot = (G.frame % 10 < 5 ? 10 : -4) * DEG; }
         }
         if (f.inv > 0 && f.st === 'getup') P.alpha *= 0.7;
+        // a pose frame already shows the strike or the flinch: keep the lunge, soften the lean and the squash
+        if (fi >= 0 && !(m && SPIN.has(f.mid === 'tagin' ? 'tagin' : m.kind))) {
+            P.rot *= f.st === 'hurtAir' ? 0.6 : 0.3;
+            P.sx = 1 + (P.sx - 1) * 0.35;
+            P.sy = 1 + (P.sy - 1) * 0.35;
+        }
         return P;
     }
 
     drawFighter(G, f, time, over = false) {
         const ctx = this.ctx;
         const meta = SPRITES[f.key];
-        const im = this.sprite(f.key);
         if (!meta) return;
-        const P = this.pose(G, f, time);
+        const pic = this.picture(f.key, this.frameOf(G, f));
+        (this.shown ||= {})[f.id] = pic ? pic.fi : -1;
+        const P = this.pose(G, f, time, pic ? pic.fi : -1);
         if (P.alpha <= 0) return;
         const s = this.cam.s;
         const big = f.key === 'untitled2' ? 1.3 : 1;
@@ -338,15 +405,15 @@ export class View {
         ctx.rotate(P.rot * f.face);
         ctx.translate(0, -pivotY);
         ctx.scale(f.face * k * P.sx, k * P.sy);
-        if (im.complete && im.naturalWidth) {
+        if (pic) {
             // a coloured rim for the side, so mirror matches stay readable
             if (f.field === 'point' && !over) {
                 ctx.shadowColor = SIDE_COLOR[f.side]; ctx.shadowBlur = 10;
             }
-            ctx.drawImage(im, -meta.fx, -meta.fy);
+            this.blit(ctx, pic);
             ctx.shadowBlur = 0;
-            const sil = P.flash ? this.silhouette(f.key, '#ffffff') : null;
-            if (sil) { ctx.globalAlpha = P.alpha * 0.6 * P.flash; ctx.drawImage(sil, -meta.fx, -meta.fy); }
+            const sil = P.flash ? this.silhouette(f.key, '#ffffff', pic) : null;
+            if (sil) { ctx.globalAlpha = P.alpha * 0.6 * P.flash; this.blit(ctx, pic, sil, true); }
         } else {
             ctx.fillStyle = BY_KEY[f.key]?.color || '#888';
             ctx.fillRect(-60, -SPRITE_H, 120, SPRITE_H);
@@ -367,7 +434,7 @@ export class View {
         ctx.restore();
         // afterimages on dashes, supers and warps
         if ((f.st === 'dash' || (f.st === 'attack' && (moveOf(f)?.rank >= 4 || f.mid === 'tagin'))) && G.frame % 3 === 0) {
-            this.ghosts.push({ key: f.key, x: f.x + P.dx * f.face, y: f.y + P.dy, face: f.face, rot: P.rot, sx: P.sx, sy: P.sy, pivot: P.pivot, t: 0, color: SIDE_COLOR[f.side] });
+            this.ghosts.push({ key: f.key, fi: pic ? pic.fi : -1, x: f.x + P.dx * f.face, y: f.y + P.dy, face: f.face, rot: P.rot, sx: P.sx, sy: P.sy, pivot: P.pivot, t: 0, color: SIDE_COLOR[f.side] });
         }
         // the guard shield
         if (f.st === 'blockstun' || f.guard) {
@@ -386,8 +453,8 @@ export class View {
         const ctx = this.ctx;
         this.ghosts = this.ghosts.filter((g) => (g.t += dt) < 0.25);
         for (const g of this.ghosts) {
-            const meta = SPRITES[g.key], im = this.sprite(g.key);
-            if (!meta || !im.complete) continue;
+            const meta = SPRITES[g.key], pic = meta && this.picture(g.key, g.fi);
+            if (!pic) continue;
             const k = (DRAW_H * (g.key === 'untitled2' ? 1.3 : 1) * this.cam.s) / SPRITE_H;
             ctx.save();
             ctx.globalAlpha = 0.35 * (1 - g.t / 0.25);
@@ -395,7 +462,8 @@ export class View {
             const pivotY = -meta.fy * k * g.pivot;
             ctx.translate(0, pivotY); ctx.rotate(g.rot * g.face); ctx.translate(0, -pivotY);
             ctx.scale(g.face * k * g.sx, k * g.sy);
-            ctx.drawImage(this.silhouette(g.key, g.color) || im, -meta.fx, -meta.fy);
+            const sil = this.silhouette(g.key, g.color, pic);
+            if (sil) this.blit(ctx, pic, sil, true); else this.blit(ctx, pic);
             ctx.restore();
         }
     }

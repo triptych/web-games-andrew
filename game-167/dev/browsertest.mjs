@@ -17,7 +17,11 @@
  *   node game-167/dev/browsertest.mjs                     # serves the repo from disk itself
  *   BASE=http://127.0.0.1:8167 node game-167/dev/browsertest.mjs   # or a static server at the repo root
  *
- * Env: BASE, ONLY=desktop,phones,nostorage.
+ * poses: every pose atlas loads and fits its meta; a bot fight shows the frames; a heavy attack draws the punch.
+ * trainer: Title → Trainer → pick → J passes the first lesson (saved), ‹ › step, a full clear shows the
+ *   result and the title count; on a portrait phone the panel sits between the bars and the touch deck.
+ *
+ * Env: BASE, ONLY=desktop,phones,poses,trainer,nostorage.
  */
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -237,6 +241,89 @@ if (want('phones')) {
         await shot(page, `phone-${w}x${h}`);
         errCheck(`phone ${w}×${h}`);
     }
+}
+
+// ------------------------------------------------------------------ poses
+if (want('poses')) {
+    console.log('\n== poses');
+    const page = await open({ width: 1280, height: 720 });
+    // every pose atlas decodes, and every frame rectangle lies inside it
+    const atl = await Q(page, async () => {
+        const { POSES } = await import('./js/view/posemeta.js');
+        const bad = [];
+        await Promise.all(Object.entries(POSES).map(([k, rects]) => new Promise((res) => {
+            const im = new Image();
+            im.onload = () => { if (rects.length !== 5 || rects.some(([x, y, w, h]) => x + w > im.naturalWidth || y + h > im.naturalHeight)) bad.push(k); res(); };
+            im.onerror = () => { bad.push(k + ' (no file)'); res(); };
+            im.src = `art/fighters/poses/${k}.webp`;
+        })));
+        return { n: Object.keys(POSES).length, bad };
+    });
+    check(atl.n >= 160 && !atl.bad.length, `${atl.n} pose atlases load and hold their five frames${atl.bad.length ? ': ' + atl.bad.join(' ') : ''}`);
+    // a bot fight shows the frames: punch or kick, special, guard and hurt all come up
+    await Q(page, () => { __wb.fight([['c001', 'c021', 'c137'], ['c089', 'c014', 'c048']], { stage: 'neon', bot: 7 }); });
+    await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight', 'a bot fight starts', 30000);
+    const seen = await Q(page, () => new Promise((res) => {
+        const got = new Set();
+        const t0 = performance.now();
+        const tick = () => {
+            for (const v of Object.values(__wb.view.shown || {})) got.add(v);
+            if (performance.now() - t0 > 12000 || __wb.G?.phase === 'end') res([...got].sort()); else requestAnimationFrame(tick);
+        };
+        tick();
+    }));
+    check([0, 1].some((v) => seen.includes(v)) && seen.includes(4), `fighters show their pose frames in a fight (seen: ${seen.join(',')})`);
+    // a heavy attack frozen mid-swing: the punch frame is what is drawn
+    await Q(page, () => {
+        const G = __wb.G, P = G.teams[0].f[G.teams[0].point];
+        P.st = 'attack'; P.mid = 'H5'; P.t = 12; G.hitstop = 0;
+        __wb.view.frame(G, 0, 1);
+    });
+    check(await Q(page, () => { const G = __wb.G; return __wb.view.shown[G.teams[0].f[G.teams[0].point].id]; }) === 0, 'a heavy attack draws the punch frame');
+    await shot(page, 'poses');
+    errCheck('poses');
+}
+
+// ------------------------------------------------------------------ trainer
+if (want('trainer')) {
+    console.log('\n== trainer');
+    const page = await open({ width: 1280, height: 720 });
+    await page.click('#title-menu [data-act="trainer"]');
+    await until(page, () => !document.getElementById('select').hidden && /Trainer/.test(document.getElementById('sel-title').textContent), 'Trainer opens the fighter select');
+    await page.keyboard.press('Enter');
+    await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight' && !document.getElementById('trainer-hud').hidden, 'picking a fighter starts the lesson, with the lesson panel up', 30000);
+    check(await Q(page, () => /Light attack/.test(document.getElementById('tr-title').textContent) && /1 \/ 14/.test(document.getElementById('tr-count').textContent)), 'the first lesson is the light attack');
+    await page.keyboard.press('KeyJ');
+    await until(page, () => __wb.lessons?.i === 1 && __wb.lessons.done.has('L5'), 'pressing J passes it and moves on to the heavy attack', 8000);
+    check(await Q(page, () => /2 \/ 14/.test(document.getElementById('tr-count').textContent) && document.querySelectorAll('#tr-dots i.ok').length === 1), 'the panel counts the lesson passed');
+    check(await Q(page, () => { try { return JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => !k.endsWith('.settings')))).trainer.c001?.includes('L5'); } catch { return false; } }), 'the lesson passed is saved');
+    await page.click('#trainer-hud [data-tr="next"]');
+    check(await Q(page, () => __wb.lessons.i === 2), 'the › button skips to the next lesson');
+    await page.click('#trainer-hud [data-tr="prev"]');
+    check(await Q(page, () => __wb.lessons.i === 1), 'the ‹ button goes back');
+    await shot(page, 'trainer');
+    errCheck('trainer desktop');
+    // a whole plan cleared, then the result sheet offers the next fighter
+    await Q(page, () => { const t = __wb.lessons; for (const l of t.lessons) if (l.id !== 'combo') t.done.add(l.id); t.go(t.lessons.length - 1); });
+    await Q(page, () => { const t = __wb.lessons; t.watch = () => t.lesson; });
+    await until(page, () => !document.getElementById('result').hidden && /TRAINER CLEAR/.test(document.getElementById('res-title').textContent), 'clearing every lesson shows TRAINER CLEAR', 8000);
+    check(await Q(page, () => /Next:/.test(document.getElementById('result-menu').textContent)), 'the result offers the next fighter');
+    await Q(page, () => [...document.querySelectorAll('#result-menu button')].find((b) => /Title/.test(b.textContent)).click());
+    await until(page, () => !document.getElementById('title').hidden && document.getElementById('trainer-badge').textContent === `1/166`, 'the title shows 1/166 cleared');
+    // phone, portrait: the panel sits between the health bars and the fighters, its buttons big enough to tap
+    const ph = await open({ width: 390, height: 844 }, { touch: true });
+    await Q(ph, () => __wb.trainer('c021'));
+    await until(ph, () => __wb.mode === 'fight' && !document.getElementById('trainer-hud').hidden, 'the Trainer runs on a phone', 30000);
+    const box = await Q(ph, () => {
+        const r = document.getElementById('trainer-hud').getBoundingClientRect();
+        const navs = [...document.querySelectorAll('#trainer-hud .tr-nav')].map((b) => b.getBoundingClientRect());
+        const deck = document.getElementById('touch').getBoundingClientRect();
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, navOk: navs.every((n) => n.width >= 44 && n.height >= 44), deckTop: document.getElementById('touch').hidden ? 9999 : deck.top };
+    });
+    check(box.left >= 0 && box.right <= 390 && box.top >= 100 && box.bottom < box.deckTop, `the lesson panel is on screen, under the bars, above the touch deck (${Math.round(box.top)}–${Math.round(box.bottom)})`);
+    check(box.navOk, 'the lesson buttons are at least 44 px');
+    await shot(ph, 'trainer-phone');
+    errCheck('trainer phone');
 }
 
 // ------------------------------------------------------------------ nostorage
