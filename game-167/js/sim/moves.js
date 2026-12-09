@@ -188,8 +188,11 @@ function signatureCombo(kit) {
     const s = kit.sp;
     const ender = ['dashpunch', 'flurry', 'rollattack', 'armorcharge', 'spinkick', 'beam', 'fireball', 'multishot', 'slam', 'pounce', 'orb', 'uprising']
         .map((k) => SLOT_ORDER.find((sl) => sl !== 'A' && s[sl].kind === k)).find(Boolean) || 'N';
-    // a grab super can't follow a hit (a fighter in hitstun can't be grabbed), so it ends the string without one
-    return kit.sup.grab ? ['L2', 'L5', 'H5', ender] : ['L2', 'L5', 'H5', ender, 'sup'];
+    // a grab super can't follow a hit (a fighter in hitstun can't be grabbed), and a super whiffs past a foe the
+    // ender knocked down or launched, so those strings end on the ender
+    const e = s[ender];
+    const floors = e.kd || e.launch || e.lastLaunch || (e.proj || []).some((p) => p.kd || p.launch);
+    return kit.sup.grab || floors ? ['L2', 'L5', 'H5', ender] : ['L2', 'L5', 'H5', ender, 'sup'];
 }
 
 export const SLOTS = SLOT_ORDER;

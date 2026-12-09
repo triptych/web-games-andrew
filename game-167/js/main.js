@@ -1,5 +1,5 @@
 // WORLDBREAK: Champions of the Garden — entry point. Boots the view, routes input, runs the fixed-step
-// fight, and moves between the modes: Story, Arcade, Versus (1P vs CPU or 2P) and Training.
+// fight, and moves between the modes: Story, Arcade, Versus (1P vs CPU or 2P), Trainer and Training.
 //
 // ?debug=1 exposes window.__wb for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
@@ -14,6 +14,7 @@ import { newMatch, step, pointOf } from './sim/match.js';
 import { makeBot, botInput } from './sim/bot.js';
 import { BY_KEY, PLAYABLE } from './sim/fighters.js';
 import { HEROES, PROLOGUE, CHAPTERS, EPILOGUE, freedBy } from './sim/story.js';
+import { Trainer, lessonsFor } from './trainer.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -58,6 +59,8 @@ function toTitle() {
     input.mode = '1p';
     view.setStage(STAGE_KEYS[rnd(STAGE_KEYS.length)]);
     document.getElementById('story-badge').textContent = progress.storyDone ? '✓' : progress.story ? `ch. ${Math.min(12, progress.story + 1)}` : '';
+    const cleared = trainerCleared().size;
+    document.getElementById('trainer-badge').textContent = cleared ? `${cleared}/${PLAYABLE.length}` : '';
     ui.open('title');
     audio.playMusic('title');
     updateTouch();
@@ -72,6 +75,7 @@ document.getElementById('title-menu').addEventListener('click', (e) => {
     else if (a === 'arcade') startArcade();
     else if (a === 'versus') startVersus();
     else if (a === 'training') startTraining();
+    else if (a === 'trainer') startTrainer();
     else ui.open(a);
 });
 document.querySelector('#settings [data-act="wipe"]').addEventListener('click', () => {
@@ -104,6 +108,8 @@ async function startFight(o) {
             ctrl[1] === 'cpu' ? makeBot(o.cpu ?? settings.cpu, seed + 7) : ctrl[1] === 'dummy' ? makeBot(settings.cpu, seed + 7, tr.dummy === 'cpu' ? 'cpu' : tr.dummy) : null],
     };
     if (debugBot && o.players === 2) fight.bots[1] = makeBot(debugBot, seed + 13);
+    if (o.trainer) fight.trainer = newTrainer(o.trainer);
+    showTrainer();
     view.reset();
     view.snapCam();
     view.setStage(o.stage);
@@ -125,6 +131,7 @@ const bots0 = () => !!debugBot;
 function endFight() {
     fight = null;
     G = null;
+    showTrainer();
     document.body.classList.remove('fighting');
     document.getElementById('btn-pause').hidden = true;
 }
@@ -286,6 +293,125 @@ function startTraining() {
     });
 }
 
+// ------------------------------------------------------------------ trainer
+// Pick any fighter and learn their kit move by move against a standing dummy, ending with their combo.
+// progress.trainer[key] lists the lessons passed; a fighter is cleared when every lesson is.
+function trainerCleared() {
+    const T = progress.trainer || {};
+    return new Set(PLAYABLE.filter((k) => Array.isArray(T[k]) && T[k].length >= lessonsFor(k).length));
+}
+function startTrainer() {
+    ui.closeAll();
+    endFight();
+    mode = 'menu';
+    audio.playMusic('select');
+    input.mode = '1p';
+    const cleared = trainerCleared();
+    ui.openSelect({
+        players: 1, size: 1, marks: cleared,
+        title: `Trainer: pick a fighter to learn (${cleared.size}/${PLAYABLE.length} cleared)`,
+        onBack: () => toTitle(),
+        onDone: (teams) => trainerFight(teams[0][0]),
+    });
+}
+function trainerFight(key) {
+    const dummy = key === 'c001' ? 'c021' : 'c001';
+    return startFight({
+        teams: [[key], [dummy]], stage: randStage(), players: 1, labels: ['You', 'Dummy'], trainer: key,
+        training: { dummy: 'stand', meter: 'inf', boxes: settings.boxes || 'off' },
+        onEnd: () => toTitle(),
+    });
+}
+function newTrainer(key) {
+    const t = new Trainer(key);
+    const saved = (progress.trainer || {})[key];
+    // a fighter part-way through picks up where they left off; a cleared one starts the round again
+    if (Array.isArray(saved) && saved.length < t.lessons.length) {
+        for (const id of saved) if (t.lessons.some((l) => l.id === id)) t.done.add(id);
+        if (t.done.has(t.lesson.id)) t.advance();
+    }
+    return t;
+}
+const KEY_LEGEND = {
+    keys: 'Keys: J light · K heavy · L special · O super · WASD or arrows to move',
+    pad: 'Pad: A light · X heavy · Y special · RB super',
+    touch: '',
+};
+function showTrainer() {
+    const hud = document.getElementById('trainer-hud');
+    const t = fight?.trainer;
+    hud.hidden = !t;
+    if (!t) return;
+    const l = t.lesson;
+    document.getElementById('tr-count').textContent = `${BY_KEY[t.key].name} · ${t.i + 1} / ${t.lessons.length}`;
+    document.getElementById('tr-title').textContent = (t.done.has(l.id) ? '✓ ' : '') + l.title;
+    document.getElementById('tr-name').textContent = l.name;
+    const esc = (x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+    document.getElementById('tr-how').innerHTML = esc(l.how).replace(/\[([A-Z+]+)\]/g, '<kbd>$1</kbd>');
+    document.getElementById('tr-dots').innerHTML = t.lessons.map((x, i) => `<i class="${t.done.has(x.id) ? 'ok' : ''}${i === t.i ? ' cur' : ''}"></i>`).join('');
+    // a touch screen has its buttons labelled already; before the first touch the device still reads as keys
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+    document.getElementById('tr-keys').textContent = (coarse && input.lastDevice !== 'pad' ? '' : KEY_LEGEND[input.lastDevice]) ?? '';
+}
+document.getElementById('trainer-hud').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tr]');
+    const t = fight?.trainer;
+    if (!b || !t) return;
+    audio.ui('move');
+    t.go(t.i + (b.dataset.tr === 'next' ? 1 : -1));
+    showTrainer();
+    b.blur();
+});
+function watchTrainer() {
+    const t = fight?.trainer;
+    if (!t || t.wait) return;
+    const l = t.watch(G);
+    if (!l) return;
+    const key = t.key, f = fight;
+    progress.trainer ||= {};
+    const before = new Set(progress.trainer[key] || []);
+    const wasClear = before.size >= t.lessons.length;
+    progress.trainer[key] = wasClear ? [...before] : [...new Set([...before, ...t.done])];
+    saveProgress(progress);
+    audio.ui('ok');
+    const hud = document.getElementById('trainer-hud');
+    hud.classList.add('pass');
+    document.getElementById('tr-title').textContent = '✓ ' + l.title;
+    // a beat to see the tick, then the next lesson
+    t.wait = true;
+    setTimeout(() => {
+        hud.classList.remove('pass');
+        if (fight !== f) return;
+        t.wait = false;
+        if (t.complete) return trainerClear(t);
+        t.advance();
+        showTrainer();
+    }, debugBot ? 0 : 900);
+}
+async function trainerClear(t) {
+    const f = fight;
+    progress.trainer[t.key] = t.lessons.map((l) => l.id);
+    saveProgress(progress);
+    audio.say('youwin');
+    const cleared = trainerCleared();
+    const next = PLAYABLE.slice(PLAYABLE.indexOf(t.key) + 1).concat(PLAYABLE).find((k) => !cleared.has(k));
+    const F = BY_KEY[t.key];
+    const act = await ui.showResult({
+        title: 'TRAINER CLEAR', color: '#9cf5b8', team: [t.key],
+        quote: `${F.name}: “${F.hello[0]}”`,
+        stats: `${cleared.size} of ${PLAYABLE.length} fighters cleared`,
+        buttons: [
+            ...(next ? [{ label: `Next: ${BY_KEY[next].name}`, act: 'next', primary: true }] : []),
+            { label: 'Keep Practising', act: 'stay', primary: !next }, { label: 'Pick Fighter', act: 'pick' }, { label: 'Title', act: 'title' },
+        ],
+    });
+    if (fight !== f) return;
+    if (act === 'next') trainerFight(next);
+    else if (act === 'pick') startTrainer();
+    else if (act === 'stay') { f.trainer = new Trainer(t.key); showTrainer(); }
+    else toTitle();
+}
+
 // ------------------------------------------------------------------ story
 function storyTeam() {
     const t = progress.storyTeam;
@@ -438,6 +564,7 @@ function frame(now) {
                 return {};
             });
             step(G, inp);
+            watchTrainer();
             input.consumeEdges();
             acc -= STEP;
             n++;
@@ -470,11 +597,15 @@ if (DEBUG) {
             if (!G || !fight) return;
             for (let t = 0; t < sec * 60 && G.phase !== 'end'; t++) {
                 step(G, [0, 1].map((p) => (fight.bots[p] ? botInput(G, p, fight.bots[p]) : {})));
+                watchTrainer();
                 if (t % 30 === 0) flushEvents();
             }
             flushEvents();
         },
         point: (s) => G && pointOf(G.teams[s]),
-        toTitle, openStory, playChapter, startVersus, startArcade, startTraining,
+        toTitle, openStory, playChapter, startVersus, startArcade, startTraining, startTrainer,
+        get lessons() { return fight?.trainer || null; },   // the Trainer in progress
+        /** Start the Trainer for one fighter, skipping the select screen. */
+        trainer(key, o = {}) { debugBot = o.bot || 0; return trainerFight(key); },
     };
 }

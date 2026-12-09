@@ -2642,16 +2642,17 @@ const games = [
     {
         id: 'game-167',
         title: 'WORLDBREAK: Champions of the Garden',
-        description: "An anime tag-team fighting game starring the heroes of all 166 games in the collection, redrawn in the style of King of Fighters and BlazBlue. Pick three, then swap them in and out mid-fight: T tags the next teammate in, down+T calls an assist, a tag right after a hit is a tag cancel and a tag during a super brings your partner in with their own super. Every fighter has an archetype (all-rounder, rushdown, zoner, summoner, heavy, speedster, grappler or beast), five specials, a super, an ultimate and a signature combo named after their game. Fast, buffered controls with chains, cancels, throws and techs, high and low guards, hitstop and super cut-ins. A twelve-chapter story about a glitch that turns the Garden's statues against you, an arcade ladder, 1P or 2P versus and training, on twelve stages painted after the games. ElevenLabs art, music, effects and announcer.",
+        description: "An anime tag-team fighting game starring the heroes of all 166 games in the collection, redrawn in the style of King of Fighters and BlazBlue. Pick three, then swap them in and out mid-fight: T tags the next teammate in, down+T calls an assist, a tag right after a hit is a tag cancel and a tag during a super brings your partner in with their own super. Every fighter has an archetype (all-rounder, rushdown, zoner, summoner, heavy, speedster, grappler or beast), five specials, a super, an ultimate and a signature combo named after their game. Fast, buffered controls with chains, cancels, throws and techs, high and low guards, hitstop and super cut-ins. A twelve-chapter story about a glitch that turns the Garden's statues against you, an arcade ladder, 1P or 2P versus, training, and a Trainer that teaches any fighter's whole kit move by move, on twelve stages painted after the games. ElevenLabs art, music, effects and announcer.",
         icon: '🥊',
         folder: 'game-167',
-        version: '1.0.2',
+        version: '1.0.3',
         cssClass: 'worldbreak',
         genre: 'arcade',
         tags: [
             { emoji: '🥊', label: '3-on-3 tag fighting' },
             { emoji: '🧑‍🤝‍🧑', label: '166 playable heroes' },
             { emoji: '📖', label: 'Story, arcade, versus' },
+            { emoji: '🎓', label: 'Trainer for every fighter' },
             { emoji: '🎮', label: '1 or 2 players' },
             { emoji: '🎨', label: 'ElevenLabs art & sound' },
             { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
