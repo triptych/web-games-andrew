@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.0.1: a fighter caught in a grab could stay frozen and flashing for the rest of the match when the grabber was interrupted mid-grab (a crossover out of a grab super, a hit on the grabber, or a KO); the hold now lets go as soon as the grabber leaves the move. New sim checks cover it (55 in all). The story's speaker portraits were empty frames (the portrait box never got the head atlas); they show the speaker's face again.
 - **Lanterns of the Deepwood** (game-166) v1.3.2 (reported by the owner: low on health in the Deepwood, with no idea how to drink a potion; clicking the potions did nothing): **the potions in the HUD are buttons now.**
   - **Click a potion** at the top left to drink that one. Each shows its name and effect on hover, and an **R** key hint sits beside the belt (hidden on touch screens, which have their own potion button). R still drinks whichever potion suits the moment.
   - **The first time health drops below a third** with a potion in the belt, a toast says how to drink: "Press R or click a potion at the top left", or the touch version.
