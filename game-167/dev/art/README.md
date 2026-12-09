@@ -24,6 +24,11 @@ colours and signature item while being redrawn in the fighting-game style.
 - `python3 -I game-167/dev/art/heads.py` rebuilds the 96 px head atlas `art/heads.webp` from those sprites:
   it centres each crop on the densest column band in the top third of the body, so staffs and raised
   weapons no longer pull the crop off the face.
+- After the export, twelve sprites (c022, c052, c088, c098, c109, c113, c127, c131, c134, c142, c144,
+  c150) were hand-cleaned in v1.0.2: the cell cut had left them a small stray piece of the next fighter
+  at the sprite's left or right edge (a plank, a blade, a dart, arrow and spear tips, candy-cane bits).
+  Each piece was a detached shape touching that edge; it was erased and `heads.py` rerun. Re-running
+  `export.py` brings the strays back, so clear them again after any re-export.
 
 Every sheet prompt starts with the same style paragraph:
 

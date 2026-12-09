@@ -189,11 +189,17 @@ export class View {
         const xs = [A, B].filter((f) => this.visible(f) && f.st !== 'exit');
         const mid = xs.length ? xs.reduce((s, f) => s + f.x, 0) / xs.length : 0;
         const gap = xs.length === 2 ? Math.abs(A.x - B.x) : 0;
-        const vw = Math.max(this.portrait ? 520 : 760, gap + 400);
+        // the painted extent of each fighter, so a cornered one's back leg or weapon stays on screen
+        const PAD = 30;
+        let lo = Infinity, hi = -Infinity;
+        for (const f of xs) { const [l, r] = this.extent(f); lo = Math.min(lo, l); hi = Math.max(hi, r); }
+        const span = xs.length ? hi - lo + PAD * 2 : 0;
+        const vw = Math.max(this.portrait ? 520 : 760, gap + 400, span);
         const s = Math.min(this.w / vw, (this.h * 0.5) / 300);
         const half = this.w / s / 2;
         const lim = Math.max(0, STAGE_HALF + 60 - half);
-        const tx = Math.max(-lim, Math.min(lim, mid));
+        let tx = Math.max(-lim, Math.min(lim, mid));
+        if (xs.length && hi - lo + PAD * 2 <= half * 2) tx = Math.max(hi + PAD - half, Math.min(lo - PAD + half, tx));
         const top = Math.max(...xs.map((f) => f.y), 0);
         const ty = Math.max(0, top - 160) * 0.6;
         const k = Math.min(1, dt * 7);
@@ -201,6 +207,14 @@ export class View {
         this.cam.y += (ty - this.cam.y) * k;
         this.cam.s += (s - this.cam.s) * k;
         if (!this.camInit) { this.cam.x = tx; this.cam.y = ty; this.cam.s = s; this.camInit = true; }
+    }
+    /** World x range a fighter's sprite covers, from its foot point and facing. */
+    extent(f) {
+        const meta = SPRITES[f.key];
+        if (!meta) return [f.x - 60, f.x + 60];
+        const k = (DRAW_H * (f.key === 'untitled2' ? 1.3 : 1)) / SPRITE_H;
+        const back = meta.fx * k, front = (meta.w - meta.fx) * k;
+        return f.face > 0 ? [f.x - back, f.x + front] : [f.x - front, f.x + back];
     }
     snapCam() { this.camInit = false; }
     sx(x) { return this.w / 2 + (x - this.cam.x) * this.cam.s; }

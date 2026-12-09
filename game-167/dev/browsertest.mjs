@@ -215,6 +215,25 @@ if (want('phones')) {
         const sw = await Q(page, () => __wb.seen.swing || 0);
         await tap('#t-L');
         await until(page, (n) => (__wb.seen.swing || 0) > n, 'the L button attacks', 5000, sw);
+        // every fighter, backed into either corner, stays whole on screen (the camera once stopped short
+        // of the wall, so a cornered fighter's back leg or weapon was drawn past the edge)
+        const cut = await Q(page, async () => {
+            const { SPRITES } = await import('./js/view/spritemeta.js');
+            const { G, view } = __wb, A = G.teams[0].f.find((f) => f.field === 'point'), B = G.teams[1].f.find((f) => f.field === 'point');
+            const keep = { ak: A.key, ax: A.x, af: A.face, bk: B.key, bx: B.x, bf: B.face };
+            const bad = [];
+            const keys = Object.keys(SPRITES);
+            for (const k of keys) for (const side of [-1, 1]) {
+                A.key = k; A.x = side * 700; A.face = -side; B.x = side * 450; B.face = side;
+                view.snapCam(); view.updateCam(G, 1);
+                const [l, r] = view.extent(A);
+                if (view.sx(l) < -1 || view.sx(r) > view.w + 1) bad.push(`${k}@${side < 0 ? 'left' : 'right'}`);
+            }
+            Object.assign(A, { key: keep.ak, x: keep.ax, face: keep.af }); Object.assign(B, { key: keep.bk, x: keep.bx, face: keep.bf });
+            view.snapCam();
+            return { n: keys.length, bad };
+        });
+        check(cut.n >= 160 && !cut.bad.length, `a cornered fighter stays on screen (${cut.n} fighters; cut: ${cut.bad.slice(0, 6).join(' ') || 'none'})`);
         await shot(page, `phone-${w}x${h}`);
         errCheck(`phone ${w}×${h}`);
     }
