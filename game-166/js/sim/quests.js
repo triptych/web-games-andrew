@@ -6,7 +6,8 @@
 // (`have(G)`: a number that only grows). When it reaches `goal` it is ready; the player hands it in at its
 // giver's sheet in Oakhaven for the reward, and the next quest begins at once.
 
-import { BEACONS } from './data.js';
+import { BEACONS, FOES, MISTDEEP } from './data.js';
+import { hash3 } from '../rng.js';
 
 const beacons = (G) => G.meta.beacons;
 const reached = (floor) => (G) => (G.meta.deepest >= floor ? 1 : 0);
@@ -146,22 +147,110 @@ export const QUESTS = [
     },
 ];
 
+// ------------------------------------------------------------------ endless bounties (the post-game)
+// Once the last story quest is handed in, the three villagers keep asking: one bounty at a time, for ever,
+// each a little bigger than the one before. A bounty's numbers are fixed when it is offered (M.quest.b),
+// so a save reloads the same task; its words come from small pools picked by a hash of the seed.
+
+const deepestDepth = (G) => Math.floor(G.meta.deepest / 2) + 1;
+const nextGuardian = (G) => { let d = 1; while (G.meta.bossBeat[d]) d++; return Math.max(MISTDEEP, d); };
+const GIVERS = ['pip', 'brun', 'fennick'];
+const KINDS = { pip: ['deeper', 'posts'], brun: ['champions', 'hunt'], fennick: ['guardian', 'starlight'] };
+const MAT_OF = { pip: 'dust', brun: 'cogs', fennick: 'moss' };
+const WORDS = {
+    pip: {
+        offer: ['The mist didn\'t vanish, you know. It sank! Down past the Hollow Heart, into a Mistdeep nobody has mapped. My map has a lot of blank in it again.',
+            'More blank paper! I can\'t stand it. Go deeper, light things, tell me everything.',
+            'I\'ve started a second map. It\'s just the word "down", over and over. Help me fill it in?'],
+        thanks: ['Hoo! That\'s another page of the Mistdeep drawn. Well, mostly guessed. Here!', 'Every time you come back the map gets longer. I\'ll need a bigger tent.', 'Got it, got it, all written down. Here, for the boots.'],
+    },
+    brun: {
+        offer: ['Things down in the Mistdeep wear the mist like armour. Champions, Pip calls them. I call them practice.',
+            'Heard more of those mist-touched brutes are about. Bring me their scrap and I\'ll make something of it.',
+            'You\'ve got the swing of it now. Go and swing at something worth the trouble.'],
+        thanks: ['Good work. Here: cogs, gold, and a bit of that starlight they leave about.', 'Ha! That\'s the stuff. Take this before I change my mind.', 'Not bad at all. The forge is warm whenever you want it.'],
+    },
+    fennick: {
+        offer: ['That Starlight you bring home, dear: it hums in the kettle. Bring me a little more? It\'s good for the Starwell.',
+            'There\'s always one more guardian down there, isn\'t there. Be careful. Take a draught for the road.',
+            'The Starwell at the shrine drinks the stuff like tea. Fetch some, and look after yourself.'],
+        thanks: ['There we are. You\'re a good fox, Wick.', 'Back in one piece. That\'s what matters. Here, take this.', 'Lovely. The kettle\'s on, and here\'s a little something.'],
+    },
+};
+
+/** The numbers of bounty number k (0 is the first), fixed when it is offered. */
+export function makeBounty(G, k) {
+    const h = (n) => hash3(G.seed | 0, k, n);
+    const who = k === 0 ? 'pip' : GIVERS[k % 3];
+    const kind = k === 0 ? 'deeper' : KINDS[who][h(1) < 0.5 ? 0 : 1];
+    const b = { k, who, kind, line: Math.floor(h(2) * 3) };
+    const grow = Math.min(k, 40);
+    if (kind === 'deeper') b.d = Math.max(MISTDEEP, deepestDepth(G) + 1);
+    else if (kind === 'guardian') b.d = nextGuardian(G);
+    else if (kind === 'champions') b.n = 3 + Math.min(5, Math.floor(k / 4));
+    else if (kind === 'posts') b.n = 4 + Math.min(6, Math.floor(k / 4));
+    else if (kind === 'starlight') b.n = 4 + Math.min(10, Math.floor(k / 3));
+    else if (kind === 'hunt') {
+        const kinds = Object.keys(FOES);
+        b.foe = kinds[Math.floor(h(3) * kinds.length)];
+        b.n = 10 + Math.min(15, k);
+    }
+    b.reward = { gold: 70 + 15 * grow, star: 2 + Math.floor(grow / 4), [MAT_OF[who]]: 3 + Math.floor(grow / 5) };
+    return b;
+}
+
+/** A bounty as a quest (the shape QUESTS use). */
+function bountyQuest(b) {
+    const W = WORDS[b.who];
+    const base = { id: `bounty-${b.k}`, who: b.who, reward: b.reward, offer: W.offer[b.k === 0 ? 0 : b.line], thanks: W.thanks[b.line], bounty: b.k + 1 };
+    const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+    switch (b.kind) {
+        case 'deeper': return { ...base, name: b.k === 0 ? 'Into the Mistdeep' : `Mistdeep ${b.d}`, goal: 1, have: (G) => (deepestDepth(G) >= b.d ? 1 : 0),
+            task: `Reach Mistdeep ${b.d}`, how: 'Take the stairs past each guardian. Pip can send you to any depth whose way down is open.' };
+        case 'guardian': return { ...base, name: `The Guardian of Mistdeep ${b.d}`, goal: 1, have: (G) => (G.meta.bossBeat[b.d] ? 1 : 0),
+            task: `Defeat the guardian of Mistdeep ${b.d}`, how: 'Every second floor ends in a guardian. The deeper, the stronger: visit the Starwell first.' };
+        case 'champions': return { ...base, name: 'Champions of the Mist', goal: b.n, on: { type: 'kill', test: (e) => !!e.champ },
+            task: `Defeat ${plural(b.n, 'champion', 'champions')} in the Mistdeep`, how: 'Champions glow gold and carry a trait: Mighty, Swift, Stoneskin or Vampiric. Each drops gear and Starlight.' };
+        case 'posts': return { ...base, name: 'Lights in the Deep', goal: b.n, on: { type: 'post', test: (e) => !!e.deep },
+            task: `Light ${plural(b.n, 'lantern post', 'lantern posts')} in the Mistdeep`, how: 'Every Mistdeep floor has dark lantern posts. Lighting one heals you and maps its room.' };
+        case 'starlight': return { ...base, name: 'Starlight for the Well', goal: b.n, on: { type: 'pickup', test: (e) => e.what === 'star', add: (e) => e.n },
+            task: `Gather ${b.n} Starlight`, how: 'Champions and Mistdeep guardians drop Starlight. Starlit floors give more.' };
+        case 'hunt': return { ...base, name: `${FOES[b.foe].name} Hunt`, goal: b.n, on: { type: 'kill', test: (e) => e.kind === b.foe && !!e.deep },
+            task: `Defeat ${b.n} ${FOES[b.foe].name}s in the Mistdeep`, how: 'Each depth of the Mistdeep has its own mix of foes: if these are scarce, try another depth.' };
+    }
+    return null;
+}
+
 export const newQuestState = () => ({ i: 0, n: 0, ready: false, seen: false });
 
-/** The active quest, or null once every quest is done. */
-export const currentQuest = (G) => QUESTS[G.meta.quest?.i] || null;
+/** The active quest (a story quest, then endless bounties once the mist lifts), or null. */
+export function currentQuest(G) {
+    const Q = G.meta.quest;
+    if (!Q) return null;
+    if (QUESTS[Q.i]) return QUESTS[Q.i];
+    return Q.b ? bountyQuest(Q.b) : null;
+}
+/** Make sure a bounty is on offer once the story quests are done. */
+function offerBounty(G) {
+    const Q = G.meta.quest;
+    if (Q.i >= QUESTS.length && G.meta.ended && (!Q.b || Q.b.k !== Q.i - QUESTS.length)) {
+        Q.b = makeBounty(G, Q.i - QUESTS.length);
+        G.events.push({ type: 'bounty', k: Q.b.k, who: Q.b.who });
+    }
+}
 
 /** Count events since index `from` and re-read state; mark the quest ready when its goal is met. */
 export function updateQuests(G, from = 0) {
     const Q = G.meta.quest;
     if (!Q) return;
-    const q = QUESTS[Q.i];
+    offerBounty(G);
+    const q = currentQuest(G);
     if (!q || Q.ready) return;
     const end = G.events.length;
     if (q.on) {
         for (let k = from; k < end; k++) {
             const e = G.events[k];
-            if (e.type === q.on.type && (!q.on.test || q.on.test(e))) Q.n++;
+            if (e.type === q.on.type && (!q.on.test || q.on.test(e))) Q.n += q.on.add ? q.on.add(e) : 1;
         }
     } else Q.n = q.have(G);
     Q.n = Math.min(Q.n, q.goal);
@@ -174,11 +263,11 @@ export function updateQuests(G, from = 0) {
 /** Hand in the ready quest: pay the reward and start the next one. */
 export function claimQuest(G) {
     const M = G.meta, Q = M.quest;
-    const q = QUESTS[Q.i];
+    const q = currentQuest(G);
     if (!q) return { ok: false, msg: 'Every task is done.' };
     if (!Q.ready) return { ok: false, msg: `${q.name}: ${q.task}.` };
-    for (const k in q.reward) if (k === 'gold') M.gold += q.reward.gold; else M.mats[k] += q.reward[k];
-    G.events.push({ type: 'questDone', i: Q.i, id: q.id, who: q.who, name: q.name, reward: q.reward });
+    for (const k in q.reward) if (k === 'gold') M.gold += q.reward.gold; else M.mats[k] = (M.mats[k] || 0) + q.reward[k];
+    G.events.push({ type: 'questDone', i: Q.i, id: q.id, who: q.who, name: q.name, reward: q.reward, bounty: q.bounty || 0 });
     Object.assign(Q, { i: Q.i + 1, n: 0, ready: false, seen: false });
     // a state quest may already be met (a beacon lit early): check at once
     updateQuests(G, G.events.length);
@@ -188,7 +277,7 @@ export function claimQuest(G) {
 /** Saves from before quests: skip what's plainly behind the player, with no rewards, and no intro. */
 export function migrateQuests(G) {
     const M = G.meta;
-    if (M.quest) return;
+    if (M.quest) { updateQuests(G, G.events.length); return; }   // a finished save gets its first bounty
     M.intro = true;
     M.quest = newQuestState();
     let last = -1;

@@ -8,6 +8,7 @@
 
 import { TILE_PX, COMBO, DASH } from '../config.js';
 import { T, W, H, idx, tileAt } from '../sim/dungeon.js';
+import { CHAMPIONS } from '../sim/data.js';
 import { lightRadius, tangible } from '../sim/combat.js';
 import { FRAMES, FACE, BACKDROP, ACTORS, ADENS } from './atlas.js';
 import { paintFloor, PALETTES } from './tiles.js';
@@ -15,6 +16,7 @@ import { FX, pixelText, textWidth } from './fx.js';
 
 const S = TILE_PX;
 const ELC = { fire: '#ff9a3a', frost: '#7fd0ff', spark: '#fff27a' };
+const CHAMP_COL = { mighty: '#ff9a4a', swift: '#8fffb0', stoneskin: '#e0d0a0', vampiric: '#ff6a8a' };
 const DROP_ICON = { gold: 'i_gold', moss: 'i_moss', cogs: 'i_cogs', dust: 'i_dust', amber: 'i_amber', red: 'i_red', blue: 'i_blue', green: 'i_green', orange: 'i_orange', blade: 'i_blade', focus: 'i_focus', cloak: 'i_cloak', charm: 'i_charm' };
 // 8-way facing (0 east, then clockwise in screen space) to a painted column and whether to mirror it
 const DIR_COL = [2, 1, 0, 1, 2, 3, 4, 3];
@@ -279,14 +281,17 @@ export class View {
                     b.fillRect(X(d.x) - 1, Y(d.y) - 22, 2, 20);
                     b.globalAlpha = 1;
                 }
-                this.spr(b, icon, X(d.x), Y(d.y) + 3 + bob);
+                if (d.kind === 'mat' && d.mat === 'star') this.drawStar(b, X(d.x), Y(d.y) - 3 + bob, 4 + Math.sin(this.t * 6 + d.x) * 0.6);
+                else this.spr(b, icon, X(d.x), Y(d.y) + 3 + bob);
             } });
+            if (d.kind === 'mat' && d.mat === 'star') lights.push({ x: d.x, y: d.y, r: 1.6, c: '#9fcbff', a: 0.35 });
             if (d.kind === 'item' && d.item.rarity !== 'common') lights.push({ x: d.x, y: d.y, r: 1.4, c: RARC[d.item.rarity], a: 0.25 });
         }
         for (const f of R.foes) {
             if (f.hp <= 0 || !near(f, 5)) continue;
             list.push({ y: f.y, d: () => this.drawFoe(b, G, f, X, Y) });
             if (f.burn > 0) lights.push({ x: f.x, y: f.y, r: 1.4, c: '#ff8a3a', a: 0.3 });
+            if (f.champ) lights.push({ x: f.x, y: f.y, r: 1.8, c: CHAMP_COL[f.champ], a: 0.22 });
             if (f.kind === 'wisp' || f.kind === 'warden') lights.push({ x: f.x, y: f.y, r: f.boss ? 2.2 : 1.0, c: '#8a6aff', a: 0.15 });
         }
         list.push({ y: p.y, d: () => this.drawHero(b, G, X, Y) });
@@ -494,7 +499,7 @@ export class View {
         const z = this.zoom;
         // foes are placed to the device pixel, not the game pixel, so a slow walk glides instead of stepping
         const px = Math.round((f.x * S - this.ox) * z) / z, py = Math.round((f.y * S - this.oy) * z) / z;
-        const sc = f.big ? 1.4 : 1;
+        const sc = f.big ? 1.4 : f.champ ? 1.25 : 1;
         const a = this.walked(f.id, f.x, f.y);
         const walking = a.mv > 0;
         const float = FLOATERS[f.kind], slime = f.kind === 'slime';
@@ -521,6 +526,16 @@ export class View {
         const squish = slime && !walking ? Math.sin(this.t * 6 + f.id) * 0.05 : 0;
         const foot = Math.round(f.r * S * 0.7);
         this.shadow(b, px, py + foot - 1, f.r * S * 0.9 * sc, undefined, ghost ? 0.15 : 0.35);
+        // a champion stands in a turning ring of mist-gold, tinted by its trait
+        if (f.champ) {
+            const rr = f.r * S * 1.05, col = CHAMP_COL[f.champ];
+            b.save();
+            b.globalAlpha = (ghost ? 0.4 : 0.85) * (0.75 + 0.25 * Math.sin(this.t * 4 + f.id));
+            b.strokeStyle = col; b.lineWidth = 1;
+            b.setLineDash([3, 2]); b.lineDashOffset = -this.t * 8;
+            b.beginPath(); b.ellipse(px, py + foot - 1, rr, rr * 0.55, 0, 0, Math.PI * 2); b.stroke();
+            b.restore();
+        }
         const over = f.flash > 0 ? 'white' : f.slow > 0 ? 'blue' : winding ? 'red' : null;
         const overA = f.flash > 0 ? 0.85 : f.slow > 0 ? 0.35 : winding ? 0.25 + 0.25 * Math.sin(this.t * 30) : 0;
         if (size) {
@@ -540,13 +555,41 @@ export class View {
                 b.fillRect(px + Math.round(Math.cos(a) * 6), top + Math.round(Math.sin(a) * 2), 1, 1);
             }
         }
-        if (!f.boss && f.hp < f.maxHp) {
-            const w = 12, k = Math.max(0, f.hp / f.maxHp);
+        if (f.champ) {
+            // the trait's name over a champion, always with its health
+            b.save();
+            b.font = 'bold 5px system-ui, sans-serif'; b.textAlign = 'center'; b.textBaseline = 'bottom';
+            b.globalAlpha = ghost ? 0.5 : 1;
+            b.fillStyle = '#000'; b.fillText(CHAMPIONS[f.champ].name, px + 0.4, top - 5.6);
+            b.fillStyle = CHAMP_COL[f.champ]; b.fillText(CHAMPIONS[f.champ].name, px, top - 6);
+            b.restore();
+        }
+        if (!f.boss && (f.hp < f.maxHp || f.champ)) {
+            const w = f.champ ? 16 : 12, k = Math.max(0, f.hp / f.maxHp);
             const ty = top - 3;
-            b.fillStyle = '#120c08'; b.fillRect(px - w / 2 - 1, ty - 1, w + 2, 4);
+            b.fillStyle = f.champ ? CHAMP_COL[f.champ] : '#120c08'; b.fillRect(px - w / 2 - 1, ty - 1, w + 2, 4);
             b.fillStyle = '#4a1a1a'; b.fillRect(px - w / 2, ty, w, 2);
             b.fillStyle = k > 0.5 ? '#7fd04a' : k > 0.25 ? '#ffcf3a' : '#ff5a4a'; b.fillRect(px - w / 2, ty, Math.ceil(w * k), 2);
         }
+    }
+
+    /** A Starlight shard: a small four-pointed star with a soft glow. */
+    drawStar(b, x, y, r) {
+        b.save();
+        b.globalCompositeOperation = 'lighter';
+        const g = b.createRadialGradient(x, y, 0, x, y, r * 2.2);
+        g.addColorStop(0, 'rgba(170,210,255,0.55)'); g.addColorStop(1, 'rgba(170,210,255,0)');
+        b.fillStyle = g; b.fillRect(x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4);
+        b.globalCompositeOperation = 'source-over';
+        b.translate(x, y); b.rotate(Math.sin(this.t * 2) * 0.2);
+        b.fillStyle = '#eef7ff'; b.strokeStyle = '#6a9ae0'; b.lineWidth = 0.6;
+        b.beginPath();
+        for (let k = 0; k < 8; k++) {
+            const a = k * Math.PI / 4 - Math.PI / 2, l = k % 2 ? r * 0.38 : r;
+            b[k ? 'lineTo' : 'moveTo'](Math.cos(a) * l, Math.sin(a) * l);
+        }
+        b.closePath(); b.fill(); b.stroke();
+        b.restore();
     }
 
     drawTelegraphs(b, G, X, Y) {

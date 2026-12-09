@@ -2,7 +2,7 @@
 // Pure. Items are plain objects so they save as JSON.
 
 import { PLAYER, XP } from '../config.js';
-import { SLOTS, BASES, RARITY, AFFIXES, AFFIX_SLOTS, BASE_STAT, UPGRADE_MAX } from './data.js';
+import { SLOTS, BASES, RARITY, AFFIXES, AFFIX_SLOTS, BASE_STAT, UPGRADE_MAX, CONSTELLATIONS } from './data.js';
 
 let uid = 0;   // ids only need to be unique within a save; G.nextId is the real counter
 
@@ -140,6 +140,14 @@ export function heroStats(meta) {
     if (lit >= 2) s.dmgMul += 0.08;
     if (lit >= 3) s.light += 0.6;
     if (lit >= 4) s.maxHp += 20;
+    // the Starwell's constellations (no top rank)
+    for (const k in meta.stars || {}) {
+        const C = CONSTELLATIONS[k], v = C.per * meta.stars[k];
+        if (C.stat === 'dmg') s.dmgMul += v;
+        else if (C.stat === 'hp') s.maxHp += v;
+        else if (C.stat === 'spell') s.spellMul += v;
+        else if (C.stat === 'gold') { s.goldMul += v; s.luck += v / 3; }
+    }
     // the apothecary's own perks
     if (meta.stalls.apothecary >= 1) s.belt += 1;
     if (meta.stalls.apothecary >= 2) s.potionMul += 0.25;

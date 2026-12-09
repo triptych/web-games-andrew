@@ -1,7 +1,7 @@
 // Damage both ways, kills and their drops, and everything in flight. Pure.
 
 import { CRIT, HITSTOP, SPELLS, PLAYER, XP, depthMul } from '../config.js';
-import { FOES, BOSSES } from './data.js';
+import { FOES, BOSSES, CHAMPIONS, isMistdeep } from './data.js';
 import { rollItem, rollRarity, heroStats } from './loot.js';
 import { moveCircle, dist, angDiff, blocked, unstuck } from './world.js';
 import { T, tileAt } from './dungeon.js';
@@ -17,11 +17,25 @@ export function tangible(G, f) {
     return R.map.posts.some((q) => q.lit && dist(f, q) <= 4.5);
 }
 
+/** Is this omen on the current floor? */
+export const omen = (G, k) => !!G.run?.omens?.includes(k);
+
 export function lightRadius(G) {
     const R = G.run;
     let r = G.st.light;
+    if (omen(G, 'starlit')) r += 1.2;
+    if (omen(G, 'thick')) r *= 0.75;
     if (R && R.dark) r *= 0.62;
     return r;
+}
+
+/** Make a foe a Mistdeep champion with this trait: bigger, tougher, and with the trait's twist. */
+export function makeChampion(f, trait) {
+    const C = CHAMPIONS[trait];
+    f.champ = trait;
+    f.hp = f.maxHp = Math.round(f.maxHp * C.hp);
+    f.r = Math.round(f.r * 1.25 * 100) / 100;
+    return f;
 }
 
 /** The player deals `base` damage to foe f. opts: { ang, knock, heavy, el, melee, noCrit, mul }. */
@@ -33,6 +47,8 @@ export function hitFoe(G, f, base, opts = {}) {
     const crit = !opts.noCrit && G.rng() < S.crit + (p.critNext ? 1 : 0);
     if (crit) { dmg *= CRIT.mul; p.critNext = false; }
     if (def.armor && f.st !== 'stun') dmg *= 1 - def.armor;
+    if (f.champ) dmg *= 1 - (CHAMPIONS[f.champ].ward || 0);
+    if (omen(G, 'iron')) dmg *= 0.8;
     if (f.st === 'stun') dmg *= 1.5;
     if ((G.meta.skills.a3b || 0) && dist(f, p) <= lightRadius(G) * 0.7) dmg *= 1.15;
     if (p.buffs.ember > 0) dmg *= 1.35;
@@ -90,8 +106,14 @@ export function hurtPlayer(G, base, src, attacker = null) {
     const p = G.p;
     if (p.inv > 0 || p.air || G.scene !== 'dungeon') return false;
     const m = depthMul(G.run.depth).dmg;
-    let dmg = Math.max(1, Math.round(base * m * (1 - G.st.armor)));
+    const C = attacker?.champ ? CHAMPIONS[attacker.champ] : null;
+    let dmg = Math.max(1, Math.round(base * m * (C?.dmg || 1) * (1 - G.st.armor)));
     p.hp -= dmg;
+    if (C?.drain && attacker.hp > 0) {
+        const before = attacker.hp;
+        attacker.hp = Math.min(attacker.maxHp, Math.round(attacker.hp + attacker.maxHp * C.drain));
+        G.events.push({ type: 'drain', x: attacker.x, y: attacker.y, n: Math.round(attacker.hp - before) });
+    }
     p.inv = PLAYER.hurtIframes;
     const ang = Math.atan2(p.y - src.y, p.x - src.x);
     p.kx += Math.cos(ang) * 6; p.ky += Math.sin(ang) * 6;
@@ -121,8 +143,9 @@ export function killFoe(G, f) {
     R.kills++;
     G.meta.kills++;
     G.hitstop = Math.max(G.hitstop, f.boss ? HITSTOP.boss : HITSTOP.kill);
-    G.events.push({ type: 'kill', kind: f.kind, x: f.x, y: f.y, boss: !!f.boss, big: !!f.big });
-    gainXp(G, Math.round(def.xp * (f.big ? 1.6 : 1) * (1 + 0.15 * (R.depth - 1))));
+    G.events.push({ type: 'kill', kind: f.kind, x: f.x, y: f.y, boss: !!f.boss, big: !!f.big, champ: f.champ || null, deep: isMistdeep(R.depth) });
+    if (f.champ) G.meta.champs = (G.meta.champs || 0) + 1;
+    gainXp(G, Math.round(def.xp * (f.big ? 1.6 : 1) * (f.champ ? 3 : 1) * (omen(G, 'swarm') ? 1.25 : 1) * (1 + 0.15 * (R.depth - 1))));
     if (f.kind === 'slime' && f.big) {
         for (let k = 0; k < 2; k++) {
             const a = G.rng() * Math.PI * 2;
@@ -135,10 +158,18 @@ export function killFoe(G, f) {
     }
     if (f.summoned) return;                         // a boss's minions drop nothing, so a fight can't be farmed
     const [g0, g1] = def.gold;
-    const gold = Math.round(G.rng.int(g0, g1) * 0.75 * (1 + 0.35 * (R.depth - 1)) * S.goldMul * (f.boss ? 12 : f.big ? 1.6 : 1));
+    const gold = Math.round(G.rng.int(g0, g1) * 0.75 * (1 + 0.35 * (R.depth - 1)) * S.goldMul * (f.boss ? 12 : f.big ? 1.6 : f.champ ? 3.5 : 1) * (omen(G, 'thick') ? 1.4 : 1));
     dropGold(G, f.x, f.y, gold);
     const forage = G.meta.skills.c2 ? 1 : 0;
-    if (G.rng() < 0.32 + 0.15 * forage || f.boss) drop(G, f.x, f.y, { kind: 'mat', mat: def.mat || 'moss', n: f.boss ? 6 : 1 + forage });
+    const iron = omen(G, 'iron') ? 2 : 1;
+    if (G.rng() < 0.32 + 0.15 * forage || f.boss || f.champ) drop(G, f.x, f.y, { kind: 'mat', mat: def.mat || 'moss', n: (f.boss ? 6 : f.champ ? 3 : 1 + forage) * iron });
+    // a champion's Starlight, and always a piece of gear worth a look
+    if (f.champ) {
+        drop(G, f.x, f.y, { kind: 'mat', mat: 'star', n: 1 + Math.floor((R.depth - 4) / 4) + (omen(G, 'starlit') ? 1 : 0) });
+        const rarity = G.rng() < 0.35 * S.relicMul ? 'relic' : 'enchanted';
+        drop(G, f.x, f.y, { kind: 'item', item: rollItem(G, G.rng, { ilvl: itemLevel(R) + 1, rarity }) });
+        return;
+    }
     if (forage && G.rng() < 0.06) drop(G, f.x, f.y, { kind: 'potion', potion: 'red' });
     const itemChance = f.boss ? 1 : f.big ? 0.14 : 0.07;
     if (G.rng() < itemChance) {

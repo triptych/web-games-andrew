@@ -458,6 +458,13 @@ export function botVillage(G, bot) {
         const order = Object.keys(BLESSINGS).sort((a, b) => (M.blessings[a] || 0) - (M.blessings[b] || 0));
         for (const k of order) doo({ type: 'bless', key: k });
     }
+    // past the ending: Starlight into the Starwell, the cheapest constellation of the fox, the bear and the owl
+    if (M.ended) {
+        for (let guard = 0; guard < 20; guard++) {
+            const k = ['fox', 'bear', 'owl'].sort((a, b) => (M.stars[a] || 0) - (M.stars[b] || 0))[0];
+            if (!doo({ type: 'star', key: k })) break;
+        }
+    }
     // and whatever the shopping finished
     while (M.quest.ready && doo({ type: 'quest' }));
     // set off
@@ -469,11 +476,11 @@ export function botVillage(G, bot) {
 
 /** Play the whole game: village and Deepwood, for up to `limit` seconds of game time.
  *  stepFn is game.step (passed in so this module needn't import it twice). */
-export function playCampaign(G, bot, stepFn, limit, { dt = 1 / 120, onStep = null } = {}) {
+export function playCampaign(G, bot, stepFn, limit, { dt = 1 / 120, onStep = null, post = false } = {}) {
     let t = 0;
     while (t < limit) {
         if (G.scene === 'village') {
-            if (G.meta.ended) break;
+            if (G.meta.ended && !post) break;
             botVillage(G, bot);
             continue;
         }

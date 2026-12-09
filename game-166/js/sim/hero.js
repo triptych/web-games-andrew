@@ -308,7 +308,7 @@ function interact(G, inp = {}) {
         c.open = true;
         const relic = c.kind === 'relic';
         dropGold(G, c.x, c.y, Math.round(G.rng.int(8, 18) * (1 + 0.5 * (R.depth - 1)) * S.goldMul * (relic ? 2 : 1)));
-        const n = 1 + (G.meta.skills.c3a ? 1 : 0);
+        const n = 1 + (G.meta.skills.c3a ? 1 : 0) + (R.omens?.includes('hoard') ? 1 : 0);
         for (let k = 0; k < n; k++) {
             const rarity = relic && k === 0 ? 'relic' : rollRarity(G.rng, S.luck + 0.15, S.relicMul, R.floor + 3);
             drop(G, c.x, c.y, { kind: 'item', item: rollItem(G, G.rng, { ilvl: itemLevel(R) + (relic ? 1 : 0), rarity }) });
@@ -321,7 +321,7 @@ function interact(G, inp = {}) {
         p.mana = S.maxMana;
         const r = roomAt(R.map, u.o.x, u.o.y);
         if (r) for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) R.seen[idx(x, y)] = 1;
-        G.events.push({ type: 'post', x: u.o.x, y: u.o.y });
+        G.events.push({ type: 'post', x: u.o.x, y: u.o.y, deep: R.depth >= 4 });
     } else if (inp.sure) {
         R.pending = u.what === 'stairs' ? 'descend' : 'home';
     } else {

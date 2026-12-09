@@ -409,7 +409,43 @@ if (want('rules') || want('quests')) {
         for (let k = 0; k < 4; k++) Gm.act(G, { type: 'beacon' });
         ok(M.ended && M.quest.ready, 'the last beacon finishes the last quest');
         Gm.act(G, { type: 'quest' });
-        ok(Qs.currentQuest(G) === null && !Gm.act(G, { type: 'quest' }).ok, 'after the last quest there are no more');
+        const b = Qs.currentQuest(G);
+        ok(b && b.id === 'bounty-0' && b.who === 'pip' && b.reward.star > 0 && !M.quest.ready, `after the last quest the bounties begin (${b?.name}: ${b?.task})`);
+        // bounties never run out: force each one done and hand it in
+        const seen = new Set(), givers = [];
+        let gold = 0, okAll = true;
+        for (let k = 0; k < 60; k++) {
+            const q = Qs.currentQuest(G);
+            if (!q || !(q.goal >= 1) || !q.task || !q.offer || !q.thanks || !(q.on || q.have) || q.id !== `bounty-${k}`) { okAll = false; break; }
+            seen.add(M.quest.b.kind); givers.push(q.who);
+            if (q.reward.gold < gold) okAll = false;
+            gold = q.reward.gold;
+            M.quest.ready = true;
+            if (!Gm.act(G, { type: 'quest', who: q.who }).ok) { okAll = false; break; }
+        }
+        ok(okAll && seen.size === 6 && new Set(givers).size === 3, `sixty bounties in a row, all six kinds from all three villagers, rewards never shrinking (${[...seen].join(', ')})`);
+        const before = JSON.stringify(M.quest.b);
+        const H = Gm.deserialize(JSON.parse(JSON.stringify(Gm.serialize(G))));
+        ok(JSON.stringify(H.meta.quest.b) === before && Qs.currentQuest(H).task === Qs.currentQuest(G).task, 'a bounty reloads with the same numbers');
+    }
+    {   // a bounty that counts amounts: Starlight picked up
+        const G = Gm.newGame(36), M = G.meta;
+        M.ended = true; M.quest.i = Qs.QUESTS.length;
+        let k = 0;
+        Qs.updateQuests(G, 0);
+        while (M.quest.b.kind !== 'starlight' && k++ < 40) { M.quest.ready = true; Gm.act(G, { type: 'quest' }); }
+        const q = Qs.currentQuest(G), from = G.events.length;
+        G.events.push({ type: 'pickup', what: 'star', n: 3 }, { type: 'pickup', what: 'moss', n: 5 });
+        Qs.updateQuests(G, from);
+        ok(q.id.startsWith('bounty') && M.quest.b.kind === 'starlight' && M.quest.n === 3, `a Starlight bounty counts each shard (${M.quest.n}/${q.goal})`);
+    }
+    {   // a save that finished the story before bounties existed gets its first one on load
+        const G = Gm.newGame(37), M = G.meta;
+        M.ended = true; M.quest.i = Qs.QUESTS.length; delete M.quest.b;
+        const d = JSON.parse(JSON.stringify(Gm.serialize(G)));
+        delete d.meta.stars; delete d.meta.champs; delete d.meta.mats.star;
+        const H = Gm.deserialize(d);
+        ok(Qs.currentQuest(H)?.id === 'bounty-0' && H.meta.mats.star === 0 && H.meta.champs === 0, 'a finished 1.4 save loads with its first bounty and no Starlight yet');
     }
     {   // an old save, from before quests, skips what is behind it
         const G = Gm.newGame(35), M = G.meta;
@@ -418,6 +454,109 @@ if (want('rules') || want('quests')) {
         delete d.meta.quest; delete d.meta.intro;
         const H = Gm.deserialize(d);
         ok(H.meta.intro && Qs.currentQuest(H).id === 'heart', `an old save skips the opening talk and the quests behind it (now on ${Qs.currentQuest(H).id})`);
+    }
+}
+
+// ------------------------------------------------------------------ 2c. the Mistdeep (the post-game)
+if (want('rules') || want('mistdeep')) {
+    section('mistdeep');
+    /** A run started at `depth` (the guardians above it beaten), its floor's foes kept. */
+    const deepRun = (seed, depth, floorOff = 0) => {
+        const G = Gm.newGame(seed);
+        for (let d = 1; d < depth; d++) G.meta.bossBeat[d] = 1;
+        G.meta.stalls.cartographer = 1;
+        Gm.startRun(G, depth);
+        for (let k = 0; k < floorOff; k++) { G.run.pending = 'descend'; Gm.step(G, NONE, DT); }
+        return G;
+    };
+    {
+        const shallow = [1, 2, 3].map((d) => deepRun(40 + d, d));
+        ok(shallow.every((G) => !G.run.omens.length && !G.run.foes.some((f) => f.champ)), 'depths 1 to 3 have no omens and no champions');
+        const G4 = deepRun(44, 4);
+        ok(G4.run.omens.length === 1 && G4.run.foes.some((f) => f.champ) && Gm.floorName(G4.run.floor).startsWith('Mistdeep 4'),
+            `depth 4 is the Mistdeep: an omen (${G4.run.omens}) and ${G4.run.foes.filter((f) => f.champ).length} champions`);
+        const G10 = deepRun(45, 10);
+        ok(G10.run.omens.length === 3 && new Set(G10.run.omens).size === 3, `depth 10 has three different omens (${G10.run.omens})`);
+        // no bottom: a floor far down still builds, connects and scales
+        const G60 = deepRun(46, 60);
+        const m60 = C.depthMul(60), m59 = C.depthMul(59);
+        ok(D.connected(G60.run.map) && G60.run.foes.length > 5 && m60.hp > m59.hp && m60.dmg > m59.dmg && Number.isFinite(G60.run.foes[0].hp),
+            `depth 60 still builds a floor, and foes keep growing (hp ×${m60.hp.toFixed(1)})`);
+        const sw = [];
+        for (let s = 0; s < 12; s++) { const G = deepRun(500 + s, 4); sw.push([G.run.omens.includes('swarm'), G.run.foes.length]); }
+        const avg = (on) => { const l = sw.filter(([w]) => w === on).map(([, n]) => n); return l.reduce((a, b) => a + b, 0) / Math.max(1, l.length); };
+        ok(!sw.some(([w]) => w) || avg(true) > avg(false), `Swarming floors hold more foes (${avg(true).toFixed(1)} vs ${avg(false).toFixed(1)})`);
+    }
+    {   // champions
+        const G = arena(47), M = G.meta;
+        G.run.depth = 4;
+        const plain = dummy(G, 'goblin', 1.2, 0), tough = dummy(G, 'goblin', 1.2, 0.01);
+        Cb.makeChampion(tough, 'stoneskin');
+        G.p.critNext = false; G.st.crit = 0;
+        const a = Cb.hitFoe(G, plain, 100), b = Cb.hitFoe(G, tough, 100);
+        ok(b < a && tough.r > plain.r, `a Stoneskin champion takes less from the same hit (${b} vs ${a}) and is bigger`);
+        G.run.foes = [];
+        const f = Cb.makeChampion(Cb.makeFoe(G, 'slime', G.p.x + 1, G.p.y, 0), 'mighty');
+        ok(f.maxHp > Cb.makeFoe(G, 'slime', 0, 0, 0).maxHp * 2, 'a champion has more than twice the health');
+        G.run.foes.push(f);
+        const k0 = M.champs;
+        Cb.killFoe(G, f);
+        const ev = G.events.splice(0);
+        ok(ev.some((e) => e.type === 'kill' && e.champ === 'mighty') && M.champs === k0 + 1
+            && G.run.drops.some((d) => d.kind === 'mat' && d.mat === 'star') && G.run.drops.some((d) => d.kind === 'item' && d.item.rarity !== 'common'),
+            'a champion drops Starlight and fine gear, and is counted');
+        // Mighty hits harder, Vampiric heals on a hit
+        const hit = (trait) => {
+            const H = arena(48); H.run.depth = 4;
+            const g = Cb.makeFoe(H, 'goblin', H.p.x + 1, H.p.y, 0);
+            if (trait) Cb.makeChampion(g, trait);
+            g.hp = Math.round(g.maxHp / 2);
+            const hp0 = H.p.hp, f0 = g.hp;
+            Cb.hurtPlayer(H, 10, g, g);
+            return { took: hp0 - H.p.hp, healed: g.hp - f0 };
+        };
+        const base = hit(null), mighty = hit('mighty'), vamp = hit('vampiric');
+        ok(mighty.took > base.took && vamp.healed > 0 && base.healed === 0, `Mighty hits harder (${mighty.took} vs ${base.took}); Vampiric heals itself (+${vamp.healed})`);
+    }
+    {   // omens' effects
+        const G = arena(49);
+        const r0 = Cb.lightRadius(G);
+        G.run.omens = ['thick']; const r1 = Cb.lightRadius(G);
+        G.run.omens = ['starlit']; const r2 = Cb.lightRadius(G);
+        ok(r1 < r0 && r2 > r0, `Thick Mist shrinks the lantern, Starlit widens it (${r1.toFixed(1)} < ${r0.toFixed(1)} < ${r2.toFixed(1)})`);
+        G.st.crit = 0;
+        const f = dummy(G, 'slime', 1.2, 0);
+        G.run.omens = []; const a = Cb.hitFoe(G, f, 100);
+        G.run.omens = ['iron']; const b = Cb.hitFoe(G, f, 100);
+        ok(b < a, `Ironbark foes shrug off part of a hit (${b} vs ${a})`);
+        const posts = () => { const H = arena(50); H.run.omens = ['hoard']; H.run.map.chests.push({ x: H.p.x + 0.8, y: H.p.y, open: false, kind: 'chest' }); run(H, (g, t) => ({ ...NONE, use: t < DT }), 0.1); return H.run.drops.filter((d) => d.kind === 'item').length; };
+        ok(posts() >= 2, 'a Glittering chest holds an extra find');
+    }
+    {   // the Starwell
+        const G = Gm.newGame(51), M = G.meta;
+        M.gold = 1e6; M.mats.star = 1e4;
+        ok(!Gm.act(G, { type: 'star', key: 'fox' }).ok, 'the Starwell is asleep until the mist lifts');
+        M.ended = true;
+        const d0 = G.st.dmgMul, hp0 = G.st.maxHp;
+        ok(Gm.act(G, { type: 'star', key: 'fox' }).ok && Math.abs(G.st.dmgMul - d0 - 0.04) < 1e-9, 'The Fox adds 4% damage a rank');
+        let n = 0;
+        while (n < 60 && Gm.act(G, { type: 'star', key: 'bear' }).ok) n++;
+        ok(n === 60 && G.st.maxHp === hp0 + 8 * 60, `constellations have no top rank (60 ranks of the Bear: ${hp0} → ${G.st.maxHp} health)`);
+        const c1 = Dt.constellationCost(1), c9 = Dt.constellationCost(9);
+        ok(c9.star > c1.star && c9.gold > c1.gold, 'each rank costs more than the last');
+        M.mats.star = 0;
+        const r = Gm.act(G, { type: 'star', key: 'owl' });
+        ok(!r.ok, 'without Starlight the Starwell asks for more');
+    }
+    {   // a Mistdeep guardian leaves Starlight
+        const G = deepRun(52, 4, 1);
+        const boss = G.run.foes.find((f) => f.boss);
+        const m = G.run.map, arenaR = m.rooms[m.exit];
+        Object.assign(G.p, { x: arenaR.x + arenaR.w / 2, y: arenaR.y + arenaR.h / 2 + 2 });
+        Gm.step(G, NONE, DT);
+        boss.hp = 0; G.run.foes = G.run.foes.filter((f) => !f.boss);
+        const ev = run(G, NONE, DT * 2);
+        ok(count(ev, 'bossDead') === 1 && G.run.carried.star >= 3, `the guardian of Mistdeep 4 leaves ${G.run.carried.star} Starlight`);
     }
 }
 
@@ -516,6 +655,23 @@ if (want('bot')) {
         }
         if (M.ended) ok(M.quest.i >= Qs.QUESTS.length - 1, `seed ${seed}: every quest was handed in along the way (${M.quest.i}/${Qs.QUESTS.length})`);
         if (bossT.length) ok(Math.min(...bossT) >= 12, `seed ${seed}: no boss falls in under 12 s (${bossT.join('/')})`);
+    }
+    // the post-game: a skilled bot finishes the story, then plays on into the Mistdeep
+    {
+        const G = Gm.newGame(1), bot = Bt.makeBot({ skill: 1 });
+        Bt.playCampaign(G, bot, Gm.step, 4800);
+        const M = G.meta, start = { q: M.quest.i, deep: M.deepest, champs: M.champs };
+        let broken = null, bounties = 0;
+        const t = Bt.playCampaign(G, bot, (g, i, dt) => {
+            Gm.step(g, i, dt);
+            for (const e of g.events) if (e.type === 'questDone' && e.bounty) bounties++;
+            if (!broken && g.scene === 'dungeon' && ![g.p.x, g.p.y, g.p.hp].every(Number.isFinite)) broken = 'non-finite hero';
+        }, 1800, { post: true });
+        const depth = Math.floor(M.deepest / 2) + 1, stars = Object.values(M.stars).reduce((a, b) => a + b, 0);
+        console.log(`  post-game, 30 min: ${bounties} bounties, depth ${Math.floor(start.deep / 2) + 1} → ${depth}, ${M.champs - start.champs} champions, ${stars} constellation ranks, level ${M.level}, ${M.deaths} deaths`);
+        ok(M.ended && !broken, 'the post-game plays without breaking');
+        ok(bounties >= 3 && depth >= 5 && M.champs - start.champs >= 5 && stars >= 2,
+            `a skilled bot keeps finding things to do: bounties ${bounties} ≥ 3, depth ${depth} ≥ 5, champions ${M.champs - start.champs} ≥ 5, constellation ranks ${stars} ≥ 2`);
     }
     console.table(rows);
 }
