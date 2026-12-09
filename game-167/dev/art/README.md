@@ -84,10 +84,19 @@ PNG, with seed 167000 + the fighter's number (UNTITLED 167200, UNTITLED, Final B
 
 [poses-src.json](poses-src.json) holds the prompt, the settings and the fal URL of every sheet. Every sheet
 used the same prompt. It asks for six frames in a 3×2 grid, IDLE PUNCH KICK on top and SPECIAL GUARD HURT
-below, all facing right like the reference. fal's content filter declined c098 and c143, and those two
-keep their single sprite.
+below, all facing right like the reference. fal's content filter declined c098 and c143. Both were tried
+once more with only the HURT frame reworded (a dizzy, cartoony stagger instead of recoiling from a hit;
+the wording is under `retries` in `poses-src.json`). c098 came back; c143 was declined again and keeps its
+single sprite.
 
-- Download the sheets as `RAW_DIR/<key>.png` (the URLs are in `poses-src.json`).
+Every sheet fal returned (167, 314 MB) is kept in [poses-raw/](poses-raw/) as `<key>.webp`. They are
+lossless: every visible pixel and every alpha value is exactly fal's (each was checked against the PNG).
+Only the colour hidden under fully transparent pixels, where fal leaves noise, is dropped, which makes
+them about a quarter of the PNGs' 1.2 GB. `poses.py` reads them as they are:
+`python3 -I game-167/dev/art/poses.py game-167/dev/art/poses-raw` rebuilds every frame without fal, and
+gives byte for byte the atlases and `posemeta.js` in the game.
+
+- `RAW_DIR` is `poses-raw/`, or a folder of `<key>.png` downloaded from the URLs in `poses-src.json`.
 - Run `python3 -I game-167/dev/art/poses.py RAW_DIR [PREVIEW_DIR]`. It:
   - finds the empty gap between the rows and the two gaps in each row, and takes every shape in a cell as that frame;
   - scales the sheet so its IDLE frame matches the sprite's 440 px body;
