@@ -1,7 +1,7 @@
 // WORLDBREAK: Champions of the Garden — constants shared by the sim, the view and the tests.
 // World units are pixels at camera zoom 1; y is up from the floor. The sim counts frames at 60 Hz.
 
-export const VERSION = '1.0.1';
+export const VERSION = '1.0.2';
 export const SAVE_KEY = 'worldbreak-garden.v1';
 
 export const STEP = 1 / 60;              // one sim frame (s): all frame data counts these
