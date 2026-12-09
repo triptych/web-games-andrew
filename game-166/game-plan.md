@@ -192,3 +192,4 @@ per game pixel and drawn at the screen's own resolution; the tiles and effects s
   Starwell's unbounded constellations, endless bounties from the villagers, and Mistdeep records.
 - **1.5.1**: a fireball's burn ticks look and sound like burning (embers, a small orange number, a soft
   crackle) instead of a fresh hit each time.
+- **1.5.2**: spells break pots and crates (the one a bolt hits, and those around a fireball's blast).

@@ -4,7 +4,7 @@ import { CRIT, HITSTOP, SPELLS, PLAYER, XP, depthMul } from '../config.js';
 import { FOES, BOSSES, CHAMPIONS, isMistdeep } from './data.js';
 import { rollItem, rollRarity, heroStats } from './loot.js';
 import { moveCircle, dist, angDiff, blocked, unstuck } from './world.js';
-import { T, tileAt } from './dungeon.js';
+import { T, tileAt, idx } from './dungeon.js';
 
 export const foeDef = (f) => (f.boss ? BOSSES[f.kind] : FOES[f.kind]);
 
@@ -240,6 +240,11 @@ export function updateShots(G, dt) {
         const t = tileAt(R.map, nx, ny);
         if (t === T.WALL || t === T.BLOCK || t === T.GATE) {
             s.life = 0;
+            // a spell smashes the pot or crate it hits (a pillar just stops it)
+            if (s.from !== 'e' && t === T.BLOCK) {
+                const k = R.map.props.findIndex((pr) => pr.hp && (pr.x | 0) === (nx | 0) && (pr.y | 0) === (ny | 0));
+                if (k >= 0) breakProp(G, k);
+            }
             if (s.el === 'fire') fireBurst(G, s);
             G.events.push({ type: 'fizzle', x: s.x, y: s.y, el: s.el || s.kind });
             continue;
@@ -270,8 +275,21 @@ export function updateShots(G, dt) {
     R.shots = R.shots.filter((s) => s.life > 0);
 }
 
+/** Smash the breakable prop at index k of the floor's props (a pot or a crate): it may drop gold or a potion. */
+export function breakProp(G, k) {
+    const R = G.run, pr = R.map.props[k];
+    R.map.props.splice(k, 1);
+    R.map.tiles[idx(pr.x | 0, pr.y | 0)] = T.FLOOR;
+    G.events.push({ type: 'break', x: pr.x, y: pr.y, kind: pr.kind });
+    if (G.rng() < 0.7) dropGold(G, pr.x, pr.y, G.rng.int(1, 4) * R.depth);
+    if (G.rng() < 0.08) drop(G, pr.x, pr.y, { kind: 'potion', potion: 'red' });
+}
+
 function fireBurst(G, s, skip = null) {
     G.events.push({ type: 'burst', x: s.x, y: s.y, r: 1.1 });
+    // the blast smashes pots and crates around it too
+    const props = G.run.map.props;
+    for (let k = props.length - 1; k >= 0; k--) if (props[k].hp && Math.hypot(props[k].x - s.x, props[k].y - s.y) < 1.1 + 0.4) breakProp(G, k);
     for (const f of G.run.foes) {
         if (f.hp <= 0 || f.id === skip) continue;
         if (Math.hypot(f.x - s.x, f.y - s.y) < 1.1 + f.r) hitFoe(G, f, s.dmg * 0.5, { el: 'fire', noCrit: true, ang: Math.atan2(f.y - s.y, f.x - s.x), knock: 2 });

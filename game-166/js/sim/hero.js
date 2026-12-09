@@ -5,7 +5,7 @@ import { POTIONS } from './data.js';
 import { rollItem, rollRarity } from './loot.js';
 import { T, tileAt, idx, W, H } from './dungeon.js';
 import { moveCircle, angDiff, dist, rayLen, roomAt, unstuck } from './world.js';
-import { hitFoe, tangible, healP, shoot, dropGold, drop, itemLevel, lightRadius } from './combat.js';
+import { hitFoe, tangible, healP, shoot, dropGold, drop, itemLevel, lightRadius, breakProp } from './combat.js';
 
 export const BAG_MAX = 24;
 
@@ -234,11 +234,7 @@ function swingHits(G, i, second) {
         const d = Math.hypot(pr.x - p.x, pr.y - p.y);
         if (d > reach + 0.5) continue;
         if (Math.abs(angDiff(Math.atan2(pr.y - p.y, pr.x - p.x), p.face)) > arc / 2 + 0.3) continue;
-        R.map.props.splice(k, 1);
-        R.map.tiles[idx(pr.x | 0, pr.y | 0)] = T.FLOOR;
-        G.events.push({ type: 'break', x: pr.x, y: pr.y, kind: pr.kind });
-        if (G.rng() < 0.7) dropGold(G, pr.x, pr.y, G.rng.int(1, 4) * R.depth);
-        if (G.rng() < 0.08) drop(G, pr.x, pr.y, { kind: 'potion', potion: 'red' });
+        breakProp(G, k);
     }
     for (const s of R.shots) {
         if (s.from !== 'e' || s.life <= 0 || s.kind !== 'orb') continue;
