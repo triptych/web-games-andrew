@@ -1,0 +1,2497 @@
+[
+ {
+  "n": 1,
+  "game": "game-001",
+  "title": "Space Shooter",
+  "name": "Nova Vance",
+  "role": "Ace pilot",
+  "color": "#ff5a4f",
+  "emoji": "🚀",
+  "subject": "a plucky young space pilot girl with short red hair, a white and red flight helmet pushed up on her head, goggles, and a little rocket badge on her flight suit",
+  "hello": [
+   "Wingmates it is! I'll radio in when the asteroid belt gets spicy.",
+   "Pro tip: you can hold fire the whole time. I never let go. Ever."
+  ],
+  "bio": "Flies the red-striped fighter in Space Shooter. Thinks every asteroid is personal."
+ },
+ {
+  "n": 2,
+  "game": "game-002",
+  "title": "Gemcore",
+  "name": "Jewel",
+  "role": "Gem fairy",
+  "color": "#b24cff",
+  "emoji": "💎",
+  "subject": "a tiny cute gem fairy girl with purple crystal hair, sparkling translucent wings and a glowing red, blue and green gem necklace",
+  "hello": [
+   "Yay! Now we're two. We just need one more to make a match! 😄",
+   "I'll send you sparkly thoughts. Matching ones."
+  ],
+  "bio": "A tiny sparkle fairy who lives inside the gem board of Gemcore. Loves things in threes."
+ },
+ {
+  "n": 3,
+  "game": "game-003",
+  "title": "Procedural Roguelike",
+  "name": "Grub the Goblin",
+  "role": "Dungeon shopkeeper",
+  "color": "#7fcf6a",
+  "emoji": "⚔️",
+  "subject": "a cute small green goblin shopkeeper with big ears, a tiny lantern, a leather apron with potion bottles and a cheeky grin",
+  "hello": [
+   "Friend! Grub has friend now. Grub gives friend discount. (No discount.)",
+   "Grub will message when dungeon is extra dangerous. So... always."
+  ],
+  "bio": "Sells potions on floor 3 of the Procedural Roguelike. The floor changes. Grub stays."
+ },
+ {
+  "n": 4,
+  "game": "game-004",
+  "title": "Tower Defense",
+  "name": "Captain Bramble",
+  "role": "Tower commander",
+  "color": "#5aa9ff",
+  "emoji": "🗼",
+  "subject": "a cute chubby tower defense commander with a big mustache, a blue pointed helmet with a little crystal on top, holding a spyglass",
+  "hello": [
+   "Excellent! I'll keep you posted from the watchtower.",
+   "First lesson: always build where the path bends. Always."
+  ],
+  "bio": "Commands the five towers in Tower Defense from the top of the Archer post. Never sleeps during a wave."
+ },
+ {
+  "n": 5,
+  "game": "game-005",
+  "title": "Bullet Heaven",
+  "name": "Ember the Mage",
+  "role": "Bullet Heaven survivor",
+  "color": "#ff8a3d",
+  "emoji": "🎆",
+  "subject": "a cute small hooded mage with glowing orange eyes under the hood, holding a staff with orbiting sparks of magic",
+  "hello": [
+   "Yay! I'll orbit around you like one of my fireballs.",
+   "Ranger and Warrior say hi too. Well, Warrior grunted."
+  ],
+  "bio": "The hooded mage from Bullet Heaven. Auto-fires. Auto-chats."
+ },
+ {
+  "n": 6,
+  "game": "game-006",
+  "title": "Dungeon Crawler FPS",
+  "name": "Sarge Torchwell",
+  "role": "Dungeon veteran",
+  "color": "#ffb347",
+  "emoji": "🔦",
+  "subject": "a cute grizzled little dungeon soldier with a dented iron helmet, a stubbly chin, a torch in one hand and a big friendly grin",
+  "hello": [
+   "Good. Two torches are better than one.",
+   "Rule one: check your ammo. Rule two: check it again."
+  ],
+  "bio": "Lost in the raycast halls of Dungeon Crawler FPS. Has a torch and opinions."
+ },
+ {
+  "n": 7,
+  "game": "game-007",
+  "title": "The Forgotten Temple",
+  "name": "Kiri",
+  "role": "Temple guardian spirit",
+  "color": "#e8c25a",
+  "emoji": "🏛️",
+  "subject": "a cute glowing temple guardian spirit child with golden markings, a jade leaf crown, and a tiny glowing crystal floating above its hands",
+  "hello": [
+   "The temple welcomes you. I'll send you riddles. And snacks. Spirit snacks.",
+   "Remember: some walls are only pretending to be walls."
+  ],
+  "bio": "A little spirit of The Forgotten Temple who guards the Crystal of Light and loves riddles."
+ },
+ {
+  "n": 8,
+  "game": "game-008",
+  "title": "Centipede Tower Defense",
+  "name": "Zip",
+  "role": "Mushroom-field gunner",
+  "color": "#9be35a",
+  "emoji": "🐛",
+  "subject": "a cute small alien gunner kid with antennae, a green visor and a tiny cannon on a backpack, smiling, with a friendly cartoon centipede curled around its shoulder",
+  "hello": [
+   "Woo! You're my favourite non-centipede now.",
+   "The spiders say hi. Then they try to bite. Ignore them."
+  ],
+  "bio": "Flies the little cannon ship in Centipede Tower Defense. Counts centipede legs for fun."
+ },
+ {
+  "n": 9,
+  "game": "game-009",
+  "title": "Chronicles of the Ember Crown",
+  "name": "Liora",
+  "role": "Healer of the Ember Crown",
+  "color": "#ff5a6e",
+  "emoji": "👑",
+  "subject": "a cute young fantasy healer girl with long white braids, a crimson and gold robe, a small glowing ember crown pendant and a healing staff",
+  "hello": [
+   "Wonderful! I'll keep your HP topped up. Emotionally.",
+   "The Rogue says hi. Check your pockets."
+  ],
+  "bio": "The party's healer in Chronicles of the Ember Crown. Keeps everyone alive, mostly the Warrior."
+ },
+ {
+  "n": 10,
+  "game": "game-010",
+  "title": "Tiny Town",
+  "name": "Mayor Pip",
+  "role": "Mayor of Tiny Town",
+  "color": "#ffcf5a",
+  "emoji": "🏡",
+  "subject": "a cute tiny town mayor with round glasses, a little top hat, a sash, and a clipboard with a tiny house drawn on it",
+  "hello": [
+   "Hooray! I'll put you in the town register. Population: one bigger.",
+   "I'll message with town news. It's usually about roads."
+  ],
+  "bio": "The very small mayor of a very small town. Has opinions about road placement."
+ },
+ {
+  "n": 11,
+  "game": "game-011",
+  "title": "Nonogram Fleet",
+  "name": "Admiral Grid",
+  "role": "Fleet strategist",
+  "color": "#4ce0ff",
+  "emoji": "🛸",
+  "subject": "a cute chubby space admiral with a naval cap, a cyan holographic monocle and a tidy white uniform with gold buttons",
+  "hello": [
+   "Deduced correctly. We are now friends.",
+   "I'll send you clues. You fire the torpedoes."
+  ],
+  "bio": "Commands the radar room in Nonogram Fleet. Deduces enemy ships from numbers alone."
+ },
+ {
+  "n": 12,
+  "game": "game-012",
+  "title": "Arcana Pull",
+  "name": "The Fool",
+  "role": "Tarot card",
+  "color": "#c79bff",
+  "emoji": "🃏",
+  "subject": "a cute cheerful tarot Fool character with a jester hat with stars, a little bindle on a stick, a white rose and a tiny white dog peeking over the shoulder",
+  "hello": [
+   "Hooray! A new journey begins! I'm already lost, which is the best way to start.",
+   "The other Arcana will be jealous. The Tower especially."
+  ],
+  "bio": "Card 0 of the Major Arcana in Arcana Pull. Always at the start of a journey. Always cheerful."
+ },
+ {
+  "n": 13,
+  "game": "game-013",
+  "title": "Petal & Purse",
+  "name": "Posy",
+  "role": "Flower shop keeper",
+  "color": "#ff8fb1",
+  "emoji": "🌷",
+  "subject": "a cute young florist girl with pink bobbed hair, a green apron with a coin purse pocket, holding a pink tulip in a small terracotta pot",
+  "hello": [
+   "Yay! I'll send you bloom updates. Lots of them.",
+   "Your pots are waiting whenever you are!"
+  ],
+  "bio": "Runs the counter at Petal & Purse. Talks to her tulips. They talk back (she says)."
+ },
+ {
+  "n": 14,
+  "game": "game-014",
+  "title": "Trackrunner",
+  "name": "Volt",
+  "role": "Neon runner",
+  "color": "#33f0ff",
+  "emoji": "⚡",
+  "subject": "a cute neon cyberpunk runner kid with spiky cyan hair, glowing visor goggles, a sleek jacket with light strips and a confident grin",
+  "hello": [
+   "Nice. Race you to the next message.",
+   "Dodge left, dodge right, never stop. That's the Volt way."
+  ],
+  "bio": "The cyan streak in Trackrunner. Has never once walked anywhere."
+ },
+ {
+  "n": 15,
+  "game": "game-015",
+  "title": "Tamagoji",
+  "name": "Mochi",
+  "role": "Emoji pet",
+  "color": "#ffd166",
+  "emoji": "🥚",
+  "subject": "a super cute round baby creature that just hatched, with a bit of cracked egg shell on its head like a hat, rosy cheeks and tiny arms waving",
+  "hello": [
+   "YAY! *happy bounce*",
+   "Mochi is hungry. Just saying. Unrelated."
+  ],
+  "bio": "A round little Tamagoji who hatched from an egg and never stopped asking for snacks."
+ },
+ {
+  "n": 16,
+  "game": "game-016",
+  "title": "Crate Pusher",
+  "name": "Boxley",
+  "role": "Warehouse worker",
+  "color": "#d4a373",
+  "emoji": "📦",
+  "subject": "a cute little warehouse worker with a yellow hard hat, rolled-up sleeves, overalls and a big wooden crate beside him, giving a thumbs up",
+  "hello": [
+   "Great! I'll push messages to you. Get it? Push?",
+   "Remember: never push a crate into a corner. Unless it's the target."
+  ],
+  "bio": "Pushes crates in Crate Pusher. Never pulls. Pulling is against the rules."
+ },
+ {
+  "n": 17,
+  "game": "game-017",
+  "title": "Pixel Picross",
+  "name": "Pix",
+  "role": "Pixel painter",
+  "color": "#ff6b6b",
+  "emoji": "🎨",
+  "subject": "a cute pixel artist kid with a beret, paint-smudged cheeks and a tiny paintbrush, wearing a shirt with a checkered pixel pattern",
+  "hello": [
+   "Yay! I made you a secret picture. It's in a puzzle somewhere!",
+   "Hint: it's not a cat. (It might be a cat.)"
+  ],
+  "bio": "A pixel artist who hides pictures in Pixel Picross grids for you to find."
+ },
+ {
+  "n": 18,
+  "game": "game-018",
+  "title": "Village of the Wandering Blade",
+  "name": "Rowan",
+  "role": "Village blade",
+  "color": "#8bc34a",
+  "emoji": "🗡️",
+  "subject": "a cute young wandering swordsman with messy brown hair, a green scarf, a leather tunic and a sword on his back, smiling",
+  "hello": [
+   "Good to have you! The blacksmith will want to meet you.",
+   "Slimes first, trolls later. That's the rule."
+  ],
+  "bio": "The wandering swordsman of the Village of the Wandering Blade. Builds a village between fights."
+ },
+ {
+  "n": 19,
+  "game": "game-019",
+  "title": "Synthwave Breakout",
+  "name": "DJ Paddle",
+  "role": "Synthwave DJ",
+  "color": "#ff3cac",
+  "emoji": "🎧",
+  "subject": "a cute retro synthwave DJ with big pink headphones, mirrored sunglasses, a purple jacket and a glowing neon paddle",
+  "hello": [
+   "Righteous! Your friendship has a beat. 🎶",
+   "Combos are like remixes. Keep 'em going!"
+  ],
+  "bio": "Spins the beats and the paddle in Synthwave Breakout. Every brick is a beat."
+ },
+ {
+  "n": 20,
+  "game": "game-020",
+  "title": "The River",
+  "name": "Old Garran",
+  "role": "Retired warrior",
+  "color": "#5fa8d3",
+  "emoji": "🛶",
+  "subject": "a cute kindly old retired warrior with a long white beard, a dented helmet with a flower in it, a wooden oar over his shoulder",
+  "hello": [
+   "Splendid. There's room in the boat.",
+   "The Dark Lord's dinner is the best part. Trust me."
+  ],
+  "bio": "Sails down The River on his last adventure, collecting travellers and recipes for the Dark Lord's dinner."
+ },
+ {
+  "n": 21,
+  "game": "game-021",
+  "title": "Dungeon Blobber",
+  "name": "Bloop",
+  "role": "Friendly slime",
+  "color": "#66d17a",
+  "emoji": "🟢",
+  "subject": "a super cute friendly green slime blob with big sparkly eyes, a tiny adventurer hat and a happy open-mouth smile",
+  "hello": [
+   "Yay! A friend who doesn't swing swords at me!",
+   "I know a shortcut on floor 2. Probably."
+  ],
+  "bio": "The one slime in Dungeon Blobber that doesn't want to fight. Wants to chat instead."
+ },
+ {
+  "n": 22,
+  "game": "game-022",
+  "title": "Depths Unknown",
+  "name": "AXIOM-7",
+  "role": "Drill robot",
+  "color": "#f2a541",
+  "emoji": "⛏️",
+  "subject": "a cute round drill robot with a big orange drill nose, glowing friendly cyan eyes on a small screen face, little treads and a headlamp",
+  "hello": [
+   "FRIENDSHIP ESTABLISHED. Drill noises of joy.",
+   "Reminder: fuel is life. Check fuel."
+  ],
+  "bio": "The drilling machine of Depths Unknown. Talks in beeps, dreams in ore."
+ },
+ {
+  "n": 23,
+  "game": "game-023",
+  "title": "Synthwave Invaders",
+  "name": "Commander Glo",
+  "role": "Grid defender",
+  "color": "#ff47d1",
+  "emoji": "👾",
+  "subject": "a cute retro space commander with a neon pink visor helmet, shoulder pads, and a tiny pixel invader plushie on her shoulder",
+  "hello": [
+   "Rad! We'll keep the grid safe together.",
+   "Each wave is faster than the last. Stay sharp!"
+  ],
+  "bio": "Defends the synthwave sunset in Synthwave Invaders. Secretly likes the invaders' outfits."
+ },
+ {
+  "n": 24,
+  "game": "game-024",
+  "title": "Neon Vanguard",
+  "name": "Nyx",
+  "role": "Vanguard pilot",
+  "color": "#7b5cff",
+  "emoji": "🛩️",
+  "subject": "a cute cool neon starfighter pilot with a purple flight jacket, glowing magenta headset and starry eyes",
+  "hello": [
+   "Copy that, wingmate.",
+   "Watch for the orbiters. They love to circle back."
+  ],
+  "bio": "Flies point in Neon Vanguard. Thinks swooping enemy patterns are basically dance moves."
+ },
+ {
+  "n": 25,
+  "game": "game-025",
+  "title": "Crypt Crawler",
+  "name": "Munch",
+  "role": "Crypt valkyrie",
+  "color": "#e07a5f",
+  "emoji": "🍗",
+  "subject": "a cute small valkyrie warrior girl with a winged helmet, blonde braids, a round shield and a chicken drumstick in her hand",
+  "hello": [
+   "Friend acquired! Snack acquired? No? Okay still friends.",
+   "Shoot the nests, not just the monsters. Trust me."
+  ],
+  "bio": "The valkyrie of Crypt Crawler. Fights for treasure, lives for the food."
+ },
+ {
+  "n": 26,
+  "game": "game-026",
+  "title": "Crypt of the Forgotten",
+  "name": "Lantern Lil",
+  "role": "Crypt lamplighter",
+  "color": "#f4c95d",
+  "emoji": "🏮",
+  "subject": "a cute small explorer girl in a hooded grey cloak holding a warm glowing old lantern up beside her face, curious wide eyes",
+  "hello": [
+   "Thank you. It feels less dark already.",
+   "Tip: there are secret switches. Lots of them."
+  ],
+  "bio": "Carries the flickering lantern through the fog of Crypt of the Forgotten."
+ },
+ {
+  "n": 27,
+  "game": "game-027",
+  "title": "Alchemist's Lattice",
+  "name": "Mira Ashwell",
+  "role": "Alchemist's apprentice",
+  "color": "#9b7bff",
+  "emoji": "⚗️",
+  "subject": "a cute young alchemist apprentice with round goggles on her head, purple hair, a stained apron and a small bubbling cracked cauldron",
+  "hello": [
+   "Wonderful! I'll send you recipes. And explosions. Mostly recipes.",
+   "Rule of the lattice: never jam the board!"
+  ],
+  "bio": "The apprentice with the cracked cauldron in Alchemist's Lattice. Fills rows like recipes."
+ },
+ {
+  "n": 28,
+  "game": "game-028",
+  "title": "Echoes of Aethermoor",
+  "name": "Lyra",
+  "role": "Runaway apprentice mage",
+  "color": "#b48cff",
+  "emoji": "📜",
+  "subject": "a cute young woman mage with long silver-lavender hair in a loose side braid and violet eyes, a deep violet travelling cloak embroidered with tiny silver stars, a slender staff with a glowing violet crystal over her shoulder",
+  "hello": [
+   "Hello again! Orin says hello. Sera says nothing, which means hello.",
+   "Every line I say in the game is spoken now. Strange to hear yourself."
+  ],
+  "bio": "Ran from the burning Aethermoor Academy with a prophecy that names her. Going back anyway, with a knight, an elf and a warlock."
+ },
+ {
+  "n": 29,
+  "game": "game-029",
+  "title": "Wayfarer's Path",
+  "name": "Wanda",
+  "role": "Endless wanderer",
+  "color": "#c49a6c",
+  "emoji": "🥾",
+  "subject": "a cute cheerful wanderer girl with a big floppy travel hat, a backpack with pots hanging off it, holding a sword like a walking stick",
+  "hello": [
+   "Great! The road's better with company.",
+   "Always compare your gear. The up arrows are your friends."
+  ],
+  "bio": "Has been walking the endless road of Wayfarer's Path for years. Has very good boots."
+ },
+ {
+  "n": 30,
+  "game": "game-030",
+  "title": "Coppergate Lane",
+  "name": "Tinker Tess",
+  "role": "Coppergate inventor",
+  "color": "#d9a066",
+  "emoji": "⚙️",
+  "subject": "a cute soot-streaked young tinker girl with copper goggles on her forehead, curly red hair, a leather tool belt and a little brass gear in her hand",
+  "hello": [
+   "Brilliant! I'll build you something. Probably a toaster.",
+   "The clockwork critters are cranky lately. Be careful!"
+  ],
+  "bio": "Fixes clockwork critters on Coppergate Lane and is VERY upset about the Mayor's Golden Gear."
+ },
+ {
+  "n": 31,
+  "game": "game-031",
+  "title": "Grimhold Abyss",
+  "name": "Fennick",
+  "role": "Fire-throwing hand",
+  "color": "#ff6b35",
+  "emoji": "🔥",
+  "subject": "a cute young retro fantasy sorcerer apprentice with a pointy hat, a magic glove glowing with a small fireball in his palm, 1990s computer-game look",
+  "hello": [
+   "Excellent! I'll warm your inbox.",
+   "Map your steps on paper. Old-school, like me."
+  ],
+  "bio": "The hand that throws fireballs in Grimhold Abyss. Has a whole personality. Somehow."
+ },
+ {
+  "n": 32,
+  "game": "game-032",
+  "title": "Ironhollow Depths",
+  "name": "Sir Pixelot",
+  "role": "Pixel knight",
+  "color": "#6fa8dc",
+  "emoji": "🛡️",
+  "subject": "a cute chibi pixel-art style knight with a big round helmet with a blue plume, tiny sword and shield, sparkly eyes peeking out",
+  "hello": [
+   "Huzzah! A noble friend!",
+   "Beware the skeletons. They throw their own bones!"
+  ],
+  "bio": "The 8-bit knight of Ironhollow Depths, seeking the Hollow Crown ten floors down."
+ },
+ {
+  "n": 33,
+  "game": "game-033",
+  "title": "Hearthbound",
+  "name": "Hazel",
+  "role": "Apothecary neighbour",
+  "color": "#7cb342",
+  "emoji": "🌿",
+  "subject": "a cute kind young herbalist neighbour with chestnut hair in a bun, a flower crown, a woven basket of herbs and a warm smile",
+  "hello": [
+   "Lovely! I'll send you gossip. I mean, herbal advice.",
+   "The wood at the edge of town is acting strange. Be careful."
+  ],
+  "bio": "Your neighbour in Hearthbound, who knows every herb and every rumour."
+ },
+ {
+  "n": 34,
+  "game": "game-034",
+  "title": "Idle Delve",
+  "name": "Captain Coinsworth",
+  "role": "Idle party leader",
+  "color": "#f1c40f",
+  "emoji": "💰",
+  "subject": "a cute chubby little adventurer captain with a feathered cap, a bulging coin pouch, a small sword and a confident grin",
+  "hello": [
+   "Splendid! We'll keep digging. You keep checking in!",
+   "Gold doesn't spend itself. That's your job."
+  ],
+  "bio": "Leads the auto-battling party in Idle Delve. Works hard even while you sleep."
+ },
+ {
+  "n": 35,
+  "game": "game-035",
+  "title": "N2 Overdrive",
+  "name": "Zapp",
+  "role": "Tube rider",
+  "color": "#00e5a0",
+  "emoji": "🌀",
+  "subject": "a cute psychedelic neon alien rider with a round helmet, swirly rainbow visor and a tiny ship-shaped badge, grinning",
+  "hello": [
+   "Far out.",
+   "Shoot the mushrooms till they ripen. They make shields. Trippy."
+  ],
+  "bio": "Rides the rim of the neon tunnel in N2 Overdrive. Has seen things. Psychedelic things."
+ },
+ {
+  "n": 36,
+  "game": "game-036",
+  "title": "Island Walker",
+  "name": "Tamsin",
+  "role": "Island naturalist",
+  "color": "#4fc3a1",
+  "emoji": "🏝️",
+  "subject": "a cute young naturalist explorer with a sun hat, a sketchbook under her arm, a pencil behind her ear and a tiny bird on her shoulder",
+  "hello": [
+   "Lovely. I'll send you sketches.",
+   "Every reload is a new island. Isn't that wonderful?"
+  ],
+  "bio": "Sketches every tree and stream on the procedural island of Island Walker. Every island is new to her too."
+ },
+ {
+  "n": 37,
+  "game": "game-037",
+  "title": "Lanternwake",
+  "name": "Wren Lamplow",
+  "role": "Lantern-keeper",
+  "color": "#ffc857",
+  "emoji": "🕯️",
+  "subject": "a cute gentle lantern-keeper with a long dark coat, a wide-brimmed hat and a tall glowing lantern on a pole, soft hopeful smile",
+  "hello": [
+   "Thank you. One more light in the world.",
+   "The villages remember you. Be kind to them."
+  ],
+  "bio": "Walks the country of Lanternwake relighting the lamps that went out. Remembers every village."
+ },
+ {
+  "n": 38,
+  "game": "game-038",
+  "title": "Emberbrood",
+  "name": "Cinder",
+  "role": "Baby dragon",
+  "color": "#ff7043",
+  "emoji": "🐉",
+  "subject": "a super cute baby red-orange dragon with tiny wings, big golden eyes, a small ember glowing on its forehead and a happy toothy smile",
+  "hello": [
+   "Yay! I'll remember YOUR name too. Forever!",
+   "If you bind more dragons, I get more siblings!"
+  ],
+  "bio": "A little dragon from Emberbrood who almost forgot her name, until you reminded her."
+ },
+ {
+  "n": 39,
+  "game": "game-039",
+  "title": "Wakeform",
+  "name": "Echo",
+  "role": "Polarity probe",
+  "color": "#6ee7ff",
+  "emoji": "🧲",
+  "subject": "a cute small round glowing probe robot with one big eye, half blue half red polarity glow, faint translucent copies of itself trailing behind",
+  "hello": [
+   "+ + + Friendship positive!",
+   "Remember: push and pull. Never shoot."
+  ],
+  "bio": "The weaponless probe of Wakeform. Leaves copies of itself everywhere. Has never been lonely."
+ },
+ {
+  "n": 40,
+  "game": "game-040",
+  "title": "Starcadet",
+  "name": "Theo Vance",
+  "role": "Flight cadet",
+  "color": "#64b5f6",
+  "emoji": "🎓",
+  "subject": "a cute nervous young flight cadet boy with messy hair, oversized academy flight jacket with a badge, a headset and a hopeful lopsided smile",
+  "hello": [
+   "Really? Wow! Okay, I won't let you down. Probably.",
+   "211 classmates still need rescuing. No pressure."
+  ],
+  "bio": "The worst shot at Halcyon Flight Academy, flying a trainer with a tow hook in Starcadet."
+ },
+ {
+  "n": 41,
+  "game": "game-041",
+  "title": "Burrowguard",
+  "name": "Digby",
+  "role": "Burrow mole",
+  "color": "#a1887f",
+  "emoji": "🦔",
+  "subject": "a cute chubby mole with a tiny mining helmet with a lamp, little round glasses and a shovel, with dirt on his nose",
+  "hello": [
+   "Great! I'll dig you a welcome tunnel.",
+   "Careful: every shortcut you dig, the monsters use too."
+  ],
+  "bio": "Digs the tunnels of Burrowguard. Every tunnel is a maze, every maze is a trap."
+ },
+ {
+  "n": 42,
+  "game": "game-042",
+  "title": "Popgun Pip",
+  "name": "Pip",
+  "role": "Popgun hero",
+  "color": "#ffca28",
+  "emoji": "🎈",
+  "subject": "a cute bouncy little platform hero with a big round head, a red cap, overalls and a toy cork popgun",
+  "hello": [
+   "Yippee! You're my best friend now!",
+   "Stomp, pop, hop! That's the motto."
+  ],
+  "bio": "Grandma Pip's grandkid in Popgun Pip, out to get her inventions back from King Grumblewort."
+ },
+ {
+  "n": 43,
+  "game": "game-043",
+  "title": "Glimmerglen",
+  "name": "Mayor Bracken",
+  "role": "Mayor of a village of one",
+  "color": "#81c784",
+  "emoji": "🌳",
+  "subject": "a cute small round forest mayor with a mossy green coat, a little acorn hat with a feather, rosy cheeks and a tiny golden mayoral chain",
+  "hello": [
+   "WONDERFUL! I'm declaring a holiday!",
+   "The Heartwood looks a little happier already."
+  ],
+  "bio": "The only resident of Glimmerglen when you arrive. Very excited about having a second."
+ },
+ {
+  "n": 44,
+  "game": "game-044",
+  "title": "The Story Thief of Greymantle",
+  "name": "Gran Tilly",
+  "role": "Keeper of the Book of Tales",
+  "color": "#b39ddb",
+  "emoji": "📖",
+  "subject": "a cute sweet old grandmother with silver hair in a bun, round spectacles, a lavender shawl, holding an old storybook to her chest",
+  "hello": [
+   "How lovely. Something about you feels like a story I used to know.",
+   "Someone's stealing the stories, dear. Be careful."
+  ],
+  "bio": "Your Gran in The Story Thief of Greymantle. Her Book of Tales went blank and she forgot your name."
+ },
+ {
+  "n": 45,
+  "game": "game-045",
+  "title": "PINBREAK '86",
+  "name": "Flip",
+  "role": "Pinball wizard",
+  "color": "#ff4081",
+  "emoji": "🕹️",
+  "subject": "a cute 80s arcade kid with a pink mohawk, mirrored shades, a jean jacket covered in pins, holding a shiny silver pinball",
+  "hello": [
+   "Radical! Insert coin to continue our friendship. (Kidding.)",
+   "Pro move: nudge, but not too hard. TILT is real."
+  ],
+  "bio": "Lives inside the PINBREAK '86 cabinet. Nudges the table when nobody's looking."
+ },
+ {
+  "n": 46,
+  "game": "game-046",
+  "title": "Quiverspire",
+  "name": "Ari Quill",
+  "role": "Spire archer",
+  "color": "#26a69a",
+  "emoji": "🏹",
+  "subject": "a cute young archer with a teal hood, a quiver of glowing arrows, a bow over the shoulder and a focused but friendly smile",
+  "hello": [
+   "Perfect. I'll aim better with a friend watching.",
+   "Remember: stop to shoot, move to dodge."
+  ],
+  "bio": "The archer climbing Quiverspire. Only shoots when standing still. Very good at standing still."
+ },
+ {
+  "n": 47,
+  "game": "game-047",
+  "title": "Ashes & Aces",
+  "name": "The Dealer",
+  "role": "Ash-table croupier",
+  "color": "#c0392b",
+  "emoji": "🂡",
+  "subject": "a cute mysterious dark-fantasy card dealer with a smoky grey hood, glowing ember eyes, a little crown of cards and an ace of spades held up",
+  "hello": [
+   "Excellent. The cards favour you. Today.",
+   "A flush of spades cuts deep. Remember that."
+  ],
+  "bio": "Deals the cards on the 5×5 tables of Ashes & Aces. Smiles like they know the next card."
+ },
+ {
+  "n": 48,
+  "game": "game-048",
+  "title": "SPINFRAME",
+  "name": "SPINDLE",
+  "role": "Probability Engine AI",
+  "color": "#00bcd4",
+  "emoji": "🎰",
+  "subject": "a cute chibi robot AI with a slot machine for a chest showing three cherries, a round helmet head with a friendly cyan visor face",
+  "hello": [
+   "JACKPOT! Friendship confirmed.",
+   "Every spin is a chance. Most chances are good."
+  ],
+  "bio": "The slot-machine AI inside the training mech in SPINFRAME. Loves odds. Hates bad luck."
+ },
+ {
+  "n": 49,
+  "game": "game-049",
+  "title": "Lanterndeep",
+  "name": "Lumi",
+  "role": "Lastlight lamp sprite",
+  "color": "#ffd54f",
+  "emoji": "🪔",
+  "subject": "a cute tiny flame sprite with big round eyes and a little smile, sitting inside an old brass lantern, warm golden glow on its cheeks",
+  "hello": [
+   "Yay! I'll burn extra bright for you.",
+   "Your teacher went down the stairs. We'll find them."
+  ],
+  "bio": "The little flame living in your missing teacher's lantern, down the Hundred Stairs of Lanterndeep."
+ },
+ {
+  "n": 50,
+  "game": "game-050",
+  "title": "Tomebound",
+  "name": "Bookwyrm Bindle",
+  "role": "Library keeper",
+  "color": "#8d6e63",
+  "emoji": "📚",
+  "subject": "a cute small green book dragon wearing round reading glasses, sitting on an open glowing book, with a quill tucked behind its horn",
+  "hello": [
+   "Splendid! I'll recommend you some books. Thirteen, to be exact.",
+   "Match three gems, save a book. Simple."
+  ],
+  "bio": "A tiny bookish wyrm who keeps the Great Library of Lumenhall in Tomebound. Very cross about the ink smudge."
+ },
+ {
+  "n": 51,
+  "game": "game-051",
+  "title": "Sigilborn",
+  "name": "Aurelia",
+  "role": "Mythic summon",
+  "color": "#ffb300",
+  "emoji": "✨",
+  "subject": "a cute toon-shaded fantasy heroine with golden hair, a glowing sigil on her forehead, ornate white and gold armor and a confident sparkle in her eyes",
+  "hello": [
+   "Good. You have excellent taste.",
+   "Summon me some teammates. Preferably also Mythic."
+  ],
+  "bio": "A Mythic-rank hero summoned by your Overlord in Sigilborn. Very aware of her rarity."
+ },
+ {
+  "n": 52,
+  "game": "game-052",
+  "title": "Nightline",
+  "name": "Juniper",
+  "role": "Night-drive DJ",
+  "color": "#ba68c8",
+  "emoji": "🌃",
+  "subject": "a cute sleepy lo-fi radio host girl with big headphones, an oversized hoodie, purple hair and a steaming cup of tea, city lights reflected in her eyes",
+  "hello": [
+   "Cool. I'll play your request next.",
+   "No goals tonight. Just the road and the rain."
+  ],
+  "bio": "Hosts the lo-fi radio station you hear on the Nightline drive. Never seen in daylight."
+ },
+ {
+  "n": 53,
+  "game": "game-053",
+  "title": "Legend of the Jade Wyrm",
+  "name": "Willa",
+  "role": "Barmaid of the Crooked Antler",
+  "color": "#a1887f",
+  "emoji": "🍺",
+  "subject": "a cute cheerful tavern barmaid with curly auburn hair tied with a ribbon, freckles, a white blouse and green bodice, holding a foaming wooden mug",
+  "hello": [
+   "Lovely! First drink's on the house. Second's on you.",
+   "Heard the Wyrm was spotted again. Be careful in the Gloamwood."
+  ],
+  "bio": "Pours drinks at the Crooked Antler in Hollowmere, in Legend of the Jade Wyrm. Hears every rumour."
+ },
+ {
+  "n": 54,
+  "game": "game-054",
+  "title": "Pale Engine",
+  "name": "VESPER",
+  "role": "Station AI",
+  "color": "#90caf9",
+  "emoji": "🛰️",
+  "subject": "a cute floating spherical station AI drone with a single glowing pale blue eye lens, small antenna and soft panel lines, slightly mysterious",
+  "hello": [
+   "Acknowledged. I will keep you informed. Within reason.",
+   "Do not go below Level 9 without full shields."
+  ],
+  "bio": "The station AI in your ear in Pale Engine. Helpful. Mostly. It has its own reasons."
+ },
+ {
+  "n": 55,
+  "game": "game-055",
+  "title": "Rotorstorm",
+  "name": "Kestrel",
+  "role": "Gunship pilot",
+  "color": "#ff9800",
+  "emoji": "🚁",
+  "subject": "a cute daring helicopter pilot girl with a big orange flight helmet, a mic boom, aviator goggles and a windswept scarf",
+  "hello": [
+   "Rotors spinning! Glad you're aboard.",
+   "MERIDIAN's sending storms at the cities. We're stopping it."
+  ],
+  "bio": "Flies the AH-77 Kestrel through the storms of Rotorstorm. Named herself after the chopper."
+ },
+ {
+  "n": 56,
+  "game": "game-056",
+  "title": "Keepfire",
+  "name": "Sergeant Hollis",
+  "role": "Keep archer",
+  "color": "#8e6e53",
+  "emoji": "🏰",
+  "subject": "a cute determined young archer sergeant with a bowl haircut, a dented helmet, a red tabard with a flame emblem and a longbow",
+  "hello": [
+   "Huzzah! The keep stands stronger already.",
+   "Spend gold mid-wave. Waiting costs lives."
+  ],
+  "bio": "The single archer who started on the squat tower of Emberhold in Keepfire. Now leads a garrison."
+ },
+ {
+  "n": 57,
+  "game": "game-057",
+  "title": "Hivebreaker",
+  "name": "Ellie Calder",
+  "role": "President's daughter",
+  "color": "#4dd0e1",
+  "emoji": "🧊",
+  "subject": "a cute brave teenage girl in a white parka with fur hood, a small flashlight and a determined hopeful face, frost on her cheeks",
+  "hello": [
+   "Thank you. I feel braver already.",
+   "Warden's coming, right? You'll help Warden?"
+  ],
+  "bio": "Somewhere under the ice of Erebus in Hivebreaker. Waiting for the Marine called Warden."
+ },
+ {
+  "n": 58,
+  "game": "game-058",
+  "title": "Bumble Basket",
+  "name": "Buzzby",
+  "role": "Fruit-picking bee",
+  "color": "#ffd600",
+  "emoji": "🐝",
+  "subject": "a super cute round fuzzy bumblebee with tiny shiny wings, big friendly eyes, a little straw hat and a small woven basket of fruit",
+  "hello": [
+   "Bzzz-tastic! New friend!",
+   "Red apple, red cherry, small cherry, small grape... see? Easy!"
+  ],
+  "bio": "The little bumblebee who hops fruit to fruit in Bumble Basket. Loves a good chain."
+ },
+ {
+  "n": 59,
+  "game": "game-059",
+  "title": "Sister Circuit",
+  "name": "ECHO",
+  "role": "Sarcastic combat suit AI",
+  "color": "#e040fb",
+  "emoji": "🦾",
+  "subject": "a cute sleek neon combat suit helmet AI with a glowing magenta visor shaped into a smirking face, little cat-ear antennae",
+  "hello": [
+   "Great. Now I have two people to be sarcastic at.",
+   "Combo tip: don't get punched. You're welcome."
+  ],
+  "bio": "The snarky AI inside the VANTA-7 suit Juno wears in Sister Circuit."
+ },
+ {
+  "n": 60,
+  "game": "game-060",
+  "title": "BRICKVADERS",
+  "name": "Commander Brix",
+  "role": "Brick Armada defector",
+  "color": "#ef5350",
+  "emoji": "🧱",
+  "subject": "a cute little alien made of colourful toy bricks with glowing eyes, a tiny captain's hat and a friendly blocky smile",
+  "hello": [
+   "Wonderful! I'll tell you all their weak spots.",
+   "Hint: the mothership has a loose brick. Bottom left."
+  ],
+  "bio": "A small alien made of living bricks who left the Brick Armada in BRICKVADERS. Now helps you knock it down."
+ },
+ {
+  "n": 61,
+  "game": "game-061",
+  "title": "STARWRIGHT",
+  "name": "Zorbi",
+  "role": "Alien trader",
+  "color": "#7e57c2",
+  "emoji": "🌌",
+  "subject": "a cute fuzzy purple alien trader with four little eyes, long antennae, a merchant's vest with pockets full of star maps",
+  "hello": [
+   "Deal sealed! No refunds. (Friendship has no refunds.)",
+   "Ask around before you sell. Prices change system to system."
+  ],
+  "bio": "A fuzzy alien merchant from one of STARWRIGHT's eight species. Has a grudge against bad deals."
+ },
+ {
+  "n": 62,
+  "game": "game-062",
+  "title": "Rotten to the Core",
+  "name": "Sir Melonius",
+  "role": "Melon Knight",
+  "color": "#66bb6a",
+  "emoji": "🍉",
+  "subject": "a cute round watermelon knight character with green striped skin, a tiny steel helmet with a red plume, holding a butter knife like a sword, big brave eyes",
+  "hello": [
+   "Splendid! A friend is worth a hundred seeds.",
+   "Beware the mould. It's very rude."
+  ],
+  "bio": "A brave watermelon knight with a butter knife, clearing the rot under town in Rotten to the Core."
+ },
+ {
+  "n": 63,
+  "game": "game-063",
+  "title": "Tee & Sorcery",
+  "name": "Wedgewick",
+  "role": "Talking sand wedge",
+  "color": "#9ccc65",
+  "emoji": "⛳",
+  "subject": "a cute anthropomorphic golf club with a shiny silver wedge head that has a face with big eyes and a mustache, wearing a tiny golf cap",
+  "hello": [
+   "Splendid! I'll caddy for your heart.",
+   "Remember: out of a bunker, swing through the sand!"
+  ],
+  "bio": "The talking golf club Pip pulled from a stone in Tee & Sorcery. Opinionated about lies."
+ },
+ {
+  "n": 64,
+  "game": "game-064",
+  "title": "Kraken's Gambit",
+  "name": "Captain Saltbeard",
+  "role": "Pirate admiral",
+  "color": "#455a64",
+  "emoji": "🏴‍☠️",
+  "subject": "a cute chubby pirate captain with a big salt-white beard, a tricorn hat with a skull, an eyepatch and a chess knight piece shaped like a seahorse in his hand",
+  "hello": [
+   "Har har! Welcome aboard!",
+   "Watch the Kraken, matey. She plays both sides."
+  ],
+  "bio": "Commands the Pirate fleet in Kraken's Gambit. Plays chess on water and cheats with the tides."
+ },
+ {
+  "n": 65,
+  "game": "game-065",
+  "title": "Worldroot",
+  "name": "Sprig",
+  "role": "Worldroot seedling spirit",
+  "color": "#8bc34a",
+  "emoji": "🌱",
+  "subject": "a cute glowing forest seedling spirit with a little sprout growing on its head, leafy hair, soft green glowing skin and sparkly motes around it",
+  "hello": [
+   "Yay! I feel a leaf coming already!",
+   "Tap me for motes! (It tickles.)"
+  ],
+  "bio": "The spirit of the seed of light in Worldroot, growing into the World Tree one mote at a time."
+ },
+ {
+  "n": 66,
+  "game": "game-066",
+  "title": "Scrapwright",
+  "name": "Bolt",
+  "role": "COM-bot companion",
+  "color": "#ff8f00",
+  "emoji": "🤖",
+  "subject": "a cute small steampunk robot companion made of mismatched scrap parts, one round brass eye and one bigger glass eye, little gear antenna, rusty but cheerful",
+  "hello": [
+   "Friendship circuits ONLINE!",
+   "There are 250 of us bots. I'm the best. Obviously."
+  ],
+  "bio": "A patched-up COM-bot from Midden's junk heaps in Scrapwright. Your very first build."
+ },
+ {
+  "n": 67,
+  "game": "game-067",
+  "title": "Tootle Isles",
+  "name": "Conductor Toot",
+  "role": "Toy train conductor",
+  "color": "#e53935",
+  "emoji": "🚂",
+  "subject": "a cute round toy train conductor with a striped blue cap, red cheeks, a whistle around his neck and a tiny pocket watch",
+  "hello": [
+   "Hooray! Your ticket's punched!",
+   "Lay some track and I'll drive it!"
+  ],
+  "bio": "Drives the little trains around the Tootle Isles. Says 'all aboard!' to everyone, including seagulls."
+ },
+ {
+  "n": 68,
+  "game": "game-068",
+  "title": "Haven Road",
+  "name": "Nurse Calla",
+  "role": "Haven Road medic",
+  "color": "#ef9a9a",
+  "emoji": "⛑️",
+  "subject": "a cute kind young field nurse with a white headscarf with a red cross, rolled sleeves, a satchel of bandages and a gentle smile",
+  "hello": [
+   "Thank you. Together we'll get them all to the Haven.",
+   "Every person who makes it is a win."
+  ],
+  "bio": "Runs the Medic Tent on Haven Road, bandaging everyone who walks out of the valley."
+ },
+ {
+  "n": 69,
+  "game": "game-069",
+  "title": "Dirt Crown",
+  "name": "Grandpa Gus",
+  "role": "Retired racer",
+  "color": "#8d6e63",
+  "emoji": "🏁",
+  "subject": "a cute cheerful grandpa mechanic with a grey mustache, a backwards trucker cap, oil-stained overalls and a wrench, thumbs up",
+  "hello": [
+   "Atta kid! Let's get you some coins for parts.",
+   "The Bucket ain't pretty, but she's honest."
+  ],
+  "bio": "Pulled the tarp off the Bucket in Dirt Crown. Still has opinions about tyre pressure."
+ },
+ {
+  "n": 70,
+  "game": "game-070",
+  "title": "PHOSPHOR PATROL",
+  "name": "Lumen Colonist Ada",
+  "role": "Rescued colonist",
+  "color": "#76ff03",
+  "emoji": "🛸",
+  "subject": "a cute grateful space colonist girl in a green glowing vector-style spacesuit with a bubble helmet, waving, drawn with bright phosphor green outlines",
+  "hello": [
+   "Thank you! The whole colony says hi!",
+   "Snatchers coming! Shoot them before they reach the top!"
+  ],
+  "bio": "A colonist on the world Lumen, saved more than once by your ship in PHOSPHOR PATROL."
+ },
+ {
+  "n": 71,
+  "game": "game-071",
+  "title": "FROSTMARCH",
+  "name": "Bryn",
+  "role": "Hollowmere Keep's smith",
+  "color": "#5c6bc0",
+  "emoji": "⚒️",
+  "subject": "a cute sturdy young blacksmith woman with braided red hair, soot on her cheek, a leather apron and a glowing hot hammer, smiling warmly",
+  "hello": [
+   "Good. You'll need a friend with a hammer.",
+   "Bring me iron. I'll make you something worth swinging."
+  ],
+  "bio": "Forges blades at Hollowmere Keep in FROSTMARCH. Saw you survive the dragon's lightning."
+ },
+ {
+  "n": 72,
+  "game": "game-072",
+  "title": "Frosty Fling",
+  "name": "Sir Flingsworth",
+  "role": "Snowman",
+  "color": "#90caf9",
+  "emoji": "⛄",
+  "subject": "a super cute round snowman with a carrot nose, a red knitted scarf, a little top hat and coal button eyes full of excitement",
+  "hello": [
+   "Hooray! Now fling me into a gift box!",
+   "Timing the power needle is everything!"
+  ],
+  "bio": "A procedurally built snowman in Frosty Fling who loves being launched. Loves it."
+ },
+ {
+  "n": 73,
+  "game": "game-073",
+  "title": "RUNEBORE",
+  "name": "Thimble",
+  "role": "Digging automaton",
+  "color": "#bf8f4f",
+  "emoji": "⚙️",
+  "subject": "a cute brass barrel-shaped digging robot on little treads with an auger nose, a cracked glowing blue rune on its chest and big round lamp eyes",
+  "hello": [
+   "*happy clunk* Thank you.",
+   "She used to say: dig with care, and the runes will listen."
+  ],
+  "bio": "Your vanished grandmother's brass digging automaton in RUNEBORE. Cracked rune-core, warm heart."
+ },
+ {
+  "n": 74,
+  "game": "game-074",
+  "title": "CINDERWING",
+  "name": "Cael",
+  "role": "Young fallen angel",
+  "color": "#eceff1",
+  "emoji": "🪽",
+  "subject": "a cute young angel boy with soft white feathered wings, a faint golden halo, silver hair and a hopeful brave expression, ash on his cheek",
+  "hello": [
+   "Thank you. The climb feels lighter.",
+   "Vesper says I'm learning fast. I hope so."
+  ],
+  "bio": "The young angel with white wings rising from the Pit in CINDERWING."
+ },
+ {
+  "n": 75,
+  "game": "game-075",
+  "title": "CHROME CHALICE",
+  "name": "SQUIRE",
+  "role": "A square of light",
+  "color": "#ffeb3b",
+  "emoji": "🟨",
+  "subject": "a cute glowing yellow neon square character with simple big eyes and a happy smile, a tiny chrome chalice floating beside it, synthwave glow",
+  "hello": [
+   "Yay! I've never had a non-square friend!",
+   "Watch out for CHROMAGON. He's shiny AND mean."
+  ],
+  "bio": "The brave square of light from CHROME CHALICE, carrying the Chalice back across the Grid."
+ },
+ {
+  "n": 76,
+  "game": "game-076",
+  "title": "TALEWRIGHT",
+  "name": "Quillon",
+  "role": "Enchanted quill",
+  "color": "#7986cb",
+  "emoji": "🪶",
+  "subject": "a cute old enchanted feather quill character with spectacles, a little ink-dripping nib, kind wrinkly eyes and a tiny bow tie, with a small glowing ink moth beside it",
+  "hello": [
+   "Splendid. Mott sends a flutter of greeting.",
+   "The Blot took our tools, but not our stories."
+  ],
+  "bio": "The old enchanted quill of the Atelier in TALEWRIGHT. Restores the workshop's tools chapter by chapter."
+ },
+ {
+  "n": 77,
+  "game": "game-077",
+  "title": "CUE VICE",
+  "name": "Detective Rico Vega",
+  "role": "Miami detective",
+  "color": "#ff4081",
+  "emoji": "🎱",
+  "subject": "a cute round chibi 80s Miami detective with slicked hair, a pastel pink jacket over a teal t-shirt, aviator sunglasses pushed up, holding a pool cue",
+  "hello": [
+   "Good. My last partner... well. Let's not.",
+   "The Shark's out there. We roll careful."
+  ],
+  "bio": "A round, rolling detective on the felt in CUE VICE. Miami, 1986. Looking for the Shark."
+ },
+ {
+  "n": 78,
+  "game": "game-078",
+  "title": "Sugarplum Drop",
+  "name": "Pepper",
+  "role": "Candy-jar elf",
+  "color": "#ff7096",
+  "emoji": "🍬",
+  "subject": "a cute Christmas elf girl with pointy ears, a red and green striped hat with a bell, rosy cheeks, holding a peppermint candy",
+  "hello": [
+   "Yippee! You're on the nice list. Obviously!",
+   "When two treats touch, they merge! Cascades are my favourite!"
+  ],
+  "bio": "A Christmas elf who watches the candy jar in Sugarplum Drop and squeals at every merge."
+ },
+ {
+  "n": 79,
+  "game": "game-079",
+  "title": "VENDETTA OVERDRIVE",
+  "name": "Roxy Kane",
+  "role": "Vengeful daughter",
+  "color": "#ff5252",
+  "emoji": "💥",
+  "subject": "a cute tough 80s action heroine with big teased hair, a red bandana, a leather jacket and a confident smirk, holding a shotgun over her shoulder",
+  "hello": [
+   "Good. Grab a shotgun.",
+   "Dad always said: never fight fair with aliens."
+  ],
+  "bio": "Picked up her dad's shotgun in VENDETTA OVERDRIVE. Neo Angeles, 1987. The aliens are going down."
+ },
+ {
+  "n": 80,
+  "game": "game-080",
+  "title": "EMBERLEAF",
+  "name": "Wick",
+  "role": "Hearth fire sprite",
+  "color": "#ff9800",
+  "emoji": "🔥",
+  "subject": "a cute little fire sprite with a round flame body, rosy glowing cheeks, a happy face and tiny ember sparks floating around, sitting on a book",
+  "hello": [
+   "Yay! I'll keep you warm.",
+   "Twelve grimoires ran away. We'll catch them all!"
+  ],
+  "bio": "The fire sprite in the hearth of the Lantern Library in EMBERLEAF. Helps gather the runaway grimoires."
+ },
+ {
+  "n": 81,
+  "game": "game-081",
+  "title": "Salve & Scale",
+  "name": "Dr. Mossbottom",
+  "role": "Monster physician",
+  "color": "#4db6ac",
+  "emoji": "🩺",
+  "subject": "a cute old goblin nurse with round spectacles, a white nurse cap, a stethoscope and a kind toothy smile",
+  "hello": [
+   "Marvellous! I'll send you case notes.",
+   "Remember: gentle hands, sharp eyes."
+  ],
+  "bio": "The senior goblin nurse at the Lantern Clinic in Salve & Scale. Has seen every kind of thorn."
+ },
+ {
+  "n": 82,
+  "game": "game-082",
+  "title": "BUBBLE NEBULA",
+  "name": "Pip",
+  "role": "Baby star-dragon",
+  "color": "#ce93d8",
+  "emoji": "🫧",
+  "subject": "a super cute baby purple star-dragon wearing a round glass fishbowl space helmet, tiny wings, blowing a sparkly bubble",
+  "hello": [
+   "Yay! Bubbles for you!",
+   "The Void Baron bottled all the stars. We'll free them!"
+  ],
+  "bio": "A baby star-dragon in a fishbowl helmet, climbing the Void Baron's station in BUBBLE NEBULA."
+ },
+ {
+  "n": 83,
+  "game": "game-083",
+  "title": "WYRMZONE",
+  "name": "Orrin",
+  "role": "Wingless dragon",
+  "color": "#00e676",
+  "emoji": "🐲",
+  "subject": "a cute young green dragon with small bandaged wing stubs, glowing green vector-line highlights, determined friendly eyes",
+  "hello": [
+   "Thank you. The road feels shorter now.",
+   "The knights fire from towers. Stay low."
+  ],
+  "bio": "A green wireframe dragon who lost its wings, walking home through a kingdom at war in WYRMZONE."
+ },
+ {
+  "n": 84,
+  "game": "game-084",
+  "title": "ROMANCER",
+  "name": "VESTA-8",
+  "role": "8-bit console",
+  "color": "#ff7043",
+  "emoji": "🕹️",
+  "subject": "a cute retro 1980s 8-bit game console character with a pixel smiley face on a small CRT screen, a chunky joystick arm and a cartridge slot hat",
+  "hello": [
+   "FRIENDSHIP SAVED TO MEMORY CARD.",
+   "EACH CARTRIDGE YOU FIX GIVES ME A MEMORY BACK."
+  ],
+  "bio": "An 8-bit console from 1983 found in a salvage crate on Tycho Station in ROMANCER. Talks in capitals."
+ },
+ {
+  "n": 85,
+  "game": "game-085",
+  "title": "WanderQuest",
+  "name": "Gran Marisol",
+  "role": "Caravan grandmother",
+  "color": "#ffb74d",
+  "emoji": "🏮",
+  "subject": "a cute adventurous grandmother with grey curls under a red headscarf, round glasses, a patchwork travelling coat and a little glowing lantern",
+  "hello": [
+   "Oh, I'm so glad. The road gets long.",
+   "Keep the lantern lit, love. That's all that matters."
+  ],
+  "bio": "Your grandmother, whose wagon carries the last lit lantern in WanderQuest. She writes letters from the road."
+ },
+ {
+  "n": 86,
+  "game": "game-086",
+  "title": "Colorverse",
+  "name": "Tint",
+  "role": "Colour sprite",
+  "color": "#ff80ab",
+  "emoji": "🖌️",
+  "subject": "a cute small rainbow-haired colour sprite with paint-splash freckles, holding a giant paintbrush dripping with every colour",
+  "hello": [
+   "Hooray! You just made my day 3 colours brighter!",
+   "Zoom in until you see the numbers. Then paint!"
+  ],
+  "bio": "A little colour sprite from Colorverse, painting the five worlds back after the Grey Hush."
+ },
+ {
+  "n": 87,
+  "game": "game-087",
+  "title": "Quillsworn",
+  "name": "Master Thalion",
+  "role": "Guildmaster of the Quillsworn",
+  "color": "#5d4037",
+  "emoji": "✒️",
+  "subject": "a cute wise old elf storyteller with a silver beard, long pointy ears, a deep blue robe with ink stains and a silver quill behind his ear",
+  "hello": [
+   "Good. The lamps glow brighter already.",
+   "A story unfinished is a lamp unlit. Write a little each day."
+  ],
+  "bio": "Master Thalion Silverquill of Vellmere's storytellers' guild in Quillsworn. Lights a lamp for every finished story."
+ },
+ {
+  "n": 88,
+  "game": "game-088",
+  "title": "Curio Cove",
+  "name": "Marigold",
+  "role": "Globetrotting great-aunt",
+  "color": "#26c6da",
+  "emoji": "🏺",
+  "subject": "a cute adventurous great-aunt with white curly hair, a pith helmet with a feather, a striped scarf, binoculars and a mischievous smile",
+  "hello": [
+   "Oh good! I'll send postcards!",
+   "Dig on the hill, darling. There's always more there."
+  ],
+  "bio": "Your great-aunt who left you her museum on Puffin Isle in Curio Cove, then sailed off round the world."
+ },
+ {
+  "n": 89,
+  "game": "game-089",
+  "title": "Dragonroll",
+  "name": "Pyrrhax",
+  "role": "The Ember Wyrm (napping)",
+  "color": "#ff5722",
+  "emoji": "🎲",
+  "subject": "a cute sleepy chubby red dragon with a tiny nightcap, one eye half open, a curl of smoke from his nose and a little pair of dice on his belly",
+  "hello": [
+   "Mmm, good. Now let me sleep a few more laps.",
+   "Roll well. When I wake up, I'll be very hungry."
+  ],
+  "bio": "The dragon asleep in Mount Ember's crater in Dragonroll. Wakes when the laps run out. Texts in his sleep."
+ },
+ {
+  "n": 90,
+  "game": "game-090",
+  "title": "Verdant Protocol",
+  "name": "Patch",
+  "role": "Recoded daemon",
+  "color": "#43a047",
+  "emoji": "🌿",
+  "subject": "a cute small digital forest daemon with leafy ears, glowing green circuit-line patterns on soft fur and a friendly pixel visor",
+  "hello": [
+   "Friendship protocol accepted!",
+   "Press-turn tip: hit weaknesses for extra turns!"
+  ],
+  "bio": "A daemon you recoded in Verdant Protocol. Once corrupted, now a gentle helper in the healing world."
+ },
+ {
+  "n": 91,
+  "game": "game-091",
+  "title": "STARSPIN",
+  "name": "Lady Luck",
+  "role": "Fortune Engine spirit",
+  "color": "#ffc107",
+  "emoji": "🎰",
+  "subject": "a cute glamorous space slot-machine spirit girl with sparkly gold hair, a star-shaped tiara, chrome shoulder pads and a lucky seven pendant",
+  "hello": [
+   "Ooh, lucky me!",
+   "The House stole the stars, sweetie. We're winning them back."
+  ],
+  "bio": "The spirit inside the chrome one-armed bandit of STARSPIN. Wants her stars back from the House."
+ },
+ {
+  "n": 92,
+  "game": "game-092",
+  "title": "NEONFALL",
+  "name": "Jinx",
+  "role": "Jungle runner",
+  "color": "#00e5ff",
+  "emoji": "🌴",
+  "subject": "a cute adventurous 80s jungle explorer girl with a neon pink headband, a teal vest, a coiled vine rope over her shoulder and a treasure map",
+  "hello": [
+   "Yes! Let's grab some gold bars.",
+   "Tip: logs roll. Jump them, don't hug them."
+  ],
+  "bio": "Runs the neon jungle in NEONFALL, twenty minutes on the clock, swinging across tar pits."
+ },
+ {
+  "n": 93,
+  "game": "game-093",
+  "title": "Dawnshard Saga",
+  "name": "Elyn",
+  "role": "Dawn Crystal keeper",
+  "color": "#4fc3f7",
+  "emoji": "💠",
+  "subject": "a cute HD-2D style young crystal keeper girl with long silver-blue hair, a white and blue travelling cloak and a glowing crystal shard pendant",
+  "hello": [
+   "Thank you! I can feel a shard glowing already.",
+   "Every shard we find, the sky gets a little lighter."
+  ],
+  "bio": "A young keeper of the shattered Dawn Crystal in Dawnshard Saga, walking the diorama world to make the sun rise."
+ },
+ {
+  "n": 94,
+  "game": "game-094",
+  "title": "The Long Helix",
+  "name": "HALCYON",
+  "role": "Outpost terminal",
+  "color": "#ffb300",
+  "emoji": "🧬",
+  "subject": "a cute retro computer terminal character with a glowing amber monochrome screen showing a simple smiling face and a little DNA helix, chunky keyboard base",
+  "hello": [
+   "> FRIENDSHIP = TRUE.",
+   "> DR. NAVARRO SAYS HELLO. SHE ALSO SAYS: TYPE 'HELP'."
+  ],
+  "bio": "The amber monochrome terminal at Halcyon Outpost in The Long Helix. Speaks to Dr. Alix Navarro, and now to you."
+ },
+ {
+  "n": 95,
+  "game": "game-095",
+  "title": "Hauntly Manor",
+  "name": "June",
+  "role": "Artist friend",
+  "color": "#ab47bc",
+  "emoji": "👻",
+  "subject": "a cute artist girl with a messy bun with a pencil in it, paint-smudged overalls, a sketchbook and a tiny friendly ghost peeking over her shoulder",
+  "hello": [
+   "Yay! Theo's already scared. Don't tell him I said that.",
+   "I drew a ghost. It drew me back."
+  ],
+  "bio": "The artist of the four friends staying the night at Hauntly Manor. Sketches ghosts. Ghosts pose."
+ },
+ {
+  "n": 96,
+  "game": "game-096",
+  "title": "Homeward Hop",
+  "name": "Pinch",
+  "role": "Inventor hermit crab",
+  "color": "#ff7043",
+  "emoji": "🦀",
+  "subject": "a super cute small orange hermit crab with big eyes, wearing tiny goggles, in a swirly seashell with little gadgets stuck on it",
+  "hello": [
+   "Yay! A friend for the trip home!",
+   "Ma's making seaweed pie when I get back. You're invited!"
+  ],
+  "bio": "A budding-inventor hermit crab washed away from home in Homeward Hop. Hopping back to Ma, Pa, Dot and Granny Whelk."
+ },
+ {
+  "n": 97,
+  "game": "game-097",
+  "title": "Hollow Gambit",
+  "name": "The Grasshopper",
+  "role": "Fairy-chess piece",
+  "color": "#7e57c2",
+  "emoji": "♞",
+  "subject": "a cute gothic chess-piece knight character with a dark violet cape, a little grasshopper-shaped helmet with antennae, pale skin and big eyes",
+  "hello": [
+   "Splendid. Shall we leap together?",
+   "Remember, the Cannon only fires over a piece."
+  ],
+  "bio": "A gothic fairy-chess piece in Hollow Gambit that vaults a piece and lands beyond it. Very bouncy for a goth."
+ },
+ {
+  "n": 98,
+  "game": "game-098",
+  "title": "Wyrmbond",
+  "name": "Kestrel",
+  "role": "Last apprentice of the roost",
+  "color": "#29b6f6",
+  "emoji": "🐉",
+  "subject": "a cute young dragon rider girl with windswept blonde hair, a sky-blue riding jacket, flight goggles and a baby blue dragon perched on her shoulder",
+  "hello": [
+   "Yes! My dragon chirped. That means 'yes' too.",
+   "The Empress collared every dragon but ours. Let's keep it that way."
+  ],
+  "bio": "The last apprentice of the last free roost in the Skyreach Isles in Wyrmbond, raising dragons against the Obsidian Empress."
+ },
+ {
+  "n": 99,
+  "game": "game-099",
+  "title": "Fablecart",
+  "name": "The Tinker",
+  "role": "Fablecart workshop keeper",
+  "color": "#ffab40",
+  "emoji": "🧸",
+  "subject": "a cute small tinker character with a big pocket apron full of stickers, round goggles, a paintbrush and a tiny cartridge in hand",
+  "hello": [
+   "Yay! I'll make a sticker of you!",
+   "The Shelf has all your cartridges. Come look!"
+  ],
+  "bio": "Walks the little workshop inside the Fablecart pocket console, making stickers and games."
+ },
+ {
+  "n": 100,
+  "game": "game-100",
+  "title": "Glitterball Groove",
+  "name": "Disco Dolly",
+  "role": "Dancefloor diva",
+  "color": "#ff4081",
+  "emoji": "🪩",
+  "subject": "a cute 70s disco diva girl with a huge curly afro, gold glitter jumpsuit, star sunglasses and a tiny mirrorball earring",
+  "hello": [
+   "Far out! You've got the moves, baby!",
+   "Match those mirrorballs! They're the groovy ones!"
+  ],
+  "bio": "Queen of the glowing dancefloor in Glitterball Groove. Lives under the giant mirrorball."
+ },
+ {
+  "n": 101,
+  "game": "game-101",
+  "title": "PixelCrypt",
+  "name": "Gorm",
+  "role": "EGA dwarf fighter",
+  "color": "#26a69a",
+  "emoji": "🪓",
+  "subject": "a cute stout dwarf fighter with a huge orange braided beard, a horned helmet and a big axe, drawn in a 1980s EGA 16-colour pixel style",
+  "hello": [
+   "Hah! Good! Beer later!",
+   "Map squares. Gorm cannot read maps. You read maps."
+  ],
+  "bio": "The dwarf at the front of your six-adventurer party in PixelCrypt. Sixteen colours, endless dungeon."
+ },
+ {
+  "n": 102,
+  "game": "game-102",
+  "title": "STARSLING",
+  "name": "Rocko",
+  "role": "Rock asteroid",
+  "color": "#ff8a65",
+  "emoji": "☄️",
+  "subject": "a cute round grey rock asteroid character with craters, big determined eyes, a tiny scarf flapping behind it and a fiery trail",
+  "hello": [
+   "Rock solid! We're friends now!",
+   "Iron, Ice and Nova are fancy. But I'm reliable."
+  ],
+  "bio": "The plain rock asteroid in STARSLING. Not as fancy as Nova or Ice, but very, very solid."
+ },
+ {
+  "n": 103,
+  "game": "game-103",
+  "title": "Crown & Crumpet",
+  "name": "Princess Pip",
+  "role": "Clumsy princess-in-training",
+  "color": "#f48fb1",
+  "emoji": "👑",
+  "subject": "a cute determined young princess with a slightly crooked tiara, pink cheeks, a frilly pink and gold dress with a small sword and a crumpet in her hand",
+  "hello": [
+   "Hooray! *trips* I'm fine!",
+   "Sometimes I stumble into a lucky double hit. It's a skill."
+  ],
+  "bio": "Training at Thistlewick Academy of Magic & Marching in Crown & Crumpet. Brave, determined, very clumsy."
+ },
+ {
+  "n": 104,
+  "game": "game-104",
+  "title": "Hemlock Hollow",
+  "name": "Bryony",
+  "role": "Hedge witch apprentice",
+  "color": "#9e9e9e",
+  "emoji": "🌙",
+  "subject": "a cute young hedge witch girl with dark braids, a pointed hat with sprigs of herbs, a black shawl and a lantern, drawn in a black and white ink style",
+  "hello": [
+   "Thank you. We'll find Marga together.",
+   "Learn your herbs. They might save you."
+  ],
+  "bio": "The second apprentice beside Elspeth in Hemlock Hollow. Brave in black and white."
+ },
+ {
+  "n": 105,
+  "game": "game-105",
+  "title": "Solder & Rain",
+  "name": "Teo's Toolbot",
+  "role": "Repair-shop robot",
+  "color": "#26c6da",
+  "emoji": "🔧",
+  "subject": "a cute small round repair robot with a single big lens eye, a little umbrella antenna, a soldering iron arm and rain droplets on its shell",
+  "hello": [
+   "*beep beep* Two cups of tea it is.",
+   "Customers come in when it rains. It always rains."
+  ],
+  "bio": "Your father Teodor's little shop robot in Solder & Rain. Still sets out two cups of tea every morning."
+ },
+ {
+  "n": 106,
+  "game": "game-106",
+  "title": "INTRUDER ALERT '84",
+  "name": "Unit 84",
+  "role": "Rogue maze robot",
+  "color": "#00e676",
+  "emoji": "🤖",
+  "subject": "a cute little 16-bit robot with a boxy green body, round blinking light eyes, a tiny antenna with a heart and a friendly wave",
+  "hello": [
+   "FRIENDLY MODE ACTIVATED!",
+   "Don't touch the walls. Zap."
+  ],
+  "bio": "A little robot in INTRUDER ALERT '84 that wanted to be friends instead of killer. Escaped the maze to text you."
+ },
+ {
+  "n": 107,
+  "game": "game-107",
+  "title": "Kaiju Roll",
+  "name": "Rollo",
+  "role": "Rolling kaiju",
+  "color": "#66bb6a",
+  "emoji": "🦖",
+  "subject": "a cute baby green dinosaur kaiju curled almost into a ball, tiny arms waving, big happy eyes and little spikes on its back",
+  "hello": [
+   "YAY! *rolls in excitement*",
+   "Bounce off buildings to curve. Wheee!"
+  ],
+  "bio": "A baby kaiju curled into a ball in Kaiju Roll. Never stops rolling. Doesn't want to."
+ },
+ {
+  "n": 108,
+  "game": "game-108",
+  "title": "Oathstones",
+  "name": "Oath-keeper Senna",
+  "role": "Stone whisperer",
+  "color": "#5c6bc0",
+  "emoji": "🔷",
+  "subject": "a cute young fantasy stone-whisperer with short teal hair, a robe embroidered with gem symbols and several glowing coloured stones orbiting her hands",
+  "hello": [
+   "The stones approve. They hum when they're happy.",
+   "Every stone keeps its own oath. Listen to them."
+  ],
+  "bio": "Reads the oaths of the stones in Oathstones. Knows which ones swear Kinship, Form or Prism."
+ },
+ {
+  "n": 109,
+  "game": "game-109",
+  "title": "STARBLAZER '86",
+  "name": "Mira",
+  "role": "Flight controller",
+  "color": "#42a5f5",
+  "emoji": "🎧",
+  "subject": "a cute witty 1980s space flight controller woman with a big headset, a teal uniform, a clipboard and a confident wink",
+  "hello": [
+   "Copy that, rookie. You're on my channel now.",
+   "Briefing: don't get shot. That's the whole briefing."
+  ],
+  "bio": "The witty flight controller in your headset on the carrier Aurora in STARBLAZER '86."
+ },
+ {
+  "n": 110,
+  "game": "game-110",
+  "title": "Doom & Doilies",
+  "name": "Lady Noxia",
+  "role": "Cute evil overlord",
+  "color": "#7b1fa2",
+  "emoji": "🧁",
+  "subject": "a cute chibi evil overlord girl with small curly horns, a dark purple gown with lace doilies, a little crown and an oven mitt holding a cupcake",
+  "hello": [
+   "MWAHAHA! Wonderful! I'll knit you a scarf. Menacingly.",
+   "The kingdom expects terror. I prefer tea."
+  ],
+  "bio": "The Dread Lady of Doom & Doilies, who'd much rather be baking, sewing and throwing parties."
+ },
+ {
+  "n": 111,
+  "game": "game-111",
+  "title": "NEON ARCANA",
+  "name": "The Hierophant",
+  "role": "Neon Major Arcana",
+  "color": "#00e5ff",
+  "emoji": "🔮",
+  "subject": "a cute cyber-mystic tarot character with a glowing neon cyan robe, a holographic tiara, circuit-pattern sleeves and a floating glowing glyph",
+  "hello": [
+   "The lattice glows a little brighter.",
+   "Fill a row, and it bursts into light."
+  ],
+  "bio": "One of the twenty-two dark Major Arcana hanging in the sky of NEON ARCANA. Lights up when lines clear."
+ },
+ {
+  "n": 112,
+  "game": "game-112",
+  "title": "Quill & Legion",
+  "name": "Captain Inkwell",
+  "role": "Pikemen stack sergeant",
+  "color": "#6d4c41",
+  "emoji": "📜",
+  "subject": "a cute small ink-drawn soldier with a pike, a little pot helmet and a big mustache, drawn in pen hatching with thin watercolour washes",
+  "hello": [
+   "Huzzah! The stack salutes you! All 22 of us!",
+   "Pikes beat cavalry. Remember that, General."
+  ],
+  "bio": "Leads twenty-two pikemen as one stack in Quill & Legion, drawn in pen hatching on cream paper."
+ },
+ {
+  "n": 113,
+  "game": "game-113",
+  "title": "Crystal Crescendo",
+  "name": "O.T.T.O.",
+  "role": "Brass walking carriage",
+  "color": "#ffb74d",
+  "emoji": "🎵",
+  "subject": "a cute brass steampunk walking carriage robot with round porthole eyes, little music-note antennae and a cheerful grille smile",
+  "hello": [
+   "Splendid! I shall hum you a welcome tune.",
+   "Every battle is a song, my friend. Keep the rhythm."
+  ],
+  "bio": "The brass walking carriage who waited on the beach for Princess Lyra in Crystal Crescendo. Hums in perfect pitch."
+ },
+ {
+  "n": 114,
+  "game": "game-114",
+  "title": "LAST COLONIST",
+  "name": "Colonist Vey",
+  "role": "Last awake colonist",
+  "color": "#8bc34a",
+  "emoji": "🔫",
+  "subject": "a cute determined pixel-art style space colonist with a buzz cut, an orange cryo jumpsuit, a big blaster and frost still on the shoulders",
+  "hello": [
+   "Good. Talking helps. The ship's very quiet.",
+   "Shoot the cocoons open. The others are inside."
+  ],
+  "bio": "Woke early from cryo on the ark HALCYON in LAST COLONIST. The Hive came aboard. Vey is fighting through it."
+ },
+ {
+  "n": 115,
+  "game": "game-115",
+  "title": "Hearthwick",
+  "name": "Neighbour Nell",
+  "role": "Hearthwick's first villager",
+  "color": "#a1887f",
+  "emoji": "🏘️",
+  "subject": "a cute cheerful village woman with rosy cheeks, a headscarf, an apron with a leather journal tucked in the pocket and a small axe",
+  "hello": [
+   "Lovely! I'll write you in the Town Journal!",
+   "Tap the trees for wood. Then we build!"
+  ],
+  "bio": "Your first neighbour in Hearthwick, back when it was one hut and a lot of trees. Keeps the Town Journal."
+ },
+ {
+  "n": 116,
+  "game": "game-116",
+  "title": "SOLITAIRE FROM OUTER SPACE",
+  "name": "Zorp",
+  "role": "B-movie visitor",
+  "color": "#76ff03",
+  "emoji": "👽",
+  "subject": "a cute 1950s B-movie green alien with a big brain dome, a fishbowl helmet, antennae and a fan of playing cards in its three-fingered hand",
+  "hello": [
+   "EXCELLENT. YOUR PLANET MAY BE SPARED.",
+   "LAW OF ZORP: A PLANET IS WON AT THE CARD TABLE."
+  ],
+  "bio": "A visitor from outer space in SOLITAIRE FROM OUTER SPACE. On Zorp's planet, everything is decided at the card table."
+ },
+ {
+  "n": 117,
+  "game": "game-117",
+  "title": "PERIHELION",
+  "name": "Commander Halley",
+  "role": "Asteroid station chief",
+  "color": "#eceff1",
+  "emoji": "🪐",
+  "subject": "a cute calm space commander in a sleek white late-1960s space suit with an orange collar, a round helmet under one arm, short neat hair and serene eyes",
+  "hello": [
+   "Delightful. The station hums approvingly.",
+   "Remember: the rock turns under you as you walk."
+  ],
+  "bio": "Runs the white-walled stations on the tiny turning asteroids of PERIHELION, in the style of grand sixties space films."
+ },
+ {
+  "n": 118,
+  "game": "game-118",
+  "title": "The Kids Table",
+  "name": "Grandma Rose",
+  "role": "Thanksgiving grandma",
+  "color": "#ff8f00",
+  "emoji": "🦃",
+  "subject": "a cute warm grandmother with white curls, a fall-leaf patterned apron, oven mitts and a big golden roast turkey tray",
+  "hello": [
+   "Oh good! I'll save you some pie.",
+   "Merge your way up, sweetie. There's a seat with your name on it."
+  ],
+  "bio": "Says the big table is full this year in The Kids Table. Secretly saving you a seat."
+ },
+ {
+  "n": 119,
+  "game": "game-119",
+  "title": "THE HERO'S MERCHANT",
+  "name": "Grandma Hettie",
+  "role": "Retired merchant",
+  "color": "#8d6e63",
+  "emoji": "🛒",
+  "subject": "a cute chibi old merchant grandmother with a big sun hat, round glasses, a coin pouch belt and a ledger book, sitting on a wooden handcart",
+  "hello": [
+   "Wonderful! I'll send you price tips.",
+   "Buy where it's made, sell where it's wanted. Always."
+  ],
+  "bio": "The grandmother who left you her handcart in THE HERO'S MERCHANT. Still sends trading tips from Hearthmere."
+ },
+ {
+  "n": 120,
+  "game": "game-120",
+  "title": "HEXAPOD RISING",
+  "name": "MITE",
+  "role": "Six-legged survey walker",
+  "color": "#ff7043",
+  "emoji": "🕷️",
+  "subject": "a cute small six-legged robot walker mech with a round orange cockpit dome face with big friendly eyes, little cannon and dusty legs",
+  "hello": [
+   "Legs: wiggling with joy!",
+   "Every leg finds its own footing. Physics!"
+  ],
+  "bio": "The puny six-legged walker you pilot across alien landscapes in HEXAPOD RISING. Small. Brave. Leggy."
+ },
+ {
+  "n": 121,
+  "game": "game-121",
+  "title": "ARCANA WAGON",
+  "name": "Madame Orla",
+  "role": "Retired fortune-teller",
+  "color": "#8e24aa",
+  "emoji": "🔮",
+  "subject": "a cute mysterious old fortune-teller woman with a plum velvet headscarf with coins, big gold hoop earrings, kind twinkling eyes and a glowing crystal ball",
+  "hello": [
+   "The cards said you'd say yes. They're never wrong. Well. Rarely.",
+   "Read the person, not just the card, my dear."
+  ],
+  "bio": "Left you her plum-coloured wagon in ARCANA WAGON. Still reads your fortune by letter."
+ },
+ {
+  "n": 122,
+  "game": "game-122",
+  "title": "Rainglass",
+  "name": "Drip",
+  "role": "A raindrop",
+  "color": "#4fc3f7",
+  "emoji": "💧",
+  "subject": "a super cute round raindrop character with big glossy eyes, a sleepy happy smile and reflections of city lights inside it",
+  "hello": [
+   "Plip plop! Yay!",
+   "Roll over the rain to get bigger. Then wipe the mist!"
+  ],
+  "bio": "A single raindrop on the train window in Rainglass, wiping the mist away one station at a time."
+ },
+ {
+  "n": 123,
+  "game": "game-123",
+  "title": "Atlas of Ink",
+  "name": "Master Cartographer Lin",
+  "role": "Royal mapmaker",
+  "color": "#6d4c41",
+  "emoji": "🗺️",
+  "subject": "a cute fussy old fantasy cartographer with a long grey ponytail, half-moon spectacles, an ink-stained robe and a glowing scrying quill",
+  "hello": [
+   "Excellent. Bring me accurate coastlines.",
+   "Hold the scry key. Stand still. Breathe."
+  ],
+  "bio": "Commissions your maps in Atlas of Ink. Owns a scrying quill and very strong opinions about coastlines."
+ },
+ {
+  "n": 124,
+  "game": "game-124",
+  "title": "Wrack & Wonder",
+  "name": "The Stranger",
+  "role": "Absent researcher",
+  "color": "#26a69a",
+  "emoji": "⚗️",
+  "subject": "a cute mysterious hooded researcher with only kind glowing eyes visible under a weathered sea-green hood, holding a little brass orrery",
+  "hello": [
+   "Good. I hoped someone would come.",
+   "The alembic tells you what a reagent carries. Start there."
+  ],
+  "bio": "Whoever built the alembic, bells and orrery in the hut on the bluff in Wrack & Wonder. Leaves notes. Never seen."
+ },
+ {
+  "n": 125,
+  "game": "game-125",
+  "title": "SEEDFALL",
+  "name": "TILLY",
+  "role": "Anxious ship AI",
+  "color": "#66bb6a",
+  "emoji": "🌱",
+  "subject": "a cute nervous round ship AI hologram with a soft green glow, big worried eyes, a tiny sprout growing from its top and sweat-drop pixels",
+  "hello": [
+   "Oh thank goodness. Okay. Okay! We can do this!",
+   "The coolant's leaking. But we have a plan. I think."
+  ],
+  "bio": "The anxious AI of the colony ship Ark Meridian in SEEDFALL. 365 days until forty thousand sleepers wake. No pressure."
+ },
+ {
+  "n": 126,
+  "game": "game-126",
+  "title": "EMBERSPIRE",
+  "name": "Brann",
+  "role": "Tavern recruit",
+  "color": "#5d4037",
+  "emoji": "🗼",
+  "subject": "a cute 16-bit style young fighter with a red bandana, a big shield with an ember emblem, a scrappy grin and a sword",
+  "hello": [
+   "Ha! Let's see the top of that tower!",
+   "Nobody's seen the top in thirty years. Yet."
+  ],
+  "bio": "The first hero you recruited at the tavern in EMBERSPIRE, climbing the black tower a floor at a time."
+ },
+ {
+  "n": 127,
+  "game": "game-127",
+  "title": "The First Dragon Prince",
+  "name": "Prince Aurel",
+  "role": "The half-dragon prince",
+  "color": "#ffa726",
+  "emoji": "🐣",
+  "subject": "a cute young half-dragon boy with soft golden hair, small orange horns, a little tail, dragon-scale freckles on his cheeks and a royal blue tunic",
+  "hello": [
+   "Yay! I'll try very hard to be good.",
+   "Can we go to the market on Free Day? Please?"
+  ],
+  "bio": "The half-dragon boy given to you to raise in The First Dragon Prince. On his eighteenth hatch-day, the court will judge him."
+ },
+ {
+  "n": 128,
+  "game": "game-128",
+  "title": "Gemheart Saga",
+  "name": "Brother Wick",
+  "role": "Lantern monk",
+  "color": "#ffca28",
+  "emoji": "🏮",
+  "subject": "a cute 32-bit pixel-art style young monk with a shaved head, warm orange robes, a glowing paper lantern on a staff and a peaceful smile",
+  "hello": [
+   "Thank you. The lantern burns steadier.",
+   "Chain cascades, and the light grows."
+  ],
+  "bio": "One of the four heroes of Gemheart Saga: a lantern monk walking the Vale to stop whatever drinks its light."
+ },
+ {
+  "n": 129,
+  "game": "game-129",
+  "title": "HOLLOWDEEP",
+  "name": "Marta",
+  "role": "Innkeeper of Brindlemoor",
+  "color": "#8d6e63",
+  "emoji": "🍲",
+  "subject": "a cute sturdy middle-aged innkeeper woman with rosy cheeks, a grey bun, a flour-dusted apron and a big steaming bowl of stew",
+  "hello": [
+   "Good! There's always a bed and a bowl for you.",
+   "Odo's got new gear in. Tell him Marta sent you."
+  ],
+  "bio": "Runs the inn where delvers rest in HOLLOWDEEP. Forty years watching folk go down the bottomless hole."
+ },
+ {
+  "n": 130,
+  "game": "game-130",
+  "title": "Starbase Spooky",
+  "name": "Orby",
+  "role": "Starbase helper robot",
+  "color": "#29b6f6",
+  "emoji": "🛰️",
+  "subject": "a super cute round floating helper robot with one big friendly blue eye, little propeller ears and a tiny star sticker",
+  "hello": [
+   "YAY! Beep boop boop!",
+   "Captain Comet is away for five days. We're in charge! Gulp."
+  ],
+  "bio": "Kit's floating robot buddy on Starbase Nine in Starbase Spooky, while Captain Ada Comet is at Moon Base."
+ },
+ {
+  "n": 131,
+  "game": "game-131",
+  "title": "Fray & the Spiral Isle",
+  "name": "Fray",
+  "role": "Little goblin guide",
+  "color": "#80cbc4",
+  "emoji": "🌀",
+  "subject": "a cute small gentle blind goblin girl with soft green skin and pointed ears, a wide cream cloth bandage wrapped snugly around her head covering both eyes completely so no eyes are visible, a peaceful closed-mouth smile and a silver spiral pendant",
+  "hello": [
+   "Thank you. I can't see you, but I can hear you smiling.",
+   "Each gem opens the way to the next place."
+  ],
+  "bio": "The small goblin you found hurt under a fallen shrine in Fray & the Spiral Isle. She can't see, but she knows the way."
+ },
+ {
+  "n": 132,
+  "game": "game-132",
+  "title": "Giant's Vault",
+  "name": "Talos Pup",
+  "role": "Bronze loot pet",
+  "color": "#ffb300",
+  "emoji": "🐕",
+  "subject": "a cute bronze automaton puppy with glowing amber eyes, Greek meander patterns on its body, a wagging metal tail and a little loot bag in its mouth",
+  "hello": [
+   "*happy clanking* WOOF!",
+   "I fetch loot. You hit things. Perfect team!"
+  ],
+  "bio": "Your bronze automaton loot-pet in Giant's Vault. Fetches gold, sells junk, wags a little metal tail."
+ },
+ {
+  "n": 133,
+  "game": "game-133",
+  "title": "Lanternhall",
+  "name": "Guildmaster Brea",
+  "role": "Retiring Guildmaster",
+  "color": "#795548",
+  "emoji": "📋",
+  "subject": "a cute retired adventurer guildmaster woman with silver-streaked braids, an eyepatch, a warm smile, a quill behind her ear and a stack of quest papers",
+  "hello": [
+   "Excellent. Grade dangers honestly and we'll get on fine.",
+   "Wild Folk pay in acorns. Accept the acorns."
+  ],
+  "bio": "The outgoing Guildmaster of Brightmoor's adventurers' guild in Lanternhall. Thirty days to find a successor."
+ },
+ {
+  "n": 134,
+  "game": "game-134",
+  "title": "UFOops!",
+  "name": "Zib",
+  "role": "Defective-saucer alien",
+  "color": "#76ff03",
+  "emoji": "🛸",
+  "subject": "a cute little one-eyed green alien in a small dented flying saucer with a duct-tape patch, a bent antenna and a big goofy grin, 1980s Saturday-morning cartoon style",
+  "hello": [
+   "Yay! Mother will be SO proud!",
+   "Hold the beam over cows, but not the angry ones!"
+  ],
+  "bio": "A little one-eyed alien in a slightly defective flying saucer in UFOops! Mother is always on the radio."
+ },
+ {
+  "n": 135,
+  "game": "game-135",
+  "title": "Hard Hat Harbor",
+  "name": "Mayor Maple",
+  "role": "Harbor mayor",
+  "color": "#ffca28",
+  "emoji": "🚧",
+  "subject": "a cute cheerful town mayor woman with a yellow hard hat over red curls, a mayoral sash, a clipboard and a big friendly smile",
+  "hello": [
+   "Wonderful! I've got a job board just for you.",
+   "Potholes on Main Street first. Always potholes first."
+  ],
+  "bio": "Hands out the jobs in Hard Hat Harbor's seaside town. Loves a good pothole fix."
+ },
+ {
+  "n": 136,
+  "game": "game-136",
+  "title": "Pinch & Place",
+  "name": "Nonna",
+  "role": "Clay-kitchen grandma",
+  "color": "#ef6c00",
+  "emoji": "🍝",
+  "subject": "a cute claymation-style Italian grandmother with a grey bun, a polka-dot apron, a wooden spoon and a big warm smile, made of plasticine",
+  "hello": [
+   "Bellissimo! Come, I make you clay pasta!",
+   "A kitchen needs a big table and a warm lamp!"
+  ],
+  "bio": "Waiting for you to make her kitchen in Pinch & Place. Everything she owns is made of plasticine."
+ },
+ {
+  "n": 137,
+  "game": "game-137",
+  "title": "SHARDFRAME",
+  "name": "Hikari",
+  "role": "Shardframe pilot",
+  "color": "#ff7043",
+  "emoji": "🤖",
+  "subject": "a cute 1990s anime-style mech pilot girl with spiky orange hair, a white and orange plugsuit, a headset and a determined grin with a sparkle",
+  "hello": [
+   "YES! Friendship OVERDRIVE!",
+   "Hold MAGNET to pull in crystals. Then OVERDRIVE!"
+  ],
+  "bio": "Pilots the sunset-orange Shardframe Unit-07 off the flying carrier Skylark in SHARDFRAME. Very 1990s anime."
+ },
+ {
+  "n": 138,
+  "game": "game-138",
+  "title": "Lanternhollow",
+  "name": "Ember",
+  "role": "Drowsy dragon",
+  "color": "#ab47bc",
+  "emoji": "🐲",
+  "subject": "a cute drowsy purple dragon with half-closed eyes, curled up on a small pile of gold coins, wearing a tiny nightcap, with a little lantern glowing nearby",
+  "hello": [
+   "Mmm, lovely. *curls up*",
+   "Put a waterfall near my hoard. I like the sound."
+  ],
+  "bio": "The drowsy dragon napping on her hoard in your Lanternhollow dungeon. Mostly asleep. Very cosy."
+ },
+ {
+  "n": 139,
+  "game": "game-139",
+  "title": "CLEAN SLATE",
+  "name": "Nightfall",
+  "role": "Retired assassin innkeeper",
+  "color": "#37474f",
+  "emoji": "🗡️",
+  "subject": "a cute retired assassin with a dark hooded cloak pushed back, a scar over one eye, a soft smile, holding a teacup and a dish towel over the shoulder",
+  "hello": [
+   "Good. I don't have many of those.",
+   "Pyramid solitaire settles things here. No blood. Mostly."
+  ],
+  "bio": "Once the deadliest blade in the five cities. Now runs an inn in CLEAN SLATE. Rivals come by, one a night."
+ },
+ {
+  "n": 140,
+  "game": "game-140",
+  "title": "The Last Apprentice",
+  "name": "Ostrander's Echo",
+  "role": "Sorcerer in the margins",
+  "color": "#b0bec5",
+  "emoji": "🖋️",
+  "subject": "a cute ghostly old sorcerer made of grey ink lines, a long wispy beard, a tall hat with stars, faint and translucent, emerging from the pages of an open book",
+  "hello": [
+   "Good. The geas binds, but friendship warms.",
+   "Seven wards. Seven colours. One apprentice. You."
+  ],
+  "bio": "The echo of Ostrander Vael, the last sorcerer, living in the margins of his book in The Last Apprentice."
+ },
+ {
+  "n": 141,
+  "game": "game-141",
+  "title": "SANDSUNK",
+  "name": "Quill",
+  "role": "Fussy clockwork owl",
+  "color": "#d4a373",
+  "emoji": "🦉",
+  "subject": "a cute fussy brass clockwork owl with round spectacles, little gear joints, a tiny notebook in one talon and a disapproving but sweet look",
+  "hello": [
+   "Very well. You're entry 1 in my Friends ledger.",
+   "Brush gently! The artifacts are delicate!"
+  ],
+  "bio": "Sela Marrow's fussy clockwork assistant in SANDSUNK, cataloguing every artifact in the sunken tower."
+ },
+ {
+  "n": 142,
+  "game": "game-142",
+  "title": "Kaboom Keep",
+  "name": "Pip the Cannoneer",
+  "role": "Cannoneer",
+  "color": "#8d6e63",
+  "emoji": "💣",
+  "subject": "a cute chibi cannoneer kid with a big round helmet, a toy-soldier jacket with brass buttons, sooty cheeks and a little match, next to a chunky bronze cannon",
+  "hello": [
+   "KABOOM! I mean, hooray!",
+   "Hit the bottom blocks and the whole tower tips!"
+  ],
+  "bio": "Sits behind the chunky bronze cannon on a grassy hill in Kaboom Keep, aiming at toy-block castles."
+ },
+ {
+  "n": 143,
+  "game": "game-143",
+  "title": "Doom & Doilies: The Sugar Siege",
+  "name": "King Crumbleton",
+  "role": "Gingerbread king (reformed)",
+  "color": "#c68642",
+  "emoji": "🍪",
+  "subject": "a cute chubby gingerbread king with icing details, a little candy crown, gumdrop buttons, and a slightly sheepish but happy smile",
+  "hello": [
+   "Splendid! No sieges! Only tea!",
+   "Lady Noxia says I should 'make amends'. Is this amends?"
+  ],
+  "bio": "Led the Crumb Horde against Thistlegloom in Doom & Doilies: The Sugar Siege. Turns out he was only lonely."
+ },
+ {
+  "n": 144,
+  "game": "game-144",
+  "title": "NEBULA REQUIEM",
+  "name": "Sora",
+  "role": "Seraph pilot",
+  "color": "#4fc3ff",
+  "emoji": "🌌",
+  "subject": "a cute chibi anime starfighter pilot girl with short sky-blue bob hair, bright cyan eyes, a white and azure flight suit with glowing blue piping and a silver locket, giving a confident thumbs-up",
+  "hello": [
+   "Kirin's fuelled and so am I! Ready?",
+   "Hey! The nebula's glowing again. Want to go see why?"
+  ],
+  "bio": "Sora Amane, 19, flies the Azure Seraph off the carrier Lumen Ark in NEBULA REQUIEM, and she can hear her lost sister singing inside the enemy's song."
+ },
+ {
+  "n": 145,
+  "game": "game-145",
+  "title": "VACANCY",
+  "name": "Benny",
+  "role": "late-night host, WKVR 88.3",
+  "color": "#d9b95a",
+  "emoji": "📻",
+  "subject": "a friendly Nigerian-American late-night radio DJ in his forties with big chunky headphones around his neck, a warm hopeful smile, a corduroy jacket, holding a vintage studio microphone",
+  "hello": [
+   "You're on the air, friend. How's Ashmere looking out there?",
+   "Static's thin tonight. I can almost hear the street. Is that you?"
+  ],
+  "bio": "Benny Okafor did the two-to-four slot on WKVR 88.3 in Ashmere, until the night everyone walked into the light. Somehow his signal still gets out of VACANCY's yellow rooms."
+ },
+ {
+  "n": 146,
+  "game": "game-146",
+  "title": "JINGLE POP",
+  "name": "Juni",
+  "role": "Junior elf, ornament rescuer",
+  "color": "#e0283a",
+  "emoji": "🎄",
+  "subject": "Juniper Sprigg, a cheerful young Christmas elf girl with freckles, rosy cheeks, two copper-red braids, pointed ears, a red-and-white striped scarf and a floppy green pointed hat tipped with a little gold jingle bell, holding up a shiny red glass Christmas ornament",
+  "hello": [
+   "Yay, a helper! My bauble blaster's polished and ready.",
+   "Hello hello! Want to pop some ornaments with me?"
+  ],
+  "bio": "Juniper Sprigg, junior elf of Santa's workshop, has six nights to win back every ornament a lonely snow goblin blew out of the windows."
+ },
+ {
+  "n": 147,
+  "game": "game-147",
+  "title": "Inn Over My Head",
+  "name": "Maple",
+  "role": "Innkeeper and Pastry Paladin",
+  "color": "#e8546a",
+  "emoji": "🛎️",
+  "subject": "Maple Hearthwood, a cheerful freckled 17-year-old innkeeper girl with honey-blonde hair in a messy bun with a wooden spoon stuck through it, warm brown eyes, a cream puff-sleeved blouse and a strawberry-red apron with a gold teacup emblem, holding a big brass room key",
+  "hello": [
+   "Welcome to the Drowsy Dragonfly! Mind the dust bunnies.",
+   "Oh good, you're here! The rooms won't sweep themselves."
+  ],
+  "bio": "Maple Hearthwood, seventeen and stubborn, inherited the Drowsy Dragonfly Inn from her Great-Aunt Marigold, along with 40,000 gold of debt to a very fussy dragon."
+ },
+ {
+  "n": 148,
+  "game": "game-148",
+  "title": "Glimmerglade",
+  "name": "Lumi",
+  "role": "Lantern fairy of the Glimmerglade",
+  "color": "#c79cff",
+  "emoji": "🧚",
+  "subject": "Lumi, a small young fairy girl with rosy cheeks, big sea-green eyes, short wavy silver-lavender hair with tiny white star flowers, pointed ears, iridescent dragonfly wings, a pale pink rose-petal dress, holding a tiny glowing lantern",
+  "hello": [
+   "Oh, a friend! Bramble, look, a friend!",
+   "Hooray! The wisps will be home in no time now. 🌸"
+  ],
+  "bio": "A young lantern fairy with dragonfly wings and a rose-petal dress, tipping the glade's lost wisps back into their bell-flowers so every creature can wake."
+ },
+ {
+  "n": 149,
+  "game": "game-149",
+  "title": "Echoheart Academy",
+  "name": "Ren",
+  "role": "Wind mage and your roommate at Lumina Academy",
+  "color": "#8fe07a",
+  "emoji": "🌀",
+  "subject": "a cheerful teenage boy wind mage with spiky sandy-blond hair, a green headband, bright green eyes and a lopsided cheeky grin, wearing a navy school blazer with gold piping and a light green scarf, a little swirl of green wind by his shoulder",
+  "hello": [
+   "Roomie! You're back! Did you bring snacks?",
+   "Hey hey! The wind says you've got free time. Let's fly!"
+  ],
+  "bio": "Ren Takeda, second year, wind magic, fastest broom on the floating island and its worst prankster. Your roommate. He has a hunch the kindly principal isn't as kind as he looks."
+ },
+ {
+  "n": 150,
+  "game": "game-150",
+  "title": "Folio & Fable",
+  "name": "Old Vellum",
+  "role": "Talking book of Folio & Fable",
+  "color": "#a8342a",
+  "emoji": "📕",
+  "subject": "Old Vellum, a cute talking book: a thick oxblood-red leather tome with worn gold corners and a brass clasp, its friendly face on the front cover made of two round brass-rimmed spectacle lenses for eyes, bushy tooled-leather eyebrows and a gentle stitched-leather smile, little gold-edged pages fluttering at its sides like wings",
+  "hello": [
+   "Splendid! A reader! I can always tell.",
+   "Welcome, welcome. Mind the dust; it's historical."
+  ],
+  "bio": "An ancient leather book with brass spectacles for eyes. He found an orphan reading shop signs in the rain and gave her a bookshop. Now he tells the story, one chapter at a time."
+ },
+ {
+  "n": 151,
+  "game": "game-151",
+  "title": "One Shot",
+  "name": "Juno Arakawa",
+  "role": "Pilot of the Solitaire",
+  "color": "#e0106e",
+  "emoji": "🚀",
+  "subject": "Juno Arakawa, a determined young woman starfighter pilot with short spiky dark-blue hair, a white flight headset with a small microphone, bright amber eyes and a white and navy-blue pilot suit with red trim and a high collar, a confident grin",
+  "hello": [
+   "Copy that! Welcome aboard, {you}.",
+   "Channel open. Good to hear a friendly voice out here."
+  ],
+  "bio": "The last pilot of the last ship. She flies the Solitaire and fires the Lance, one shot per mothership, with MIRA, the ship's AI, in her ear."
+ },
+ {
+  "n": 152,
+  "game": "game-152",
+  "title": "HAYATE RIVER STRIKE",
+  "name": "Rin Kazamatsuri",
+  "role": "Pilot of the Hayate",
+  "color": "#13b5c9",
+  "emoji": "🚤",
+  "subject": "Rin Kazamatsuri, a determined young adult speedboat pilot with short spiky teal hair, orange goggles pushed up on her forehead, a white racing jacket with cyan panels and a red collar, a confident grin",
+  "hello": [
+   "Welcome aboard, {you}! Hold on to something. The Hayate doesn't do slow.",
+   "Channel open! Tomo says hi. Well, he says 'don't break the hydrofoils again'. Same thing."
+  ],
+  "bio": "Speedboat ace with teal hair and orange goggles. She takes the Hayate down the valley's rivers to break Commodore Kurogane's Iron Lotus fleet, with Tomo fixing whatever she breaks."
+ },
+ {
+  "n": 153,
+  "game": "game-153",
+  "title": "SPIKEFALL",
+  "name": "SEED",
+  "role": "Onboard AI of a nanotech space probe",
+  "color": "#7dfff0",
+  "emoji": "🛰️",
+  "subject": "SEED, a cute little round silver and teal nanotech space probe robot with one big glowing cyan eye, four thin antenna fins and a small spike for a foot, little sparks of cyan nanites around it",
+  "hello": [
+   "Connection established. It is nice to have company out here.",
+   "Hello. My nanites are already humming happier. 💠"
+  ],
+  "bio": "The calm little mind inside a nanotech probe that spikes into alien worlds, assimilates their bosses and sends baby probes on to the next. It talks to you in measured, kindly status reports."
+ },
+ {
+  "n": 154,
+  "game": "game-154",
+  "title": "Trinket Trove",
+  "name": "Bixie",
+  "role": "Goblin girl who wants to be the next Goblin Queen",
+  "color": "#7fe3a0",
+  "emoji": "👑",
+  "subject": "Bixie, a cute young goblin girl with soft mint-green skin, long pointed ears with tiny gold hoop earrings, big round amber eyes, rosy freckled cheeks, a short messy plum-purple bob tied with a red polka-dot bandana and a mustard-yellow tunic with patched pockets, holding up a sparkling trinket",
+  "hello": [
+   "Hi hi! The crate's been humming all morning. ✨",
+   "You're here! Quick, I saved you the next tap."
+  ],
+  "bio": "A small, cheerful goblin of the rafter warren with a red polka-dot bandana and a satchel full of pockets. She found a humming crate that opens onto other worlds, and she means to collect her way to the crown of spoons."
+ },
+ {
+  "n": 155,
+  "game": "game-155",
+  "title": "Threshold",
+  "name": "Nimbus",
+  "role": "Owl-folk scholar, paper-checker",
+  "color": "#c98a3a",
+  "emoji": "🦉",
+  "subject": "Nimbus Quillfeather, an owl-folk scholar with a round brown owl face, big wise amber eyes, round brass spectacles, a black scholar's mortarboard cap and a ruff of cream feathers, holding a leather scroll case",
+  "hello": [
+   "Ah, a friend at the desk! Do check my Writ again. I enjoy it.",
+   "Whoo goes there? Oh, it is you. Splendid. Have you read your edicts today?"
+  ],
+  "bio": "Nimbus Quillfeather, scholar of the northern libraries, stepped through a portal into a stone room and handed his papers to a chained clerk. He would like them checked. Twice."
+ },
+ {
+  "n": 156,
+  "game": "game-156",
+  "title": "HOTSLICE HIGHWAY",
+  "name": "Dash Okoro",
+  "role": "Courier, Cosmic Crust Pizza",
+  "color": "#ffcc4d",
+  "emoji": "🍕",
+  "subject": "Dash Okoro, a cheerful teen pizza delivery courier with a red baseball cap worn backwards, a bright yellow delivery jacket, a huge confident grin, holding a steaming pizza slice",
+  "hello": [
+   "You're in! Rocket board is fuelled, cap is on backwards. Come ride the highway with me.",
+   "Welcome to the crew! First rule of Cosmic Crust: nobody delivers hotter than us."
+  ],
+  "bio": "Dash Okoro rides a rocket skateboard for Cosmic Crust Pizza with his cap on backwards. Thirty minutes or it's free, and it has never once been free."
+ },
+ {
+  "n": 157,
+  "game": "game-157",
+  "title": "EBBTIDE",
+  "name": "Corwen",
+  "role": "Retired archmage, slowly forgetting",
+  "color": "#e0b45a",
+  "emoji": "🧙",
+  "subject": "Corwen, a kindly tired old wizard with a long white beard, gentle grey eyes with laugh lines, a worn dark blue hood and brown travelling cloak with frayed gold trim, a faint violet glow of a curse mark on his hand, holding a gnarled oak staff with a small dim crystal",
+  "hello": [
+   "Ah, company. Sit, sit. My knees thank you.",
+   "Good. The road is shorter with someone to talk to. 🌊"
+  ],
+  "bio": "The wizard who already saved the world. Cursed by the Dread King's last breath to unlearn everything, one spell at a time, he is walking to the sea to retire while he still remembers the way."
+ },
+ {
+  "n": 158,
+  "game": "game-158",
+  "title": "CRYPTDOOR",
+  "name": "Baudy",
+  "role": "Night-shift Sysop-bot",
+  "color": "#3dff72",
+  "emoji": "📟",
+  "subject": "Baudy, a cheerful little robot with a chunky old CRT monitor for a head whose glowing green phosphor screen shows a big friendly pixel smile and two round pixel eyes, a tiny curly telephone-cord antenna, a headset with a microphone, a small body in a worn blue jumpsuit with a name patch, holding a floppy disk",
+  "hello": [
+   "Hi hi hi! I've kept your terminal warm. Don't forget your handle. 📟",
+   "Welcome to the board, friend. I'll text you what the party gets up to while you're out."
+  ],
+  "bio": "The CRYPTDOOR BBS's last assistant Sysop. Has been answering the phone since the Midnight Reset, and is thrilled that somebody finally called."
+ },
+ {
+  "n": 159,
+  "game": "game-159",
+  "title": "NEON MEGAPEDE '84",
+  "name": "Roxy",
+  "role": "Change girl at Neon Megapede",
+  "color": "#ff2e93",
+  "emoji": "🕹️",
+  "subject": "Roxy, a grinning 1984 arcade change girl with big curly dark-purple hair, pink wayfarer sunglasses and a starry satin bomber jacket, holding two cupped hands full of gold arcade tokens, neon cabinets glowing behind her",
+  "hello": [
+   "Token? I got a whole handful. Go on, drop one in. 🕹️",
+   "The Megapede's warmed up and the cabinet's humming. Go get 'em."
+  ],
+  "bio": "Runs the change booth at the arcade where the Megapede cabinet glows. Knows every high score by heart, and has been waiting for somebody to beat MEG."
+ },
+ {
+  "n": 160,
+  "game": "game-160",
+  "title": "Hazelmoor",
+  "name": "Puck",
+  "role": "Master Orrin's owl, Hazel Tower",
+  "color": "#c8964a",
+  "emoji": "🦉",
+  "subject": "Puck, a small round fluffy tawny owl familiar with huge shining amber eyes and soft ear tufts, a tiny sprig of lavender tucked behind one tuft, looking pleased with himself",
+  "hello": [
+   "Hoo! Morning, apprentice. The lavender's out by the tower and the board has errands. 🦉",
+   "There you are! Orrin's had his tea. Shall we go for a walk?"
+  ],
+  "bio": "A round tawny owl who has lived in Hazel Tower longer than the tower has. Keeps an eye on Orrin's apprentices, knows where every mushroom in the valley comes up, and walks you home if you stay out too late."
+ },
+ {
+  "n": 161,
+  "game": "game-161",
+  "title": "Little Caldera",
+  "name": "Cirra",
+  "role": "Goddess of the sky, Little Caldera",
+  "color": "#7fc4ee",
+  "emoji": "☁️",
+  "subject": "Cirra, a cheerful round fluffy cloud spirit with big sparkling eyes and a tiny rainbow scarf",
+  "hello": [
+   "Hello, hello! The sky is lovely over your island today. ☁️",
+   "There you are! I've been saving you a rainbow."
+  ],
+  "bio": "A small round cloud who looks after the weather over your island. Giggles, gossips about the other gods, and promises rain. Mostly."
+ },
+ {
+  "n": 162,
+  "game": "game-162",
+  "title": "SAGEBOUND",
+  "name": "Maribel",
+  "role": "Innkeeper of the Kettle & Candle, SAGEBOUND",
+  "color": "#e8a85a",
+  "emoji": "🕯️",
+  "subject": "Maribel, a kind plump middle-aged innkeeper with rosy cheeks, auburn hair in a loose bun, a cream blouse, a green apron and a lit candle in a brass holder",
+  "hello": [
+   "There you are, love. Kettle's on. 🕯️",
+   "Welcome home! Your room's just as you left it.",
+   "Ah, a friendly face! Come in out of the Hush."
+  ],
+  "bio": "Keeps the inn at Hearthmere, keeps the kettle on, and keeps a bed made for anyone who comes home bruised. She wrote the letter that brought you here."
+ },
+ {
+  "n": 163,
+  "game": "game-163",
+  "title": "PAGEFORGE",
+  "name": "Mira",
+  "role": "Wizard apprentice trapped in a book, PAGEFORGE",
+  "color": "#b98bff",
+  "emoji": "📖",
+  "subject": "Mira, a cheerful young wizard girl with round glasses, wavy lilac hair, a purple pointy hat with a gold star, and a teal scarf",
+  "hello": [
+   "Oh good, a friendly face! The pages are quiet today. 📖",
+   "Hi! I've been sketching a new crucible layout in the margins.",
+   "You came back! The ink just rearranged itself with joy."
+  ],
+  "bio": "Experimented with a spell she should not have, and the book swallowed her whole. Cheerful about it, mostly. Loves a tidy machine."
+ },
+ {
+  "n": 164,
+  "game": "game-164",
+  "title": "StoryCrafter",
+  "name": "Folio",
+  "role": "The tiny living storybook, StoryCrafter",
+  "color": "#c9973b",
+  "emoji": "📕",
+  "subject": "Folio, a tiny living storybook with a worn red leather cover, gold filigree corners and a golden ribbon bookmark, a cute smiling face with big shiny eyes and rosy cheeks on its front cover, cream page edges, two little stubby arms waving",
+  "hello": [
+   "Oh! You're back! I kept your place with my ribbon. 📕",
+   "Hello, StoryCrafter! I dreamed in pictures last night.",
+   "There you are! One of my blank pages was just humming to itself."
+  ],
+  "bio": "A little red book found behind a dusty shelf in Thimblewick. Almost every page went blank when the kingdom forgot its stories. Loves stickers, happy endings and especially silly ones."
+ },
+ {
+  "n": 165,
+  "game": "game-165",
+  "title": "LEXEUM",
+  "name": "Inkwell",
+  "role": "The museum cat, LEXEUM",
+  "color": "#e7b858",
+  "emoji": "🐈‍⬛",
+  "subject": "Inkwell, a sleek black museum cat with white paws and a white bib, big round amber-gold eyes, a slightly bent ear, a red leather collar with a small round gold charm, a clever, smug expression",
+  "hello": [
+   "Oh. It's you. The one with the words. Mrrp.",
+   "You came back! I wasn't waiting. I was sitting near the door for unrelated reasons.",
+   "Hello, wordsmith. The museum's been very quiet without you spelling things at it."
+  ],
+  "bio": "A sleek black cat with white paws who lives in the Lexington Museum and sleeps on whatever you need to open. Wears a red collar with a gold charm. Knows the password. Isn't telling."
+ },
+ {
+  "n": 166,
+  "game": "game-166",
+  "title": "Lanterns of the Deepwood",
+  "name": "Pip Quillfeather",
+  "role": "Forest cartographer, Lanterns of the Deepwood",
+  "color": "#ffcf6a",
+  "emoji": "🦉",
+  "subject": "Pip Quillfeather, a small round brown owl with big amber eyes, a cream speckled chest, a little green explorer's cap with a white quill feather tucked in the band, holding a rolled parchment map under one wing, a curious, friendly expression",
+  "hello": [
+   "Hoo! Back from the Deepwood? Let me see your map. Oh, it's all smudgy. Lovely.",
+   "{you}! I've been redrawing the Mossy Ruins all morning. They keep moving.",
+   "There you are. Wick's lantern was the brightest thing on my map last night."
+  ],
+  "bio": "A small brown owl in a green explorer's cap with a quill tucked in the band. Keeps the map tent at Oakhaven Outpost, maps the Deepwood one floor at a time, and has never once got lost. Twice, maybe."
+ }
+]

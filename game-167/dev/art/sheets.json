@@ -1,0 +1,346 @@
+[
+ {
+  "sheet": 0,
+  "ref": null,
+  "layout": "4x1",
+  "ids": [
+   1,
+   21,
+   89,
+   137
+  ],
+  "prompt": "(pilot, see README)"
+ },
+ {
+  "sheet": 1,
+  "ref": "sheet-01.png",
+  "layout": "4x2",
+  "ids": [
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Jewel, Gem fairy: gem fairy girl with purple crystal hair, sparkling translucent wings and a glowing red, blue and green gem necklace.\n2. top row, position 2 (portrait 2 in the reference): Grub the Goblin, Dungeon shopkeeper: green goblin shopkeeper with big ears, a lantern, a leather apron with potion bottles and a cheeky grin.\n3. top row, position 3 (portrait 3 in the reference): Captain Bramble, Tower commander: chubby tower defense commander with a big mustache, a blue pointed helmet with a crystal on top, holding a spyglass.\n4. top row, position 4 (portrait 4 in the reference): Ember the Mage, Bullet Heaven survivor: hooded mage with glowing orange eyes under the hood, holding a staff with orbiting sparks of magic.\n5. bottom row, position 1 (portrait 5 in the reference): Sarge Torchwell, Dungeon veteran: grizzled dungeon soldier with a dented iron helmet, a stubbly chin, a torch in one hand and a big friendly grin.\n6. bottom row, position 2 (portrait 6 in the reference): Kiri, Temple guardian spirit: glowing temple guardian spirit child with golden markings, a jade leaf crown, and a glowing crystal floating above its hands.\n7. bottom row, position 3 (portrait 7 in the reference): Zip, Mushroom-field gunner: alien gunner kid with antennae, a green visor and a cannon on a backpack, smiling, with a friendly cartoon centipede curled around its shoulder.\n8. bottom row, position 4 (portrait 8 in the reference): Liora, Healer of the Ember Crown: young fantasy healer girl with long white braids, a crimson and gold robe, a glowing ember crown pendant and a healing staff.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 2,
+  "ref": "sheet-02.png",
+  "layout": "4x2",
+  "ids": [
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Mayor Pip, Mayor of Tiny Town: town mayor with round glasses, a top hat, a sash, and a clipboard with a house drawn on it.\n2. top row, position 2 (portrait 2 in the reference): Admiral Grid, Fleet strategist: chubby space admiral with a naval cap, a cyan holographic monocle and a tidy white uniform with gold buttons.\n3. top row, position 3 (portrait 3 in the reference): The Fool, Tarot card: cheerful tarot Fool character with a jester hat with stars, a bindle on a stick, a white rose and a white dog peeking over the shoulder.\n4. top row, position 4 (portrait 4 in the reference): Posy, Flower shop keeper: young florist girl with pink bobbed hair, a green apron with a coin purse pocket, holding a pink tulip in a terracotta pot.\n5. bottom row, position 1 (portrait 5 in the reference): Volt, Neon runner: neon cyberpunk runner kid with spiky cyan hair, glowing visor goggles, a sleek jacket with light strips and a confident grin.\n6. bottom row, position 2 (portrait 6 in the reference): Mochi, Emoji pet: round baby creature that just hatched, with a bit of cracked egg shell on its head like a hat, rosy cheeks and arms waving.\n7. bottom row, position 3 (portrait 7 in the reference): Boxley, Warehouse worker: warehouse worker with a yellow hard hat, rolled-up sleeves, overalls and a big wooden crate beside him, giving a thumbs up.\n8. bottom row, position 4 (portrait 8 in the reference): Pix, Pixel painter: pixel artist kid with a beret, paint-smudged cheeks and a paintbrush, wearing a shirt with a checkered pixel pattern.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 3,
+  "ref": "sheet-03.png",
+  "layout": "4x2",
+  "ids": [
+   18,
+   19,
+   20,
+   22,
+   23,
+   24,
+   25,
+   26
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Rowan, Village blade: young wandering swordsman with messy brown hair, a green scarf, a leather tunic and a sword on his back, smiling.\n2. top row, position 2 (portrait 2 in the reference): DJ Paddle, Synthwave DJ: retro synthwave DJ with big pink headphones, mirrored sunglasses, a purple jacket and a glowing neon paddle.\n3. top row, position 3 (portrait 3 in the reference): Old Garran, Retired warrior: kindly old retired warrior with a long white beard, a dented helmet with a flower in it, a wooden oar over his shoulder.\n4. top row, position 4 (portrait 4 in the reference): AXIOM-7, Drill robot: round drill robot with a big orange drill nose, glowing friendly cyan eyes on a screen face, treads and a headlamp.\n5. bottom row, position 1 (portrait 5 in the reference): Commander Glo, Grid defender: retro space commander with a neon pink visor helmet, shoulder pads, and a pixel invader plushie on her shoulder.\n6. bottom row, position 2 (portrait 6 in the reference): Nyx, Vanguard pilot: cool neon starfighter pilot with a purple flight jacket, glowing magenta headset and starry eyes.\n7. bottom row, position 3 (portrait 7 in the reference): Munch, Crypt valkyrie: valkyrie warrior girl with a winged helmet, blonde braids, a round shield and a chicken drumstick in her hand.\n8. bottom row, position 4 (portrait 8 in the reference): Lantern Lil, Crypt lamplighter: explorer girl in a hooded grey cloak holding a warm glowing old lantern up beside her face, curious wide eyes.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 4,
+  "ref": "sheet-04.png",
+  "layout": "4x2",
+  "ids": [
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Mira Ashwell, Alchemist's apprentice: young alchemist apprentice with round goggles on her head, purple hair, a stained apron and a bubbling cracked cauldron.\n2. top row, position 2 (portrait 2 in the reference): Lyra, Runaway apprentice mage: young woman mage with long silver-lavender hair in a loose side braid and violet eyes, a deep violet travelling cloak embroidered with silver stars, a slender staff with a glowing violet crystal over her shoulder.\n3. top row, position 3 (portrait 3 in the reference): Wanda, Endless wanderer: cheerful wanderer girl with a big floppy travel hat, a backpack with pots hanging off it, holding a sword like a walking stick.\n4. top row, position 4 (portrait 4 in the reference): Tinker Tess, Coppergate inventor: soot-streaked young tinker girl with copper goggles on her forehead, curly red hair, a leather tool belt and a brass gear in her hand.\n5. bottom row, position 1 (portrait 5 in the reference): Fennick, Fire-throwing hand: young retro fantasy sorcerer apprentice with a pointy hat, a magic glove glowing with a fireball in his palm, 1990s computer-game look.\n6. bottom row, position 2 (portrait 6 in the reference): Sir Pixelot, Pixel knight: pixel-art style knight with a big round helmet with a blue plume, sword and shield, sparkly eyes peeking out.\n7. bottom row, position 3 (portrait 7 in the reference): Hazel, Apothecary neighbour: kind young herbalist neighbour with chestnut hair in a bun, a flower crown, a woven basket of herbs and a warm smile.\n8. bottom row, position 4 (portrait 8 in the reference): Captain Coinsworth, Idle party leader: chubby adventurer captain with a feathered cap, a bulging coin pouch, a sword and a confident grin.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 5,
+  "ref": "sheet-05.png",
+  "layout": "4x2",
+  "ids": [
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Zapp, Tube rider: psychedelic neon alien rider with a round helmet, swirly rainbow visor and a ship-shaped badge, grinning.\n2. top row, position 2 (portrait 2 in the reference): Tamsin, Island naturalist: young naturalist explorer with a sun hat, a sketchbook under her arm, a pencil behind her ear and a bird on her shoulder.\n3. top row, position 3 (portrait 3 in the reference): Wren Lamplow, Lantern-keeper: gentle lantern-keeper with a long dark coat, a wide-brimmed hat and a tall glowing lantern on a pole, soft hopeful smile.\n4. top row, position 4 (portrait 4 in the reference): Cinder, Baby dragon: baby red-orange dragon with wings, big golden eyes, a ember glowing on its forehead and a happy toothy smile.\n5. bottom row, position 1 (portrait 5 in the reference): Echo, Polarity probe: round glowing probe robot with one big eye, half blue half red polarity glow, faint translucent copies of itself trailing behind.\n6. bottom row, position 2 (portrait 6 in the reference): Theo Vance, Flight cadet: nervous young flight cadet boy with messy hair, oversized academy flight jacket with a badge, a headset and a hopeful lopsided smile.\n7. bottom row, position 3 (portrait 7 in the reference): Digby, Burrow mole: chubby mole with a mining helmet with a lamp, round glasses and a shovel, with dirt on his nose.\n8. bottom row, position 4 (portrait 8 in the reference): Pip, Popgun hero: bouncy platform hero with a big round head, a red cap, overalls and a toy cork popgun.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 6,
+  "ref": "sheet-06.png",
+  "layout": "4x2",
+  "ids": [
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Mayor Bracken, Mayor of a village of one: round forest mayor with a mossy green coat, a acorn hat with a feather, rosy cheeks and a golden mayoral chain.\n2. top row, position 2 (portrait 2 in the reference): Gran Tilly, Keeper of the Book of Tales: sweet old grandmother with silver hair in a bun, round spectacles, a lavender shawl, holding an old storybook to her chest.\n3. top row, position 3 (portrait 3 in the reference): Flip, Pinball wizard: 80s arcade kid with a pink mohawk, mirrored shades, a jean jacket covered in pins, holding a shiny silver pinball.\n4. top row, position 4 (portrait 4 in the reference): Ari Quill, Spire archer: young archer with a teal hood, a quiver of glowing arrows, a bow over the shoulder and a focused but friendly smile.\n5. bottom row, position 1 (portrait 5 in the reference): The Dealer, Ash-table croupier: mysterious dark-fantasy card dealer with a smoky grey hood, glowing ember eyes, a crown of cards and an ace of spades held up.\n6. bottom row, position 2 (portrait 6 in the reference): SPINDLE, Probability Engine AI: robot AI with a slot machine for a chest showing three cherries, a round helmet head with a friendly cyan visor face.\n7. bottom row, position 3 (portrait 7 in the reference): Lumi, Lastlight lamp sprite: flame sprite with big round eyes and a smile, sitting inside an old brass lantern, warm golden glow on its cheeks.\n8. bottom row, position 4 (portrait 8 in the reference): Bookwyrm Bindle, Library keeper: green book dragon wearing round reading glasses, sitting on an open glowing book, with a quill tucked behind its horn.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 7,
+  "ref": "sheet-07.png",
+  "layout": "4x2",
+  "ids": [
+   51,
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Aurelia, Mythic summon: toon-shaded fantasy heroine with golden hair, a glowing sigil on her forehead, ornate white and gold armor and a confident sparkle in her eyes.\n2. top row, position 2 (portrait 2 in the reference): Juniper, Night-drive DJ: sleepy lo-fi radio host girl with big headphones, an oversized hoodie, purple hair and a steaming cup of tea, city lights reflected in her eyes.\n3. top row, position 3 (portrait 3 in the reference): Willa, Barmaid of the Crooked Antler: cheerful tavern barmaid with curly auburn hair tied with a ribbon, freckles, a white blouse and green bodice, holding a foaming wooden mug.\n4. top row, position 4 (portrait 4 in the reference): VESPER, Station AI: floating spherical station AI drone with a single glowing pale blue eye lens, antenna and soft panel lines, slightly mysterious.\n5. bottom row, position 1 (portrait 5 in the reference): Kestrel, Gunship pilot: daring helicopter pilot girl with a big orange flight helmet, a mic boom, aviator goggles and a windswept scarf.\n6. bottom row, position 2 (portrait 6 in the reference): Sergeant Hollis, Keep archer: determined young archer sergeant with a bowl haircut, a dented helmet, a red tabard with a flame emblem and a longbow.\n7. bottom row, position 3 (portrait 7 in the reference): Ellie Calder, President's daughter: brave teenage girl in a white parka with fur hood, a flashlight and a determined hopeful face, frost on her cheeks.\n8. bottom row, position 4 (portrait 8 in the reference): Buzzby, Fruit-picking bee: round fuzzy bumblebee with shiny wings, big friendly eyes, a straw hat and a woven basket of fruit.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 8,
+  "ref": "sheet-08.png",
+  "layout": "4x2",
+  "ids": [
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   65,
+   66
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): ECHO, Sarcastic combat suit AI: sleek neon combat suit helmet AI with a glowing magenta visor shaped into a smirking face, cat-ear antennae.\n2. top row, position 2 (portrait 2 in the reference): Commander Brix, Brick Armada defector: alien made of colourful toy bricks with glowing eyes, a captain's hat and a friendly blocky smile.\n3. top row, position 3 (portrait 3 in the reference): Zorbi, Alien trader: fuzzy purple alien trader with four eyes, long antennae, a merchant's vest with pockets full of star maps.\n4. top row, position 4 (portrait 4 in the reference): Sir Melonius, Melon Knight: round watermelon knight character with green striped skin, a steel helmet with a red plume, holding a butter knife like a sword, big brave eyes.\n5. bottom row, position 1 (portrait 5 in the reference): Wedgewick, Talking sand wedge: anthropomorphic golf club with a shiny silver wedge head that has a face with big eyes and a mustache, wearing a golf cap.\n6. bottom row, position 2 (portrait 6 in the reference): Captain Saltbeard, Pirate admiral: chubby pirate captain with a big salt-white beard, a tricorn hat with a skull, an eyepatch and a chess knight piece shaped like a seahorse in his hand.\n7. bottom row, position 3 (portrait 7 in the reference): Sprig, Worldroot seedling spirit: glowing forest seedling spirit with a sprout growing on its head, leafy hair, soft green glowing skin and sparkly motes around it.\n8. bottom row, position 4 (portrait 8 in the reference): Bolt, COM-bot companion: steampunk robot companion made of mismatched scrap parts, one round brass eye and one bigger glass eye, gear antenna, rusty but cheerful.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 9,
+  "ref": "sheet-09.png",
+  "layout": "4x2",
+  "ids": [
+   67,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73,
+   74
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Conductor Toot, Toy train conductor: round toy train conductor with a striped blue cap, red cheeks, a whistle around his neck and a pocket watch.\n2. top row, position 2 (portrait 2 in the reference): Nurse Calla, Haven Road medic: kind young field nurse with a white headscarf with a red cross, rolled sleeves, a satchel of bandages and a gentle smile.\n3. top row, position 3 (portrait 3 in the reference): Grandpa Gus, Retired racer: cheerful grandpa mechanic with a grey mustache, a backwards trucker cap, oil-stained overalls and a wrench, thumbs up.\n4. top row, position 4 (portrait 4 in the reference): Lumen Colonist Ada, Rescued colonist: grateful space colonist girl in a green glowing vector-style spacesuit with a bubble helmet, waving, drawn with bright phosphor green outlines.\n5. bottom row, position 1 (portrait 5 in the reference): Bryn, Hollowmere Keep's smith: sturdy young blacksmith woman with braided red hair, soot on her cheek, a leather apron and a glowing hot hammer, smiling warmly.\n6. bottom row, position 2 (portrait 6 in the reference): Sir Flingsworth, Snowman: round snowman with a carrot nose, a red knitted scarf, a top hat and coal button eyes full of excitement.\n7. bottom row, position 3 (portrait 7 in the reference): Thimble, Digging automaton: brass barrel-shaped digging robot on treads with an auger nose, a cracked glowing blue rune on its chest and big round lamp eyes.\n8. bottom row, position 4 (portrait 8 in the reference): Cael, Young fallen angel: young angel boy with soft white feathered wings, a faint golden halo, silver hair and a hopeful brave expression, ash on his cheek.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 10,
+  "ref": "sheet-10.png",
+  "layout": "4x2",
+  "ids": [
+   75,
+   76,
+   77,
+   78,
+   79,
+   80,
+   81,
+   82
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): SQUIRE, A square of light: glowing yellow neon square character with simple big eyes and a happy smile, a chrome chalice floating beside it, synthwave glow.\n2. top row, position 2 (portrait 2 in the reference): Quillon, Enchanted quill: old enchanted feather quill character with spectacles, a ink-dripping nib, kind wrinkly eyes and a bow tie, with a glowing ink moth beside it.\n3. top row, position 3 (portrait 3 in the reference): Detective Rico Vega, Miami detective: round 80s Miami detective with slicked hair, a pastel pink jacket over a teal t-shirt, aviator sunglasses pushed up, holding a pool cue.\n4. top row, position 4 (portrait 4 in the reference): Pepper, Candy-jar elf: Christmas elf girl with pointy ears, a red and green striped hat with a bell, rosy cheeks, holding a peppermint candy.\n5. bottom row, position 1 (portrait 5 in the reference): Roxy Kane, Vengeful daughter: tough 80s action heroine with big teased hair, a red bandana, a leather jacket and a confident smirk, holding a shotgun over her shoulder.\n6. bottom row, position 2 (portrait 6 in the reference): Wick, Hearth fire sprite: fire sprite with a round flame body, rosy glowing cheeks, a happy face and ember sparks floating around, sitting on a book.\n7. bottom row, position 3 (portrait 7 in the reference): Dr. Mossbottom, Monster physician: old goblin nurse with round spectacles, a white nurse cap, a stethoscope and a kind toothy smile.\n8. bottom row, position 4 (portrait 8 in the reference): Pip, Baby star-dragon: baby purple star-dragon wearing a round glass fishbowl space helmet, wings, blowing a sparkly bubble.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 11,
+  "ref": "sheet-11.png",
+  "layout": "4x2",
+  "ids": [
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   90,
+   91
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Orrin, Wingless dragon: young green dragon with bandaged wing stubs, glowing green vector-line highlights, determined friendly eyes.\n2. top row, position 2 (portrait 2 in the reference): VESTA-8, 8-bit console: retro 1980s 8-bit game console character with a pixel smiley face on a CRT screen, a chunky joystick arm and a cartridge slot hat.\n3. top row, position 3 (portrait 3 in the reference): Gran Marisol, Caravan grandmother: adventurous grandmother with grey curls under a red headscarf, round glasses, a patchwork travelling coat and a glowing lantern.\n4. top row, position 4 (portrait 4 in the reference): Tint, Colour sprite: rainbow-haired colour sprite with paint-splash freckles, holding a giant paintbrush dripping with every colour.\n5. bottom row, position 1 (portrait 5 in the reference): Master Thalion, Guildmaster of the Quillsworn: wise old elf storyteller with a silver beard, long pointy ears, a deep blue robe with ink stains and a silver quill behind his ear.\n6. bottom row, position 2 (portrait 6 in the reference): Marigold, Globetrotting great-aunt: adventurous great-aunt with white curly hair, a pith helmet with a feather, a striped scarf, binoculars and a mischievous smile.\n7. bottom row, position 3 (portrait 7 in the reference): Patch, Recoded daemon: digital forest daemon with leafy ears, glowing green circuit-line patterns on soft fur and a friendly pixel visor.\n8. bottom row, position 4 (portrait 8 in the reference): Lady Luck, Fortune Engine spirit: glamorous space slot-machine spirit girl with sparkly gold hair, a star-shaped tiara, chrome shoulder pads and a lucky seven pendant.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 12,
+  "ref": "sheet-12.png",
+  "layout": "4x2",
+  "ids": [
+   92,
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Jinx, Jungle runner: adventurous 80s jungle explorer girl with a neon pink headband, a teal vest, a coiled vine rope over her shoulder and a treasure map.\n2. top row, position 2 (portrait 2 in the reference): Elyn, Dawn Crystal keeper: HD-2D style young crystal keeper girl with long silver-blue hair, a white and blue travelling cloak and a glowing crystal shard pendant.\n3. top row, position 3 (portrait 3 in the reference): HALCYON, Outpost terminal: retro computer terminal character with a glowing amber monochrome screen showing a simple smiling face and a DNA helix, chunky keyboard base.\n4. top row, position 4 (portrait 4 in the reference): June, Artist friend: artist girl with a messy bun with a pencil in it, paint-smudged overalls, a sketchbook and a friendly ghost peeking over her shoulder.\n5. bottom row, position 1 (portrait 5 in the reference): Pinch, Inventor hermit crab: orange hermit crab with big eyes, wearing goggles, in a swirly seashell with gadgets stuck on it.\n6. bottom row, position 2 (portrait 6 in the reference): The Grasshopper, Fairy-chess piece: gothic chess-piece knight character with a dark violet cape, a grasshopper-shaped helmet with antennae, pale skin and big eyes.\n7. bottom row, position 3 (portrait 7 in the reference): Kestrel, Last apprentice of the roost: young dragon rider girl with windswept blonde hair, a sky-blue riding jacket, flight goggles and a baby blue dragon perched on her shoulder.\n8. bottom row, position 4 (portrait 8 in the reference): The Tinker, Fablecart workshop keeper: tinker character with a big pocket apron full of stickers, round goggles, a paintbrush and a cartridge in hand.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 13,
+  "ref": "sheet-13.png",
+  "layout": "4x2",
+  "ids": [
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Disco Dolly, Dancefloor diva: 70s disco diva girl with a huge curly afro, gold glitter jumpsuit, star sunglasses and a mirrorball earring.\n2. top row, position 2 (portrait 2 in the reference): Gorm, EGA dwarf fighter: stout dwarf fighter with a huge orange braided beard, a horned helmet and a big axe, drawn in a 1980s EGA 16-colour pixel style.\n3. top row, position 3 (portrait 3 in the reference): Rocko, Rock asteroid: round grey rock asteroid character with craters, big determined eyes, a scarf flapping behind it and a fiery trail.\n4. top row, position 4 (portrait 4 in the reference): Princess Pip, Clumsy princess-in-training: determined young princess with a slightly crooked tiara, pink cheeks, a frilly pink and gold dress with a sword and a crumpet in her hand.\n5. bottom row, position 1 (portrait 5 in the reference): Bryony, Hedge witch apprentice: young hedge witch girl with dark braids, a pointed hat with sprigs of herbs, a black shawl and a lantern, drawn in a black and white ink style.\n6. bottom row, position 2 (portrait 6 in the reference): Teo's Toolbot, Repair-shop robot: round repair robot with a single big lens eye, a umbrella antenna, a soldering iron arm and rain droplets on its shell.\n7. bottom row, position 3 (portrait 7 in the reference): Unit 84, Rogue maze robot: 16-bit robot with a boxy green body, round blinking light eyes, a antenna with a heart and a friendly wave.\n8. bottom row, position 4 (portrait 8 in the reference): Rollo, Rolling kaiju: baby green dinosaur kaiju curled almost into a ball, arms waving, big happy eyes and spikes on its back.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 14,
+  "ref": "sheet-14.png",
+  "layout": "4x2",
+  "ids": [
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Oath-keeper Senna, Stone whisperer: young fantasy stone-whisperer with short teal hair, a robe embroidered with gem symbols and several glowing coloured stones orbiting her hands.\n2. top row, position 2 (portrait 2 in the reference): Mira, Flight controller: witty 1980s space flight controller woman with a big headset, a teal uniform, a clipboard and a confident wink.\n3. top row, position 3 (portrait 3 in the reference): Lady Noxia, Cute evil overlord: evil overlord girl with curly horns, a dark purple gown with lace doilies, a crown and an oven mitt holding a cupcake.\n4. top row, position 4 (portrait 4 in the reference): The Hierophant, Neon Major Arcana: cyber-mystic tarot character with a glowing neon cyan robe, a holographic tiara, circuit-pattern sleeves and a floating glowing glyph.\n5. bottom row, position 1 (portrait 5 in the reference): Captain Inkwell, Pikemen stack sergeant: ink-drawn soldier with a pike, a pot helmet and a big mustache, drawn in pen hatching with thin watercolour washes.\n6. bottom row, position 2 (portrait 6 in the reference): O.T.T.O., Brass walking carriage: brass steampunk walking carriage robot with round porthole eyes, music-note antennae and a cheerful grille smile.\n7. bottom row, position 3 (portrait 7 in the reference): Colonist Vey, Last awake colonist: determined pixel-art style space colonist with a buzz cut, an orange cryo jumpsuit, a big blaster and frost still on the shoulders.\n8. bottom row, position 4 (portrait 8 in the reference): Neighbour Nell, Hearthwick's first villager: cheerful village woman with rosy cheeks, a headscarf, an apron with a leather journal tucked in the pocket and a axe.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 15,
+  "ref": "sheet-15.png",
+  "layout": "4x2",
+  "ids": [
+   116,
+   117,
+   118,
+   119,
+   120,
+   121,
+   122,
+   123
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Zorp, B-movie visitor: 1950s B-movie green alien with a big brain dome, a fishbowl helmet, antennae and a fan of playing cards in its three-fingered hand.\n2. top row, position 2 (portrait 2 in the reference): Commander Halley, Asteroid station chief: calm space commander in a sleek white late-1960s space suit with an orange collar, a round helmet under one arm, short neat hair and serene eyes.\n3. top row, position 3 (portrait 3 in the reference): Grandma Rose, Thanksgiving grandma: warm grandmother with white curls, a fall-leaf patterned apron, oven mitts and a big golden roast turkey tray.\n4. top row, position 4 (portrait 4 in the reference): Grandma Hettie, Retired merchant: old merchant grandmother with a big sun hat, round glasses, a coin pouch belt and a ledger book, sitting on a wooden handcart.\n5. bottom row, position 1 (portrait 5 in the reference): MITE, Six-legged survey walker: six-legged robot walker mech with a round orange cockpit dome face with big friendly eyes, cannon and dusty legs.\n6. bottom row, position 2 (portrait 6 in the reference): Madame Orla, Retired fortune-teller: mysterious old fortune-teller woman with a plum velvet headscarf with coins, big gold hoop earrings, kind twinkling eyes and a glowing crystal ball.\n7. bottom row, position 3 (portrait 7 in the reference): Drip, A raindrop: round raindrop character with big glossy eyes, a sleepy happy smile and reflections of city lights inside it.\n8. bottom row, position 4 (portrait 8 in the reference): Master Cartographer Lin, Royal mapmaker: fussy old fantasy cartographer with a long grey ponytail, half-moon spectacles, an ink-stained robe and a glowing scrying quill.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 16,
+  "ref": "sheet-16.png",
+  "layout": "4x2",
+  "ids": [
+   124,
+   125,
+   126,
+   127,
+   128,
+   129,
+   130,
+   131
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): The Stranger, Absent researcher: mysterious hooded researcher with only kind glowing eyes visible under a weathered sea-green hood, holding a brass orrery.\n2. top row, position 2 (portrait 2 in the reference): TILLY, Anxious ship AI: nervous round ship AI hologram with a soft green glow, big worried eyes, a sprout growing from its top and sweat-drop pixels.\n3. top row, position 3 (portrait 3 in the reference): Brann, Tavern recruit: 16-bit style young fighter with a red bandana, a big shield with an ember emblem, a scrappy grin and a sword.\n4. top row, position 4 (portrait 4 in the reference): Prince Aurel, The half-dragon prince: young half-dragon boy with soft golden hair, orange horns, a tail, dragon-scale freckles on his cheeks and a royal blue tunic.\n5. bottom row, position 1 (portrait 5 in the reference): Brother Wick, Lantern monk: 32-bit pixel-art style young monk with a shaved head, warm orange robes, a glowing paper lantern on a staff and a peaceful smile.\n6. bottom row, position 2 (portrait 6 in the reference): Marta, Innkeeper of Brindlemoor: sturdy middle-aged innkeeper woman with rosy cheeks, a grey bun, a flour-dusted apron and a big steaming bowl of stew.\n7. bottom row, position 3 (portrait 7 in the reference): Orby, Starbase helper robot: round floating helper robot with one big friendly blue eye, propeller ears and a star sticker.\n8. bottom row, position 4 (portrait 8 in the reference): Fray, Little goblin guide: gentle blind goblin girl with soft green skin and pointed ears, a wide cream cloth bandage wrapped snugly around her head covering both eyes completely so no eyes are visible, a peaceful closed-mouth smile and a silver spiral pendant.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 17,
+  "ref": "sheet-17.png",
+  "layout": "4x2",
+  "ids": [
+   132,
+   133,
+   134,
+   135,
+   136,
+   138,
+   139,
+   140
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Talos Pup, Bronze loot pet: bronze automaton puppy with glowing amber eyes, Greek meander patterns on its body, a wagging metal tail and a loot bag in its mouth.\n2. top row, position 2 (portrait 2 in the reference): Guildmaster Brea, Retiring Guildmaster: retired adventurer guildmaster woman with silver-streaked braids, an eyepatch, a warm smile, a quill behind her ear and a stack of quest papers.\n3. top row, position 3 (portrait 3 in the reference): Zib, Defective-saucer alien: one-eyed green alien in a dented flying saucer with a duct-tape patch, a bent antenna and a big goofy grin, 1980s Saturday-morning cartoon style.\n4. top row, position 4 (portrait 4 in the reference): Mayor Maple, Harbor mayor: cheerful town mayor woman with a yellow hard hat over red curls, a mayoral sash, a clipboard and a big friendly smile.\n5. bottom row, position 1 (portrait 5 in the reference): Nonna, Clay-kitchen grandma: claymation-style Italian grandmother with a grey bun, a polka-dot apron, a wooden spoon and a big warm smile, made of plasticine.\n6. bottom row, position 2 (portrait 6 in the reference): Ember, Drowsy dragon: drowsy purple dragon with half-closed eyes, curled up on a pile of gold coins, wearing a nightcap, with a lantern glowing nearby.\n7. bottom row, position 3 (portrait 7 in the reference): Nightfall, Retired assassin innkeeper: retired assassin with a dark hooded cloak pushed back, a scar over one eye, a soft smile, holding a teacup and a dish towel over the shoulder.\n8. bottom row, position 4 (portrait 8 in the reference): Ostrander's Echo, Sorcerer in the margins: ghostly old sorcerer made of grey ink lines, a long wispy beard, a tall hat with stars, faint and translucent, emerging from the pages of an open book.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 18,
+  "ref": "sheet-18.png",
+  "layout": "4x2",
+  "ids": [
+   141,
+   142,
+   143,
+   144,
+   145,
+   146,
+   147,
+   148
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Quill, Fussy clockwork owl: fussy brass clockwork owl with round spectacles, gear joints, a notebook in one talon and a disapproving but sweet look.\n2. top row, position 2 (portrait 2 in the reference): Pip the Cannoneer, Cannoneer: cannoneer kid with a big round helmet, a toy-soldier jacket with brass buttons, sooty cheeks and a match, next to a chunky bronze cannon.\n3. top row, position 3 (portrait 3 in the reference): King Crumbleton, Gingerbread king (reformed): chubby gingerbread king with icing details, a candy crown, gumdrop buttons, and a slightly sheepish but happy smile.\n4. top row, position 4 (portrait 4 in the reference): Sora, Seraph pilot: anime starfighter pilot girl with short sky-blue bob hair, bright cyan eyes, a white and azure flight suit with glowing blue piping and a silver locket, giving a confident thumbs-up.\n5. bottom row, position 1 (portrait 5 in the reference): Benny, late-night host, WKVR 88.3: friendly Nigerian-American late-night radio DJ in his forties with big chunky headphones around his neck, a warm hopeful smile, a corduroy jacket, holding a vintage studio microphone.\n6. bottom row, position 2 (portrait 6 in the reference): Juni, Junior elf, ornament rescuer: Juniper Sprigg, a cheerful young Christmas elf girl with freckles, rosy cheeks, two copper-red braids, pointed ears, a red-and-white striped scarf and a floppy green pointed hat tipped with a gold jingle bell, holding up a shiny red glass Christmas ornament.\n7. bottom row, position 3 (portrait 7 in the reference): Maple, Innkeeper and Pastry Paladin: Maple Hearthwood, a cheerful freckled 17-year-old innkeeper girl with honey-blonde hair in a messy bun with a wooden spoon stuck through it, warm brown eyes, a cream puff-sleeved blouse and a strawberry-red apron with a gold teacup emblem, holding a big brass .\n8. bottom row, position 4 (portrait 8 in the reference): Lumi, Lantern fairy of the Glimmerglade: Lumi, a young fairy girl with rosy cheeks, big sea-green eyes, short wavy silver-lavender hair with white star flowers, pointed ears, iridescent dragonfly wings, a pale pink rose-petal dress, holding a glowing lantern.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 19,
+  "ref": "sheet-19.png",
+  "layout": "4x2",
+  "ids": [
+   149,
+   150,
+   151,
+   152,
+   153,
+   154,
+   155,
+   156
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Ren, Wind mage and your roommate at Lumina Academy: cheerful teenage boy wind mage with spiky sandy-blond hair, a green headband, bright green eyes and a lopsided cheeky grin, wearing a navy school blazer with gold piping and a light green scarf, a swirl of green wind by his shoulder.\n2. top row, position 2 (portrait 2 in the reference): Old Vellum, Talking book of Folio & Fable: Old Vellum, a talking book: a thick oxblood-red leather tome with worn gold corners and a brass clasp, its friendly face on the front cover made of two round brass-rimmed spectacle lenses for eyes, bushy tooled-leather eyebrows and a gentle stitched-leather sm.\n3. top row, position 3 (portrait 3 in the reference): Juno Arakawa, Pilot of the Solitaire: Juno Arakawa, a determined young woman starfighter pilot with short spiky dark-blue hair, a white flight headset with a microphone, bright amber eyes and a white and navy-blue pilot suit with red trim and a high collar, a confident grin.\n4. top row, position 4 (portrait 4 in the reference): Rin Kazamatsuri, Pilot of the Hayate: Rin Kazamatsuri, a determined young adult speedboat pilot with short spiky teal hair, orange goggles pushed up on her forehead, a white racing jacket with cyan panels and a red collar, a confident grin.\n5. bottom row, position 1 (portrait 5 in the reference): SEED, Onboard AI of a nanotech space probe: SEED, a round silver and teal nanotech space probe robot with one big glowing cyan eye, four thin antenna fins and a spike for a foot, sparks of cyan nanites around it.\n6. bottom row, position 2 (portrait 6 in the reference): Bixie, Goblin girl who wants to be the next Goblin Queen: Bixie, a young goblin girl with soft mint-green skin, long pointed ears with gold hoop earrings, big round amber eyes, rosy freckled cheeks, a short messy plum-purple bob tied with a red polka-dot bandana and a mustard-yellow tunic with patched pockets, holdin.\n7. bottom row, position 3 (portrait 7 in the reference): Nimbus, Owl-folk scholar, paper-checker: Nimbus Quillfeather, an owl-folk scholar with a round brown owl face, big wise amber eyes, round brass spectacles, a black scholar's mortarboard cap and a ruff of cream feathers, holding a leather scroll case.\n8. bottom row, position 4 (portrait 8 in the reference): Dash Okoro, Courier, Cosmic Crust Pizza: Dash Okoro, a cheerful teen pizza delivery courier with a red baseball cap worn backwards, a bright yellow delivery jacket, a huge confident grin, holding a steaming pizza slice.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 20,
+  "ref": "sheet-20.png",
+  "layout": "4x2",
+  "ids": [
+   157,
+   158,
+   159,
+   160,
+   161,
+   162,
+   163,
+   164
+  ],
+  "prompt": "Character select line-up for a 2D anime arcade fighting game, drawn in the style of modern hand-drawn fighting games like King of Fighters XV and BlazBlue: bold clean black ink outlines, crisp two-tone cel shading with hard shadow shapes, glossy highlights on hair and armor, saturated colours, confident adult-proportioned anime anatomy for the people (no chibi, no super-deformed heads), dramatic and cool. Creatures, robots and objects stay the creature, robot or object they are, but look battle-ready and tough.\n\nThe attached reference is a grid of eight character portraits, four on top and four below. Each portrait is the identity of one fighter: their face, hair, colours, costume and signature item. Keep every character recognisable, but redraw them as battle-ready fighting-game combatants.\n\nDraw exactly eight full-body fighters in two rows of four, in the same positions as the portraits in the reference, evenly spaced, each in its own cell, never overlapping or touching, each one whole from the top of the head to the feet with clear empty space around them. Every fighter is in a ready fighting stance, body turned three-quarters to the viewer's right, facing right, fists or weapon raised. All eight are about the same height and fill most of the height of their row.\n\n1. top row, position 1 (portrait 1 in the reference): Corwen, Retired archmage, slowly forgetting: Corwen, a kindly tired old wizard with a long white beard, gentle grey eyes with laugh lines, a worn dark blue hood and brown travelling cloak with frayed gold trim, a faint violet glow of a curse mark on his hand, holding a gnarled oak staff with a dim crysta.\n2. top row, position 2 (portrait 2 in the reference): Baudy, Night-shift Sysop-bot: Baudy, a cheerful robot with a chunky old CRT monitor for a head whose glowing green phosphor screen shows a big friendly pixel smile and two round pixel eyes, a curly telephone-cord antenna, a headset with a microphone, a body in a worn blue jumpsuit with a n.\n3. top row, position 3 (portrait 3 in the reference): Roxy, Change girl at Neon Megapede: Roxy, a grinning 1984 arcade change girl with big curly dark-purple hair, pink wayfarer sunglasses and a starry satin bomber jacket, holding two cupped hands full of gold arcade tokens, neon cabinets glowing behind her.\n4. top row, position 4 (portrait 4 in the reference): Puck, Master Orrin's owl, Hazel Tower: Puck, a round fluffy tawny owl familiar with huge shining amber eyes and soft ear tufts, a sprig of lavender tucked behind one tuft, looking pleased with himself.\n5. bottom row, position 1 (portrait 5 in the reference): Cirra, Goddess of the sky, Little Caldera: Cirra, a cheerful round fluffy cloud spirit with big sparkling eyes and a rainbow scarf.\n6. bottom row, position 2 (portrait 6 in the reference): Maribel, Innkeeper of the Kettle & Candle, SAGEBOUND: Maribel, a kind plump middle-aged innkeeper with rosy cheeks, auburn hair in a loose bun, a cream blouse, a green apron and a lit candle in a brass holder.\n7. bottom row, position 3 (portrait 7 in the reference): Mira, Wizard apprentice trapped in a book, PAGEFORGE: Mira, a cheerful young wizard girl with round glasses, wavy lilac hair, a purple pointy hat with a gold star, and a teal scarf.\n8. bottom row, position 4 (portrait 8 in the reference): Folio, The tiny living storybook, StoryCrafter: Folio, a living storybook with a worn red leather cover, gold filigree corners and a golden ribbon bookmark, a smiling face with big shiny eyes and rosy cheeks on its front cover, cream page edges, two stubby arms waving.\n\nBackground: plain flat solid magenta (#ff00ff) everywhere, no floor, no shadows on the ground, no gradient. No text, no names, no numbers, no frames, no grid lines, no user interface."
+ },
+ {
+  "sheet": 21,
+  "ref": "sheet-21.png",
+  "layout": "4x1",
+  "ids": [
+   165,
+   166,
+   "untitled",
+   "untitled2"
+  ],
+  "prompt": null
+ }
+]

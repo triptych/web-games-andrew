@@ -1,0 +1,22 @@
+{
+  "_note": "The announcer take (raw announcer.mp3): each line's [start, end] in seconds, found with ffmpeg silencedetect (-40 dB, 0.35 s; the two pairs that ran together split at -32 dB, 0.08 s).",
+  "worldbreak": [0.0, 1.25],
+  "choose": [1.63, 2.95],
+  "round1": [3.45, 4.40],
+  "round2": [4.87, 5.95],
+  "round3": [6.41, 7.52],
+  "final": [7.96, 9.10],
+  "ready": [9.56, 10.06],
+  "fight": [10.45, 11.04],
+  "ko": [11.46, 12.51],
+  "doubleko": [12.94, 14.04],
+  "time": [14.46, 15.08],
+  "perfect": [15.47, 16.12],
+  "youwin": [16.49, 17.41],
+  "youlose": [17.85, 18.87],
+  "draw": [19.27, 20.04],
+  "great": [20.42, 20.97],
+  "challenger": [21.35, 22.85],
+  "continue": [23.25, 23.81],
+  "gameover": [24.23, 25.08]
+}

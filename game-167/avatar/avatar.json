@@ -1,0 +1,111 @@
+{
+ "id": "game-167",
+ "name": "UNTITLED",
+ "role": "The game with no name, WORLDBREAK",
+ "emoji": "▫️",
+ "color": "#d0d4ff",
+ "bio": "The first folder anyone ever started in the collection, abandoned before it had a name. Grey placeholder boxes, a blinking cursor, and now, finally, a number: 167.",
+ "portrait": {
+  "subject": "UNTITLED, a small shy figure whose whole body is a grey and white transparency checkerboard pattern like an empty image file, a smooth round white mask for a face with big shiny drawn eyes and a small hopeful smile, a long soft grey scarf whose end dissolves into floating grey pixel squares, a tiny glowing pink text cursor blinking beside the scarf",
+  "background": "a dark violet void with a few faint grey placeholder boxes and soft pink and gold sparkles, softly blurred"
+ },
+ "request": "hello? is this thing on. i am UNTITLED. i used to be nothing. now i am a fighting game, and every hero in the Garden is in me. want to see? ▫️",
+ "hello": [
+  "{you}. you came back. nobody ever opens my folder twice.",
+  "i have one hundred and sixty-six fighters now. i counted. twice.",
+  "Nova says i should say 'hi' with a capital H. Hi."
+ ],
+ "about": "I am game 167. Before that I was a folder with no name. I tried to borrow everyone's art and it went badly; Nova, Lyra and Hikari knocked it off me. Now I am the place where all of the Garden's heroes fight together, three on three.",
+ "how": "WASD to move, J light, K heavy, L special, U to tag, I for an assist, O for a super (hold down: ultimate). Hold back to block. On a phone, the stick and buttons.",
+ "tips": [
+  "Tap T right after a hit connects. Your partner jumps in and keeps the combo going. It costs a bar.",
+  "Down and T calls a teammate for one move without swapping. Great for covering a dash in.",
+  "Benched fighters heal the red part of their health bar. Tag out the hurt one early.",
+  "A special can always be cancelled into a super. L, L, H, special, super. That is the whole secret.",
+  "Hold down-back against sweeps, but stand up for jump-ins and overheads. I learned that one the hard way."
+ ],
+ "chat": [
+  "Hikari keeps trying to tag me in. I am the final boss, Hikari. I am not on your team. ...am I?",
+  "Pyrrhax sneezed fire in the hangar again. The ships are fine. Mostly.",
+  "the announcer shouted FIGHT so loud my checkerboard rattled.",
+  "Lyra says the glitch is gone. sometimes i still blink. just a little. like a cursor.",
+  "I watched a Grappler throw a Zoner across the whole Index of Everything. The books applauded."
+ ],
+ "nudge": [
+  "the Garden's statues are getting restless. pick three and come fight? ▶",
+  "your team is standing on the select screen doing warm-up stretches. they look silly. come rescue them."
+ ],
+ "idle": [
+  "{ago} with no fights. i have been practising my idle animation. it is very good now.",
+  "it has been {ago}. i almost went back to being a grey box. almost."
+ ],
+ "progress": [
+  "You have freed the heroes of {chapter} chapters. The Garden is so much louder now.",
+  "{clears} arcade clears! The Final Build is getting nervous. I would know."
+ ],
+ "questions": [
+  {
+   "q": "who is your main?",
+   "a": [
+    [
+     "Nova Vance",
+     "the first game. she said i was a grey box once too. i think about that a lot."
+    ],
+    [
+     "A grappler",
+     "big hugs that end in a slam. i respect it."
+    ],
+    [
+     "Whoever's random",
+     "chaos. i like you. ▫️"
+    ]
+   ]
+  },
+  {
+   "q": "tag or stay in?",
+   "a": [
+    [
+     "Tag a lot",
+     "three fighters, three health bars, one big team. correct answer."
+    ],
+    [
+     "Stay in",
+     "brave. the bench heals, you know. just saying."
+    ]
+   ]
+  }
+ ],
+ "update": "WORLDBREAK is now version {version}. Somebody patched me. It tickled.",
+ "bye": [
+  "go on. i will keep the lights on in the Garden.",
+  "bye, {you}. i will be here. i am always here. that is sort of my whole thing."
+ ],
+ "save": {
+  "keys": [
+   "worldbreak-garden.v1"
+  ],
+  "stats": {
+   "chapter": [
+    "story"
+   ],
+   "clears": [
+    "arcadeClears"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "UNTITLED, a small slim figure whose whole body is a grey and white checkerboard pattern like an empty image file, a smooth round white mask face with a simple smile, a long grey scarf with a few loose grey pixel squares at its end"
+ }
+}
