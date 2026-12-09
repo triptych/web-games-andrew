@@ -6,10 +6,11 @@
 
 import { DEATH_KEEP, PLAYER } from '../config.js';
 import { makeRng } from '../rng.js';
-import { BOSSES, DEPTHS, depthInfo, FLOORS_PER_DEPTH } from './data.js';
+import { BOSSES, DEPTHS, depthInfo, FLOORS_PER_DEPTH, OMENS, CHAMPIONS, MAT_KEYS, omenCount, championShare, isMistdeep } from './data.js';
 import { generateFloor, T, idx, W, H, roomCenter } from './dungeon.js';
+import { freeSpotNear } from './world.js';
 import { heroStats } from './loot.js';
-import { makeFoe } from './combat.js';
+import { makeFoe, makeChampion } from './combat.js';
 import { newHero, updateHero } from './hero.js';
 import { updateFoes } from './foes.js';
 import { updateShots } from './combat.js';
@@ -31,7 +32,17 @@ export function newGame(seed = 1) {
 
 export const floorDepth = (floor) => Math.floor(floor / FLOORS_PER_DEPTH) + 1;
 export const isBossFloor = (floor) => floor % FLOORS_PER_DEPTH === FLOORS_PER_DEPTH - 1;
-export const floorName = (floor) => `${depthInfo(floorDepth(floor)).name}${floorDepth(floor) > 3 ? ` (Depth ${floorDepth(floor)})` : ''}, floor ${floor % FLOORS_PER_DEPTH + 1}`;
+export const floorName = (floor) => {
+    const d = floorDepth(floor), n = floor % FLOORS_PER_DEPTH + 1;
+    return isMistdeep(d) ? `Mistdeep ${d}: ${depthInfo(d).name}, floor ${n}` : `${depthInfo(d).name}, floor ${n}`;
+};
+
+/** A Mistdeep floor's omens: omenCount(depth) different ones, drawn from the game's rng. */
+function rollOmens(G, depth) {
+    const pool = Object.keys(OMENS), out = [];
+    for (let k = omenCount(depth); k > 0 && pool.length; k--) out.push(pool.splice(Math.floor(G.rng() * pool.length), 1)[0]);
+    return out;
+}
 
 function makeRun(G, floor, carried) {
     const depth = floorDepth(floor);
@@ -41,20 +52,40 @@ function makeRun(G, floor, carried) {
     const R = {
         floor, depth, map, seen: new Array(W * H).fill(0), foes: [], shots: [], drops: [], rings: [],
         carried, kills: 0, windUsed: false, sealed: false, bossDone: !boss, dark: 0, seenT: 0, pending: null, dead: false,
+        omens: rollOmens(G, depth),
     };
     G.run = R;
-    for (const s of map.spawns) {
+    let spawns = map.spawns;
+    // Swarming: about half the packs bring a friend
+    if (R.omens.includes('swarm')) {
+        spawns = [...spawns];
+        for (const s of map.spawns) {
+            if (s.boss || G.rng() >= 0.5) continue;
+            const o = freeSpotNear(map, G.rng, s.x, s.y, 0.8, 2.2, 0.45);
+            spawns.push({ ...s, x: o.x, y: o.y });
+        }
+    }
+    for (const s of spawns) {
         const f = makeFoe(G, s.kind, s.x, s.y, s.room, !!s.boss);
         if (s.boss) { f.t2 = 3; f.t3 = 2.5; }
         else if (s.kind === 'slime' && depth >= 2 && G.rng() < 0.3) { f.big = true; f.r = 0.58; f.hp = f.maxHp = Math.round(f.maxHp * 1.8); }
         R.foes.push(f);
+    }
+    // the Mistdeep's champions: a share of the foes (one at least), each with a trait
+    const share = championShare(depth);
+    if (share > 0) {
+        const plain = R.foes.filter((f) => !f.boss);
+        const picked = plain.filter(() => G.rng() < share);
+        if (!picked.length && plain.length) picked.push(plain[Math.floor(G.rng() * plain.length)]);
+        const traits = Object.keys(CHAMPIONS);
+        for (const f of picked) makeChampion(f, traits[Math.floor(G.rng() * traits.length)]);
     }
     // Pip's maps: every room's outline is known on arrival
     if (G.meta.stalls.cartographer >= 1) {
         for (const r of map.rooms) for (let y = r.y - 1; y <= r.y + r.h; y++) for (let x = r.x - 1; x <= r.x + r.w; x++) R.seen[idx(x, y)] = 2;
     }
     G.meta.deepest = Math.max(G.meta.deepest, floor);
-    G.events.push({ type: 'floor', floor, depth, name: floorName(floor), boss, biome: map.biome });
+    G.events.push({ type: 'floor', floor, depth, name: floorName(floor), boss, biome: map.biome, omens: R.omens, deep: isMistdeep(depth) });
     return R;
 }
 
@@ -65,7 +96,7 @@ export function startRun(G, depth = 1) {
     G.st = heroStats(G.meta);
     G.scene = 'dungeon';
     G.meta.runs++;
-    const R = makeRun(G, (depth - 1) * FLOORS_PER_DEPTH, { gold: 0, moss: 0, cogs: 0, dust: 0, amber: 0 });
+    const R = makeRun(G, (depth - 1) * FLOORS_PER_DEPTH, { gold: 0, moss: 0, cogs: 0, dust: 0, amber: 0, star: 0 });
     G.p = newHero(G, R.map.entry.x, R.map.entry.y);
     G.events.push({ type: 'depart', depth });
     updateQuests(G, G.events.length);   // a quest about reaching a depth may be met on arrival
@@ -102,7 +133,7 @@ function goHome(G, died) {
         M.deaths++;
     }
     M.gold += c.gold;
-    for (const k of ['moss', 'cogs', 'dust', 'amber']) M.mats[k] += c[k];
+    for (const k of MAT_KEYS) M.mats[k] = (M.mats[k] || 0) + (c[k] || 0);
     for (const it of M.bag) delete it.fresh;
     M.last = {
         died, floor: R.floor, depth: R.depth, name: floorName(R.floor), kills: R.kills,
@@ -143,6 +174,8 @@ function bossArena(G) {
         const first = !G.meta.hearts[heart - 1];
         if (first) G.meta.hearts[heart - 1] = true;
         else R.carried.amber += 3;
+        // a Mistdeep guardian leaves Starlight behind, more the deeper it was
+        if (isMistdeep(R.depth)) R.carried.star += 3 + Math.floor((R.depth - 4) / 2);
         G.events.push({ type: 'bossDead', kind, heart: first ? heart : 0, x: c.x, y: c.y });
     }
 }
@@ -194,6 +227,12 @@ export function deserialize(d) {
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
     G.rng.setState(rngState);
+    // saves from before the Mistdeep (1.5)
+    const M = G.meta;
+    M.mats.star = M.mats.star || 0;
+    M.stars = M.stars || {};
+    M.champs = M.champs || 0;
+    if (G.run) { G.run.carried.star = G.run.carried.star || 0; G.run.omens = G.run.omens || []; }
     G.st = heroStats(G.meta);
     migrateQuests(G);
     return G;

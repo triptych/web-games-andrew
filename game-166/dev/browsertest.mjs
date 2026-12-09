@@ -351,6 +351,32 @@ async function desktop() {
     await until(page, ([i, g]) => __ld.G.meta.quest.i === i + 1 && __ld.G.meta.gold > g, 'Enter on Hand in pays the reward and moves to the next quest', 30000, [q0, g0]);
     await shot(page, 'desktop-handin');
     await page.keyboard.press('Escape');
+
+    // the post-game: once the mist lifts, bounties, the Starwell and the Mistdeep
+    await until(page, () => document.getElementById('npc').hidden, 'Escape closes the sheet');
+    await Q(page, () => {
+        const M = __ld.G.meta;
+        Object.assign(M, { ended: true, beacons: 5, hearts: [true, true, true], gold: 5000 });
+        Object.assign(M.quest, { i: 16, n: 0, ready: false, seen: false });
+        M.mats.star = 30; M.stalls.cartographer = 1;
+        for (let d = 1; d <= 4; d++) M.bossBeat[d] = 1;
+        __ld.act({ type: 'talk', who: 'pip' });
+    });
+    await until(page, () => /Into the Mistdeep/.test(document.getElementById('quest').textContent), 'after the story, Pip offers the first bounty');
+    await click(page, '.spot[data-spot="shrine"]');
+    await until(page, () => !document.getElementById('shrine').hidden && document.querySelectorAll('#shrine-body [data-star]').length === 4, 'the Oak Shrine has the Starwell with four constellations');
+    const s0 = await Q(page, () => __ld.G.meta.mats.star);
+    await click(page, '#shrine-body [data-star="fox"]');
+    await until(page, (s) => __ld.G.meta.stars.fox === 1 && __ld.G.meta.mats.star < s && /rank 1/.test(document.getElementById('shrine-body').textContent), 'Gaze buys a rank of The Fox with Starlight', 30000, s0);
+    await shot(page, 'desktop-starwell');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('shrine').hidden, 'Escape closes the shrine');
+    await Q(page, () => __ld.setOut(5));
+    await until(page, () => __ld.G.scene === 'dungeon' && /Mistdeep 5/.test(document.getElementById('hud-floor').textContent), 'Pip sends Wick to Mistdeep 5');
+    await until(page, () => !document.getElementById('hud-omens').hidden && document.querySelectorAll('#hud-omens .omen').length === __ld.G.run.omens.length && __ld.G.run.omens.length >= 1,
+        "the floor's omens show under the purse");
+    check(await Q(page, () => __ld.G.run.foes.some((f) => f.champ)), 'the Mistdeep floor has champions');
+    await shot(page, 'desktop-mistdeep');
     reportErrors('desktop');
 }
 

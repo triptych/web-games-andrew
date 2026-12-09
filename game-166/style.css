@@ -103,6 +103,13 @@ b { color: var(--accent); font-weight: 700; }
 .hud-btns { display: flex; gap: 6px; }
 #hud-carry { display: flex; gap: 8px; font-size: 14px; text-shadow: 0 1px 0 #000; align-items: center; }
 #hud-carry span { display: inline-flex; align-items: center; gap: 2px; }
+#hud-omens { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 46vw; }
+#hud-omens .omen { font-size: 11px; padding: 2px 6px; border-radius: 9px; background: rgba(40, 30, 60, 0.75); border: 1px solid rgba(190, 160, 255, 0.45); color: #d9ccff; text-shadow: 0 1px 0 #000; }
+#hud-omens .omen.good { border-color: rgba(207, 230, 255, 0.6); color: #e8f4ff; background: rgba(30, 50, 80, 0.75); }
+.ico-star { display: inline-block; line-height: 1; color: #e8f4ff; text-shadow: 0 0 6px #8fc4ff, 0 0 2px #fff; vertical-align: middle; }
+.starwell-h { display: flex; align-items: center; gap: 6px; margin: 14px 0 2px; color: #e8f4ff; }
+.item.starwell .ico-box, .item.deep .ico-box { background: radial-gradient(circle, rgba(120, 170, 255, 0.25), rgba(0, 0, 0, 0.3)); }
+.starwell-locked { margin-top: 12px; }
 #boss-bar { position: absolute; top: calc(38px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(440px, 56vw); text-align: center; }
 .boss-name { font-size: 15px; color: #ffd0c0; text-shadow: 0 2px 0 #000; margin-bottom: 2px; }
 .bar.boss { height: 12px; }

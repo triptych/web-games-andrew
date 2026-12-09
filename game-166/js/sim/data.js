@@ -16,6 +16,44 @@ export const DEPTHS = [
 export const depthInfo = (d) => DEPTHS[((d - 1) % 3) + 1];
 export const FLOORS_PER_DEPTH = 2;
 
+// ------------------------------------------------------------------ the Mistdeep (the post-game, from depth 4 on)
+// When the beacons lift the mist from Oakhaven it sinks into the Deepwood. Every depth past the third is the
+// Mistdeep, and it has no bottom: foes keep growing (config.depthMul), and so do the rewards.
+export const MISTDEEP = 4;                                // the first depth of the Mistdeep
+export const isMistdeep = (depth) => depth >= MISTDEEP;
+
+// Omens: each Mistdeep floor rolls one (two from depth 7, three from depth 10). good: a kind one.
+export const OMENS = {
+    thick:   { name: 'Thick Mist', desc: 'Your lantern reaches less far; foes drop more gold.' },
+    swarm:   { name: 'Swarming', desc: 'Half again as many foes, and more to learn from them.' },
+    iron:    { name: 'Ironbark', desc: 'Foes shrug off a fifth of every hit, and drop more materials.' },
+    frenzy:  { name: 'Frenzied', desc: 'Foes move and strike faster.' },
+    starlit: { name: 'Starlit', desc: 'A wider lantern, and more Starlight from champions.', good: true },
+    hoard:   { name: 'Glittering', desc: 'Every chest holds an extra find.', good: true },
+};
+export const omenCount = (depth) => (depth < MISTDEEP ? 0 : Math.min(3, 1 + Math.floor((depth - MISTDEEP) / 3)));
+
+// Champions: Mistdeep foes touched by the mist, each with one trait. They are bigger and tougher,
+// and always drop gear and Starlight.
+export const CHAMPIONS = {
+    mighty:    { name: 'Mighty', desc: 'hits much harder', hp: 2.6, dmg: 1.45 },
+    swift:     { name: 'Swift', desc: 'fast on its feet', hp: 2.3, speed: 1.45 },
+    stoneskin: { name: 'Stoneskin', desc: 'shrugs off a third of every hit', hp: 2.6, ward: 0.33 },
+    vampiric:  { name: 'Vampiric', desc: 'heals when it hurts you', hp: 2.4, drain: 0.12 },
+};
+/** The share of a Mistdeep floor's foes that are champions (one at least). */
+export const championShare = (depth) => (depth < MISTDEEP ? 0 : Math.min(0.22, 0.07 + 0.015 * (depth - MISTDEEP)));
+
+// The Starwell: opens at the Oak Shrine once the mist lifts. Constellations have no top rank; each costs
+// Starlight (dropped in the Mistdeep) and gold, a little more every rank.
+export const CONSTELLATIONS = {
+    fox:    { name: 'The Fox', desc: '+4% damage', stat: 'dmg', per: 0.04 },
+    bear:   { name: 'The Great Bear', desc: '+8 max health', stat: 'hp', per: 8 },
+    owl:    { name: 'The Owl', desc: '+5% spell damage', stat: 'spell', per: 0.05 },
+    magpie: { name: 'The Magpie', desc: '+6% gold found and a little luck', stat: 'gold', per: 0.06 },
+};
+export const constellationCost = (rank) => ({ gold: 100 + 45 * rank, star: 2 + rank });
+
 // ------------------------------------------------------------------ foes
 // hp and dmg are at depth 1 (config.depthMul scales them). sight: vision cone range (tiles) and half-angle (rad);
 // a cone of 0 half-angle means "senses all round". xp and gold are what a kill gives.
@@ -42,7 +80,10 @@ export const MATS = {
     cogs: { name: 'Cogs', color: '#d9a441' },
     dust: { name: 'Wisp Dust', color: '#8fb6ff' },
     amber: { name: 'Amber', color: '#ff9e2a' },
+    star: { name: 'Starlight', color: '#cfe6ff' },
 };
+// every material, in the order the purse shows them (Starlight only once you have some)
+export const MAT_KEYS = ['moss', 'cogs', 'dust', 'amber', 'star'];
 
 // ------------------------------------------------------------------ loot
 export const SLOTS = ['blade', 'focus', 'cloak', 'charm'];

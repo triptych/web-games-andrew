@@ -1,7 +1,7 @@
 // Oakhaven: everything you do between runs. Pure. The UI and the bot both go through act(G, action),
 // which checks the rules, pays the price, pushes events and returns { ok, msg }.
 
-import { POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, SLOTS, AFFIXES } from './data.js';
+import { POTIONS, STALLS, BLESSINGS, BEACONS, SKILLS, SLOTS, AFFIXES, CONSTELLATIONS, constellationCost } from './data.js';
 import { rollItem, heroStats, salvageValue, upgradeCost, maxUpgrade, itemName, itemScore } from './loot.js';
 import { BAG_MAX } from './hero.js';
 import { newQuestState, claimQuest, currentQuest, updateQuests } from './quests.js';
@@ -12,11 +12,12 @@ export function newMeta(G) {
     const focus = rollItem(G, G.rng, { slot: 'focus', ilvl: 1, rarity: 'common' });
     focus.affixes = {}; focus.base = 'Oak Wand'; focus.name = itemName(focus);
     return {
-        gold: 30, mats: { moss: 0, cogs: 0, dust: 0, amber: 0 }, hearts: [false, false, false], beacons: 0,
+        gold: 30, mats: { moss: 0, cogs: 0, dust: 0, amber: 0, star: 0 }, hearts: [false, false, false], beacons: 0,
         blessings: {}, stalls: { apothecary: 0, smithy: 0, cartographer: 0 }, deepest: 0, bossBeat: {},
         level: 1, xp: 0, points: 0, skills: {}, equip: { blade, focus, cloak: null, charm: null }, bag: [], belt: ['red', 'red'],
         ended: false, runs: 0, deaths: 0, kills: 0, talk: { fennick: 0, brun: 0, pip: 0 }, last: null,
         intro: false, quest: newQuestState(),
+        stars: {}, champs: 0,          // the Mistdeep: constellation ranks, champions felled
     };
 }
 
@@ -142,6 +143,17 @@ function villageAct(G, a) {
             G.events.push({ type: 'beacon', n: M.beacons, name: B.name });
             if (M.beacons === BEACONS.length && !M.ended) { M.ended = true; G.events.push({ type: 'ending' }); }
             return { ok: true, msg: `${B.name} blazes up! ${B.boon}.` };
+        }
+        case 'star': {
+            // the Starwell: a constellation rank, no top rank
+            const C = CONSTELLATIONS[a.key];
+            if (!C || !inVillage) return fail('Not here.');
+            if (!M.ended) return fail('The Starwell wakes once the mist has lifted.');
+            const l = M.stars[a.key] || 0;
+            const c = price(G, constellationCost(l));
+            if (!canAfford(G, c)) return fail('The Starwell asks for more Starlight.');
+            pay(G, c); M.stars[a.key] = l + 1; refresh(G);
+            return ok(`${C.name} shines brighter (rank ${l + 1}).`, { type: 'star', key: a.key, level: l + 1 });
         }
         case 'learn': {
             const S = SKILLS[a.key];

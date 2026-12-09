@@ -3,7 +3,7 @@
 A cozy top-down action RPG. Wick, a fox with a lantern, dives into procedurally built forest ruins
 and caverns for gold, materials and gear, then comes home to Oakhaven Outpost to spend it: better
 stalls, permanent blessings, potions, and five Beacon Lanterns that push back the mist. Lighting the
-fifth beacon ends the tale.
+fifth beacon ends the tale, and opens the Mistdeep: a post-game with no bottom.
 
 ## The loop
 
@@ -55,6 +55,33 @@ run `updateQuests` over the events they just pushed. A save from 1.0 skips the i
 first quest it has not already done, without paying rewards for the earlier ones. The rewards are
 small, and the beacons cost a little more gold to match (140/280/450/650/880).
 
+## The Mistdeep: the endless post-game (1.5)
+
+The mist the beacons drive off sinks into the Deepwood. Every depth past the third (`MISTDEEP = 4`) is the
+Mistdeep, and it never ends: `config.depthMul` keeps growing foe health and damage in a straight line, the
+biomes and guardians keep cycling, and item level keeps climbing with the floor. What keeps a player going
+is in `js/sim/data.js` (tables) and the places that read them:
+
+- **Omens** (`OMENS`, rolled in `game.js makeRun`): one a floor, two from depth 7, three from depth 10.
+  Thick Mist, Swarming, Ironbark and Frenzied make a floor harder and richer; Starlit and Glittering are kind.
+  `combat.omen(G, k)` is how the rules ask.
+- **Champions** (`CHAMPIONS`, `combat.makeChampion`): 7–22% of a floor's foes, one at least. Mighty,
+  Swift, Stoneskin or Vampiric; 2.3–2.6× health, a quarter bigger, three times the experience. Each drops
+  Starlight, Enchanted or Relic gear and more gold. The view draws a turning ring and the trait's name.
+- **Starlight** (`star`, a material) from champions and Mistdeep guardians, spent at the **Starwell** in the
+  Oak Shrine sheet once the mist lifts. Its four constellations (`CONSTELLATIONS`: +4% damage, +8 health,
+  +5% spell damage, +6% gold and luck) have no top rank; rank r costs `100 + 45r` gold and `2 + r` Starlight.
+- **Endless bounties** (`quests.js makeBounty`): after the sixteenth quest, Pip, Brun and Fennick take turns,
+  for ever. Six kinds: reach the next depth, beat its guardian, champions, lantern posts in the Mistdeep,
+  Starlight gathered, or a hunt for one foe kind. The numbers are fixed when a bounty is offered (stored in
+  `M.quest.b`) and its words picked by a hash of the seed, so a save reloads the same task. Rewards grow
+  with the bounty's number (gold, Starlight and the giver's material).
+
+The pacing target: a skilled bot that has finished the story keeps busy for 30 more minutes (simtest
+asserts at least 3 bounties, depth 5, 5 champions and 2 constellation ranks; it does about 3 bounties,
+depth 4 → 7, 80 champions and 20 ranks). The wall moves as Starwell ranks and better gear come in, so
+there is always a deeper record to chase.
+
 ## Combat
 
 - **Combo.** Three presses in rhythm: two blade cuts, then a 360° staff spin carrying the current
@@ -88,7 +115,7 @@ js/config.js        tuning shared with the tests (combo, dash, spells, depth sca
 js/rng.js           seeded mulberry32 + hash
 js/sim/             pure: no DOM, no clock, no Math.random
   data.js           every table: depths, foes, bosses, gear, affixes, potions, stalls, blessings,
-                    beacons, skills, cast
+                    beacons, skills, cast; the Mistdeep's omens, champions and constellations
   dungeon.js        floor generator: a 4×3 grid of rooms, spanning-tree corridors plus loops,
                     chasm islands, props, chests, posts, boss arena with gates; connectivity proofs
   world.js          circle-vs-tile movement, line of sight, rays, free spots
@@ -97,7 +124,7 @@ js/sim/             pure: no DOM, no clock, no Math.random
   combat.js         damage both ways, crits, status effects, kills, drops, xp, projectiles
   loot.js           item rolls, names, scores, salvage, upgrade costs, derived hero stats
   meta.js           Oakhaven actions (buy, stall, bless, beacon, learn, equip, salvage, upgrade, quest, ...)
-  quests.js         the quest chain: data, progress from events and state, hand-in, old-save migration
+  quests.js         the quest chain, then endless bounties: data, progress, hand-in, old-save migration
   game.js           newGame, step, act, runs and floors, death, boss arenas, save/load
   bot.js            an auto-player for tests, balance and the title screen's attract mode
   path.js           click-to-move paths over explored tiles (Dijkstra, 8 directions, no corner cutting)
@@ -161,3 +188,5 @@ per game pixel and drawn at the screen's own resolution; the tiles and effects s
   characters, props and loot are painted at three times the detail and the Deepwood is drawn at the
   screen's own resolution instead of being scaled up from 16 px a tile.
 - **1.4.1**: Wick's staff stays on one shoulder when he walks up or down (two walk frames mirrored).
+- **1.5.0**: the Mistdeep, an endless post-game: floor omens, champions with traits, Starlight and the
+  Starwell's unbounded constellations, endless bounties from the villagers, and Mistdeep records.

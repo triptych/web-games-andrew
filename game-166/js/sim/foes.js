@@ -6,10 +6,10 @@
 // (FOES[kind].sight = [range, half-angle]) and line of sight; a noticed foe alerts its pack.
 
 import { PLAYER, depthMul } from '../config.js';
-import { FOES, BOSSES } from './data.js';
+import { FOES, BOSSES, CHAMPIONS } from './data.js';
 import { T, tileAt, idx, W, H } from './dungeon.js';
 import { moveCircle, angDiff, dist, lineClear, rayLen, freeSpotNear, roomAt, unstuck } from './world.js';
-import { foeStatus, hurtPlayer, shoot, makeFoe, tangible } from './combat.js';
+import { foeStatus, hurtPlayer, shoot, makeFoe, tangible, omen } from './combat.js';
 
 const TAU = Math.PI * 2;
 
@@ -74,6 +74,7 @@ export function updateFoes(G, dt) {
     const R = G.run, p = G.p;
     R.flowT = (R.flowT || 0) - dt;
     if (R.flowT <= 0 || !R.flow) { R.flowT = 0.25; R.flow = flowField(G); }
+    const frenzy = omen(G, 'frenzy') ? 1.22 : 1;
     for (const f of R.foes) {
         if (f.hp <= 0) continue;
         foeStatus(G, f, dt);
@@ -87,10 +88,10 @@ export function updateFoes(G, dt) {
             const k = Math.exp(-9 * dt);
             f.kx *= k; f.ky *= k;
         }
-        f.cd -= dt;
+        f.cd -= dt * frenzy;
         f.stT -= dt;
         if (f.boss) { updateBoss(G, f, dt); continue; }
-        const speed = def.speed * (f.slow > 0 ? 0.5 : 1);
+        const speed = def.speed * (f.slow > 0 ? 0.5 : 1) * frenzy * (f.champ ? CHAMPIONS[f.champ].speed || 1 : 1);
         const d = dist(f, p);
         // ---- noticing the hero
         if (!f.aware) {

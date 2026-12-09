@@ -207,7 +207,8 @@ export class Audio {
                 case 'break': this.play('hit', { vol: 0.5, rate: 1.4 }); break;
                 case 'chest': this.play('chest', { vol: 0.8 }); if (e.relic) this.play('loot', { vol: 0.6, delay: 0.25 }); break;
                 case 'loot': this.play('loot', { vol: e.rarity === 'relic' ? 0.9 : e.rarity === 'enchanted' ? 0.6 : 0.35, rate: e.rarity === 'common' ? 1.2 : 1 }); break;
-                case 'pickup': this.play(e.what === 'gold' ? 'coin' : 'pickup', { vol: 0.45, rate: 0.95 + Math.random() * 0.15, gap: 0.05 }); break;
+                case 'pickup': this.play(e.what === 'gold' ? 'coin' : 'pickup', { vol: 0.45, rate: 0.95 + Math.random() * 0.15, gap: 0.05 }); if (e.what === 'star') this.tone({ freq: 1760, to: 2640, dur: 0.2, type: 'sine', vol: 0.05 }); break;
+                case 'drain': this.play('wisp', { vol: 0.4, rate: 0.7, gap: 0.2 }); break;
                 case 'potion': this.play('potion', { vol: 0.7 }); break;
                 case 'nomana': case 'nopotion': case 'bagfull': this.ui('no'); break;
                 case 'heal': break;
@@ -237,6 +238,7 @@ export class Audio {
                 case 'buy': this.play('potion', { vol: 0.6 }); this.play('coin', { vol: 0.4 }); break;
                 case 'stall': this.play('levelup', { vol: 0.6, rate: 0.9 }); this.play('anvil', { vol: 0.4, delay: 0.1 }); break;
                 case 'bless': this.play('beacon', { vol: 0.6, rate: 1.2 }); break;
+                case 'star': this.play('beacon', { vol: 0.6, rate: 1.6 }); this.tone({ freq: 1320, to: 1980, dur: 0.35, type: 'sine', vol: 0.06 }); break;
                 case 'beacon': this.play('beacon', { vol: 1 }); break;
                 case 'ending': this.stinger('victory', 'hub'); break;
                 case 'learn': this.play('levelup', { vol: 0.5, rate: 1.2 }); break;
