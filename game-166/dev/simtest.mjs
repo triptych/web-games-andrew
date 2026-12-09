@@ -196,6 +196,18 @@ if (want('rules')) {
         const ev2 = run(G, { x: 0, y: 0, cast: true }, DT);
         ok(count(ev2, 'cast') === 0 && count(ev2, 'nomana') === 1, 'no mana, no spell');
     }
+    {   // a fireball: one impact, then a 3 s burn of six small ticks that don't flash the foe, then nothing
+        const G = arena(9);
+        const f = dummy(G, 'beetle', 3, 0);
+        const ev = run(G, (g, t) => ({ x: 0, y: 0, cast: t < DT, aim: 0 }), 8);
+        const hits = ev.filter((e) => e.type === 'hit');
+        const ticks = hits.filter((e) => e.el === 'burn');
+        ok(hits.length === 7 && hits[0].el === 'fire' && ticks.length === 6 && ticks.every((e) => e.n < hits[0].n) && f.burn <= 0,
+            `a fireball hits once, then burns for six small ticks and stops (${hits.map((e) => e.n).join(' ')})`);
+        f.flash = 0; f.burn = 1;
+        run(G, NONE, 0.6);
+        ok(f.flash <= 0, 'a burn tick does not flash the foe as a fresh hit would');
+    }
     {   // foes telegraph every attack
         let fair = 0, hits = 0;
         for (const kind of ['slime', 'goblin', 'slinger', 'beetle', 'hexer']) {

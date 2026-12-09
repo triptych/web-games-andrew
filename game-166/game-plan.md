@@ -190,3 +190,5 @@ per game pixel and drawn at the screen's own resolution; the tiles and effects s
 - **1.4.1**: Wick's staff stays on one shoulder when he walks up or down (two walk frames mirrored).
 - **1.5.0**: the Mistdeep, an endless post-game: floor omens, champions with traits, Starlight and the
   Starwell's unbounded constellations, endless bounties from the villagers, and Mistdeep records.
+- **1.5.1**: a fireball's burn ticks look and sound like burning (embers, a small orange number, a soft
+  crackle) instead of a fresh hit each time.
