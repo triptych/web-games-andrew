@@ -3,7 +3,8 @@
 
 usage: python3 -I dev/art/poses.py RAW_DIR [PREVIEW_DIR]
 
-RAW_DIR holds <key>.png, one sheet per fighter as it came from fal (2720x1530, transparent):
+RAW_DIR holds <key>.png (or the lossless <key>.webp kept in dev/art/poses-raw), one sheet per
+fighter as it came from fal (2720x1530, transparent):
 six frames in a 3x2 grid, IDLE PUNCH KICK / SPECIAL GUARD HURT, all facing right.
 
 For each sheet it finds the gap between the rows and the two gaps in each row, takes every shape in
@@ -112,8 +113,8 @@ def main():
     poses = {}
     report = []
     for key in sprites:
-        path = os.path.join(raw, key + '.png')
-        if not os.path.exists(path) or key in DROP:
+        path = next((p for p in (os.path.join(raw, key + e) for e in ('.png', '.webp')) if os.path.exists(p)), None)
+        if path is None or key in DROP:
             report.append((key, 'no sheet'))
             continue
         frames, notes = cut(path)
