@@ -76,6 +76,12 @@ export class FX {
         for (const e of events) {
             switch (e.type) {
                 case 'hit': {
+                    if (e.el === 'burn') {
+                        // a burn tick: a few embers and a small orange number, no flash or shake
+                        this.burst(e.x, e.y - 0.3, ['#ffb347', '#ff6a2a', '#ffe08a'], 3, 1.4, { ang: -Math.PI / 2, spread: 1.2, life: 0.45 });
+                        this.num(e.x, e.y - 0.5, e.n, '#ff9a3a', 1);
+                        break;
+                    }
                     const cols = e.el ? EL[e.el] || EL.fire : KIND[e.kind] || ['#fff'];
                     this.burst(e.x, e.y, ['#ffffff', ...cols], e.heavy ? 12 : 6, e.heavy ? 5 : 3.5, { ang: e.ang, spread: 1.6, life: 0.35 });
                     this.num(e.x, e.y - 0.6, e.n, e.crit ? '#ffe14a' : e.el === 'frost' ? '#bfe8ff' : '#ffffff', e.crit ? 2 : 1);

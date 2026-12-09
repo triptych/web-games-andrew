@@ -54,7 +54,7 @@ export function hitFoe(G, f, base, opts = {}) {
     if (p.buffs.ember > 0) dmg *= 1.35;
     dmg = Math.max(1, Math.round(dmg));
     f.hp -= dmg;
-    f.flash = 0.12;
+    if (opts.el !== 'burn') f.flash = 0.12;   // a burn tick is not a fresh blow: no white flash
     f.aware = true;
     if (opts.knock && !f.boss) {
         const k = opts.knock * (def.weight ?? 1) * (f.st === 'stun' ? 0.3 : 1);
