@@ -288,7 +288,21 @@ function moveGround(G, T, P, O) {
     else P.vx = 0;
 }
 
-function setState(f, st) { f.st = st; f.t = 0; if (st !== 'attack') { f.mid = null; } }
+function setState(f, st) {
+    f.st = st; f.t = 0;
+    // leaving a move drops whatever it was holding (upkeep then frees the one held)
+    if (st !== 'attack') { f.mid = null; f.grab = null; f.lock = null; }
+}
+
+/** A thrown or held fighter whose holder no longer holds them (hit, tagged out, KO'd) is let go. */
+function freeIfDropped(G, f) {
+    if (f.st !== 'thrown' && f.st !== 'held') return;
+    const h = G.teams[other(f.side)].f.find((x) => x.id === f.held);
+    const g = h && h.st === 'attack' ? (f.st === 'thrown' ? h.grab : h.lock) : null;
+    if (g && g.d === f.id) return;
+    f.held = -1; f.vx = 0; f.vy = 0;
+    if (f.y > 0) setState(f, 'hurtAir'); else setState(f, 'idle');
+}
 
 /** Pick a move from the buffered presses and start it, if this state allows it. */
 function tryAttack(G, T, P, O, act) {
@@ -925,6 +939,7 @@ function upkeep(G, T) {
     if (T.tagCd > 0) T.tagCd--;
     if (T.assistCd > 0) T.assistCd--;
     for (const f of T.f) {
+        freeIfDropped(G, f);
         if (f.field === 'bench' && !f.dead && f.hp < f.rec) f.hp = Math.min(f.rec, f.hp + 0.3);
         if (f.field !== 'point' && f.combo) endCombo(G, T, f);
     }

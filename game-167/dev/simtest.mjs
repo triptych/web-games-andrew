@@ -209,6 +209,17 @@ if (want('tag')) {
         ok(nova.field === 'bench' && nova.hp > 600 && nova.hp <= 800, `red health recovers on the bench (${Math.round(nova.hp)})`);
     }
     {
+        // a crossover out of a grab super used to leave its victim held (frozen and flashing) for good
+        const G = ready([['c016', 'c001', 'c028'], ['c014', 'c019', 'c045']]);
+        G.teams[0].meter = 300;
+        const victim = P1(G);
+        const ev = run(G, 200, { 0: [{ S: true, H: true }], 48: [{ T: true }] });
+        ok(count(ev, 'grab') === 1 && count(ev, 'tag', (e) => e.dhc) === 1, 'a grab super can cross over');
+        ok(victim.st !== 'held' && victim.st !== 'thrown' && victim.held === -1, `the grabbed fighter is let go when the grabber leaves (${victim.st})`);
+        const grabber = G.teams[0].f[0];
+        ok(!grabber.lock && !grabber.grab, 'leaving a move drops its hold');
+    }
+    {
         const G = ready([team, ['c022', 'c064', 'c014']]);
         P0(G).hp = 1;
         const ev = run(G, 400, { 0: [{}, { H: true }] });

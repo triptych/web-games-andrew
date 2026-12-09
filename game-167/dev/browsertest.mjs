@@ -148,6 +148,12 @@ if (want('desktop')) {
     await page.keyboard.press('Enter');
     await page.waitForTimeout(400);
     check((await line()) !== l0, 'Enter steps the scene on');
+    // step to the first spoken line: the speaker's portrait must show their face, not an empty frame
+    for (let i = 0; i < 10 && (await Q(page, () => document.getElementById('scene-face').classList.contains('none'))); i++) { await page.keyboard.press('Enter'); await page.waitForTimeout(350); }
+    check(await Q(page, () => {
+        const e = document.getElementById('scene-face');
+        return !e.classList.contains('none') && getComputedStyle(e).backgroundImage.includes('heads.webp');
+    }), 'a spoken line shows the speaker\'s portrait');
     // Chapter 1 is the prologue and then the chapter's own scene: Escape skips each
     for (let i = 0; i < 4 && (await visible(page, 'scene')); i++) { await page.keyboard.press('Escape'); await page.waitForTimeout(500); }
     await until(page, () => __wb.mode === 'fight' && __wb.G?.phase === 'fight', 'Escape skips the scenes into the chapter fight', 30000);
