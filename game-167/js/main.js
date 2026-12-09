@@ -349,7 +349,9 @@ function showTrainer() {
     const esc = (x) => x.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
     document.getElementById('tr-how').innerHTML = esc(l.how).replace(/\[([A-Z+]+)\]/g, '<kbd>$1</kbd>');
     document.getElementById('tr-dots').innerHTML = t.lessons.map((x, i) => `<i class="${t.done.has(x.id) ? 'ok' : ''}${i === t.i ? ' cur' : ''}"></i>`).join('');
-    document.getElementById('tr-keys').textContent = KEY_LEGEND[input.lastDevice] ?? '';
+    // a touch screen has its buttons labelled already; before the first touch the device still reads as keys
+    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
+    document.getElementById('tr-keys').textContent = (coarse && input.lastDevice !== 'pad' ? '' : KEY_LEGEND[input.lastDevice]) ?? '';
 }
 document.getElementById('trainer-hud').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tr]');

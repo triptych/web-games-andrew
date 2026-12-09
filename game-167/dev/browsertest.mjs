@@ -274,12 +274,14 @@ if (want('poses')) {
     }));
     check([0, 1].some((v) => seen.includes(v)) && seen.includes(4), `fighters show their pose frames in a fight (seen: ${seen.join(',')})`);
     // a heavy attack frozen mid-swing: the punch frame is what is drawn
-    await Q(page, () => {
+    // (set and read in one go: the live fight moves on between two evaluations)
+    const fi = await Q(page, () => {
         const G = __wb.G, P = G.teams[0].f[G.teams[0].point];
-        P.st = 'attack'; P.mid = 'H5'; P.t = 12; G.hitstop = 0;
-        __wb.view.frame(G, 0, 1);
+        P.st = 'attack'; P.mid = 'H5'; P.t = 12; P.dead = false; P.field = 'point';
+        __wb.view.drawFighter(G, P, 1);
+        return __wb.view.shown[P.id];
     });
-    check(await Q(page, () => { const G = __wb.G; return __wb.view.shown[G.teams[0].f[G.teams[0].point].id]; }) === 0, 'a heavy attack draws the punch frame');
+    check(fi === 0, `a heavy attack draws the punch frame (drew ${fi})`);
     await shot(page, 'poses');
     errCheck('poses');
 }
@@ -296,7 +298,7 @@ if (want('trainer')) {
     await page.keyboard.press('KeyJ');
     await until(page, () => __wb.lessons?.i === 1 && __wb.lessons.done.has('L5'), 'pressing J passes it and moves on to the heavy attack', 8000);
     check(await Q(page, () => /2 \/ 14/.test(document.getElementById('tr-count').textContent) && document.querySelectorAll('#tr-dots i.ok').length === 1), 'the panel counts the lesson passed');
-    check(await Q(page, () => { try { return JSON.parse(localStorage.getItem(Object.keys(localStorage).find((k) => !k.endsWith('.settings')))).trainer.c001?.includes('L5'); } catch { return false; } }), 'the lesson passed is saved');
+    check(await Q(page, () => { try { return JSON.parse(localStorage.getItem('worldbreak-garden.v1')).trainer[__wb.lessons.key].includes('L5'); } catch { return false; } }), 'the lesson passed is saved');
     await page.click('#trainer-hud [data-tr="next"]');
     check(await Q(page, () => __wb.lessons.i === 2), 'the › button skips to the next lesson');
     await page.click('#trainer-hud [data-tr="prev"]');
@@ -305,7 +307,7 @@ if (want('trainer')) {
     errCheck('trainer desktop');
     // a whole plan cleared, then the result sheet offers the next fighter
     await Q(page, () => { const t = __wb.lessons; for (const l of t.lessons) if (l.id !== 'combo') t.done.add(l.id); t.go(t.lessons.length - 1); });
-    await Q(page, () => { const t = __wb.lessons; t.watch = () => t.lesson; });
+    await Q(page, () => { const t = __wb.lessons; t.watch = () => { t.done.add(t.lesson.id); return t.lesson; }; });
     await until(page, () => !document.getElementById('result').hidden && /TRAINER CLEAR/.test(document.getElementById('res-title').textContent), 'clearing every lesson shows TRAINER CLEAR', 8000);
     check(await Q(page, () => /Next:/.test(document.getElementById('result-menu').textContent)), 'the result offers the next fighter');
     await Q(page, () => [...document.querySelectorAll('#result-menu button')].find((b) => /Title/.test(b.textContent)).click());
@@ -314,13 +316,16 @@ if (want('trainer')) {
     const ph = await open({ width: 390, height: 844 }, { touch: true });
     await Q(ph, () => __wb.trainer('c021'));
     await until(ph, () => __wb.mode === 'fight' && !document.getElementById('trainer-hud').hidden, 'the Trainer runs on a phone', 30000);
+    await ph.waitForTimeout(1000);   // the camera settles on the fighters
     const box = await Q(ph, () => {
         const r = document.getElementById('trainer-hud').getBoundingClientRect();
         const navs = [...document.querySelectorAll('#trainer-hud .tr-nav')].map((b) => b.getBoundingClientRect());
-        const deck = document.getElementById('touch').getBoundingClientRect();
-        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, navOk: navs.every((n) => n.width >= 44 && n.height >= 44), deckTop: document.getElementById('touch').hidden ? 9999 : deck.top };
+        // the top of the point fighters' heads, standing
+        const v = __wb.view, heads = v.ground - 200 * 1.18 * v.cam.s;
+        return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, navOk: navs.every((n) => n.width >= 44 && n.height >= 44), heads, legend: document.getElementById('tr-keys').textContent };
     });
-    check(box.left >= 0 && box.right <= 390 && box.top >= 100 && box.bottom < box.deckTop, `the lesson panel is on screen, under the bars, above the touch deck (${Math.round(box.top)}–${Math.round(box.bottom)})`);
+    check(box.left >= 0 && box.right <= 390 && box.top >= 100 && box.bottom < box.heads, `the lesson panel is on screen, under the bars, above the fighters' heads (${Math.round(box.top)}–${Math.round(box.bottom)}, heads at ${Math.round(box.heads)})`);
+    check(box.legend === '', 'a touch phone gets no keyboard legend');
     check(box.navOk, 'the lesson buttons are at least 44 px');
     await shot(ph, 'trainer-phone');
     errCheck('trainer phone');
