@@ -1,19 +1,29 @@
 // The Canvas 2D view. Reads G and drains events; never writes the game.
 //
-// The Deepwood is drawn 1:1 in game pixels (16 a tile) into a small buffer, lit with a darkness layer
-// that the lantern and other lights cut holes in, then scaled up with nearest-neighbour onto the
-// screen canvas. Oakhaven is the painted backdrop with live lantern glows, mist and fireflies on top.
+// The Deepwood is laid out in game pixels (16 a tile) but drawn at the screen's own resolution, straight
+// onto the canvas with a scale of `zoom` device pixels per game pixel, so the tiles and effects stay chunky
+// pixel art while Wick and the monsters (art/actors.png, ADENS sheet pixels per game pixel) keep their
+// detail. A darkness layer, cut by the lantern and other lights, is drawn at game resolution and
+// smoothed up. Oakhaven is the painted backdrop with live lantern glows, mist and fireflies on top.
 
 import { TILE_PX, COMBO, DASH } from '../config.js';
 import { T, W, H, idx, tileAt } from '../sim/dungeon.js';
 import { lightRadius, tangible } from '../sim/combat.js';
-import { FRAMES, FACE, BACKDROP } from './atlas.js';
+import { FRAMES, FACE, BACKDROP, ACTORS, ADENS } from './atlas.js';
 import { paintFloor, PALETTES } from './tiles.js';
 import { FX, pixelText, textWidth } from './fx.js';
 
 const S = TILE_PX;
 const ELC = { fire: '#ff9a3a', frost: '#7fd0ff', spark: '#fff27a' };
 const DROP_ICON = { gold: 'i_gold', moss: 'i_moss', cogs: 'i_cogs', dust: 'i_dust', amber: 'i_amber', red: 'i_red', blue: 'i_blue', green: 'i_green', orange: 'i_orange', blade: 'i_blade', focus: 'i_focus', cloak: 'i_cloak', charm: 'i_charm' };
+// 8-way facing (0 east, then clockwise in screen space) to a painted column and whether to mirror it
+const DIR_COL = [2, 1, 0, 1, 2, 3, 4, 3];
+const DIR_FLIP = [false, false, false, true, true, true, false, false];
+const dir8 = (a) => ((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8;
+// which row of a sheet to show at each quarter of a cycle: walk L, pass, R, pass; a slime crouches, leaps, lands
+const CYCLE = [0, 1, 2, 1];
+const HOP = [1, 0, 2, 0];
+const FLOATERS = { wisp: 1, warden: 1 };
 const RARC = { common: '#e8e0d0', enchanted: '#6fc3ff', relic: '#ffb347' };
 // where things stand in the village painting, as fractions of its width and height
 export const VILLAGE = {
@@ -44,8 +54,6 @@ export class View {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.buf = document.createElement('canvas');
-        this.bg = this.buf.getContext('2d');
         this.lightC = document.createElement('canvas');
         this.lg = this.lightC.getContext('2d');
         this.mini = document.createElement('canvas');
@@ -67,10 +75,15 @@ export class View {
         this.smoke = [];
         this.t = 0;
         this.ready = false;
-        this.assets = Promise.all([loadImage('art/sprites.png'), loadImage('art/village.webp')]).then(([sheet, village]) => {
-            this.sheet = sheet;
+        this.anim = new Map();      // per foe: where it was last frame and how far it has walked (view-only)
+        this.heroFrame = null;      // the frame Wick was last drawn with, and the foe frames drawn lately (for tests)
+        this.foeFrames = new Set();
+        this.dt = 0;
+        const set = (img) => img && { base: img, white: tinted(img, '#ffffff'), red: tinted(img, '#ff3020'), blue: tinted(img, '#80c8ff') };
+        this.assets = Promise.all([loadImage('art/sprites.png'), loadImage('art/village.webp'), loadImage('art/actors.png')]).then(([sheet, village, actors]) => {
             this.village = village;
-            if (sheet) { this.white = tinted(sheet, '#ffffff'); this.red = tinted(sheet, '#ff3020'); this.blue = tinted(sheet, '#80c8ff'); }
+            this.sprites = set(sheet);
+            this.actors = set(actors);
             this.ready = true;
         });
         this.resize();
@@ -94,7 +107,7 @@ export class View {
         this.zoom = Math.max(2, Math.round(dev / (S * 15)));
         this.gw = Math.ceil(this.canvas.width / this.zoom);
         this.gh = Math.ceil(this.canvas.height / this.zoom);
-        for (const c of [this.buf, this.lightC]) { c.width = this.gw; c.height = this.gh; }
+        this.lightC.width = this.gw; this.lightC.height = this.gh;
         // the village painting: cover on wide screens, wider than tall on narrow ones
         const s = Math.max(cssW / BACKDROP.w, Math.min(cssH / BACKDROP.h, cssW * 1.35 / BACKDROP.w));
         this.vrect = { s, x: (cssW - BACKDROP.w * s) / 2, y: (cssH - BACKDROP.h * s) / 2, w: BACKDROP.w * s, h: BACKDROP.h * s };
@@ -119,7 +132,7 @@ export class View {
 
     onEvents(G, events) {
         for (const e of events) {
-            if (e.type === 'floor' || e.type === 'depart') { this.floorKey = null; this.cam.init = false; this.fx.clear(); }
+            if (e.type === 'floor' || e.type === 'depart') { this.floorKey = null; this.cam.init = false; this.fx.clear(); this.anim.clear(); }
             if (e.type === 'home' || e.type === 'death') this.fx.clear();
         }
         if (G.scene === 'dungeon') this.fx.onEvents(G, events);
@@ -127,6 +140,7 @@ export class View {
 
     frame(G, dt, time) {
         this.t = time;
+        this.dt = dt;
         this.fx.update(dt);
         this.ctx.imageSmoothingEnabled = false;
         if (G.scene === 'dungeon' && G.run) this.drawDungeon(G, dt);
@@ -134,18 +148,32 @@ export class View {
     }
 
     // ================================================================== sprites
-    spr(g, name, x, y, o = {}) {
+    /** A frame's size in game px, from the walk sheet or the small sheet. */
+    frameSize(name) {
+        const a = this.actors && ACTORS[name];
+        if (a) return [a[2] / ADENS, a[3] / ADENS];
         const f = FRAMES[name];
-        if (!f || !this.sheet) return false;
-        const [fx, fy, fw, fh] = f;
-        const sc = o.scale || 1;
+        return f ? [f[2], f[3]] : null;
+    }
+    /** Draw a frame with its feet at (x, y) in game px. o: flip, alpha, scale, lift, tint, over, overA. */
+    spr(g, name, x, y, o = {}) {
+        let f = this.actors && ACTORS[name], set = this.actors, d = ADENS;
+        if (!f) { f = FRAMES[name]; set = this.sprites; d = 1; }
+        if (!f || !set) return false;
+        const [fx, fy, fw, fh, ax] = f;
+        const sc = (o.scale || 1) / d, z = this.zoom;
         const w = fw * sc, h = fh * sc;
-        const dx = Math.round(x - w / 2), dy = Math.round(y - h + (o.lift ?? 2));
+        const an = ax != null ? ax * sc : w / 2;
+        // snapped to whole device pixels; nearest-neighbour when each sheet pixel is a whole number of them
+        const dx = Math.round((x - (o.flip ? w - an : an)) * z) / z, dy = Math.round((y - h + (o.lift ?? (d > 1 ? 1.3 : 2))) * z) / z;
+        const k = z * sc;
         g.save();
+        g.imageSmoothingEnabled = Math.abs(k - Math.round(k)) > 0.01;
+        g.imageSmoothingQuality = 'high';
         if (o.alpha != null) g.globalAlpha = o.alpha;
         if (o.flip) { g.translate(dx + w, dy); g.scale(-1, 1); } else g.translate(dx, dy);
-        g.drawImage(o.sheet || this.sheet, fx, fy, fw, fh, 0, 0, w, h);
-        if (o.over && o.overA > 0) { g.globalAlpha = (o.alpha ?? 1) * o.overA; g.drawImage(o.over, fx, fy, fw, fh, 0, 0, w, h); }
+        g.drawImage(set[o.tint || 'base'], fx, fy, fw, fh, 0, 0, w, h);
+        if (o.over && o.overA > 0) { g.globalAlpha = (o.alpha ?? 1) * o.overA; g.drawImage(set[o.over], fx, fy, fw, fh, 0, 0, w, h); }
         g.restore();
         return true;
     }
@@ -156,7 +184,7 @@ export class View {
 
     // ================================================================== the Deepwood
     drawDungeon(G, dt) {
-        const R = G.run, m = R.map, p = G.p, b = this.bg;
+        const R = G.run, m = R.map, p = G.p, b = this.ctx;
         const P = PALETTES[m.biome] || PALETTES.ruins;
         const key = `${R.floor}:${G.meta.runs}`;
         if (this.floorKey !== key) { this.floorCanvas = paintFloor(m); this.floorKey = key; }
@@ -175,7 +203,7 @@ export class View {
         this.ox = ox; this.oy = oy;
         const X = (x) => Math.round(x * S - ox), Y = (y) => Math.round(y * S - oy);
 
-        b.setTransform(1, 0, 0, 1, 0, 0);
+        b.setTransform(this.zoom, 0, 0, this.zoom, 0, 0);
         b.imageSmoothingEnabled = false;
         b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
         b.fillStyle = P.fog; b.fillRect(0, 0, this.gw, this.gh);
@@ -291,7 +319,9 @@ export class View {
             gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(0.55, 'rgba(0,0,0,0.8)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
             lg.fillStyle = gr; lg.fillRect(px - r, py - r, r * 2, r * 2);
         }
+        b.imageSmoothingEnabled = true;
         b.drawImage(this.lightC, 0, 0);
+        b.imageSmoothingEnabled = false;
         // warm colour where the light falls
         b.globalCompositeOperation = 'lighter';
         for (const l of lights) {
@@ -366,11 +396,9 @@ export class View {
         b.globalAlpha = 1;
         if (this.fx.flash.a > 0) { b.globalAlpha = this.fx.flash.a; b.fillStyle = this.fx.flash.c; b.fillRect(0, 0, this.gw, this.gh); b.globalAlpha = 1; }
 
-        // ---- onto the screen
+        // ---- the frame: a vignette, a red pulse at low health, the minimap
         const g = this.ctx;
         g.setTransform(1, 0, 0, 1, 0, 0);
-        g.imageSmoothingEnabled = false;
-        g.drawImage(this.buf, 0, 0, this.gw * this.zoom, this.gh * this.zoom);
         const cw = this.canvas.width, ch = this.canvas.height;
         const vg = g.createRadialGradient(cw / 2, ch / 2, Math.min(cw, ch) * 0.35, cw / 2, ch / 2, Math.max(cw, ch) * 0.75);
         vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)');
@@ -388,12 +416,22 @@ export class View {
     drawHero(b, G, X, Y) {
         const p = G.p, px = X(p.x), py = Y(p.y);
         const c = Math.cos(p.face), s = Math.sin(p.face);
-        let name, flip = false;
-        if (p.swingT > 0 || p.dashT > 0 || p.air) { name = p.swingT > 0 ? 'hero_lunge' : 'hero_side'; flip = c < 0; }
+        let name, flip = false, bob = 0;
+        if (this.actors && ACTORS.hero_0_1) {
+            // eight ways from five painted columns; the walk cycle steps with the distance walked
+            const d = dir8(p.face);
+            const busy = p.swingT > 0 || p.dashT > 0 || p.air;
+            // stepped by the ground actually covered, so pushing into a wall doesn't walk on the spot
+            const w = this.walked('hero', p.x, p.y);
+            const step = busy ? (p.combo === 1 ? 2 : 0) : p.moving && w.mv > 0 ? CYCLE[Math.floor(w.d / 0.36) % 4] : 1;
+            name = `hero_${DIR_COL[d]}_${step}`; flip = DIR_FLIP[d];
+            if (p.moving && !busy && step === 1) bob = -1;
+        } else if (p.swingT > 0 || p.dashT > 0 || p.air) { name = p.swingT > 0 ? 'hero_lunge' : 'hero_side'; flip = c < 0; }
         else if (Math.abs(s) > Math.abs(c) * 1.15) name = s > 0 ? 'hero_front' : 'hero_back';
         else { name = 'hero_side'; flip = c < 0; }
+        this.heroFrame = name + (flip ? '<' : '');
         const lift = p.air ? Math.round(p.z * S) : 0;
-        const bob = p.moving && !p.air ? -Math.round(Math.abs(Math.sin(p.walkT * 2.4)) * 1.5) : 0;
+        if (!this.actors && p.moving && !p.air) bob = -Math.round(Math.abs(Math.sin(p.walkT * 2.4)) * 1.5);
         // the leap: a charge ring and a preview of where you'll land
         if (p.charging) {
             const k = p.charge / DASH.chargeMax;
@@ -417,8 +455,8 @@ export class View {
             b.beginPath(); b.ellipse(X(lx), Y(ly) + 4, 6, 3, 0, 0, Math.PI * 2); b.stroke();
         }
         // afterimages while dashing
-        if (p.dashT > 0 && this.blue) this.fx.trail.push({ x: p.x, y: p.y, name, flip, life: 0.16 });
-        for (const t of this.fx.trail) this.spr(b, t.name, X(t.x), Y(t.y) + 7, { flip: t.flip, alpha: t.life / 0.16 * 0.45, sheet: this.blue });
+        if (p.dashT > 0) this.fx.trail.push({ x: p.x, y: p.y, name, flip, life: 0.16 });
+        for (const t of this.fx.trail) this.spr(b, t.name, X(t.x), Y(t.y) + 7, { flip: t.flip, alpha: t.life / 0.16 * 0.45, tint: 'blue' });
         this.shadow(b, px, py + 6, p.air ? Math.max(2, 6 - p.z * 2) : 6);
         const hurtBlink = p.inv > 0 && !p.dashT && !p.air && Math.floor(this.t * 20) % 2 === 0;
         const ok = this.spr(b, name, px, py + 7 - lift + bob, { flip, alpha: hurtBlink ? 0.45 : 1 });
@@ -441,33 +479,60 @@ export class View {
         }
     }
 
+    /** How far something has walked, for its walk cycle: the view's own bookkeeping (the sim keeps no such thing).
+     *  mv stays above 0 for a moment after it last moved, so a frame without a sim step doesn't stop the cycle. */
+    walked(key, x, y) {
+        let a = this.anim.get(key);
+        if (!a) { a = { x, y, d: 0, mv: 0 }; this.anim.set(key, a); }
+        const moved = Math.hypot(x - a.x, y - a.y);
+        a.x = x; a.y = y;
+        if (moved > 0.002 && moved < 8) { a.d += moved; a.mv = 0.15; } else a.mv = Math.max(0, a.mv - this.dt);
+        return a;
+    }
+
     drawFoe(b, G, f, X, Y) {
-        const px = X(f.x), py = Y(f.y);
-        const fr = FRAMES[f.kind];
+        const z = this.zoom;
+        // foes are placed to the device pixel, not the game pixel, so a slow walk glides instead of stepping
+        const px = Math.round((f.x * S - this.ox) * z) / z, py = Math.round((f.y * S - this.oy) * z) / z;
         const sc = f.big ? 1.4 : 1;
-        const facing = FACE[f.kind];
-        const flip = facing ? (Math.cos(f.face) < 0) === (facing === 1) : false;
+        const a = this.walked(f.id, f.x, f.y);
+        const walking = a.mv > 0;
+        const float = FLOATERS[f.kind], slime = f.kind === 'slime';
+        let name = f.kind, flip = false;
+        if (this.actors && ACTORS[`${f.kind}_0_1`]) {
+            const d = dir8(f.face);
+            const stride = (f.boss ? 0.55 : slime ? 0.3 : 0.26) * sc;
+            const q = float ? Math.floor(this.t * 5 + f.id) % 4 : walking ? Math.floor(a.d / stride) % 4 : -1;
+            const step = q < 0 ? 1 : (slime ? HOP : CYCLE)[q];
+            name = `${f.kind}_${DIR_COL[d]}_${step}`; flip = DIR_FLIP[d];
+        } else {
+            const facing = FACE[f.kind];
+            flip = facing ? (Math.cos(f.face) < 0) === (facing === 1) : false;
+        }
+        if (this.foeFrames.size > 300) this.foeFrames.clear();
+        this.foeFrames.add(name);
+        const size = this.frameSize(name);
         const winding = f.tels && f.tels.some((t) => t.t > 0);
         const jig = winding ? Math.round(Math.sin(this.t * 60)) : 0;
         const ghost = (f.kind === 'wisp' || f.kind === 'warden') && !tangible(G, f);
         let alpha = ghost ? 0.38 + 0.12 * Math.sin(this.t * 6) : 1;
         if (f.st === 'sleep') alpha *= 0.85;
-        const hover = (f.kind === 'wisp' || f.kind === 'warden') ? Math.round(Math.sin(this.t * 3 + f.id) * 2) - 3 : 0;
-        const squish = f.kind === 'slime' ? Math.sin(this.t * 6 + f.id) * 0.06 : 0;
+        const hover = float ? Math.round(Math.sin(this.t * 3 + f.id) * 2) - 3 : 0;
+        const squish = slime && !walking ? Math.sin(this.t * 6 + f.id) * 0.05 : 0;
         const foot = Math.round(f.r * S * 0.7);
         this.shadow(b, px, py + foot - 1, f.r * S * 0.9 * sc, undefined, ghost ? 0.15 : 0.35);
-        const over = f.flash > 0 ? this.white : f.slow > 0 ? this.blue : winding ? this.red : null;
+        const over = f.flash > 0 ? 'white' : f.slow > 0 ? 'blue' : winding ? 'red' : null;
         const overA = f.flash > 0 ? 0.85 : f.slow > 0 ? 0.35 : winding ? 0.25 + 0.25 * Math.sin(this.t * 30) : 0;
-        if (fr && this.sheet) {
+        if (size) {
             b.save();
             b.translate(px + jig, py + foot + hover);
             if (squish) b.scale(1 + squish, 1 - squish);
-            this.spr(b, f.kind, 0, 0, { flip, alpha, over, overA, scale: sc });
+            this.spr(b, name, 0, 0, { flip, alpha, over, overA, scale: sc });
             b.restore();
         } else {
             b.fillStyle = '#c04040'; b.beginPath(); b.arc(px, py, f.r * S, 0, Math.PI * 2); b.fill();
         }
-        const top = py + foot + hover - (fr ? fr[3] * sc : 16);
+        const top = Math.round(py + foot + hover - (size ? size[1] * sc : 16));
         if (f.st === 'stun') {
             for (let k = 0; k < 3; k++) {
                 const a = this.t * 5 + k * 2.1;

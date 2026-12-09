@@ -116,9 +116,12 @@ async function besideThing(page, kind) {
             G.p.x = x; G.p.y = y;
             const P = findPath(G, o.x, o.y);
             if (!P || Math.hypot(P.end.x - o.x, P.end.y - o.y) > 1.2) { G.p.x = sx; G.p.y = sy; continue; }
+            // an order from the last click (chasing a foe) would walk Wick straight back: drop it
+            __ld.mouse.cancel();
+            // a foe standing over a chest or a post would take the click (a click on a foe fights it), and a crowd
+            // round the one being fought could end the run: clear the others
+            G.run.foes = G.run.foes.filter((f) => f === o || (Math.hypot(f.x - o.x, f.y - o.y) > 6 && Math.hypot(f.x - x, f.y - y) > 6));
             if (kind === 'foe') o.st = 'sleep';
-            // a foe standing over a chest or a post would take the click (a click on a foe fights it): clear them
-            else G.run.foes = G.run.foes.filter((f) => Math.hypot(f.x - o.x, f.y - o.y) > 6 && Math.hypot(f.x - x, f.y - y) > 6);
             return true;
         }
         return false;
@@ -232,15 +235,39 @@ async function desktop() {
     await click(page, '#v-go');
     await until(page, () => __ld.G.scene === 'dungeon' && !document.getElementById('hud').hidden, 'Into the Deepwood starts a run and shows the HUD');
 
-    // walk: whichever way the start room is open
+    // walk: whichever way the start room is open; the walk cycle steps through its frames on the way
     const p0 = await walked(page);
+    const COL = { ArrowRight: 'hero_2_', ArrowLeft: 'hero_2_', ArrowDown: 'hero_0_', ArrowUp: 'hero_4_' };
+    let steps = [], facing = '';
     for (const k of ['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp']) {
+        // every frame drawn while the key is held (at fast=4 Wick crosses a room in a few frames, so polling misses them)
+        await Q(page, () => {
+            window.__frames = new Set();
+            const rec = () => { if (!window.__frames) return; if (__ld.view.heroFrame) window.__frames.add(__ld.view.heroFrame); requestAnimationFrame(rec); };
+            requestAnimationFrame(rec);
+        });
         await page.keyboard.down(k);
-        const ok = await page.waitForFunction((p) => Math.hypot(__ld.G.p.x - p.x, __ld.G.p.y - p.y) > 1, p0, { timeout: 8000, polling: 100 }).then(() => true, () => false);
+        const ok = await page.waitForFunction((p) => Math.hypot(__ld.G.p.x - p.x, __ld.G.p.y - p.y) > 1, p0, { timeout: 8000, polling: 50 }).then(() => true, () => false);
+        if (ok) await page.waitForTimeout(600);
         await page.keyboard.up(k);
+        steps = await Q(page, () => { const s = [...window.__frames]; window.__frames = null; return s; });
+        facing = k;
         if (ok) break;
     }
-    check(moved(await walked(page), p0) > 1, 'held arrow keys walk Pip');
+    check(moved(await walked(page), p0) > 1, 'held arrow keys walk Wick');
+    check(steps.some((n) => n.startsWith(COL[facing]) && n.endsWith('<') === (facing === 'ArrowLeft')), `Wick faces the way he walks (${facing}: ${steps.join(' ')})`);
+    check(new Set(steps.map((n) => n.replace('<', '').slice(-1))).size >= 2, `the walk cycle steps through its frames (${steps.join(' ')})`);
+    // eight ways from five painted columns: the left-hand three are mirrored
+    const eight = await Q(page, async () => {
+        const p = __ld.G.p, out = [];
+        for (let i = 0; i < 8; i++) {
+            p.face = i * Math.PI / 4;
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            out.push(__ld.view.heroFrame.replace(/_\d(<?)$/, '$1'));
+        }
+        return out;
+    });
+    check(eight.join(',') === 'hero_2,hero_1,hero_0,hero_1<,hero_2<,hero_3<,hero_4,hero_3', `Wick has eight facings (${eight.join(',')})`);
 
     await page.keyboard.press('Space');
     await until(page, () => (__ld.seen.swing || 0) >= 1, 'Space swings (the press reaches a sim step)');
@@ -253,6 +280,9 @@ async function desktop() {
 
     // the mouse: click the ground to walk there, click a post, a chest or a foe to go and use or fight it
     await mousePlay(page);
+    // the foes walk with their own cycles (a stride frame is _0 or _2)
+    const ff = await Q(page, () => [...__ld.view.foeFrames]);
+    check(ff.some((n) => /_[0-4]_[02]$/.test(n)), `foes are drawn mid-stride as they move (${ff.slice(0, 8).join(' ')})`);
 
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');

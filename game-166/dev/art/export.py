@@ -44,6 +44,14 @@ SHEETS = {
 # which way each sprite faces as painted: 1 = right, -1 = left, 0 = toward the viewer (never mirrored)
 FACE = {'hero_side': 1, 'hero_lunge': 1, 'beetle': 1, 'wisp': -1, 'goblin': 1, 'slinger': 1, 'hexer': -1}
 COLORS = {'bosses': 40, 'hero': 28}
+# walk cycles (1.4.0): RAW/walk-<name>.png, 5 columns (down, down-right, right, up-right, up) by 3 rows (stride,
+# passing, stride), cut into <name>_<col>_<row>. Stored at DENSITY sheet pixels per game pixel in art/actors.png,
+# and drawn at the screen's own resolution, so they keep the painting's detail instead of 16 px-a-tile blocks.
+DENSITY = 3
+WALKS = {'hero': 26, 'slime': 15, 'goblin': 23, 'slinger': 23, 'beetle': 17, 'wisp': 18, 'hexer': 26,
+         'troll': 58, 'gearmother': 58, 'warden': 66}
+# a sheet whose right-facing columns the model drew facing left is mirrored on the way in
+WALK_MIRROR = set()
 PORTRAITS = ['fennick', 'brun', 'pip', 'fennick_joy', 'brun_joy', 'pip_joy']
 PORTRAIT_H = 96
 
@@ -93,6 +101,49 @@ def cut(sheet, entries):
     return res
 
 
+def shrink(img, w, h):
+    """Area-downscale with premultiplied alpha, so edges stay soft but never pick up the magenta."""
+    small = img.convert('RGBa').resize((w, h), Image.BOX).convert('RGBA')
+    a = np.array(small)
+    a[a[..., 3] < 24] = 0
+    return Image.fromarray(a, 'RGBA')
+
+
+def walk_frames():
+    """Every walk sheet's 15 figures, one scale per sheet (the passing pose sets it) so frames line up."""
+    res, anchors = {}, {}
+    for name, h in WALKS.items():
+        path = os.path.join(RAW, f'walk-{name}.png')
+        if not os.path.exists(path):
+            continue
+        _, bl = blobs(path)
+        assert len(bl) == 15, (name, len(bl))
+        # blobs come in reading order: row by row, left to right
+        k = h * DENSITY / float(np.median([b['h'] for b in bl[5:10]]))
+        for i, b in enumerate(bl):
+            row, col = divmod(i, 5)
+            img = Image.fromarray(b['img'], 'RGBA')
+            if name in WALK_MIRROR:
+                img = img.transpose(Image.FLIP_LEFT_RIGHT)
+            fr = pad(shrink(img, max(1, round(img.width * k)), max(1, round(img.height * k))))
+            # the anchor: the middle of the lowest third (the feet), so a tail or staff doesn't shift the body
+            al = np.array(fr)[..., 3]
+            ys, xs = np.nonzero(al > 100)
+            low = ys >= ys.min() + (ys.max() - ys.min()) * 0.66
+            res[f'{name}_{col}_{row}'] = fr
+            anchors[f'{name}_{col}_{row}'] = int(round((xs[low].min() + xs[low].max()) / 2))
+    # the props and loot icons drawn in the Deepwood, at the same density (the small copies stay for the HTML icons)
+    for sheet in ('props', 'icons'):
+        _, bl = blobs(os.path.join(RAW, sheet + '.png'))
+        for (name, h), b in zip(SHEETS[sheet], bl):
+            img = Image.fromarray(b['img'], 'RGBA')
+            hh = h * DENSITY
+            fr = pad(shrink(img, max(1, round(img.width * hh / img.height)), hh))
+            res[name] = fr
+            anchors[name] = fr.width // 2
+    return res, anchors
+
+
 def pack(frames, width=256):
     """Shelf packing, tallest first. Returns the sheet and {name: [x, y, w, h]}."""
     order = sorted(frames, key=lambda n: (-frames[n].height, n))
@@ -117,6 +168,17 @@ def main():
         frames.update(cut(sheet, entries))
     sheet, rects = pack(frames)
     sheet.save(os.path.join(OUT, 'sprites.png'), optimize=True)
+
+    wf, anchors = walk_frames()
+    arects = {}
+    if wf:
+        asheet, arects = pack(wf, 1024)
+        for n in arects:
+            arects[n].append(anchors[n])
+        # 256 colours with alpha keeps the sheet small; cel-shaded art loses nothing visible
+        asheet.quantize(colors=256, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).save(
+            os.path.join(OUT, 'actors.png'), optimize=True)
+        print('actors', asheet.size, len(arects))
 
     # portraits: six busts, cut and shrunk to PORTRAIT_H tall, packed in a row in one PNG
     _, bl = blobs(os.path.join(RAW, 'portraits.png'), holes=False)
@@ -147,6 +209,11 @@ def main():
           '// FRAMES: [x, y, w, h] in art/sprites.png. FACE: which way a sprite faces as painted (1 right, -1 left).',
           f'export const FRAMES = {json.dumps(rects, separators=(",", ":"))};',
           f'export const FACE = {json.dumps(FACE, separators=(",", ":"))};',
+          '// ACTORS: walk-cycle frames <name>_<dir>_<step> in art/actors.png as [x, y, w, h, anchor x], at ADENS sheet',
+          '// px per game px. dir 0 down, 1 down-right, 2 right, 3 up-right, 4 up (left-facing ones are mirrored);',
+          '// step 0 and 2 are strides, 1 the passing pose.',
+          f'export const ACTORS = {json.dumps(arects, separators=(",", ":"))};',
+          f'export const ADENS = {DENSITY};',
           f'export const PORTRAITS = {json.dumps(prects, separators=(",", ":"))};',
           f'export const BACKDROP = {{ w: 688, h: 384 }};', '']
     open(os.path.join(GAME, 'js', 'view', 'atlas.js'), 'w').write('\n'.join(js))

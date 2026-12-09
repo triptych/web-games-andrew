@@ -50,6 +50,32 @@ export const IMAGES = {
     },
 };
 
+// Walk cycles (1.4.0): one sheet per character, 5 columns of directions by 3 rows of walk frames. The view
+// mirrors the right-facing columns for the left, so five painted directions make eight. Drawn at 3x the detail
+// of the first sheets (see export.py's DENSITY), which is what makes Wick and the monsters crisp.
+const DIRS = 'Five columns, left to right: (1) facing down toward the viewer; (2) facing diagonally down and to the right, three-quarter front view; (3) facing right in side profile; (4) facing diagonally up and to the right, three-quarter back view; (5) facing up and away from the viewer, back view.';
+const WALK = 'Three rows of a walk cycle, top to bottom: (1) mid-stride with the left foot forward; (2) passing pose, standing upright with the feet together; (3) mid-stride with the right foot forward.';
+// Clean cel shading rather than fine dithered pixels: the figures are shrunk a lot, and big flat shapes with bold
+// outlines stay sharp when shrunk where tiny painted pixels turn to mush.
+const ACTOR = 'Polished 2D top-down action RPG game sprite art in a cozy whimsical woodland fantasy style: bold clean dark outlines, flat cel shading with one highlight and one shadow tone, a limited warm palette, big readable shapes, no tiny details, no dithering, no noise.';
+const GRID = (who, rows = WALK) => `${ACTOR} A sprite sheet of 15 small game sprites of the same character in a neat grid of 5 columns and 3 rows, evenly spaced, top-down three-quarter view, full body: ${who}. ${DIRS} ${rows} Exactly the same character, size, proportions and colours in all fifteen, each one standing alone with wide gaps between them. ${KEY} ${CLEAN}`;
+const HOP = 'Three rows of a hopping cycle, top to bottom: (1) squashed low and wide; (2) round and resting; (3) stretched tall in mid-hop.';
+const FLOAT = 'Three rows of a floating cycle, top to bottom: (1) drifting with the trailing wisps swept to the left; (2) hanging still; (3) drifting with the trailing wisps swept to the right.';
+const SCUTTLE = 'Three rows of a scuttling walk cycle, top to bottom: (1) the left legs forward; (2) the legs gathered underneath; (3) the right legs forward.';
+
+export const WALKS = {
+    hero: GRID(HERO),
+    slime: GRID('a round translucent moss-green slime blob with a sprig of clover on top and two shiny black eyes (no eyes on the back view)', HOP),
+    goblin: GRID('a small woodland goblin with leaf-green skin, big pointed ears and a bark helmet, holding a crude wooden spear'),
+    slinger: GRID('a woodland goblin slinger with leaf-green skin, a red mushroom-cap hat, a leather sling in one hand and a pouch of stones at the belt'),
+    beetle: GRID('a clockwork beetle made of brass and copper plates with six jointed metal legs, a wind-up key on its back and glowing teal eyes', SCUTTLE),
+    wisp: GRID('a shadow wisp, a floating ball of deep indigo-black smoke with two pale cyan glowing eyes (no eyes on the back view) and trailing wispy tendrils', FLOAT),
+    hexer: GRID('a goblin hexer shaman with leaf-green skin, an antler headdress of twigs and feathers, a ragged brown robe and a crooked twig staff topped with a glowing green flame'),
+    troll: GRID('Mossback the Bramble Troll, a hulking troll of grey stone and brambles with a mossy back sprouting mushrooms, thorny vines and huge fists, glowing amber eyes'),
+    gearmother: GRID('Gearmother the Clockwork Queen, a huge beetle of brass, copper and green enamel plates with a big wind-up key, a glowing furnace belly seen through grates and many jointed gear legs', SCUTTLE),
+    warden: GRID('the Hollow Warden, a towering wraith of dark indigo smoke and ragged sleeves wearing a cracked old iron lantern for a head with a cold blue flame inside', FLOAT),
+};
+
 export const MUSIC = {
     hub: { secs: 60, prompt: 'Instrumental cozy village theme for a 16-bit fantasy adventure game: a lantern-lit forest village at dusk. A gentle music box melody over soft harp arpeggios, a warm pizzicato bass, a breathy wooden flute answering, light glockenspiel and soft brushed hand drum. Homely, warm and safe, like coming home to a fireside. Loops smoothly. 84 bpm, major key. No vocals.' },
     ruins: { secs: 60, prompt: 'Instrumental exploration theme for a 16-bit action adventure game: mossy forest ruins under an ancient canopy. Chiptune square-wave arpeggios blended with a soft kalimba ostinato, a curious ocarina melody, low pulsing bass, light woodblock percussion and distant chimes. Adventurous, mysterious but gentle. Loops smoothly. 100 bpm, dorian mode. No vocals.' },
@@ -121,4 +147,4 @@ export const INTRO_VOICES = {
     'intro-pip-1': 'Start small! The old lantern posts in the ruins have gone dark. Light one for me, so I can see it from the tent. Walk up to it and give it a poke!',
 };
 
-if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify({ IMAGES, MUSIC, SFX, VOICES, INTRO_VOICES }, null, 1));
+if (import.meta.url === `file://${process.argv[1]}`) console.log(JSON.stringify({ IMAGES, WALKS, MUSIC, SFX, VOICES, INTRO_VOICES }, null, 1));

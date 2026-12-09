@@ -10,7 +10,8 @@ node game-166/dev/art/prompts.mjs          # prints every prompt (images, music,
 
 | Painting | What it became |
 |---|---|
-| `hero` (2×2 sheet) | Wick the fox walking down, up and sideways, and swinging |
+| `walk-<name>` (5×3, 1.4.0) | the walk cycles: one sheet each for Wick, the slime, goblin, slinger, beetle, wisp and hexer, and the three guardians (`WALKS` in prompts.mjs) |
+| `hero` (2×2 sheet) | Wick the fox walking down, up and sideways, and swinging (the fallback if `actors.png` fails to load) |
 | `foes` (3×2) | slime, goblin, slinger, clockwork beetle, shadow wisp, hexer |
 | `bosses` (3 in a row) | Mossback the Bramble Troll, Gearmother the Clockwork Queen, the Hollow Warden |
 | `props` (4×4) | chests (plain and relic, shut and open), lantern posts, brazier, pillar, mushrooms, bush, pot, crate, stairs, waystone, stump, crystals |
@@ -32,6 +33,18 @@ python3 -I game-166/dev/art/export.py RAW_DIR   # RAW_DIR holds the PNGs named a
 - Everything is shelf-packed into `art/sprites.png`, with each frame's rectangle and facing in `js/view/atlas.js`;
   the view mirrors sprites at draw time and tints copies white, red and blue for hits, frost and hexes.
 - The portraits go to `art/portraits.png`; the village and title are scaled and saved as WebP.
+
+**The walk cycles and the high-detail sheet (1.4.0).** Each `walk-<name>` sheet is five columns of directions
+(down, down-right, right, up-right, up) by three rows of steps (left stride, passing pose, right stride; a slime
+squashes, rests and stretches; a wisp and the Warden drift). They were painted with a cel-shaded prompt (bold
+outlines, flat two-tone shading, no dithering) instead of the pixel-art one, because a painting of fine pixels
+turns to mush when shrunk and big flat shapes stay sharp. `export.py` cuts the 15 figures, scales the whole
+sheet by one factor (set by the passing poses) so the frames line up, keeps the soft edges (premultiplied
+alpha, so no magenta fringe) and stores them at `DENSITY` = 3 sheet pixels per game pixel in `art/actors.png`
+as `<name>_<dir>_<step>`, with an anchor at the feet so a tail or a staff doesn't shift the body between
+frames. The props and loot icons go in at the same density. The view draws the Deepwood at the screen's own
+resolution, so on a desktop screen (3 device pixels a game pixel) a sheet pixel is a screen pixel, and on a
+2× screen it is 2×2; the left-facing directions are the right-facing ones mirrored.
 
 The floors and walls are not paintings: `js/view/tiles.js` draws them in code from a palette per depth (mossy
 flagstones, root-tangled caverns, the blue heartwood vault) so that any generated map can be tiled.
