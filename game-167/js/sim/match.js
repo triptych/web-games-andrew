@@ -477,7 +477,7 @@ function tick(G, T, f, rng) {
             if (f.field === 'point' && G.phase !== 'fight') f.vx = 0;
             break;
         case 'pre':
-            if (f.t >= 3) {
+            if (f.t >= 2) {   // two frames of crouch before the take-off
                 f.st = 'air'; f.t = 0; f.vy = K.jump; f.vx = f.jdir * K.walk * 1.15 * f.face; f.y = 0.1;
                 f.airJ = 0; f.airSp = 0; f.airN = 0;
                 G.events.push({ type: 'jump', fid: f.id, side: f.side });

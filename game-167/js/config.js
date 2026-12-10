@@ -15,5 +15,5 @@ export const ROUND_TIME = 99;            // seconds
 export const METER_MAX = 300;            // three bars
 export const TAG_CD = 120;               // frames between tags
 export const ASSIST_CD = 240;            // frames between assists
-export const BUFFER = 8;
+export const BUFFER = 10;
 export const DMG = 1.3;                  // every hit's damage is multiplied by this (the pace dial for 3-on-3)                 // a button press waits this many frames for the fighter to be free

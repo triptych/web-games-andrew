@@ -619,7 +619,11 @@ function frame(now) {
     handlePresses();
     const running = mode === 'fight' && G && !ui.any();
     if (running) {
-        acc += dt * FAST;
+        // On a ~60 Hz screen run exactly one sim step per display frame. A plain accumulator drifts against the
+        // display clock and now and then runs 0 steps one frame and 2 the next, which feels like a dropped or
+        // late input; locking to the display removes that jitter. Other refresh rates keep the accumulator.
+        if (FAST === 1 && dt > 0.0150 && dt < 0.0185) acc = STEP;
+        else acc += dt * FAST;
         let n = 0;
         while (acc >= STEP && n < 12 * FAST) {
             const inp = [0, 1].map((p) => {

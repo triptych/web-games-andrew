@@ -17,6 +17,7 @@ export const EL_COLOR = {
     tech: '#5ad1ff', water: '#4aa8ff', light: '#fff3a0', earth: '#e0a860', glitch: '#c0c4cc',
 };
 const SIDE_COLOR = ['#ff5a6a', '#4ab0ff'];
+const GLOW = 16;                          // the rim glow's blur, in sprite units (about 10 px on screen)
 const DEG = Math.PI / 180;
 const DRAW_H = BODY_H * 1.18;
 
@@ -35,7 +36,9 @@ const SPIN = new Set(['spinkick', 'rollattack', 'divekick', 'stomp', 'pounce', '
 export class View {
     constructor(canvas) {
         this.c = canvas;
-        this.ctx = canvas.getContext('2d');
+        // opaque (every frame paints the whole stage) and low-latency: where the browser can, the frame goes
+        // to the screen without waiting a compositor frame
+        this.ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d');
         this.imgs = {};
         this.fx = [];
         this.ghosts = [];
@@ -103,6 +106,24 @@ export class View {
         x.fillStyle = color; x.fillRect(0, 0, c.width, c.height);
         return (this.sil[id] = c);
     }
+    /** The side's coloured rim glow for a picture, baked once at quarter size: a live shadowBlur on a sprite
+     *  this big is one of the slowest things a 2D canvas does, every frame, for every fighter. */
+    glow(key, side, pic) {
+        const id = key + '|' + pic.fi + '|' + side;
+        this.glows ||= {};
+        if (this.glows[id]) return this.glows[id];
+        const [sx, sy, sw, sh] = pic.src, [, , dw] = pic.dst;
+        const g = 0.25, r = dw / sw;               // r: sprite units per source pixel
+        const blur = (GLOW / r) * g, pad = Math.ceil(blur * 2.5);
+        const w = Math.ceil(sw * g), h = Math.ceil(sh * g);
+        const c = document.createElement('canvas');
+        c.width = w + pad * 2; c.height = h + pad * 2;
+        const x = c.getContext('2d');
+        // only the shadow lands on the canvas: the image itself is drawn off to the side
+        x.shadowColor = SIDE_COLOR[side]; x.shadowBlur = blur; x.shadowOffsetX = c.width;
+        x.drawImage(pic.im, sx, sy, sw, sh, pad - c.width, pad, w, h);
+        return (this.glows[id] = { c, pad: (pad / g) * r, sw: (w / g) * r, sh: (h / g) * r });
+    }
     /** The pose frame a fighter shows now, or -1 for the sprite. */
     frameOf(G, f) {
         if (!POSES[f.key]) return -1;
@@ -115,12 +136,13 @@ export class View {
                 const m = moveOf(f);
                 if (!m) return -1;
                 const fr = FRAME_OF[f.mid === 'tagin' ? 'tagin' : m.kind] ?? (m.rank >= 3 ? SPECIAL : PUNCH);
-                // the wind-up keeps the sprite; the strike shows the frame through the first half of the recovery
+                // the pose shows from the move's first frame (the press answers at once) through the first half of
+                // the recovery
                 const su = m.startup, end = su + m.active + Math.ceil(m.recovery * 0.6);
                 if (fr === GUARD) return f.t <= su + m.active ? GUARD : -1;
-                if (SPIN.has(f.mid === 'tagin' ? 'tagin' : m.kind)) return f.t >= Math.min(su, 3) ? fr : -1;
+                if (SPIN.has(f.mid === 'tagin' ? 'tagin' : m.kind)) return fr;
                 if (f.lock) return fr;
-                return f.t >= Math.max(1, Math.floor(su * 0.5)) && f.t < end ? fr : -1;
+                return f.t < end ? fr : -1;
             }
         }
         return -1;
@@ -408,10 +430,10 @@ export class View {
         if (pic) {
             // a coloured rim for the side, so mirror matches stay readable
             if (f.field === 'point' && !over) {
-                ctx.shadowColor = SIDE_COLOR[f.side]; ctx.shadowBlur = 10;
+                const gl = this.glow(f.key, f.side, pic), [dx, dy] = pic.dst;
+                ctx.drawImage(gl.c, dx - gl.pad, dy - gl.pad, gl.sw + gl.pad * 2, gl.sh + gl.pad * 2);
             }
             this.blit(ctx, pic);
-            ctx.shadowBlur = 0;
             const sil = P.flash ? this.silhouette(f.key, '#ffffff', pic) : null;
             if (sil) { ctx.globalAlpha = P.alpha * 0.6 * P.flash; this.blit(ctx, pic, sil, true); }
         } else {

@@ -420,6 +420,63 @@ if (want('controls')) {
     }
 }
 
+// ---------------------------------------------------------------------------- response
+if (want('response')) {
+    section('response');
+    // how many sim frames pass between a press and the thing it asks for
+    const after = (G, inp, done, n = 40) => {
+        for (let i = 0; i < n; i++) { M.step(G, [i === 0 ? inp : (inp.hold ? inp : {}), {}]); const ev = [...G.events]; G.events.length = 0; if (done(G, ev)) return i; }
+        return Infinity;
+    };
+    const near = () => ready([['c001'], ['c021']], { x0: -40, x1: 30 });
+    ok(after(near(), { L: true }, (G) => P0(G).st === 'attack') === 0, 'a press starts its move on the same frame');
+    {
+        const G = near();
+        const hitAt = after(G, { L: true }, (g, ev) => ev.some((e) => e.type === 'hit' || e.type === 'block'));
+        ok(hitAt <= 4, `the light connects within 4 frames of the press (${hitAt})`);
+    }
+    {
+        const G = near();
+        const at = after(G, { H: true }, (g, ev) => ev.some((e) => e.type === 'hit' || e.type === 'block'));
+        ok(at <= 7, `the heavy connects within 7 frames (${at})`);
+        // and the hit's freeze is short
+        let stop = 0; while (G.hitstop > 0 || stop === 0) { M.step(G, []); G.events.length = 0; stop++; if (stop > 30) break; }
+        ok(stop <= 9, `a heavy's hitstop is short (${stop} frames)`);
+    }
+    {
+        const G = ready([['c001'], ['c021']], { x0: -300, x1: 200 });
+        const at = after(G, { y: -1, hold: true }, (g) => P0(g).y > 0);
+        ok(at <= 2, `up leaves the ground within 2 frames (${at})`);
+    }
+    {
+        const G = ready([['c001'], ['c021']], { x0: -300, x1: 200 });
+        const x0 = P0(G).x;
+        M.step(G, [{ x: 1 }, {}]);
+        ok(P0(G).x > x0, 'holding forward moves on the first frame');
+    }
+    {   // a press made late in a whiffed heavy's recovery comes out on its first free frame
+        const G = ready([['c001'], ['c021']], { x0: -400, x1: 200 });
+        M.step(G, [{ H: true }, {}]); G.events.length = 0;
+        let i = 0; while (P0(G).st === 'attack' && P0(G).mid === 'H5') { M.step(G, []); i++; }
+        const total = i;
+        const G2 = ready([['c001'], ['c021']], { x0: -400, x1: 200 });
+        M.step(G2, [{ H: true }, {}]); G2.events.length = 0;
+        let j = 0, next = -1;
+        for (; j < total + 12; j++) {
+            M.step(G2, [j === total - 9 ? { L: true } : {}, {}]); G2.events.length = 0;
+            if (P0(G2).st === 'attack' && P0(G2).mid === 'L5') { next = j; break; }
+        }
+        ok(next >= 0 && next <= total, `a light pressed 9 frames before a heavy ends is buffered and comes out at once (frame ${next} of ${total})`);
+    }
+    {   // the second tap of a dash dashes on that frame
+        const G = ready([['c001'], ['c021']], { x0: -100, x1: 200 });
+        const xs = [-1, -1, 0, 0, -1];
+        let st = '';
+        for (let i = 0; i < xs.length; i++) { M.step(G, [{ x: xs[i] }, {}]); st = P0(G).st; }
+        ok(st === 'backdash', `the second tap back starts the backdash at once (${st})`);
+    }
+}
+
 // ---------------------------------------------------------------------------- pace
 if (want('pace')) {
     section('pace');

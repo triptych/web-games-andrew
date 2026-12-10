@@ -128,6 +128,25 @@ if (want('desktop')) {
     await until(page, (n) => (__wb.seen.swing || 0) > n, 'J swings a light attack', 5000, sw);
     await shot(page, 'fight');
 
+    {   // latency: display frames from a key press to the attack pose on screen
+        await until(page, () => { const P = __wb.point(0); return P.st === 'idle' && P.y === 0; }, 'the fighter is back at rest', 5000);
+        const r = await Q(page, () => new Promise((res) => {
+            let n = 0;
+            const P = () => __wb.point(0);
+            const tick = () => {
+                n++;
+                const p = P();
+                if (p.st === 'attack' && (__wb.view.shown?.[p.id] ?? -1) >= 0) return res({ frames: n, t: p.t });
+                if (n > 30) return res({ frames: n, st: p.st });
+                requestAnimationFrame(tick);
+            };
+            window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', key: 'j', bubbles: true }));
+            window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ', key: 'j', bubbles: true }));
+            requestAnimationFrame(tick);
+        }));
+        check(r.frames <= 2, `a press shows its attack pose within 2 display frames (${r.frames})`);
+    }
+
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
     const t0 = await Q(page, () => __wb.G.tick);

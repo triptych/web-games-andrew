@@ -34,9 +34,12 @@ versus for one or two players, and training.
   after a hit connects is a tag cancel (one bar). T during a super is a crossover: the partner comes in
   with their own super (another bar). Benched fighters recover the red part of their health. A KO brings
   in the next teammate; the team that loses all three loses the match.
-- **Feel**: a 60 Hz fixed step, an 8-frame input buffer that pauses during hitstop, global hitstop on
-  every hit, a 44-frame super freeze with a cut-in (72 for an ultimate), KO slow motion, combo scaling
-  (min 30%, supers 45%), a juggle limit, a 99-second timer.
+- **Feel**: a 60 Hz fixed step (exactly one step per display frame on a 60 Hz screen), a 10-frame input
+  buffer that pauses during hitstop, attack poses shown from a move's first frame, global hitstop on
+  every hit (each move's `stop` × 0.75), a 44-frame super freeze with a cut-in (72 for an ultimate), KO slow motion, combo scaling
+  (min 30%, supers 45%), a juggle limit, a 99-second timer. Specials and supers run through `quicken()` in
+  `moves.js` (projectile and summon start-ups × 0.78, every recovery × 0.85); moves whose motion or armour
+  is keyed to their frames keep their start-up.
 
 ## The roster
 

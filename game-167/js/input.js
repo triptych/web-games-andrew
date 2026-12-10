@@ -68,6 +68,7 @@ export class Input {
     constructor() {
         this.mode = '1p';
         this.keys = new Set();
+        this.tapped = new Set();   // keys pressed since the last sim step, so a tap shorter than a frame still counts
         this.queue = [];
         this.edges = [blank(), blank()];
         this.stick = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
@@ -87,6 +88,7 @@ export class Input {
                 for (const p of [0, 1]) { const b = this.map(p).btn[e.code]; if (b) this.press(p, b); }
             }
             this.keys.add(e.code);
+            this.tapped.add(e.code);
         });
         window.addEventListener('keyup', (e) => this.keys.delete(e.code));
         window.addEventListener('blur', () => this.clear());
@@ -191,8 +193,9 @@ export class Input {
     /** Player p's input for this frame. Edges stay set until consumeEdges(). */
     state(p) {
         if (p === 0) this._pollPads();
-        const k = this.keys, mv = this.map(p).move;
+        const mv = this.map(p).move;
         let x = 0, y = 0;
+        const k = this.tapped.size ? new Set([...this.keys, ...this.tapped]) : this.keys;
         for (const code of k) {
             const d = mv[code];
             if (d === 'l') x -= 1; else if (d === 'r') x += 1; else if (d === 'u') y -= 1; else if (d === 'd') y += 1;
@@ -210,9 +213,10 @@ export class Input {
 
     consumeEdges() {
         for (const e of this.edges) { e.L = e.H = e.S = e.T = false; if (e.force > 0) e.force--; }
+        this.tapped.clear();
     }
     next() { return this.queue.shift() || null; }
-    flush() { this.queue.length = 0; for (const e of this.edges) { e.L = e.H = e.S = e.T = false; e.force = 0; } }
+    flush() { this.queue.length = 0; this.tapped.clear(); for (const e of this.edges) { e.L = e.H = e.S = e.T = false; e.force = 0; } }
     clear() {
         this.keys.clear();
         this.flush();
