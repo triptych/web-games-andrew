@@ -16,6 +16,13 @@
  * 6. bot: GAMES bot-vs-bot matches finish, with per-step invariants; a level 8 bot beats a level 1.
  * 7. trainer: for every playable fighter, pressing what each Trainer lesson says passes that lesson, the
  *    signature combo included, and nothing else passes it.
+ * 8. controls: a double tap back is a backdash that outruns walking (and forward a dash), holding back walks
+ *    away from a CPU instead of freezing, L+H throws, and two buttons a frame or two apart still count as
+ *    pressed together (throw, super, ultimate) while ones further apart don't.
+ * 9. pace: the CPU leaves a passive player gaps (it attacks less than half the time at Normal), and gets
+ *    busier level by level.
+ * 10. tutorial: doing what each tutorial lesson says passes it, all fifteen in order, and the player can't
+ *    be knocked out meanwhile.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -308,7 +315,7 @@ if (want('trainer')) {
         if (id === 'H2') return [{ y: 1, b: ['H'], n: 2 }];
         if (id === 'air') return [{ y: -1, n: 6 }, { n: 4 }, { b: ['L'], n: 2 }];
         if (id === 'A') return [{ y: -1, n: 6 }, { n: 4 }, { b: ['S'], n: 2 }];
-        if (id === 'throw') return [{ x: 1, b: ['H'], n: 2 }];
+        if (id === 'throw') return [{ b: ['L', 'H'], n: 2 }];
         if (id === 'sup') return [{ b: ['S', 'H'], n: 2 }];
         if (id === 'ult') return [{ y: 1, b: ['S', 'H'], n: 2 }];
         return [{ ...DIR[id], b: ['S'], n: 2 }];
@@ -366,6 +373,174 @@ if (want('trainer')) {
         const G2 = ready([['c001'], ['c021']], { training: tr0, meter: [300, 0] });
         const t2 = new Tr.Trainer('c001'); t2.go(t2.lessons.length - 1);
         ok(playCombo(G2, t2, M.kitOf('c001'), M.kitOf('c001').combo.slice(0, 3)) === null, 'half the combo does not pass the combo lesson');
+    }
+}
+
+// ---------------------------------------------------------------------------- controls
+if (want('controls')) {
+    section('controls');
+    const seqRun = (G, xs, n = 40) => { for (let i = 0; i < n; i++) M.step(G, [{ x: xs[i] ?? 0 }, {}]); G.events.length = 0; };
+    const dist = (key, xs, n) => { const G = ready([[key], ['c021']], { x0: -100, x1: 200 }); const x0 = P0(G).x; seqRun(G, xs, n); return P0(G).x - x0; };
+    for (const key of ['c001', 'c014', 'c096']) {
+        const bd = dist(key, [-1, -1, 0, 0, -1, -1], 24), walk = dist(key, [-1, -1, -1, -1, -1, -1, ...Array(18).fill(-1)], 24);
+        ok(bd < -110 && bd < walk * 1.6, `${key}: a double tap back is a backdash (${Math.round(bd)} px in 0.4 s, walking ${Math.round(walk)})`);
+        const fd = dist(key, [1, 1, 0, 0, 1, 1], 24);
+        ok(fd > 100, `${key}: a double tap forward dashes in (${Math.round(fd)} px)`);
+    }
+    {   // two taps too far apart are two walks, not a dash
+        const G = ready([['c001'], ['c021']], { x0: -100, x1: 200 });
+        let dashed = false;
+        for (let i = 0; i < 60; i++) { M.step(G, [{ x: [0, 1].includes(i) || [30, 31].includes(i) ? -1 : 0 }, {}]); if (P0(G).st === 'backdash') dashed = true; }
+        ok(!dashed, 'taps half a second apart are not a backdash');
+    }
+    {   // holding back against a CPU walks away instead of standing frozen in guard
+        const G = ready([['c001'], ['c021']], { x0: -100, x1: 100 });
+        const b = Bt.makeBot(4, 9), x0 = P0(G).x;
+        let hits = 0;
+        for (let i = 0; i < 180; i++) { M.step(G, [{ x: -1 }, Bt.botInput(G, 1, b)]); hits += count(G.events, 'hit', (e) => e.side === 1); G.events.length = 0; }
+        ok(P0(G).x - x0 < -250, `holding back walks away from a CPU (${Math.round(P0(G).x - x0)} px in 3 s, ${hits} hits taken)`);
+    }
+    const first = (seq, meter = 0) => {
+        const G = ready([['c001'], ['c021']], { x0: -40, x1: 30, meter: [meter, 0] });
+        const seen = [];
+        for (let i = 0; i < 30; i++) { M.step(G, [seq[i] || {}, {}]); const P = P0(G); if (P.st === 'attack' && seen[seen.length - 1] !== P.mid) seen.push(P.mid); G.events.length = 0; }
+        return seen;
+    };
+    ok(first({ 2: { L: true, H: true } }).includes('throw'), 'L+H up close throws');
+    ok(first({ 2: { L: true }, 3: { H: true } }).includes('throw'), 'L then H a frame later still throws');
+    ok(first({ 2: { H: true }, 4: { L: true } }).includes('throw'), 'H then L two frames later still throws');
+    ok(!first({ 2: { L: true }, 7: { H: true } }).includes('throw'), 'L then H five frames later is a light then a heavy, not a throw');
+    ok(first({ 2: { S: true }, 3: { H: true } }, 100).includes('sup'), 'S then H a frame later is the super, with a bar');
+    ok(!first({ 2: { S: true }, 3: { H: true } }, 0).includes('sup'), '… and not without one');
+    ok(first({ 2: { S: true, y: 1 }, 3: { H: true, y: 1 } }, 300).includes('ult'), '↓S then ↓H a frame later is the ultimate, with three bars');
+    {   // a throw from L+H with nobody in reach whiffs; back + L+H throws them behind
+        const G = ready([['c001'], ['c021']], { x0: -300, x1: 200 });
+        const ev = run(G, 40, { 2: [{ L: true, H: true }] });
+        ok(count(ev, 'throw') === 0 && P1(G).hp === P1(G).maxHp, 'L+H out of reach whiffs');
+    }
+}
+
+// ---------------------------------------------------------------------------- response
+if (want('response')) {
+    section('response');
+    // how many sim frames pass between a press and the thing it asks for
+    const after = (G, inp, done, n = 40) => {
+        for (let i = 0; i < n; i++) { M.step(G, [i === 0 ? inp : (inp.hold ? inp : {}), {}]); const ev = [...G.events]; G.events.length = 0; if (done(G, ev)) return i; }
+        return Infinity;
+    };
+    const near = () => ready([['c001'], ['c021']], { x0: -40, x1: 30 });
+    ok(after(near(), { L: true }, (G) => P0(G).st === 'attack') === 0, 'a press starts its move on the same frame');
+    {
+        const G = near();
+        const hitAt = after(G, { L: true }, (g, ev) => ev.some((e) => e.type === 'hit' || e.type === 'block'));
+        ok(hitAt <= 4, `the light connects within 4 frames of the press (${hitAt})`);
+    }
+    {
+        const G = near();
+        const at = after(G, { H: true }, (g, ev) => ev.some((e) => e.type === 'hit' || e.type === 'block'));
+        ok(at <= 7, `the heavy connects within 7 frames (${at})`);
+        // and the hit's freeze is short
+        let stop = 0; while (G.hitstop > 0 || stop === 0) { M.step(G, []); G.events.length = 0; stop++; if (stop > 30) break; }
+        ok(stop <= 9, `a heavy's hitstop is short (${stop} frames)`);
+    }
+    {
+        const G = ready([['c001'], ['c021']], { x0: -300, x1: 200 });
+        const at = after(G, { y: -1, hold: true }, (g) => P0(g).y > 0);
+        ok(at <= 2, `up leaves the ground within 2 frames (${at})`);
+    }
+    {
+        const G = ready([['c001'], ['c021']], { x0: -300, x1: 200 });
+        const x0 = P0(G).x;
+        M.step(G, [{ x: 1 }, {}]);
+        ok(P0(G).x > x0, 'holding forward moves on the first frame');
+    }
+    {   // a press made late in a whiffed heavy's recovery comes out on its first free frame
+        const G = ready([['c001'], ['c021']], { x0: -400, x1: 200 });
+        M.step(G, [{ H: true }, {}]); G.events.length = 0;
+        let i = 0; while (P0(G).st === 'attack' && P0(G).mid === 'H5') { M.step(G, []); i++; }
+        const total = i;
+        const G2 = ready([['c001'], ['c021']], { x0: -400, x1: 200 });
+        M.step(G2, [{ H: true }, {}]); G2.events.length = 0;
+        let j = 0, next = -1;
+        for (; j < total + 12; j++) {
+            M.step(G2, [j === total - 9 ? { L: true } : {}, {}]); G2.events.length = 0;
+            if (P0(G2).st === 'attack' && P0(G2).mid === 'L5') { next = j; break; }
+        }
+        ok(next >= 0 && next <= total, `a light pressed 9 frames before a heavy ends is buffered and comes out at once (frame ${next} of ${total})`);
+    }
+    {   // the second tap of a dash dashes on that frame
+        const G = ready([['c001'], ['c021']], { x0: -100, x1: 200 });
+        const xs = [-1, -1, 0, 0, -1];
+        let st = '';
+        for (let i = 0; i < xs.length; i++) { M.step(G, [{ x: xs[i] }, {}]); st = P0(G).st; }
+        ok(st === 'backdash', `the second tap back starts the backdash at once (${st})`);
+    }
+}
+
+// ---------------------------------------------------------------------------- pace
+if (want('pace')) {
+    section('pace');
+    // the CPU against a player who stands there: share of time attacking, per level
+    const busy = (lvl) => {
+        let att = 0, n = 0;
+        for (let g = 0; g < 12; g++) {
+            const G = ready([[Fi.PLAYABLE[(g * 7) % Fi.PLAYABLE.length]], [Fi.PLAYABLE[(g * 13 + 5) % Fi.PLAYABLE.length]]], { x0: -150, x1: 150 });
+            const b = Bt.makeBot(lvl, g + 3);
+            for (let i = 0; i < 900 && G.phase === 'fight'; i++) { M.step(G, [{}, Bt.botInput(G, 1, b)]); G.events.length = 0; if (P1(G).st === 'attack') att++; n++; }
+        }
+        return att / n;
+    };
+    const b2 = busy(2), b4 = busy(4), b8 = busy(8);
+    console.log(`  attacking: easy ${(b2 * 100).toFixed(0)}%, normal ${(b4 * 100).toFixed(0)}%, champion ${(b8 * 100).toFixed(0)}% of the time`);
+    ok(b4 < 0.45, 'at Normal the CPU attacks less than half the time');
+    ok(b2 < b4 && b4 < b8, 'each difficulty is busier than the one below');
+}
+
+// ---------------------------------------------------------------------------- tutorial
+if (want('tutorial')) {
+    section('tutorial');
+    const Tu = await import('../js/tutorial.js');
+    const St2 = await import('../js/sim/story.js');
+    const tr = { dummy: 'stand', meter: 'inf', dummySide: 1, safe: true };
+    const G = ready([St2.HEROES.slice(0, 2), ['c021']], { training: tr, x0: -200, x1: 100 });
+    const t = new Tu.Tutorial(St2.HEROES[0]);
+    // what each lesson says to do, as input frames; the sparring partner's mode follows the lesson
+    const B = (b, extra = {}) => [{ [b]: true, ...extra }];
+    const DO = {
+        fwd: Array(40).fill({ x: 1 }), back: Array(40).fill({ x: -1 }), jump: [{ y: -1 }, { y: -1 }, ...Array(40).fill({})], crouch: Array(30).fill({ y: 1 }),
+        dash: [{ x: 1 }, { x: 1 }, {}, {}, { x: 1 }, ...Array(30).fill({})], backdash: [{ x: -1 }, { x: -1 }, {}, {}, { x: -1 }, ...Array(30).fill({})],
+        block: Array(400).fill({ x: -1 }), low: Array(400).fill({ x: -1, y: 1 }),
+        L: B('L'), H: B('H'), S: B('S'), throw: [{ L: true, H: true }], super: [{ S: true, H: true }], tag: B('T'), assist: B('T', { y: 1 }),
+    };
+    const order = [];
+    let lowest = Infinity, dummyMode = null, bot = null;
+    for (let k = 0; k < Tu.TUTORIAL.length && !t.complete; k++) {
+        const l = t.lesson;
+        if ((l.dummy || 'stand') !== dummyMode) { dummyMode = l.dummy || 'stand'; bot = Bt.makeBot(4, 7, dummyMode); }
+        // as a player would: wait for both fighters to settle, then (for the throw) walk up close
+        for (let i = 0; i < 240 && !(P0(G).st === 'idle' && P1(G).st === 'idle' && P0(G).y === 0 && i > 20); i++) { M.step(G, [{}, {}]); G.events.length = 0; t.watch(G); }
+        const prep = l.id === 'throw' ? Array(Math.max(0, Math.round((Math.abs(P1(G).x - P0(G).x) - 70) / 4))).fill({ x: Math.sign(P1(G).x - P0(G).x) * P0(G).face }) : [];
+        const list = [...prep, ...DO[l.id], ...Array(60).fill({})];
+        let got = null;
+        for (const inp of list) {
+            const P = P0(G), face = P.face;
+            // lesson directions are written for a fighter facing right: turn them with the fighter
+            M.step(G, [{ ...inp, x: (inp.x || 0) * face }, Bt.botInput(G, 1, bot)]); G.events.length = 0;
+            lowest = Math.min(lowest, P0(G).hp);
+            got = t.watch(G);
+            if (got) break;
+        }
+        order.push(got ? got.id : `(${l.id} not passed)`);
+        if (got) t.advance();
+    }
+    ok(t.complete, `every tutorial lesson passes when done as written: ${order.join(' ')}`);
+    ok(lowest > 0, 'the player is never knocked out in the tutorial');
+    {   // standing still passes nothing
+        const G2 = ready([St2.HEROES.slice(0, 2), ['c021']], { training: tr });
+        const t2 = new Tu.Tutorial(St2.HEROES[0]);
+        let any = null;
+        for (let i = 0; i < 300 && !any; i++) { M.step(G2, [{}, {}]); any = t2.watch(G2); }
+        ok(!any, 'standing still passes no lesson');
     }
 }
 

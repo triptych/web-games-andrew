@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **a tutorial before your first fight** (asked for by the owner: "At the start of the game have a simple intro level that walks the player through the inputs and verifies the player can move them").
+  - A new player's first pick on the title (Story, Arcade, Versus, Trainer or Training) starts it, then carries on to the mode they picked. **Skip tutorial** leaves it for good, and **Tutorial** on the title replays it.
+  - Fifteen steps against a sparring partner: walk forward and back, jump, crouch, dash, backdash, block high and block low (the partner walks in and swings), light, heavy, special, throw, super, tag and assist.
+  - Each step is checked by watching the fight, not the keys: you really walked, really blocked, really threw. Neither side can be knocked out.
+  - The panel names the key for the device in use: D, A, J … on a keyboard; X, Y, RB … on a pad; the on-screen buttons on a touch screen. It switches when you pick up another device.
+  - A new [js/tutorial.js](game-167/js/tutorial.js). Older saves that have already fought skip it.
 - **Lanterns of the Deepwood** (game-166) v1.6.0 (asked for by the owner): **checkpoints.** Every fifth floor of the Deepwood (floors 5, 10, 15, ... counted from the top) is a checkpoint. Defeat every foe, open every chest and light every lantern post on it, and from then on an expedition can start on the floor below it.
   - Only the checkpoint floors need clearing, and never to go on: the stairs on every floor, checkpoints included, still lead down, so nothing can lock you in.
   - On a checkpoint floor a tag under the purse counts what is left ("⚑ Checkpoint: 12 foes, 1 chest, 2 posts left"), a toast explains it on arrival, and a banner says when it is cleared.
@@ -27,6 +33,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Progress is saved per fighter. Clearing every lesson shows TRAINER CLEAR and offers the next uncleared fighter. Cleared fighters get a ✓ on the select screen, and the title shows how many of the 166 you've cleared.
 
 ### Fixed
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **holding back froze you whenever the opponent attacked anywhere near** (within 330 px, or a projectile within 300), so you couldn't walk away from a busy CPU. Now holding back walks away, and you only stop to guard when a hit is about to land; blocking works while walking as before.
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **double tapping back barely moved you** (asked for by the owner: "Double tapping back should also rapidly move the player back"). The backdash covered about 70 px, no faster than walking. It now covers about 150 px in 0.3 s, around 2.5× walking speed, still invulnerable for its first frames. The forward dash is about 145 px, and a double tap may now be up to 0.3 s apart.
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **the controls lagged** (reported by the owner: "there is a big lag in the controls - improve the responsiveness by as much as possible and remove the lag"). Several delays added up between a press and seeing it:
+  - **Attack poses waited for half the move's start-up** before showing, so a heavy looked like it started a few frames late. A press now shows its pose on the next frame drawn; a browser check measures 1 display frame from key to pose.
+  - **The frame loop now and then ran no sim step one frame and two the next**, so a press could wait an extra frame. On a 60 Hz screen it now runs exactly one step per frame; other refresh rates keep the old timing.
+  - **Faster frame data.** Heavy 9 → 7 frames to hit, sweep 10 → 8, air heavy 8 → 7, low and air jabs 5 → 4. Projectile, beam and summon specials and supers start about a fifth sooner (fireball 13 → 10, orb 20 → 16). Every special and super recovers 15% sooner, and the jab, heavy, sweep and throw 1–4 frames sooner. Jumps leave the ground after 2 frames instead of 3.
+  - **Hitstop is a quarter shorter** (a heavy's freeze 10 → 8 frames), and the input buffer is 10 frames instead of 8, so a press made late in a move's recovery comes out the moment it ends.
+  - **A key tapped and let go within one frame was missed**, which could drop half a quick double-tap dash. A tap now always counts.
+  - **Drawing is cheaper**, so slow devices keep up at 60 fps. The fighter's coloured rim glow was blurred live every frame; it's now drawn once per pose and reused. The canvas is opaque and asks for low-latency output, so where the browser supports it a frame reaches the screen without waiting for the page compositor.
+  - [simtest.mjs](game-167/dev/simtest.mjs) has a new **response** section: a press starts its move on the same frame, a light connects within 4 frames and a heavy within 7, a heavy's hitstop is at most 9 frames, up is airborne within 2 frames, forward moves on the first frame, a buffered press comes out on the first free frame, and a second tap dashes at once.
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **a gamepad's B button paused the fight.** It sent Escape to the menus as well as its fighting button. Now only Start pauses from a pad.
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **on a landscape phone the title's last button ran off the bottom of the screen**, and the Trainer's lesson panel covered the fighters. The title menu is two columns there, and the lesson panel is a two-line strip under the health bars.
 - **WORLDBREAK: Champions of the Garden** (game-167) v1.0.4: **Kestrel (c098) had no attack frames**, because fal's content filter declined that sheet in v1.0.3. A second try, with only the hurt frame reworded as a dizzy, cartoony stagger, came back, so Kestrel now punches, kicks, casts, guards and staggers like the rest: 167 of the 168 fighters have frames. The same retry for King Crumbleton (c143) was declined again, so that fighter keeps the single sprite. Every sheet fal returned is now kept in the repo, in [dev/art/poses-raw/](game-167/dev/art/poses-raw/) as lossless WebP (314 MB: every visible pixel and alpha value is fal's, at about a quarter of the PNGs' size), and [poses.py](game-167/dev/art/poses.py) reads them directly, so the frames can be rebuilt without fal; doing so gives byte for byte the frames in the game.
 - **WORLDBREAK: Champions of the Garden** (game-167) v1.0.3:
   - Some signature combos ended in a super that always whiffed: after an ender that knocks down or launches (spin kick, roll, lob, dash punch), the foe was out of the super's reach. Those combos now end on the ender. This also stops the CPU throwing those supers into the air. A new sim check plays every lesson of every fighter as written (2,324 lessons), signature combo included, and all of them pass.
@@ -50,6 +68,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Small controls**: the volume sliders were 16 px tall; they now have a 44 px track and a large gold thumb. Lists in Settings are 44 px tall, and small buttons (×5, All) at least 44 px wide.
 
 ### Changed
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **controls as PC fighting games lay them out** (asked for by the owner: "the keys to fight are not intuitive … Make the inputs as what players would expect from a AAA fighter game").
+  - **Keyboard:** move with WASD (W or Space jumps, S crouches, hold away to block); fight with the right hand on J K L (light, heavy, special), with U I O above (throw, super, tag) and ; for assist. Arrow-key players fight on Z X C and V.
+  - **Two players:** player 1 uses WASD with F G H / R T Y (V assist); player 2 uses the arrows with J K L / U I O, or the numpad.
+  - **Gamepad:** X light, Y heavy, B special, A throw, RB super, LB tag, LT assist, Start pauses.
+  - **Throw is L+H**, as in most fighters (back + L+H throws behind); forward or back + H up close still throws.
+  - **Two buttons pressed a frame or two apart count as pressed together**, as they usually are on a keyboard: L then H is a throw, S then H the super, with ↓ the ultimate.
+  - How to Play, the Trainer's lessons and the pause menu's Command List name the real keys for the device in use. On a keyboard the Command List reads "↓J" and "I (1 bar)", not "↓L" and "S+H"; L is now the special key, so the old notation would have misled.
+- **WORLDBREAK: Champions of the Garden** (game-167) v1.1.0: **the CPU is less relentless** (asked for by the owner: "the bot fighters are way too aggressive").
+  - After each attack it takes a breather in neutral: it spaces itself and blocks, but starts nothing, for about 0.7 s at the lowest level down to 0.2 s at Champion.
+  - Lower levels go for fewer combos up close, poke and throw specials less at mid range, pause while closing in, and below Hard end combos before the super.
+  - Against a player who stands still, a Normal CPU used to attack 66% of the time (about 30 attacks every 10 s). It is now 37% (about 11), with Easy at 29% and Champion at 58%. Champion is close to the old pace, and each level is busier than the one below.
 - **Lanterns of the Deepwood** (game-166) v1.3.1 (asked for by the owner: a click on a waystone took Wick home at once, and that can't be undone): **the waystones and the stairs ask first.**
   - Using one (F, the touch Use button, or a mouse click) opens a short prompt: "Go home to Oakhaven?" with what you are bringing home, or "Take the stairs down?" with the floor you are heading to and a note that there is no way back up. It also says if a chest you've seen on the floor is still closed.
   - **Stay** is focused, so a stray Enter or Escape keeps Wick where he is; **Go home** / **Go down** leaves.

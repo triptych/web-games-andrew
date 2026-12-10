@@ -4,6 +4,7 @@
 import { FIGHTERS, BY_KEY, PLAYABLE } from './sim/fighters.js';
 import { ARCH } from './sim/moves.js';
 import { kitOf } from './sim/match.js';
+import { keyText } from './input.js';
 import { SPRITES, ATLAS_COLS } from './view/spritemeta.js';
 import { STAGES, STAGE_KEYS } from './view/stages.js';
 import { EL_COLOR } from './view/view.js';
@@ -444,11 +445,12 @@ export class UI {
                 sub.className = 'sub';
                 sub.textContent = `${names[p]} · ${ARCH[F.arch].label} · ${EL_NAME[F.el]} · ${F.title}`;
                 card.appendChild(sub);
-                const rows = [['L / H', 'Light / heavy (↓ for low)'], ['→H near', 'Throw'], ...K.list.map((m) => [m.input, m.name])];
+                const rows = [['L / H', 'Light / heavy (↓ for low)'], ['L+H near', 'Throw'], ...K.list.map((m) => [m.input, m.name])];
                 rows.push(['↓T', `Assist: ${K.assist.name}`]);
-                card.insertAdjacentHTML('beforeend', `<table>${rows.map((r) => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`);
+                const dev = this.devices?.[p] || 'keys';   // set by main: notation is written in the keys of the device in use
+                card.insertAdjacentHTML('beforeend', `<table>${rows.map((r) => `<tr><td>${esc(keyText(r[0], dev))}</td><td>${esc(r[1])}</td></tr>`).join('')}</table>`);
                 const nm = { L2: '↓L', L5: 'L', H5: 'H', N: 'S', F: '→S', D: '↓S', U: '←S', sup: 'S+H' };
-                card.insertAdjacentHTML('beforeend', `<div class="combo">Combo: ${K.combo.map((c) => nm[c] || c).join(' › ')}</div>`);
+                card.insertAdjacentHTML('beforeend', `<div class="combo">Combo: ${esc(keyText(K.combo.map((c) => nm[c] || c).join(' › '), dev))}</div>`);
                 body.appendChild(card);
             }
         });

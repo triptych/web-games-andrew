@@ -77,6 +77,7 @@
         <div class="tr-how" id="tr-how" aria-live="polite"></div>
         <div class="tr-dots" id="tr-dots"></div>
         <div class="tr-keys" id="tr-keys"></div>
+        <button class="tr-skip" data-tr="skip" hidden>Skip tutorial</button>
     </div>
 
     <!-- ============================================================ screens -->
@@ -89,6 +90,7 @@
                 <button data-act="versus" class="btn">Versus</button>
                 <button data-act="trainer" class="btn">Trainer <em id="trainer-badge"></em></button>
                 <button data-act="training" class="btn">Training</button>
+                <button data-act="tutorial" class="btn">Tutorial</button>
                 <button data-act="howto" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>
             </nav>
@@ -237,22 +239,27 @@
         <div class="sheet wide">
             <h2>How to Play</h2>
             <p>Pick a team of up to three. Your <b>point</b> fighter fights; the others wait on the bench, where the <b style="color:#ff6060">red</b> part of their health bar slowly heals. Knock out the whole other team, or have more health left when time runs out.</p>
+            <p>The layout PC fighting games use: move with the left hand on <b>WASD</b>, fight with the right on <b>J K L</b>, with <b>U I O</b> above them. New here? <b>Tutorial</b> on the title screen walks you through every input.</p>
             <table class="keys">
                 <tr><th></th><th>One player</th><th>Two players: P1</th><th>Two players: P2</th></tr>
-                <tr><td>Move · jump · crouch</td><td>WASD or arrows</td><td>WASD</td><td>Arrows</td></tr>
-                <tr><td>Light (L)</td><td>J or Z</td><td>F</td><td>J · Numpad 1</td></tr>
-                <tr><td>Heavy (H)</td><td>K or X</td><td>G</td><td>K · Numpad 2</td></tr>
-                <tr><td>Special (S)</td><td>L or C</td><td>H</td><td>L · Numpad 3</td></tr>
-                <tr><td>Tag (T)</td><td>U, V or Space</td><td>R</td><td>I · Numpad 0</td></tr>
-                <tr><td>Super (S+H)</td><td>O or B</td><td>T</td><td>O · Numpad 6</td></tr>
-                <tr><td>Assist (↓+T)</td><td>I or N</td><td>Y</td><td>U · Numpad 4</td></tr>
+                <tr><td>Move · crouch</td><td>WASD (or arrows)</td><td>WASD</td><td>Arrows</td></tr>
+                <tr><td>Jump</td><td>W or Space</td><td>W or Space</td><td>↑</td></tr>
+                <tr><td>Light (L)</td><td>J (or Z)</td><td>F</td><td>J · Numpad 1</td></tr>
+                <tr><td>Heavy (H)</td><td>K (or X)</td><td>G</td><td>K · Numpad 2</td></tr>
+                <tr><td>Special (S)</td><td>L (or C)</td><td>H</td><td>L · Numpad 3</td></tr>
+                <tr><td>Throw (L+H)</td><td>U</td><td>R</td><td>U · Numpad 4</td></tr>
+                <tr><td>Super (S+H)</td><td>I</td><td>T</td><td>I · Numpad 5</td></tr>
+                <tr><td>Tag (T)</td><td>O (or V)</td><td>Y</td><td>O · Numpad 6</td></tr>
+                <tr><td>Assist (↓+T)</td><td>;</td><td>V</td><td>; · Numpad 0</td></tr>
                 <tr><td>Pause</td><td colspan="3">Esc or P</td></tr>
             </table>
-            <p><b>Gamepads:</b> A light, X heavy, Y special, B tag, RB super, LB assist. The first pad is player 1; with one pad in two-player mode, the pad is player 2.</p>
+            <p><b>Gamepads</b> (Xbox names; the same places on any pad): <b>X</b> light, <b>Y</b> heavy, <b>B</b> special, <b>A</b> throw, <b>RB</b> super, <b>LB</b> tag, <b>LT</b> assist, <b>Start</b> pauses. The first pad is player 1; with one pad in two-player mode, the pad is player 2.</p>
             <h3>Fighting</h3>
             <ul class="tips">
-                <li><b>Block</b> by holding away from your opponent. Hold down-back against low attacks, and stand against jumping attacks and overheads.</li>
-                <li><b>Dash</b>: tap forward twice. <b>Backdash</b>: tap back twice. Tap forward or back + H up close to <b>throw</b>; press L or H the moment you're grabbed to break it.</li>
+                <li><b>Block</b> by holding away from your opponent: you walk back, and block whatever reaches you. Hold down-back against low attacks, and stand against jumping attacks and overheads.</li>
+                <li><b>Dash</b>: tap forward twice. <b>Backdash</b>: tap back twice to get out of reach fast (you can't be hit for its first frames).</li>
+                <li><b>Throw</b>: L+H up close (the throw key does both), with back to throw them behind you. Forward or back + H up close throws too. Press L or H the moment you're grabbed to break it.</li>
+                <li>Two buttons "together" can be a frame or two apart: L then H at once is a throw, S then H a super.</li>
                 <li><b>Specials</b>: S, →S, ↓S, ←S, and S in the air. Each fighter's five are on the pause menu's Command List. Classic motions work too: ↓↘→, →↓↘ and ↓↙←.</li>
                 <li><b>Combos</b>: a hit that connects cancels into something stronger: L → L → H → special → super. Every fighter's signature string is in their command list.</li>
                 <li><b>Meter</b> fills as you hit and get hit, up to three bars. S+H spends one on a <b>super</b>; ↓ S+H spends all three on an <b>ultimate</b>.</li>

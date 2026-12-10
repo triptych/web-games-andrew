@@ -64,7 +64,19 @@ function m(o) {
         hs: 16, bs: 11, push: 6, launch: 0, kd: 0, stop: 8, rank: 3, chip: 0, vx: null, vy: null,
         inv: null, armor: null, proj: null, spawn: null, lock: null, air: false, land: false, low: false, otg: false,
         juggle: 1, meter: 0, ...o,
+        // hitstop runs a quarter shorter than the numbers below say: a hit lands and play goes on sooner
+        stop: Math.max(2, Math.round((o.stop ?? 8) * 0.75)),
     };
+}
+
+/** Specials and supers come out sooner and recover sooner than their table entries. A move whose motion
+ *  or armour is keyed to its frames (vx, vy, armour, a late hitbox) keeps its start-up so those still line up. */
+function quicken(mv) {
+    const keyed = mv.vx || mv.vy || mv.armor || mv.activeFrom;
+    if (!keyed && mv.startup > 9) mv.startup = Math.max(8, Math.round(mv.startup * 0.78));
+    else if (!keyed && mv.startup > 8) mv.startup = 8;
+    mv.recovery = Math.round(mv.recovery * 0.85);
+    return mv;
 }
 
 /** The six normals and the throw, scaled by archetype reach and speed. */
@@ -72,13 +84,13 @@ function normals(A) {
     const r = A.reach, s = A.spd;
     const bx = (b) => [b[0], b[1], Math.round(b[2] * r), b[3]];
     return {
-        L5: m({ id: 'L5', name: 'Jab', rank: 1, startup: 4 + Math.max(0, s - 1), active: 3, recovery: 8 + s, dmg: 32, box: bx([20, 105, 100, 155]), hs: 14, bs: 10, push: 5, stop: 6 }),
-        H5: m({ id: 'H5', name: 'Heavy', rank: 2, startup: 9 + s, active: 4, recovery: 17 + s, dmg: 72, box: bx([20, 85, 140, 160]), hs: 20, bs: 14, push: 8, stop: 10 }),
-        L2: m({ id: 'L2', name: 'Low jab', rank: 1, startup: 5, active: 3, recovery: 9 + s, dmg: 28, box: bx([15, 0, 105, 44]), guard: 'low', hs: 13, bs: 9, push: 5, stop: 6, low: true }),
-        H2: m({ id: 'H2', name: 'Sweep', rank: 2, startup: 10 + s, active: 4, recovery: 22 + s, dmg: 70, box: bx([10, 0, 150, 38]), guard: 'low', hs: 20, bs: 13, push: 7, launch: 5, kd: 1, stop: 10, low: true }),
-        jL: m({ id: 'jL', name: 'Air jab', rank: 1, startup: 5, active: 7, recovery: 6, dmg: 35, box: bx([0, 0, 90, 110]), guard: 'high', hs: 14, bs: 9, push: 4, air: true, stop: 6 }),
-        jH: m({ id: 'jH', name: 'Air heavy', rank: 2, startup: 8 + s, active: 6, recovery: 10, dmg: 70, box: bx([0, -30, 115, 90]), guard: 'high', hs: 19, bs: 13, push: 6, air: true, stop: 10, launch: 0 }),
-        throw: m({ id: 'throw', name: 'Throw', rank: 1, startup: 3, active: 2, recovery: 22, dmg: 110, guard: 'throw', range: 100, kd: 2, stop: 4 }),
+        L5: m({ id: 'L5', name: 'Jab', rank: 1, startup: 4 + Math.max(0, s - 1), active: 3, recovery: 7 + s, dmg: 32, box: bx([20, 105, 100, 155]), hs: 14, bs: 10, push: 5, stop: 6 }),
+        H5: m({ id: 'H5', name: 'Heavy', rank: 2, startup: 7 + s, active: 4, recovery: 14 + s, dmg: 72, box: bx([20, 85, 140, 160]), hs: 20, bs: 14, push: 8, stop: 10 }),
+        L2: m({ id: 'L2', name: 'Low jab', rank: 1, startup: 4, active: 3, recovery: 9 + s, dmg: 28, box: bx([15, 0, 105, 44]), guard: 'low', hs: 13, bs: 9, push: 5, stop: 6, low: true }),
+        H2: m({ id: 'H2', name: 'Sweep', rank: 2, startup: 8 + s, active: 4, recovery: 18 + s, dmg: 70, box: bx([10, 0, 150, 38]), guard: 'low', hs: 20, bs: 13, push: 7, launch: 5, kd: 1, stop: 10, low: true }),
+        jL: m({ id: 'jL', name: 'Air jab', rank: 1, startup: 4, active: 7, recovery: 6, dmg: 35, box: bx([0, 0, 90, 110]), guard: 'high', hs: 14, bs: 9, push: 4, air: true, stop: 6 }),
+        jH: m({ id: 'jH', name: 'Air heavy', rank: 2, startup: 7 + s, active: 6, recovery: 10, dmg: 70, box: bx([0, -30, 115, 90]), guard: 'high', hs: 19, bs: 13, push: 6, air: true, stop: 10, launch: 0 }),
+        throw: m({ id: 'throw', name: 'Throw', rank: 1, startup: 3, active: 2, recovery: 20, dmg: 110, guard: 'throw', range: 100, kd: 2, stop: 4 }),
     };
 }
 
@@ -154,7 +166,7 @@ export function buildKit(key) {
         let kind = pick(pool, n, i + 1);
         if (used.has(kind)) kind = pool.find((k) => !used.has(k)) || kind;
         used.add(kind);
-        const mv = special(kind, A);
+        const mv = quicken(special(kind, A));
         const word = (i % 2 === 0) ? F.motif : EL_WORD[F.el];
         mv.id = slot; mv.kind = kind; mv.slot = slot;
         mv.name = `${word} ${pick(NOUN[kind], n, i + 20)}`;
@@ -162,8 +174,8 @@ export function buildKit(key) {
         kit.sp[slot] = mv;
     });
     const supKind = pick(pools.sup, n, 7);
-    kit.sup = { ...special(supKind, A), id: 'sup', kind: supKind, name: `${F.motif} ${pick(NOUN[supKind], n, 31)}`, meter: 100 };
-    kit.ult = { ...special(supKind, A), id: 'ult', kind: supKind, name: `${F.motif} Worldbreaker`, meter: 300, ult: true };
+    kit.sup = { ...quicken(special(supKind, A)), id: 'sup', kind: supKind, name: `${F.motif} ${pick(NOUN[supKind], n, 31)}`, meter: 100 };
+    kit.ult = { ...quicken(special(supKind, A)), id: 'ult', kind: supKind, name: `${F.motif} Worldbreaker`, meter: 300, ult: true };
     // the ultimate: same shape, more of it
     const u = kit.ult;
     if (u.lock) u.lock = { ...u.lock, hits: u.lock.hits + 6, dmg: Math.round(u.lock.dmg * 1.25), fin: Math.round(u.lock.fin * 1.8) };
