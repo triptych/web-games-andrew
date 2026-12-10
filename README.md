@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-167 games, `game-001` through `game-167`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+168 games, `game-001` through `game-168`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -208,6 +208,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 165 | [LEXEUM](game-165/) | A text adventure played with a word-tile board: wake up locked in a midnight museum with no words, spell them back on a crossword board (every word you make is yours to reuse), then build commands from them to explore nine rooms, solve puzzles, find four golden tiles and say the password to escape. ElevenLabs art, music and effects | DOM |
 | 166 | [Lanterns of the Deepwood](game-166/) | A cozy action RPG and dungeon crawler: Wick the fox dives with a lantern into procedural forest ruins for real-time sword, dash-leap and spell combat against telegraphing foes and three-phase guardians, finds Common, Enchanted and Relic loot, and comes home to Oakhaven to upgrade stalls, earn blessings and relight five Beacon Lanterns against the mist. ElevenLabs art, music, effects and voices | Canvas 2D |
 | 167 | [WORLDBREAK: Champions of the Garden](game-167/) | An anime tag-team fighting game in the style of King of Fighters and BlazBlue starring the heroes of all 166 earlier games: 3-on-3 teams with tags, assists, tag cancels and crossover supers, five specials, a super and an ultimate each, a twelve-chapter story, arcade, 1P or 2P versus and training. ElevenLabs art, music, effects and announcer | Canvas 2D |
+| 168 | [Broadside Bay](game-168/) | A pirate tower defense roguelike: ships sail the water and land crew walk or roll across the sand to defend the island's hoard from raiders, sharks, mermaids, sirens and ghost ships; crew level up and pick perks; a three-act sea chart of battles, events, treasure and ports with three bosses; 80s cartoon BOOM! and POW! bursts. fal art, ElevenLabs music and sound | Canvas 2D |
 
 ### Highlights
 

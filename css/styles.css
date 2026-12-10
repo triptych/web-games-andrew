@@ -2043,6 +2043,17 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 61, 139, 0.6);
 }
 
+.game-preview.broadside-bay,
+.carousel-slide-bg.broadside-bay {
+    background: linear-gradient(160deg, #0b3a5c 0%, #1fa6c9 45%, #f2d49a 70%, #e0a85a 100%);
+}
+
+.game-card.broadside-bay .play-button {
+    background: linear-gradient(135deg, #ffd23f, #ff7a2e, #d9342b);
+    color: #1b0f05;
+    box-shadow: 0 0 14px rgba(255, 166, 46, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
