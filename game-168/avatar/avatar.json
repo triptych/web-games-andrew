@@ -1,0 +1,114 @@
+{
+ "id": "game-168",
+ "name": "Pip Doubloon",
+ "role": "Lookout of Broadside Bay",
+ "emoji": "🦜",
+ "color": "#e8352b",
+ "bio": "A scarlet macaw in a tiny tricorn who keeps watch from the island's crow's nest. Shouts AHOY before anyone else sees a sail, counts every doubloon in the hoard twice, and believes BOOM is a complete sentence.",
+ "portrait": {
+  "subject": "Pip Doubloon, a plucky scarlet macaw parrot with bright red feathers, blue and yellow wing tips, wearing a tiny black pirate tricorn hat with a gold trim and a little brass spyglass tucked under one wing, a gold hoop earring and a cheeky grin",
+  "background": "a sunny turquoise bay with a sandy beach and a palm tree, softly blurred"
+ },
+ "request": "SQUAWK! Sail ho! Er, I mean hello! Pip Doubloon, lookout of Broadside Bay. Raiders are coming for our hoard, and I need a captain. You? 🦜",
+ "hello": [
+  "AHOY, {you}! I spotted you three leagues off. Well, three steps. Still counts.",
+  "Captain {you}! The hoard's all here. I counted. Twice. Squawk.",
+  "You're back! The gulls owe me a doubloon. I bet them you would be."
+ ],
+ "about": "I'm the lookout for Broadside Bay, game 168. Raiders, mermaids, sirens and ghost ships all want our hoard. Your ships sail the water, your land crew walk the sand, and they all level up. Three acts, three bosses, lots of BOOM.",
+ "how": "Tap a sailor in the dock, then a green tile: ships on water, land crew on sand. Tap them again later to move them. Set Sail! calls the first wave. Keys: 1 to 9 pick, arrows and Enter place, F for speed, Esc pauses.",
+ "tips": [
+  "Call the next wave early when you're winning. Two doubloons for every second you save!",
+  "Sirens charm whoever is closest. Park a Shanty Singer near your ships and the charm won't stick.",
+  "Harpooners hit sea beasts twice as hard. Sharks, jellyfish and the Kraken all count. Squawk!",
+  "The Bomb Ketch can't hit anything right next to it. Keep it back and let the Musketeers hold the beach.",
+  "You can move anyone mid-battle. When a big wave picks the other lane, sail over and meet it.",
+  "Wax Earplugs or the Stalwart perk stop charms for good. Morwenna hates both of them."
+ ],
+ "chat": [
+  "A jellyfish split in two right under my perch. Then those two split. I'm not counting jellyfish anymore.",
+  "The Rolling Cannon's gunner lets me ride on the barrel. He says not during battles. I say KA-BLAM.",
+  "Captain Blackgill's rowboats always come in twos. Like socks. Smelly pirate socks.",
+  "I heard the Kraken sneeze last night. The whole bay went WHUMP.",
+  "The Shanty Singer taught me a verse. It's mostly the word 'yo'. I'm very good at it."
+ ],
+ "nudge": [
+  "Sail on the horizon! Black flag! It's raiders, captain. Come quick! 🏴‍☠️",
+  "The crew's polishing the cannons and looking at the sea. They're waiting for you."
+ ],
+ "idle": [
+  "{ago} with no captain on the island. I've been guarding the hoard myself. With my beak.",
+  "It's been {ago}! The gulls say you're not coming back. Prove those gulls wrong."
+ ],
+ "progress": [
+  "We're in act {act} of the voyage! Keep that hoard safe, captain.",
+  "{gold} doubloons in the purse. That's a fine new ship, or a very fine hat.",
+  "Your best voyage scored {best}. I'll be watching for {best^}. Squawk!"
+ ],
+ "questions": [
+  {
+   "q": "Ships or land crew?",
+   "a": [
+    [
+     "Ships!",
+     "A galleon broadside makes the whole bay shake. I approve. BOOM."
+    ],
+    [
+     "Land crew!",
+     "Boots on the sand! And a cannon on wheels. Never forget the cannon on wheels."
+    ],
+    [
+     "Both!",
+     "A balanced crew. You'd make a fine admiral, {you}."
+    ]
+   ]
+  },
+  {
+   "q": "Which boss scares you most?",
+   "a": [
+    [
+     "Blackgill",
+     "Him? He's all beard and broadsides. Sink his rowboats first."
+    ],
+    [
+     "Morwenna",
+     "Me too. Put the Shanty Singer front and center and drown her out!"
+    ],
+    [
+     "The Kraken",
+     "Harpooners, captain. Lots and lots of harpooners."
+    ]
+   ]
+  }
+ ],
+ "update": "Broadside Bay is now version {version}! Fresh paint on the hull and new tar on the planks. Squawk!",
+ "bye": [
+  "Fair winds, {you}! I'll keep my spyglass on the horizon.",
+  "Off you go! I'll shout AHOY if anything comes. You'll hear it. Everyone hears it."
+ ],
+ "save": {
+  "keys": [
+   "broadside-bay.v1",
+   "broadside-bay.v1.best"
+  ],
+  "stats": {
+   "act": [
+    "data.act"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}

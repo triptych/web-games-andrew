@@ -1,59 +1,109 @@
-// The simulation. Pure: no DOM, no rendering library, no Math.random, no clock.
-// The view reads G and drains G.events; the tests and the bot drive step() directly.
+// Broadside Bay — the simulation's front door. Pure: no DOM, no rendering, no Math.random, no clock.
+//
+//   newGame(seed)      a fresh voyage
+//   act(G, cmd)        everything the captain decides: returns null, or a reason it can't be done
+//   step(G, dt)        advances the battle (the only thing that runs in time)
+//   serialize / deserialize   a JSON round trip, versioned
+//
+// The view reads G and drains G.events; the tests and the bot drive act() and step() directly.
 
-import { FIELD, PLAYER, PICKUP, ROUND } from '../config.js';
+import { RUN } from '../config.js';
 import { makeRng } from '../rng.js';
+import { CREW } from './data/crew.js';
+import { stepBattle, placeCrew, moveCrew, callWave, crewById } from './battle.js';
+import { crewStats } from './stats.js';
+import {
+    makeChart, chooseNode, advance, battleOver, takeReward, portBuy, repair, train, chooseEvent, choosePerk,
+    dismiss, newCrew, roomForCrew,
+} from './run.js';
 
-const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+export const SAVE_VERSION = 1;
 
 export function newGame(seed = 1) {
     const G = {
-        v: 1,                       // save format version
+        v: SAVE_VERSION,
         seed,
         rng: makeRng(seed),
-        t: 0,
-        score: 0,
-        over: false,
-        player: { x: FIELD.w / 2, y: FIELD.h / 2, vx: 0, vy: 0, dash: 0 },
-        pickups: [],
-        events: [],                 // { type, ... } since the last drain; never saved
+        nid: 1,
+        act: 1, step: 0,
+        screen: 'chart',
+        gold: RUN.gold,
+        hoard: RUN.hoard, hoardMax: RUN.hoard,
+        trinkets: [],
+        roster: [],
+        chart: null,
+        node: null, battle: null, offer: null, ev: null, port: null, treasure: null,
+        speed: 1,
+        over: false, won: false,
+        stats: { kills: 0, battles: 0, bosses: 0 },
+        events: [],
     };
-    for (let i = 0; i < PICKUP.count; i++) spawnPickup(G);
+    for (const t of RUN.start) newCrew(G, t);
+    G.chart = makeChart(G);
+    G.events.length = 0;                   // the opening crew is not news
     return G;
 }
 
-function spawnPickup(G) {
-    G.pickups.push({ x: G.rng.range(1, FIELD.w - 1), y: G.rng.range(1, FIELD.h - 1) });
+/** Hire mid-battle (or at any time the captain has the gold): the sailor joins the roster, ready to place. */
+function hire(G, type) {
+    if (!CREW[type]) return 'no such crew';
+    if (!roomForCrew(G)) return 'no berth free';
+    if (G.gold < CREW[type].cost) return 'not enough doubloons';
+    G.gold -= CREW[type].cost;
+    return newCrew(G, type);
 }
 
-/** Advance one fixed step. inp = { x, y, a }: x and y in [-1, 1] (y down), a = pressed since the last step. */
-export function step(G, inp, dt) {
-    if (G.over) return;
-    G.t += dt;
-    const p = G.player;
-    const len = Math.hypot(inp.x, inp.y);
-    const k = len > 1 ? 1 / len : 1;              // diagonals are not faster
-    if (inp.a && p.dash <= 0) { p.dash = 0.25; G.events.push({ type: 'dash' }); }
-    const speed = PLAYER.speed * (p.dash > 0 ? 2.2 : 1);
-    p.dash = Math.max(0, p.dash - dt);
-    p.vx = inp.x * k * speed;
-    p.vy = inp.y * k * speed;
-    p.x = clamp(p.x + p.vx * dt, PLAYER.radius, FIELD.w - PLAYER.radius);
-    p.y = clamp(p.y + p.vy * dt, PLAYER.radius, FIELD.h - PLAYER.radius);
-
-    for (let i = G.pickups.length - 1; i >= 0; i--) {
-        const c = G.pickups[i];
-        if (Math.hypot(c.x - p.x, c.y - p.y) < PLAYER.radius + PICKUP.radius) {
-            G.pickups.splice(i, 1);
-            G.score += PICKUP.score;
-            G.events.push({ type: 'pickup', x: c.x, y: c.y });
-            spawnPickup(G);
+export function act(G, cmd) {
+    if (G.over) return 'the voyage is over';
+    const s = G.screen;
+    const need = (scr) => (s === scr ? null : `not now (${s})`);
+    let err;
+    switch (cmd.type) {
+        case 'go': return need('chart') || chooseNode(G, cmd.i);
+        case 'place': return need('battle') || placeCrew(G, cmd.uid, cmd.x, cmd.y);
+        case 'move': return need('battle') || moveCrew(G, cmd.uid, cmd.x, cmd.y);
+        case 'wave': return need('battle') || callWave(G);
+        case 'hire': {
+            if ((err = need('battle'))) return err;
+            const c = hire(G, cmd.crew);
+            if (typeof c === 'string') return c;
+            if (cmd.x != null) {
+                const e = placeCrew(G, c.id, cmd.x, cmd.y);
+                if (e) return null;            // hired, but the tile was bad: the sailor waits on the bench
+            }
+            return null;
         }
+        case 'perk': {
+            const c = crewById(G, cmd.uid);
+            const before = c ? crewStats(G, c).hp : 0;
+            if ((err = choosePerk(G, cmd.uid, cmd.perk))) return err;
+            const u = G.battle && !G.battle.done ? G.battle.units.find((v) => v.uid === cmd.uid) : null;
+            if (u && !u.ko) u.hp += crewStats(G, c).hp - before;
+            return null;
+        }
+        case 'speed': G.speed = cmd.n === 2 ? 2 : cmd.n === 3 ? 3 : 1; return null;
+        case 'take': return need('reward') || takeReward(G, cmd.i);
+        case 'buy': return need('port') || portBuy(G, cmd.what, cmd.i);
+        case 'repair': return need('port') || repair(G);
+        case 'train': return need('port') || train(G, cmd.uid);
+        case 'leave':
+            if (s !== 'port' && s !== 'treasure') return `not now (${s})`;
+            advance(G); return null;
+        case 'choose': return need('event') || chooseEvent(G, cmd.i);
+        case 'ok':
+            if (s === 'event' && G.ev && G.ev.done) { advance(G); return null; }
+            if (s === 'treasure') { advance(G); return null; }
+            return `not now (${s})`;
+        case 'dismiss': return dismiss(G, cmd.uid);
+        default: return 'unknown command';
     }
-    if (G.t >= ROUND.seconds) {
-        G.over = true;
-        G.events.push({ type: 'over', score: G.score });
-    }
+}
+
+/** Advance the simulation by dt seconds of game time (the caller applies G.speed by stepping more). */
+export function step(G, dt) {
+    if (G.screen !== 'battle' || !G.battle) return;
+    stepBattle(G, dt);
+    if (G.battle.done && G.screen === 'battle') battleOver(G);
 }
 
 export function serialize(G) {
@@ -62,7 +112,7 @@ export function serialize(G) {
 }
 
 export function deserialize(d) {
-    if (!d || d.v !== 1) throw new Error('unknown save version');
+    if (!d || d.v !== SAVE_VERSION) throw new Error('unknown save version');
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
     G.rng.setState(rngState);

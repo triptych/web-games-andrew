@@ -2,7 +2,7 @@
  * play.mjs — open the real game, run a snippet, take a screenshot. For iterating on visuals.
  *
  *   node game-168/dev/play.mjs <name> "<js run after boot>" [waitMs] [w h] [touch]
- *   node game-168/dev/play.mjs start "__bb.start(3); __bb.ff(5); return __bb.G.score" 800
+ *   node game-168/dev/play.mjs fight "__bb.start(3); __bb.act({ type: 'go', i: 0 }); __bb.ff(20); return __bb.G.battle.kills" 800
  *   node game-168/dev/play.mjs phone "__bb.start(3)" 800 390 844 touch
  *
  * The snippet runs with ?debug=1, so window.__bb is there (see dev/README.md). It is the body of
