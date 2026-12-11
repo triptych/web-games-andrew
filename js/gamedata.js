@@ -2677,6 +2677,25 @@ const games = [
             { emoji: '🎨', label: 'fal art, ElevenLabs sound' },
             { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
         ]
+    },
+    {
+        id: 'game-169',
+        title: 'SUPERNOVA SQUADRON',
+        description: "The repo's first game, Space Shooter, turned up to eleven: a vertical shoot 'em up dressed as a Saturday-morning cartoon. Emperor Vorgoth the Unending wants to swallow Big Sunny, and you are the last pilot at Starbase Sunny. Fly five sectors of six waves each (Sunny Orbit, Candy Nebula, the Ice Rings of Glacius, the Scrapyard Belt and the Dread Moon) against Gloomlings, Swooprays, Spinsaucers, Grinmines, Wobblejellies and Crescent Aces, and five bosses with three phases each: Crabbo-Tron, Gobbledoom, Frostfang, Junkzilla and Vorgoth himself. Power up to a five-way spread with homing missiles, pick up wingmen, shields, bombs and star medals, chain kills for a ×8 multiplier, graze bullets and unleash the SUPERNOVA beam. Pip, your cheerful mission controller, talks you through every wave over the radio, Vorgoth gloats, and an arena announcer shouts the big moments: 63 fully voiced lines. All the juice: particles, shock rings, screen shake, hit-stop, comic KA-BLAMMO! words and fireworks. Painted art, music, effects and voices made with ElevenLabs. Touch, keyboard, mouse and gamepad.",
+        icon: '🚀',
+        folder: 'game-169',
+        version: '1.0.0',
+        cssClass: 'supernova-squadron',
+        genre: 'arcade',
+        tags: [
+            { emoji: '🚀', label: 'Vertical shoot \'em up' },
+            { emoji: '👾', label: '30 waves, 5 bosses' },
+            { emoji: '🎙️', label: 'Fully voiced story' },
+            { emoji: '💥', label: 'Maximum juice' },
+            { emoji: '📺', label: 'Saturday-morning cartoon' },
+            { emoji: '🎨', label: 'ElevenLabs art and sound' },
+            { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
+        ]
     }
 ];
 

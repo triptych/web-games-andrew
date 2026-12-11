@@ -1,0 +1,208 @@
+[
+ {
+  "label": "ship-player",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: the hero's starfighter, the \"Supernova\", seen from directly above in a flat top-down game-sprite view, its nose pointing straight up toward the top edge of the image, centred and filling about 75% of the frame. A chunky, heroic, friendly cartoon design: a rounded cherry-red and cream-white hull with polished gold trim, a big bubble cockpit canopy of glowing cyan glass near the nose, two wide swept-forward wings with gold star-shaped panels, a stubby blaster cannon on each wing tip, and two big round engine nozzles at the back with no flame coming out. Perfectly symmetrical left to right. It is a vehicle, not a character: no face, no eyes, no mouth, no pilot visible.\n\nBackground: plain flat solid magenta (#ff00ff), completely even, with no gradient, no shadow, no stars and no other objects."
+ },
+ {
+  "label": "enemies-sheet",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a sprite sheet of eight different enemy spaceships of the villainous Gloom Armada, arranged in a neat grid of 4 columns and 2 rows, each ship centred in its own equal cell with plenty of empty space around it, no lines between the cells. Every ship is seen from directly above in a flat top-down game-sprite view, with its front pointing straight DOWN toward the bottom edge of the image. Each is a mischievous cartoon villain ship in deep purple, violet and midnight black armour with glowing hot-orange and lemon-yellow lights, and each has one or two grumpy, angry cartoon eyes on its hull.\nRow 1, left to right: (1) a small bat-winged fighter with a single angry yellow eye; (2) a manta-ray shaped diving ship with long curved wings; (3) a round flying saucer with a ring of spikes around its rim; (4) a fat round bomber with two curved tusks at the front.\nRow 2, left to right: (5) a boxy armoured gunship with twin heavy cannons pointing down; (6) a spiky floating space mine with a wicked grin; (7) a wobbly translucent violet jelly-blob ship with a glowing core; (8) a sleek crescent-shaped elite interceptor with a red visor-eye.\n\nBackground: plain flat solid bright green (#00ff00), completely even, with no gradient, no shadows, no stars and no other objects."
+ },
+ {
+  "label": "por-pip",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a head-and-shoulders character portrait of Pip, the cheerful young mission controller who guides the hero pilot over the radio. She is a bubbly, cute cartoon young woman with big sparkling amber eyes, rosy cheeks and freckles, and two bouncy teal-blue pigtails held by little gold star hair clips. She wears a chunky white-and-orange radio headset with a small microphone in front of her mouth, and an orange bomber-style flight jacket with round mission patches over a navy top. She leans toward the viewer with a huge confident grin and gives a thumbs-up. Three-quarter view, looking at the viewer.\n\nBackground: a bright, softly blurred mission-control room behind her, glowing teal radar screens and blinking console lights, out of focus."
+ },
+ {
+  "label": "bg-sunny",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "9:16",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a tall scrolling background for a vertical shoot-'em-up level called Sunny Orbit, looking straight down into deep space. A rich royal-blue and indigo starfield with soft swirls of golden and peach nebula gas, scattered twinkling stars of different sizes, a few small drifting rocky asteroids near the left and right edges, and part of a big friendly ringed planet in warm orange and cream peeking in from the lower right corner. The middle of the image is calm and darker, with no large objects, because the game's spaceships fly over it. Even, balanced detail from top to bottom."
+ },
+ {
+  "label": "bg-candy",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "9:16",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a tall scrolling background for a vertical shoot-'em-up level called the Candy Nebula, looking straight down into deep space. Fluffy cotton-candy nebula clouds in bubblegum pink, mint and lavender swirl through a deep plum-purple starfield, with floating sugary crystal rocks, little ringed lollipop-swirl moons and sparkling sprinkles of stars near the left and right edges. The middle of the image is calmer and darker, with no large objects, because the game's spaceships fly over it. Even, balanced detail from top to bottom."
+ },
+ {
+  "label": "bg-glacius",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "9:16",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a tall scrolling background for a vertical shoot-'em-up level called the Ice Rings of Glacius, looking straight down from high above a giant frozen planet's ring system. Bands of glittering ice chunks and frosty crystal shards in icy cyan, white and pale violet sweep diagonally across a deep navy-blue space, with shimmering aurora ribbons in teal and lilac and glowing snowflake-like stars. Large ice chunks only near the left and right edges; the middle of the image is calmer and darker, with no large objects, because the game's spaceships fly over it. Even, balanced detail from top to bottom."
+ },
+ {
+  "label": "bg-scrap",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "9:16",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a tall scrolling background for a vertical shoot-'em-up level called the Scrapyard Belt, looking straight down into space full of floating junk. A dusty rust-orange and teal nebula haze, with tumbling cartoon space junk near the left and right edges: old broken satellites, bent girders, gears, rusty fuel tanks, a cracked dish antenna and a few glowing loose bolts, all in warm rust, copper and faded teal. The middle of the image is calmer and darker, with no large objects, because the game's spaceships fly over it. Even, balanced detail from top to bottom."
+ },
+ {
+  "label": "bg-dread",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "9:16",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a tall scrolling background for the final level of a vertical shoot-'em-up, flying low over the surface of the Dread Moon, the villain's fortress world, seen straight down from above. Dark violet and black metal fortress plating with glowing molten-red trenches and vents, spiky towers and horned gargoyle turrets along the left and right edges, rivers of magma-red light, and wisps of crimson smoke. The middle of the image is a darker, flatter channel of plating with no tall objects, because the game's spaceships fly over it. Menacing but fun, like a cartoon villain's lair. Even, balanced detail from top to bottom."
+ },
+ {
+  "label": "boss-crabbo",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a giant boss battleship called Crabbo-Tron, seen from directly above in a flat top-down game-sprite view, its front facing straight DOWN toward the bottom edge of the image. It is a huge armoured space crab made of riveted purple and crimson metal plates with gold trim: a wide rounded shell, two enormous clawed pincer cannons reaching forward and down on the left and right, six stubby mechanical legs with thruster tips around the sides, a row of glowing orange portholes on the shell, and a pair of big angry cartoon eyes on stalks with a scowling mouth full of square metal teeth at the front. Perfectly symmetrical left to right, centred, filling about 85% of the frame.\n\nBackground: plain flat solid bright green (#00ff00), completely even, with no gradient, no shadow, no stars and no other objects."
+ },
+ {
+  "label": "boss-gobble",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a giant boss warship called Gobbledoom, seen from directly above in a flat top-down game-sprite view, its front facing straight DOWN toward the bottom edge of the image. It is a huge round puffed-up space pufferfish made of violet and hot-orange armour plates covered in stubby spikes, with two small fins on the sides, a fan-shaped tail of glowing exhaust vents at the top, two big googly angry cartoon eyes and an enormous gaping mouth at the front full of jagged teeth with a glowing orange furnace inside. Perfectly symmetrical left to right, centred, filling about 85% of the frame.\n\nBackground: plain flat solid bright green (#00ff00), completely even, with no gradient, no shadow, no stars and no other objects."
+ },
+ {
+  "label": "boss-frost",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a giant boss called Frostfang, seen from directly above in a flat top-down game-sprite view, its front facing straight DOWN toward the bottom edge of the image. It is a huge mechanical ice-dragon head and shoulders made of frosted steel-blue armour and jagged glowing cyan ice crystals: a wide horned crown of icicle spikes at the top, two big folded bat-like wings of crystal on the left and right, a long snout pointing down with an open roaring jaw of icicle fangs and a cold glowing cyan breath core inside, and two narrow angry glowing violet cartoon eyes. Perfectly symmetrical left to right, centred, filling about 85% of the frame.\n\nBackground: plain flat solid magenta (#ff00ff), completely even, with no gradient, no shadow, no stars and no other objects."
+ },
+ {
+  "label": "boss-junk",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a giant boss robot called Junkzilla, seen from the front and slightly above, as if it towers over the player at the bottom of the screen. A huge lopsided robot head-and-torso welded together from cartoon space junk: a rusty orange oil-drum head with one big round glowing yellow eye and one smaller mismatched red eye, a jaw made from a bent radiator grille, a satellite dish for one ear and a traffic-cone antenna, broad shoulders of dented teal and copper plates, and two big mismatched arms reaching forward: a wrecking-ball fist on the left and a giant magnet claw on the right. Grumpy, goofy and menacing. Centred, filling about 85% of the frame.\n\nBackground: plain flat solid magenta (#ff00ff), completely even, with no gradient, no shadow, no stars and no other objects."
+ },
+ {
+  "label": "boss-vorgoth",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: the final boss, Emperor Vorgoth's Doom Throne, seen from the front and slightly above, as if it looms over the player at the bottom of the screen. A colossal flying battle-throne fortress of black and deep-violet armour with gold trim and molten-red glowing seams: two huge horned shoulder towers with cannon barrels, a pair of giant armoured mechanical fists hovering at the left and right, a ring of spiked engine pods around it, and in the middle, seated on the throne, the emperor himself: a towering purple-skinned cosmic tyrant with a big square jaw, curved ram horns, a spiked black crown, glowing red eyes, a wicked grin and a long crimson cape. Perfectly symmetrical left to right, centred, filling about 85% of the frame.\n\nBackground: plain flat solid bright green (#00ff00), completely even, with no gradient, no shadow, no stars and no other objects."
+ },
+ {
+  "label": "items-sheet",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a sprite sheet of eight glowing power-up pickups for the game, arranged in a neat grid of 4 columns and 2 rows, each item centred in its own equal cell with plenty of empty space around it, no lines between the cells. These are ordinary magical objects, NOT characters: no faces, no eyes, no mouths.\nRow 1, left to right: (1) a glowing ruby-red faceted power crystal bursting with light; (2) a shimmering sky-blue bubble shield orb with a hexagon pattern; (3) a round black cartoon bomb with a gold star painted on it and a sparkling lit fuse; (4) a small round gold-and-white helper drone with a cyan glass lens and two tiny fins.\nRow 2, left to right: (5) a big shiny gold five-pointed star medal with a white glint; (6) a plump glossy cherry-red heart with a white shine; (7) a crackling electric-yellow lightning bolt; (8) a red-and-silver horseshoe magnet with little sparkles.\n\nBackground: plain flat solid bright green (#00ff00), completely even, with no gradient, no shadows and no other objects."
+ },
+ {
+  "label": "por-vorgoth",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a head-and-shoulders character portrait of Emperor Vorgoth the Unending, the theatrical cosmic tyrant villain who wants to snuff out the sun. A towering purple-skinned brute with a huge square jaw, a pointed black goatee, curved ram horns, a tall spiked black-and-gold crown, glowing red eyes with no pupils, and a wicked toothy grin. He wears spiked black armour with gold trim, glowing molten-red gems, and a high-collared crimson cape. He raises one clawed gauntlet with a crackling ball of violet energy in his palm, gloating dramatically at the viewer. Three-quarter view, lit from below in red.\n\nBackground: a softly blurred dark throne room on a space fortress, violet and crimson light, a huge red window showing a dim sun, out of focus."
+ },
+ {
+  "label": "title",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: the epic title-screen key art, like the opening of a Saturday-morning cartoon. In the lower centre, a chunky heroic red, cream-white and gold starfighter with a glowing cyan bubble canopy and two gold stars on its wings blasts upward and toward the viewer, firing glowing golden laser bolts, trailing huge blue-white engine flames. Exploding cartoon enemy ships burst into orange fireballs and comic-book star bursts around it. Looming in the dark upper-left sky, a gigantic menacing silhouette of a horned cosmic emperor with glowing red eyes and a crimson cape, reaching a giant clawed hand toward a bright friendly golden sun in the upper right. At the lower right, a small glowing teal hologram of a cheerful young woman with teal pigtails, an orange flight jacket and a radio headset, giving a thumbs up. Rich deep-blue space full of nebula colour and stars. The upper middle of the image is kept clear and simple for the game's logo to sit there."
+ },
+ {
+  "label": "intro",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: a dramatic opening story scene. A vast armada of spiky purple cartoon villain warships with glowing orange eyes pours out of a swirling dark violet vortex in space, heading toward a big, warm, friendly golden sun called Big Sunny. At the front of the armada flies a colossal horned moon-sized fortress with a glowing red crack like an evil grin. In the foreground lower left, a small, bright, cheerful space station shaped like a ring with a dome, with lights in all its windows, and a single tiny red-and-gold starfighter launching from its hangar toward the armada. Wide cinematic composition, rich contrast between the warm gold of the sun and the cold violet of the invaders."
+ },
+ {
+  "label": "ending",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "1K"
+  },
+  "prompt": "Vibrant painterly 2D illustration for an over-the-top Saturday-morning-cartoon arcade space shooter game: bold readable shapes, confident dark ink outlines, rich hand-painted gouache texture with visible brush strokes, saturated candy colours, glowing highlights and dramatic rim light. No text, letters, numbers, logos, watermarks, borders, frames or user-interface elements anywhere.\n\nSubject: the happy ending scene. A huge, warm, golden sun shines brightly again over a celebrating ring-shaped space station with a dome; giant colourful fireworks burst all across the sky in gold, pink and cyan. In the foreground, a chunky red, cream-white and gold starfighter with a glowing cyan bubble canopy does a victory loop, trailing a sparkling rainbow contrail. In the lower right, a cheerful young woman with teal pigtails held by gold star clips, freckles, an orange bomber flight jacket and a white-and-orange radio headset cheers with both fists in the air, standing at a big window of the station. Far in the distance at the upper left, a tiny defeated purple horned villain in a crimson cape tumbles away into space shaking his fist, with a cartoon puff of smoke. Joyful, triumphant, like the last frame of a Saturday-morning cartoon episode."
+ },
+ {
+  "label": "por-pip-worry",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Edit the provided image. Change: the young woman now looks alarmed and worried, eyebrows raised and tilted, eyes wide, mouth open as if shouting a warning into her headset microphone, both hands pressed to the sides of her headset; the console lights behind her glow alarm-red instead of teal. Keep: the same character, face, freckles, teal pigtails with gold star clips, white-and-orange headset, orange flight jacket with patches, the painterly cartoon style, the framing, the camera angle and the composition exactly the same. Do not change the input aspect ratio. No text anywhere."
+ },
+ {
+  "label": "por-pip-cheer",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Edit the provided image. Change: the young woman now cheers with pure joy, eyes squeezed happily shut, mouth wide open in a delighted shout, both fists pumped up in the air beside her head, and little gold sparkles and confetti burst around her. Keep: the same character, face, freckles, teal pigtails with gold star clips, white-and-orange headset, orange flight jacket with patches, the painterly cartoon style, the framing, the camera angle and the mission-control background exactly the same. Do not change the input aspect ratio. No text anywhere."
+ },
+ {
+  "label": "avatar-pip",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "A cute chibi character avatar portrait for a phone messaging app contact picture. Head and shoulders, centered, facing the viewer with a warm friendly expression and big shiny eyes. Polished painterly 3D-rendered cartoon style, soft rim light, glossy highlights, high contrast so it reads at 32 pixels. Square, full-bleed, a simple soft background that reaches every edge. No border, no frame, no circle, no text, no letters. Character: Pip Pemberton, a cheerful young mission-control girl with big teal pigtails held by little gold star clips, freckles, warm brown eyes, a white and orange headset with a tiny microphone, wearing an orange bomber jacket with a round space-squadron patch, giving a big confident grin. Background: a softly blurred starbase control room glowing teal and gold with tiny stars."
+ },
+ {
+  "label": "sprite-pip",
+  "model_id": "recraft-v4.1-flash",
+  "model_parameters": {
+   "aspect_ratio": "16:9"
+  },
+  "prompt": "16-bit pixel art JRPG character turnaround sheet, SNES overworld sprite style, chibi, chunky proportions about 2.5 heads tall with a big head, thick sturdy limbs and a bold simple silhouette. Character: Pip Pemberton, a cheerful young mission-control girl with big teal pigtails held by little gold star clips, a white and orange headset with a tiny microphone, an orange bomber jacket over a navy top, navy trousers and white sneakers. Five full-body standing views of this same character in one horizontal row, evenly spaced, same size, feet level, gaps between them. Left to right: front view; three-quarter front view turned right; right side profile; three-quarter back view; back view. Crisp pixels, thick dark outline, clear readable face with large expressive eyes with highlights, saturated colours, strong two-tone cel shading with bright highlights. Flat solid pure magenta (#FF00FF) background, no shadows, no text."
+ },
+ {
+  "label": "icon",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "A polished mobile game app icon. Square, full-bleed, no rounded corners, no border, no frame, no text, no letters, no numbers. One bold, centered subject with a strong clear silhouette, filling the middle 70% of the frame, on a simple rich background that reaches every edge. Painterly 3D-rendered cartoon style with soft rim light, glossy highlights and high contrast, so it still reads at 32 pixels. Subject: a chunky red, cream and gold cartoon starfighter with a glowing cyan bubble canopy and gold stars on its wings, blasting straight upward out of a huge exploding golden supernova starburst, twin blue engine flames. Background: deep purple and navy space with bright sparkles."
+ }
+]

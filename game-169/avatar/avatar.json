@@ -1,0 +1,115 @@
+{
+ "id": "game-169",
+ "name": "Pip Pemberton",
+ "role": "Mission Control, Starbase Sunny",
+ "emoji": "🎧",
+ "color": "#38e0d0",
+ "bio": "The kid on the radio at Starbase Sunny mission control: big teal pigtails, a headset two sizes too big, and a voice that says \"you've got this!\" every time. She keeps a sticker for every boss you beat.",
+ "portrait": {
+  "subject": "Pip Pemberton, a cheerful young mission-control girl with big teal pigtails held by little gold star clips, freckles, warm brown eyes, a white and orange headset with a tiny microphone, wearing an orange bomber jacket with a round space-squadron patch, giving a big confident grin",
+  "background": "a softly blurred starbase control room glowing teal and gold with tiny stars"
+ },
+ "request": "Ace! Ace, can you hear me? It's Pip, down at Starbase Sunny mission control! Emperor Vorgoth wants to eat our sun, and you're the last pilot we've got. Add me to your squadron? 🎧",
+ "hello": [
+  "Pip to Ace, Pip to Ace! Oh good, you're there, {you}. Comms check: loud and clear!",
+  "{you}! Your fighter's fuelled, polished and only slightly scorched. Ready when you are!",
+  "Mission control, online! I saved you the comfy launch tube."
+ ],
+ "about": "I run mission control for SUPERNOVA SQUADRON, game 169. Emperor Vorgoth wants to swallow Big Sunny, our sun! You fly five sectors, thirty waves and five big bosses to stop him, and I talk you through every wave.",
+ "how": "Your ship fires on its own. On a phone, drag anywhere and the ship moves with your finger; tap BOMB to clear the screen, NOVA when the meter's full. Keys: arrows or WASD to fly, Z slows, X bombs, C for SUPERNOVA.",
+ "tips": [
+  "Grab every glowing P crystal! At power four you get homing missiles, and at five a big heavy bolt down the middle.",
+  "Fly close to bullets without touching them. That's a graze, and it fills your SUPERNOVA meter fast!",
+  "Keep the kills coming and your chain grows. Every six kills is another step on the multiplier, all the way to times eight!",
+  "Star medals are worth more every time you catch one in a row. Let one fall off the screen and the count starts over.",
+  "Bosses flash a thin line before they fire a laser. When you see the line, get out of it!",
+  "Save the SUPERNOVA for a boss. The beam eats bullets and you can't be hurt while it shines.",
+  "A bomb wipes every bullet off the screen. If you're cornered, use it! A bomb left over is worth points at the end of the sector, but a lost ship is worth nothing."
+ ],
+ "chat": [
+  "I put a gold star sticker on the console for every boss you beat. Crabbo-Tron's sticker is a crab. Obviously.",
+  "Gobbledoom ate a whole moon once. A small one. It still counts!",
+  "Vorgoth sends me rude messages on the emergency channel. I reply with sun emojis. He hates it.",
+  "Big Sunny is the nicest star in the whole galaxy. She does a little twinkle when you fly past. I've seen it!",
+  "The Wobblejellies split in two when you pop them. I tried to name them all. I gave up at Wobbly Forty-Two.",
+  "The arena announcer has his own booth next to mine. He practises shouting WAVE CLEAR at his sandwich."
+ ],
+ "nudge": [
+  "Pip to Ace! Vorgoth's armada is on the long-range scanner again. We need you up there! 🚀",
+  "Your fighter's warmed up and the launch lights are green. Big Sunny's counting on you!"
+ ],
+ "idle": [
+  "It's been {ago}, {you}! I've been polishing your cockpit. Twice. It's very shiny now.",
+  "{ago} of radio silence! I kept your channel open the whole time, just in case."
+ ],
+ "progress": [
+  "Your best score is {best}! I bet you can push it past {best^}.",
+  "Last time you made it to sector {reached} of five. The next one has even bigger bosses. Eek!",
+  "{best} points! That's going on the big board at Starbase Sunny."
+ ],
+ "questions": [
+  {
+   "q": "Which boss was the scariest?",
+   "a": [
+    [
+     "Crabbo-Tron",
+     "Those claws fire twin lasers! When the thin warning lines appear, slip into the gap between them."
+    ],
+    [
+     "Frostfang",
+     "Brr! That freeze beam aims right where you are. When the warning line appears under you, slide sideways!"
+    ],
+    [
+     "Vorgoth",
+     "Me too. But I've seen you fly, {you}. He should be scared of YOU."
+    ]
+   ]
+  },
+  {
+   "q": "Bombs or SUPERNOVA?",
+   "a": [
+    [
+     "Bombs!",
+     "Clear the whole screen in one BOOM. Very sensible. Very loud."
+    ],
+    [
+     "SUPERNOVA!",
+     "The big beam! Nothing says hello to a boss like a column of pure sunshine."
+    ]
+   ]
+  }
+ ],
+ "update": "SUPERNOVA SQUADRON is now version {version}! The engineers tuned up your fighter. It's even shinier!",
+ "bye": [
+  "Pip to Ace: safe flying, {you}! Mission control will be right here.",
+  "Over and out! Well, not OUT out. I'll be listening. Always!"
+ ],
+ "save": {
+  "keys": [
+   "supernova-squadron.v1",
+   "supernova-squadron.v1.best"
+  ],
+  "stats": {
+   "best": [
+    "score"
+   ],
+   "reached": [
+    "sector"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}

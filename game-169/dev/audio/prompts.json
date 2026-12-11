@@ -1,0 +1,187 @@
+[
+ {
+  "label": "mus-title",
+  "model_id": "eleven_music_v2_5",
+  "model_parameters": {
+   "duration_seconds": 60,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Heroic Saturday-morning cartoon space adventure theme for an arcade shoot-em-up title screen. Bright brassy fanfare horns, driving synth bass, punchy 80s drum machine with gated snare, soaring synth lead melody, a big triumphant hook, energetic and fun, 150 BPM, major key, loopable."
+ },
+ {
+  "label": "mus-stage1",
+  "model_id": "eleven_music_v2_5",
+  "model_parameters": {
+   "duration_seconds": 120,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Upbeat high-energy arcade shmup stage music, sunny and adventurous. Fast synth arpeggios, punchy slap bass, bright electric guitar riffs, cartoon brass stabs, driving four-on-the-floor drums, catchy heroic melody, 160 BPM, major key, steady energy with no fade out, loopable."
+ },
+ {
+  "label": "mus-stage2",
+  "model_id": "eleven_music_v2_5",
+  "model_parameters": {
+   "duration_seconds": 120,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Intense, darker arcade shmup stage music for the final sectors: urgent minor-key synthwave with crunchy electric guitar, racing bassline, pounding drums, heroic synth lead fighting through, dramatic orchestral hits, 170 BPM, steady energy with no fade out, loopable."
+ },
+ {
+  "label": "mus-boss",
+  "model_id": "eleven_music_v2_5",
+  "model_parameters": {
+   "duration_seconds": 90,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Epic over-the-top boss battle music for a cartoon space shooter: pounding taiko and rock drums, menacing low brass, choir stabs, shredding electric guitar, frantic synth arpeggios, villainous minor key, 175 BPM, relentless intensity with no fade out, loopable."
+ },
+ {
+  "label": "mus-victory",
+  "model_id": "eleven_music_v2_5",
+  "model_parameters": {
+   "duration_seconds": 50,
+   "instrumental": true,
+   "lyrics_type": "instrumental"
+  },
+  "prompt": "Triumphant cartoon victory and end credits music: a joyful orchestral and synth fanfare, celebratory brass, sparkling bells, uplifting heroic melody, warm and happy, big finish, 130 BPM, major key."
+ },
+ {
+  "label": "sfx-shot",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Short crisp retro arcade laser blaster shot, bright pew, very short sharp attack, no reverb tail"
+ },
+ {
+  "label": "sfx-boom-small",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Punchy small cartoon spaceship explosion, crunchy arcade pop with a quick debris crackle, short"
+ },
+ {
+  "label": "sfx-boom-big",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 1.6,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Big heavy arcade explosion, deep bass boom with crackling fire and metal debris, cinematic cartoon impact"
+ },
+ {
+  "label": "sfx-boss-explode",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 4,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Massive boss spaceship destruction: a chain of rapid explosions building into one gigantic thunderous blast with a long rumbling sub-bass tail and sparkling debris"
+ },
+ {
+  "label": "sfx-powerup",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 0.9,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Bright magical arcade power-up pickup, rising sparkly synth arpeggio chime, happy"
+ },
+ {
+  "label": "sfx-hurt",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 0.7,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Spaceship shield getting hit, electric zap crackle with a metallic clang and a glitchy alarm blip"
+ },
+ {
+  "label": "sfx-bomb",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 2.2,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Screen-clearing smart bomb: a rising whoosh into an enormous bright energy shockwave blast, deep boom and shimmering ringing tail"
+ },
+ {
+  "label": "sfx-warning",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 3,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Dramatic sci-fi boss warning klaxon alarm, two-tone siren wailing three times, urgent"
+ },
+ {
+  "label": "sfx-1up",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Classic arcade extra life jingle, cheerful ascending chiptune fanfare, short"
+ },
+ {
+  "label": "sfx-clear",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 2,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Short triumphant wave clear stinger, punchy brass and synth fanfare hit with a cymbal crash, cartoon arcade"
+ },
+ {
+  "label": "sfx-nova",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Huge charging energy beam firing: a fast rising power-up whine that bursts into a roaring sustained hyper laser beam, sci-fi, epic"
+ },
+ {
+  "label": "sfx-laser",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Enemy giant laser cannon beam blast, deep humming buzzing energy beam with crackle"
+ },
+ {
+  "label": "sfx-die",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Player spaceship destroyed: sharp crunch explosion followed by a descending sad cartoon synth whistle"
+ },
+ {
+  "label": "sfx-medal",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6
+  },
+  "prompt": "Tiny bright coin collect ding, sparkly metallic chime, very short"
+ },
+ {
+  "label": "sfx-roar",
+  "model_id": "eleven_text_to_sound_v2",
+  "model_parameters": {
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.5
+  },
+  "prompt": "Giant cartoon space monster boss roaring angrily, deep growling bellow with a metallic echo"
+ }
+]
