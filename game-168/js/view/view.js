@@ -45,7 +45,7 @@ export class View {
     constructor(canvas) {
         this.canvas = canvas;
         this.ctx = canvas.getContext('2d');
-        this.insets = { top: 56, bottom: 0, right: 0 };
+        this.insets = { top: 56, bottom: 0, right: 0, left: 0 };
         this.img = {};
         const add = (k, src) => { this.img[k] = loadImg(src); };
         for (const id of Object.keys(CREW)) add('crew-' + id, `art/crew/${id}.webp`);
@@ -88,16 +88,18 @@ export class View {
             this.canvas.height = Math.round(h * dpr);
         }
         const m = 6;
-        const top = this.insets.top, bot = this.insets.bottom, right = this.insets.right;
-        const aw = w - right - m * 2, ah = Math.max(60, h - top - bot - m * 2);
+        const { top, bottom: bot, right, left } = this.insets;
+        const aw = w - left - right - m * 2, ah = Math.max(60, h - top - bot - m * 2);
         this.ts = Math.max(8, Math.min(aw / COLS, ah / ROWS));
-        this.ox = Math.round((w - right - this.ts * COLS) / 2);
+        this.ox = Math.round(left + (w - left - right - this.ts * COLS) / 2);
         this.oy = Math.round(top + m + (ah - this.ts * ROWS) / 2);
     }
 
-    setInsets(top, bottom, right = 0) {
-        if (top === this.insets.top && bottom === this.insets.bottom && right === this.insets.right) return;
-        this.insets = { top, bottom, right };
+    /** Room the HUD and the dock take on each edge, in CSS px; the field fits in what is left. */
+    setInsets(top, bottom, right = 0, left = 0) {
+        const I = this.insets;
+        if (top === I.top && bottom === I.bottom && right === I.right && left === I.left) return;
+        this.insets = { top, bottom, right, left };
         this.w = 0;                      // force a re-fit
         this.resize();
     }

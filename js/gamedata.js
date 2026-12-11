@@ -2665,7 +2665,7 @@ const games = [
         description: "A pirate tower defense roguelike. Raiders, sharks, jellyfish, vengeful mermaids, sirens and ghost ships sail and march on your island's treasure hoard across fields that are part sea and part beach. Your towers are a crew: ships that sail the water (a nimble sloop, a broadside brigantine, a fortress galleon, a mortar ketch) and land crew who walk or roll across the sand (a musketeer, a rolling cannon, a harpooner, a shanty singer), and you can move any of them mid-battle. Every sailor levels up and picks perks like an RPG hero: chain shot, red-hot shot, grapeshot, deadeye and more. A voyage is three acts of a sea chart of battles, elites, events, treasure and ports of call, each act ending in a boss: Captain Blackgill, Morwenna the Siren Queen and the Kraken. Battles play out like an 80s cartoon, with BOOM!, POW! and KA-BLAM! bursting off every hit. fal art, ElevenLabs music and sound.",
         icon: '🏴‍☠️',
         folder: 'game-168',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'broadside-bay',
         genre: 'strategy',
         tags: [

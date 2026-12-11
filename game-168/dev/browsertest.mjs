@@ -7,9 +7,11 @@
  *   Resume → Set Sail! calls a wave, F changes speed → Save & Quit → Continue restores the
  *   battle → the bot plays the voyage out (ff in battles, autoplay on the sheets) to the end
  *   sheet → New Voyage. No sideways scroll; the canvas fills the window.
- * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the menus into a
+ * phones (touch only, real CDP touches) at 390×844, 844×390 and 780×300 (an iPhone on its side behind Safari's
+ *   bars): taps through the menus into a
  *   battle, a tap on a legal tile places a sailor, HUD and dock controls are ≥ 44 px and on
- *   screen, no sideways scroll, the canvas matches the visible viewport, ❚❚ pauses and stays.
+ *   screen, no sideways scroll, the canvas matches the visible viewport, ❚❚ pauses and stays. On its side
+ *   the field takes 90% of the height and its tiles are at least 1.3× the upright ones.
  * nostorage: localStorage throws; the game still boots, plays a battle and can't save.
  * Fails on any console error, page error or failed request.
  *
@@ -193,6 +195,7 @@ async function desktop() {
 }
 
 // ======================================================================
+const tileSize = {};
 async function phone(w, h) {
     console.log(`\n== phone ${w}×${h} (touch only)`);
     const page = await open({ width: w, height: h }, { touch: true });
@@ -217,14 +220,21 @@ async function phone(w, h) {
     }));
     for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
 
-    // the field the player taps must not sit under the HUD or the dock
+    // the field the player taps must not sit under the HUD or the dock (on a phone on its side both are columns)
     const clear = await Q(page, () => {
         const v = __bb.view, a = v.toClient(0, 0), b = v.toClient(16, 9);
         const hud = document.getElementById('hud').getBoundingClientRect(), dock = document.getElementById('dock').getBoundingClientRect();
-        const side = dock.height > dock.width;
-        return a.y >= hud.bottom - 2 && (side ? b.x <= dock.left + 2 : b.y <= dock.top + 2) && b.x - a.x > 200;
+        const hudSide = hud.height > hud.width, side = dock.height > dock.width;
+        return (hudSide ? a.x >= hud.right - 2 : a.y >= hud.bottom - 2) && (side ? b.x <= dock.left + 2 : b.y <= dock.top + 2) && b.x - a.x > 200;
     });
     check(clear, 'the whole field is clear of the HUD and the dock, and big enough to tap');
+    tileSize[`${w}x${h}`] = await Q(page, () => __bb.view.ts);
+    if (w > h) {
+        // turning the phone must make the field clearly bigger (1.0.0 grew it by a tenth behind a real browser's bars)
+        check(await Q(page, () => __bb.view.ts * 9 >= __bb.view.h * 0.9), 'on its side the field takes at least 90% of the height');
+        const up = tileSize['390x844'];
+        if (up) check(tileSize[`${w}x${h}`] >= up * 1.3, `on its side the tiles are at least 1.3× as big as upright (${tileSize[`${w}x${h}`].toFixed(1)} vs ${up.toFixed(1)} px)`);
+    }
 
     const t = await legalTile(page);
     if (check(!!t, 'there is a legal tile for the selected sailor')) {
@@ -257,7 +267,8 @@ async function nostorage() {
 
 try {
     if (want('desktop')) await desktop();
-    if (want('phones')) { await phone(390, 844); await phone(844, 390); }
+    // 780×300 is an iPhone on its side behind Safari's bars: the shortest landscape a player will see
+    if (want('phones')) { await phone(390, 844); await phone(844, 390); await phone(780, 300); }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;

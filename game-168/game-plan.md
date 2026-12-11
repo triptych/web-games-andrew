@@ -72,8 +72,8 @@ Jolly Roger, Dry Powder, Treasure Map, Ship's Bell, Captain's Cutlass.
   with nothing selected calls the next wave. F changes the speed, H hires, Escape deselects or pauses, and P
   pauses.
 - **Gamepad:** the d-pad and A in the menus, Start to pause.
-- On a phone held upright the field is small, so the game suggests turning it sideways once. In landscape the
-  dock moves to the right-hand edge.
+- On a phone held upright the field is small, so the game suggests turning it sideways once. On its side the HUD
+  becomes a column on the left and the dock a column on the right, so the field gets the whole height.
 
 ## Architecture (sim/view)
 
@@ -106,5 +106,7 @@ Art: fal (FLUX), see [dev/art/README.md](dev/art/README.md). Music and sound eff
 
 ## Changelog
 
+- **1.0.1**: turning a phone sideways now makes the field clearly bigger. The HUD is a left-hand column in
+  landscape, so the field gets the whole height.
 - **1.0.0**: first release. Three acts and three bosses, 8 crew types, 13 foes, 6 maps, 12 perks, 12 trinkets
   and 6 events, with cartoon battle effects, music and sound.

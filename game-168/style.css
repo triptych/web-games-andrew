@@ -271,7 +271,20 @@ td:first-child { font-weight: 700; white-space: nowrap; }
 }
 /* a phone on its side: the dock becomes a column on the right, so the field keeps its height */
 @media (max-height: 520px) and (orientation: landscape) {
-    #hud { right: calc(96px + var(--safe-r)); left: calc(98px + var(--safe-l)); top: calc(6px + var(--safe-t)); }
+    /* ...and the HUD a column on the left, under the back link: the field gets the whole height */
+    #hud {
+        top: 0; bottom: 0; left: 0; right: auto; width: calc(108px + var(--safe-l));   /* two 45 px buttons side by side, after the 3 px border */
+        padding: calc(44px + var(--safe-t)) 5px calc(6px + var(--safe-b)) calc(6px + var(--safe-l));
+        display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto 1fr auto auto;
+        gap: 5px; align-items: stretch;
+        background: linear-gradient(90deg, #3d2410, #5a3618); border-right: 3px solid var(--line);
+    }
+    #hud .stat { grid-column: span 2; font-size: 17px; padding: 1px 4px 1px 2px; justify-content: center; }
+    #hud .stat .ico { width: 20px; height: 20px; }
+    #hud .stat.wave { font-size: 15px; padding: 2px 3px; }
+    #hud .grow { grid-column: span 2; }
+    #btn-wave { grid-column: span 2; white-space: normal; font-size: 15px; line-height: 1.05; padding: 4px 4px; min-height: 48px; }
+    #hud .ibtn { min-width: 0; padding: 0; }
     #dock {
         top: 0; left: auto; width: calc(88px + var(--safe-r)); border-top: 0; border-left: 3px solid var(--line);
         padding: calc(6px + var(--safe-t)) calc(6px + var(--safe-r)) calc(6px + var(--safe-b)) 6px;
