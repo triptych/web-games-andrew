@@ -2054,6 +2054,17 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 166, 46, 0.6);
 }
 
+.game-preview.supernova-squadron,
+.carousel-slide-bg.supernova-squadron {
+    background: radial-gradient(circle at 78% 18%, #ffe14d 0%, #ff8a1a 12%, transparent 30%), linear-gradient(170deg, #1a0638 0%, #4a1080 40%, #c0257a 75%, #ff8a1a 100%);
+}
+
+.game-card.supernova-squadron .play-button {
+    background: linear-gradient(135deg, #4dfcff, #ffe14d, #ff3a6a);
+    color: #1a0638;
+    box-shadow: 0 0 16px rgba(77, 252, 255, 0.65);
+}
+
 .game-preview.trapped-apprentice,
 .carousel-slide-bg.trapped-apprentice {
     background: radial-gradient(ellipse at 50% 85%, rgba(255, 140, 60, 0.35) 0%, transparent 45%),
