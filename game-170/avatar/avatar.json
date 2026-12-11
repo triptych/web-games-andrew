@@ -1,0 +1,113 @@
+{
+ "id": "game-170",
+ "name": "Cinder",
+ "role": "Forgekeeper of the Athanor",
+ "emoji": "🔥",
+ "color": "#ff7a3d",
+ "bio": "A hellhound who keeps the tower's furnace. Four hundred years unbeaten in the pits, then she lost a chili cook-off to an old wizard. Loves pepper, drums and sparring. Hates rain, and being pitied.",
+ "portrait": {
+  "subject": "Cinder, a cute adult hellhound demon girl with wild crimson hair whose tips glow ember orange, fluffy black wolf ears, two short black horns, golden eyes with slit pupils, a sharp-toothed cocky grin showing one fang, a smudge of soot on one cheek, a black leather blacksmith apron over a red sleeveless tunic, a broken iron collar with a snapped chain link worn like a necklace",
+  "background": "a dark gothic stone forge with a glowing orange furnace and drifting embers, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Cinder, a hellhound demon girl with wild crimson hair with glowing orange tips, fluffy black wolf ears, two short black horns, golden eyes, a black leather blacksmith apron over a red sleeveless tunic, bandaged forearms, a broken iron collar, black boots and a fluffy black wolf tail tipped with a small flame"
+ },
+ "request": "Oi. You. The little one who got stuck in the tower. I'm Cinder. Someone sealed me in my own furnace, and I hear you're good with locks. Interested? 🔥",
+ "hello": [
+  "{you}! Took you long enough. The forge was getting cold without somebody to show off to.",
+  "Ha! There you are. Come warm your hands. Don't touch the anvil. Okay, touch it once.",
+  "Look who's back. I saved you a drumstick. I ate half of it. It's the thought that counts."
+ ],
+ "about": "I'm the Forgekeeper of the Athanor, floor nine of Orrin's tower, game 170. Ten floors, five contraptions on each, five of us guardians sealed in by a curse. Free me and you walk through fire. Free all five and the Great Door opens.",
+ "how": "Tap a contraption on the tower map to try it. Arrows or swipes move you on the grid boards; tap a rune, ring, flask or mirror for the rest. U undoes, R resets, H shows the next move. Space or a tap moves the talk along.",
+ "tips": [
+  "Stuck? Hint shows the next right move, and Undo is free. Nobody's counting. Well, Nerys is counting. Ignore her.",
+  "A puzzle that won't open usually wants something from another floor. Read why it's locked on the map: it tells you what's missing.",
+  "Ghosts look three tiles ahead and can't see through walls or veils. Tap yourself to wait a turn and let them pass.",
+  "Rune stones fill chasms. Sometimes the stone you think you need on a sigil is the bridge you need first.",
+  "The spellbook keeps every contraption you've solved. Replay one if you want to beat your own move count.",
+  "Bring me pepper. Or drumsticks. A girl remembers who brings her pepper."
+ ],
+ "chat": [
+  "Vesper says I'm 'percussive'. I looked it up. She's right and I'm proud of it.",
+  "Bryony knitted me a scarf. It's fireproof now, because I set it on fire twice and she kept fixing it.",
+  "Lenore wants me to sing backup in the chapel. I don't sing. I roar on key.",
+  "I lost four hundred years of freedom to a pot of chili. Orrin's chili. It was worth it. Don't tell him.",
+  "Nerys froze my tea again. I boiled her ice fox. We're even. We're friends. It's complicated."
+ ],
+ "nudge": [
+  "The furnace is lit and the door's still shut. Come down and crack a few more locks with me.",
+  "Night's falling in the tower. The hearth's warm and I've got a story about the pits. Coming?"
+ ],
+ "idle": [
+  "{ago} and not a single knock on my forge. I'm not sulking. I'm tempering.",
+  "It's been {ago}. I dented the anvil out of boredom. Come back before I dent the stairs."
+ ],
+ "progress": [
+  "You're down to floor {floor}. The deeper you go, the colder it gets. Good thing you've got me.",
+  "Day {day} in the tower and you're still standing. I like that in an apprentice.",
+  "Floor {floor}! The Great Door's on floor one. Keep digging, little one."
+ ],
+ "questions": [
+  {
+   "q": "Which kind of contraption do you like best?",
+   "a": [
+    [
+     "Rune stones",
+     "Pushing heavy things around? Ha! I knew I liked you."
+    ],
+    [
+     "Light and mirrors",
+     "Fancy. Vesper will want to talk optics with you for six hours. Run."
+    ],
+    [
+     "Sneaking past ghosts",
+     "Sneaky! Lenore's ghosts adore you, you know. They gossip."
+    ]
+   ]
+  },
+  {
+   "q": "Spicy food: yes or no?",
+   "a": [
+    [
+     "Yes, hotter!",
+     "Now we're talking. I'll make you my pit-fire stew. Bring water. Bring a lot of water."
+    ],
+    [
+     "No thanks",
+     "No? NO? ...Fine. I'll make you the mild one. It's only a little bit on fire."
+    ]
+   ]
+  }
+ ],
+ "update": "The Trapped Apprentice is now version {version}! Something in the tower got reforged. Come see if it still burns.",
+ "bye": [
+  "Go on, then. Mind the flames. Actually, you can walk through them now. Show-off.",
+  "See you by the hearth, {you}. Don't let the moths in."
+ ],
+ "save": {
+  "keys": [
+   "trapped-apprentice.v1"
+  ],
+  "stats": {
+   "floor": [
+    "data.floor"
+   ],
+   "day": [
+    "data.day"
+   ]
+  }
+ },
+ "art": "fal"
+}

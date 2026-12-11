@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-169 games, `game-001` through `game-169`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+170 games, `game-001` through `game-170`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -210,6 +210,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 167 | [WORLDBREAK: Champions of the Garden](game-167/) | An anime tag-team fighting game in the style of King of Fighters and BlazBlue starring the heroes of all 166 earlier games: 3-on-3 teams with tags, assists, tag cancels and crossover supers, five specials, a super and an ultimate each, a twelve-chapter story, arcade, 1P or 2P versus and training. ElevenLabs art, music, effects and announcer | Canvas 2D |
 | 168 | [Broadside Bay](game-168/) | A pirate tower defense roguelike: ships sail the water and land crew walk or roll across the sand to defend the island's hoard from raiders, sharks, mermaids, sirens and ghost ships; crew level up and pick perks; a three-act sea chart of battles, events, treasure and ports with three bosses; 80s cartoon BOOM! and POW! bursts. fal art, ElevenLabs music and sound | Canvas 2D |
 | 169 | [SUPERNOVA SQUADRON](game-169/) | Space Shooter turned up to eleven: a vertical shoot 'em up as a Saturday-morning cartoon, with five sectors, 30 waves and five three-phase bosses, a five-way spread, wingmen, bombs, chains and the SUPERNOVA beam, and a fully voiced story with Pip at mission control and Emperor Vorgoth. Particles, shake, hit-stop and comic words everywhere. ElevenLabs art, music, effects and voices | Canvas 2D |
+| 170 | [The Trapped Apprentice](game-170/) | A gothic puzzle visual novel: fifty 2D contraptions of ten kinds down a ten-floor mage tower, each clue a key to another; free five cursed demon guardians for powers that open new paths, and court any of them by the hearth at night; a spellbook replays every solve. ElevenLabs art, music and voices | Canvas 2D |
 
 ### Highlights
 

@@ -1,0 +1,7 @@
+# id  W H seed tries mirrors colours minFlips splitters   →   node dev/levels/beamgen.mjs W H seed tries mirrors colours minFlips splitters > dev/levels/found/<id>.json
+10c 6 6 31 3000 4 w 2 0
+8d 7 7 32 3000 6 w 3 0
+6c 8 7 33 3000 8 w,w 4 0
+5d 8 8 34 3000 9 r,b 4 1
+2b 9 8 35 3000 10 r,g,b 5 1
+1e 10 9 36 3000 12 r,g,b,w 6 2
