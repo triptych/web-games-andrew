@@ -313,13 +313,21 @@ function frame(now) {
     audio.play(musicFor());
     audio.ambient(scr === 'battle' || scr === 'end');
 
-    // the field fits between the HUD and the dock
+    // the field fits between the HUD and the dock. On a phone on its side both are columns (the HUD on the
+    // left, the dock on the right), so the field gets the whole height: a strip across the top would take
+    // a fifth of it, and a field that is short on height barely grows when the phone is turned.
     if (scr === 'battle' || scr === 'end') {
         const hud = $('hud'), dock = $('dock');
-        const top = hud.hidden ? 50 : hud.getBoundingClientRect().bottom + 2;
+        const h = hud.hidden ? null : hud.getBoundingClientRect();
+        const hudSide = h && h.height > h.width;
         const d = dock.hidden ? null : dock.getBoundingClientRect();
-        const side = d && d.height > d.width;           // a phone on its side: the dock is a column
-        view.setInsets(Math.round(top), d && !side ? Math.round(view.h - d.top) : 0, side ? Math.round(view.w - d.left) : 0);
+        const side = d && d.height > d.width;
+        view.setInsets(
+            !h ? 50 : hudSide ? 0 : Math.round(h.bottom + 2),
+            d && !side ? Math.round(view.h - d.top) : 0,
+            side ? Math.round(view.w - d.left) : 0,
+            hudSide ? Math.round(h.right) : 0,
+        );
     } else view.setInsets(50, 0);
     view.sel = scr === 'battle' ? sel : null;
     view.frame(G, dt, time, scr);
