@@ -1,9 +1,9 @@
 /**
  * play.mjs — open the real game, run a snippet, take a screenshot. For iterating on visuals.
  *
- *   node game-169/dev/play.mjs <name> "<js run after boot>" [waitMs] [w h] [touch]
- *   node game-169/dev/play.mjs start "__ta.start(3); __ta.ff(5); return __ta.G.score" 800
- *   node game-169/dev/play.mjs phone "__ta.start(3)" 800 390 844 touch
+ *   node game-169/dev/play.mjs <name> "<js run after boot>" [waitMs] [w h] [touch] [dpr]
+ *   node game-169/dev/play.mjs tower "__ta.start(3); __ta.until('tower'); return __ta.mode" 1500
+ *   node game-169/dev/play.mjs phone "__ta.start(3); __ta.run(40)" 1500 390 844 touch 3
  *
  * The snippet runs with ?debug=1, so window.__ta is there (see dev/README.md). It is the body of
  * an async function: `return` a value to print it. Q='&fast=4' adds URL parameters.
@@ -15,25 +15,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const PKG = process.env.THREE_PKG ?? [path.join(HERE, 'package'), path.join(HERE, '../../dev/package')].find((p) => fs.existsSync(p));
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8169';
-const [name = 'shot', code = '', wait = '1000', w = '1280', h = '760', touch = ''] = process.argv.slice(2);
+const [name = 'shot', code = '', wait = '1000', w = '1280', h = '760', touch = '', dpr = '1'] = process.argv.slice(2);
 fs.mkdirSync(path.join(HERE, 'shots'), { recursive: true });
 
 const browser = await chromium.launch({
     executablePath: process.env.PW_CHROMIUM_PATH || undefined,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
+    args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
 });
 const isTouch = touch === 'touch';
-const page = await (await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: 1, hasTouch: isTouch, isMobile: isTouch })).newPage();
-if (PKG) {
-    await page.route('https://unpkg.com/**', (route) => {
-        const file = path.join(PKG, new URL(route.request().url()).pathname.replace(/^\/three@0\.165\.0\//, ''));
-        if (!fs.existsSync(file)) return route.abort();
-        route.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(file) });
-    });
-}
-await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
+const page = await (await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr, hasTouch: isTouch, isMobile: isTouch })).newPage();
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${m.type()}]`, m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
 await page.goto(`${BASE}/game-169/index.html?debug=1${process.env.Q || ''}`);

@@ -1,5 +1,5 @@
-// The story. Script format: see ../scene.js. Lines marked "*" after the speaker are recorded (dev/audio/voices.mjs
-// collects them; js/audio.js plays them by scene id and line index). {name} is the apprentice's name; a voiced line
+// The story. Script format: see ../scene.js. Lines marked "*" after the speaker are recorded (dev/audio/lines.mjs
+// collects them; js/audio.js plays audio/voice/<voiceKey(who, text)>.mp3). {name} is the apprentice's name; a voiced line
 // never contains it.
 
 import { CAST } from './cast.js';

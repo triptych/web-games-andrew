@@ -2054,6 +2054,18 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 166, 46, 0.6);
 }
 
+.game-preview.trapped-apprentice,
+.carousel-slide-bg.trapped-apprentice {
+    background: radial-gradient(ellipse at 50% 85%, rgba(255, 140, 60, 0.35) 0%, transparent 45%),
+        linear-gradient(170deg, #0d0a18 0%, #2a1736 45%, #123236 80%, #0a0d10 100%);
+}
+
+.game-card.trapped-apprentice .play-button {
+    background: linear-gradient(135deg, #e3bd6a, #b8323a, #5a1d4a);
+    color: #fff6e6;
+    box-shadow: 0 0 14px rgba(227, 189, 106, 0.55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -103,16 +103,25 @@ from the puzzle table by `linesOf`.
 ```
 js/config.js            VERSION, SAVE_KEY, tuning
 js/rng.js               mulberry32, hash3, hashSeed
+js/voice-key.js         voiceKey(who, text): the file name of a voiced line
 js/sim/game.js          newGame, act, blocked, linesOf, serialize/deserialize
-js/sim/scene.js         VN script runner (pure)
+js/sim/scene.js         VN script runner (pure); pushes music, bg and sfx events
 js/sim/bot.js           auto-player: choice, romance and gift policies
 js/sim/kinds/*.js       the ten puzzle kinds: init, apply, won, solve
 js/sim/data/*.js        levels, cast, world (floors, items, puzzles), story, nights
-js/view/view.js         Canvas 2D boards, vector, DPR ≤ 3
-js/ui.js, vn.js         DOM screens, HUD, dialogue, spellbook
-js/audio.js             ElevenLabs files with synth fallback
+js/view/stage.js        the painted layers: backdrop, CG and up to three portraits, crossfaded,
+                        each file picked by size × devicePixelRatio (≤ 3) from its srcset widths
+js/view/board.js        the ten boards drawn as canvas vectors at the screen's own resolution;
+                        hit() and dirCmd() turn taps, clicks and swipes into commands
+js/ui.js                DOM screens, the bar, the tower map, dialogue with typewriter and log,
+                        nights, gifts, the spellbook, the floors sheet, the end screen
+js/input.js             key queue, board taps and swipes, gamepad
+js/audio.js             ElevenLabs music, effects and voices with a synth fallback
+js/main.js              boot, the mode machine, send → drain → render, keys, debug hooks
+art/, audio/            the generated media (dev/art/README.md, dev/audio/README.md)
 dev/levels/             level search and baking
 dev/simtest.mjs         purity, kinds, levels, world, scripts, rules, determinism, bot
+dev/browsertest.mjs     assets, desktop, two touch phones, blocked storage
 ```
 
 ## Balance (bot, `node dev/simtest.mjs`)
@@ -134,9 +143,15 @@ Guardians are freed at solve 7 (Cinder), 15 (Vesper), 24 (Lenore), 33 (Nerys) an
 ## Testing
 
 - `node dev/simtest.mjs` (`ONLY=rules,bot` to pick sections): 702 checks, about 35 s.
-- `node dev/browsertest.mjs`: desktop, two touch phones, blocked storage.
-- `node dev/levels/check.mjs`: re-proves every board puzzle.
+- `node dev/browsertest.mjs`: every asset the scripts name exists; desktop from the name screen through a
+  hand-solved board, the spellbook, Save & Quit, Continue and the bot to the ending; two touch-only phones
+  (390×844 at 3×, 844×390) with the sharpest art checked; blocked storage.
+- `cd dev/levels && node check.mjs ./boards.mjs`: re-proves the hand-made boards.
+
+See [dev/README.md](dev/README.md).
 
 ## Changelog
 
-- **1.0.0** — first release.
+- **1.0.0** — first release: ten floors, fifty contraptions of ten kinds, five guardians to free, nights by
+  the hearth with romance for any of them, a spellbook to replay every solved contraption. ElevenLabs art in
+  four sizes up to 3840 wide, music, effects and 47 voiced lines.

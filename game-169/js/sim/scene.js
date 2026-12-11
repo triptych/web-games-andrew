@@ -106,7 +106,7 @@ export function runTo(G, lines) {
 function directive(G, L, lines) {
     const S = G.scene, st = G.stage, a = L.arg;
     switch (L.cmd) {
-        case 'bg': st.bg = a; st.cg = null; break;
+        case 'bg': st.bg = a; st.cg = null; G.events.push({ type: 'bg', id: a }); break;
         case 'cg':
             st.cg = a || null;
             if (a && !G.seenCg.includes(a)) G.seenCg.push(a);

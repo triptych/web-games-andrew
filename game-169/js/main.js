@@ -1,173 +1,327 @@
-// The Trapped Apprentice — entry point. Boots the view, runs the fixed-step simulation, routes input and
-// events, and moves between the title, play, pause and game over.
+// The Trapped Apprentice: entry point. Boots the stage, the board, the audio and the UI, routes every press and tap
+// to a command for the sim's act(), drains its events, and saves after each command. Turn-based: there is no fixed
+// step, only a frame loop for typing, animation and the bot.
 //
-// ?debug=1 exposes window.__ta for the dev/ harnesses; &fast=N runs N× simulation per frame.
+// ?debug=1 exposes window.__ta for the dev/ harnesses; &fast=N lets the autoplay bot take N commands a frame.
 
-import { STEP, MAX_FRAME } from './config.js';
-import { View } from './view/view.js';
+import { newGame, act, FLOORS } from './sim/game.js';
+import { makeBot, botCommand } from './sim/bot.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
-import { UI } from './ui.js';
+import { UI, floorMusic } from './ui.js';
+import { Stage } from './view/stage.js';
+import { Board } from './view/board.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
-import { newGame, step } from './sim/game.js';
-import { makeBot, botInput } from './sim/bot.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
-const FAST = DEBUG ? Math.max(1, Math.min(40, +(params.get('fast') || 1))) : 1;
+const FAST = DEBUG ? Math.max(1, Math.min(200, +(params.get('fast') || 1))) : 1;
+const $ = (id) => document.getElementById(id);
 
 const settings = loadSettings();
 const audio = new Audio();
-audio.setVolumes(settings.sfx, settings.music);
+audio.setVolumes(settings);
 const input = new Input();
-const view = new View(document.getElementById('view'));
+const stage = new Stage();
+const board = new Board($('board'));
 const ui = new UI({
-    audio, settings,
-    onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music); updateTouch(); },
+    audio, settings, send,
+    onSettings: (s) => { saveSettings(s); audio.setVolumes(s); },
     onDeleteSave: () => { clearSave(); refreshTitle(); },
 });
 
-let G = newGame(1);          // the title screen shows a game in the background
-let mode = 'title';          // title | play | over
-let acc = 0;
-let time = 0;
-let last = performance.now();
-let saveT = 0;
+let G = null;              // the game; null on the title screen
+let inGame = false;
+let dirty = true;
+let skip = false;
 let bot = null;
-let wasRunning = false;
-const seen = {};             // a count of every sim event drained, for the tests
+let sceneBg = null, sceneMusic = null;   // what the running scene chain asked for
+let last = performance.now();
+let time = 0;
+const seen = {};
 
-// ------------------------------------------------------------------ menus
-function refreshTitle() { document.getElementById('btn-continue').hidden = !hasSave(); }
-refreshTitle();
-ui.openScreen('title');
+const isTouch = () => input.lastDevice === 'touch' || matchMedia('(pointer: coarse)').matches;
+const modeNow = () => (!inGame ? 'title' : G.mode);
 
-const unlock = () => audio.init();
-for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { capture: true });
+// ------------------------------------------------------------------ commands and events
+function send(cmd) {
+    if (!G || G.over) return false;
+    audio.init();
+    if (cmd.t === 'bump') { audio.sfx('bump', 0.6); return false; }
+    if (cmd.t === 'next' || cmd.t === 'choose') audio.stopVoice();
+    const ok = act(G, cmd);
+    drain();
+    if (ok) saveGame(G);
+    dirty = true;
+    return ok;
+}
 
-document.getElementById('title-menu').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    audio.ui('click');
-    const act = b.dataset.act;
-    if (act === 'new') startGame(newGame((Date.now() % 1e9) | 0));
-    else if (act === 'continue') {
-        const g = loadGame();
-        if (g) startGame(g); else ui.toast('That save could not be read.');
-    } else ui.openScreen(act);
-});
-document.getElementById('pause-menu').addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-act]');
-    if (!b) return;
-    audio.ui('click');
-    const act = b.dataset.act;
-    if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { saveGame(G); toTitle(); }
-    else ui.openScreen(act);
-});
-document.getElementById('btn-pause').addEventListener('click', () => pause());
-document.getElementById('over-again').addEventListener('click', () => { audio.ui('click'); startGame(newGame((Date.now() % 1e9) | 0)); });
+function drain(quiet = false) {
+    if (!G?.events.length) return;
+    const ev = G.events.splice(0);
+    for (const e of ev) {
+        seen[e.type] = (seen[e.type] || 0) + 1;
+        if (e.type === 'sceneStart') { sceneBg = null; sceneMusic = null; }
+        else if (e.type === 'music') sceneMusic = e.id;
+        else if (e.type === 'bg') sceneBg = e.id;
+    }
+    board.onEvents(G, ev);
+    if (!quiet) { audio.onEvents(ev.filter((e) => e.type !== 'music')); ui.onEvents(G, ev); }
+    if (ev.some((e) => e.type === 'over')) {
+        clearSave();
+        skip = false;
+        ui.renderEnd(G);
+        ui.openScreen('end');
+    }
+}
+
+// ------------------------------------------------------------------ what to show
+function contextBg() {
+    if (G.mode === 'night' || G.mode === 'gift' || G.morning) return 'hearth';
+    if (G.mode === 'end') return 'dawn';
+    return FLOORS[G.floor].bg;
+}
+function contextMusic() {
+    if (G.mode === 'night' || G.mode === 'gift' || G.morning) return 'night';
+    if (G.mode === 'end') return 'ending';
+    return floorMusic(G.floor);
+}
+
+function render() {
+    dirty = false;
+    const mode = modeNow();
+    ui.show(G, mode);
+    if (mode === 'title') {
+        stage.show({ bg: 'title' });
+        audio.play('title');
+        return;
+    }
+    // a scene's own @bg and @music win until the next scene starts; otherwise the floor or the hearth
+    const scene = mode === 'scene';
+    const pzScene = scene && G.scene.id.startsWith('pz:');
+    stage.show({
+        bg: scene && sceneBg && !pzScene ? sceneBg : contextBg(),
+        cg: scene ? G.stage.cg : null,
+        actors: scene ? G.stage.actors : mode === 'gift' ? [{ id: G.giftTo, expr: 'happy', pos: 'c' }] : [],
+        speaker: scene ? G.scene.cur?.who : null,
+    });
+    if (scene) stage.warm(G.stage.actors.map((a) => a.id));
+    audio.play(scene && sceneMusic ? sceneMusic : contextMusic());
+    ui.renderBar(G);
+    if (mode === 'tower') ui.renderTower(G);
+    if (G.pz) { ui.renderPuzzle(G); ui.setTouch(isTouch() && mode === 'puzzle'); }
+    if (mode === 'night') ui.renderNight(G);
+    if (mode === 'gift') ui.renderGift(G);
+    if (scene && ui.renderLine(G)) {
+        const L = ui.line;
+        if (!L.choice) {
+            if (L.voiced && !skip) audio.say(L.who, L.raw);
+            if (skip || settings.speed === 'instant') ui.finishTyping();
+        }
+    }
+    if (!ui.anyScreen() && mode !== 'scene') {
+        const first = mode === 'tower' ? $('nodes').querySelector('.node.open') : mode === 'night' ? $('night-cards').querySelector('button') : null;
+        if (first && document.activeElement === document.body && matchMedia('(pointer: fine)').matches) first.focus({ preventScroll: true });
+    }
+}
+
+// ------------------------------------------------------------------ game flow
+function refreshTitle() { $('btn-continue').hidden = !hasSave(); }
 
 function startGame(g) {
     G = g;
-    for (const id of [...ui.stack]) ui.closeScreen(id);
-    // a focused button would swallow Space and Enter for the whole game
+    inGame = true;
+    ui.closeAll();
+    ui.log = [];
+    ui.line = null;
+    skip = false;
+    sceneBg = G.mode === 'scene' ? G.stage.bg : null;
+    sceneMusic = G.mode === 'scene' ? G.stage.music : null;
     document.activeElement?.blur?.();
-    mode = 'play';
-    acc = 0;
     input.flush();
-    ui.showHud(true);
-    updateTouch();
+    drain(true);
     saveGame(G);
+    dirty = true;
 }
 
 function toTitle() {
-    for (const id of [...ui.stack]) ui.closeScreen(id);
-    mode = 'title';
-    ui.showHud(false);
-    G = newGame(1);
+    if (G && !G.over) saveGame(G);
+    audio.stopVoice();
+    ui.closeAll();
+    inGame = false;
+    G = null;
+    bot = null;
+    skip = false;
     refreshTitle();
     ui.openScreen('title');
+    dirty = true;
 }
 
-function pause() {
-    if (mode !== 'play' || ui.anyScreen()) return;
-    audio.ui('open');
-    saveGame(G);
+function newFromName() {
+    const name = ($('name-input').value || '').trim().replace(/\s+/g, ' ').slice(0, 14) || 'Rowan';
+    startGame(newGame((Date.now() % 1e9) | 0, name));
+}
+
+function openPause() {
+    if (!inGame || ui.anyScreen()) return;
+    audio.sfx('page', 0.5);
     ui.openScreen('pause');
 }
-
-function updateTouch() {
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches;
-    ui.setTouch(settings.touch === 'on' || (settings.touch === 'auto' && (coarse || input.lastDevice === 'touch')));
+function openBook() {
+    if (!inGame) return;
+    ui.renderBook(G);
+    ui.openScreen('book');
 }
-input.onTouch = updateTouch;
-input.bindStick(document.getElementById('stick-zone'), document.getElementById('stick'), document.querySelector('#stick .knob'));
-input.bindButton(document.getElementById('btn-a'), () => input.pressA());
 
-// ------------------------------------------------------------------ input routing
-function handlePresses() {
-    const press = input.next();               // one per frame: presses never merge
-    if (!press) return;
-    const key = press.key;
+function advanceLine() {
+    if (G?.mode !== 'scene') return;
+    if (ui.line?.choice) return;
+    if (ui.finishTyping()) { audio.sfx('click', 0.15); return; }
+    send({ t: 'next' });
+}
+
+// ------------------------------------------------------------------ wiring
+refreshTitle();
+ui.openScreen('title');
+const unlock = () => { audio.init(); if (!inGame) audio.play('title'); };
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, unlock, { capture: true });
+
+$('title-menu').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    audio.sfx('page', 0.6);
+    const a = b.dataset.act;
+    if (a === 'new') { ui.openScreen('name'); $('name-input').select?.(); }
+    else if (a === 'continue') { const g = loadGame(); if (g) startGame(g); else ui.toast('That save could not be read.'); }
+    else ui.openScreen(a);
+});
+$('name-go').addEventListener('click', newFromName);
+$('pause-menu').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b) return;
+    audio.sfx('page', 0.5);
+    const a = b.dataset.act;
+    if (a === 'resume') ui.closeScreen('pause');
+    else if (a === 'quit') toTitle();
+    else if (a === 'book') { ui.closeScreen('pause'); openBook(); }
+    else ui.openScreen(a);
+});
+$('btn-menu').addEventListener('click', openPause);
+$('btn-book').addEventListener('click', openBook);
+$('end-back').addEventListener('click', toTitle);
+
+$('btn-up').addEventListener('click', () => send({ t: 'floor', n: G.floor + 1 }));
+$('btn-down').addEventListener('click', () => send({ t: 'floor', n: G.floor - 1 }));
+$('stairs-label').addEventListener('click', () => { ui.renderFloors(G); ui.openScreen('floors'); });
+
+$('pz-undo').addEventListener('click', () => send({ t: 'undo' }));
+$('pz-reset').addEventListener('click', () => send({ t: 'reset' }));
+$('pz-hint').addEventListener('click', () => { if (!send({ t: 'hint' })) ui.toast('No hint here.'); });
+$('pz-leave').addEventListener('click', () => send({ t: 'leave' }));
+for (const b of document.querySelectorAll('#dpad .dp')) {
+    b.addEventListener('pointerdown', (e) => { e.preventDefault(); const c = board.dirCmd(G, b.dataset.dir); if (c) send(c); });
+    b.addEventListener('click', (e) => { if (e.detail === 0) { const c = board.dirCmd(G, b.dataset.dir); if (c) send(c); } });
+}
+input.bindBoard($('board'), (x, y) => {
+    if (G?.mode !== 'puzzle') return;
+    const c = board.hit(G, x, y);
+    if (c) send(c);
+}, (dir) => {
+    if (G?.mode !== 'puzzle') return;
+    const c = board.dirCmd(G, dir);
+    if (c) send(c);
+});
+input.onTouch = () => { dirty = true; };
+
+$('vn').addEventListener('click', (e) => {
+    if (e.target.closest('#vn-choices, #vn-tools')) return;
+    advanceLine();
+});
+$('vn-skip').addEventListener('click', () => { skip = !skip; $('vn-skip').classList.toggle('on', skip); if (skip) ui.finishTyping(); });
+$('vn-log-btn').addEventListener('click', () => { ui.renderLog(); ui.openScreen('log'); });
+$('night-sleep').addEventListener('click', () => send({ t: 'sleep' }));
+$('gift-none').addEventListener('click', () => send({ t: 'gift', item: null }));
+
+// ------------------------------------------------------------------ keys
+const DIRKEY = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+function handleKey(p) {
+    const k = p.key;
     if (ui.anyScreen()) {
-        if (key === 'ArrowDown') ui.moveFocus(1);
-        else if (key === 'ArrowUp') ui.moveFocus(-1);
-        else if ((key === 'Escape' || key === 'KeyP') && ui.top() !== 'title' && ui.top() !== 'over') { audio.ui('close'); ui.closeTop(); }
-        else if (key === 'Enter' && press.pad) document.activeElement?.click?.();
+        const top = ui.top();
+        if (k === 'NameEnter') { newFromName(); return; }
+        if (k === 'Escape' && top !== 'title' && top !== 'end') { audio.sfx('page', 0.5); ui.closeTop(); }
+        else if (k === 'ArrowDown' || k === 'ArrowRight') ui.moveFocus(1);
+        else if (k === 'ArrowUp' || k === 'ArrowLeft') ui.moveFocus(-1);
+        else if (k === 'Enter' && p.pad) document.activeElement?.click?.();
         return;
     }
-    if (mode === 'play' && (key === 'Escape' || key === 'KeyP')) pause();
-}
-
-// ------------------------------------------------------------------ events
-function flushEvents() {
-    if (!G.events.length) return;
-    const ev = G.events.splice(0);
-    for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
-    view.onEvents(G, ev);
-    audio.onEvents(G, ev);
-    ui.onEvents(G, ev);
-    if (ev.some((e) => e.type === 'over')) {
-        mode = 'over';
-        clearSave();
-        ui.showHud(false);
-        ui.openScreen('over');
+    if (!inGame) return;
+    const mode = G.mode;
+    if (k === 'Escape') { if (mode === 'puzzle') send({ t: 'leave' }); else openPause(); return; }
+    if (k === 'KeyB') { openBook(); return; }
+    if (mode === 'scene') {
+        if (ui.line?.choice) {
+            const n = /^Digit(\d)$/.exec(k);
+            if (n) { const b = $('vn-choices').children[+n[1] - 1]; b?.click(); }
+            else if (k === 'ArrowDown' || k === 'ArrowRight') ui.moveFocus(1, $('vn-choices'));
+            else if (k === 'ArrowUp' || k === 'ArrowLeft') ui.moveFocus(-1, $('vn-choices'));
+            else if (k === 'Enter' && p.pad) document.activeElement?.click?.();
+            return;
+        }
+        if (k === 'Space' || k === 'Enter' || k === 'ArrowRight' || k === 'KeyZ' || k === 'NumpadEnter') advanceLine();
+        else if (k === 'KeyS') $('vn-skip').click();
+        else if (k === 'KeyL') $('vn-log-btn').click();
+        return;
     }
+    if (mode === 'puzzle') {
+        if (DIRKEY[k]) { const c = board.dirCmd(G, DIRKEY[k]); if (c) send(c); }
+        else if (k === 'Space' || k === 'Period' || k === 'KeyZ') { const c = board.dirCmd(G, 'z'); if (c) send(c); }
+        else if (k === 'KeyU' || k === 'Backspace') send({ t: 'undo' });
+        else if (k === 'KeyR') send({ t: 'reset' });
+        else if (k === 'KeyH') $('pz-hint').click();
+        return;
+    }
+    const scope = mode === 'tower' ? $('tower') : mode === 'night' ? $('night') : mode === 'gift' ? $('gift') : null;
+    if (mode === 'tower' && k === 'KeyF') { $('stairs-label').click(); return; }
+    if (mode === 'tower' && k === 'PageUp' && !$('btn-up').disabled) { $('btn-up').click(); return; }
+    if (mode === 'tower' && k === 'PageDown' && !$('btn-down').disabled) { $('btn-down').click(); return; }
+    if (scope && (k === 'ArrowDown' || k === 'ArrowRight')) ui.moveFocus(1, scope);
+    else if (scope && (k === 'ArrowUp' || k === 'ArrowLeft')) ui.moveFocus(-1, scope);
+    else if (k === 'Enter' && p.pad) document.activeElement?.click?.();
 }
 
 // ------------------------------------------------------------------ frame loop
 function frame(now) {
     requestAnimationFrame(frame);
-    const dt = Math.min(MAX_FRAME, (now - last) / 1000);
+    const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     time += dt;
-    handlePresses();
-
-    const running = mode === 'play' && !ui.anyScreen();
-    // back from a menu: the key or tap that closed it must not also act in the game (game-078)
-    if (running && !wasRunning) input.flush();
-    wasRunning = running;
-    if (running) {
-        acc += dt * FAST;
-        let n = 0;
-        while (acc >= STEP && n < 12 * FAST) {
-            const inp = bot ? botInput(G, bot) : input.state();
-            step(G, inp, STEP);
-            input.consumeEdges();             // only once a step has seen them
-            acc -= STEP;
-            n++;
+    input.poll();
+    const p = input.next();
+    if (p) handleKey(p);
+    if (inGame && bot && !ui.anyScreen()) {
+        for (let i = 0; i < FAST && G && !G.over; i++) {
+            const c = botCommand(G, bot);
+            if (!c) { bot = null; break; }
+            act(G, c);
+            drain(FAST > 4);
         }
-        saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
-    } else acc = 0;
-    flushEvents();
-    view.frame(G, dt, time);
-    if (mode === 'play') ui.hud(G);
+        dirty = true;
+    }
+    if (inGame && skip && G.mode === 'scene' && !ui.anyScreen()) {
+        if (ui.line?.choice) { skip = false; $('vn-skip').classList.remove('on'); }
+        else { ui.finishTyping(); send({ t: 'next' }); }
+    } else if (skip && inGame && G.mode !== 'scene') { skip = false; $('vn-skip').classList.remove('on'); }
+    if (dirty) render();
+    if (inGame && G.mode === 'scene') ui.typing(dt);
+    if (inGame && G.pz && !$('puzzle').hidden) board.frame(G, dt, time);
 }
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+const onResize = () => { dirty = true; };
+window.addEventListener('resize', onResize);
+window.visualViewport?.addEventListener('resize', onResize);
+document.addEventListener('visibilitychange', () => { if (document.hidden && inGame) saveGame(G); });
+window.addEventListener('pagehide', () => { if (inGame) saveGame(G); });
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 
@@ -175,13 +329,40 @@ requestAnimationFrame((t) => { last = t; frame(t); });
 if (DEBUG) {
     window.__ta = {
         get G() { return G; },
-        get mode() { return mode; },
-        seen, view, ui, audio, input,
-        start(seed = 1) { startGame(newGame(seed)); return G; },
-        autoplay(on = true) { bot = on ? makeBot() : null; },
-        /** Run the sim ahead synchronously with the bot playing; events reach the view as usual. */
-        ff(sec) { const b = makeBot(); for (let t = 0; t < sec && !G.over; t += STEP) step(G, botInput(G, b), STEP); flushEvents(); },
-        save: () => saveGame(G),
-        hasSave,
+        get mode() { return modeNow(); },
+        get screen() { return ui.top(); },
+        seen,
+        ui, board, stage, audio,
+        start(seed = 1, name = 'Rowan') { startGame(newGame(seed, name)); },
+        send,
+        /** The bot plays FAST commands a frame until it stops (null) or auto(false). */
+        auto(on = true, opts = {}) { bot = on ? makeBot(opts) : null; },
+        /** Play n bot commands at once, quietly. Returns how many it played. */
+        run(n = 1, opts = {}) {
+            const b = bot || makeBot(opts);
+            let k = 0;
+            for (; k < n && G && !G.over; k++) {
+                const c = botCommand(G, b);
+                if (!c) break;
+                act(G, c);
+                drain(true);
+            }
+            if (G && !G.over) saveGame(G);
+            dirty = true;
+            return k;
+        },
+        /** Play until a mode (or the end), at most n commands. */
+        until(mode, n = 5000, opts = {}) {
+            const b = bot || makeBot(opts);
+            for (let k = 0; k < n && G && !G.over; k++) {
+                if (G.mode === mode) break;
+                const c = botCommand(G, b);
+                if (!c) break;
+                act(G, c);
+                drain(true);
+            }
+            dirty = true;
+            return G?.mode;
+        },
     };
 }
