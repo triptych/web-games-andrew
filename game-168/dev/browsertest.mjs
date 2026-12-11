@@ -2,7 +2,7 @@
  * browsertest.mjs — the real game in real Chromium (SwiftShader WebGL).
  *
  * desktop (1280×760): boot to the title with no errors, the ← Games link on top → New Voyage →
- *   the sea chart → a battle node → the first sailor is selected → a real mouse click on a legal
+ *   the sea chart → a battle node → nobody is selected → a click on a sailor selects them (a second keeps them) → a real mouse click on a legal
  *   tile places them → keys 1-9 select, Escape deselects, Escape pauses and the sim stops →
  *   Resume → Set Sail! calls a wave, F changes speed → Save & Quit → Continue restores the
  *   battle → the bot plays the voyage out (ff in battles, autoplay on the sheets) to the end
@@ -12,13 +12,18 @@
  *   battle, a tap on a legal tile places a sailor, HUD and dock controls are ≥ 44 px and on
  *   screen, no sideways scroll, the canvas matches the visible viewport, ❚❚ pauses and stays. On its side
  *   the field takes 90% of the height and its tiles are at least 1.3× the upright ones.
+ * tutorial (1280×760 mouse, 390×844 and 844×390 touch, tips on; every other run has ?tips=0): New Voyage opens the
+ *   chart under a NEW! card → the first battle starts with nobody selected and the coach panel on step 1, on screen,
+ *   clear of the HUD and dock, letting taps through, the sailor to tap glowing → tap it, tap the starred tile, twice
+ *   (nobody is auto-picked) → step 3 points at Set Sail! → the first foe's NEW! card pauses the battle → Got it →
+ *   the battle runs, the coach steps aside and the tutorial is remembered; Settings → Replay tutorial forgets it.
  * nostorage: localStorage throws; the game still boots, plays a battle and can't save.
  * Fails on any console error, page error or failed request.
  *
  *   python3 -m http.server 8168          # from the REPO ROOT
  *   node game-168/dev/browsertest.mjs
  *
- * Env: BASE (default http://127.0.0.1:8168), ONLY=desktop,phones,nostorage, THREE_PKG.
+ * Env: BASE (default http://127.0.0.1:8168), ONLY=tutorial,desktop,phones,nostorage, THREE_PKG.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -37,7 +42,7 @@ let fails = 0;
 let errors = [];
 let browser = null;
 
-async function open(viewport, { touch = false, nostorage = false } = {}) {
+async function open(viewport, { touch = false, nostorage = false, tips = false } = {}) {
     if (browser) await browser.close();
     browser = await chromium.launch({
         executablePath: process.env.PW_CHROMIUM_PATH || undefined,
@@ -63,7 +68,8 @@ async function open(viewport, { touch = false, nostorage = false } = {}) {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('requestfailed', (r) => { if (!r.url().includes('favicon')) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
-    await page.goto(`${BASE}/game-168/index.html?debug=1&fast=4`);
+    // the tutorial gets its own run; everywhere else its panel and NEW! cards are off (tips=0)
+    await page.goto(`${BASE}/game-168/index.html?debug=1&fast=4${tips ? '' : '&tips=0'}`);
     await page.waitForFunction(() => window.__bb && __bb.mode === 'title', null, { timeout: 60000 });
     return page;
 }
@@ -122,7 +128,12 @@ async function intoBattle(page, press) {
     await until(page, () => __bb.screen === 'chart' && !document.getElementById('chart').hidden, 'New Voyage opens the sea chart');
     await press('#chart-body .node.battle[data-cmd]');
     await until(page, () => __bb.screen === 'battle' && !document.getElementById('hud').hidden, 'a battle node starts a battle with the HUD up');
-    await until(page, () => !!__bb.sel, 'the first sailor to place is selected');
+    check(await Q(page, () => !__bb.sel), 'nobody is selected until the captain picks a sailor');
+    await press('#dock-crew .mate.bench');
+    await until(page, () => !!__bb.sel, 'tapping a sailor in the dock selects them');
+    await press('#dock-crew .mate.sel');
+    await page.waitForTimeout(200);
+    check(await Q(page, () => !!__bb.sel), 'a second tap on the same sailor keeps them selected');
 }
 
 async function desktop() {
@@ -256,6 +267,86 @@ async function phone(w, h) {
 }
 
 // ======================================================================
+// The first battle's tutorial, with real clicks or taps: NEW! cards pause, the coach panel points the way.
+async function tutorial(w, h, touch) {
+    console.log(`\n== tutorial ${w}×${h}${touch ? ' (touch only)' : ''}`);
+    const page = await open({ width: w, height: h }, { touch, tips: true });
+    const at = async (p) => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); };
+    const press = async (sel) => {
+        const p = await Q(page, (s) => { const e = document.querySelector(s); const b = e?.getBoundingClientRect(); return b && { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
+        if (p) await at(p);
+        return !!p;
+    };
+    const star = () => Q(page, () => { const t = __bb.view.coachTile; return t && { ...__bb.view.toClient(t.x + 0.5, t.y + 0.5), tx: t.x, ty: t.y, uid: __bb.sel && __bb.sel.uid }; });
+    const coach = () => Q(page, () => {
+        const c = document.getElementById('coach');
+        if (c.hidden) return null;
+        const r = c.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height - 8);
+        const hud = document.getElementById('hud').getBoundingClientRect(), dock = document.getElementById('dock').getBoundingClientRect();
+        const over = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        return {
+            text: document.getElementById('coach-text').textContent, step: document.getElementById('coach-step').textContent,
+            onScreen: r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5,
+            clear: !over(r, hud) && !over(r, dock), passThrough: !c.contains(hit),
+            glow: document.querySelector('.coach-glow')?.id || document.querySelector('.coach-glow')?.className || null,
+        };
+    });
+
+    await press('#title-menu [data-act="new"]');
+    await until(page, () => __bb.ui.top() === 'tip' && !document.getElementById('chart').hidden, 'the sea chart opens with a NEW! card about it');
+    await shot(page, `tut-${w}x${h}-chart`);
+    await press('#tip-ok');
+    await until(page, () => document.getElementById('tip').hidden, '"Got it!" closes the card');
+    await press('#chart-body .node.battle[data-cmd]');
+    await until(page, () => __bb.screen === 'battle' && !document.getElementById('coach').hidden, 'the first battle opens with the coach panel');
+    await page.waitForTimeout(300);
+    let c = await coach();
+    check(await Q(page, () => !__bb.sel), 'nobody is selected: picking a sailor is step one');
+    check(c && c.step === 'Step 1 of 4' && /tap .+ in your crew dock/.test(c.text), `step 1 asks for a sailor from the dock ("${c?.text.slice(0, 50)}…")`);
+    check(c && c.onScreen && c.clear, 'the panel is on screen and clear of the HUD and the dock');
+    check(c && c.passThrough, 'a tap on the panel goes through to the field');
+    check(c && /mate/.test(c.glow || ''), 'the sailor to tap glows');
+    await shot(page, `tut-${w}x${h}-1pick`);
+
+    for (let n = 0; n < 2; n++) {
+        await until(page, () => !!document.querySelector('#dock-crew .mate.bench.coach-glow'), `sailor ${n + 1}: a sailor on the bench glows`);
+        await press('#dock-crew .coach-glow');
+        await until(page, () => !!__bb.sel && !!__bb.view.coachTile, `sailor ${n + 1}: tapping the glowing sailor selects them and stars a tile`);
+        c = await coach();
+        check(c && c.step === 'Step 2 of 4' && /tap the ★ tile/.test(c.text), 'step 2 asks for the starred tile');
+        if (n === 0) await shot(page, `tut-${w}x${h}-2place`);
+        const t = await star();
+        await at(t);
+        await until(page, (q) => __bb.G.battle.units.some((u) => u.uid === q.uid && u.tx === q.tx && u.ty === q.ty) && !__bb.sel, `sailor ${n + 1}: tapping the star places them, and nobody else is picked for you`, 30000, t);
+    }
+    await page.waitForTimeout(300);
+    c = await coach();
+    check(c && c.step === 'Step 3 of 4' && /Set Sail!/.test(c.text) && c.glow === 'btn-wave', 'step 3 points at Set Sail!, which glows');
+    await shot(page, `tut-${w}x${h}-3sail`);
+    await press('#btn-wave');
+    await until(page, () => __bb.G.battle.wave === 1 && __bb.ui.top() === 'tip' && /New foe/.test(document.getElementById('tip-title').textContent), 'the first foe brings a NEW! card about it', 60000);
+    const t0 = await Q(page, () => __bb.G.battle.t);
+    await page.waitForTimeout(500);
+    check(await Q(page, (t) => __bb.G.battle.t === t, t0), 'the battle waits while the card is open');
+    c = await coach();
+    check(c && c.step === 'Step 4 of 4', 'step 4 explains the fight');
+    await shot(page, `tut-${w}x${h}-4card`);
+    // every card the first battle brings, then the battle runs and the tutorial is remembered
+    for (let i = 0; i < 6; i++) {
+        if (!(await Q(page, () => __bb.ui.top() === 'tip'))) break;
+        await press('#tip-ok');
+        await page.waitForTimeout(400);
+    }
+    await until(page, (t) => __bb.G.battle.t > t + 0.3, 'closing the cards lets the battle run', 30000, t0);
+    await Q(page, () => { __bb.coach.fightT = 99; });
+    await until(page, () => document.getElementById('coach').hidden && JSON.parse(localStorage.getItem('broadside-bay.v1.tips') || '[]').includes('intro'), 'the coach steps aside, and the tutorial is remembered');
+    await Q(page, () => document.getElementById('set-tips').click());
+    check(await Q(page, () => !JSON.parse(localStorage.getItem('broadside-bay.v1.tips')).includes('intro')), 'Settings → Replay tutorial forgets it');
+    reportErrors(`tutorial ${w}×${h}`);
+}
+
+// ======================================================================
 async function nostorage() {
     console.log('\n== blocked storage');
     const page = await open({ width: 1280, height: 760 }, { nostorage: true });
@@ -266,6 +357,7 @@ async function nostorage() {
 }
 
 try {
+    if (want('tutorial')) { await tutorial(1280, 760, false); await tutorial(390, 844, true); await tutorial(844, 390, true); }
     if (want('desktop')) await desktop();
     // 780×300 is an iPhone on its side behind Safari's bars: the shortest landscape a player will see
     if (want('phones')) { await phone(390, 844); await phone(844, 390); await phone(780, 300); }

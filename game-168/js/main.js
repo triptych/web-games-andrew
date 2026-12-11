@@ -3,11 +3,12 @@
 //
 // ?debug=1 exposes window.__bb for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME } from './config.js';
+import { STEP, MAX_FRAME, SAVE_KEY } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
+import { Coach } from './coach.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave, loadBest, saveBest } from './save.js';
 import { newGame, act as simAct, step } from './sim/game.js';
 import { makeBot, botAct } from './sim/bot.js';
@@ -35,6 +36,9 @@ const ui = new UI({
     getG: () => G,
 });
 ui.best = loadBest();
+const coach = new Coach({ ui, view, audio, key: SAVE_KEY + '.tips' });
+if (params.get('tips') === '0') coach.on = false;
+$('set-tips').addEventListener('click', () => { audio.ui('click'); coach.reset(); ui.toast('The tutorial will show again.'); });
 ui.onNew = () => startGame(newGame(freshSeed()));
 ui.onTitle = () => toTitle();
 
@@ -48,6 +52,7 @@ let hold = 0;                // seconds the end of a battle plays out before its
 let sel = null;              // { uid }: the crew member being placed or moved
 let bot = null, botT = 0;
 let sideTip = false;         // the turn-your-phone tip, once a session
+let lastScr = null;          // the screen last frame, so the coach hears about a new one
 const seen = {};             // a count of every sim event drained, for the tests
 
 const freshSeed = () => (Date.now() % 1e9) | 0;
@@ -59,7 +64,7 @@ function act(c) {
     const before = G.screen;
     const err = simAct(G, c);
     if (!err && G.screen !== before) sel = null;
-    flushEvents();                           // (a battle's start selects the first sailor to place)
+    flushEvents();
     if (!err && G.screen !== before && !G.over) saveGame(G);
     return err;
 }
@@ -73,11 +78,6 @@ function select(uid) {
     view.hover = u ? { x: u.tx, y: u.ty } : view.hover;
 }
 
-function nextBench(after) {
-    const B = G.battle;
-    return G.roster.find((c) => c.id !== after && !B.units.some((u) => u.uid === c.id)) || null;
-}
-
 /** A tap (or Enter) on a tile of the field. */
 function tapTile(t, wx = t.x + 0.5, wy = t.y + 0.5) {
     const B = G.battle;
@@ -89,11 +89,11 @@ function tapTile(t, wx = t.x + 0.5, wy = t.y + 0.5) {
     }
     if (sel) {
         if (hit && hit.uid !== sel.uid) { select(hit.uid); return; }
-        if (hit && hit.uid === sel.uid && hit.tx === t.x && hit.ty === t.y) { select(null); return; }
+        if (hit && hit.uid === sel.uid && hit.tx === t.x && hit.ty === t.y) return;   // their own tile: nothing to do
         const placed = B.units.some((u) => u.uid === sel.uid);
         const err = act(placed ? { type: 'move', uid: sel.uid, x: t.x, y: t.y } : { type: 'place', uid: sel.uid, x: t.x, y: t.y });
         if (err) { ui.toast(err); audio.ui('no'); return; }
-        if (!placed) { const n = nextBench(sel.uid); select(n ? n.id : null); } else select(null);
+        select(null);                            // one tap, one sailor: the next is the captain's pick
         return;
     }
     if (hit) select(hit.uid);
@@ -125,7 +125,7 @@ $('dock-crew').addEventListener('click', (e) => {
     const uid = +b.dataset.uid;
     const c = G.roster.find((m) => m.id === uid);
     if (c && c.offer && sel && sel.uid === uid) { ui.openPerk(uid); return; }
-    select(sel && sel.uid === uid ? null : uid);
+    if (!sel || sel.uid !== uid) select(uid);       // a second tap keeps the pick (✕ or a tap off the field drops it)
 });
 $('sel-perk').addEventListener('click', () => { if (sel) { audio.ui('open'); ui.openPerk(sel.uid); } });
 $('sel-cancel').addEventListener('click', () => select(null));
@@ -171,7 +171,6 @@ function startGame(g) {
     mode = 'play';
     acc = 0; hold = 0; sel = null; saveT = 0;
     input.flush();
-    if (G.screen === 'battle' && G.battle && G.battle.wave === 0) { const n = nextBench(0); if (n) select(n.id); }
     if (!G.over) saveGame(G);
 }
 
@@ -209,7 +208,7 @@ function handlePresses() {
     if (hold > 0) { if (k === 'Enter' || k === 'Space') hold = 0; return; }
     const B = G.battle;
     const digit = /^Digit([1-9])$/.exec(k);
-    if (digit) { const c = G.roster[+digit[1] - 1]; if (c) select(sel && sel.uid === c.id ? null : c.id); return; }
+    if (digit) { const c = G.roster[+digit[1] - 1]; if (c) select(c.id); return; }
     if (k === 'BracketLeft' || k === 'BracketRight') {
         const i = sel ? G.roster.findIndex((c) => c.id === sel.uid) : -1;
         const n = G.roster.length;
@@ -238,12 +237,11 @@ function flushEvents() {
     view.onEvents(G, ev);
     audio.onEvents(G, ev);
     ui.onEvents(G, ev);
+    coach.onEvents(G, ev);
     for (const e of ev) {
         if (e.type === 'battleWon' || e.type === 'battleLost') { hold = e.type === 'battleWon' ? 2.4 : 2.8; sel = null; }
         if (e.type === 'battleStart') {
-            const n = nextBench(0);
-            if (n) select(n.id);
-            if (!sideTip && view.h > view.w * 1.2 && matchMedia('(pointer: coarse)').matches) { sideTip = true; ui.toast('Tip: turn your phone sideways for a bigger battlefield.'); }
+            if (!sideTip && coach.has('intro') && view.h > view.w * 1.2 && matchMedia('(pointer: coarse)').matches) { sideTip = true; ui.toast('Tip: turn your phone sideways for a bigger battlefield.'); }
         }
         if (e.type === 'over' || e.type === 'won') {
             clearSave();
@@ -309,6 +307,9 @@ function frame(now) {
     flushEvents();
     const scr = screenNow();
     if (mode === 'play') ui.sync(G, scr);
+    if (scr !== lastScr) { lastScr = scr; if (mode === 'play') coach.onScreen(scr); }
+    // a NEW! card waits for a quiet moment: never over a battle's last seconds or the end of the voyage
+    coach.pump(mode === 'play' && G && !G.over && hold <= 0 && scr !== 'end');
     if (sel && G && !G.roster.some((c) => c.id === sel.uid)) sel = null;
     audio.play(musicFor());
     audio.ambient(scr === 'battle' || scr === 'end');
@@ -332,6 +333,7 @@ function frame(now) {
     view.sel = scr === 'battle' ? sel : null;
     view.frame(G, dt, time, scr);
     if ((scr === 'battle' || scr === 'end') && G) ui.hud(G, scr === 'battle' ? sel : null);
+    coach.frame(mode === 'play' ? G : null, scr, sel, running ? dt * G.speed : 0);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -350,7 +352,9 @@ if (DEBUG) {
         get mode() { return mode; },
         get screen() { return screenNow(); },
         get sel() { return sel; },
-        seen, view, ui, audio, input,
+        seen, view, ui, audio, input, coach,
+        /** Tutorial panel and NEW! cards on or off (the bot voyage turns them off). */
+        tips(on = true) { coach.on = on; if (!on) { coach.queue = []; if (ui.top() === 'tip') ui.closeScreen('tip'); } },
         start(seed = 1) { startGame(newGame(seed)); return G; },
         act: (c) => act(c),
         select: (uid) => select(uid),

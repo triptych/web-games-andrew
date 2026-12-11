@@ -22,31 +22,47 @@ const has = (G, t) => G.trinkets.includes(t);
 /** Difficulty step of the voyage: 0 at the first battle, 14 at the last boss. */
 export const depth = (G) => (G.act - 1) * RUN.steps + G.step;
 
-function foePool(act) {
+function foePool(act, d) {
     return Object.keys(ENEMIES).filter((id) => {
         const E = ENEMIES[id];
-        return !E.boss && !E.elite && E.cost > 0 && E.act <= act;
+        return !E.boss && !E.elite && E.cost > 0 && E.act <= act && (E.from || 0) <= d;
     });
 }
 
-/** The waves of a battle, rolled from the voyage's seed: lists of { id, kind, at } (at: seconds into the wave). */
-export function makeWaves(G, kind) {
+/**
+ * The waves of a battle, rolled from the voyage's seed: lists of { id, at, lane } (at: seconds into the wave).
+ * Each foe goes to the lane carrying the least so far (by cost), and is picked to suit that lane, so no lane gets
+ * a whole wave: a wave the crew can cover lane by lane can be beaten without losing any of the hoard.
+ */
+export function makeWaves(G, kind, lanes = [{ kind: 'sea' }, { kind: 'land' }]) {
     const rng = G.rng;
     const d = depth(G);
-    const pool = foePool(G.act);
+    const pool = foePool(G.act, d);
     const n = kind === 'battle' ? BATTLE.waves : BATTLE.waves + 1;
     const waves = [];
     for (let w = 0; w < n; w++) {
         let budget = DIFF.budget(d, w) * (kind === 'elite' ? 1.2 : 1);
         const list = [];
+        const load = lanes.map(() => 0);
+        const laneFor = (id) => {
+            let best = -1;
+            lanes.forEach((l, i) => { if (l.kind === ENEMIES[id].move && (best < 0 || load[i] < load[best])) best = i; });
+            if (best >= 0) load[best] += ENEMIES[id].cost;
+            return best;
+        };
+        const lanesOf = {};
         if (kind === 'elite' && w === n - 1) {
             const el = G.act === 1 ? ['brig_e'] : G.act === 2 ? ['captain_e', 'brig_e'] : ['brig_e', 'captain_e'];
-            for (const id of el) { list.push(id); budget -= ENEMIES[id].cost; }
+            for (const id of el) if (lanes.some((l) => l.kind === ENEMIES[id].move)) { list.push(id); lanesOf[list.length - 1] = laneFor(id); budget -= ENEMIES[id].cost; }
         }
         if (kind === 'boss' && w === n - 1) { list.push(BOSS_BY_ACT[G.act]); budget *= 0.45; }
         let guard = 0;
         while (budget > 3.5 && list.length < DIFF.maxFoes && guard++ < 300) {
-            const fit = pool.filter((id) => ENEMIES[id].cost <= budget);
+            // the lightest lane chooses: only foes that can sail or walk it (any foe, if none of those fit)
+            let li = 0;
+            load.forEach((v, i) => { if (v < load[li]) li = i; });
+            let fit = pool.filter((id) => ENEMIES[id].cost <= budget && ENEMIES[id].move === lanes[li].kind);
+            if (!fit.length) fit = pool.filter((id) => ENEMIES[id].cost <= budget && lanes.some((l) => l.kind === ENEMIES[id].move));
             if (!fit.length) break;
             // cheap foes come in bunches: weight by 1 / sqrt(cost), so a wave is mostly small fry with a few brutes
             let tot = 0;
@@ -54,16 +70,19 @@ export function makeWaves(G, kind) {
             let r = rng() * tot, pick = fit[0];
             for (const id of fit) { r -= 1 / Math.sqrt(ENEMIES[id].cost); if (r <= 0) { pick = id; break; } }
             list.push(pick);
+            lanesOf[list.length - 1] = laneFor(pick);
             budget -= ENEMIES[pick].cost;
         }
         // the brutes lead (they're slow), then the rest, shuffled
-        const big = list.filter((id) => ENEMIES[id].elite || ENEMIES[id].boss);
-        const rest = list.filter((id) => !(ENEMIES[id].elite || ENEMIES[id].boss));
+        const tagged = list.map((id, i) => ({ id, lane: lanesOf[i] ?? -1 }));
+        const big = tagged.filter((f) => ENEMIES[f.id].elite || ENEMIES[f.id].boss);
+        const rest = tagged.filter((f) => !(ENEMIES[f.id].elite || ENEMIES[f.id].boss));
         for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
         let at = 0;
-        const gap = BATTLE.spacing * Math.min(1, 28 / Math.max(1, list.length));   // a big wave comes in thicker
-        waves.push(big.concat(rest).map((id) => {
+        const gap = BATTLE.spacing * DIFF.spacingAt(d) * Math.min(1, 28 / Math.max(1, list.length));   // a big wave comes in thicker
+        waves.push(big.concat(rest).map(({ id, lane }) => {
             const s = { id, at: Math.round(at * 100) / 100 };
+            if (lane >= 0 && !ENEMIES[id].boss) s.lane = lane;      // a boss takes the main channel
             at += gap * (0.6 + rng() * 0.8);
             return s;
         }));
@@ -75,7 +94,7 @@ export function newBattle(G, node) {
     const grid = gridFor(node.map);
     return {
         map: node.map, kind: node.type, t: 0,
-        waves: makeWaves(G, node.type), wave: 0, spawnQ: [], waveT: 0,
+        waves: makeWaves(G, node.type, grid.lanes), wave: 0, spawnQ: [], waveT: 0,
         timer: null,                       // seconds until the next wave sails in on its own; null = waiting for the captain
         foes: [], units: [], shots: [], nid: 1,
         done: false, won: false, kills: 0, leaks: 0, gold: 0,
@@ -483,7 +502,7 @@ export function stepBattle(G, dt) {
     if (!B || B.done) return;
     B.t += dt;
     if (B.wave > 0) B.waveT += dt;
-    while (B.spawnQ.length && B.spawnQ[0].at <= B.waveT) spawnFoe(G, B.spawnQ.shift().id);
+    while (B.spawnQ.length && B.spawnQ[0].at <= B.waveT) { const s = B.spawnQ.shift(); spawnFoe(G, s.id, s.lane); }
     if (B.timer !== null) {
         B.timer -= dt;
         if (B.timer <= 0) startWave(G);

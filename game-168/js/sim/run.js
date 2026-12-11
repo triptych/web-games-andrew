@@ -55,10 +55,14 @@ export function makeChart(G) {
         return n;
     };
     const steps = [];
-    // 1: two battles on different maps where possible
-    const a = node('battle'), b = node('battle');
-    if (b.map === a.map && maps.length > 1) b.map = maps.find((m) => m !== a.map && MAPS_BY_ACT[G.act].includes(m)) || maps.find((m) => m !== a.map);
-    steps.push([a, b]);
+    // 1: the voyage opens with one battle on Half Moon Beach, two lanes that the two starting sailors can cover
+    // (it is where the tutorial teaches placing); later acts open with two battles on different maps
+    if (G.act === 1) steps.push([{ type: 'battle', map: 'half_moon' }]);
+    else {
+        const a = node('battle'), b = node('battle');
+        if (b.map === a.map && maps.length > 1) b.map = maps.find((m) => m !== a.map && MAPS_BY_ACT[G.act].includes(m)) || maps.find((m) => m !== a.map);
+        steps.push([a, b]);
+    }
     // 2-3: a mix, never two of a kind
     for (let s = 1; s <= 2; s++) {
         const kinds = ['battle', 'elite', 'event', 'treasure'];

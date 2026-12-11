@@ -67,13 +67,36 @@ Jolly Roger, Dry Powder, Treasure Map, Ship's Bell, Captain's Cutlass.
 ## Controls
 
 - **Mouse or touch:** tap a sailor in the dock (or on the field) to select them, then tap a tile to place or
-  move them. Tap the selected sailor again to deselect them.
+  move them. Nothing is selected for you. ✕, Escape or a tap off the field deselects.
 - **Keys:** 1–9 or [ ] pick a sailor. The arrows move the cursor and Enter or Space places them. Enter or Space
   with nothing selected calls the next wave. F changes the speed, H hires, Escape deselects or pauses, and P
   pauses.
 - **Gamepad:** the d-pad and A in the menus, Start to pause.
 - On a phone held upright the field is small, so the game suggests turning it sideways once. On its side the HUD
   becomes a column on the left and the dock a column on the right, so the field gets the whole height.
+
+## Tutorial
+
+`js/coach.js`, UI only (the sim never knows). What has been shown is kept under `broadside-bay.v1.tips`;
+Settings → Replay tutorial clears it, and `?tips=0` turns it all off (the tests).
+
+- **The coach** walks the first battle in four steps, in a big panel that never takes a tap (only its Skip link):
+  tap the glowing sailor in the dock → tap the ★ tile (the view marks the best-scoring legal tile) → the second
+  sailor → Set Sail! (it glows) → "your crew fire on their own". A hand points at the target. The panel sits
+  above or below the field when there is room (a tall phone), else over the half of it away from the target. In
+  later battles it warns before the first wave when a lane has no crew of its kind.
+- **NEW! cards** pause the game, one at a time when nothing else is open: the chart, between waves (moving crew,
+  calling early), hiring (from the second battle, with gold to spend), level-up, KO, every foe and boss on first
+  sight (with a counter), the spoils, the port and each new act.
+
+## Opening and wave balance (1.1.0)
+
+- Act 1 opens with one battle (Half Moon Beach), not a choice. Foes have a `from` step: rowboats and cutlass
+  pirates first, sharks and powder monkeys from step 1, jellyfish and mermaids from step 2.
+- Each foe in a wave goes to the lane carrying the least so far and is picked to suit it, so lanes share a wave.
+- The first two steps' budgets are scaled down (×0.45, ×0.75) and spaced out (`DIFF.spacingAt`); waves grow by
+  at most 38% each; foes gain 26% health a step; Blackgill has 800 health and 2 armor.
+- Checked by `simtest` (opening): the two starting sailors, no hires, clear the opening without loss on 30 seeds.
 
 ## Architecture (sim/view)
 
@@ -92,12 +115,14 @@ Jolly Roger, Dry Powder, Treasure Map, Ship's Bell, Captain's Cutlass.
 - `js/ui.js`: the DOM sheets for the chart, reward, port, event, treasure, crew, hire, game over and won
   screens, plus the HUD, the dock and the toasts. Commands are JSON in `data-cmd` and go through `act()`.
 - `js/audio.js`: the ElevenLabs music and effects, with synth fallbacks.
+- `js/coach.js`: the tutorial panel and NEW! cards (see Tutorial).
 - `js/main.js`: the modes, the fixed step (only battles step) and the input routing.
 
 ## Testing
 
-See [dev/README.md](dev/README.md). Balance as of 1.0.0, with 8 seeds and a whole voyage each: the careful bot
-captain wins 7 of 8 and the careless one wins none.
+See [dev/README.md](dev/README.md). Balance as of 1.1.0, with 8 seeds and a whole voyage each: the careful bot
+captain wins 6 of 8 (19 of 24 on 24 seeds) and the careless one wins none. Waves cleared without loss by the careful
+bot: act 1 battles 95%, the act 1 boss 73%, act 2 77%/100%, act 3 89%/93% (battles/boss).
 
 ## Assets
 
@@ -106,6 +131,9 @@ Art: fal (FLUX), see [dev/art/README.md](dev/art/README.md). Music and sound eff
 
 ## Changelog
 
+- **1.1.0**: a tutorial. Nothing is auto-selected; a coach panel walks the first battle tap by tap, and NEW!
+  cards introduce each mechanic, foe and boss the first time. The opening brings in one foe kind at a time and
+  waves are split between lanes, so early waves can be beaten without losing any hoard.
 - **1.0.1**: turning a phone sideways now makes the field clearly bigger. The HUD is a left-hand column in
   landscape, so the field gets the whole height.
 - **1.0.0**: first release. Three acts and three bosses, 8 crew types, 13 foes, 6 maps, 12 perks, 12 trinkets
