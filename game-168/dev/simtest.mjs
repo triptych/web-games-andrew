@@ -13,6 +13,8 @@
  * 4. rules: placing and moving crew, waves and the early-call bonus, leaks, kills, gold, armor, splash, slows,
  *    experience, level-ups and perks, charm and the shanty singer, KO and revival, the specials of every foe and boss.
  * 5. voyage: the chart, rewards, ports, events, treasure, the act change and the end of the voyage.
+ * 5b. opening: the voyage opens on Half Moon Beach with gentle waves and one new foe at a time; the two starting
+ *    sailors, never hiring, clear it without losing any hoard.
  * 6. determinism: the same seed and commands give the same voyage; a save made mid-battle plays on identically.
  * 7. bot: whole voyages on SEEDS seeds with invariants checked every step; the balance table is printed.
  */
@@ -519,6 +521,63 @@ if (want('voyage')) {
 }
 
 // ====================================================================================================== determinism
+if (want('opening')) {
+    section('opening');
+    // The owner: "on the second wave there's no way to avoid getting damaged. The waves should be possible to be
+    // fully defeated". The voyage opens on Half Moon Beach (two lanes, one per starting sailor), with gentler waves
+    // and one new kind of foe at a time, so the two starting sailors can clear it without losing any of the hoard.
+    const G0 = Gm.newGame(77);
+    ok(G0.chart[0].length === 1 && G0.chart[0][0].type === 'battle' && G0.chart[0][0].map === 'half_moon', 'the voyage opens with one battle, on Half Moon Beach');
+    let early = true, later = new Set();
+    for (let s = 1; s <= 30; s++) {
+        const G = Gm.newGame(s);
+        Gm.act(G, { type: 'go', i: 0 });
+        for (const w of G.battle.waves) for (const f of w) if ((ENEMIES[f.id].from || 0) > 0) early = false;
+        G.step = 2;
+        for (const w of Bat.makeWaves(G, 'battle')) for (const f of w) later.add(f.id);
+    }
+    ok(early, 'the opening battle has only foes that come from the start (rowboats and cutlass pirates)');
+    ok(['shark', 'monkey', 'jelly', 'mermaid'].every((id) => later.has(id)), `by the third step the new foes have joined in (${[...later].join(', ')})`);
+    for (const id of Object.keys(ENEMIES)) {
+        const E = ENEMIES[id];
+        if (E.boss || E.elite || !E.cost) continue;
+        for (let s = 1; s <= 10; s++) {
+            const G = Gm.newGame(s);
+            G.act = E.act; G.step = 0;
+            const d = Bat.depth(G);
+            if ((E.from || 0) > d && Bat.makeWaves(G, 'battle').some((w) => w.some((f) => f.id === id))) { ok(false, `${id} appears before step ${E.from}`); break; }
+        }
+    }
+    // the two starting sailors, placed by hand on a good tile or a middling one, never hiring, clear every wave
+    const useful = (G, c) => {
+        const B = G.battle, g = Grid.gridFor(B.map), st = crewStats(G, c), L = [];
+        for (let y = 0; y < C.ROWS; y++) for (let x = 0; x < C.COLS; x++) {
+            if (!Grid.placeable(g, st.kind, x, y) || Bat.occupied(B, x, y)) continue;
+            const sc = Bt.tileScore(g, st, x, y);
+            if (sc > 0) L.push({ x, y, sc });
+        }
+        L.sort((a, b) => b.sc - a.sc);
+        // a tile a player might pick: one that covers at least half as much lane as the best one
+        return L.filter((t) => t.sc >= L[0].sc * 0.5);
+    };
+    for (const rank of (process.env.RANKS || '0,0.5,0.99').split(',').map(Number)) {
+        let leaks = 0, bad = [];
+        for (let s = 1; s <= 30; s++) {
+            const G = Gm.newGame(s * 389);
+            Gm.act(G, { type: 'go', i: 0 });
+            for (const c of G.roster) { const t = useful(G, c)[Math.floor(useful(G, c).length * rank)]; Gm.act(G, { type: 'place', uid: c.id, x: t.x, y: t.y }); }
+            const B = G.battle;
+            for (let guard = 0; guard < 20 && G.screen === 'battle'; guard++) {
+                if (B.timer === null && B.wave < B.waves.length && !B.spawnQ.length && !B.foes.length) Gm.act(G, { type: 'wave' });
+                run(G, 30);
+            }
+            leaks += B.leaks;
+            if (B.leaks) bad.push(s * 389);
+        }
+        ok(leaks === 0, `the two starting sailors (on the ${rank === 0 ? 'best tile' : rank < 0.9 ? 'median good tile' : 'worst good tile'}, no hires, waiting for each wave) clear the opening battle without losing any hoard${bad.length ? ` (leaked on seeds ${bad.join(', ')})` : ''}`);
+    }
+}
+
 if (want('determinism')) {
     section('determinism');
     const api = { newGame: Gm.newGame, act: Gm.act, step: Gm.step };
@@ -557,15 +616,25 @@ if (want('bot')) {
     section('bot');
     const rows = [];
     const t0 = Date.now();
+    const tally = {};
+    const waveTally = (skill, G, leaked, B = G.battle) => {
+        if (skill !== 1) return;
+        const k = `act${G.act} ${B.kind === 'boss' ? 'boss' : 'battle'}`;
+        const t = (tally[k] ||= { n: 0, clean: 0 });
+        t.n++; if (!leaked) t.clean++;
+    };
     for (const skill of [1, 0]) {
         for (let s = 1; s <= SEEDS; s++) {
             const seed = s * 1013;
             const G = Gm.newGame(seed);
             const bot = Bt.makeBot({ skill, seed: seed * 31 + 7 });
             const dt = 1 / 30;
-            let bad = null, guard = 0;
+            let bad = null, guard = 0, curB = null, lw = 0, lastLeaks = 0;
             while (!G.over && guard++ < 400000 && !bad) {
                 if (G.screen === 'battle') {
+                    // clean waves: how often the captain lets nothing through (the owner wants waves that can be beaten)
+                    if (G.battle !== curB) { curB = G.battle; lw = 0; lastLeaks = 0; }
+                    if (curB.wave !== lw) { if (lw) waveTally(skill, G, curB.leaks - lastLeaks); lw = curB.wave; lastLeaks = curB.leaks; }
                     bot.think -= dt;
                     if (bot.think <= 0) { let cmd, n = 0; while ((cmd = Bt.botAct(G, bot)) && n++ < 12) if (Gm.act(G, cmd)) break; bot.think = 0.5; }
                     Gm.step(G, dt);
@@ -581,6 +650,7 @@ if (want('bot')) {
                         if (B.foes.length > 400) bad = 'foes pile up';
                     }
                 } else {
+                    if (curB) { waveTally(skill, G, curB.leaks - lastLeaks, curB); curB = null; }
                     const cmd = Bt.botAct(G, bot);
                     if (!cmd || Gm.act(G, cmd)) bad = `stuck on ${G.screen}`;
                 }
@@ -598,7 +668,11 @@ if (want('bot')) {
     ok(wins(1) >= SEEDS * 0.4, `a careful captain wins at least 40% of voyages (${wins(1)}/${SEEDS})`);
     ok(wins(1) < SEEDS || SEEDS < 8, `but not every one (${wins(1)}/${SEEDS})`);
     ok(wins(0) === 0, 'a careless captain never wins');
+    const pct = (k) => (tally[k] ? tally[k].clean / tally[k].n : 1);
+    ok(pct('act1 battle') >= 0.9, `a careful captain clears at least 90% of act 1's waves without losing hoard (${Math.round(pct('act1 battle') * 100)}%)`);
+    for (const k of Object.keys(tally)) ok(pct(k) >= 0.65, `and at least 65% of every act's waves, bosses included: ${k} ${Math.round(pct(k) * 100)}%`);
     if (process.env.VERBOSE || process.env.TABLE) for (const r of rows) console.log(`  ${r.skill} ${r.seed} ${r.won ? 'WON ' : 'lost'} a${r.act}s${r.step + 1} score ${r.score} | ${r.crew}`);
+    console.log(`  clean waves (careful): ${Object.keys(tally).sort().map((k) => `${k} ${Math.round(pct(k) * 100)}%`).join(' · ')}`);
     console.log(`  ${rows.length} voyages in ${((Date.now() - t0) / 1000).toFixed(1)} s · careful ${wins(1)}/${SEEDS} won, score ${avg(1)} · careless ${wins(0)}/${SEEDS}, score ${avg(0)}`);
 }
 

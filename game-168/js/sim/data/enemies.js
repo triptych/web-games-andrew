@@ -1,7 +1,8 @@
 // Broadside Bay — everything that wants your treasure. `move` is 'sea' or 'land': which lanes it can use.
 // hp, speed (tiles/s), armor (flat damage taken off each hit), gold on a kill, leak = hoard damage if it gets through.
 // A boss that reaches the hoard takes its bite and circles back out to sea for another pass.
-// tags: beast (harpoons do double), pirate, magic, undead. `art` is the fal prompt (sprites face LEFT, toward the hoard).
+// tags: beast (harpoons do double), pirate, magic, undead. `from`: the first voyage step (depth) it can appear at, so
+// the first battles bring in one new kind of foe at a time (each gets a tutorial card the first time it is seen). `art` is the fal prompt (sprites face LEFT, toward the hoard).
 
 export const ENEMIES = {
     rowboat: {
@@ -9,18 +10,18 @@ export const ENEMIES = {
         art: 'a small wooden rowboat crammed with three scruffy snarling cartoon pirates waving cutlasses, one rowing with oars, seen from a high three-quarter angle, facing left',
     },
     shark: {
-        name: 'Shark', move: 'sea', hp: 22, speed: 2.0, gold: 4, leak: 1, tags: ['beast'], cost: 4, act: 1,
+        name: 'Shark', from: 1, move: 'sea', hp: 22, speed: 2.0, gold: 4, leak: 1, tags: ['beast'], cost: 4, act: 1,
         art: 'a grinning grey cartoon shark lunging forward with its huge mouth open full of jagged teeth, its whole body and tail visible, swimming toward the left',
     },
     jelly: {
-        name: 'Jellyfish Bloom', move: 'sea', hp: 40, speed: 0.6, gold: 5, leak: 1, tags: ['beast'], cost: 6, act: 1, splits: 'jellet',
+        name: 'Jellyfish Bloom', from: 2, move: 'sea', hp: 40, speed: 0.6, gold: 5, leak: 1, tags: ['beast'], cost: 6, act: 1, splits: 'jellet',
         art: 'a big glowing pink and purple cartoon jellyfish with a grumpy face, wobbly bell and long dangling tentacles, floating',
     },
     jellet: {
         name: 'Jellet', move: 'sea', hp: 12, speed: 1.0, gold: 1, leak: 1, tags: ['beast'], cost: 0, act: 9, scale: 0.6, sprite: 'jelly',
     },
     mermaid: {
-        name: 'Vengeful Mermaid', move: 'sea', hp: 55, speed: 1.1, gold: 7, leak: 1, tags: ['magic'], cost: 9, act: 1,
+        name: 'Vengeful Mermaid', from: 2, move: 'sea', hp: 55, speed: 1.1, gold: 7, leak: 1, tags: ['magic'], cost: 9, act: 1,
         attack: { range: 1.8, dmg: 6, every: 1.5, target: 'ship' },
         art: 'an angry vengeful cartoon mermaid with wild sea-green hair, a teal scaly tail and a coral crown, conjuring a ball of swirling water in her raised hand, her whole tail visible, floating upright',
     },
@@ -45,7 +46,7 @@ export const ENEMIES = {
         art: 'a scruffy snarling cartoon pirate with a red bandana, an eyepatch and a big curved cutlass, charging forward, full body, facing left',
     },
     monkey: {
-        name: 'Powder Monkey', move: 'land', hp: 20, speed: 1.8, gold: 5, leak: 1, tags: ['pirate'], cost: 5, act: 1, blast: { r: 1.4, dmg: 18 },
+        name: 'Powder Monkey', from: 1, move: 'land', hp: 20, speed: 1.8, gold: 5, leak: 1, tags: ['pirate'], cost: 5, act: 1, blast: { r: 1.4, dmg: 18 },
         art: 'a mischievous cartoon monkey in a tiny pirate hat running with a lit round black bomb held over its head, sparks flying from the fuse, full body, facing left',
     },
     crab: {
@@ -64,7 +65,7 @@ export const ENEMIES = {
     },
     // ---------------------------------------------------------------- bosses (one per act)
     blackgill: {
-        name: 'Captain Blackgill', move: 'sea', hp: 1200, speed: 0.28, armor: 3, gold: 120, leak: 10, tags: ['pirate'], boss: true, act: 1,
+        name: 'Captain Blackgill', move: 'sea', hp: 800, speed: 0.28, armor: 2, gold: 120, leak: 10, tags: ['pirate'], boss: true, act: 1,
         broadside: { range: 3.2, dmg: 16, every: 4, n: 2 }, summon: { id: 'rowboat', every: 6, n: 1 },
         art: 'an enormous fearsome black pirate galleon with a giant fish-skull figurehead, green-tinged sails and a fish-faced pirate captain with gills and a huge hat roaring at the bow, cannons blazing, seen from a high three-quarter angle, sailing toward the left',
     },

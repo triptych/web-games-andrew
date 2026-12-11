@@ -1,6 +1,6 @@
 // Broadside Bay — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.1';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'broadside-bay.v1';
 
 export const STEP = 1 / 120;              // fixed simulation step (s)
@@ -29,11 +29,14 @@ export const BATTLE = {
 
 // The difficulty curve. d is the chart step of the voyage, 0 (first battle) to 14 (the last boss).
 export const DIFF = {
-    budget: (d, w) => (18 + 8 * d + 0.4 * d * d) * (1 + 0.45 * w),   // foe "cost" to spend on wave w (0-based)
+    // foe "cost" to spend on wave w (0-based). The first steps of a voyage are gentler, and grow less from wave to
+    // wave, so the two starting sailors can clear the opening battle without losing any of the hoard.
+    budget: (d, w) => (18 + 8 * d + 0.4 * d * d) * (d === 0 ? 0.45 : d === 1 ? 0.75 : 1) * (1 + Math.min(0.38, 0.2 + 0.1 * d) * w),
+    spacingAt: (d) => 1 + Math.max(0, 3 - d) * 0.5,   // foes come further apart early on (x BATTLE.spacing)
     maxFoes: 40,                          // a wave never holds more (spacing tightens to fit)
-    hpPerStep: 0.35,                      // every foe but a boss gets this much tougher a step
+    hpPerStep: 0.26,                      // every foe but a boss gets this much tougher a step
     dmgPerStep: 0.12,                     // and every foe's attacks hit this much harder a step
-    bossHp: (d) => 1 + 0.012 * d * d,       // the act 3 boss is far tougher than the act 1 one
+    bossHp: (d) => 1 + 0.008 * d * d,       // the act 3 boss is far tougher than the act 1 one
     goldMul: 0.5,                         // doubloons a kill, times the table's `gold`
     xpPerDmg: 0.35,                       // experience for each point of damage, measured against the foe's base health
 };

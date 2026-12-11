@@ -66,6 +66,7 @@ export class View {
         this.recoil = {};                // uid -> seconds since a shot
         this.sel = null;                 // { uid, mode: 'place' | 'move' } from the UI
         this.hover = null;               // tile under the pointer
+        this.coachTile = null;           // { x, y }: the tile the first-battle coach points at
         this.time = 0;
         this.resize();
         const onResize = () => this.resize();
@@ -462,6 +463,7 @@ export class View {
         ctx.drawImage(this.bake(B.map), 0, 0, COLS * s, ROWS * s);
         this.drawWaterGlints(B, time);
         this.drawSelection(G, B);
+        this.drawCoach();
 
         // everything that stands on the field, back to front
         const items = [];
@@ -513,6 +515,41 @@ export class View {
             ctx.arc(cx + s * 0.22, cy, s * 0.13, Math.PI * 1.15, Math.PI * 1.85);
             ctx.stroke();
         }
+        ctx.restore();
+    }
+
+    /** The coach's suggested tile: a pulsing gold ring with a star, and an arrow bobbing over it. */
+    drawCoach() {
+        const t = this.coachTile;
+        if (!t) return;
+        const { ctx } = this, s = this.ts;
+        const cx = (t.x + 0.5) * s, cy = (t.y + 0.5) * s;
+        const k = (this.time * 1.4) % 1;
+        ctx.save();
+        ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = Math.max(2, s * 0.09);
+        ctx.fillStyle = 'rgba(255, 225, 77, 0.35)';
+        ctx.beginPath(); ctx.roundRect(t.x * s + 2, t.y * s + 2, s - 4, s - 4, s * 0.2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 1 - k;
+        ctx.lineWidth = Math.max(1.5, s * 0.05);
+        ctx.beginPath(); ctx.arc(cx, cy, s * (0.5 + k * 0.6), 0, TAU); ctx.stroke();
+        ctx.globalAlpha = 1;
+        ctx.font = `${Math.round(s * 0.55)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#120a03'; ctx.lineWidth = Math.max(1.5, s * 0.05);
+        ctx.strokeText('★', cx, cy + s * 0.02);
+        ctx.fillText('★', cx, cy + s * 0.02);
+        // the arrow: points down at the tile from above, or up from below on the top row
+        const up = t.y === 0;
+        const bob = Math.sin(this.time * 6) * s * 0.12;
+        const ay = up ? cy + s * (0.95) + bob : cy - s * (0.95) + bob;
+        const d = up ? -1 : 1;
+        ctx.fillStyle = '#ffe14d'; ctx.strokeStyle = '#120a03'; ctx.lineWidth = Math.max(2, s * 0.07); ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(cx, ay + d * s * 0.35);
+        ctx.lineTo(cx - s * 0.32, ay - d * s * 0.02); ctx.lineTo(cx - s * 0.12, ay - d * s * 0.02);
+        ctx.lineTo(cx - s * 0.12, ay - d * s * 0.4); ctx.lineTo(cx + s * 0.12, ay - d * s * 0.4);
+        ctx.lineTo(cx + s * 0.12, ay - d * s * 0.02); ctx.lineTo(cx + s * 0.32, ay - d * s * 0.02);
+        ctx.closePath(); ctx.stroke(); ctx.fill();
         ctx.restore();
     }
 

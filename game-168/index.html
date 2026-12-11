@@ -72,6 +72,12 @@
         </div>
     </div>
 
+    <!-- The first battle's coach: big, but it never blocks a tap (only its Skip button takes one) -->
+    <div id="coach" hidden aria-live="polite">
+        <div class="coach-top"><span id="coach-step"></span><button id="coach-skip" class="coach-skip">Skip tutorial</button></div>
+        <div class="coach-body"><span id="coach-arrow" aria-hidden="true"></span><p id="coach-text"></p></div>
+    </div>
+
     <!-- Screens -->
     <div id="title" class="screen">
         <div class="sheet title-sheet">
@@ -98,12 +104,22 @@
     <div id="crew" class="screen" hidden><div class="sheet wide" id="crew-body"></div></div>
     <div id="hire" class="screen" hidden><div class="sheet wide" id="hire-body"></div></div>
 
+    <div id="tip" class="screen" hidden>
+        <div class="sheet tip-sheet" role="dialog" aria-labelledby="tip-title">
+            <div class="tip-new">NEW!</div>
+            <img id="tip-img" alt="" hidden><span id="tip-ico" class="ico big" hidden></span>
+            <h2 id="tip-title"></h2>
+            <div id="tip-text"></div>
+            <div class="sheet-foot"><button id="tip-ok" class="btn primary">Got it!</button></div>
+        </div>
+    </div>
+
     <div id="howto" class="screen" hidden>
         <div class="sheet">
             <h2>How to Play</h2>
             <p>Rival pirates, sea beasts, mermaids and sirens are coming for your island's treasure: the <b>hoard</b>. Every foe that reaches it takes a bite. Lose the hoard and the voyage is over.</p>
             <ul class="howto">
-                <li><b>Place your crew.</b> Tap a sailor in the dock, then a green tile. <b>Ships</b> sit on open water and <b>shore crew</b> on sand, never on the foes' lanes.</li>
+                <li><b>Place your crew.</b> Tap a sailor in the dock, then a green tile (the first battle shows you the way). <b>Ships</b> sit on open water and <b>shore crew</b> on sand, never on the foes' lanes.</li>
                 <li><b>Move them.</b> Tap a crew member on the field, then another tile. They sail or walk there (and don't shoot on the way).</li>
                 <li><b>Call the waves.</b> Press <b>Set Sail!</b> to start. Between waves, calling the next one early pays doubloons.</li>
                 <li><b>Level up.</b> Crew earn experience by hitting things. At each level pick one of two perks.</li>
@@ -130,6 +146,7 @@
             <label class="row">Comic words
                 <select id="set-words"><option value="all">All of them</option><option value="big">Big hits only</option></select>
             </label>
+            <button id="set-tips" class="btn">Replay tutorial</button>
             <button id="set-delete" class="btn danger">Delete saved voyage</button>
             <div class="sheet-foot"><button class="btn primary" data-close>Done</button></div>
         </div>

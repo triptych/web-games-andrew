@@ -431,7 +431,6 @@ export class UI {
             else if (e.type === 'recruit' && G.screen !== 'battle' && G.screen !== 'chart') this.toast(`${e.name} joins the crew!`);
             else if (e.type === 'trinket' && G.screen === 'reward') this.toast(`${TRINKETS[e.id].name}: ${TRINKETS[e.id].text}`);
             else if (e.type === 'act') this.toast(`Act ${e.act}: ${ACT_NAMES[e.act]}`);
-            else if (e.type === 'waveClear' && e.n === 1 && G.stats.battles === 0) this.toast('Call the next wave early for bonus doubloons!');
         }
         if (events.length) this.dirty = true;
     }
