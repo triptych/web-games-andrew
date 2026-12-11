@@ -1,13 +1,13 @@
 /**
  * play.mjs — open the real game, run a snippet, take a screenshot. For iterating on visuals.
  *
- *   node game-169/dev/play.mjs <name> "<js run after boot>" [waitMs] [w h] [touch] [dpr]
- *   node game-169/dev/play.mjs tower "__ta.start(3); __ta.until('tower'); return __ta.mode" 1500
- *   node game-169/dev/play.mjs phone "__ta.start(3); __ta.run(40)" 1500 390 844 touch 3
+ *   node game-170/dev/play.mjs <name> "<js run after boot>" [waitMs] [w h] [touch] [dpr]
+ *   node game-170/dev/play.mjs tower "__ta.start(3); __ta.until('tower'); return __ta.mode" 1500
+ *   node game-170/dev/play.mjs phone "__ta.start(3); __ta.run(40)" 1500 390 844 touch 3
  *
  * The snippet runs with ?debug=1, so window.__ta is there (see dev/README.md). It is the body of
  * an async function: `return` a value to print it. Q='&fast=4' adds URL parameters.
- * Screenshot: game-169/dev/shots/<name>.png.
+ * Screenshot: game-170/dev/shots/<name>.png.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -15,7 +15,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const BASE = process.env.BASE ?? 'http://127.0.0.1:8169';
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8170';
 const [name = 'shot', code = '', wait = '1000', w = '1280', h = '760', touch = '', dpr = '1'] = process.argv.slice(2);
 fs.mkdirSync(path.join(HERE, 'shots'), { recursive: true });
 
@@ -27,7 +27,7 @@ const isTouch = touch === 'touch';
 const page = await (await browser.newContext({ viewport: { width: +w, height: +h }, deviceScaleFactor: +dpr, hasTouch: isTouch, isMobile: isTouch })).newPage();
 page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') console.log(`[${m.type()}]`, m.text()); });
 page.on('pageerror', (e) => console.log('[pageerror]', e.message));
-await page.goto(`${BASE}/game-169/index.html?debug=1${process.env.Q || ''}`);
+await page.goto(`${BASE}/game-170/index.html?debug=1${process.env.Q || ''}`);
 await page.waitForFunction(() => window.__ta, null, { timeout: 60000 });
 if (code) {
     const out = await page.evaluate(`(async () => { ${code} })()`);

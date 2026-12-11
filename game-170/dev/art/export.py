@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Raw ElevenLabs renders -> game-169/art/.     python3 -I game-169/dev/art/export.py RAW_DIR [names...]
+"""Raw ElevenLabs renders -> game-170/art/.     python3 -I game-170/dev/art/export.py RAW_DIR [names...]
 
 RAW_DIR holds what prompts.mjs describes:
   bg-<id>.png        5504x3072 scenes          -> art/bg/<id>-<w>.webp   w in WIDTHS (srcset), q78

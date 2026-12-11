@@ -7,7 +7,7 @@ its voice key. It prints seconds-per-character for every clip, so a bad cut (one
 than its text) stands out.
 
     python3 dev/audio/split-voices.py RAW_DIR OUT_DIR
-RAW_DIR holds v-<who>.mp3; OUT_DIR gets <key>.mp3 (game-169/audio/voice).
+RAW_DIR holds v-<who>.mp3; OUT_DIR gets <key>.mp3 (game-170/audio/voice).
 """
 import json, re, subprocess, sys, os
 

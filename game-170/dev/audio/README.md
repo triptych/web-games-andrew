@@ -74,8 +74,8 @@ on purpose: the line then plays unvoiced.
 ## Rebuilding
 
 ```bash
-node game-169/dev/audio/lines.mjs cinder                  # the text of Cinder's take
-python3 -I game-169/dev/audio/process.py RAW_DIR          # needs ffmpeg and node
+node game-170/dev/audio/lines.mjs cinder                  # the text of Cinder's take
+python3 -I game-170/dev/audio/process.py RAW_DIR          # needs ffmpeg and node
 ```
 
 `RAW_DIR` holds `m-<id>.mp3`, `s-<id>.mp3` and `v-<who>.mp3`. The script writes music and effects, then runs

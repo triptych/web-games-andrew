@@ -2679,11 +2679,11 @@ const games = [
         ]
     },
     {
-        id: 'game-169',
+        id: 'game-170',
         title: 'The Trapped Apprentice',
         description: "You wake on the top floor of your teacher's mage tower with no memory of the night before. Ten floors of traps, ghosts, hidden treasures and magical contraptions lie between you and the Great Door at the bottom, and five guardians, cute and somewhat dangerous demon women, are bound by a curse in seals along the way. Fifty 2D puzzles of ten kinds (rune stones, ice, ghosts, lights, astrolabe rings, alchemy flasks, glyph locks, sliding paintings, mirrors and pipes), each part of the story: the clue or key from one opens another, often on another floor. Free a guardian and she lends you her power (walk through fire, glide over chasms, see through veils, freeze water, lift iron idols), which opens parts of the tower you could not reach. Each night the freed guardians talk with you by the hearth in a visual novel with gifts, five backstories and a romance with any or all of them, and five memories slowly tell you how you got there and where your teacher went. Hints, undo and a spellbook that replays every solved contraption. Gothic, spooky-but-cute ElevenLabs art up to 4K, music, effects and voiced lines.",
         icon: '🗝️',
-        folder: 'game-169',
+        folder: 'game-170',
         version: '1.0.0',
         cssClass: 'trapped-apprentice',
         genre: 'puzzle',

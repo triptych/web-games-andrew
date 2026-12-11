@@ -1,9 +1,9 @@
 /**
  * simtest.mjs — headless checks of The Trapped Apprentice's simulation. No browser.
  *
- *   node game-169/dev/simtest.mjs                 # everything (about 15 s)
- *   ONLY=kinds,levels node game-169/dev/simtest.mjs
- *   VERBOSE=1 node game-169/dev/simtest.mjs
+ *   node game-170/dev/simtest.mjs                 # everything (about 15 s)
+ *   ONLY=kinds,levels node game-170/dev/simtest.mjs
+ *   VERBOSE=1 node game-170/dev/simtest.mjs
  *
  * purity      js/sim, js/rng.js, js/config.js never touch the DOM, storage, Math.random or the clock.
  * kinds       each kind of contraption obeys its rules (hand-made boards, exact expectations).

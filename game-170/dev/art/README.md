@@ -46,7 +46,7 @@ The owner asked for art that is "crisp and clean and high definition even on mob
 ## export.py
 
 ```bash
-python3 -I game-169/dev/art/export.py RAW_DIR [names...]      # needs Pillow and numpy; about 6 minutes for all
+python3 -I game-170/dev/art/export.py RAW_DIR [names...]      # needs Pillow and numpy; about 6 minutes for all
 ```
 
 `RAW_DIR` holds the raw renders (`bg-<id>.png`, `cg-<id>.png`, `<who>-<expr>.png`, `cut-<who>.png`). They are about

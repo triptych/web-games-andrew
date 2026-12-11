@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Raw ElevenLabs audio -> game-169/audio/.      python3 -I game-169/dev/audio/process.py RAW_DIR
+"""Raw ElevenLabs audio -> game-170/audio/.      python3 -I game-170/dev/audio/process.py RAW_DIR
 
   m-<id>.mp3  music     -> audio/music/<id>.mp3   96 kbps stereo, loudness -20 LUFS, 1.5 s fade in, 3 s fade out
                            (the player loops a track by fading it out and in again, so its ends must be soft)

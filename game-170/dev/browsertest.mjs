@@ -14,10 +14,10 @@
  * nostorage: localStorage throws; the game still boots and plays.
  * Fails on any console error, page error or failed request.
  *
- *   python3 -m http.server 8169          # from the REPO ROOT
- *   node game-169/dev/browsertest.mjs
+ *   python3 -m http.server 8170          # from the REPO ROOT
+ *   node game-170/dev/browsertest.mjs
  *
- * Env: BASE (default http://127.0.0.1:8169), ONLY=assets,desktop,phones,nostorage.
+ * Env: BASE (default http://127.0.0.1:8170), ONLY=assets,desktop,phones,nostorage.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -35,7 +35,7 @@ import { voiceKey } from '../js/voice-key.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.join(HERE, '..');
-const BASE = process.env.BASE ?? 'http://127.0.0.1:8169';
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8170';
 const OUT = path.join(HERE, 'shots');
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const want = (name) => !ONLY.length || ONLY.includes(name);
@@ -111,7 +111,7 @@ async function open(viewport, { touch = false, nostorage = false, dpr = 1 } = {}
         errors.push(`requestfailed: ${u} ${r.failure()?.errorText}`);
     });
     page.on('response', (r) => { if (r.status() >= 400) errors.push(`http ${r.status()}: ${r.url()}`); });
-    await page.goto(`${BASE}/game-169/index.html?debug=1&fast=8`);
+    await page.goto(`${BASE}/game-170/index.html?debug=1&fast=8`);
     await page.waitForFunction(() => window.__ta && __ta.mode === 'title', null, { timeout: 60000 });
     return page;
 }
