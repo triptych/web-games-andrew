@@ -24,3 +24,11 @@ export function hash3(x, y, z = 0) {
     h ^= h >>> 16;
     return (h >>> 0) / 4294967296;
 }
+
+/** Spread a small seed (1, 2, 3...) over the whole 32-bit range before seeding an RNG with it. */
+export function hashSeed(s) {
+    let h = (s | 0) ^ 0x9e3779b9;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    return (h ^ (h >>> 16)) >>> 0;
+}
