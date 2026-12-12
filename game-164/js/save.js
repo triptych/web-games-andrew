@@ -28,3 +28,8 @@ export function loadGame() {
     try { return { G: deserialize(s.data), ui: s.ui || {} }; } catch (err) { console.warn('[save] unreadable', err); return null; }
 }
 export function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* blocked */ } }
+
+// the Sticker Studio's pages: kept apart from the book, so a new book or a deleted one leaves them alone
+const STUDIO_KEY = SAVE_KEY + '.studio';
+export function loadStudio() { return read(STUDIO_KEY); }
+export function saveStudio(data) { return write(STUDIO_KEY, data); }

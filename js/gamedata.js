@@ -2586,10 +2586,10 @@ const games = [
     {
         id: 'game-164',
         title: 'StoryCrafter',
-        description: "A cozy sticker-book story puzzle. You find a tiny red book in an old library: the kingdom has forgotten its stories, its magic is fading to grey, and only one page is left. Fill each tale's empty spaces with painted stickers (any sticker of the right kind fits, so the princess can marry the horse), press Tell the Tale! and watch it play out on a little puppet stage. Different stickers make different endings, and many endings craft new stickers that other tales need. Five books on a library shelf: the fairy-tale kingdom of Fablemere, then science fiction, friendly monsters and pirate adventures, and finally the Multiverse, where stickers from every book mix. 90 tales, 572 stickers, 23 places to bring back out of the mist, and free play with the whole sticker box once every story is told.",
+        description: "A cozy sticker-book story puzzle. You find a tiny red book in an old library: the kingdom has forgotten its stories, its magic is fading to grey, and only one page is left. Fill each tale's empty spaces with painted stickers (any sticker of the right kind fits, so the princess can marry the horse), press Tell the Tale! and watch it play out on a little puppet stage. Different stickers make different endings, and many endings craft new stickers that other tales need. Five books on a library shelf: the fairy-tale kingdom of Fablemere, then science fiction, friendly monsters and pirate adventures, and finally the Multiverse, where stickers from every book mix. 90 tales, 572 stickers, 23 places to bring back out of the mist, and free play with the whole sticker box once every story is told. The Sticker Studio is a scrapbook of your own: put any sticker you have found anywhere on a backdrop you have unlocked, size it, turn it and flip it, then save the page as a PNG or print it.",
         icon: '📕',
         folder: 'game-164',
-        version: '1.1.1',
+        version: '1.2.0',
         cssClass: 'storycrafter',
         genre: 'puzzle',
         tags: [
