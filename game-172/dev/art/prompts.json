@@ -1,0 +1,43 @@
+{
+  "_about": "Every picture in art/ was generated with ElevenLabs (model gemini-nano-banana-2.1, one take each) from these prompts: style + the entry's prompt. The dragon is described the same way everywhere. export.py turns the raw PNGs into art/*.webp. The two dragon cutouts are on chroma green, not magenta: the chrome reflects a magenta sky.",
+  "model": "gemini-nano-banana-2.1",
+  "style": "Airbrushed artwork in the style of a 1980s custom-van mural and pinball backglass: smooth airbrush gradients, glossy chrome with sharp white star glints, hot magenta-to-violet and teal-to-cobalt skies, soft overspray glow, crisp masked edges, a little paint speckle. No text, letters, numbers, logos, watermarks, signatures, borders, frames or user-interface elements anywhere.",
+  "dragon": "Argent, a sleek stylised dragon made entirely of polished mirror chrome: long swept-back horns, a narrow fanged snout, a crest of blade-like spines, bat wings with chrome ribs and glowing teal membranes, a long whip tail ending in a diamond spade, glowing amber eyes, reflections of a magenta and teal sky rippling over the chrome",
+  "images": {
+    "title": {
+      "aspect": "16:9",
+      "res": "2K",
+      "prompt": "{dragon} coils around a glittering hoard of chrome and jewel-coloured polyhedral dice and gold coins on a mountaintop at sunset, one clawed foot on a giant chrome twenty-sided die, wings half spread, looking straight at the viewer. Laser-grid horizon, a huge striped retro sun, purple mountains. The upper third of the picture is empty airbrushed sky, kept clear for a title."
+    },
+    "dragon": {
+      "aspect": "3:4",
+      "res": "1K",
+      "prompt": "{dragon}, the whole body seen from the front-left, perched on a small chrome ledge, wings folded, tail curled round to the front, head raised and alert, eyes open. Isolated on a flat pure chroma-key green (#00FF00) background with no shadow, no glow on the background, nothing else in the picture."
+    },
+    "dragon-sleep": {
+      "aspect": "3:4",
+      "res": "1K",
+      "prompt": "{dragon}, exactly the same pose and framing as an alert perched dragon but asleep: perched on a small chrome ledge, wings folded, tail curled round to the front, head lowered and resting on its forelegs, eyes closed, a tiny wisp of smoke from one nostril. Isolated on a flat pure chroma-key green (#00FF00) background with no shadow, no glow on the background, nothing else in the picture."
+    }
+  },
+  "floors": {
+    "_about": "Looking straight down at a flat surface that fills the whole picture edge to edge: no tray, no rim, no border, no frame, no perspective, nothing standing on it, no dice. Used as the texture of the 3D tray floor (3:2).",
+    "velvet": "deep crimson crushed velvet with a faint airbrushed chrome dragon emblem in the centre",
+    "arcade": "a glossy pinball playfield: airbrushed neon starbursts, lightning bolts and chrome rails painted on black, hot pink and electric blue",
+    "grove": "a mossy forest floor seen from above, airbrushed: emerald moss, small glowing blue mushrooms, scattered gold coins, two dark round stone wishing wells painted flat",
+    "forge": "a cracked black basalt forge floor with rivers of glowing orange lava in the cracks, airbrushed embers and sparks",
+    "cavern": "a floor of polished amethyst and aquamarine crystal facets, glowing from below, airbrushed light flares",
+    "void": "deep space: a swirling violet and teal nebula, scattered stars and a small black hole with a glowing accretion ring, airbrushed",
+    "lair": "a dragon's lair floor heaped flat with gold coins, rubies and emeralds, chrome dragon scales scattered among them, airbrushed glints"
+  },
+  "scenes": {
+    "_about": "The world around each tray, 16:9, shown behind the 3D view. The middle is open and darker because the tray is drawn in front of it.",
+    "velvet": "a plush casino back room with crimson velvet curtains, a brass chandelier, soft spotlights; the middle of the picture is an empty dark tabletop",
+    "arcade": "a neon 1980s arcade at night, rows of glowing cabinets, a chequered floor, pink and blue neon tubes; the middle is empty and darker",
+    "grove": "an enchanted forest clearing at dusk, giant glowing mushrooms, fireflies, mossy wishing wells, a chrome dragon statue among the trees; the middle is empty and darker",
+    "forge": "a volcanic dwarven forge, giant anvils, chains, lava falls, glowing embers in the air; the middle is empty and darker",
+    "cavern": "a vast crystal cavern of giant glowing amethyst and aquamarine crystals, prismatic light beams, an underground lake; the middle is empty and darker",
+    "void": "floating in outer space among swirling nebulae, ringed planets and a black hole, chrome asteroids; the middle is empty and darker",
+    "lair": "the chrome dragon's mountain lair, towering heaps of gold and dice, chrome pillars, the dragon's coiled tail around the edges; the middle is empty and darker"
+  }
+}
