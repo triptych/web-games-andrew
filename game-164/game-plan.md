@@ -68,3 +68,5 @@ sticker reachable) and `browsertest.mjs` (desktop drag-and-drop through to the e
 - **1.1.0**: a library of five books (science fiction, monsters, pirates and the Multiverse after Fablemere), six more
   Fablemere tales: 90 tales, 572 stickers, 23 places. The shelf, per-book maps, sparks, music, contents, album and tray
   filter; save format 2 (1.0 saves migrate). Every new sticker, scene, place, map and cover is painted.
+- **1.1.1**: see-through stickers fixed (the mouse and about 50 others had painted areas cut out as holes where fal
+  had painted a muted background); every sticker exported again.

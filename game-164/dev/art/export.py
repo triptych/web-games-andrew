@@ -21,7 +21,11 @@ OUT = os.path.join(HERE, '..', '..', 'art')
 STICKER = 256      # longest side of a sticker
 INSET = 6          # px trimmed off each quarter's inner edges (faint grid lines)
 FLOOD = 110        # distance from the key that still counts as background when flooding
-HOLE = 75         # enclosed pixels this close to the key are holes
+HOLE = 75          # an enclosed hole spreads over pixels this close to the key (its soft rim included)...
+HOLE_CORE = 24     # ...from a solid core this close to it,
+HOLE_FLAT = 30     # and is cut only if it is flat: its median distance from the key is under this
+KEY_SAT = 90       # holes are cut only on a strong key: fal sometimes paints a pale or muted background instead, and
+                   # then greys, pinks and creams inside the painting sit as close to it as a real hole would
 FEATHER = 150      # distance from the key at which a fringe pixel is fully opaque
 
 
@@ -42,6 +46,26 @@ def flood(cand, seed):
         for _ in range(8):
             n = dilate(n) & cand
         m = n
+
+
+def erode(m):
+    return ~dilate(~m)
+
+
+def holes(dist, inside):
+    """Enclosed patches of flat key colour. A painted area near the key colour (a pink cheek on magenta) is
+    textured, so its median distance from the key stays high; a real hole is the flat background."""
+    cand = inside & (dist < HOLE)
+    left = erode(erode(cand & (dist < HOLE_CORE)))   # solid cores only, not stray pixels
+    out = np.zeros_like(cand)
+    while left.any():
+        ys, xs = np.nonzero(left)
+        seed = np.zeros_like(cand); seed[ys[0], xs[0]] = True
+        blob = flood(cand, seed)
+        if blob.sum() >= 40 and np.median(dist[blob]) < HOLE_FLAT:
+            out |= blob
+        left &= ~blob
+    return out
 
 
 def largest_blob(fg):
@@ -71,8 +95,9 @@ def cut(q):
     seed = np.zeros((h, w), bool)
     seed[0] = seed[-1] = True; seed[:, 0] = seed[:, -1] = True
     bg = flood(dist < FLOOD, seed)
-    # holes the sticker encloses (a needle's eye, a ring) show the key too: anything very close to it goes
-    bg |= dist < HOLE
+    # holes the sticker encloses (a needle's eye, a ring) show the key too: cut the flat patches of it
+    if key.max() - key.min() >= KEY_SAT:
+        bg |= holes(dist, ~bg)
     fg = largest_blob(~bg)
     # fringe: a 3 px band round the sticker gets alpha from its distance to the key, and its colour is un-mixed
     band = dilate(dilate(dilate(~fg))) & fg

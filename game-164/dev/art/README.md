@@ -28,7 +28,8 @@ Element's `art` can move it to another key group and renumber the sheets after i
 generated sheet holds, and `export.py` reads that, not the current prompts.
 
 `export.py` cuts each quarter (inset 6 px from the middle lines), measures the key from the quarter's border, flood-fills
-it away from the edge, clears enclosed holes that are almost exactly the key (a needle's eye, a ring), keeps the largest
+it away from the edge, clears enclosed holes of flat key colour (a needle's eye, a ring; only when the key came out strong, since fal sometimes
+paints a pale or muted background and then a mouse's grey or a pink cheek is as close to it as a hole), keeps the largest
 blob, un-mixes the key out of a 3 px fringe (so the white outline stays white), trims and writes WebP. Backdrops that came
 with a painted white margin are cropped and scaled back to size.
 
