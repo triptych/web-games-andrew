@@ -340,6 +340,7 @@ export class View {
         this.feats = [];                // { f, obj, flash, kind } per tray feature
         this.pops = [];
         this.shake = 0;
+        this.calm = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         this.aimRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.55, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
         this.aimRing.rotation.x = -Math.PI / 2;
         this.aimRing.position.y = 0.03;
@@ -420,6 +421,7 @@ export class View {
             t.anisotropy = 4;
             this.texCache[key] = t;
             if (this.floorMat && this.trayId === id) { this.floorMat.map = t; this.floorMat.needsUpdate = true; }
+            tex.dispose();                  // the felt stand-in is a different texture: free it, never refill it
         }, undefined, () => { /* keep the felt */ });
         return tex;
     }
@@ -882,7 +884,7 @@ export class View {
         this.shake = Math.max(0, this.shake - dt);
         if (this.camDir) {
             this.camera.position.copy(this.camDir).multiplyScalar(this.camDist);
-            if (this.shake > 0) {
+            if (this.shake > 0 && !this.calm) {
                 const s = this.shake * 0.25;
                 this.camera.position.x += (Math.random() - 0.5) * s;
                 this.camera.position.y += (Math.random() - 0.5) * s;

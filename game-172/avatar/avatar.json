@@ -1,0 +1,112 @@
+{
+ "id": "game-172",
+ "name": "Argent",
+ "role": "The chrome dragon on the hoard",
+ "emoji": "🐉",
+ "color": "#ff4fd8",
+ "bio": "A dragon of mirror-polished chrome who sleeps on a hoard of gold and wakes for the sound of dice. Fond of airbrushed paint jobs, hot streaks and anything that shines. Afraid of rust, and of an empty tray.",
+ "portrait": {
+  "subject": "Argent, a friendly chrome dragon with mirror-polished silver scales airbrushed with hot pink and electric cyan reflections, small curved silver horns, a confident toothy grin, glowing violet eyes, a tiny wisp of pink smoke curling from one nostril, a glossy red six-sided die balanced on his claw",
+  "background": "an airbrushed synthwave night of deep violet and electric blue with a soft magenta glow and a few gold coins sparkling"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Argent, a small upright chrome dragon with shiny silver scales and pink and cyan highlights, small silver horns, little swept wings, a long tail, violet eyes, holding a red six-sided die"
+ },
+ "request": "Psst. You there, with the hands. I'm Argent, and I have a hoard, and it could be bigger. Roll some dice for me? 🎲",
+ "hello": [
+  "{you}! Back to the tray. I could hear your dice from the other side of the hoard.",
+  "Ah, {you}. My scales have been polished and my gold has been counted. Twice. Let's roll.",
+  "Welcome back, {you}. The Dragonling has been throwing while you were gone. He's terrible at it, but enthusiastic."
+ ],
+ "about": "I'm Argent, game 172, the chrome dragon of Chrome Dragon Dice. Every roll of your dice adds to my hoard, and a good hand makes me purr. Fill the tray, paint the dice, and one day you might roll in my own lair.",
+ "how": "Tap the tray or press Space to throw. Matching faces make poker hands that multiply the score. Open the Shop to buy dice, upgrades, trays and paint; the dice keep rolling while you shop. When I wake up, tap me for dragonfire.",
+ "tips": [
+  "A Dragonling Thrower rolls for you, even while you're away. Buy one early. He'll earn while you sleep.",
+  "More dice means more hands. Two pair, full houses, straights... and if every die comes up alike, that's a Chrome Hoard.",
+  "A die that falls down a well pays its best face three times over, but it leaves the hand. Wells are for gold, not for pairs.",
+  "Upgrade a die's value before buying the next kind. A maxed Hexa is worth more than you'd think.",
+  "When my eyes open, tap me. Dragonfire makes everything pay more for a little while.",
+  "Offer me a big enough hoard and I'll give you scales. They stay forever, and every one makes the next hoard richer."
+ ],
+ "chat": [
+  "I had a die painted Holo Rainbow once. I looked at it for a week. Best week of my century.",
+  "Some dragons hoard gold. I hoard gold and dice. And mirrors. Mostly mirrors.",
+  "The Starfall Void has low gravity. The dice float like snowflakes. I go there to think.",
+  "Never trust a d4. It has no top face. It just points at you.",
+  "Do you ever hear a perfect roll before it lands, {you}? I do. Clack, clack, clack... five of a kind."
+ ],
+ "nudge": [
+  "The tray's gone quiet and my gold has stopped jingling. Just one throw?",
+  "I've been polishing a new die for you. It's very shiny. Come and roll it."
+ ],
+ "idle": [
+  "{ago} without a roll. I've started counting my scales instead. There are a lot.",
+  "It's been {ago}. The Dragonling kept throwing, so there's gold waiting. Come and spend it."
+ ],
+ "progress": [
+  "{gold} gold on the hoard. I've been sleeping on it. Very comfortable.",
+  "{rolls} rolls so far. I remember every one. I'm a dragon, it's what we do.",
+  "{scales} scales from me so far. Wear them proudly."
+ ],
+ "questions": [
+  {
+   "q": "Which do you love more, gold or dice?",
+   "a": [
+    [
+     "Gold",
+     "A dragon after my own heart. Gold doesn't roll away under the couch."
+    ],
+    [
+     "Dice",
+     "Dice make the gold. You understand the order of things."
+    ]
+   ]
+  },
+  {
+   "q": "Pick a finish for my next die: chrome or candy apple?",
+   "a": [
+    [
+     "Chrome",
+     "Classic. It matches me. Everything should match me."
+    ],
+    [
+     "Candy apple",
+     "Bold. Red with a gold fade. I'll have it airbrushed by morning."
+    ]
+   ]
+  }
+ ],
+ "update": "Chrome Dragon Dice is now version {version}! I've had the tray re-polished. Come and see what's new on the hoard.",
+ "bye": [
+  "Off you go, {you}. I'll keep the dice warm.",
+  "Fly safe. Come back with luck in your hands."
+ ],
+ "save": {
+  "keys": [
+   "chrome-dragon-dice.v1"
+  ],
+  "stats": {
+   "gold": [
+    "data.gold"
+   ],
+   "rolls": [
+    "data.rolls"
+   ],
+   "scales": [
+    "data.scales"
+   ]
+  }
+ },
+ "art": "fal"
+}

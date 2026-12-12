@@ -234,6 +234,12 @@ async function phone(w, h) {
         return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 };
     }));
     for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    const covered = await Q(page, () => ['#btn-roll', '#btn-shop', '#btn-menu', '#shop-close', '#dragon'].filter((s) => {
+        const e = document.querySelector(s), r = e.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !(top === e || e.contains(top));
+    }));
+    check(covered.length === 0, `nothing covers the buttons (${covered.join(', ') || 'none covered'})`);
     const t0 = await Q(page, () => __cdd.G.t);
     await until(page, (t) => __cdd.G.t > t + 0.3, 'the game keeps running with the shop open', 30000, t0);
     await shot(page, `phone-${w}x${h}-shop`);

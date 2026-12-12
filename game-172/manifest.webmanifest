@@ -1,0 +1,39 @@
+{
+  "name": "Chrome Dragon Dice",
+  "short_name": "Chrome Dragon…",
+  "description": "Chrome Dragon Dice — an idle dice roller with real 3D physics. Roll for gold, chase poker hands and hot streaks, collect new dice and airbrushed finishes, and open fantastic trays with bumpers, wells, runes and portals, under the eye of a chrome dragon.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#120a1e",
+  "theme_color": "#120a1e",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
