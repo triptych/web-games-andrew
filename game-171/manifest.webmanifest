@@ -1,0 +1,39 @@
+{
+  "name": "One More Spin",
+  "short_name": "One More Spin",
+  "description": "One More Spin: a haunted slot machine at the end of a fog-bound pier. A drowned pirate captain lives in its wood. Spin, gamble, weather his hauntings, and collect the sealed letters that piece together his story, until he asks you for one more spin.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#071419",
+  "theme_color": "#071419",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

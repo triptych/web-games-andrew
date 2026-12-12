@@ -105,6 +105,13 @@ export function newGame(seed = 1) {
 
 export const lettersNeeded = (G) => (G.memory < MEMORY_COST.length ? MEMORY_COST[G.memory] : FINAL.again);
 
+/** Push an event with a snapshot of the counters as they stand at that moment. The view plays a spin back over a
+ *  few seconds, and the HUD shows each event's snapshot as it plays instead of jumping to the end state. */
+function emit(G, e) {
+    e.s = { coins: G.coins, unrest: G.unrest, letters: G.letters, memory: G.memory, need: lettersNeeded(G), bet: G.bet };
+    G.events.push(e);
+}
+
 function armHaunt(G) {
     let total = 0;
     for (const h of Object.values(HAUNTS)) total += h.weight;
@@ -114,7 +121,7 @@ function armHaunt(G) {
     G.unrest = UNREST.after;
     G.holdOffered = false;
     G.holds = [false, false, false];
-    G.events.push({ type: 'haunt', kind, reel: G.haunt.reel });
+    emit(G, { type: 'haunt', kind, reel: G.haunt.reel });
 }
 
 function checkMemory(G) {
@@ -130,11 +137,11 @@ function settle(G) {
             G.letters -= MEMORY_COST[G.memory];
             G.memory++;
             G.phase = 'memory';
-            G.events.push({ type: 'memory', n: G.memory });
+            emit(G, { type: 'memory', n: G.memory });
         } else {
             G.letters = 0;
             G.phase = 'final';
-            G.events.push({ type: 'final', bound: G.bound });
+            emit(G, { type: 'final', bound: G.bound });
         }
         return;
     }
@@ -142,14 +149,14 @@ function settle(G) {
         G.coins += RESCUE.coins;
         G.unrest = Math.min(UNREST.max, G.unrest + RESCUE.unrest);
         G.stats.rescues++;
-        G.events.push({ type: 'rescue', coins: RESCUE.coins });
+        emit(G, { type: 'rescue', coins: RESCUE.coins });
         if (G.unrest >= UNREST.max && !G.haunt) armHaunt(G);
     }
     if (BETS[G.bet].cost > G.coins) {
         let b = G.bet;
         while (b > 0 && BETS[b].cost > G.coins) b--;
         G.bet = b;
-        G.events.push({ type: 'bet', n: b, forced: true });
+        emit(G, { type: 'bet', n: b, forced: true });
     }
 }
 
@@ -170,7 +177,18 @@ function spin(G) {
     if (haunt?.kind === 'possess') { possessReel = haunt.reel; grid[possessReel] = ['ghost', 'ghost', 'ghost']; }
     const ev = evaluate(grid, G.bet);
     let total = ev.total * (haunt?.kind === 'storm' ? 2 : 1);
-    G.events.push({ type: 'spin', stops: G.stops.slice(), held, grid, haunt: haunt?.kind || null, possessReel, bet: G.bet });
+
+    // unrest: every ordinary spin stirs the captain, more as the story deepens and with skulls and ghosts showing.
+    // (Done before the spin event so its snapshot carries it; the curse below adds on top, and both clamp at max.)
+    let skulls = 0, ghosts = 0;
+    grid.forEach((col, r) => col.forEach((s) => {
+        if (s === 'skull') skulls++;
+        if (s === 'ghost' && r !== possessReel) ghosts++;
+    }));
+    if (!haunt) {
+        G.unrest = Math.min(UNREST.max, G.unrest + UNREST.perSpin + UNREST.perMemory * G.memory + skulls * UNREST.skull + ghosts * UNREST.ghost);
+    }
+    emit(G, { type: 'spin', stops: G.stops.slice(), held, grid, haunt: haunt?.kind || null, possessReel, bet: G.bet });
 
     // the haunting's own toll or gift
     let bonusLetters = 0;
@@ -183,7 +201,7 @@ function spin(G) {
             G.coins -= took;
         }
         bonusLetters = H.letters || 0;
-        G.events.push({ type: 'haunted', kind: haunt.kind, took, letters: bonusLetters, reel: possessReel });
+        emit(G, { type: 'haunted', kind: haunt.kind, took, letters: bonusLetters, reel: possessReel });
     }
 
     // curses: three skulls on a played line
@@ -192,7 +210,7 @@ function spin(G) {
         G.coins -= took;
         G.unrest = Math.min(UNREST.max, G.unrest + CURSE.unrest * ev.curses);
         G.stats.curses += ev.curses;
-        G.events.push({ type: 'curse', took, lines: ev.wins.filter((w) => w.curse).map((w) => w.line) });
+        emit(G, { type: 'curse', took, lines: ev.wins.filter((w) => w.curse).map((w) => w.line) });
     }
 
     // letters
@@ -200,18 +218,8 @@ function spin(G) {
     if (nLetters) {
         G.letters += nLetters;
         G.stats.letters += nLetters;
-        G.events.push({ type: 'letters', n: nLetters, cells: ev.letters, total: G.letters, need: lettersNeeded(G) });
+        emit(G, { type: 'letters', n: nLetters, cells: ev.letters, total: G.letters, need: lettersNeeded(G) });
         checkMemory(G);
-    }
-
-    // unrest
-    let skulls = 0, ghosts = 0;
-    grid.forEach((col, r) => col.forEach((s) => {
-        if (s === 'skull') skulls++;
-        if (s === 'ghost' && r !== possessReel) ghosts++;
-    }));
-    if (!haunt) {
-        G.unrest = Math.min(UNREST.max, G.unrest + UNREST.perSpin + UNREST.perMemory * G.memory + skulls * UNREST.skull + ghosts * UNREST.ghost);
     }
 
     G.last = { grid, wins: ev.wins, total, letters: ev.letters, haunt: haunt?.kind || null, possessReel };
@@ -221,10 +229,10 @@ function spin(G) {
         G.pending = total;
         G.phase = 'pending';
         const big = ev.wins.some((w) => w.sym === 'lantern' || w.sym === 'ghost') || total >= bet.cost * 12;
-        G.events.push({ type: 'win', total, wins: ev.wins.filter((w) => !w.curse), big, storm: haunt?.kind === 'storm' });
+        emit(G, { type: 'win', total, wins: ev.wins.filter((w) => !w.curse), big, storm: haunt?.kind === 'storm' });
     } else if (!haunt && G.rng() < HOLD.chance) {
         G.holdOffered = true;
-        G.events.push({ type: 'holds' });
+        emit(G, { type: 'holds' });
     }
     if (G.unrest >= UNREST.max && !G.haunt) armHaunt(G);
     settle(G);
@@ -235,7 +243,7 @@ function bank(G) {
     G.coins += G.pending;
     G.stats.won += G.pending;
     G.stats.collected++;
-    G.events.push({ type: 'collect', amount: G.pending });
+    emit(G, { type: 'collect', amount: G.pending });
     G.pending = 0;
     G.phase = 'idle';
 }
@@ -251,7 +259,7 @@ export function act(G, cmd) {
             const n = cmd.n | 0;
             if (G.phase !== 'idle' || n < 0 || n >= BETS.length || BETS[n].cost > G.coins || n === G.bet) return false;
             G.bet = n;
-            G.events.push({ type: 'bet', n });
+            emit(G, { type: 'bet', n });
             return true;
         }
         case 'hold': {
@@ -259,7 +267,7 @@ export function act(G, cmd) {
             if (G.phase !== 'idle' || !G.holdOffered || r < 0 || r >= REELS) return false;
             if (!G.holds[r] && G.holds.filter(Boolean).length >= HOLD.max) return false;
             G.holds[r] = !G.holds[r];
-            G.events.push({ type: 'hold', reel: r, on: G.holds[r] });
+            emit(G, { type: 'hold', reel: r, on: G.holds[r] });
             return true;
         }
         case 'collect':
@@ -276,10 +284,10 @@ export function act(G, cmd) {
             if (flip === call) {
                 G.pending *= 2;
                 G.stats.gamblesWon++;
-                G.events.push({ type: 'gamble', win: true, call, flip, pending: G.pending });
+                emit(G, { type: 'gamble', win: true, call, flip, pending: G.pending });
                 if (G.pending >= GAMBLE.cap) bank(G);
             } else {
-                G.events.push({ type: 'gamble', win: false, call, flip, lost: G.pending });
+                emit(G, { type: 'gamble', win: false, call, flip, lost: G.pending });
                 G.pending = 0;
                 G.phase = 'idle';
             }
@@ -289,10 +297,10 @@ export function act(G, cmd) {
         }
         case 'read':
             if (G.phase !== 'memory') return false;
-            G.events.push({ type: 'read', n: G.memory });
+            emit(G, { type: 'read', n: G.memory });
             if (G.memory >= MEMORY_COST.length) {
                 G.phase = 'final';
-                G.events.push({ type: 'final', bound: G.bound });
+                emit(G, { type: 'final', bound: G.bound });
             } else {
                 G.phase = 'idle';
                 checkMemory(G);
@@ -305,7 +313,7 @@ export function act(G, cmd) {
                 G.ending = 'free';
                 G.over = true;
                 G.phase = 'over';
-                G.events.push({ type: 'ending', ending: 'free' });
+                emit(G, { type: 'ending', ending: 'free' });
                 return true;
             }
             G.bound++;
@@ -313,12 +321,12 @@ export function act(G, cmd) {
                 G.ending = 'bound';
                 G.over = true;
                 G.phase = 'over';
-                G.events.push({ type: 'ending', ending: 'bound' });
+                emit(G, { type: 'ending', ending: 'bound' });
                 return true;
             }
             G.phase = 'idle';
             G.letters = 0;
-            G.events.push({ type: 'oneMore', bound: G.bound });
+            emit(G, { type: 'oneMore', bound: G.bound });
             armHaunt(G);
             settle(G);
             return true;

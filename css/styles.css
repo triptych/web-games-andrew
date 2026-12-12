@@ -2077,6 +2077,19 @@ h1 {
     box-shadow: 0 0 14px rgba(227, 189, 106, 0.55);
 }
 
+.game-preview.one-more-spin,
+.carousel-slide-bg.one-more-spin {
+    background: radial-gradient(ellipse at 50% 40%, rgba(127, 245, 220, 0.28) 0%, transparent 45%),
+        radial-gradient(ellipse at 50% 95%, rgba(240, 190, 100, 0.3) 0%, transparent 40%),
+        linear-gradient(170deg, #071416 0%, #10302f 45%, #2a1d12 85%, #0a0a0b 100%);
+}
+
+.game-card.one-more-spin .play-button {
+    background: linear-gradient(135deg, #f3d38a, #b8873a, #2f8c7d);
+    color: #1a0f05;
+    box-shadow: 0 0 14px rgba(127, 245, 220, 0.5);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

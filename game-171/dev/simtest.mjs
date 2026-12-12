@@ -260,6 +260,12 @@ if (want('rules')) {
         ok(S.MEMORIES.length === C.MEMORY_COST.length, `${S.MEMORIES.length} memories, one per cost`);
         for (const m of S.MEMORIES) ok(m.title && m.art && m.vo && m.line && m.text.length >= 2, `memory "${m.title}" is complete`);
         for (const [k, b] of Object.entries(S.BARKS)) ok(b.vo && b.line, `bark ${k} has a line and a clip`);
+        const pages = [...S.MEMORIES, S.FINAL, S.ENDINGS.free, S.ENDINGS.bound];
+        const missing = [
+            ...pages.map((m) => `art/${m.art}.webp`),
+            ...[...pages, ...Object.values(S.BARKS)].map((m) => `audio/vo-${m.vo}.mp3`),
+        ].filter((f) => !fs.existsSync(path.join(ROOT, f)));
+        ok(missing.length === 0, `every picture and voice the story names is on disk${missing.length ? ': missing ' + missing.join(', ') : ''}`);
         const g = Gm.newGame(60); g.holdOffered = false;
         g.memory = 7; g.letters = C.MEMORY_COST[7]; g.memReady = true;
         Gm.act(g, { t: 'collect' });   // not pending: refused, so nothing settles
@@ -306,6 +312,20 @@ if (want('determinism')) {
     let threw = false;
     try { Gm.deserialize({ v: 999 }); } catch { threw = true; }
     ok(threw, 'an unknown save version is rejected, not half-loaded');
+
+    // the HUD plays events back one at a time and shows each one's snapshot: after every command, the last event's
+    // snapshot must be the game as it now stands, or the screen would settle on stale numbers
+    const H = Gm.newGame(5), hb = Bt.makeBot({ skill: 0.7, greed: 0.5, seed: 5 });
+    let snapOk = true, every = true;
+    for (let i = 0; i < 2000 && !H.over; i++) {
+        Gm.act(H, Bt.botCommand(H, hb));
+        if (H.events.some((e) => !e.s)) every = false;
+        const s = H.events.at(-1)?.s;
+        if (s && (s.coins !== H.coins || s.unrest !== H.unrest || s.letters !== H.letters || s.memory !== H.memory || s.bet !== H.bet || s.need !== Gm.lettersNeeded(H))) snapOk = false;
+        H.events.length = 0;
+    }
+    ok(every, 'every event carries a snapshot of the counters');
+    ok(snapOk, 'the last event of every command snapshots the game as it now stands');
 }
 
 if (want('bot')) {
