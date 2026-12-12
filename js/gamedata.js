@@ -2722,7 +2722,7 @@ const games = [
         description: "At the end of a rotten pier stands a fortune machine built from the timbers of a wrecked brig, and her captain came with the wood. Captain Ezra Vane haunts the reels of this three-reel slot machine: he whispers when you win and when you lose, frosts the glass, grabs a reel when he is restless, calls up a storm that pays double, lets the sea take its tithe and carries a woman's song across the bay. Three skulls on a line bring down Hask's Curse. Every sealed letter that turns up on the reels gives back a piece of his memory, and eight painted, voiced memories slowly tell how a fisherman's boy who promised to come home rich never did. Hold reels after a loss, gamble a win on a coin flip, and at the very end decide whether to give him one more spin or walk away. Two endings. ElevenLabs art, music, effects and the captain's voice.",
         icon: '🎰',
         folder: 'game-171',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'one-more-spin',
         genre: 'story',
         tags: [

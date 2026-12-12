@@ -3,7 +3,7 @@
 **Genre:** Haunted slot machine with a story told in pieces
 **Engine:** Canvas 2D, sim/view layout, no build step, vanilla HTML, CSS and JS
 **Media:** art generated with ElevenLabs (Google Nano Banana 2.1); music, effects and voices with ElevenLabs
-**Status:** v1.0.0
+**Status:** v1.0.1
 
 ---
 
@@ -90,3 +90,7 @@ never change before the reels show why.
 ## Status
 
 v1.0.0: the full story, both endings, all four hauntings, holds, the gamble, rescue, the logbook, cloud saves.
+
+v1.0.1: the lamps dim slowly as unrest climbs instead of blinking the screen dark; the captain's blur is baked once;
+the dock has a fixed height and the gamble's buttons stay on one row, so the machine no longer shrinks during a gamble;
+a second press in the same frame is no longer dropped.

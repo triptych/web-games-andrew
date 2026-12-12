@@ -151,7 +151,9 @@ function send(cmd) {
     if (busy()) { if (cmd.t === 'spin' || cmd.t === 'collect') hurry = true; return false; }
     if (ui.anyScreen()) return false;
     const ok = act(G, cmd);
-    if (ok) drain();
+    // play back what takes no time (a stake change, a hold) at once: left queued until the next frame, it made the
+    // machine look busy, and a second press in the same frame (a quick double tap of +) was dropped
+    if (ok) { drain(); pump(); }
     else if (cmd.t === 'spin' && G.phase === 'pending') return send({ t: 'collect' });
     return ok;
 }

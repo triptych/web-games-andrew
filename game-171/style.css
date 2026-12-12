@@ -103,8 +103,10 @@ html, body {
 /* ---------------------------------------------------------------- the dock */
 #dock {
     position: fixed; z-index: 11; left: 0; right: 0; bottom: 0;
-    padding: 8px calc(10px + var(--safe-r)) calc(8px + var(--safe-b)) calc(10px + var(--safe-l));
-    min-height: var(--dock-h);
+    padding: 6px calc(10px + var(--safe-r)) calc(6px + var(--safe-b)) calc(10px + var(--safe-l));
+    /* a fixed height: the view fits the machine above it, so a dock that grew (the gamble's buttons wrapping onto a
+       second row) shrank the whole machine */
+    height: calc(var(--dock-h) + var(--safe-b));
     display: flex; align-items: center; justify-content: center; gap: 12px;
     background: linear-gradient(transparent, rgba(3, 10, 12, 0.85) 35%);
 }
@@ -119,7 +121,7 @@ html, body {
     box-shadow: 0 0 18px rgba(255, 190, 80, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
 }
 .btn.spin.busy { filter: grayscale(0.6) brightness(0.7); }
-#gamble { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+#gamble { display: flex; align-items: center; gap: 10px; flex-wrap: nowrap; justify-content: center; }
 #gamble .flip { display: flex; align-items: center; gap: 6px; }
 #gamble .flip span { font-size: 14px; color: var(--dim); }
 #btn-collect { min-height: 52px; font-size: 19px; }
@@ -226,15 +228,17 @@ ul.haunts li { margin-bottom: 4px; }
 @media (max-height: 460px) {
     :root { --dock-h: 62px; }
     .btn.spin { min-height: 48px; font-size: 26px; min-width: 120px; }
+    #btn-collect { min-height: 46px; }
     #whisper { top: calc(46px + var(--safe-t)); font-size: 16px; }
     .chip { min-height: 34px; font-size: 17px; }
     .chip img { width: 26px; height: 26px; }
 }
+@media (max-width: 560px) { #gamble .flip span { display: none; } }
 @media (max-width: 420px) {
     #dock { gap: 8px; }
     .btn.spin { min-width: 118px; }
-    #gamble .flip span { display: none; }
-    #btn-collect { padding: 8px 12px; }
+    #gamble { gap: 8px; }
+    #gamble .btn { padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
     #banner.on { animation-duration: 0.01s; opacity: 1; }
