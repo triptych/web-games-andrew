@@ -2733,6 +2733,24 @@ const games = [
             { emoji: '🎨', label: 'ElevenLabs art & sound' },
             { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
         ]
+    },
+    {
+        id: 'game-172',
+        title: 'Chrome Dragon Dice',
+        description: "An idle dice game with real 3D physics, airbrushed like the side of a 1980s van. Argent, a chrome dragon, sleeps on a hoard of gold, and every roll of your dice adds to it. Start with one six-sided die; tap the tray to throw, watch it tumble, bounce off the rim and settle, and score its face. Buy more dice and new kinds (the four-sided Fang, the Octo, the Dodeca and the dragon's own Icosa d20) and upgrade each kind's value, speed and luck. With more than one die every roll is a poker hand: pairs, two pair, full houses, straights up to the Dragon Spine, five of a kind and the Chrome Hoard, every die alike. Hot rolls build a streak. Hire a Dragonling Thrower that rolls for you, even while you are away. Open seven fantastic trays, each with its own physics: chrome pop bumpers in a neon pinball arcade that add pips to a die, wishing wells in a moonlit grove that swallow a die and pay its best face three times over, ember runes in a dwarven forge, singing crystals, warp portals and a black hole in low-gravity space, and finally the dragon's own lair. Paint your dice in ten airbrushed finishes, from candy apple to holo rainbow, wake the dragon for a burst of dragonfire, earn 29 trophies, and offer a whole hoard to Argent for scales that last forever. ElevenLabs art, music, effects and the dragon's voice.",
+        icon: '🐉',
+        folder: 'game-172',
+        version: '1.0.0',
+        cssClass: 'chrome-dragon-dice',
+        genre: 'cozy',
+        tags: [
+            { emoji: '🎲', label: 'Idle dice roller' },
+            { emoji: '🃏', label: 'Poker combos & streaks' },
+            { emoji: '🌌', label: 'Seven magic trays' },
+            { emoji: '🐉', label: 'A chrome dragon' },
+            { emoji: '🎨', label: 'ElevenLabs art & sound' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 

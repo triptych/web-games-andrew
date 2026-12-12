@@ -2090,6 +2090,19 @@ h1 {
     box-shadow: 0 0 14px rgba(127, 245, 220, 0.5);
 }
 
+.game-preview.chrome-dragon-dice,
+.carousel-slide-bg.chrome-dragon-dice {
+    background: radial-gradient(ellipse at 30% 35%, rgba(255, 79, 216, 0.35) 0%, transparent 45%),
+        radial-gradient(ellipse at 75% 70%, rgba(56, 214, 255, 0.32) 0%, transparent 45%),
+        linear-gradient(165deg, #120a24 0%, #2b1450 45%, #0f2a48 80%, #07070d 100%);
+}
+
+.game-card.chrome-dragon-dice .play-button {
+    background: linear-gradient(135deg, #f4f6fb, #9aa4b8 45%, #ff4fd8 75%, #38d6ff);
+    color: #160b26;
+    box-shadow: 0 0 14px rgba(255, 79, 216, 0.55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
