@@ -32,7 +32,7 @@ export const SKINS = [
     { id: 'pearl',   name: 'Dragon Pearl',   cost: 8e6,   base: '#f5eee6', ink: '#5a2a6e', metal: 0.3, rough: 0.15, glow: '#000000', fade: '#b8e8ff' },
     { id: 'obsidian',name: 'Obsidian Flame', cost: 7e7,   base: '#14101a', ink: '#ffb23d', metal: 0.6, rough: 0.18, glow: '#5a1800', fade: '#ff3d00' },
     { id: 'gold',    name: 'Hoard Gold',     cost: 8e8,   base: '#f2c14e', ink: '#3a1d00', metal: 1.0, rough: 0.18, glow: '#000000', fade: '#fff2a8' },
-    { id: 'holo',    name: 'Holo Rainbow',   cost: 1e10,  base: '#9ff3ff', ink: '#1b0f3a', metal: 0.8, rough: 0.1,  glow: '#0a3a4a', fade: '#ff9ff3', rainbow: true },
+    { id: 'holo',    name: 'Holo Rainbow',   cost: 1e10,  base: '#9ff3ff', ink: '#1b0f3a', metal: 0.25, rough: 0.12,  glow: '#0a3a4a', fade: '#ff9ff3', rainbow: true },
 ];
 export const SKIN = Object.fromEntries(SKINS.map((s) => [s.id, s]));
 

@@ -358,18 +358,41 @@ export class View {
 
     // ------------------------------------------------------------------ setup
     makeFallbackEnv() {
-        const s = new THREE.Scene();
         const tex = canvasTex(256, 128, (g, w, h) => {
             const gr = g.createLinearGradient(0, 0, 0, h);
             gr.addColorStop(0, '#1b2a6b'); gr.addColorStop(0.35, '#d23c9a'); gr.addColorStop(0.5, '#ffb35a');
             gr.addColorStop(0.52, '#20123a'); gr.addColorStop(1, '#05040a');
             g.fillStyle = gr; g.fillRect(0, 0, w, h);
-            g.fillStyle = '#ffffff';
-            g.fillRect(30, 18, 50, 10); g.fillRect(150, 26, 70, 8);
         });
-        tex.mapping = THREE.EquirectangularReflectionMapping;
-        const env = this.pmrem.fromEquirectangular(tex).texture;
-        s.clear();
+        return this.studioEnv(tex);
+    }
+
+    /**
+     * A reflection map: the room's picture on a sphere, plus a few bright softboxes (white from above, neon from the
+     * sides), so chrome has highlights to catch even in a dark room.
+     */
+    studioEnv(tex, look = LOOK.velvet) {
+        const s = new THREE.Scene();
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide }));
+        sphere.material.color.setScalar(1.15);
+        s.add(sphere);
+        const geos = [];
+        const panel = (col, k, x, y, z, w, hgt) => {
+            const g = new THREE.PlaneGeometry(w, hgt);
+            geos.push(g);
+            const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k), side: THREE.DoubleSide }));
+            m.position.set(x, y, z);
+            m.lookAt(0, 0, 0);
+            s.add(m);
+        };
+        panel(0xffffff, 3.2, 0, 42, 6, 34, 22);
+        panel(0xffffff, 2.2, -32, 22, 26, 16, 9);
+        panel(look.neon, 2.4, 36, 12, -12, 9, 22);
+        panel(look.alt, 2.4, -36, 10, -22, 9, 22);
+        panel(0xfff0d8, 1.6, 10, 18, -40, 26, 6);
+        const env = this.pmrem.fromScene(s, 0.035).texture;
+        sphere.geometry.dispose();
+        for (const g of geos) g.dispose();
         return env;
     }
 
@@ -380,7 +403,7 @@ export class View {
         this.loader.load(`art/scene-${id}.webp`, (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.mapping = THREE.EquirectangularReflectionMapping;
-            this.envCache[id] = this.pmrem.fromEquirectangular(tex).texture;
+            this.envCache[id] = this.studioEnv(tex, LOOK[id] || LOOK.velvet);
             tex.dispose();
             if (this.trayId === id) this.scene.environment = this.envCache[id];
         }, undefined, () => { /* keep the fallback */ });
@@ -507,13 +530,8 @@ export class View {
         shadow.position.y = 0.002;
         shadow.receiveShadow = true;
         this.trayGroup.add(shadow);
-        // under the floor: a dark slab, so a hole never shows the page through it
-        const under = new THREE.Mesh(new THREE.BoxGeometry(TRAY.w, 0.1, TRAY.d), new THREE.MeshBasicMaterial({ color: 0x020203 }));
-        under.position.y = -3.3;
-        this.trayGroup.add(under);
-
         // the chrome rim, with a neon strip along its inner edge
-        const rimMat = new THREE.MeshStandardMaterial({ color: look.rim, metalness: 1, roughness: 0.16 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: look.rim, metalness: 0.9, roughness: 0.22, envMapIntensity: 1.4 });
         const neonMat = new THREE.MeshBasicMaterial({ color: look.neon });
         this.neonMat = neonMat;
         const wall = (w, d, x, z) => {

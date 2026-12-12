@@ -13,7 +13,7 @@ import { capacity, costOf, tradeIn, unlockedDice, trayIndex, globalMult, trophyC
 
 const $ = (id) => document.getElementById(id);
 const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const TABS = [['dice', 'Dice'], ['up', 'Upgrades'], ['trays', 'Trays'], ['finish', 'Finishes'], ['hoard', 'Hoard']];
+const TABS = [['dice', 'Dice'], ['up', 'Upgrades'], ['trays', 'Trays'], ['finish', 'Paint'], ['hoard', 'Hoard']];
 
 export class UI {
     constructor({ audio, settings, onSettings, onDeleteSave, onCommand }) {
@@ -115,7 +115,7 @@ export class UI {
     toast(text, cls = '') {
         const el = h('div', 'toast ' + cls, text);
         $('toasts').appendChild(el);
-        while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+        while ($('toasts').children.length > 3) $('toasts').firstChild.remove();
         setTimeout(() => el.remove(), 3200);
     }
     subtitle(text, secs) {
@@ -176,7 +176,7 @@ export class UI {
 
     banner(R) {
         const b = $('banner');
-        const name = R.allSame ? 'CHROME HOARD!' : R.combo.name || (R.hot ? 'Hot roll' : 'Rolled');
+        const name = R.allSame ? 'CHROME HOARD!' : R.combo.name || `${R.hot ? 'Hot roll' : 'Rolled'} ${R.dice.reduce((s, d) => s + d.face, 0)}`;
         b.querySelector('.b-name').textContent = name;
         const m = R.combo.mult * R.combo.allMult;
         const parts = [];
@@ -313,6 +313,7 @@ export class UI {
                     title: full ? (old ? `Add a ${D.name}` : 'The tray is full') : `Add a ${D.name}`,
                     sub: full ? (old ? `Trades in a ${DICE[old].name} ${old}.` : 'Buy a Bigger Tray in Upgrades.') : `You own ${G.owned[t]}.`,
                     off: G.phase === 'rolling' && full,
+                    label: full && !old ? 'Full' : undefined,
                 };
             });
             if (!G.owned[t]) continue;

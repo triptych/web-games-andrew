@@ -1,13 +1,14 @@
 /**
  * browsertest.mjs — the real game in real Chromium (SwiftShader WebGL).
  *
- * desktop (1280×760): boot to the title with no errors, the ← Games link on top → New Game by
- *   click → real key presses move the player → Escape pauses and the sim stops → Resume →
- *   the action key dashes → Save & Quit → Continue restores the game → the round ends →
- *   Play Again. No sideways scroll; the canvas fills the window.
- * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the menus, the
- *   touch deck appears, the stick moves the player, A dashes, controls ≥ 44 px and on screen,
- *   no sideways scroll, the canvas matches the visible viewport.
+ * desktop (1280×760): boot to the title with no errors, the ← Games link on top → New Hoard by click →
+ *   Space rolls and the roll is scored → a click on the tray throws at that spot → B opens the shop and the
+ *   game keeps rolling → a shop button buys → 3 opens the Trays tab → Escape closes the shop, Escape again
+ *   pauses (the sim stops) → Resume → the dragon wakes and a click gives dragonfire → Save & Quit → Continue an
+ *   hour later shows the gold earned away → an offering gives scales → every sound file decodes.
+ * phones (touch only, real taps) at 390×844 and 844×390: taps through the menus, ROLL and a tap on the tray
+ *   throw, the shop opens without covering the tray, controls ≥ 44 px and on screen, no sideways scroll, the
+ *   canvas matches the visible viewport, a menu opened by a tap stays open when the finger lifts.
  * nostorage: localStorage throws; the game still boots and plays.
  * Fails on any console error, page error or failed request.
  *
@@ -90,6 +91,10 @@ const layout = (page) => Q(page, () => {
 const reportErrors = (label) => { check(errors.length === 0, `${label}: no console errors, page errors or failed requests`); for (const e of errors.slice(0, 8)) console.log('    ', e); };
 
 // ======================================================================
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+/** Screen px of a point in the tray. */
+const trayPoint = (page, x, z) => Q(page, ([x, z]) => __cdd.view.project(x, 0, z), [x, z]);
+
 async function desktop() {
     console.log('\n== desktop 1280×760');
     const page = await open({ width: 1280, height: 760 });
@@ -101,40 +106,80 @@ async function desktop() {
     await shot(page, 'desktop-title');
 
     await click(page, '#title-menu [data-act="new"]');
-    await until(page, () => __cdd.mode === 'play' && document.getElementById('title').hidden, 'New Game starts play');
-
-    const x0 = await Q(page, () => __cdd.G.player.x);
-    await page.keyboard.down('ArrowRight');
-    await until(page, (x) => __cdd.G.player.x > x + 2, 'holding → moves the player right', 30000, x0);
-    await page.keyboard.up('ArrowRight');
-
-    await page.keyboard.press('Escape');
-    await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
-    const t0 = await Q(page, () => __cdd.G.t);
-    await page.waitForTimeout(500);
-    check(await Q(page, (t) => __cdd.G.t === t, t0), 'the sim stops while paused');
-    await click(page, '#pause-menu [data-act="resume"]');
-    // wait for the sim to run again, not just for the screen to close: Resume flushes presses on its next frame,
-    // and a key pressed before that frame is dropped (game-140 found this on the untouched scaffold)
-    await until(page, (t) => document.getElementById('pause').hidden && __cdd.G.t > t, 'Resume closes the pause screen and the sim runs again', 30000, t0);
+    await until(page, () => __cdd.mode === 'play' && document.getElementById('title').hidden, 'New Hoard starts play');
+    check(await backLinkOk(page), '← Games link is still on top in play');
+    await until(page, () => __cdd.G.dice.every((b) => b.asleep), 'the first die drops in and settles');
 
     await page.keyboard.press('Space');
-    await until(page, () => __cdd.seen.dash >= 1, 'Space dashes (the press reaches a sim step)');
+    await until(page, () => (__cdd.seen.throw || 0) >= 1, 'Space throws the dice');
+    await until(page, () => (__cdd.seen.roll || 0) >= 1 && __cdd.G.gold > 0, 'the roll is read and pays gold', 60000);
+    await until(page, () => __cdd.G.phase === 'idle' && __cdd.G.cool <= 0, 'ready to throw again');
 
+    const p = await trayPoint(page, 3, 1.5);
+    const throws = await Q(page, () => __cdd.seen.throw);
+    await page.mouse.click(p.x, p.y);
+    await until(page, (n) => __cdd.seen.throw > n, 'a click on the tray throws', 30000, throws);
+    check(await Q(page, () => Math.abs(__cdd.view.aimRing.position.x - 3) < 0.3 && Math.abs(__cdd.view.aimRing.position.z - 1.5) < 0.3), 'the throw aims where the click landed');
     await shot(page, 'desktop-play');
-    const score = await Q(page, () => { __cdd.ff(5); return __cdd.G.score; });
-    await Q(page, () => document.querySelector('#btn-pause').click());
-    await until(page, () => !document.getElementById('pause').hidden, 'the ❚❚ button pauses');
+
+    await Q(page, () => { __cdd.G.gold = 1e6; });
+    await page.keyboard.press('KeyB');
+    await until(page, () => !document.getElementById('shop').hidden, 'B opens the shop');
+    const t0 = await Q(page, () => __cdd.G.t);
+    await until(page, (t) => __cdd.G.t > t + 0.5, 'the game keeps running with the shop open', 30000, t0);
+    const free = await Q(page, () => { const s = document.getElementById('shop').getBoundingClientRect(); const c = __cdd.view.project(6, 0, 0); return c.x < s.left; });
+    check(free, 'the side panel leaves the whole tray in view');
+    const owned = await Q(page, () => __cdd.G.owned.d6 + __cdd.G.up.d6.val);
+    await until(page, () => [...document.querySelectorAll('#shop-body .buy')].some((b) => !b.disabled), 'something in the shop is affordable');
+    await Q(page, () => [...document.querySelectorAll('#shop-body .buy')].find((b) => !b.disabled).click());
+    await until(page, (n) => __cdd.G.owned.d6 + __cdd.G.up.d6.val > n, 'a shop button buys', 30000, owned);
+    await page.keyboard.press('Digit3');
+    await until(page, () => document.querySelectorAll('#shop-body .tray-card').length === 7, '3 opens the Trays tab with all seven trays');
+    await shot(page, 'desktop-shop');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('shop').hidden, 'Escape closes the shop');
+    await page.keyboard.press('Escape');
+    await until(page, () => !document.getElementById('menu').hidden, 'Escape again pauses');
+    const t1 = await Q(page, () => __cdd.G.t);
+    await wait(500);
+    check(await Q(page, (t) => __cdd.G.t === t, t1), 'the sim stops while paused');
+    await click(page, '#pause-menu [data-act="resume"]');
+    await until(page, (t) => document.getElementById('menu').hidden && __cdd.G.t > t, 'Resume closes the menu and the sim runs again', 30000, t1);
+
+    await Q(page, () => { __cdd.G.dragon.next = 0; });
+    await until(page, () => document.getElementById('dragon').dataset.state === 'awake', 'Argent wakes up');
+    await click(page, '#dragon');
+    await until(page, () => __cdd.seen.dragonFire >= 1 && !document.getElementById('chip-fire').hidden, 'a click on him gives dragonfire');
+    await shot(page, 'desktop-fire');
+
+    await Q(page, () => document.getElementById('btn-menu').click());
+    await until(page, () => !document.getElementById('menu').hidden, 'the ☰ button opens the menu');
     await click(page, '#pause-menu [data-act="quit"]');
     await until(page, () => __cdd.mode === 'title' && !document.getElementById('btn-continue').hidden, 'Save & Quit returns to the title with Continue');
+    // pretend the save was written an hour ago, with a Dragonling Thrower at work
+    await Q(page, () => {
+        const k = 'chrome-dragon-dice.v1', s = JSON.parse(localStorage.getItem(k));
+        s.savedAt -= 3600e3; s.data.glob.auto = 1; s.data.rate = 50;
+        localStorage.setItem(k, JSON.stringify(s));
+    });
+    const gold = await Q(page, () => JSON.parse(localStorage.getItem('chrome-dragon-dice.v1')).data.gold);
     await click(page, '#title-menu [data-act="continue"]');
-    await until(page, (s) => __cdd.mode === 'play' && __cdd.G.score === s, 'Continue restores the saved game', 30000, score);
+    await until(page, () => __cdd.mode === 'play' && !document.getElementById('welcome').hidden, 'Continue an hour later welcomes you back');
+    check(await Q(page, (g) => __cdd.G.gold >= g + 50 * 3600 * 0.5 - 1, gold), 'with the gold the thrower earned while away');
+    await click(page, '#welcome [data-close]');
+    await until(page, () => document.getElementById('welcome').hidden, 'Collect closes it');
 
-    await Q(page, () => __cdd.ff(120));
-    await until(page, () => __cdd.mode === 'over' && !document.getElementById('over').hidden, 'the round ends and shows the score');
-    await shot(page, 'desktop-over');
-    await click(page, '#over-again');
-    await until(page, () => __cdd.mode === 'play' && __cdd.G.t < 5, 'Play Again starts a fresh round');
+    await Q(page, () => { __cdd.G.lifetime = 1e13; __cdd.ui.toggleShop(true); __cdd.ui.setTab('hoard'); });
+    await until(page, () => [...document.querySelectorAll('#shop-body .offer .buy')].some((b) => !b.disabled), 'the Hoard tab offers the hoard');
+    await Q(page, () => document.querySelector('#shop-body .offer .buy').click());
+    await until(page, () => !document.getElementById('confirm').hidden, 'an offering asks first');
+    await click(page, '#confirm-yes');
+    await until(page, () => __cdd.G.scales === 4 && __cdd.G.gold === 0 && __cdd.G.dice.length === 1, 'and gives 4 scales for 10^13, starting a fresh hoard');
+
+    await until(page, () => __cdd.audio.ctx && __cdd.audio.pending === 0, 'the sound files finish loading', 60000);
+    const n = await Q(page, () => Object.keys(__cdd.audio.buffers).length);
+    check(n === 35, `all 35 effects and voice lines decode (${n})`);
+    check(await Q(page, () => !!__cdd.audio.tracks.play && !__cdd.audio.synthMusic), 'the music plays from its file');
     reportErrors('desktop');
 }
 
@@ -142,8 +187,6 @@ async function desktop() {
 async function phone(w, h) {
     console.log(`\n== phone ${w}×${h} (touch only)`);
     const page = await open({ width: w, height: h }, { touch: true });
-    const cdp = await page.context().newCDPSession(page);
-    const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
     const tapSel = async (sel) => {
         const r = await Q(page, (s) => { const e = document.querySelector(s); e?.scrollIntoView({ block: 'center' }); const b = e?.getBoundingClientRect(); return b && { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
         if (!r) return false;
@@ -153,38 +196,56 @@ async function phone(w, h) {
 
     check(await backLinkOk(page), '← Games link is on top');
     await tapSel('#title-menu [data-act="new"]');
-    await until(page, () => __cdd.mode === 'play', 'a tap on New Game starts play');
-    await until(page, () => !document.getElementById('touch').hidden, 'the touch deck is shown');
-
+    await until(page, () => __cdd.mode === 'play', 'a tap on New Hoard starts play');
     const L = await layout(page);
     check(L.noHScroll, 'no sideways scroll');
     check(L.canvas, 'the canvas matches the visible viewport');
+    check(await backLinkOk(page), '← Games link is not covered by the HUD');
 
-    const sizes = await Q(page, () => ['#btn-a', '#btn-pause'].map((s) => {
-        const r = document.querySelector(s).getBoundingClientRect();
-        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
-    }));
-    for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    await until(page, () => __cdd.G.dice.every((b) => b.asleep), 'the first die settles');
+    await tapSel('#btn-roll');
+    await until(page, () => (__cdd.seen.throw || 0) >= 1, 'a tap on ROLL throws');
+    await until(page, () => __cdd.G.phase === 'idle' && __cdd.G.cool <= 0 && (__cdd.seen.roll || 0) >= 1, 'the roll is scored', 60000);
+    const p = await trayPoint(page, -2, 1);
+    await page.touchscreen.tap(p.x, p.y);
+    await until(page, () => __cdd.seen.throw >= 2, 'a tap on the tray throws');
 
-    // drag the stick right with a real touch
-    const zone = await Q(page, () => { const r = document.getElementById('stick-zone').getBoundingClientRect(); return { x: r.left + r.width * 0.4, y: r.top + r.height * 0.5 }; });
-    const x0 = await Q(page, () => __cdd.G.player.x);
-    await touch('touchStart', zone.x, zone.y);
-    for (let i = 1; i <= 6; i++) await touch('touchMove', zone.x + i * 12, zone.y);
-    await until(page, (x) => __cdd.G.player.x > x + 1, 'dragging the stick moves the player', 30000, x0);
-    await touch('touchEnd', 0, 0);
-
-    const dashes = await Q(page, () => __cdd.seen.dash || 0);
-    await tapSel('#btn-a');
-    await until(page, (n) => (__cdd.seen.dash || 0) > n, 'tapping A dashes', 30000, dashes);
+    // the tray fits between the HUD and the bar
+    const fit = await Q(page, () => {
+        const pts = [[-6, -4], [6, -4], [-6, 4], [6, 4]].map(([x, z]) => __cdd.view.project(x, 0, z));
+        const bar = document.getElementById('bar').getBoundingClientRect();
+        return pts.every((q) => q.x >= 0 && q.x <= innerWidth && q.y >= 0 && q.y <= bar.top + 2);
+    });
+    check(fit, 'the whole tray is on screen above the ROLL bar');
     await shot(page, `phone-${w}x${h}`);
 
-    await tapSel('#btn-pause');
-    await until(page, () => !document.getElementById('pause').hidden, 'tapping ❚❚ pauses');
+    await Q(page, () => { __cdd.G.gold = 1e5; });
+    await tapSel('#btn-shop');
+    await until(page, () => !document.getElementById('shop').hidden, 'a tap on Shop opens it');
+    await page.waitForTimeout(400);
+    const fit2 = await Q(page, () => {
+        const s = document.getElementById('shop').getBoundingClientRect();
+        const pts = [[-6, -4], [6, -4], [-6, 4], [6, 4]].map(([x, z]) => __cdd.view.project(x, 0, z));
+        return pts.every((q) => q.x >= 0 && q.y >= 0 && !(q.x > s.left && q.y > s.top));
+    });
+    check(fit2, 'the tray moves out from under the shop');
+    const sizes = await Q(page, () => ['#btn-roll', '#btn-shop', '#btn-menu', '#shop-close', '#shop-tabs .tab', '#shop-body .buy'].map((s) => {
+        const r = document.querySelector(s).getBoundingClientRect();
+        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth + 0.5 && r.bottom <= innerHeight + 0.5 };
+    }));
+    for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    const t0 = await Q(page, () => __cdd.G.t);
+    await until(page, (t) => __cdd.G.t > t + 0.3, 'the game keeps running with the shop open', 30000, t0);
+    await shot(page, `phone-${w}x${h}-shop`);
+    await tapSel('#shop-close');
+    await until(page, () => document.getElementById('shop').hidden, 'a tap on ✕ closes the shop');
+
+    await tapSel('#btn-menu');
+    await until(page, () => !document.getElementById('menu').hidden, 'a tap on ☰ opens the menu');
     await page.waitForTimeout(300);
-    check(await Q(page, () => !document.getElementById('pause').hidden), 'the pause screen stays open after the finger lifts');
+    check(await Q(page, () => !document.getElementById('menu').hidden), 'the menu stays open after the finger lifts');
     await tapSel('#pause-menu [data-act="resume"]');
-    await until(page, () => document.getElementById('pause').hidden, 'a tap on Resume closes it');
+    await until(page, () => document.getElementById('menu').hidden, 'a tap on Resume closes it');
     reportErrors(`phone ${w}×${h}`);
 }
 
@@ -194,7 +255,8 @@ async function nostorage() {
     const page = await open({ width: 1280, height: 760 }, { nostorage: true });
     await click(page, '#title-menu [data-act="new"]');
     await until(page, () => __cdd.mode === 'play', 'boots and starts a game with localStorage throwing');
-    await Q(page, () => __cdd.ff(3));
+    await Q(page, () => __cdd.ff(20));
+    check(await Q(page, () => __cdd.G.rolls > 0), 'and plays');
     check(await Q(page, () => __cdd.save() === false), 'saving fails quietly');
     reportErrors('nostorage');
 }

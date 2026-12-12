@@ -191,8 +191,22 @@ if (want('physics')) {
         const R = finishRoll(G);
         ok(G.events.some((e) => e.type === 'well'), 'a die dropped over a well falls in (well event)');
         ok(R && R.dice[0].face === 6 && R.dice[0].well === f.mult, `and pays its best face (6) × ${f.mult} (${R && R.dice[0].face} × ${R && R.dice[0].well})`);
+        ok(R && R.dice[0].inWell, 'it is marked as down the well');
         throwNow(G);
         ok(!G.dice[0].captured && G.dice[0].pos[1] > 1, 'the next throw brings it back out');
+    }
+    // a die down a well has left the hand: the combo is read from the dice still on the felt
+    {
+        const G = rich(5, 'grove');
+        G.gold = 1e9;
+        Gm.act(G, { t: 'buyDie', die: 'd6' }); Gm.act(G, { t: 'buyDie', die: 'd6' });
+        settleAll(G);
+        const f = D.TRAY.grove.feats[0];
+        throwAndPlace(G, [f.x, 1.2, f.z]);
+        const R = finishRoll(G);
+        const felt = R ? R.dice.filter((d) => !d.inWell).map((d) => d.face) : [];
+        ok(R && R.dice.length === 3 && R.dice[0].inWell && felt.length === 2 && R.combo.id === evaluate(felt).id && !R.allSame,
+            `three dice, one down the well: the hand is read from the other two (${felt.join(',')} → ${R && (R.combo.id)})`);
     }
     // a die at rest on a rune is multiplied
     {
