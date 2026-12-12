@@ -1,0 +1,109 @@
+{
+ "id": "game-171",
+ "name": "Captain Ezra",
+ "role": "The ghost in the fortune machine",
+ "emoji": "🎰",
+ "color": "#7ff5dc",
+ "bio": "Captain of the Calliope, drowned off Gull Point a hundred years ago, now living in a slot machine built from her timbers. Fond of rum, lanterns and Fortune. Afraid of dark lighthouses, and of being alone at the end of the pier.",
+ "portrait": {
+  "subject": "Captain Ezra Vane, a friendly ghostly drowned pirate captain, glowing pale teal and slightly see-through, a gaunt kind face with sad tired eyes and a small hopeful smile, long dark wet hair tied back, a short beard streaked with grey, a battered black tricorn hat with a torn brim, a navy greatcoat with tarnished brass buttons, a strand of seaweed over one shoulder",
+  "background": "a foggy night pier with a distant lighthouse and warm lantern glow, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Captain Ezra Vane, a ghostly drowned pirate captain with pale glowing blue-white skin, long dark hair tied back, a short grey-streaked beard, a black tricorn hat, a long navy greatcoat with brass buttons, a red sash, dark breeches and black sea boots, holding a gold doubloon"
+ },
+ "request": "Ahoy, sailor. You don't know me, but I've been waiting at the end of a pier for a hundred years for someone to listen. Feed the old girl a coin? 🎰",
+ "hello": [
+  "{you}! You came back. Hardly anyone comes back. Pull up a crate.",
+  "Ahoy, {you}. The fog's thick tonight, but I knew your footsteps.",
+  "There you are. I polished the lanterns on reel three. Don't tell anyone a ghost polishes."
+ ],
+ "about": "I'm Captain Ezra Vane, master of the Calliope, game 171. My ship broke on the rocks under Gull Point, and a carpenter built a fortune machine out of her. I came with the wood. Every letter you spin up gives me back a piece of what I've forgotten.",
+ "how": "Pick a stake with − and +, then pull the lever, tap SPIN or press Space. After a win, Collect it or call Heads or Tails to double it. After a loss, HOLD keeps up to two reels.",
+ "tips": [
+  "Letters only count on the lines you play. On 1 coin that's just the middle row, so 3 coins finds my memories three times as fast.",
+  "The gauge under the reels is my temper. When it fills I'll haunt the next spin. A storm pays double, so I wouldn't run from that one.",
+  "Three skulls on a line is Hask's Curse. He was a cruel captain alive, and he's no kinder now.",
+  "The coin flip is fair, but Fortune is not your friend. Take a big win home. I wish I had.",
+  "Broke? I'll slip you a few coins. I always do. That's rather the problem with me.",
+  "The logbook keeps every memory you've found, even after the game ends. You can hear them again."
+ ],
+ "chat": [
+  "Tobe used to say the sea gives you exactly what you deserve. I hope he was wrong. I hope he was very wrong.",
+  "I can still smell the rum on reel two. A hundred years and it hasn't gone off. Neither have I, I suppose.",
+  "Someone left a half-eaten pasty on my coin tray once. Best night of the decade.",
+  "Maren sang the same song every night on the gallery. I can't remember the words. Sometimes I hear them in the wind.",
+  "Do you ever stop at one more, {you}? I never could."
+ ],
+ "nudge": [
+  "The fog's rolling in and the pier is empty. One more spin? Just one. Then I'll go quiet, I swear it.",
+  "I found another letter in the coin box. I can't open it without you."
+ ],
+ "idle": [
+  "{ago} with nobody on the pier but the gulls. They don't tip.",
+  "It's been {ago}. I counted the doubloons on every reel. Twice. Come back."
+ ],
+ "progress": [
+  "You've opened {memory} of my eight letters. I remember more each time. I'm not sure I want to.",
+  "{gold} coins in your purse. Spend them slowly, sailor. Fortune has a long memory.",
+  "Letter {memory+1} is close. I can feel it rattling in the coin box."
+ ],
+ "questions": [
+  {
+   "q": "Heads or tails?",
+   "a": [
+    [
+     "Heads",
+     "Heads, then. Heads means home. I should have called heads."
+    ],
+    [
+     "Tails",
+     "Tails. It always came up tails for me. Let's hope Fortune likes you better."
+    ]
+   ]
+  },
+  {
+   "q": "Would you walk away from a winning streak?",
+   "a": [
+    [
+     "Yes, I'd cash out",
+     "Then you're wiser than I ever was. Promise me you'll keep doing it."
+    ],
+    [
+     "One more spin!",
+     "Ha! That's what I said. Look where it got me: a box on a pier."
+    ]
+   ]
+  }
+ ],
+ "update": "One More Spin is now version {version}! A carpenter's been at my timbers again. Come and see what's changed.",
+ "bye": [
+  "Fair winds, {you}. Walk away while you're ahead. Somebody should.",
+  "Go on, then. I'll keep a lantern lit for you."
+ ],
+ "save": {
+  "keys": [
+   "one-more-spin.v1"
+  ],
+  "stats": {
+   "memory": [
+    "data.memory"
+   ],
+   "letters": [
+    "data.letters"
+   ]
+  }
+ },
+ "art": "fal"
+}

@@ -1,0 +1,99 @@
+{
+  "_about": "Every picture in art/ was generated with ElevenLabs (model gemini-nano-banana-2.1, one take each) from these prompts: style + the entry's prompt. The captain and Maren are described the same way everywhere. export.py turns the raw PNGs into art/*.webp.",
+  "model": "gemini-nano-banana-2.1",
+  "style": "Moody painterly illustration for a haunted-pirate ghost story game: gothic seaside melancholy, rich oil-paint texture, deep teal and midnight-blue shadows, warm candlelight amber and tarnished brass highlights, sea fog, a little film grain. No text, letters, numbers, logos, watermarks, signatures, borders, frames or user-interface elements anywhere.",
+  "memoryStyle": "Painted as a faded memory: like an old oil painting seen through seawater, muted sepia and teal, soft dark vignette, dreamlike soft edges.",
+  "captain": "Captain Ezra Vane, a drowned pirate captain in his forties: a gaunt, handsome, weary face, long dark wet hair tied back, a short beard streaked with grey, sad tired eyes, a battered black tricorn hat with a torn brim, a long navy greatcoat with tarnished brass buttons, a strand of seaweed over one shoulder",
+  "maren": "Maren Hale, the lighthouse keeper's daughter: long copper-red hair, freckles, a grey wool shawl over a plain blue dress",
+  "images": {
+    "title": {
+      "aspect": "16:9",
+      "res": "2K",
+      "prompt": "An antique haunted slot machine built from dark salvaged ship timbers and tarnished brass stands alone at the far end of a fog-bound Victorian seaside pier at night. A carved wooden mermaid figurehead crowns the cabinet, a lit ship's lantern hangs from it, three reels glow faintly cyan behind its glass, and a long brass lever juts from its side. Behind it, across a black bay, a dark unlit lighthouse on a rocky headland. The translucent glowing cyan-green ghost of {captain} leans on the machine, looking out to sea. Wet planks reflect the lantern light. The upper third of the picture is empty misty night sky, kept clear for a title."
+    },
+    "bg": {
+      "aspect": "16:9",
+      "res": "1K",
+      "prompt": "The interior of a derelict Victorian pier amusement arcade at night: rows of old coin machines under grey dust sheets, peeling wallpaper, bunting rotted to threads, puddles on the floorboards, rain-streaked arched windows showing a black sea and, far off, a dark lighthouse. Light from a few guttering candles and a brass lantern. The middle of the picture is empty, soft and out of focus, dark, because a slot machine is drawn in front of it."
+    },
+    "symbols": {
+      "aspect": "1:1",
+      "res": "2K",
+      "prompt": "A sprite sheet of nine slot machine reel symbols for a haunted pirate slot machine, arranged in a 3 by 3 grid with wide empty gaps, every symbol centred in its cell, bold readable silhouettes, painted in the same rich painterly style, each one ordinary object with no face unless stated. Top row, left to right: a gleaming gold doubloon coin with a stamped cross; a dark green glass rum bottle with a cork and an amber label-less body; a brass ship's compass, open. Middle row: a heavy black iron anchor with a loop of rope; a polished brass ship's bell; a lit brass ship's lantern glowing warm gold. Bottom row: the glowing translucent cyan-green ghostly face of a pirate captain in a tricorn hat, eerie and sad; a bleached white skull with dark eye sockets; a folded old letter sealed with a red wax seal. On a plain flat solid magenta (#ff00ff) background, no shadows on the background, no grid lines, no text."
+    },
+    "captain": {
+      "aspect": "3:4",
+      "res": "1K",
+      "prompt": "The ghost of {captain}, seen from the waist up, facing the viewer, one hand raised as if pressing against glass, the other resting on his chest. He glows a pale spectral cyan-green, wisps of mist trailing from his coat hem and his hair, water dripping from him. Full figure inside the frame with space around it. On a plain flat solid magenta (#ff00ff) background, no shadows on the background."
+    },
+    "mem-1": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "Dusk at Saltmarrow, a little fishing town of grey cottages. A dark-haired boy of twelve mends fishing nets on the shingle beach, looking up at a white lighthouse on Gull Point. High on the lighthouse gallery a girl of twelve with long copper-red hair and a grey shawl trims the lamp and sings to the sea. Gulls wheel over a golden-green sky."
+    },
+    "mem-2": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "Night on the deck of a navy warship in a storm-lit sea. Lanterns swing, sailors with knives and cutlasses surround a cruel, cold-eyed naval captain in a gold-braided coat at the rail. A young dark-haired sailor of nineteen stands at the front of the mutineers, holding a lantern high, his face hard and afraid."
+    },
+    "mem-3": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "A smoky candlelit pirate-port tavern. At a battered table a young dark-haired captain in a navy coat throws a pair of bone dice, leaning forward, eyes blazing, while a drunk fat merchant captain gapes and a crowd of sailors leans in. Through the tavern window a handsome two-masted brig rides at anchor in the harbour."
+    },
+    "mem-4": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "A pirate captain's cabin at night lit by one candle: an open sea chest overflowing with gold coins and jewels, and on top of the gold a thick bundle of unopened letters tied with tarred string. {alive} ties another sealed letter onto the bundle without reading it, his face turned away."
+    },
+    "mem-5": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "A captain's cabin. A weathered first mate with kind eyes, curly sandy hair and a scar on his cheek stands with his hat in his hands, pleading. {alive} sits at his chart table pouring two glasses of rum, smiling a persuasive smile. Through the stern windows, the wake of the ship under a pale moon."
+    },
+    "mem-6": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "On the rail of a brig at sea, a gold doubloon spins in the air, caught in a shaft of last sunlight. Beyond it a treasure galleon sits low in the water, and behind the galleon the sky is turning the purple-black of a bruise, a monstrous storm coming. {alive} watches the coin, hungry, while his first mate, curly sandy hair and a scarred cheek, grips his arm, begging."
+    },
+    "mem-7": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "A black winter storm at night. A brig with torn sails is hurled toward jagged rocks below a tall lighthouse on a headland; the lighthouse is completely dark, its lamp unlit. Lightning shows huge waves and the tiny figure of the captain at the wheel, staring up at the dark tower."
+    },
+    "mem-8": {
+      "aspect": "16:9",
+      "res": "1K",
+      "memory": true,
+      "prompt": "A small lighthouse room in winter, one candle guttering. {maren}, pale and feverish, wrapped in blankets at a little table by the window, writes a letter with a shaking hand. Beside her, the great lighthouse lamp, its flame burning low. Outside the frosted window, an empty grey sea."
+    },
+    "final": {
+      "aspect": "16:9",
+      "res": "1K",
+      "prompt": "Close up of the brass coin tray of an antique haunted slot machine made of ship timbers: a thick bundle of old water-stained letters tied with tarred string spills out of it, one letter unfolded. A translucent glowing cyan-green ghostly hand reaches toward them from the glass above. Candlelight, deep shadows, sea mist."
+    },
+    "end-free": {
+      "aspect": "16:9",
+      "res": "1K",
+      "prompt": "Dawn over a calm bay. Across the water, the lighthouse on Gull Point is lit at last, its warm golden beam sweeping the mist, and on its gallery stands a small figure with long copper-red hair waving a lantern. Along the golden path of light on the water walks the faint, peaceful, translucent ghost of a pirate captain in a tricorn hat, seen from behind, going home. An old pier in the foreground with a quiet wooden slot machine, its glass dark."
+    },
+    "end-bound": {
+      "aspect": "16:9",
+      "res": "1K",
+      "prompt": "An antique slot machine of dark ship timbers and brass alone at the end of a pier at night, its three reels a spinning blur of cold cyan light, the glowing sad face of a ghost pirate captain trapped behind the glass pressing his hands against it. Behind it the pier's lamps go out one by one into fog. The lighthouse across the bay is dark."
+    },
+    "avatar": {
+      "aspect": "1:1",
+      "res": "1K",
+      "prompt": "(dev/avatar-style.json with avatar/avatar.json portrait.subject and portrait.background)"
+    }
+  },
+  "captainAlive": "Captain Ezra Vane, alive, in his thirties: a lean handsome face, long dark hair tied back, a short dark beard, a black tricorn hat, a long navy greatcoat with brass buttons"
+}
