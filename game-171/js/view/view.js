@@ -280,9 +280,10 @@ export class View {
 
         this.drawWeather(dt, time);
         this.drawParts(dt);
-        // flicker: the lamps gutter as unrest climbs
-        if (!this.calm && u > 0.6 && Math.sin(time * 13.1) * Math.sin(time * 7.3) > 0.82) {
-            ctx.fillStyle = `rgba(0,0,0,${(u - 0.6) * 0.6})`;
+        // the lamps dim as unrest climbs: a slow breath, never a blink (1.0.0 blacked the screen out for a frame or two
+        // at random once the gauge passed 60%, which read as the screen flickering)
+        if (!this.calm && u > 0.6) {
+            ctx.fillStyle = `rgba(0,0,0,${(u - 0.6) * 0.3 * (0.5 + 0.5 * Math.sin(time * 1.1))})`;
             ctx.fillRect(0, 0, this.w, this.h);
         }
         if (fx.flash > 0) { ctx.fillStyle = `rgba(225,245,255,${fx.flash * 0.6})`; ctx.fillRect(0, 0, this.w, this.h); }
@@ -654,11 +655,13 @@ export class View {
         const h = 150 * this.s, w = h * cap.naturalWidth / cap.naturalHeight;
         const x = this.X(50) - w / 2 + Math.sin(time * 0.35) * 6;
         const y = this.Y(-38) + Math.sin(time * 0.6) * 5;
+        // softened once (a blurred copy), not with a canvas filter every frame: a filter whose radius changes each frame
+        // is slow on phones and drops frames there
+        if (!this.capSoft) this.capSoft = softCopy(cap, Math.max(1, cap.naturalHeight / 300));
         ctx.save();
         ctx.globalAlpha = a;
         ctx.globalCompositeOperation = 'screen';
-        ctx.filter = this.calm ? 'none' : `blur(${(1 - a) * 2}px)`;
-        ctx.drawImage(cap, x, y, w, h);
+        ctx.drawImage(this.calm ? cap : this.capSoft, x, y, w, h);
         ctx.restore();
     }
 
@@ -770,6 +773,17 @@ export class View {
         }
         this.parts = keep;
     }
+}
+
+/** A blurred copy of an image, made once. Falls back to the image where canvas filters aren't supported. */
+function softCopy(img, blur) {
+    const c = document.createElement('canvas');
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const g = c.getContext('2d');
+    if (!('filter' in g)) return img;
+    g.filter = `blur(${blur}px)`;
+    g.drawImage(img, 0, 0);
+    return c;
 }
 
 function roundRect(p, x, y, w, h, r) {

@@ -115,7 +115,7 @@ export class UI {
         const pending = D.phase === 'pending' && !busy;
         $('gamble').hidden = !pending;
         $('btn-spin').hidden = pending;
-        $('stake').style.visibility = pending ? 'hidden' : 'visible';
+        $('stake').hidden = pending;           // out of the row, so Collect, Heads and Tails fit on one line
         $('btn-spin').classList.toggle('busy', !idle);
         $('btn-spin').textContent = busy ? '…' : 'SPIN';
         if (pending) $('pending-n').textContent = D.pending;

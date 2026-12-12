@@ -8,7 +8,8 @@
  *   Settings sits on top and closes from a slider → Save & Quit → Continue restores → the logbook replays a memory →
  *   the walk-away ending → the bound ending → the ElevenLabs audio decodes and the music plays. No sideways scroll.
  * phones (touch only, real taps) at 390×844 and 844×390: a tap on Drop a Coin, a tap on SPIN spins, the dock, HUD and
- *   hold buttons are ≥ 44 px, on screen and on top, the gamble buttons fit, a memory page scrolls to its button, the
+ *   hold buttons are ≥ 44 px, on screen and on top, the gamble buttons fit on one row and the machine and dock keep
+ *   their size through a gamble, a memory page scrolls to its button, the
  *   pause screen stays open after the finger lifts.
  * nostorage: localStorage throws; the game still boots and plays.
  * Fails on any console error, page error or failed request.
@@ -312,9 +313,17 @@ async function phone(w, h) {
     await shot(page, `phone-${w}x${h}`);
     await Q(page, () => { __oms.act({ t: 'hold', reel: 1 }); });
 
+    const sizeIdle = await Q(page, () => ({ s: __oms.view.s, dock: document.getElementById('dock').offsetHeight }));
     await Q(page, () => { __oms.ff(600, {}, (G) => G.phase === 'pending'); });
     await idle(page);
     await until(page, () => !document.getElementById('gamble').hidden, 'a win shows the gamble buttons');
+    // 1.0.0: the gamble's buttons wrapped onto a second row, the dock grew from 76 to 122 px and the machine shrank
+    const sizeGamble = await Q(page, () => {
+        const rs = ['btn-collect', 'btn-heads', 'btn-tails'].map((i) => document.getElementById(i).getBoundingClientRect());
+        return { s: __oms.view.s, dock: document.getElementById('dock').offsetHeight, oneRow: rs.every((r) => r.top < rs[0].bottom && r.bottom > rs[0].top) };
+    });
+    check(sizeGamble.s === sizeIdle.s && sizeGamble.dock === sizeIdle.dock, `the machine and the dock keep their size through a gamble (dock ${sizeIdle.dock} → ${sizeGamble.dock} px)`);
+    check(sizeGamble.oneRow, 'Collect, Heads and Tails sit on one row');
     for (const s of ['#btn-collect', '#btn-heads', '#btn-tails']) { const z = await target(page, s); check(z.ok && z.onTop, `${s} is at least 44 px, on screen and on top`); }
     await tapSel('#btn-collect');
     await until(page, () => __oms.G.phase !== 'pending' && (__oms.seen.collect || 0) >= 1, 'a tap collects');   // the letters it won may open a memory
