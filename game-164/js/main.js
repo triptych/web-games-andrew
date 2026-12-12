@@ -7,11 +7,12 @@ import { TALE_BY_ID, VILLAGE_BY_ID, VILLAGES, QUEST_BY_ID } from './sim/data/tal
 import { BOOK_BY_ID } from './sim/data/books.js';
 import { BY_ID } from './sim/data/elements.js';
 import { plan } from './sim/bot.js';
-import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
+import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave, loadStudio, saveStudio } from './save.js';
 import { Audio } from './audio.js';
 import { Stage } from './view/stage.js';
 import { Book, endingName } from './ui/book.js';
 import * as S from './ui/screens.js';
+import { Studio } from './ui/studio.js';
 
 const $ = (id) => document.getElementById(id);
 const DEBUG = new URLSearchParams(location.search).has('debug');
@@ -106,6 +107,31 @@ function saveNow() { if (G) saveGame(G, { page: book.tale }); }
 const guide = new S.Guide(settings, () => saveSettings(settings));
 const book = new Book({ game: () => G, act, audio, onPlay: () => playTale(), toast: S.toast });
 const album = new S.Album(() => G);
+const studio = new Studio({ audio, load: loadStudio, save: saveStudio });
+
+/** The Sticker Studio, from the book's top bar or (with a saved book) from the title. */
+function openStudio(fromTitle = false) {
+    let g = G;
+    if (fromTitle) {
+        const s = loadGame();
+        if (!s) { S.toast('That saved book could not be opened.', { warn: true }); return; }
+        g = s.G;
+    }
+    const back = mode;
+    mode = 'studio';
+    guide.hideNow();
+    S.hideAll();
+    $('desk').hidden = true;
+    $('title').hidden = true;
+    studio.open(g, () => {
+        if (back === 'title' || fromTitle) { showTitle(); return; }
+        mode = 'book';
+        $('desk').hidden = false;
+        S.renderTop(G);
+        book.render();
+        guide.resume();
+    });
+}
 
 function openBook() {
     mode = 'book';
@@ -311,6 +337,7 @@ function showTitle() {
     $('desk').hidden = true;
     $('stage').hidden = true;
     $('btn-continue').hidden = !hasSave();
+    $('btn-studio').hidden = !hasSave();
     S.show('title');
     audio.play('title');
 }
@@ -319,6 +346,7 @@ $('title-menu').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'continue') cont();
+    else if (a === 'studio') openStudio(true);
     else if (a === 'new') {
         if (hasSave() && !window.confirm('Start a new book? The saved one will be lost.')) return;
         audio.fx('book');
@@ -345,6 +373,7 @@ function openPanel(a) {
     else if (a === 'shelf') { S.renderShelf(G, openShelfBook); S.show('library'); audio.play('title'); }
     else if (a === 'album') { album.render(); S.show('album'); }
     else if (a === 'box') act({ t: 'openbox' });
+    else if (a === 'studio') { openStudio(); return; }
     else if (a === 'pause') S.show('pause');
     audio.fx('page', { vol: 0.5 });
 }
@@ -398,6 +427,7 @@ $('set-delete').addEventListener('click', () => {
 
 // ------------------------------------------------------------------ keyboard
 window.addEventListener('keydown', (e) => {
+    if (mode === 'studio') return; // the studio reads its own keys
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
     const topScreen = S.top();
@@ -427,6 +457,7 @@ window.addEventListener('keydown', (e) => {
     else if (key === 'm') openPanel('map');
     else if (key === 'a') openPanel('album');
     else if (key === 'l') openPanel('shelf');
+    else if (key === 's') openPanel('studio');
 });
 
 // ------------------------------------------------------------------ sizing, audio unlock, saving in the background
@@ -443,8 +474,8 @@ const unlock = () => audio.init();
 window.addEventListener('pointerdown', unlock, true);
 window.addEventListener('keydown', unlock, true);
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) saveNow(); });
-window.addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); if (studio.isOpen) studio.saveNow(); } });
+window.addEventListener('pagehide', () => { saveNow(); if (studio.isOpen) studio.saveNow(); });
 
 // ------------------------------------------------------------------ the stage's clock
 let lastT = performance.now();
@@ -482,7 +513,8 @@ if (DEBUG) {
         get G() { return G; },
         get mode() { return mode; },
         get top() { return S.top(); },
-        seen, book, stage, audio, settings,
+        seen, book, stage, audio, settings, studio,
+        openStudio,
         act,
         start: (seed = 1, intro = false) => start(seed, intro),
         cont,

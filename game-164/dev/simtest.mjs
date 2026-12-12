@@ -15,6 +15,8 @@
  *              is solvable when its village opens, and the last tale wins. Prints the order and the sparks curve.
  * reach        with everything a player can do, every Element in the kingdom can be got, and every quest done.
  * endings      every tale has at least 4 reachable endings, and every story variant (each line of text) can be told.
+ * studio       the Sticker Studio's pages: what is unlocked, adding, sizes and turns kept in range, copies, stacking,
+ *              page and sticker limits, the page ↔ sticker geometry, pages, and a save round trip (damaged saves too).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -294,6 +296,64 @@ if (want('endings')) {
         rows.push(`${T.id}:${ends.size}`);
     }
     console.log('  endings per tale: ' + rows.join(' '));
+}
+
+// ------------------------------------------------------------------ the Sticker Studio's pages
+if (want('studio')) {
+    section('studio');
+    const SD = await import('../js/sim/studio.js');
+    const G = Gm.newGame(1);
+    // what is unlocked
+    ok(SD.stickers(G).length === Gm.foundList(G).length && SD.stickers(G).every((id) => G.found[id]), 'the studio offers exactly the stickers found');
+    const bd0 = SD.unlockedBackdrops(G);
+    ok(SD.PAPERS.every((p) => bd0.includes(p.id)), 'every paper is there from the start');
+    ok(bd0.filter((b) => b.startsWith('tale:')).length === G.pages.length, 'one tale backdrop per page in the book');
+    ok(!bd0.some((b) => b.startsWith('map:') && b !== 'map:kingdom') && bd0.includes('map:kingdom') && bd0.includes('village:thimble'), 'a book\'s map and places appear once visited, no others');
+    ok(bd0.every((b) => SD.isBackdrop(b) && SD.backdropName(b) !== b), 'every backdrop offered is real and named');
+    for (const b of bd0) { const src = SD.backdropSrc(b); if (src) ok(fs.existsSync(path.join(ROOT, src)), `${b}: ${src} exists`); }
+    ok(!SD.isBackdrop('tale:nope') && !SD.isBackdrop('paper:plaid') && !SD.isBackdrop('village:'), 'made-up backdrops are refused');
+    // adding, changing, stacking
+    const st = SD.newStudio();
+    const a = SD.addSticker(st, 'princess', 100, 100), b = SD.addSticker(st, 'prince', 5000, -40, 99);
+    ok(a && b && a.k !== b.k, 'stickers get their own keys');
+    ok(b.x === SD.PAGE_W && b.y === 0 && b.s === SD.MAX_S, 'a sticker is kept on the page and its size in range');
+    ok(SD.addSticker(st, 'no-such-sticker') === null, 'an unknown sticker is refused');
+    SD.setItem(st, a.k, { r: -Math.PI / 2, s: 0.01, f: 1 });
+    ok(Math.abs(a.r - 1.5 * Math.PI) < 1e-9 && a.s === SD.MIN_S && a.f === true, 'turns wrap into one circle, sizes clamp, flip is a flag');
+    const c = SD.duplicate(st, a.k);
+    ok(c && c.id === 'princess' && c.r === a.r && c.f === a.f && c.x === a.x + 40 && st.pages[0].items.at(-1) === c, 'a copy lands on top, offset, turned and flipped the same');
+    ok(SD.restack(st, c.k, 'bottom') && st.pages[0].items[0] === c && SD.restack(st, c.k, 'up') && st.pages[0].items[1] === c, 'restacking to the back and up one');
+    ok(!SD.restack(st, a.k, 'top') || st.pages[0].items.at(-1) === a, 'to the front');
+    ok(SD.removeItem(st, b.k) && !SD.itemAt(st.pages[0], b.k) && !SD.removeItem(st, b.k), 'peeling a sticker off, once');
+    const full = SD.newStudio();
+    for (let i = 0; i < SD.MAX_ITEMS; i++) SD.addSticker(full, 'wolf');
+    ok(SD.addSticker(full, 'wolf') === null, `a page holds ${SD.MAX_ITEMS} stickers at most`);
+    // geometry: the page and a sticker's own frame agree, turned and flipped
+    const g = { x: 500, y: 400, s: 1.5, r: 0.7, f: true };
+    const lp = SD.toLocal(g, ...Object.values(SD.toPage(g, 30, -55)));
+    ok(Math.abs(lp.x - 30) < 1e-9 && Math.abs(lp.y + 55) < 1e-9, 'page ↔ sticker frame round trip (turned and flipped)');
+    const P = { items: [{ k: 1, id: 'wolf', x: 400, y: 400, s: 1, r: 0, f: false }, { k: 2, id: 'horse', x: 450, y: 400, s: 1, r: Math.PI / 4, f: false }] };
+    ok(SD.hitBox(P, 450, 400)?.k === 2 && SD.hitBox(P, 330, 300)?.k === 1 && SD.hitBox(P, 1500, 900) === null, 'the topmost sticker under a point is hit');
+    // backdrops and pages
+    ok(SD.setBackdrop(st, 'paper:night') && st.pages[0].bg === 'paper:night' && !SD.setBackdrop(st, 'tale:nope'), 'backdrops change, made-up ones do not');
+    ok(SD.addPage(st) && st.pages.length === 2 && st.at === 1 && st.pages[1].bg === 'paper:night' && !st.pages[1].items.length, 'a new page follows this one, on the same backdrop');
+    while (SD.addPage(st));
+    ok(st.pages.length === SD.MAX_PAGES, `the studio holds ${SD.MAX_PAGES} pages`);
+    SD.gotoPage(st, 0);
+    const n0 = st.pages.length;
+    ok(SD.deletePage(st) && st.pages.length === n0 - 1 && st.at === 0, 'throwing a page away');
+    const one = SD.newStudio(); SD.addSticker(one, 'wolf'); SD.deletePage(one);
+    ok(one.pages.length === 1 && !one.pages[0].items.length, 'the last page is emptied, never removed');
+    // saving
+    const back = SD.deserializeStudio(JSON.parse(JSON.stringify(SD.serializeStudio(st))));
+    ok(back.pages.length === st.pages.length && back.at === st.at && back.pages.every((p, i) => p.bg === st.pages[i].bg && p.items.length === st.pages[i].items.length), 'a studio survives a save round trip');
+    ok(back.pages[0].items.every((it, i) => ['id', 'x', 'y', 's', 'r', 'f'].every((k) => it[k] === st.pages[0].items[i][k])), 'every sticker keeps its place, size, turn and flip');
+    const keys = back.pages.flatMap((p) => p.items.map((it) => it.k));
+    ok(new Set(keys).size === keys.length && back.next > Math.max(0, ...keys), 'keys stay unique after loading');
+    const junk = SD.deserializeStudio({ v: SD.STUDIO_V, at: 99, pages: [{ bg: 'tale:nope', items: [{ id: 'nope', x: 1, y: 1, s: 1, r: 0 }, { id: 'wolf', x: 'a', y: 1, s: 1, r: 0 }, { id: 'wolf', x: 1e9, y: 3, s: 1, r: 9 }] }, null] });
+    ok(junk.pages.length === 1 && junk.pages[0].bg === 'paper:cream' && junk.pages[0].items.length === 1 && junk.pages[0].items[0].x === SD.PAGE_W && junk.at === 0, 'a damaged save loads what it can');
+    let threw = false; try { SD.deserializeStudio({ v: 99, pages: [] }); } catch { threw = true; }
+    ok(threw, 'an unknown studio save version is refused');
 }
 
 console.log(`\n${fails ? `${fails} FAILED` : 'all passed'} (${checks} checks)`);

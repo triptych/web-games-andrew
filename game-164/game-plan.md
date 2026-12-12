@@ -46,10 +46,12 @@ StoryCrafter: fill each tale's empty spaces with stickers, tell it on a little s
 | `js/sim/bot.js` | Pure. Groups stickers by how they answer a tale's tests and searches the combinations: `solve` (a quest), `plan` (the next move), `playThrough`, `hint` (the Hint button). |
 | `js/view/stage.js` | Canvas 2D theatre: curtains, backdrop, actors, verb poses, morphs, crafted stickers flying to the book, particles. Reads `G.last` only. |
 | `js/ui/book.js` | The open book and the sticker tray: rendering, drag and drop, tap-tap placement, peeling, hints. |
+| `js/sim/studio.js` | Pure. The Sticker Studio's pages: unlocked stickers and backdrops, `addSticker` / `setItem` / `duplicate` / `restack` / `removeItem` (place, size and turn kept in range), pages, the page ↔ sticker geometry, a versioned save. |
+| `js/ui/studio.js` | The Sticker Studio on a canvas: drawing, drag / handles / wheel / two-finger gestures, keys, undo, zoom and pan, the tray of stickers and backdrops, Save PNG (1600 × 1000) and Print. |
 | `js/ui/screens.js` | The screen stack, toasts, Folio's tips, the top bar (this book's sparks), contents and album grouped by book, each book's map, the library shelf, arrival, and badges for stickers not painted yet. |
 | `js/audio.js` | Effects as AudioBuffers, music through `<audio>` with crossfades, synth fallbacks. |
-| `js/save.js` | Guarded localStorage: settings and one saved book (`storycrafter.v1`). |
-| `js/main.js` | Boot, modes (title / book / stage), the `act` wrapper that routes events to UI and sound, keys, saving, `?debug=1` hooks. |
+| `js/save.js` | Guarded localStorage: settings, one saved book (`storycrafter.v1`) and the studio's pages (`storycrafter.v1.studio`, kept apart so a new book leaves them alone). |
+| `js/main.js` | Boot, modes (title / book / stage / studio), the `act` wrapper that routes events to UI and sound, keys, saving, `?debug=1` hooks. |
 
 ## Controls
 
@@ -57,10 +59,19 @@ Drag a sticker onto a space, or tap a sticker then a space (or a space then a st
 off to peel it. Enter tells the tale, ← → turn pages, H hint, C contents, M map, A album, L the library shelf, Esc menu. On the stage,
 Space / Enter / click step the caption, Esc skips.
 
+The Sticker Studio (🖼 Studio or S in the book; Sticker Studio on the title once a book is saved): tap or drag a sticker
+from the sheet onto the page. Drag to move; the corner handle sizes, the top handle turns (Shift snaps to 15°), × peels.
+The wheel over the picked sticker sizes it (Shift turns); elsewhere, or with Ctrl, it zooms the page, and a drag on
+the empty page pans when zoomed in. Two fingers size and turn the picked sticker, or zoom the page when none is picked.
+Keys: arrows move (Shift further), [ ] turn, + − size, F flip, D copy, Page Up / Down or Home / End restack, Delete
+peel, Tab steps through the stickers, Ctrl+Z / Ctrl+Shift+Z undo and redo, Ctrl+S saves a PNG, Ctrl+P prints, Esc
+lets go and then closes. Up to 12 pages of 200 stickers each.
+
 ## Testing
 
 See [dev/README.md](dev/README.md): `simtest.mjs` (purity, content, rules, determinism, the bot wins, every quest and
-sticker reachable) and `browsertest.mjs` (desktop drag-and-drop through to the end, two touch phones, blocked storage).
+sticker reachable) and `browsertest.mjs` (desktop drag-and-drop through to the end, the Sticker Studio with a mouse and two fingers, two touch phones,
+blocked storage).
 
 ## Changelog
 
@@ -70,3 +81,6 @@ sticker reachable) and `browsertest.mjs` (desktop drag-and-drop through to the e
   filter; save format 2 (1.0 saves migrate). Every new sticker, scene, place, map and cover is painted.
 - **1.1.1**: see-through stickers fixed (the mouse and about 50 others had painted areas cut out as holes where fal
   had painted a muted background); every sticker exported again.
+- **1.2.0**: the Sticker Studio: a free-play scrapbook of up to 12 pages on any unlocked backdrop (six papers, the
+  tales on your pages, the places you have visited and their maps), with every sticker you have found placed anywhere,
+  sized, turned, flipped and stacked; undo, zoom; Save PNG and Print.

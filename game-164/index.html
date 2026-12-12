@@ -55,6 +55,7 @@
                 <button class="tbtn" data-act="contents" title="Contents (C)"><span>☰</span><b>Pages</b></button>
                 <button class="tbtn" data-act="map" title="Map (M)"><span>🗺</span><b>Map</b></button>
                 <button class="tbtn" data-act="album" title="Album (A)"><span>✿</span><b>Album</b></button>
+                <button class="tbtn" data-act="studio" title="Sticker Studio: make your own page (S)"><span>🖼</span><b>Studio</b></button>
                 <button class="tbtn" data-act="box" id="btn-box" title="The sticker box (free play)" hidden><span>✦</span><b>Box</b></button>
                 <button class="tbtn" data-act="pause" title="Menu (Esc)"><span>⚙</span><b>Menu</b></button>
             </nav>
@@ -118,6 +119,69 @@
         </div>
     </div>
 
+    <!-- ============================================================ the Sticker Studio -->
+    <div id="studio" hidden>
+        <header id="studio-top">
+            <button class="tbtn" data-act="close" title="Back (Esc)"><span>‹</span><b>Back</b></button>
+            <h2 class="studio-name">Sticker Studio</h2>
+            <div class="studio-group">
+                <button class="tbtn" data-act="prev" id="studio-prev" aria-label="Previous page" title="Previous page (Page Up)">‹</button>
+                <span id="studio-pageno" class="studio-label">Page 1 of 1</span>
+                <button class="tbtn" data-act="next" id="studio-next" aria-label="Next page" title="Next page (Page Down)">›</button>
+                <button class="tbtn" data-act="newpage" title="A new page"><span>＋</span><b>Page</b></button>
+                <button class="tbtn" data-act="delpage" aria-label="Throw this page away" title="Throw this page away"><span>🗑</span></button>
+            </div>
+            <div class="studio-group">
+                <button class="tbtn" data-act="undo" id="studio-undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button>
+                <button class="tbtn" data-act="redo" id="studio-redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button>
+            </div>
+            <div class="studio-group" id="studio-zoom">
+                <button class="tbtn" data-act="zoomout" id="studio-zoomout" aria-label="Zoom out" title="Zoom out (−)">−</button>
+                <button class="tbtn studio-label" data-act="fit" id="studio-zoomv" title="Show the whole page (0)">100%</button>
+                <button class="tbtn" data-act="zoomin" id="studio-zoomin" aria-label="Zoom in" title="Zoom in (+)">＋</button>
+            </div>
+            <div class="studio-group">
+                <button class="tbtn" data-act="png" id="studio-png" title="Save the page as a picture (Ctrl+S)"><span>💾</span><b>Save PNG</b></button>
+                <button class="tbtn" data-act="print" id="studio-print" title="Print the page (Ctrl+P)"><span>🖨</span><b>Print</b></button>
+            </div>
+        </header>
+        <main id="studio-stage">
+            <canvas id="studio-canvas" aria-label="Your sticker page. Drag stickers to move them; use the handles or the toolbar to size and turn them."></canvas>
+            <p id="studio-empty">Tap a sticker on the sheet, or drag it onto the page.<br>Pick a backdrop under <b>Backdrops</b>.</p>
+            <div id="studio-sel" hidden>
+                <span id="studio-selname"></span>
+                <button class="tbtn" data-act="left" aria-label="Turn left" title="Turn left ([)">⟲</button>
+                <button class="tbtn" data-act="right" aria-label="Turn right" title="Turn right (])">⟳</button>
+                <button class="tbtn" data-act="smaller" aria-label="Smaller" title="Smaller (−)">−</button>
+                <button class="tbtn" data-act="bigger" aria-label="Bigger" title="Bigger (+)">＋</button>
+                <button class="tbtn" data-act="flip" aria-label="Flip" title="Flip (F)">⇋</button>
+                <button class="tbtn" data-act="up" aria-label="Bring to front" title="Bring to front (Home)">⬆</button>
+                <button class="tbtn" data-act="down" aria-label="Send to back" title="Send to back (End)">⬇</button>
+                <button class="tbtn" data-act="copy" aria-label="Copy" title="Copy (D)">⧉</button>
+                <button class="tbtn" data-act="peel" aria-label="Peel off" title="Peel off (Delete)">🗑</button>
+                <button class="tbtn" data-act="done" aria-label="Let go" title="Let go (Esc)">✓</button>
+            </div>
+        </main>
+        <aside id="studio-tray">
+            <div id="studio-tabs" class="tabs" role="tablist">
+                <button data-tab="stickers" class="on">Stickers</button>
+                <button data-tab="backdrops">Backdrops</button>
+            </div>
+            <div id="studio-kinds" class="tabs">
+                <button data-kind="all" class="on">All</button>
+                <button data-kind="person">People</button>
+                <button data-kind="beast">Creatures</button>
+                <button data-kind="thing">Things</button>
+                <button data-kind="place">Places</button>
+                <button data-kind="magic">Magic</button>
+            </div>
+            <input id="studio-find" type="search" placeholder="Find a sticker…" aria-label="Find a sticker" autocomplete="off">
+            <div id="studio-grid"></div>
+            <div id="studio-note"></div>
+        </aside>
+    </div>
+    <div id="print-sheet" aria-hidden="true"><img id="print-img" alt=""></div>
+
     <!-- ============================================================ screens -->
     <div id="title" class="screen cover">
         <div class="title-box">
@@ -126,6 +190,7 @@
             <nav class="menu" id="title-menu">
                 <button data-act="continue" id="btn-continue" class="btn primary" hidden>Continue</button>
                 <button data-act="new" class="btn primary">New Book</button>
+                <button data-act="studio" id="btn-studio" class="btn" hidden>Sticker Studio</button>
                 <button data-act="howto" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>
                 <button data-act="credits" class="btn">Credits</button>
@@ -148,11 +213,12 @@
             <p>Press <b>Tell the Tale!</b> to watch it play out. Different stickers make different endings, and many endings <b>craft new stickers</b> you'll need for other tales.</p>
             <p>Each page has <b>quests</b>. The ones marked ✦ restore a spark of the kingdom's lost magic; enough sparks bring back the next village on the <b>map</b>, with new stickers and new tales. The rest are secret endings with sticker rewards.</p>
             <p>Stuck? <b>💡 Hint</b> gives one sticker of an answer. After the last tale, free play opens the whole sticker box.</p>
+            <p>The <b>🖼 Studio</b> is a page of your own: put any sticker you have found anywhere on a backdrop you have unlocked, drag it, size it with the corner handle, turn it with the handle on top (or two fingers), then <b>Save PNG</b> or <b>Print</b>.</p>
             <table>
                 <tr><td>Drag / tap</td><td>place a sticker; tap a placed sticker to peel it off</td></tr>
                 <tr><td>Enter</td><td>tell the tale</td></tr>
                 <tr><td>← →</td><td>turn the page</td></tr>
-                <tr><td>H · C · M · A · L</td><td>hint · pages · map · album · library shelf</td></tr>
+                <tr><td>H · C · M · A · L · S</td><td>hint · pages · map · album · library shelf · Sticker Studio</td></tr>
                 <tr><td>Space / click</td><td>next line on the stage</td></tr>
                 <tr><td>Esc</td><td>menu</td></tr>
             </table>
