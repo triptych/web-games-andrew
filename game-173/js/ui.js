@@ -6,7 +6,7 @@ import { CAST, CUSTOMERS } from './sim/data/cast.js';
 import { FLOWERS, FERTS, BOUQUET, UI_ICONS, itemInfo, qty } from './sim/data/items.js';
 import { QUESTS, TIPS } from './sim/data/story.js';
 import {
-    count, ready, canGrow, yieldOf, hearts, energyMax, catalog, wholesale, bouquetValue, visitsToday,
+    count, ready, canGrow, yieldOf, hearts, energyMax, catalog, wholesale, bouquetValue, visitsToday, requests,
 } from './sim/game.js';
 import { porUrl } from './view/stage.js';
 
@@ -227,12 +227,50 @@ export class UI {
         }
         // open the shop: say how many beds still want something, so nobody leaves by accident
         const todo = G.beds.filter((x) => ready(x) || (x.f && !x.wet && !ready(x))).length;
-        const ob = document.querySelector('[data-g="open"] span');
-        ob.textContent = G.day === FESTIVAL_DAY && !G.festival ? 'Go to the festival'
-            : todo && en ? `Open the shop (${todo} bed${todo > 1 ? 's' : ''} need you)` : 'Open the shop';
+        const ob = document.querySelector('[data-g="open"] span'), os = document.querySelector('[data-g="open"] small');
+        ob.textContent = G.day === FESTIVAL_DAY && !G.festival ? 'Go to the festival' : 'Open the shop';
+        os.textContent = todo && en ? `${todo} bed${todo > 1 ? 's' : ''} need you · O` : 'O';
+        this.renderRequests(G);
         this.renderPicker(G, sel);
     }
-    hideGarden() { $('gbar').hidden = true; this.picker = null; }
+    hideGarden() { $('gbar').hidden = true; $('reqs').hidden = true; this.picker = null; }
+
+    /** The morning hint: each favour (and the festival), and what to sow for it. */
+    renderRequests(G) {
+        // the ones that still need sowing first, then the soonest; at most 4 rows (3 on a short landscape screen)
+        const list = requests(G).sort((a, b) => (a.status !== 'sow') - (b.status !== 'sow') || a.due - b.due);
+        this.wanted = {};                                   // flower → who wants it, for the seed picker
+        $('reqs').hidden = !list.length;
+        const s = (n) => (n === 1 ? '' : 's');
+        $('reqs-list').innerHTML = list.map((r, i) => {
+            const who = r.id === 'festival' ? 'Bloom Festival' : CAST[r.who].name;
+            const what = r.id === 'festival' ? `your best bouquet · day ${r.due}`
+                : `${esc(qty(r.item, r.n))} · ${r.late ? 'late, half pay' : `day ${r.due}`}`;
+            let st, cls = r.status;
+            if (r.item === 'bouquet') {
+                st = r.status === 'ready' ? '✓ Bouquet arranged'
+                    : r.status === 'growing' ? (r.id === 'festival' ? `✓ ${r.kinds} kinds of flower · rarer scores more` : `✓ ${r.kinds} kinds of flower: arrange one in the evening`)
+                    : `Grow ${r.beds} more kind${s(r.beds)} of flower (${r.kinds} of 3)`;
+                if (r.id === 'festival' && r.status === 'sow') st += ' · rarer scores more';
+            } else if (r.status === 'ready') st = `✓ You have ${r.have}: keep them for ${CAST[r.who].name.split(' ').pop()}`;
+            else if (r.status === 'growing') st = `✓ ${r.have ? `${r.have} in stock + ` : ''}${r.growing} growing`;
+            else {
+                this.wanted[r.item] = this.wanted[r.item] || CAST[r.who].name.split(' ').pop();
+                st = `Sow ${r.beds} bed${s(r.beds)} of ${esc(FLOWERS[r.item].name)}`;
+                if (!r.seeds) st += ': order seeds tonight';
+                else if (r.seeds < r.beds) st += ` (${r.seeds} seed${s(r.seeds)} left)`;
+                if (r.needs && !count(G, r.needs)) st += `, needs ${esc(FERTS[r.needs].name)}`;
+                if (!r.inTime && !r.late) { st += ' · too slow now, half pay'; cls += ' late'; }
+            }
+            if (r.late) cls += ' late';
+            if (i >= 3) cls += ' x3';
+            if (i >= 4) cls += ' x4';
+            // a short landscape screen shows only the second line, with the name in front (style.css)
+            return `<span class="req ${cls}">${iconHtml(r.item)}<span class="what"><b>${esc(who)}</b> · ${what}</span><span class="st"><b class="who">${esc(who.split(' ').pop())}:</b> ${st}</span></span>`;
+        }).join('')
+            + (list.length > 4 ? `<span class="more m4">+${list.length - 4} more: tap to see them all</span>` : '')
+            + (list.length > 3 ? `<span class="more m3">+${list.length - 3} more: tap to see them all</span>` : '');
+    }
 
     renderPicker(G, sel) {
         const el = $('picker');
@@ -240,8 +278,11 @@ export class UI {
         el.hidden = false;
         if (this.picker === 'sow') {
             const have = Object.keys(FLOWERS).filter((f) => count(G, 'seed:' + f) > 0);
+            // seeds a villager is waiting for come first, marked with who wants them
+            const want = this.wanted || {};
+            have.sort((a, b) => !!want[b] - !!want[a]);
             el.innerHTML = '<span class="label">Sow:</span>' + have.map((f) =>
-                `<button class="btn" data-sow="${f}">${iconHtml('seed:' + f)}${esc(FLOWERS[f].name)} <small>×${count(G, 'seed:' + f)}</small></button>`).join('')
+                `<button class="btn${want[f] ? ' want' : ''}" data-sow="${f}">${iconHtml('seed:' + f)}${esc(FLOWERS[f].name)} <small>×${count(G, 'seed:' + f)}</small>${want[f] ? ` <span class="for">for ${esc(want[f])}</span>` : ''}</button>`).join('')
                 + '<button class="btn" data-buy="1">Order seeds…</button>';
         } else {
             const have = Object.keys(FERTS).filter((f) => count(G, f) > 0);

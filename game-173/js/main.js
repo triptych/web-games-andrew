@@ -166,8 +166,22 @@ function layoutGarden() {
     const bar = $('gbar');
     const vv = window.visualViewport;
     const h = vv ? vv.height : innerHeight;
-    garden.bottomPad = bar.hidden ? 160 : h - bar.getBoundingClientRect().top + 8;
-    garden.topPad = $('hud').getBoundingClientRect().bottom + 8;
+    if (bar.hidden) garden.bottomPad = 160;
+    else {
+        // lay the beds out against the bar's tallest state, so opening the seed row or a two-line
+        // info never moves them (style.css #gbar: --picker-h, and #gbar-info is at most two lines)
+        const info = $('gbar-info');
+        const extra = ($('picker').hidden ? parseFloat(getComputedStyle(bar).getPropertyValue('--picker-h')) || 0 : 0)
+            + Math.max(0, 40 - info.offsetHeight);
+        garden.bottomPad = h - bar.getBoundingClientRect().top + extra + 8;
+    }
+    // the requests card sits under the HUD (which wraps to two rows on a phone); the beds stay below it, except on a
+    // short landscape screen, where it has the left column beside them (style.css)
+    const hudB = $('hud').getBoundingClientRect().bottom;
+    const reqs = $('reqs');
+    reqs.style.top = hudB + 6 + 'px';
+    const side = h < 500 && (vv ? vv.width : innerWidth) > h * 1.3;
+    garden.topPad = (reqs.hidden || side ? hudB : reqs.getBoundingClientRect().bottom) + 8;
 }
 
 /** Tap the dialogue (or anywhere on the stage): finish the typing, else the next line. */
@@ -266,6 +280,7 @@ function sleep() {
     act({ t: 'sleep' });
 }
 $('btn-ledger').addEventListener('click', () => { if (G && G.mode !== 'scene') { audio.sfx('page', 0.5); ui.openLedger(); } });
+$('reqs').addEventListener('click', () => { if (G && !ui.anyScreen()) { audio.sfx('page', 0.5); ui.openFriends('quests'); } });
 $('btn-friends').addEventListener('click', () => { if (G) { audio.sfx('page', 0.5); ui.openFriends(); } });
 $('btn-menu').addEventListener('click', () => openMenu());
 for (const id of ['ledger', 'friends', 'end']) {

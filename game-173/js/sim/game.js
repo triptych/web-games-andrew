@@ -224,6 +224,63 @@ function canDeliver(G, id) {
     return count(G, Q.item) >= Q.n;
 }
 
+const BOUQUET_KINDS = 3;   // a bouquet is three different flowers (arrange)
+
+/** The morning when a bed's flowers are ready to pick, if it is watered every day from today. */
+export function readyOn(G, b) {
+    const F = FLOWERS[b.f];
+    return G.day + Math.ceil(Math.max(0, F.days - b.g) / (b.fert === 'ember' ? 2 : 1));
+}
+
+/** Stems of a flower the beds will give by the morning of day `by` (watered every day). */
+export function growingBy(G, f, by) {
+    return G.beds.filter((b) => b.f === f && canGrow(b) && readyOn(G, b) <= by).reduce((s, b) => s + yieldOf(b), 0);
+}
+
+/**
+ * What the villagers are waiting for, with what the shop and the garden have toward each: the morning hint that
+ * says what to plant. One entry per open favour (soonest first) and one for the Bloom Festival once it is announced.
+ *   status 'ready'   it's in stock now (keep it back for them)
+ *          'growing' enough is in the beds to be ready in time
+ *          'sow'     sow `beds` more beds (`kinds` more flowers for a bouquet); `inTime` false if even that is late
+ */
+export function requests(G) {
+    const out = [];
+    const kindsBy = (by) => Object.keys(FLOWERS).filter((f) => count(G, f) > 0 || growingBy(G, f, by) > 0).length;
+    const bouquet = (r) => {
+        r.have = G.bouquets.length;
+        r.kinds = kindsBy(r.due);
+        r.status = r.have >= 1 ? 'ready' : r.kinds >= BOUQUET_KINDS ? 'growing' : 'sow';
+        r.beds = r.status === 'sow' ? BOUQUET_KINDS - r.kinds : 0;
+        r.inTime = G.day + FLOWERS.daisy.days <= r.due;
+    };
+    for (const [id, st] of Object.entries(G.quests)) {
+        const Q = QUESTS[id];
+        if (st.state !== 'active' || !Q.item) continue;
+        const r = { id, who: Q.who, item: Q.item, n: Q.n, due: st.due, late: G.day > st.due };
+        if (Q.item === 'bouquet') bouquet(r);
+        else {
+            const F = FLOWERS[Q.item], by = r.late ? Infinity : st.due;   // late: anything still counts (half pay)
+            r.have = count(G, Q.item);
+            r.growing = growingBy(G, Q.item, by);
+            const short = Math.max(0, Q.n - r.have - r.growing);
+            r.status = r.have >= Q.n ? 'ready' : short ? 'sow' : 'growing';
+            r.beds = Math.ceil(short / F.yield);
+            r.seeds = count(G, 'seed:' + Q.item);
+            r.needs = F.needs || null;
+            r.inTime = G.day + Math.ceil(F.days / (F.needs === 'ember' ? 2 : 1)) <= st.due;
+        }
+        out.push(r);
+    }
+    out.sort((a, b) => a.due - b.due);
+    if (G.quests.festival && !G.festival && G.day <= FESTIVAL_DAY) {
+        const r = { id: 'festival', who: QUESTS.festival.who, item: 'bouquet', n: 1, due: FESTIVAL_DAY, late: false };
+        bouquet(r);
+        out.push(r);
+    }
+    return out;
+}
+
 function pickWant(G, who) {
     const likes = CAST[who].likes.filter((id) => {
         const i = itemInfo(id);

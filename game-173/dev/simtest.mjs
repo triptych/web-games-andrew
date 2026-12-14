@@ -281,6 +281,75 @@ if (want('rules')) {
     ok(G.mode === 'scene' && G.scene.id === 'juniper-1' && G.festival, 'a friendship scene can follow the festival scene directly (main.js shows the card on the festival scene ending, not on leaving scene mode)');
 }
 
+// ====================================================================== requests (the morning hint)
+if (want('requests')) {
+    section('requests');
+    let G = fresh(21);
+    ok(Gm.requests(G).length === 0, 'no favours yet: no requests');
+    // Bramble's daisies: 4 by day 5, none in stock
+    G.inv.daisy = 0;
+    G.quests.post = { state: 'active', day: 1, due: 5 };
+    let r = Gm.requests(G)[0];
+    ok(r && r.who === 'bramble' && r.item === 'daisy' && r.n === 4 && r.status === 'sow' && r.beds === 2 && r.inTime,
+        'nothing in stock or growing: sow two beds of daisies (3 stems a bed), still in time');
+    Gm.act(G, { t: 'plant', bed: 0, flower: 'daisy' });
+    r = Gm.requests(G)[0];
+    ok(r.growing === 4 && r.beds === 0, 'one bed sown and never dry counts its bonus stem: 3 + 1 growing, no more beds needed');
+    ok(r.growing === Gm.yieldOf(G.beds[0]) && r.status === 'growing', 'a bed that will be ready by the due day counts as growing');
+    G.inv.daisy = 4;
+    ok(Gm.requests(G)[0].status === 'ready', 'enough in stock: ready (keep them back)');
+    G.inv.daisy = 0;
+    // a bed ready too late does not count
+    G.day = 4;
+    G.beds[0].g = 0;
+    r = Gm.requests(G)[0];
+    ok(r.growing === 0 && r.status === 'sow' && !r.inTime, 'a bed that will bloom after the due day does not count, and sowing now is too late');
+    G.day = 6;
+    r = Gm.requests(G)[0];
+    ok(r.late && r.growing > 0, 'once late, anything still growing counts (half pay)');
+    // seeds and feeds: a fire lily request with no seeds and no ember ash
+    G = fresh(22);
+    G.quests.pyre = { state: 'active', day: 1, due: 8 };
+    r = Gm.requests(G)[0];
+    ok(r.item === 'firelily' && r.seeds === 0 && r.needs === 'ember' && r.inTime, 'a fire lily favour knows it needs seeds and ember ash (which doubles growth, so 5 days take 3)');
+    // a bouquet favour counts kinds of flower, in stock or growing in time
+    G = fresh(23);
+    G.inv = {};
+    G.quests.secret = { state: 'active', day: 1, due: 6 };
+    r = Gm.requests(G)[0];
+    ok(r.item === 'bouquet' && r.kinds === 0 && r.status === 'sow' && r.beds === 3, 'a bouquet favour with nothing: grow three kinds');
+    G.inv = { daisy: 1, tulip: 2, 'seed:rose': 1 };
+    G.beds[0] = { f: 'rose', g: 0, wet: true, fert: null, dry: 0 };
+    ok(Gm.requests(G)[0].status === 'growing', 'two kinds in stock and roses ready by the due day: enough');
+    G.bouquets.push({ flowers: ['daisy', 'tulip', 'rose'], value: 50 });
+    ok(Gm.requests(G)[0].status === 'ready', 'a bouquet arranged: ready');
+    // the festival appears once announced, and goes after it
+    G = fresh(24);
+    ok(!Gm.requests(G).some((x) => x.id === 'festival'), 'no festival row before it is announced');
+    G.quests.festival = { state: 'done', day: 20, due: 20 };
+    ok(Gm.requests(G).some((x) => x.id === 'festival' && x.due === C.FESTIVAL_DAY), 'the festival row once Mayor Oakhart announces it');
+    G.festival = { score: 1 };
+    ok(!Gm.requests(G).some((x) => x.id === 'festival'), 'and none after the festival');
+    // done favours drop off; soonest first
+    G = fresh(25);
+    G.quests.post = { state: 'active', day: 1, due: 9 };
+    G.quests.mum = { state: 'active', day: 1, due: 6 };
+    G.quests.nap = { state: 'done', day: 1, due: 4, done: 3 };
+    ok(Gm.requests(G).map((x) => x.id).join() === 'mum,post', 'finished favours drop off, and the soonest comes first');
+    // a whole bot game: the hint never throws, and every favour the bot accepts shows up while it is open
+    G = fresh(26);
+    const bot = Bt.makeBot({ skill: 1 });
+    let shown = true;
+    runUntil(G, bot, (H) => {
+        if (H.mode === 'garden') {
+            const ids = Gm.requests(H).map((x) => x.id);
+            for (const [id, st] of Object.entries(H.quests)) if (st.state === 'active' && QUESTS[id].item && !ids.includes(id)) shown = false;
+        }
+        return H.day > C.FESTIVAL_DAY;
+    });
+    ok(shown && G.day > C.FESTIVAL_DAY, 'over a whole bot game, every open favour is listed each morning');
+}
+
 // ====================================================================== determinism
 if (want('determinism')) {
     section('determinism');
