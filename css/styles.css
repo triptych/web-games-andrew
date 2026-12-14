@@ -2103,6 +2103,21 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 79, 216, 0.55);
 }
 
+.game-preview.moss-and-marigold,
+.carousel-slide-bg.moss-and-marigold {
+    background:
+        radial-gradient(circle at 28% 32%, rgba(232, 163, 58, 0.55) 0 9%, transparent 10%),
+        radial-gradient(circle at 70% 60%, rgba(201, 112, 122, 0.5) 0 8%, transparent 9%),
+        radial-gradient(circle at 52% 22%, rgba(169, 143, 214, 0.45) 0 6%, transparent 7%),
+        linear-gradient(160deg, #f3ead6 0%, #d9e4c6 45%, #8fae7f 100%);
+}
+
+.game-card.moss-and-marigold .play-button {
+    background: linear-gradient(135deg, #6f8f62, #4f6b45 60%, #e8a33a);
+    color: #fffbe9;
+    box-shadow: 0 0 14px rgba(232, 163, 58, 0.55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
