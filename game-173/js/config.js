@@ -1,6 +1,6 @@
 // Moss & Marigold: tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const SAVE_KEY = 'moss-and-marigold.v1';
 
 export const START = { coins: 60, rep: 10, beds: 6, energy: 10,

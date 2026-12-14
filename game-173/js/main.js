@@ -166,7 +166,15 @@ function layoutGarden() {
     const bar = $('gbar');
     const vv = window.visualViewport;
     const h = vv ? vv.height : innerHeight;
-    garden.bottomPad = bar.hidden ? 160 : h - bar.getBoundingClientRect().top + 8;
+    if (bar.hidden) garden.bottomPad = 160;
+    else {
+        // lay the beds out against the bar's tallest state, so opening the seed row or a two-line
+        // info never moves them (style.css #gbar: --picker-h, and #gbar-info is at most two lines)
+        const info = $('gbar-info');
+        const extra = ($('picker').hidden ? parseFloat(getComputedStyle(bar).getPropertyValue('--picker-h')) || 0 : 0)
+            + Math.max(0, 40 - info.offsetHeight);
+        garden.bottomPad = h - bar.getBoundingClientRect().top + extra + 8;
+    }
     garden.topPad = $('hud').getBoundingClientRect().bottom + 8;
 }
 

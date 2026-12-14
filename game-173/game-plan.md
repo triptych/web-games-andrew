@@ -85,5 +85,7 @@ See [dev/README.md](dev/README.md): `simtest.mjs` (rules, data, determinism, the
 
 ## Changelog
 
+- **1.0.1**: the garden beds no longer jump up when the seed picker opens or the info line wraps; they are laid out
+  against the garden bar's tallest state.
 - **1.0.0**: the first release. 28 days to the festival and on; nine characters with two friendship scenes each,
   nine favours, eight flowers, four feeds, eight upgrades.

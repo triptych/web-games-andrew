@@ -227,9 +227,9 @@ export class UI {
         }
         // open the shop: say how many beds still want something, so nobody leaves by accident
         const todo = G.beds.filter((x) => ready(x) || (x.f && !x.wet && !ready(x))).length;
-        const ob = document.querySelector('[data-g="open"] span');
-        ob.textContent = G.day === FESTIVAL_DAY && !G.festival ? 'Go to the festival'
-            : todo && en ? `Open the shop (${todo} bed${todo > 1 ? 's' : ''} need you)` : 'Open the shop';
+        const ob = document.querySelector('[data-g="open"] span'), os = document.querySelector('[data-g="open"] small');
+        ob.textContent = G.day === FESTIVAL_DAY && !G.festival ? 'Go to the festival' : 'Open the shop';
+        os.textContent = todo && en ? `${todo} bed${todo > 1 ? 's' : ''} need you · O` : 'O';
         this.renderPicker(G, sel);
     }
     hideGarden() { $('gbar').hidden = true; this.picker = null; }

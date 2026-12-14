@@ -118,19 +118,26 @@ button { font-family: inherit; }
     background: rgba(248, 241, 225, 0.95); border: 1px solid var(--line); border-radius: 18px;
     padding: 10px 12px; box-shadow: 0 6px 22px rgba(30, 20, 10, 0.3);
 }
-#gbar-info { font-size: 15px; min-height: 22px; margin: 0 2px 8px; color: var(--ink); }
+/* The beds are laid out against the bar's TALLEST state (picker open, info on two lines: layoutGarden in main.js),
+   so opening the seed row or a longer info line never moves them. Keep these heights fixed. */
+#gbar { --picker-h: 74px; }
+#gbar-info {
+    font-size: 15px; line-height: 20px; min-height: 20px; max-height: 40px; margin: 0 2px 8px; color: var(--ink);
+    overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+}
 #gbar-info b { color: var(--sage-d); }
 #gbar-tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.tool { padding: 4px 2px; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.tool { height: 48px; overflow: hidden; padding: 4px 2px; font-size: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
 .tool small { font-size: 10px; color: var(--ink-dim); font-weight: 600; }
 .tool.primary small { color: #e5edd9; }
 .tool.wide { grid-column: 1 / -1; }
 .tool.hint { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 #picker {
-    display: flex; gap: 6px; overflow-x: auto; margin-top: 8px; padding: 4px 2px 6px; touch-action: pan-x;
-    border-top: 1px dashed var(--line);
+    display: flex; gap: 6px; overflow-x: auto; overflow-y: hidden; margin-top: 8px; padding: 4px 2px 0; touch-action: pan-x;
+    border-top: 1px dashed var(--line); box-sizing: border-box; height: calc(var(--picker-h) - 8px);
+    align-items: flex-start; scrollbar-width: thin;
 }
-#picker .btn { flex: none; display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 10px; }
+#picker .btn { flex: none; height: 44px; display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 10px; }
 #picker .label { flex: none; align-self: center; font-size: 13px; color: var(--ink-dim); padding-right: 4px; }
 
 #eve h2 { margin: 2px 0 6px; font-family: var(--serif); font-weight: 600; }
