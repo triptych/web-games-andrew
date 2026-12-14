@@ -1,0 +1,108 @@
+{
+ "id": "game-173",
+ "name": "Biscuit",
+ "role": "The cat who came with the shop",
+ "emoji": "🐈",
+ "color": "#e0a352",
+ "bio": "A large ginger cat in spectacles who has lived behind the counter of Moss & Marigold for longer than anyone remembers. Marigold left him the shop's opinions. Fond of sunbeams, gossip and a well-watered bed. Not fond of being called a pet.",
+ "portrait": {
+  "subject": "Biscuit, a chubby fluffy ginger tabby cat with a cream chest, round wire spectacles, a knitted sage-green scarf and a small orange marigold tucked behind one ear, a knowing, slightly smug little smile",
+  "background": "a cozy flower shop in warm afternoon light, softly blurred buckets of pastel flowers"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Biscuit, a chubby ginger tabby cat standing upright on his hind legs, cream chest, round wire spectacles, a knitted sage-green scarf, a small orange marigold behind one ear, a fluffy striped tail"
+ },
+ "request": "Ah. You must be the new owner. I'm Biscuit. I come with the shop, like the till, but with opinions. The beds won't water themselves. 🌼",
+ "hello": [
+  "{you}. You're back. The daisies asked after you. I told them you'd be along.",
+  "Morning, {you}. Or afternoon. I've been asleep in the window, it's hard to say.",
+  "There you are, {you}. The shop's been very quiet. I've been very patient. Mostly."
+ ],
+ "about": "I'm Biscuit, the shop cat of Moss & Marigold. Your great-aunt left you her flower shop, its back garden and me. Mornings we grow flowers, afternoons we sell them to the village, and in four weeks it's the Bloom Festival. She won it nine times. No pressure.",
+ "how": "Mornings, tap a bed: it harvests, waters, or opens the seed picker. Then open the shop, tap to read on and pick an answer for each customer. Evenings, the Ledger orders seeds and ships spare stems. Keys: arrows, Space, 1 to 4, S W F H, O, L.",
+ "tips": [
+  "Water every bed every morning. A bed that never once went dry gives an extra stem at harvest.",
+  "Say yes to the favours. That's how Marigold got the good seeds: sunflowers, fire lilies, moonbells, and the starblooms.",
+  "Fire lilies won't grow without ember ash on the bed, moonbells need moonwater, starblooms need fairy dust. Feed the bed, then sow.",
+  "A friendly discount costs a few coins and makes a friend faster. Friends at five hearts cheer for you at the festival.",
+  "Keep one stem of each good flower back in the last week. The festival bouquet wants three different ones, the rarer the better."
+ ],
+ "chat": [
+  "Hollis came in and bought a rose and then stood very still for a long time. Bears. Romantic, the lot of them.",
+  "Pip tried to pollinate me again. I am not a flower. I have said this.",
+  "Old Puffcap and I have an arrangement. He doesn't wake me, I don't wake him. It's worked for forty years.",
+  "Cinnabar brings me sardines when she thinks nobody's looking. Everybody's looking. She's a dragon.",
+  "Marigold used to hum while she watered. Badly. I miss it a bit."
+ ],
+ "nudge": [
+  "The beds are dry, {you}. I'd water them myself, but paws.",
+  "There's a queue at the door. Well, Juniper. Juniper is the queue. Come and open up?"
+ ],
+ "idle": [
+  "{ago} and not a drop of water out back. The tulips are being very brave about it.",
+  "It's been {ago}. I've reorganised the seed drawer. By smell. You'll see."
+ ],
+ "progress": [
+  "Day {day} at the shop. The festival's on day 28. Marigold would say plant something slow and something fast.",
+  "{gold} coins in the till. I've sat on them, for safekeeping.",
+  "Day {day} of 28, and {gold} coins saved. Marigold kept hers in a teapot. I'd recommend a sturdier teapot."
+ ],
+ "questions": [
+  {
+   "q": "Which flower should we grow more of?",
+   "a": [
+    [
+     "Roses",
+     "Classic. Cinnabar and Hollis will be in every day. Mind the thorns, I won't."
+    ],
+    [
+     "Sunflowers",
+     "Good. They're big enough to nap under. That's my main requirement."
+    ]
+   ]
+  },
+  {
+   "q": "Be honest. Am I a better gardener than Marigold?",
+   "a": [
+    [
+     "Obviously",
+     "Hm. Let's say you're catching up. Quickly. Don't tell her I said so."
+    ],
+    [
+     "Not yet",
+     "Modest. She was modest too. She also won nine ribbons. Get watering."
+    ]
+   ]
+  }
+ ],
+ "update": "Moss & Marigold is now version {version}! Somebody's been rearranging the shop. Come and see.",
+ "bye": [
+  "Off you go, {you}. I'll mind the counter. From the windowsill.",
+  "Sleep well. The flowers grow at night, you know. So do I, apparently."
+ ],
+ "save": {
+  "keys": [
+   "moss-and-marigold.v1"
+  ],
+  "stats": {
+   "day": [
+    "data.day"
+   ],
+   "gold": [
+    "data.coins"
+   ]
+  }
+ },
+ "art": "fal"
+}

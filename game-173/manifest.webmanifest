@@ -1,0 +1,39 @@
+{
+  "name": "Moss & Marigold",
+  "short_name": "Moss & Marigo…",
+  "description": "Moss & Marigold — a cozy lo-fi flower shop sim. Grow flowers in the back garden each morning, run the shop each afternoon, and befriend the beastkin, dragonkin, elves and fairies of a little fantasy village.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2b3a2f",
+  "theme_color": "#2b3a2f",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

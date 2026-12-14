@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-172 games, `game-001` through `game-172`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+173 games, `game-001` through `game-173`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -213,6 +213,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 170 | [The Trapped Apprentice](game-170/) | A gothic puzzle visual novel: fifty 2D contraptions of ten kinds down a ten-floor mage tower, each clue a key to another; free five cursed demon guardians for powers that open new paths, and court any of them by the hearth at night; a spellbook replays every solve. ElevenLabs art, music and voices | Canvas 2D |
 | 171 | [One More Spin](game-171/) | A haunted three-reel slot machine: the drowned pirate captain inside whispers, frosts the glass, grabs reels and calls up storms, and every letter on the reels returns one of eight voiced memories of how he never came home; one last choice, two endings. ElevenLabs art, music and voices | Canvas 2D |
 | 172 | [Chrome Dragon Dice](game-172/) | An idle dice roller with real 3D physics and airbrushed chrome: throw dice into the tray, score poker hands and hot streaks, add more and better dice up to the d20, open seven trays with pinball bumpers, wishing wells, ember runes, portals and a black hole, and offer your hoard to Argent the chrome dragon. ElevenLabs art, music, effects and voice | three.js |
+| 173 | [Moss & Marigold](game-173/) | A cozy lo-fi flower shop sim in a fantasy village: grow flowers in the back garden each morning, run the shop each afternoon as beastkin, dragonkin, elves and fairies come in visual-novel style to buy, sell and ask favours, and make friends before the Bloom Festival. ElevenLabs art, music and sound | Canvas 2D |
 
 ### Highlights
 
