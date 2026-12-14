@@ -175,7 +175,13 @@ function layoutGarden() {
             + Math.max(0, 40 - info.offsetHeight);
         garden.bottomPad = h - bar.getBoundingClientRect().top + extra + 8;
     }
-    garden.topPad = $('hud').getBoundingClientRect().bottom + 8;
+    // the requests card sits under the HUD (which wraps to two rows on a phone); the beds stay below it, except on a
+    // short landscape screen, where it has the left column beside them (style.css)
+    const hudB = $('hud').getBoundingClientRect().bottom;
+    const reqs = $('reqs');
+    reqs.style.top = hudB + 6 + 'px';
+    const side = h < 500 && (vv ? vv.width : innerWidth) > h * 1.3;
+    garden.topPad = (reqs.hidden || side ? hudB : reqs.getBoundingClientRect().bottom) + 8;
 }
 
 /** Tap the dialogue (or anywhere on the stage): finish the typing, else the next line. */
@@ -274,6 +280,7 @@ function sleep() {
     act({ t: 'sleep' });
 }
 $('btn-ledger').addEventListener('click', () => { if (G && G.mode !== 'scene') { audio.sfx('page', 0.5); ui.openLedger(); } });
+$('reqs').addEventListener('click', () => { if (G && !ui.anyScreen()) { audio.sfx('page', 0.5); ui.openFriends('quests'); } });
 $('btn-friends').addEventListener('click', () => { if (G) { audio.sfx('page', 0.5); ui.openFriends(); } });
 $('btn-menu').addEventListener('click', () => openMenu());
 for (const id of ['ledger', 'friends', 'end']) {

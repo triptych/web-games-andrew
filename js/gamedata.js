@@ -2758,7 +2758,7 @@ const games = [
         description: "A cozy lo-fi flower shop in a little fantasy village. Your great-aunt Marigold has left you her shop, its walled back garden, a box of seeds and Biscuit, a cat with opinions. Every morning you tend the beds out back: sow, water, feed and harvest, a little energy at a time, while flowers grow a day each night they were watered. Every afternoon you open the shop, and the villagers come in one at a time, visual-novel style: Bramble the fox-kin courier, Cinnabar the dragonkin smith, Thessaly the elf archivist, Pip the fairy, shy Hollis the bear-kin guard, sleepy Old Puffcap, little Juniper and Mayor Oakhart, a very slow tree. Sell them what they ask for, offer something they'd like instead, buy the ember ash, moonwater and fairy dust they bring, and take on their favours, which unlock rarer seeds: sunflowers, fire lilies, moonbells and starblooms. In the evening do the books, order seeds, ship spare stems to the city, arrange bouquets and improve the shop, and friends drop by for a talk as their hearts grow. In four weeks the Bloom Festival judges your finest bouquet, and your friends cheer you on. ElevenLabs paintings, lo-fi music and sound.",
         icon: '🌼',
         folder: 'game-173',
-        version: '1.0.1',
+        version: '1.1.0',
         cssClass: 'moss-and-marigold',
         genre: 'cozy',
         tags: [

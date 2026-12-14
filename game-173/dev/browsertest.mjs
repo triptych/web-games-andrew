@@ -97,6 +97,14 @@ const reportErrors = (label) => { check(errors.length === 0, `${label}: no conso
 // The beds must not move when the seed row opens or the info line wraps (they are laid out against the bar's tallest state).
 const bedsAt = (page) => Q(page, () => JSON.stringify(__mm.garden.rects.map((b) => [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)])));
 const bedsClear = (page) => Q(page, () => __mm.garden.rects.every((b) => b.y + b.h < document.getElementById('gbar').getBoundingClientRect().top + 4));
+// A favour in progress (Bramble's daisies, none in stock), so the morning requests card shows.
+const favour = (page) => Q(page, () => { const G = __mm.G; G.quests.post = { state: 'active', day: 1, due: 5 }; G.inv.daisy = 0; __mm.act({ t: 'noop' }); });
+// The card is on screen, clear of the beds and of the garden bar.
+const reqsClear = (page) => Q(page, () => {
+    const r = document.getElementById('reqs').getBoundingClientRect(), bar = document.getElementById('gbar').getBoundingClientRect();
+    const hit = (b) => b.x < r.right && b.x + b.w > r.left && b.y < r.bottom && b.y + b.h > r.top;
+    return r.height > 0 && r.bottom <= bar.top + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5 && !__mm.garden.rects.some(hit);
+});
 const bedPoint = (page, i) => Q(page, (k) => { const b = __mm.garden.rects[k]; return b && { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }, i);
 /** The first answer button that can be pressed, as its 1-based number and its centre. */
 const firstChoice = (page) => Q(page, () => {
@@ -134,20 +142,33 @@ async function desktop() {
     await until(page, () => __mm.G.mode === 'garden' && !document.getElementById('gbar').hidden, 'the intro ends in the back garden');
     const ratio = await Q(page, () => { const c = document.getElementById('garden'); return c.width / c.getBoundingClientRect().width; });
     check(Math.abs(ratio - 1) < 0.02, 'the garden is drawn at device resolution');
+    check(await Q(page, () => document.getElementById('reqs').hidden), 'no favours yet: no requests card');
+    await favour(page);
+    await until(page, () => !document.getElementById('reqs').hidden && /Bramble/.test(document.getElementById('reqs').textContent) && /Sow 2 beds of Sunny Daisy/.test(document.getElementById('reqs').textContent),
+        'a favour shows in the morning requests card, with what to sow');
     await page.waitForTimeout(100);
+    check(await reqsClear(page), 'the requests card sits clear of the beds and the garden bar');
     const before = await bedsAt(page);
     const p = await bedPoint(page, 4);
     await page.mouse.click(p.x, p.y);
     await until(page, () => __mm.sel === 4 && !document.getElementById('picker').hidden, 'a mouse click on an empty bed selects it and opens the seed picker');
     await page.waitForTimeout(50);
     check(await bedsAt(page) === before && await bedsClear(page), 'opening the seed picker does not move the beds, and none sits under the bar');
+    check(await Q(page, () => { const b = document.querySelector('#picker [data-sow]'); return b?.dataset.sow === 'daisy' && b.classList.contains('want') && /for Bramble/.test(b.textContent); }),
+        'the wanted seeds come first in the picker, marked for Bramble');
     await shot(page, 'desktop-picker');
     await click(page, '#picker [data-sow="daisy"]');
     await until(page, () => __mm.G.beds[4].f === 'daisy' && __mm.sel !== 4, 'a seed sows the bed and the cursor hops to the next empty one');
     await page.keyboard.press('Digit1');
     await until(page, () => __mm.G.beds.filter((b) => b.f).length === 2, 'with the picker open, 1 sows the next bed');
+    await until(page, () => /growing/.test(document.getElementById('reqs').textContent), 'once enough is sown, the request says it is growing');
+    await click(page, '#reqs');
+    await until(page, () => !document.getElementById('friends').hidden && document.querySelector('#friends-tabs .tab.on')?.dataset.tab === 'quests', 'tapping the requests card opens the favours list');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('friends').hidden, 'Esc closes it');
     await page.keyboard.press('KeyO');
     await until(page, () => __mm.G.mode === 'shop' && __mm.seen.bell >= 1, 'O opens the shop and the bell rings');
+    check(await Q(page, () => document.getElementById('reqs').hidden), 'the requests card is only in the morning');
 
     // serve the afternoon with keys
     for (let i = 0; i < 200 && (await Q(page, () => __mm.G.mode === 'shop')); i++) {
@@ -232,12 +253,17 @@ async function phone(w, h, dpr) {
     check(Math.abs(ratio - dpr) < 0.05, `the garden's backing store is ${dpr}× its size (crisp)`);
     const beds = await Q(page, () => __mm.garden.rects.every((b) => b.y > document.getElementById('hud').getBoundingClientRect().bottom - 4 && b.y + b.h < document.getElementById('gbar').getBoundingClientRect().top + 4));
     check(beds, 'every bed sits between the HUD and the garden bar');
+    await favour(page);
+    await until(page, () => !document.getElementById('reqs').hidden, 'a favour shows the requests card');
+    await page.waitForTimeout(100);
+    check(await reqsClear(page), 'the requests card sits clear of the beds and the garden bar');
     const before = await bedsAt(page);
     const p = await bedPoint(page, 2);
     await tap(p.x, p.y);
     await until(page, () => __mm.sel === 2 && !document.getElementById('picker').hidden, 'a tapped bed opens the seed picker');
     await page.waitForTimeout(50);
     check(await bedsAt(page) === before && await bedsClear(page), 'opening the seed picker does not move the beds, and none sits under the bar');
+    check(await reqsClear(page), 'with the picker open, the requests card is still clear of the bar');
     // the longest info line (out of energy) wraps to two lines on a phone: still no move
     await Q(page, () => { __mm.G.energy = 0; __mm.act({ t: 'noop' }); });
     await page.waitForTimeout(50);

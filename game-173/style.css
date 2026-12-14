@@ -110,6 +110,33 @@ button { font-family: inherit; }
 .hud-right { margin-left: auto; display: flex; gap: 6px; pointer-events: auto; }
 .hud-right .ibtn { min-width: 44px; min-height: 44px; border-radius: 22px; }
 
+/* ---------------------------------------------------------------- morning requests */
+/* Under the HUD at the top left (main.js layoutGarden sets its top and keeps the beds below it). One row per
+   favour, two lines each: its height is fixed for the whole morning, so the beds never move. */
+#reqs {
+    position: fixed; z-index: 14; left: calc(8px + var(--safe-l)); top: calc(50px + var(--safe-t));
+    width: min(360px, calc(100vw - 16px - var(--safe-l) - var(--safe-r)));
+    display: block; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+    background: rgba(248, 241, 225, 0.93); border: 1px solid var(--line); border-radius: 14px;
+    padding: 6px 10px 4px; box-shadow: 0 4px 14px rgba(30, 20, 10, 0.25);
+}
+#reqs:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.reqs-h { display: block; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 2px; }
+.req { display: grid; grid-template-columns: 26px 1fr; column-gap: 6px; align-items: center; padding: 3px 0; border-top: 1px dashed var(--line); }
+.req:first-child { border-top: 0; }
+.req .ico { grid-row: span 2; width: 26px; height: 26px; }
+.req .what, .req .st { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 17px; }
+.req .what { font-size: 13px; }
+.req .what b { color: var(--sage-d); }
+.req .st { font-size: 12px; font-weight: 800; }
+.req.ready .st, .req.growing .st { color: var(--sage-d); }
+.req.sow .st { color: #b26a12; }
+.req.late .st { color: #9b3b47; }
+.req .who, .req.x4, .more.m3 { display: none; }
+.more { display: block; font-size: 12px; color: var(--ink-dim); padding: 2px 0 2px 32px; border-top: 1px dashed var(--line); }
+#picker .btn.want { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold) inset; }
+#picker .btn .for { font-size: 11px; font-weight: 800; color: #b26a12; }
+
 /* ---------------------------------------------------------------- panels */
 .panel {
     position: fixed; z-index: 15;
@@ -280,6 +307,14 @@ select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(
 
 /* short landscape phones: the dialogue sits on the right, the speaker stands on the left (stage.js) */
 @media (max-height: 499px) and (min-aspect-ratio: 13/10) {
+    /* beside the beds, above the bar: one line a request, at most three */
+    #reqs { width: min(260px, 30vw); padding: 4px 8px 2px; }
+    .req { grid-template-columns: 18px 1fr; column-gap: 4px; padding: 1px 0; }
+    .req .ico { grid-row: auto; width: 18px; height: 18px; }
+    .req .what, .req.x3, .more.m4 { display: none; }
+    .req .who { display: inline; color: var(--ink); }
+    .req .st { font-size: 11px; line-height: 17px; }
+    .more.m3 { display: block; font-size: 11px; padding-left: 22px; }
     #vn { left: 40%; max-width: none; min-height: 0; padding: 20px 14px 10px; }
     #vn-text { font-size: 15px; min-height: 40px; }
     #vn-choices .btn { min-height: 40px; padding: 4px 12px; font-size: 14px; }
