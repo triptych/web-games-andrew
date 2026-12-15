@@ -1,0 +1,39 @@
+{
+  "name": "MIDWAY MORTIS",
+  "short_name": "MIDWAY MORTIS",
+  "description": "MIDWAY MORTIS — a coin pusher meets a creep-swarm survival game in a haunted, abandoned carnival. The prize machine of Ringmaster Bleak shoves its toys over the edge, and they sprout legs and come for you. Survive ten shows and set three hundred lost souls free.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#140b1c",
+  "theme_color": "#140b1c",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
