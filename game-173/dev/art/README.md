@@ -14,9 +14,9 @@ butter and cream palette, and for no text anywhere. Every character is original.
 
 | Folder | Count | Sizes | What |
 |---|---|---|---|
-| `art/bg/` | 5 × 3 | 1280, 1920, 2752 wide, 16:9 WebP q78 | The shopfront (title), the back garden (mornings), the shop inside (afternoons and the intro), the shop after closing (evenings and friend visits), the village square in festival dress |
-| `art/por/` | 18 × 3 | 480, 800, 1200 wide WebP with alpha | Nine people, each neutral and happy: Biscuit the cat, Bramble (fox-kin courier), Cinnabar (dragonkin smith), Thessaly (elf archivist), Pip (fairy), Hollis (bear-kin guard), Old Puffcap (mushroom-folk), Juniper (rabbit-kin girl), Mayor Oakhart (treant) |
-| `art/items.webp` | 1 | 768², 4 × 4 cells of 192 px | Eight flowers, four feeds, the bouquet, a watering can, a coin purse and the festival rosette. Seed packets are the flower icon with a CSS seed badge |
+| `art/bg/` | 6 × 3 | 1280, 1920, 2752 wide, 16:9 WebP q78 | The shopfront (title), the back garden (mornings), the shop inside (afternoons and the intro), the shop after closing (evenings and friend visits), the village square in festival dress, the river lane at dusk (evenings out) |
+| `art/por/` | 26 × 3 | 480, 800, 1200 wide WebP with alpha | Thirteen people, each neutral and happy: Biscuit the cat, Bramble (fox-kin courier), Cinnabar (dragonkin smith), Thessaly (elf archivist), Pip (fairy), Hollis (bear-kin guard), Old Puffcap (mushroom-folk), Juniper (rabbit-kin girl), Mayor Oakhart (treant); since 1.2.0 Corvin (crow-kin seed trader), Sorrel (otter-kin ferrywoman), Lumi (moth-kin lamplighter) and Pebble (moss golem) |
+| `art/items.webp` | 1 | 768×1536, 4 × 8 cells of 192 px | Sheet one (rows 1-4): eight flowers, four feeds, the bouquet, a watering can, a coin purse and the festival rosette. Sheet two (rows 5-8, 1.2.0): eight more flowers, the three bed kits (raised bed, glass cloche, cold frame) and five story pictures (tea, a lantern, a postcard, a journal, a picnic basket). Seed packets are the flower icon with a CSS seed badge |
 
 ## How they were made
 
@@ -29,8 +29,10 @@ butter and cream palette, and for no text anywhere. Every character is original.
    `EDIT_HAPPY`: "same character, same outfit, same pose, same framing … change only the facial expression"). They come
    back pixel-aligned, and export.py takes only the changed pixels from them and the alpha from the neutral cut-out, so
    the two looks swap without a jump or a fringe.
-5. **Items**: one 4 × 4 sheet at 2K on light grey, cut out with BiRefNet; export.py trims each cell to its picture and
-   centres it at 88 %.
+5. **Items**: two 4 × 4 sheets at 2K on light grey (`items` and `items2` in prompts.mjs), each cut out with BiRefNet;
+   export.py trims each cell to its picture, centres it at 88 % and stacks the two into one 4 × 8 atlas. BiRefNet
+   once erased a whole cell (the Moss Marigold, green on grey): when a cut-out cell comes back empty, export.py keys
+   the flat grey out of the raw sheet for that cell instead.
 6. A contact sheet of every portrait pair and the item sheet was checked by eye before export.
 
 Costs, roughly: a 2K image ~300 credits, an edit ~460, a BiRefNet cut-out 30.
@@ -40,7 +42,7 @@ Costs, roughly: a 2K image ~300 credits, an edit ~460, a BiRefNet cut-out 30.
 ```bash
 node game-173/dev/art/prompts.mjs > prompts.json     # every prompt, with aspect and resolution
 # paint them (ElevenLabs flow, one generation each), download into RAW_DIR as bg-<id>.png, <who>-neutral.png,
-# cut-<who>.png, <who>-happy.png and cut-items.png, then:
+# cut-<who>.png, <who>-happy.png, items.png, items2.png, cut-items.png and cut-items2.png, then:
 python3 -I game-173/dev/art/export.py RAW_DIR          # all of it
 python3 -I game-173/dev/art/export.py RAW_DIR pip bg   # just Pip and the backdrops
 ```

@@ -2,10 +2,16 @@
 // evening as friendships grow. Pure data, read by js/sim/game.js.
 //
 // A scene line is a string: 'who: text', 'who.happy: text' (a portrait expression), or '> text' for narration.
-// {name} is the player's name. A choice is { choice: [{ text, reply, pts }] }: the reply is said by the scene's
-// `with` character and pts are added to their friendship.
+// {name} is the player's name. A choice is { choice: [{ text, reply, pts, flag }] }: the reply is said by the
+// scene's `with` character, pts are added to their friendship, and a flag is remembered so a later chapter can pick
+// up the thread ('?flag line' plays only if it is set, '?!flag line' only if not). arcs.js has the rest of the
+// storylines (third chapters, the newcomers, evenings out) and is merged in at the bottom of this file.
 //
 // Counter templates: {item} is "3 Tulips", {price} a coin total, {each} a price a unit.
+
+import { MORE_BANKS, MORE_QUESTS, MORE_SCENES, HANGOUTS, STAY_IN, MORE_CHEER } from './arcs.js';
+
+export { HANGOUTS, STAY_IN, MORE_CHEER };
 
 export const BANKS = {
     bramble: {
@@ -145,7 +151,7 @@ export const QUESTS = {
     },
 };
 
-// Friendship scenes: after closing on a day a customer has reached `hearts`, one plays in the evening.
+// Storylines: chapters <who>-1, -2, -3 play in order, each once the customer reaches its `hearts` (see arcs.js).
 export const SCENES = {
     intro: [
         '> The bell over the door rings for the first time in a month. Dust drifts through the afternoon light.',
@@ -164,7 +170,7 @@ export const SCENES = {
             'bramble: Sorry sorry! I know you\'re closed! I just finished my route and I wanted to say thanks.',
             'bramble: Everybody I deliver to has been asking where the flowers come from. I tell them: the new florist! The nice one!',
             { choice: [
-                { text: 'Want to stay for tea?', reply: 'bramble.happy: Tea?! Yes! I\'ve been running since six. My legs are just noise now.', pts: 2 },
+                { text: 'Want to stay for tea?', reply: 'bramble.happy: Tea?! Yes! I\'ve been running since six. My legs are just noise now.', pts: 2, flag: 'brambleTea' },
                 { text: 'You should rest more.', reply: 'bramble: Rest? Ha! Foxes rest when the post is done. The post is never done. ...But maybe one sit.', pts: 1 },
             ] },
             '> She curls up on the stool by the counter, tail wrapped round her feet, and talks for an hour about every dog on her route.',
@@ -176,8 +182,8 @@ export const SCENES = {
             'bramble: I\'ve never actually left Thimbledown. I deliver letters to the whole world and I\'ve never been past the mill.',
             'bramble: Sometimes I read the return addresses and imagine the places. Seaside towns. Sky cities.',
             { choice: [
-                { text: 'You make this place feel connected.', reply: 'bramble.happy: ...Yeah? Huh. I guess every letter goes through my paws. That\'s kind of the whole world, right?', pts: 2 },
-                { text: 'Go one day. We\'ll be here.', reply: 'bramble.happy: Maybe I will! I\'ll send you a postcard. I\'ll deliver it myself! Wait.', pts: 2 },
+                { text: 'You make this place feel connected.', reply: 'bramble.happy: ...Yeah? Huh. I guess every letter goes through my paws. That\'s kind of the whole world, right?', pts: 2, flag: 'brambleStays' },
+                { text: 'Go one day. We\'ll be here.', reply: 'bramble.happy: Maybe I will! I\'ll send you a postcard. I\'ll deliver it myself! Wait.', pts: 2, flag: 'brambleTravels' },
             ] },
             'biscuit: (She\'s been leaving you the best route gossip for weeks. That\'s fox for "friend".)',
         ],
@@ -188,8 +194,8 @@ export const SCENES = {
             'cinnabar: Hmph. I baked too many scones. Forge was hot. It happens.',
             'cinnabar: Marigold and I used to argue over these on Sundays. She said I burned the bottoms.',
             { choice: [
-                { text: 'They\'re perfect.', reply: 'cinnabar.happy: Hah! Liar. A kind liar. Have another.', pts: 2 },
-                { text: 'The bottoms are a bit burnt.', reply: 'cinnabar.happy: HAH! You\'re her blood, all right. Fine. Next batch, lower fire.', pts: 2 },
+                { text: 'They\'re perfect.', reply: 'cinnabar.happy: Hah! Liar. A kind liar. Have another.', pts: 2, flag: 'cinnabarFlatter' },
+                { text: 'The bottoms are a bit burnt.', reply: 'cinnabar.happy: HAH! You\'re her blood, all right. Fine. Next batch, lower fire.', pts: 2, flag: 'cinnabarHonest' },
             ] },
             'cinnabar: Don\'t let the cat have any. He knows what he did.',
         ],
@@ -212,7 +218,7 @@ export const SCENES = {
             'thessaly: I hope this isn\'t forward. I found this in the archive. It\'s your great-aunt\'s.',
             'thessaly: Her garden journal. Forty years of notes. Which beds flood, which flowers sulk, which customers prefer pink.',
             { choice: [
-                { text: 'You should keep it in the library.', reply: 'thessaly.happy: That\'s... a very librarian thing to say. I\'ll make you a copy, then. By hand. I\'d enjoy it.', pts: 2 },
+                { text: 'You should keep it in the library.', reply: 'thessaly.happy: That\'s... a very librarian thing to say. I\'ll make you a copy, then. By hand. I\'d enjoy it.', pts: 2, flag: 'journalCopy' },
                 { text: 'Thank you. Truly.', reply: 'thessaly.happy: It belongs here. Books should live where they\'re useful.', pts: 2 },
             ] },
         ],
@@ -248,8 +254,8 @@ export const SCENES = {
             'pip: I\'m the smallest fairy in the whole ring. Even the baby ones are bigger.',
             'pip: Everyone thinks I\'m loud because I\'m silly. I\'m loud so they don\'t forget I\'m there.',
             { choice: [
-                { text: 'Nobody could forget you, Pip.', reply: 'pip.happy: ...Yeah? You\'d remember? Even if I was quiet?', pts: 2 },
-                { text: 'You\'re the biggest personality here.', reply: 'pip.happy: HA! I AM! Bigger than Oakhart! In personality!', pts: 2 },
+                { text: 'Nobody could forget you, Pip.', reply: 'pip.happy: ...Yeah? You\'d remember? Even if I was quiet?', pts: 2, flag: 'pipQuiet' },
+                { text: 'You\'re the biggest personality here.', reply: 'pip.happy: HA! I AM! Bigger than Oakhart! In personality!', pts: 2, flag: 'pipLoud' },
             ] },
             'pip: Okay that\'s enough feelings. I\'m gonna go bite a bee. Bye!',
         ],
@@ -261,7 +267,7 @@ export const SCENES = {
             'hollis: Can I ask you something? Do you think a guard who reads books is... strange?',
             { choice: [
                 { text: 'I think it\'s wonderful.', reply: 'hollis.happy: Really? ...The librarian said that too. Not that I asked her. She volunteered it.', pts: 2 },
-                { text: 'What are you reading?', reply: 'hollis.happy: A book about lighthouses! There\'s no sea for a hundred miles. I just like lighthouses.', pts: 2 },
+                { text: 'What are you reading?', reply: 'hollis.happy: A book about lighthouses! There\'s no sea for a hundred miles. I just like lighthouses.', pts: 2, flag: 'hollisLighthouse' },
             ] },
         ],
     },
@@ -317,7 +323,7 @@ export const SCENES = {
             'juniper: When I grow up, can I work here? I\'ll water things! I\'ll count the coins! I\'m very good at counting now!',
             { choice: [
                 { text: 'You\'re hired. Starting when you\'re taller.', reply: 'juniper.happy: I\'ll eat SO many carrots!', pts: 2 },
-                { text: 'You can help on Saturdays.', reply: 'juniper.happy: SATURDAYS! I\'m telling Gerald!', pts: 2 },
+                { text: 'You can help on Saturdays.', reply: 'juniper.happy: SATURDAYS! I\'m telling Gerald!', pts: 2, flag: 'juniperSaturdays' },
             ] },
         ],
     },
@@ -357,3 +363,7 @@ export const TIPS = [
     'A Copper Watering Can waters a whole row of beds at once. My paws approve.',
     'The festival judges look at your finest bouquet. And at who turns up to cheer for you.',
 ];
+
+Object.assign(BANKS, MORE_BANKS);
+Object.assign(QUESTS, MORE_QUESTS);
+Object.assign(SCENES, MORE_SCENES);

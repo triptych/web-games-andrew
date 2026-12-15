@@ -46,7 +46,7 @@ function assets() {
     console.log('\n== assets');
     const missing = [];
     const need = (f) => { if (!fs.existsSync(path.join(GAME, f))) missing.push(f); };
-    for (const id of ['title', 'garden', 'shop', 'evening', 'festival']) for (const w of WIDE) need(`art/bg/${id}-${w}.webp`);
+    for (const id of ['title', 'garden', 'shop', 'evening', 'festival', 'lane']) for (const w of WIDE) need(`art/bg/${id}-${w}.webp`);
     for (const who of Object.keys(CAST)) for (const w of POR) { need(`art/por/${who}-${w}.webp`); need(`art/por/${who}-happy-${w}.webp`); }
     for (const m of MUSIC) need(`audio/music/${m}.mp3`);
     for (const s of SFX) need(`audio/sfx/${s}.mp3`);
@@ -104,6 +104,19 @@ const reqsClear = (page) => Q(page, () => {
     const r = document.getElementById('reqs').getBoundingClientRect(), bar = document.getElementById('gbar').getBoundingClientRect();
     const hit = (b) => b.x < r.right && b.x + b.w > r.left && b.y < r.bottom && b.y + b.h > r.top;
     return r.height > 0 && r.bottom <= bar.top + 0.5 && r.left >= 0 && r.right <= innerWidth + 0.5 && !__mm.garden.rects.some(hit);
+});
+/** Dig all fifteen beds (The Last Three Beds), then check they sit between the HUD and the bar, big enough to tap. */
+const fifteen = (page) => Q(page, () => {
+    const G = __mm.G;
+    G.coins += 2000;
+    for (const u of ['beds1', 'beds2', 'beds3']) if (!G.upgrades[u]) __mm.act({ t: 'upgrade', id: u });
+    __mm.act({ t: 'noop' });
+    return G.beds.length;
+});
+const fifteenOk = (page) => Q(page, () => {
+    const hud = document.getElementById('hud').getBoundingClientRect().bottom, bar = document.getElementById('gbar').getBoundingClientRect().top;
+    const R = __mm.garden.rects;
+    return R.length === 15 && R.every((b) => b.y >= hud - 0.5 && b.y + b.h < bar + 4 && b.x >= 0 && b.x + b.w <= innerWidth && b.h >= 44 && b.w >= 44);
 });
 const bedPoint = (page, i) => Q(page, (k) => { const b = __mm.garden.rects[k]; return b && { x: b.x + b.w / 2, y: b.y + b.h / 2 }; }, i);
 /** The first answer button that can be pressed, as its 1-based number and its centre. */
@@ -191,6 +204,24 @@ async function desktop() {
     await shot(page, 'desktop-ledger');
     await page.keyboard.press('Escape');
     await until(page, () => document.getElementById('ledger').hidden, 'Escape closes the ledger');
+
+    // an evening out: Pip has 2 hearts and her first chapter is ready
+    await Q(page, () => { const G = __mm.G; G.met.pip = true; G.pts.pip = 8; G.today.sceneDone = true; __mm.act({ t: 'noop' }); });
+    await until(page, () => /✦/.test(document.getElementById('eve-out').textContent), 'the evening panel marks that a friend\'s chapter is ready');
+    await page.keyboard.press('KeyE');
+    await until(page, () => !document.getElementById('outing').hidden && document.querySelector('#outing-body [data-who]')?.dataset.who === 'pip'
+        && /Chapter 1 of 3 is ready/.test(document.getElementById('outing-body').textContent), 'E opens "Spend the evening with…", Pip first, her chapter ready');
+    check(await Q(page, () => !!document.querySelector('#outing-body [data-who="biscuit"]')), 'staying in with Biscuit is offered too');
+    await shot(page, 'desktop-outing');
+    await click(page, '#outing-body [data-who="pip"]');
+    await until(page, () => document.getElementById('outing').hidden && __mm.G.mode === 'scene' && __mm.G.scene.id === 'pip-1', 'choosing Pip plays her first chapter');
+    for (let i = 0; i < 40 && (await Q(page, () => __mm.G.mode === 'scene')); i++) { const c = await firstChoice(page); await page.keyboard.press(c ? `Digit${c.n}` : 'Space'); await page.waitForTimeout(30); }
+    await until(page, () => __mm.G.mode === 'evening' && document.getElementById('eve-out').disabled, 'back to the evening; one outing a night');
+    await click(page, '#btn-friends');
+    await click(page, '#friends-tabs [data-tab="friends"]');
+    await until(page, () => /Chapter 2 of 3 at 5 ♥/.test(document.getElementById('friends-body').textContent), 'the Friends sheet shows where each story stands');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('friends').hidden, 'Esc closes it');
     await page.keyboard.press('Enter');
     await until(page, () => __mm.G.day === 2 && __mm.G.mode === 'garden', 'Enter sleeps; day 2 dawns in the garden');
 
@@ -207,6 +238,23 @@ async function desktop() {
     await until(page, () => __mm.mode === 'title' && !document.getElementById('btn-continue').hidden, 'Save & Quit returns to the title with Continue');
     await click(page, '#title-menu [data-act="continue"]');
     await until(page, () => __mm.mode === 'play' && __mm.G.day === 2 && __mm.G.name === 'Morgan', 'Continue restores the saved game');
+
+    // a bed kit, built from the Feed picker
+    await Q(page, () => { __mm.G.inv.raised = 1; __mm.act({ t: 'noop' }); });
+    const p0 = await bedPoint(page, 0);
+    await page.mouse.click(p0.x, p0.y);
+    await until(page, () => __mm.sel === 0, 'select bed 1');
+    await page.keyboard.press('KeyF');
+    await until(page, () => !!document.querySelector('#picker [data-kit="raised"]'), 'F opens the Feed picker, which offers the raised bed kit');
+    await shot(page, 'desktop-build');
+    await click(page, '#picker [data-kit="raised"]');
+    await until(page, () => __mm.G.beds[0].kind === 'raised' && /raised bed/.test(document.getElementById('gbar-info').textContent), 'building it makes bed 1 a raised bed, and the bar says so');
+    await page.waitForTimeout(100);
+    await shot(page, 'desktop-raised');
+    await fifteen(page);
+    await page.waitForTimeout(150);
+    check(await fifteenOk(page), 'all fifteen beds fit between the HUD and the bar, each at least 44 px');
+    await shot(page, 'desktop-fifteen');
 
     const ffOut = await Q(page, () => { const d = __mm.ff(40); return [d, __mm.G.mode, !!__mm.G.festival, __mm.ui.stack.join(',')]; });
     if (process.env.VERBOSE) console.log('    ff', ffOut);
@@ -311,6 +359,11 @@ async function phone(w, h, dpr) {
     await until(page, () => document.getElementById('pause').hidden, 'Resume closes the menu');
     await tapSel('[data-e="sleep"]');
     await until(page, () => __mm.G.day === 2, 'a tap on Sleep starts day 2');
+    while (await Q(page, () => __mm.G.mode === 'scene')) await Q(page, () => __mm.act({ t: 'line' }));
+    await fifteen(page);
+    await page.waitForTimeout(150);
+    check(await fifteenOk(page), 'all fifteen beds fit between the HUD and the bar, each at least 44 px');
+    await shot(page, `phone-${w}x${h}-fifteen`);
     reportErrors(`phone ${w}×${h}`);
 }
 

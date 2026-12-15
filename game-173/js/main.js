@@ -80,7 +80,7 @@ function advanceSel() {
 function sceneBg(S) {
     if (S.id === 'intro') return 'shop';
     if (S.id === 'festival') return 'festival';
-    return 'evening';
+    return S.bg || 'evening';      // an evening out can be down by the river ('lane')
 }
 const MUSIC_FOR = { garden: 'morning', shop: 'shop', evening: 'evening' };
 
@@ -182,6 +182,8 @@ function layoutGarden() {
     reqs.style.top = hudB + 6 + 'px';
     const side = h < 500 && (vv ? vv.width : innerWidth) > h * 1.3;
     garden.topPad = (reqs.hidden || side ? hudB : reqs.getBoundingClientRect().bottom) + 8;
+    // ...and in that left column the beds keep clear of it
+    garden.leftPad = side && !reqs.hidden ? reqs.getBoundingClientRect().right + 8 : 0;
 }
 
 /** Tap the dialogue (or anywhere on the stage): finish the typing, else the next line. */
@@ -260,6 +262,7 @@ $('picker').addEventListener('click', (e) => {
     const d = b.dataset;
     if (d.sow) act({ t: 'plant', bed: sel, flower: d.sow });
     else if (d.fert) { act({ t: 'fert', bed: sel, item: d.fert }); ui.picker = null; render(); }
+    else if (d.kit) { act({ t: 'build', bed: sel, kit: d.kit }); ui.picker = null; render(); }
     else if (d.buy) ui.openLedger('order');
 });
 
@@ -272,6 +275,7 @@ $('eve').addEventListener('click', (e) => {
     if (k === 'sleep') sleep();
     else if (k === 'ledger') ui.openLedger();
     else if (k === 'bouquet') ui.openLedger('bouquet');
+    else if (k === 'out') { audio.sfx('page', 0.5); ui.openOuting(); }
 });
 function sleep() {
     if (G?.mode !== 'evening') return;
@@ -283,7 +287,7 @@ $('btn-ledger').addEventListener('click', () => { if (G && G.mode !== 'scene') {
 $('reqs').addEventListener('click', () => { if (G && !ui.anyScreen()) { audio.sfx('page', 0.5); ui.openFriends('quests'); } });
 $('btn-friends').addEventListener('click', () => { if (G) { audio.sfx('page', 0.5); ui.openFriends(); } });
 $('btn-menu').addEventListener('click', () => openMenu());
-for (const id of ['ledger', 'friends', 'end']) {
+for (const id of ['ledger', 'friends', 'end', 'outing']) {
     // closing a sheet redraws: an order or a bouquet can change what the garden bar offers
     new MutationObserver(() => render()).observe($(id), { attributes: true, attributeFilter: ['hidden'] });
 }
@@ -399,8 +403,8 @@ window.addEventListener('keydown', (e) => {
         if (num && ui.picker && picker[+num[1] - 1]) { picker[+num[1] - 1].click(); return; }
         if (k === 'ArrowLeft') sel = (sel - 1 + n) % n;
         else if (k === 'ArrowRight') sel = (sel + 1) % n;
-        else if (k === 'ArrowUp') sel = (sel - COLS + n) % n;
-        else if (k === 'ArrowDown') sel = (sel + COLS) % n;
+        else if (k === 'ArrowUp') sel = (sel - (garden.perLine || COLS) + n) % n;
+        else if (k === 'ArrowDown') sel = (sel + (garden.perLine || COLS)) % n;
         else if ((k === 'Space' || k === 'Enter') && !onButton) { obvious(); }
         else if (k === 'KeyS') tool('sow');
         else if (k === 'KeyW') tool('water');
@@ -413,6 +417,7 @@ window.addEventListener('keydown', (e) => {
     }
     if (G.mode === 'evening') {
         if (k === 'KeyB') ui.openLedger('bouquet');
+        else if (k === 'KeyE' && !G.today.outing) ui.openOuting();
         else if ((k === 'Enter' || k === 'Space') && !onButton) sleep();
     }
 });

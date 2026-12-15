@@ -84,7 +84,7 @@ button { font-family: inherit; }
 /* ---------------------------------------------------------------- item icons from the painted sheet */
 .ico {
     display: inline-block; width: 1.5em; height: 1.5em; vertical-align: middle; flex: none;
-    background: url(art/items.webp) 0 0 / 400% 400% no-repeat; position: relative;
+    background: url(art/items.webp) 0 0 / 400% 800% no-repeat; position: relative;
 }
 .ico.big { width: 44px; height: 44px; }
 .ico.seed::after {
@@ -265,13 +265,16 @@ select { font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(
 .note { font-size: 14px; color: var(--ink-dim); margin: 2px 2px 10px; }
 .hearts { color: var(--rose); letter-spacing: 1px; font-size: 14px; }
 .hearts .e { color: rgba(201, 112, 122, 0.25); }
+.sub.story { color: var(--ink-dim); font-style: italic; margin-top: 2px; }
+#outing .sub b.ready, #eve-out .dot { color: #b8862b; font-style: normal; }
+#outing .item .btn { min-width: 64px; }
 .face { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; object-position: 50% 8%; background: var(--paper-2); border: 2px solid #fff7e6; flex: none; }
 .pick-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
 .pick-row .btn { display: flex; align-items: center; gap: 6px; padding: 4px 10px; font-size: 14px; }
 .pick-row .btn.on { background: #fff1c9; border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
 .bq-preview { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 12px; background: #fff7df; border: 1px dashed var(--gold); margin-bottom: 10px; }
 
-#end-ribbon { width: 96px; height: 96px; margin: 0 auto 6px; background: url(art/items.webp) 100% 100% / 400% 400% no-repeat; }
+#end-ribbon { width: 96px; height: 96px; margin: 0 auto 6px; background: url(art/items.webp) 100% 42.857% / 400% 800% no-repeat; }
 #end .sheet { text-align: center; }
 #end-body table { margin: 10px 0; text-align: left; }
 

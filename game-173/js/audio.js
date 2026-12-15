@@ -200,6 +200,9 @@ export class Audio {
                 case 'questDone': this.sfx('chime'); break;
                 case 'dawn': this.sfx('night', 0.6); break;
                 case 'festival': this.sfx('cheer'); break;
+                case 'build': this.sfx('dig', 0.9); break;
+                case 'gift': this.sfx('sparkle', 0.6, 0.2); break;
+                case 'outing': this.sfx('page', 0.6); break;
                 default: break;
             }
         }

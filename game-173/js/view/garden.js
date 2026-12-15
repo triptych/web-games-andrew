@@ -3,7 +3,7 @@
 // the painted flower from the item sheet. Reads G; never writes it. Taps come back to main.js through onTap(bed).
 
 import { COLS, MAX_DPR } from '../config.js';
-import { FLOWERS, FERTS } from '../sim/game.js';
+import { FLOWERS, FERTS, KITS } from '../sim/game.js';
 import { ready, canGrow } from '../sim/game.js';
 
 const SHEET = new Image();
@@ -70,24 +70,47 @@ export class Garden {
         this.canvas.height = Math.round(h * dpr);
     }
 
-    /** Lay the beds out between the HUD and the garden bar, in the soil part of the picture. */
+    /**
+     * Lay the beds out between the HUD and the garden bar, in the soil part of the picture. A row of COLS beds always
+     * stays together (the watering can waters a row); on a wide, short screen whole rows sit side by side, k to a
+     * line, when one column of rows would leave the beds too small. With many rows the beds climb higher up the
+     * picture.
+     */
     layout(n) {
         const rows = Math.ceil(n / COLS);
-        const top = Math.max(this.topPad, this.h * 0.36);
         const bottom = this.h - this.bottomPad - 8;
-        const availH = Math.max(120, bottom - top);
-        const availW = Math.min(this.w - 20, 640);
-        const gap = Math.max(8, Math.min(16, this.w * 0.025));
-        let bw = (availW - gap * (COLS - 1)) / COLS;
-        let bh = Math.min(bw * 0.72, (availH - gap * (rows - 1)) / rows);
-        bw = Math.min(bw, bh * 1.6);
-        const totalW = bw * COLS + gap * (COLS - 1);
-        const totalH = bh * rows + gap * (rows - 1);
-        const x0 = (this.w - totalW) / 2, y0 = bottom - totalH;
+        // on a short screen the beds may use everything below the HUD, sky or not
+        const top = Math.max(this.topPad, Math.min(this.h * Math.max(0.2, 0.36 - Math.max(0, rows - 3) * 0.07), bottom - 240));
+        const availH = Math.max(60, bottom - top);
+        const left = this.leftPad || 0;
+        const gap = Math.max(8, Math.min(16, Math.min(this.w, this.h) * 0.025));
+        const blockGap = gap * 2;
+        let best = null;
+        for (let k = 1; k <= Math.min(3, rows); k++) {
+            const lines = Math.ceil(rows / k), cols = COLS * k;
+            const availW = Math.min(this.w - left - 20, 640 + (k - 1) * 600);
+            let bw = (availW - gap * (COLS - 1) * k - blockGap * (k - 1)) / cols;
+            const fitH = (availH - gap * (lines - 1)) / lines;
+            // squarer beds when the usual shape would be too short to tap
+            const bh = Math.min(fitH, Math.max(bw * 0.72, Math.min(44, bw)));
+            bw = Math.min(bw, bh * 1.6);
+            // rows side by side only when one column of rows would make the beds too small to tap and read;
+            // then whichever way gives the biggest smallest side
+            if (bh > 0 && (!best || (best.bh < 64 && Math.min(bw, bh) > Math.min(best.bw, best.bh) * 1.15))) best = { k, lines, bw, bh };
+        }
+        const { k, lines, bw, bh } = best;
+        const rowW = bw * COLS + gap * (COLS - 1);
+        const totalW = rowW * k + blockGap * (k - 1);
+        const totalH = bh * lines + gap * (lines - 1);
+        const x0 = left + (this.w - left - totalW) / 2, y0 = bottom - totalH;
+        this.perLine = COLS * k;            // beds on one line, for Up and Down on the keyboard
         this.rects = [];
         for (let i = 0; i < n; i++) {
-            const c = i % COLS, r = Math.floor(i / COLS);
-            this.rects.push({ x: x0 + c * (bw + gap), y: y0 + r * (bh + gap), w: bw, h: bh });
+            const r = Math.floor(i / COLS), c = i % COLS;
+            const line = Math.floor(r / k), blk = r % k;
+            // a last line with fewer rows than the others is centred under them
+            const inLine = Math.min(k, rows - line * k), shift = (k - inLine) * (rowW + blockGap) / 2;
+            this.rects.push({ x: x0 + shift + blk * (rowW + blockGap) + c * (bw + gap), y: y0 + line * (bh + gap), w: bw, h: bh });
         }
     }
 
@@ -97,6 +120,7 @@ export class Garden {
             else if (e.type === 'plant') this.burst(e.bed, '#7a5a3c', 8, 0);
             else if (e.type === 'fert') this.burst(e.bed, '#c9a26a', 8, 0);
             else if (e.type === 'harvest') this.burst(e.bed, FLOWERS[e.flower].color, 18, 1);
+            else if (e.type === 'build') this.burst(e.bed, '#d8b07a', 14, 1);
         }
     }
 
@@ -142,9 +166,23 @@ export class Garden {
         // shadow and wooden edging
         ctx.fillStyle = 'rgba(30, 18, 8, 0.28)';
         rrect(ctx, x + 2, y + 5, w, h, 12); ctx.fill();
-        ctx.fillStyle = '#9a7650';
+        if (b.kind === 'raised') {
+            // a raised bed: a tall front face of planks under the edging, so the box stands up off the ground
+            const fh = Math.max(6, Math.min(10, h * 0.09));
+            ctx.fillStyle = '#6e4d2f';
+            rrect(ctx, x, y + h - 12, w, 12 + fh, 10); ctx.fill();
+            ctx.strokeStyle = 'rgba(30, 18, 8, 0.5)'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(x + 4, y + h + fh * 0.45); ctx.lineTo(x + w - 4, y + h + fh * 0.45); ctx.stroke();
+            for (const f of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.moveTo(x + w * f, y + h); ctx.lineTo(x + w * f, y + h + fh); ctx.stroke(); }
+        }
+        ctx.fillStyle = b.kind === 'raised' ? '#b08a5e' : '#9a7650';
         rrect(ctx, x, y, w, h, 12); ctx.fill();
         ctx.strokeStyle = '#6b4c30'; ctx.lineWidth = 2; ctx.stroke();
+        if (b.kind === 'raised') {
+            // the thicker top rails of a raised box
+            ctx.strokeStyle = 'rgba(90, 60, 34, 0.55)'; ctx.lineWidth = 1.2;
+            rrect(ctx, x + 3, y + 3, w - 6, h - 6, 10); ctx.stroke();
+        }
         // plank seams
         ctx.strokeStyle = 'rgba(70, 48, 28, 0.4)'; ctx.lineWidth = 1;
         for (const f of [0.33, 0.66]) { ctx.beginPath(); ctx.moveTo(x + w * f, y + 1); ctx.lineTo(x + w * f, y + 6); ctx.stroke(); }
@@ -210,6 +248,14 @@ export class Garden {
                 ctx.beginPath(); ctx.moveTo(dx, dy - 10); ctx.quadraticCurveTo(dx + 8, dy + 2, dx, dy + 6); ctx.quadraticCurveTo(dx - 8, dy + 2, dx, dy - 10); ctx.fill(); ctx.stroke();
             }
         }
+        if (b.kind === 'cloche') this.cloche(ctx, sx, sy, sw, sh);
+        else if (b.kind === 'frame') this.frameLid(ctx, sx, sy, sw, sh);
+        if (b.kind) {
+            // a badge in the corner names the improvement at a glance
+            ctx.fillStyle = 'rgba(255, 248, 232, 0.9)';
+            ctx.beginPath(); ctx.arc(x + 15, y + 15, 13, 0, Math.PI * 2); ctx.fill();
+            icon(ctx, KITS[b.kind].icon, x + 15, y + 15, 22);
+        }
         if (b.fert) icon(ctx, FERTS[b.fert].icon, x + 15, y + h - 15, 24);
         if (sel) {
             const pulse = (Math.sin(time * 4) + 1) / 2;
@@ -217,6 +263,28 @@ export class Garden {
             ctx.lineWidth = 3.5;
             rrect(ctx, x - 3, y - 3, w + 6, h + 6, 14); ctx.stroke();
         }
+    }
+
+    /** A glass dome over the soil: a pale outline and a highlight, so the plants show through. */
+    cloche(ctx, sx, sy, sw, sh) {
+        const cx = sx + sw / 2, by = sy + sh * 0.95, rx = sw * 0.46, ry = sh * 0.9;
+        ctx.fillStyle = 'rgba(220, 240, 255, 0.12)';
+        ctx.strokeStyle = 'rgba(240, 250, 255, 0.65)'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(cx, by, rx, ry, 0, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.ellipse(cx, by, rx * 0.8, ry * 0.82, 0, Math.PI * 1.15, Math.PI * 1.4); ctx.stroke();
+    }
+
+    /** A cold frame: a glass lid with a wooden frame, propped open over the back half of the bed. */
+    frameLid(ctx, sx, sy, sw, sh) {
+        const lx = sx + sw * 0.04, ly = sy - sh * 0.08, lw = sw * 0.92, lh = sh * 0.5;
+        ctx.fillStyle = 'rgba(215, 235, 255, 0.25)';
+        ctx.fillRect(lx, ly, lw, lh);
+        ctx.strokeStyle = '#7a5636'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(lx, ly, lw, lh);
+        ctx.beginPath(); ctx.moveTo(lx + lw / 2, ly); ctx.lineTo(lx + lw / 2, ly + lh); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(lx + lw * 0.1, ly + lh * 0.75); ctx.lineTo(lx + lw * 0.3, ly + lh * 0.2); ctx.stroke();
     }
 
     sprout(ctx, x, base, sh, frac, color, sway) {
