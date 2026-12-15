@@ -1,0 +1,807 @@
+[
+  {
+    "text": "[whispers]",
+    "start": 0,
+    "end": 0.133
+  },
+  {
+    "text": "[nervous]",
+    "start": 0.151,
+    "end": 0.222
+  },
+  {
+    "text": "I'm",
+    "start": 0.24,
+    "end": 0.4
+  },
+  {
+    "text": "in",
+    "start": 0.44,
+    "end": 0.48
+  },
+  {
+    "text": "the",
+    "start": 0.56,
+    "end": 0.64
+  },
+  {
+    "text": "Choir.",
+    "start": 0.72,
+    "end": 1.6
+  },
+  {
+    "text": "The",
+    "start": 1.92,
+    "end": 1.96
+  },
+  {
+    "text": "machine",
+    "start": 2,
+    "end": 2.4
+  },
+  {
+    "text": "city.",
+    "start": 2.48,
+    "end": 3.12
+  },
+  {
+    "text": "I'm",
+    "start": 3.44,
+    "end": 3.56
+  },
+  {
+    "text": "okay.",
+    "start": 3.6,
+    "end": 4.4
+  },
+  {
+    "text": "I",
+    "start": 4.44,
+    "end": 4.48
+  },
+  {
+    "text": "think.",
+    "start": 4.56,
+    "end": 5.24
+  },
+  {
+    "text": "Don't",
+    "start": 5.6,
+    "end": 5.76
+  },
+  {
+    "text": "come,",
+    "start": 5.84,
+    "end": 6.04
+  },
+  {
+    "text": "Spark...",
+    "start": 6.08,
+    "end": 7.04
+  },
+  {
+    "text": "Please",
+    "start": 7.12,
+    "end": 7.36
+  },
+  {
+    "text": "come.",
+    "start": 7.44,
+    "end": 7.76
+  },
+  {
+    "text": "[long",
+    "start": 8.72,
+    "end": 8.88
+  },
+  {
+    "text": "pause]",
+    "start": 8.96,
+    "end": 9.12
+  },
+  {
+    "text": "[softly]",
+    "start": 9.2,
+    "end": 9.264
+  },
+  {
+    "text": "I",
+    "start": 9.28,
+    "end": 9.36
+  },
+  {
+    "text": "can",
+    "start": 9.44,
+    "end": 9.52
+  },
+  {
+    "text": "see",
+    "start": 9.6,
+    "end": 9.68
+  },
+  {
+    "text": "the",
+    "start": 9.76,
+    "end": 9.84
+  },
+  {
+    "text": "road",
+    "start": 9.96,
+    "end": 10.08
+  },
+  {
+    "text": "from",
+    "start": 10.16,
+    "end": 10.24
+  },
+  {
+    "text": "here.",
+    "start": 10.32,
+    "end": 11.12
+  },
+  {
+    "text": "Straight",
+    "start": 11.2,
+    "end": 11.52
+  },
+  {
+    "text": "through",
+    "start": 11.6,
+    "end": 11.68
+  },
+  {
+    "text": "the",
+    "start": 11.76,
+    "end": 11.84
+  },
+  {
+    "text": "towers.",
+    "start": 11.88,
+    "end": 12.8
+  },
+  {
+    "text": "Don't",
+    "start": 12.84,
+    "end": 13.04
+  },
+  {
+    "text": "stop",
+    "start": 13.12,
+    "end": 13.36
+  },
+  {
+    "text": "for",
+    "start": 13.44,
+    "end": 13.6
+  },
+  {
+    "text": "anything.",
+    "start": 13.68,
+    "end": 14.32
+  },
+  {
+    "text": "[long",
+    "start": 14.48,
+    "end": 14.8
+  },
+  {
+    "text": "pause]",
+    "start": 14.96,
+    "end": 15.44
+  },
+  {
+    "text": "[urgent]",
+    "start": 15.467,
+    "end": 15.547
+  },
+  {
+    "text": "The",
+    "start": 15.573,
+    "end": 15.6
+  },
+  {
+    "text": "heart",
+    "start": 15.72,
+    "end": 15.84
+  },
+  {
+    "text": "is",
+    "start": 15.92,
+    "end": 16
+  },
+  {
+    "text": "the",
+    "start": 16.08,
+    "end": 16.16
+  },
+  {
+    "text": "big",
+    "start": 16.24,
+    "end": 16.32
+  },
+  {
+    "text": "light",
+    "start": 16.4,
+    "end": 16.56
+  },
+  {
+    "text": "at",
+    "start": 16.6,
+    "end": 16.64
+  },
+  {
+    "text": "the",
+    "start": 16.68,
+    "end": 16.72
+  },
+  {
+    "text": "end.",
+    "start": 16.8,
+    "end": 17.36
+  },
+  {
+    "text": "Shoot",
+    "start": 17.44,
+    "end": 17.52
+  },
+  {
+    "text": "it.",
+    "start": 17.72,
+    "end": 17.96
+  },
+  {
+    "text": "Shoot",
+    "start": 18,
+    "end": 18.16
+  },
+  {
+    "text": "it",
+    "start": 18.2,
+    "end": 18.24
+  },
+  {
+    "text": "until",
+    "start": 18.32,
+    "end": 18.56
+  },
+  {
+    "text": "it",
+    "start": 18.64,
+    "end": 18.72
+  },
+  {
+    "text": "stops",
+    "start": 18.8,
+    "end": 19.04
+  },
+  {
+    "text": "singing.",
+    "start": 19.12,
+    "end": 20.32
+  },
+  {
+    "text": "[long",
+    "start": 20.64,
+    "end": 20.655
+  },
+  {
+    "text": "pause]",
+    "start": 20.662,
+    "end": 20.676
+  },
+  {
+    "text": "[softly]",
+    "start": 20.684,
+    "end": 20.713
+  },
+  {
+    "text": "Whatever",
+    "start": 20.72,
+    "end": 21.04
+  },
+  {
+    "text": "happens...",
+    "start": 21.12,
+    "end": 22.24
+  },
+  {
+    "text": "I'm",
+    "start": 22.28,
+    "end": 22.4
+  },
+  {
+    "text": "glad",
+    "start": 22.48,
+    "end": 22.64
+  },
+  {
+    "text": "it",
+    "start": 22.68,
+    "end": 22.72
+  },
+  {
+    "text": "was",
+    "start": 22.8,
+    "end": 22.88
+  },
+  {
+    "text": "you",
+    "start": 22.96,
+    "end": 23.04
+  },
+  {
+    "text": "on",
+    "start": 23.12,
+    "end": 23.2
+  },
+  {
+    "text": "the",
+    "start": 23.24,
+    "end": 23.28
+  },
+  {
+    "text": "other",
+    "start": 23.36,
+    "end": 23.44
+  },
+  {
+    "text": "end",
+    "start": 23.52,
+    "end": 23.6
+  },
+  {
+    "text": "of",
+    "start": 23.68,
+    "end": 23.76
+  },
+  {
+    "text": "the",
+    "start": 23.8,
+    "end": 23.84
+  },
+  {
+    "text": "radio.",
+    "start": 24.04,
+    "end": 25.36
+  },
+  {
+    "text": "[long",
+    "start": 25.366,
+    "end": 25.378
+  },
+  {
+    "text": "pause]",
+    "start": 25.385,
+    "end": 25.397
+  },
+  {
+    "text": "[breathless]",
+    "start": 25.403,
+    "end": 25.434
+  },
+  {
+    "text": "It",
+    "start": 25.44,
+    "end": 25.6
+  },
+  {
+    "text": "stopped.",
+    "start": 25.8,
+    "end": 26.4
+  },
+  {
+    "text": "The",
+    "start": 26.48,
+    "end": 26.56
+  },
+  {
+    "text": "singing",
+    "start": 26.64,
+    "end": 26.8
+  },
+  {
+    "text": "stopped.",
+    "start": 26.96,
+    "end": 27.84
+  },
+  {
+    "text": "Spark,",
+    "start": 28,
+    "end": 28.4
+  },
+  {
+    "text": "is",
+    "start": 28.44,
+    "end": 28.48
+  },
+  {
+    "text": "that",
+    "start": 28.56,
+    "end": 28.64
+  },
+  {
+    "text": "you?",
+    "start": 28.72,
+    "end": 29.36
+  },
+  {
+    "text": "Is",
+    "start": 29.4,
+    "end": 29.44
+  },
+  {
+    "text": "that",
+    "start": 29.52,
+    "end": 29.6
+  },
+  {
+    "text": "really",
+    "start": 29.68,
+    "end": 29.92
+  },
+  {
+    "text": "your",
+    "start": 30,
+    "end": 30.08
+  },
+  {
+    "text": "car?",
+    "start": 30.24,
+    "end": 31.2
+  },
+  {
+    "text": "[long",
+    "start": 31.23,
+    "end": 31.29
+  },
+  {
+    "text": "pause]",
+    "start": 31.32,
+    "end": 31.38
+  },
+  {
+    "text": "[laughs]",
+    "start": 31.41,
+    "end": 32.16
+  },
+  {
+    "text": "[crying]",
+    "start": 32.187,
+    "end": 32.267
+  },
+  {
+    "text": "You",
+    "start": 32.293,
+    "end": 32.32
+  },
+  {
+    "text": "came.",
+    "start": 32.4,
+    "end": 33.2
+  },
+  {
+    "text": "Of",
+    "start": 33.32,
+    "end": 33.44
+  },
+  {
+    "text": "course",
+    "start": 33.6,
+    "end": 33.76
+  },
+  {
+    "text": "you",
+    "start": 33.84,
+    "end": 33.92
+  },
+  {
+    "text": "came.",
+    "start": 34,
+    "end": 34.88
+  },
+  {
+    "text": "Let's",
+    "start": 34.96,
+    "end": 35.08
+  },
+  {
+    "text": "go",
+    "start": 35.12,
+    "end": 35.2
+  },
+  {
+    "text": "home.",
+    "start": 35.28,
+    "end": 35.92
+  },
+  {
+    "text": "You",
+    "start": 36,
+    "end": 36.08
+  },
+  {
+    "text": "drive,",
+    "start": 36.24,
+    "end": 36.64
+  },
+  {
+    "text": "I'll",
+    "start": 36.68,
+    "end": 36.8
+  },
+  {
+    "text": "pick",
+    "start": 36.88,
+    "end": 36.96
+  },
+  {
+    "text": "the",
+    "start": 37,
+    "end": 37.04
+  },
+  {
+    "text": "music.",
+    "start": 37.12,
+    "end": 38.48
+  },
+  {
+    "text": "[long",
+    "start": 38.487,
+    "end": 38.5
+  },
+  {
+    "text": "pause]",
+    "start": 38.507,
+    "end": 38.52
+  },
+  {
+    "text": "[softly]",
+    "start": 38.527,
+    "end": 38.553
+  },
+  {
+    "text": "Hey,",
+    "start": 38.56,
+    "end": 38.96
+  },
+  {
+    "text": "Spark?",
+    "start": 39.04,
+    "end": 40
+  },
+  {
+    "text": "When",
+    "start": 40.08,
+    "end": 40.16
+  },
+  {
+    "text": "we",
+    "start": 40.2,
+    "end": 40.24
+  },
+  {
+    "text": "get",
+    "start": 40.32,
+    "end": 40.48
+  },
+  {
+    "text": "back...",
+    "start": 40.64,
+    "end": 41.36
+  },
+  {
+    "text": "stay",
+    "start": 41.48,
+    "end": 41.6
+  },
+  {
+    "text": "a",
+    "start": 41.64,
+    "end": 41.68
+  },
+  {
+    "text": "while.",
+    "start": 41.84,
+    "end": 42.56
+  },
+  {
+    "text": "Not",
+    "start": 42.64,
+    "end": 42.72
+  },
+  {
+    "text": "as",
+    "start": 42.76,
+    "end": 42.8
+  },
+  {
+    "text": "my",
+    "start": 42.88,
+    "end": 42.96
+  },
+  {
+    "text": "courier.",
+    "start": 43.04,
+    "end": 43.92
+  },
+  {
+    "text": "Just",
+    "start": 44,
+    "end": 44.24
+  },
+  {
+    "text": "stay.",
+    "start": 44.64,
+    "end": 45.84
+  },
+  {
+    "text": "[long",
+    "start": 45.851,
+    "end": 45.874
+  },
+  {
+    "text": "pause]",
+    "start": 45.886,
+    "end": 45.909
+  },
+  {
+    "text": "Old",
+    "start": 45.92,
+    "end": 46.08
+  },
+  {
+    "text": "city",
+    "start": 46.16,
+    "end": 46.32
+  },
+  {
+    "text": "ahead.",
+    "start": 46.4,
+    "end": 47.04
+  },
+  {
+    "text": "Lots",
+    "start": 47.12,
+    "end": 47.28
+  },
+  {
+    "text": "of",
+    "start": 47.32,
+    "end": 47.36
+  },
+  {
+    "text": "places",
+    "start": 47.44,
+    "end": 47.68
+  },
+  {
+    "text": "to",
+    "start": 47.76,
+    "end": 47.84
+  },
+  {
+    "text": "hide",
+    "start": 47.92,
+    "end": 48
+  },
+  {
+    "text": "in",
+    "start": 48.08,
+    "end": 48.16
+  },
+  {
+    "text": "there,",
+    "start": 48.24,
+    "end": 48.48
+  },
+  {
+    "text": "so",
+    "start": 48.56,
+    "end": 48.64
+  },
+  {
+    "text": "keep",
+    "start": 48.72,
+    "end": 48.88
+  },
+  {
+    "text": "moving.",
+    "start": 48.96,
+    "end": 50.24
+  },
+  {
+    "text": "[long",
+    "start": 50.26,
+    "end": 50.3
+  },
+  {
+    "text": "pause]",
+    "start": 50.32,
+    "end": 50.36
+  },
+  {
+    "text": "Coast",
+    "start": 50.38,
+    "end": 50.56
+  },
+  {
+    "text": "road.",
+    "start": 50.64,
+    "end": 51.36
+  },
+  {
+    "text": "Listen",
+    "start": 51.44,
+    "end": 51.76
+  },
+  {
+    "text": "to",
+    "start": 51.8,
+    "end": 51.84
+  },
+  {
+    "text": "that",
+    "start": 51.92,
+    "end": 52.08
+  },
+  {
+    "text": "sea.",
+    "start": 52.16,
+    "end": 52.96
+  },
+  {
+    "text": "It",
+    "start": 53.04,
+    "end": 53.12
+  },
+  {
+    "text": "never",
+    "start": 53.28,
+    "end": 53.52
+  },
+  {
+    "text": "stopped,",
+    "start": 53.6,
+    "end": 54.32
+  },
+  {
+    "text": "not",
+    "start": 54.4,
+    "end": 54.48
+  },
+  {
+    "text": "even",
+    "start": 54.56,
+    "end": 54.8
+  },
+  {
+    "text": "for",
+    "start": 54.84,
+    "end": 54.88
+  },
+  {
+    "text": "the",
+    "start": 54.96,
+    "end": 55.04
+  },
+  {
+    "text": "end",
+    "start": 55.12,
+    "end": 55.2
+  },
+  {
+    "text": "of",
+    "start": 55.24,
+    "end": 55.28
+  },
+  {
+    "text": "the",
+    "start": 55.36,
+    "end": 55.44
+  },
+  {
+    "text": "world.",
+    "start": 55.64,
+    "end": 56.08
+  }
+]

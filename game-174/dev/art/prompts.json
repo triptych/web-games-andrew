@@ -1,0 +1,20 @@
+{
+ "i-ivy": {
+  "model": "gemini-nano-banana-2.1",
+  "prompt": "Moody lo-fi illustrated portrait, grainy film texture, muted teal and warm amber palette, soft painterly anime-influenced style like a lo-fi radio cover. A cute young woman radio dispatcher in her mid"
+ },
+ "i-title": {
+  "model": "gemini-nano-banana-2.1",
+  "prompt": "Moody lo-fi illustrated key art, grainy film texture, muted teal and warm amber palette, painterly, like a lo-fi album cover. A lone boxy armoured old station wagon with a small gun turret on its roof"
+ },
+ "i-worried": {
+  "model": "gemini-3-pro-image",
+  "edit_of": "i-ivy",
+  "prompt": "Same woman, same art style, same radio room, same framing. Change only her expression and the light: she looks worried and tired, brow drawn, lips pressed, holding the headset mic close with one hand, the lamp dimmer, a red warning light glowing on the radio panel behind her. Keep the grainy lo-fi illustrated look, muted teal and warm amber palette."
+ },
+ "i-captive": {
+  "model": "gemini-3-pro-image",
+  "edit_of": "i-ivy",
+  "prompt": "Same woman, same art style and framing, but she is now held captive inside a cold machine city: the warm radio room is replaced by dark server racks and cables, cold cyan-white light from glowing lines on black glass, thin cables around her wrists, her headset still on, frightened but defiant, looking straight at the viewer as if speaking into the mic for help. Keep the grainy lo-fi illustrated look; the palette turns cold teal and pale cyan with one small warm amber glow from her headset light."
+ }
+}

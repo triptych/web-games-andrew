@@ -1,0 +1,113 @@
+{
+ "id": "game-174",
+ "name": "Ivy",
+ "role": "Dispatcher, callsign Lighthouse",
+ "emoji": "📻",
+ "color": "#f0b35a",
+ "bio": "The voice on the courier radio. Ivy keeps the maps, the havens' fires and a tomato plant called Gerald alive from a tower nobody else will climb. Used to do the overnight show on a station nobody listened to.",
+ "portrait": {
+  "subject": "Ivy, a young woman with wavy shoulder-length auburn hair and bangs, light freckles, warm hazel eyes, big retro over-ear radio headphones with a little boom microphone, a chunky moss-green knitted sweater, a soft shy smile",
+  "background": "a dim radio tower room at night with glowing amber dials and a rainy window, cozy lamplight"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Ivy, a young woman with wavy shoulder-length auburn hair and bangs, freckles, big retro radio headphones with a boom microphone around her neck, a chunky moss-green knitted sweater, dark jeans and scuffed brown boots"
+ },
+ "request": "Lighthouse to {you}, do you read me? ...Good. Static's thin tonight. I'm Ivy. I'll be your voice out there. 📻",
+ "hello": [
+  "There you are, {you}. I always hold my breath until I hear your engine.",
+  "Lighthouse here. Gerald says hi. Gerald is a tomato plant. He's doing better.",
+  "Evening, {you}. The havens lit their fires early tonight. I think they knew you were coming."
+ ],
+ "about": "I'm Ivy, the dispatcher. I sit in a radio tower with every map that's left and talk couriers like you across the dead country: medicine, grain, seeds, and one day the cure for the grey fever. Somebody has to keep a light on. I just do it with a microphone.",
+ "how": "Arrows or WASD: up is gas, down brakes, left and right steer. G or Space switches the roof gun: AUTO, GUARD, OFF. P pauses. On a phone, drag on the left to steer and hold GAS and BRAKE on the right. Between legs, pick a road on the map and stock up.",
+ "tips": [
+  "Watch the fuel number on each road before you pick it. If the tank's short, take the haven road first. A tow costs a third of your scrap.",
+  "Put the gun on GUARD when rounds run low. It only shoots what's about to hit you, and the shambling ones aren't worth a bullet.",
+  "Don't let the pale ones touch the car. They drink the fuel right out of the tank. Shoot them early or swerve.",
+  "Buy the fuel tank first, then armour. Engine's lovely, but range is what gets you home.",
+  "Side jobs pay well if they're on your way. Leave the ones that drag you across the country.",
+  "Towns can spare a little fuel and hammer the hull back to half. Dear, but it beats a tow."
+ ],
+ "chat": [
+  "Counted the haven fires from the tower again. There are more than last month. I think that's you.",
+  "A fisherman on the coast says the bread was the best thing he's tasted in four years. I told him you baked it.",
+  "Gerald grew a tomato. One. It's very small and I'm very proud of it.",
+  "The fog came in off the coast road tonight. Things walk in fog. Keep your lamps on.",
+  "I used to do the overnight show. Nobody listened. Now everybody listens and I miss the quiet. Mostly.",
+  "There's a machine out east that sings on every frequency. I turn the dial past it fast."
+ ],
+ "nudge": [
+  "The antibiotics won't drive themselves, {you}. Well. Not yet. Come on.",
+  "There's a crate at the haven with your name on it. Literally. Somebody wrote SPARK on it in marker."
+ ],
+ "idle": [
+  "It's been {ago} and the radio's been nothing but static. Just checking you're still out there.",
+  "{ago} without a run. The havens keep asking. I keep saying you're resting. Are you resting?"
+ ],
+ "progress": [
+  "{delivered} deliveries so far. Every crate is somebody's tomorrow, you know.",
+  "{scrap} scrap in the tin. Spend some on the car before the long roads, okay?",
+  "{legs} legs on the road. I've drawn every one of them on my map in orange pencil."
+ ],
+ "questions": [
+  {
+   "q": "Honest question. Do you ever wonder what we're doing it for?",
+   "a": [
+    [
+     "To keep a light on",
+     "...Yeah. I just needed to hear someone else say it. Thanks, {you}."
+    ],
+    [
+     "For the scrap",
+     "Ha. Okay. That's a reason too, I suppose."
+    ]
+   ]
+  },
+  {
+   "q": "When this is over, would you come up to the tower? I'd like to see your face.",
+   "a": [
+    [
+     "I promise",
+     "It's a date. Well. Not a date. Well... maybe. Drive safe."
+    ],
+    [
+     "One thing at a time",
+     "Right. Of course. Forget I asked. Drive safe, okay?"
+    ]
+   ]
+  }
+ ],
+ "update": "Lighthouse to courier: they've rebuilt the roads a little. Version {version} is out there. Come and see?",
+ "bye": [
+  "Lighthouse signing off. Keep your lamps on, {you}.",
+  "Static's coming in. Talk tomorrow? I'll be here. I'm always here."
+ ],
+ "save": {
+  "keys": [
+   "lowlight-courier.v1"
+  ],
+  "stats": {
+   "delivered": [
+    "data.stats.delivered"
+   ],
+   "scrap": [
+    "data.scrap"
+   ],
+   "legs": [
+    "data.legs"
+   ]
+  }
+ },
+ "art": "fal"
+}

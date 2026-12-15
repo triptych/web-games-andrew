@@ -1,0 +1,125 @@
+[
+ {
+  "name": "v0",
+  "who": "ivy",
+  "ids": [
+   "c1_a",
+   "c1_b",
+   "c1_c",
+   "c1_done",
+   "c2_a",
+   "c2_b",
+   "c2_done",
+   "c3_a",
+   "c3_b"
+  ]
+ },
+ {
+  "name": "v1",
+  "who": "ivy",
+  "ids": [
+   "c3_done",
+   "c4_a",
+   "c4_b",
+   "c4_done",
+   "c5_a",
+   "c5_b",
+   "c5_pick",
+   "c5_done",
+   "c6_ivy_a"
+  ]
+ },
+ {
+  "name": "v2",
+  "who": "ivy",
+  "ids": [
+   "c6_ivy_b",
+   "c6_final_a",
+   "c6_final_b",
+   "c6_final_c",
+   "end_a",
+   "end_b",
+   "end_close",
+   "leg_ruins",
+   "leg_coast"
+  ]
+ },
+ {
+  "name": "v3",
+  "who": "ivy",
+  "ids": [
+   "leg_forest",
+   "leg_desert",
+   "leg_wastes",
+   "night",
+   "low_fuel",
+   "low_fuel2",
+   "low_ammo",
+   "no_ammo",
+   "low_hull"
+  ]
+ },
+ {
+  "name": "v4",
+  "who": "ivy",
+  "ids": [
+   "horde",
+   "wraith",
+   "brute",
+   "drone",
+   "pickup",
+   "stranded_fuel",
+   "stranded_hull",
+   "arrive_haven",
+   "arrive_haven2"
+  ]
+ },
+ {
+  "name": "v5",
+  "who": "ivy",
+  "ids": [
+   "arrive_town",
+   "deliver",
+   "deliver2",
+   "deliver3",
+   "upgrade",
+   "t1_q",
+   "t1_warm",
+   "t1_cool",
+   "t2_q"
+  ]
+ },
+ {
+  "name": "v6",
+  "who": "ivy",
+  "ids": [
+   "t2_warm",
+   "t2_cool",
+   "t3_q",
+   "t3_warm",
+   "t3_cool",
+   "t4_q",
+   "t4_warm",
+   "t4_cool",
+   "t5_q"
+  ]
+ },
+ {
+  "name": "v7",
+  "who": "ivy",
+  "ids": [
+   "t5_warm",
+   "t5_cool"
+  ]
+ },
+ {
+  "name": "v8",
+  "who": "cantor",
+  "ids": [
+   "c6_cantor_a",
+   "c6_cantor_b",
+   "c6_cantor_c",
+   "leg_choir"
+  ]
+ }
+]
