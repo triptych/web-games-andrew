@@ -73,6 +73,20 @@
      "brave. the bench heals, you know. just saying."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "hikari left a blank space on the team sheet. what am i meant to put there?",
+   "a": [
+    [
+     "Your name",
+     "i wrote UNTITLED. first time that’s felt like a name."
+    ],
+    [
+     "A teammate",
+     "i put you down. if anyone asks, you tagged in first."
+    ]
+   ]
   }
  ],
  "update": "WORLDBREAK is now version {version}. Somebody patched me. It tickled.",

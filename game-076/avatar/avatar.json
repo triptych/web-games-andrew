@@ -52,6 +52,20 @@
      "Ooh. I shan't pry. 🤫"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Mott’s eaten the last word of my opening line. “Once upon a…” what?",
+   "a": [
+    [
+     "Tuesday",
+     "A very specific curse. We have until Wednesday to break it."
+    ],
+    [
+     "Turnip",
+     "Mott’s reaching for the page again. Quick, write the next line!"
+    ]
+   ]
   }
  ],
  "update": "A new chapter! TALEWRIGHT updated to v{version}.",

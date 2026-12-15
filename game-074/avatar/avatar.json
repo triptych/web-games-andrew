@@ -48,6 +48,20 @@
      "I'll watch. Thank you."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Found one of my old feathers in the ash. What should I do with it?",
+   "a": [
+    [
+     "Keep it",
+     "Tucked it close. I’d forgotten what colour my wings used to be."
+    ],
+    [
+     "Let it fly",
+     "Caught an updraft before I did. I followed it out."
+    ]
+   ]
   }
  ],
  "update": "A new light: CINDERWING is now v{version}.",

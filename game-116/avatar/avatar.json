@@ -55,6 +55,20 @@
      "UNPREDICTABLE. LIKE ZORP."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "EARTHLING! A CARD HAS LANDED FACE DOWN ON MY SAUCER. WHAT IS THE CUSTOM?",
+   "a": [
+    [
+     "Turn it over",
+     "A KING! I SHALL ADDRESS HIM FORMALLY."
+    ],
+    [
+     "Leave it there",
+     "UNDERSTOOD. HE IS SLEEPING."
+    ]
+   ]
   }
  ],
  "update": "TRANSMISSION: SOLITAIRE FROM OUTER SPACE NOW v{version}.",

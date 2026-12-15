@@ -55,6 +55,20 @@
      "Everyone different. Beautiful."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Two stones remember the same oath differently. Whose story do we keep?",
+   "a": [
+    [
+     "Both stories",
+     "Side by side, their marks line up. Each kept half the promise."
+    ],
+    [
+     "Ask a witness",
+     "The quiet stone between them spoke at last. It remembered the exact words."
+    ]
+   ]
   }
  ],
  "update": "Oathstones updated to v{version}. New oaths whisper.",

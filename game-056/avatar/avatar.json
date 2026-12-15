@@ -55,6 +55,20 @@
      "Ambitious! I like it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The night watch at Emberhold wants a marching song. What’s the chorus?",
+   "a": [
+    [
+     "Hold the line",
+     "Even the sleepy lot in the far lane joined in."
+    ],
+    [
+     "Time for supper",
+     "Fastest I’ve ever seen them march. Wrong direction, mind."
+    ]
+   ]
   }
  ],
  "update": "Keepfire has been updated to v{version}! New defences?",

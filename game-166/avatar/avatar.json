@@ -95,6 +95,20 @@
      "Wise. Very wise. Fennick will be thrilled."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Wick’s lantern has revealed a path I didn’t draw. How do I mark it on the map?",
+   "a": [
+    [
+     "A dotted line",
+     "One dot per pawprint. It loops right back to us, which is worrying."
+    ],
+    [
+     "A question mark",
+     "Mossback says it looks like his nose. I’m not redrawing it."
+    ]
+   ]
   }
  ],
  "update": "Lanterns of the Deepwood is now v{version}! I've redrawn a few corners of the map. Come and see. 🦉",

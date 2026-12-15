@@ -55,6 +55,20 @@
      "Watch your purse, dear."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A party’s come up from below without a word between them. What do I set out?",
+   "a": [
+    [
+     "Hot stew",
+     "Fourth bowl in and they’re arguing about who found the stairs. Much better."
+    ],
+    [
+     "Clean blankets",
+     "Fast asleep at the table. I’ll keep the fire going."
+    ]
+   ]
   }
  ],
  "update": "Guild notice: HOLLOWDEEP is now v{version}!",

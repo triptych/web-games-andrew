@@ -82,6 +82,20 @@
      "Everyone loves a Cleric. They mend the whole party, between smites."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A Caller left the line open at 14.4k. All I’m getting is squeaks. Diagnosis?",
+   "a": [
+    [
+     "Glitch Rat",
+     "Correct. Tiny teeth marks on the cable and a cracker request in ASCII."
+    ],
+    [
+     "Modem song",
+     "I whistled along. We connected for three beautiful seconds."
+    ]
+   ]
   }
  ],
  "update": "CRYPTDOOR is now v{version}! The board got an upgrade. Dial in and see. 📟",

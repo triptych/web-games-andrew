@@ -55,6 +55,20 @@
      "So tall! So sunny! Great pick ☀️"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A bee’s been here three mornings running. What job should I give her?",
+   "a": [
+    [
+     "Flower inspector",
+     "She’s gone straight into the roses. Very thorough. Only her ankles sticking out."
+    ],
+    [
+     "Shop greeter",
+     "Our first customer waved back with a whole newspaper!"
+    ]
+   ]
   }
  ],
  "update": "Shop news! Petal & Purse just updated to v{version}! New things to grow?",

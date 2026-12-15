@@ -55,6 +55,20 @@
      "Tick tock! Fancy!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A ghost keeps following my glow through the dark. What does it want?",
+   "a": [
+    [
+     "A guide",
+     "It knew the way after the first corner. Now it’s guiding me."
+    ],
+    [
+     "A friend",
+     "I dimmed down a little and it came closer. We’re almost the same brightness."
+    ]
+   ]
   }
  ],
  "update": "Lanterndeep updated to v{version}! New floors to light! 🪔",

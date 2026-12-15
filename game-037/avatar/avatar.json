@@ -52,6 +52,20 @@
      "Ha! Also true."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "There’s enough light left for one more lamp before I rest. Where would you want it?",
+   "a": [
+    [
+     "At the crossroads",
+     "A little pool of gold to stand in while you make up your mind."
+    ],
+    [
+     "In the window",
+     "Someone saw it from the road and waved. I’d forgotten how good that feels."
+    ]
+   ]
   }
  ],
  "update": "The roads are new again: Lanternwake is now v{version}.",

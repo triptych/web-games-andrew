@@ -55,6 +55,20 @@
      "Mysterious! ⚡"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My dragon’s curled up on the battle map. Wake her for training?",
+   "a": [
+    [
+     "Let her nap",
+     "I’ve marked that whole valley as impassable for now."
+    ],
+    [
+     "Call her gently",
+     "One eye opened. She moved a claw exactly one square."
+    ]
+   ]
   }
  ],
  "update": "Roost news: Wyrmbond updated to v{version}!",

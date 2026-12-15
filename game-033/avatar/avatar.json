@@ -55,6 +55,20 @@
      "Oh dear. Please label it first."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The baker’s cat is asleep in my herb basket. I need the thyme. Suggestions?",
+   "a": [
+    [
+     "Trade a crust",
+     "She took it so gently. I almost believe she’s never stolen a loaf."
+    ],
+    [
+     "Let her sleep",
+     "I can spare a little thyme. Oh dear, I sound like the baker."
+    ]
+   ]
   }
  ],
  "update": "Village news: Hearthbound is now v{version}!",

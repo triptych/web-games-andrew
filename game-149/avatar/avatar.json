@@ -72,6 +72,20 @@
      "Lys will be so happy. She practises it in her sleep."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Graves is one rubber duck short of finding them all. Where do I hide the last one?",
+   "a": [
+    [
+     "In your scarf",
+     "Pink scarf, yellow duck. I’m going to have to wear this look with confidence."
+    ],
+    [
+     "On his desk",
+     "He signed it, stamped it and handed it back. I think we’ve lost."
+    ]
+   ]
   }
  ],
  "update": "Echoheart Academy is now v{version}! The wind's carrying news, come see. 🌀",

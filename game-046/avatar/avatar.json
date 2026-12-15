@@ -55,6 +55,20 @@
      "Line them up! Satisfying."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A sparrow’s landed on my shoulder while I’m standing still. Now what?",
+   "a": [
+    [
+     "Hold still",
+     "She’s tucked one foot up. This could be a long room."
+    ],
+    [
+     "Whistle",
+     "She answered on exactly the same note. Better aim than mine."
+    ]
+   ]
   }
  ],
  "update": "Quiverspire just updated to v{version}! New rooms? 🏹",

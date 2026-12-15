@@ -52,6 +52,20 @@
      "Snow trains! ❄️"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A gull’s bought a ticket all the way round the island. Where should the train stop for lunch?",
+   "a": [
+    [
+     "By the sea",
+     "He’s invited thirty cousins. Please guard your chips."
+    ],
+    [
+     "At the tunnel",
+     "Every toot comes back twice. He’s trying to do it with a squawk."
+    ]
+   ]
   }
  ],
  "update": "Station announcement: Tootle Isles updated to v{version}! 🚂",

@@ -60,6 +60,20 @@
      "So much sunshine! ☀️"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The first leaf on this branch is big enough for a visitor! Who gets it?",
+   "a": [
+    [
+     "A firefly",
+     "A little lamp under a green roof. I can see the veins glowing!"
+    ],
+    [
+     "A caterpillar",
+     "Oh! I should’ve said it was a seat, not lunch."
+    ]
+   ]
   }
  ],
  "update": "I'm growing! Worldroot updated to v{version}! 🌱",

@@ -56,6 +56,20 @@
      "Ah, a person of roads. My kind of person."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One empty lot between the shop and the park. What should we call this little patch of town?",
+   "a": [
+    [
+     "Picnic Square",
+     "Splendid. I can cut the ribbon and the sandwiches at once."
+    ],
+    [
+     "Pip Place",
+     "I’m blushing. The council will think I rigged the vote."
+    ]
+   ]
   }
  ],
  "update": "Town bulletin: Tiny Town has been updated to v{version}! Ribbon-cutting at noon!",

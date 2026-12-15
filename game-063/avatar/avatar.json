@@ -55,6 +55,20 @@
      "Obviously the correct answer. 😊"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Lord Bogey’s ball has stopped on a mushroom. Ruling?",
+   "a": [
+    [
+     "Play it there",
+     "The mushroom ducked. Best bit of sportsmanship I’ve seen all day."
+    ],
+    [
+     "Ask the mushroom",
+     "It claims the ball as rent. I’ll put that in the rulebook."
+    ]
+   ]
   }
  ],
  "update": "Clubhouse news: Tee & Sorcery is now v{version}!",

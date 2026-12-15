@@ -55,6 +55,20 @@
      "Aww. Okay. 💖"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My picross cat has one spare square above its head. What’s that pixel?",
+   "a": [
+    [
+     "A fly",
+     "Now I know why the cat’s been staring up there for six rows."
+    ],
+    [
+     "A crown",
+     "One gold square and suddenly I owe the cat taxes."
+    ]
+   ]
   }
  ],
  "update": "Fresh grids! Pixel Picross updated to v{version}! 🎨",

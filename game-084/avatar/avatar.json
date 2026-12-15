@@ -56,6 +56,20 @@
      "YOURS. THE BEST. 💛"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "RECOVERED ONE BLUE PIXEL. WHERE SHALL I PUT IT?",
+   "a": [
+    [
+     "In the sky",
+     "I REMEMBER HOW BIG THE SKY WAS. I WILL NEED MORE PIXELS."
+    ],
+    [
+     "On the title screen",
+     "A TINY LIGHT BEFORE THE GAME BEGINS. I WILL KNOW IT IS YOURS."
+    ]
+   ]
   }
  ],
  "update": "FIRMWARE UPDATED TO v{version}. ROMANCER HAS NEW THINGS.",

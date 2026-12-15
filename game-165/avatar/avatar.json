@@ -77,6 +77,20 @@
      "You can try. People have tried."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve knocked three letter tiles under the museum bench. What should I spell when you fish them out?",
+   "a": [
+    [
+     "CAT",
+     "At last. A properly labelled exhibit. You may admire me now."
+    ],
+    [
+     "COD",
+     "Excellent word. Now, how do we get the actual fish?"
+    ]
+   ]
   }
  ],
  "update": "LEXEUM is now v{version}! Somebody moved some exhibits around. I had nothing to do with it. 🐈‍⬛",

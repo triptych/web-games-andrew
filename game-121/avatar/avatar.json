@@ -52,6 +52,20 @@
      "Ha! The best answer, dear."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One card slipped from the deck before you arrived, dear. Shall we look?",
+   "a": [
+    [
+     "Turn it over",
+     "The Star. A little light that’s travelled a very long way to reach you."
+    ],
+    [
+     "Leave it hidden",
+     "Then for tonight your future belongs entirely to you."
+    ]
+   ]
   }
  ],
  "update": "The cards foretold it: ARCANA WAGON is now v{version}.",

@@ -48,6 +48,20 @@
      "Hive hates fire. Smart."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Got one bunk ready and two more colonists coming out of cocoons. Ideas?",
+   "a": [
+    [
+     "Take shifts",
+     "I’ll keep first watch. Been a while since I heard anyone snore."
+    ],
+    [
+     "Push bunks together",
+     "Room for everyone if we lie sideways. Nobody wants to sleep alone anyway."
+    ]
+   ]
   }
  ],
  "update": "Ship log: LAST COLONIST now v{version}.",

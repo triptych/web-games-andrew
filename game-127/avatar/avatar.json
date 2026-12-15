@@ -55,6 +55,20 @@
      "...I like that one best. 💛"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve been practising my royal entrance. What should I do with my tail?",
+   "a": [
+    [
+     "Curl it neatly",
+     "I managed a whole bow without knocking anything over!"
+    ],
+    [
+     "Give it a swish",
+     "Very majestic! Um. Do you think anyone will miss that vase?"
+    ]
+   ]
   }
  ],
  "update": "News from the palace! The First Dragon Prince is now v{version}!",

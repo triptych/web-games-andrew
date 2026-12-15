@@ -55,6 +55,20 @@
      "Earth is home, but Jupiter's way bigger!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Beep! My space station ghost has no shadow. How can we tell where it went?",
+   "a": [
+    [
+     "Look for clues",
+     "Tiny floating crumbs! Our ghost likes crackers."
+    ],
+    [
+     "Say hello",
+     "It said hello back! Or maybe that was the echo. Let’s try a silly word."
+    ]
+   ]
   }
  ],
  "update": "Beep! Starbase Spooky got updated to v{version}! 🛰️",

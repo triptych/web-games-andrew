@@ -55,6 +55,20 @@
      "Round! Tasty! 🎃"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My new scarecrow friend won’t speak. What Earth greeting should I try?",
+   "a": [
+    [
+     "Wave your arms",
+     "He’s been waving both arms this whole time! I’ve been so rude."
+    ],
+    [
+     "Offer some corn",
+     "Oh! He’s guarding it. I’ve beamed up a security officer."
+    ]
+   ]
   }
  ],
  "update": "Mother says: UFOops! is now v{version}! Oops!",

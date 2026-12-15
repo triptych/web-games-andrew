@@ -60,6 +60,20 @@
      "The end of the journey. Let's get there together!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Found a blank card in the deck. What shall I draw on it?",
+   "a": [
+    [
+     "A door",
+     "Opens either way, even reversed. I like our chances."
+    ],
+    [
+     "A mirror",
+     "I drew you holding a card with me on it. My head hurts."
+    ]
+   ]
   }
  ],
  "update": "The deck reshuffled! Arcana Pull is now v{version}. New fortunes await!",

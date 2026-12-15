@@ -55,6 +55,20 @@
      "Music in the glen! 🎶"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Fairy ring in the village square! What should the mayor do first?",
+   "a": [
+    [
+     "Join the dance",
+     "My official sash got tangled in a fern. The fairies loved that bit."
+    ],
+    [
+     "Leave an offering",
+     "I left a thimble of milk. Came back to a thimble of stars."
+    ]
+   ]
   }
  ],
  "update": "Town crier! Glimmerglen updated to v{version}! 🌳",

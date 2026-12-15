@@ -58,6 +58,20 @@
      "Slow 'em down and let the others feast. Clever!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The towers want a day off. Who’s going to watch the bend in the road?",
+   "a": [
+    [
+     "The birds",
+     "Excellent view from up there. I’ll issue crumbs in advance."
+    ],
+    [
+     "I will",
+     "Then I’ll bring a stool. It’s a long watch, Captain."
+    ]
+   ]
   }
  ],
  "update": "Defence briefing! Tower Defense was updated to v{version}. Inspect the new defences!",

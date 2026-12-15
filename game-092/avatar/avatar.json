@@ -51,6 +51,20 @@
      "Sparkly and pocket-sized!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "There’s a vine across the jungle path and a cobra watching. How do I get past with style?",
+   "a": [
+    [
+     "Swing over",
+     "Perfect arc. Landed in a bush, but he didn’t see that bit."
+    ],
+    [
+     "Bow first",
+     "He bowed back! Real gentleman once you get past the hissing."
+    ]
+   ]
   }
  ],
  "update": "NEONFALL updated to v{version}! New jungle?",

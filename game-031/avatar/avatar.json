@@ -51,6 +51,20 @@
      "Brrr. We can still be friends."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve got one eyebrow left and a guild portrait in five minutes. Advice?",
+   "a": [
+    [
+     "Turn sideways",
+     "A noble profile. Nobody need ever know what happened in the Abyss."
+    ],
+    [
+     "Draw one on",
+     "Charcoal from the last spell. Waste not, want not."
+    ]
+   ]
   }
  ],
  "update": "Grimhold Abyss updated to v{version}! Hot off the presses 🔥",

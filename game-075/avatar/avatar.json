@@ -52,6 +52,20 @@
      "Pointy! Bold!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The maze bends at a very awkward angle. Advice for a square?",
+   "a": [
+    [
+     "Turn sideways",
+     "SAME WIDTH. Appreciate the thought."
+    ],
+    [
+     "Go corner first",
+     "A diamond! My secret second form!"
+    ]
+   ]
   }
  ],
  "update": "Grid update: CHROME CHALICE now v{version}!",

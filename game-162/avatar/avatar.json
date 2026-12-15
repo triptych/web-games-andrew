@@ -87,6 +87,20 @@
      "That's the way. A party's like a good stew: every ingredient pulls its weight."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Jory’s asking to test his flying skiff from the inn roof. Terms?",
+   "a": [
+    [
+     "No passengers",
+     "He’s arguing that a sack of turnips doesn’t count. I’ll allow it."
+    ],
+    [
+     "Fix the roof first",
+     "First time in years the Kettle & Candle hasn’t leaked. You’re hired."
+    ]
+   ]
   }
  ],
  "update": "SAGEBOUND is now v{version}, love! Something's changed in the world. Come and see? 🕯️",

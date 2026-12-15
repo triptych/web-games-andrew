@@ -94,6 +94,20 @@
      "That is what I am here for. Rest. I will keep the waves busy."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Old Crag’s parked on my landing marker. How do I recalibrate?",
+   "a": [
+    [
+     "Move the marker",
+     "New origin set. Planet now officially centred on a sleeping tortoise."
+    ],
+    [
+     "Wait for him",
+     "Recording displacement. Three millimetres so far. A productive afternoon."
+    ]
+   ]
   }
  ],
  "update": "SPIKEFALL is now v{version}. My firmware feels lighter already. 🛰️",

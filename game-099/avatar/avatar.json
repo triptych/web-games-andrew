@@ -52,6 +52,20 @@
      "Aww! Hold still... 📸"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My tiny cartridge has room for one last sound. Which one?",
+   "a": [
+    [
+     "Door creak",
+     "Now every little room sounds like the start of a mystery."
+    ],
+    [
+     "Victory chime",
+     "Three notes! I keep finishing my own game just to hear them."
+    ]
+   ]
   }
  ],
  "update": "Fablecart got updated to v{version}! New stickers?",

@@ -51,6 +51,20 @@
      "Maybe it is. With you."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "There’s a hill on the road home where I used to take off. Stop a moment?",
+   "a": [
+    [
+     "Stay a while",
+     "The wind still knows the shape of my wings."
+    ],
+    [
+     "Walk with me",
+     "Yes. Tell me something ordinary while we go over the top."
+    ]
+   ]
   }
  ],
  "update": "The kingdom shifts: WYRMZONE is now v{version}.",

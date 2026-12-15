@@ -55,6 +55,20 @@
      "Brave. Also my secret favourite."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "DRILL PAUSED. Small crystal emits a steady hum. Suggested protocol?",
+   "a": [
+    [
+     "Hum back",
+     "HARMONY DETECTED. Logging first duet below the surface."
+    ],
+    [
+     "Record it",
+     "Saved as rock_music_01. Humour module functioning."
+    ]
+   ]
   }
  ],
  "update": "SYSTEM UPDATE: Depths Unknown now running v{version}. New layers?",

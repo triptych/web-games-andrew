@@ -55,6 +55,20 @@
      "Okay... 'Sprinkles'. Too late now. 🎧"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Radar’s clear for once, rookie. What shall I plot on the screen?",
+   "a": [
+    [
+     "A constellation",
+     "Joined the dots. Looks like our ship if you tilt your head."
+    ],
+    [
+     "The way home",
+     "One thin green line. I keep tracing it with my finger."
+    ]
+   ]
   }
  ],
  "update": "Flight bulletin: STARBLAZER '86 now v{version}.",

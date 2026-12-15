@@ -55,6 +55,20 @@
      "♪ I'm sorry I besieged you ♪ ...needs work."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’m sending Lady Noxia a peace offering. What goes in the biscuit tin?",
+   "a": [
+    [
+     "A handwritten note",
+     "I signed it in icing. It took great restraint not to lick the pen."
+    ],
+    [
+     "A tiny doily",
+     "Sugar lace, naturally. My first attempt at diplomacy with a piping bag."
+    ]
+   ]
   }
  ],
  "update": "Royal crumbs! Doom & Doilies: The Sugar Siege is now v{version}!",

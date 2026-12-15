@@ -55,6 +55,20 @@
      "Ha! He said no mushrooms. Brave choice."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A heron’s taken my seat in the boat. What would you do, friend?",
+   "a": [
+    [
+     "Row him along",
+     "He stood in the bow like a figurehead till the bend. Good company."
+    ],
+    [
+     "Ask for a fish",
+     "He dropped one at my feet. I think he pities me."
+    ]
+   ]
   }
  ],
  "update": "Word from upstream: The River is now v{version}. Come see!",

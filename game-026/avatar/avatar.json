@@ -52,6 +52,20 @@
      "Crypts all the way down?! 😱"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Something down the hall is copying my lantern flashes. What shall I send?",
+   "a": [
+    [
+     "Three quick ones",
+     "Three back, then one shy little flicker. I think that was a question."
+    ],
+    [
+     "A long glow",
+     "The whole passage lit up. Oh, Lil, you’ve been talking to a mirror."
+    ]
+   ]
   }
  ],
  "update": "The crypt rumbled: Crypt of the Forgotten is now v{version}.",

@@ -75,6 +75,20 @@
      "Patience. You'd make a good AI. Don't tell MIRA I said that."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "MIRA caught me rehearsing a speech for the Solitaire. How should I start?",
+   "a": [
+    [
+     "Dear old ship",
+     "The engines gave a little rumble. MIRA says thermal expansion. I know better."
+    ],
+    [
+     "Crew of one",
+     "MIRA immediately corrected me to two. Knew I could get her to admit it."
+    ]
+   ]
   }
  ],
  "update": "One Shot is now v{version}! MIRA tuned something on the Lance. Come take it for a spin. 🚀",

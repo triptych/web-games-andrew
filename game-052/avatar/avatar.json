@@ -52,6 +52,20 @@
      "Lullabies at 60 km/h. 😴"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Long stretch of wet road ahead. Want some company on the radio?",
+   "a": [
+    [
+     "Play a record",
+     "There’s a little crackle before the first beat. Sounds just like the rain."
+    ],
+    [
+     "Just the rain",
+     "I’ll turn the dial down. Listen to the tyres crossing the bridge."
+    ]
+   ]
   }
  ],
  "update": "Station update: Nightline is now v{version}. New sights on the road!",

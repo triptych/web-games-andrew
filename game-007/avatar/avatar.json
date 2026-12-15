@@ -53,6 +53,20 @@
      "A sponge! The statues giggled. Gently."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Someone’s put fresh flowers at the foot of the temple statue. Leave something too?",
+   "a": [
+    [
+     "A little note",
+     "I tucked it under a petal. The stone hand was warm."
+    ],
+    [
+     "A flower",
+     "There. Now there’s one blossom here that isn’t carved anywhere on the walls."
+    ]
+   ]
   }
  ],
  "update": "The temple shifted! The Forgotten Temple is now v{version}. New secrets await.",

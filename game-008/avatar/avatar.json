@@ -53,6 +53,20 @@
      "Bold pick. The flea respects you now."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The centipede wants to enter a shoe race. How do we keep it fair?",
+   "a": [
+    [
+     "One pair each",
+     "It spent the whole race deciding which feet."
+    ],
+    [
+     "Run barefoot",
+     "You should hear forty tiny feet on a wooden floor. Instant thunder."
+    ]
+   ]
   }
  ],
  "update": "Centipede Tower Defense got updated to v{version}! New wave stuff maybe!",

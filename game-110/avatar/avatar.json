@@ -56,6 +56,20 @@
      "Bat-shaped! Mwahaha!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My minions have embroidered little hearts on the doilies. How do I restore dread?",
+   "a": [
+    [
+     "Black lace",
+     "Deliciously grim. I shall have matching curtains by sundown."
+    ],
+    [
+     "More hearts",
+     "A thousand tiny hearts, all beating in unison. Oh, you’re good."
+    ]
+   ]
   }
  ],
  "update": "Royal dread decree: Doom & Doilies is now v{version}!",

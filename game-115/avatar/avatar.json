@@ -56,6 +56,20 @@
      "More journals! 📚"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’m writing about our first hut in Hearthwick. How should the chapter begin?",
+   "a": [
+    [
+     "With the chimney",
+     "“The first sign of home was a thread of smoke.” Oh, I like that."
+    ],
+    [
+     "With the neighbours",
+     "I asked for their side of it. I’m going to need another notebook."
+    ]
+   ]
   }
  ],
  "update": "Town Journal: Hearthwick is now v{version}!",

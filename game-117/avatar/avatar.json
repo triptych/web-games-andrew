@@ -48,6 +48,20 @@
      "Fair. The walks are short."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One turn round this asteroid lasts exactly one bar of music. Shall we dance?",
+   "a": [
+    [
+     "Lead the way",
+     "One, two, three, and we’re back where we started."
+    ],
+    [
+     "Change direction",
+     "Now the stars are waltzing and we’re standing still."
+    ]
+   ]
   }
  ],
  "update": "Mission control: PERIHELION now v{version}.",

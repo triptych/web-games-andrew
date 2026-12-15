@@ -52,6 +52,20 @@
      "The best kind! Write it down someday. 💜"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Something’s stolen the last line of my favourite tale, dear. How shall we end it?",
+   "a": [
+    [
+     "With a kiss",
+     "One kiss on the dragon’s nose, and he slept all winter."
+    ],
+    [
+     "With a twist",
+     "And when the princess shut the book, the reader vanished. That’ll do nicely."
+    ]
+   ]
   }
  ],
  "update": "A new page has appeared! The Story Thief of Greymantle is now v{version}.",

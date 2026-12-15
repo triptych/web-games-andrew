@@ -52,6 +52,20 @@
      "Hehe, also correct!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Mochi found half an eggshell. What can Mochi do with it?",
+   "a": [
+    [
+     "Wear it",
+     "Mochi is baby again! But with hat."
+    ],
+    [
+     "Plant a seed",
+     "Mochi tucked it in. Does seed need bedtime story?"
+    ]
+   ]
   }
  ],
  "update": "Tamagoji got an update! v{version}! Mochi is excited! *bounce*",

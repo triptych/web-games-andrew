@@ -51,6 +51,20 @@
      "Shh, don't let the crates hear."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Last crate’s on its target. There’s a tiny squeak inside. Now what?",
+   "a": [
+    [
+     "Knock twice",
+     "Two squeaks back. Finally, a puzzle that answers me."
+    ],
+    [
+     "Lift the lid",
+     "A mouse with a much smaller crate. I’ll leave him to it."
+    ]
+   ]
   }
  ],
  "update": "Warehouse news: Crate Pusher is now v{version}! New crates?",

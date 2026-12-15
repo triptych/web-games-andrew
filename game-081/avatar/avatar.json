@@ -55,6 +55,20 @@
      "Ooh, a puzzler. Excellent."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A troll’s afraid of the doctor. That’s me. How shall I say hello?",
+   "a": [
+    [
+     "Offer your hand",
+     "He shook one finger very gently. I think we’re friends."
+    ],
+    [
+     "Show him your kit",
+     "He’s listening to my heartbeat now. Says I sound nervous. Quite right."
+    ]
+   ]
   }
  ],
  "update": "Clinic memo: Salve & Scale is now v{version}!",

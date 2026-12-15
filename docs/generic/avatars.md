@@ -58,6 +58,12 @@ Write every line **in the character's voice and about this game**: real
 controls in `how`, real strategy in `tips`, the game's own places, enemies and
 cast in `chat`. Lines are short (a chat bubble, under ~200 characters).
 
+For a small in-world decision, add `"scene": true` to one question.
+It stays in the usual question rotation and **Need a hand?** (or typing
+“can I help?”) jumps straight to it. Give each choice a distinct consequence
+in the character’s voice. Append questions rather than reordering them:
+saved conversations refer to questions by array index.
+
 ### Placeholders
 
 `{you}` the player's name (Settings → Your name, or "friend"), `{game}` the

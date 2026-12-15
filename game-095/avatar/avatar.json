@@ -52,6 +52,20 @@
      "Like ours! 💜"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The manor’s music box stopped one note early. Should I finish the tune?",
+   "a": [
+    [
+     "Sing it",
+     "Something upstairs sang harmony. I’m counting that as a duet."
+    ],
+    [
+     "Leave it",
+     "We waited a whole minute. Then the piano did it for me."
+    ]
+   ]
   }
  ],
  "update": "Spooky news: Hauntly Manor updated to v{version}! 👻",

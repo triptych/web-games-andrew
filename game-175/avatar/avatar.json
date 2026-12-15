@@ -79,6 +79,20 @@
      "He's just a lonely old showman who would not let the show end. Tonight, we end it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Little light, a rubber duck has wandered into my tent for a reading. What do you see in its future?",
+   "a": [
+    [
+     "A quiet pond",
+     "Oh, it remembers the water. It’s settled down in my washbasin now."
+    ],
+    [
+     "A grand escape",
+     "Straight through the flap and out past the gates. I wish the others could follow."
+    ]
+   ]
   }
  ],
  "update": "MIDWAY MORTIS is now version {version}! Someone oiled the pusher and swept the midway. The ghosts are very excited.",

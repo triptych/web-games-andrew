@@ -55,6 +55,20 @@
      "Classic! Bessie approves!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A castle flag just landed on my head. What do I do for the crowd?",
+   "a": [
+    [
+     "Take a bow",
+     "The pole tipped forward and knighted the front row!"
+    ],
+    [
+     "Run a lap",
+     "They’re cheering! I think I’m the parade now!"
+    ]
+   ]
   }
  ],
  "update": "KABOOM! Kaboom Keep is now v{version}!",

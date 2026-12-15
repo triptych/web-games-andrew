@@ -55,6 +55,20 @@
      "Pfft. Wizard thing."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Gorm painting dungeon with sixteen colours. Which one for dark corners?",
+   "a": [
+    [
+     "Bright pink",
+     "Gorm see all corners now. Corners very surprised."
+    ],
+    [
+     "Black",
+     "Gorm finished early. Dungeon already that colour."
+    ]
+   ]
   }
  ],
  "update": "GORM HEARD NEWS! PixelCrypt is v{version}!",

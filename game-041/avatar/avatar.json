@@ -51,6 +51,20 @@
      "...the monsters thank you. 😬"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My new tunnel came up right under the guard post. What do I put over the hole?",
+   "a": [
+    [
+     "A welcome mat",
+     "Now I know who’s on duty by the tread on their boots."
+    ],
+    [
+     "A trapdoor",
+     "Hinges on, latch in. Popped up for roll call without leaving the burrow."
+    ]
+   ]
   }
  ],
  "update": "Burrowguard news: v{version} is out!",

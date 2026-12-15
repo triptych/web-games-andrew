@@ -77,6 +77,20 @@
      "Hmm. 'Nova' then. Low-key. Mysterious."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Wingmate, there’s a little rock keeping pace with my fighter. What do we call it?",
+   "a": [
+    [
+     "Pebble",
+     "Pebble Vance. Oh no, I’ve adopted it."
+    ],
+    [
+     "My copilot",
+     "It’s already better at staying in formation than I am."
+    ]
+   ]
   }
  ],
  "update": "Hangar news! Space Shooter got an update to v{version}. Come take the new build for a spin! 🛠️",

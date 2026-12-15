@@ -52,6 +52,20 @@
      "Ye scare me, matey."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Me parrot’s perched on the king again. What’s the move?",
+   "a": [
+    [
+     "Offer a biscuit",
+     "He’s abandoned the crown for a crumb. There’s a lesson in that."
+    ],
+    [
+     "Crown the bird",
+     "His first decree be that every piece moves diagonally. Chaos."
+    ]
+   ]
   }
  ],
  "update": "Ahoy! Kraken's Gambit updated to v{version}!",

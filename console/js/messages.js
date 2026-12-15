@@ -1012,6 +1012,7 @@ export class Messenger {
             if (stats) out.push({ label: '📊 How am I doing?', act: 'progress' });
             out.push({ label: '🙂 Tell me about you', act: 'about' }, { label: '😄 Say something fun', act: 'chat' });
             if (c.d?.questions?.length) out.push({ label: '🎲 Ask me something', act: 'askme' });
+            if (c.d?.questions?.some((q) => q.scene)) out.push({ label: '🤝 Need a hand?', act: 'scene' });
             if (this.app.loungeCast?.[id]) out.push({ label: '🍹 Come to the Lounge!', act: 'lounge' });
             out.push({ label: `▶ Let's play!`, act: 'play' });
         }
@@ -1057,6 +1058,14 @@ export class Messenger {
             case 'chat':
                 say(this.draw(id, 'chat'));
                 break;
+            case 'scene': {
+                const index = d.questions?.findIndex((q) => q.scene) ?? -1;
+                if (index >= 0) {
+                    const prompt = d.questions[index].q;
+                    say(this.fillFor(id, prompt) || prompt, { k: 'question', q: index });
+                }
+                break;
+            }
             case 'askme': {
                 const m = this.compose(id, 'question');
                 if (m) out.push(m);
@@ -1121,12 +1130,17 @@ export class Messenger {
         const q = this.pendingQuestion(id);
         if (q) {
             const opts = this.avatars.get(id)?.questions?.[q.q]?.a || [];
-            const i = opts.findIndex((o) => {
-                const w = o[0].toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim();
-                return w && (t.includes(w) || w.includes(t.trim()));
-            });
+            const clean = (s) => s.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, '').trim();
+            const answer = clean(t);
+            const labels = opts.map(([label]) => clean(label));
+            // Prefer the whole label before trying a partial match.
+            let i = answer ? labels.indexOf(answer) : -1;
+            if (i < 0 && answer) i = labels.findIndex((w) => w && (answer.includes(w) || w.includes(answer)));
             if (i >= 0) return { act: 'answer', i, q: q.q };
         }
+        const questions = this.avatars.get(id)?.questions;
+        if (questions?.some((q) => q.scene) && /\b(need a hand|can i help|need (any )?help)\b/.test(t)) return { act: 'scene' };
+        if (questions?.length && /\bask me (something|a question)\b/.test(t)) return { act: 'askme' };
         const rules = [
             ['how', /\b(how (do|to|does)|controls?|instructions|rules|what do i do)\b/],
             ['progress', /\b(score|level|progress|how am i|stats?|gold|best|record|doing)\b/],

@@ -55,6 +55,20 @@
      "The Skyreach Summit... let's see it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Halfway up the tower I met a slime coming down in a hat. Ask it anything?",
+   "a": [
+    [
+     "How far to go?",
+     "It just pointed up and laughed. I was afraid of that."
+    ],
+    [
+     "Where’s the shop?",
+     "It tipped its hat. There was a little price tag underneath."
+    ]
+   ]
   }
  ],
  "update": "EMBERSPIRE updated to v{version}! New floors?",

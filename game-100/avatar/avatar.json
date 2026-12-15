@@ -55,6 +55,20 @@
      "Ah, the Travolta. Iconic. ✨"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Honey, the mirrorball’s stuck and the floor’s full. How do we get the sparkle back?",
+   "a": [
+    [
+     "Spin the dancers",
+     "Sequins everywhere! Who needs a ceiling anyway?"
+    ],
+    [
+     "Aim the lights",
+     "One hot pink beam and suddenly we’re dancing on stars."
+    ]
+   ]
   }
  ],
  "update": "Dig it! Glitterball Groove is now v{version}! 🪩",

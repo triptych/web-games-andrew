@@ -51,6 +51,20 @@
      "Aww. A small statue then."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Next time I’m up in the sky, how will you spot me among all those glowing dots?",
+   "a": [
+    [
+     "Wave both arms",
+     "Practised in the mirror. I look like a very small windmill."
+    ],
+    [
+     "Wear a scarf",
+     "Long and bright so you’ll see me on the way down. Promise you’ll look?"
+    ]
+   ]
   }
  ],
  "update": "Colony bulletin: PHOSPHOR PATROL now v{version}!",

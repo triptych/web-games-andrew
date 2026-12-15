@@ -82,6 +82,20 @@
      "Oh! Thank you. I'll try to deserve it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Orin’s asking why I keep folding the prophecy into smaller and smaller squares. What do I tell him?",
+   "a": [
+    [
+     "Make a boat",
+     "It floats. For once I get to decide where the prophecy goes."
+    ],
+    [
+     "Tell the truth",
+     "He sat down beside me and helped with the folds. Didn’t ask again."
+    ]
+   ]
   }
  ],
  "update": "Echoes of Aethermoor is now v{version}!",

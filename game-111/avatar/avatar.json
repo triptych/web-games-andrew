@@ -55,6 +55,20 @@
      "NEON ARCANA, exactly. 🔮"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A block of pure static has appeared in the lattice. Where does it belong?",
+   "a": [
+    [
+     "In the gap",
+     "A perfect fit. For a moment the city went silent."
+    ],
+    [
+     "At the edge",
+     "It has begun to spell something beyond the border. Stand back."
+    ]
+   ]
   }
  ],
  "update": "NEON ARCANA updated to v{version}. New glyphs glow.",

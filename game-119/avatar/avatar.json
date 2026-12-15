@@ -55,6 +55,20 @@
      "Heavy, but profitable!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A hero’s short two coins but offers a song with the trade. Deal?",
+   "a": [
+    [
+     "Take the song",
+     "Drew a crowd round the wagon. Best two coins I never earned."
+    ],
+    [
+     "Offer credit",
+     "Name in the ledger, goods in the pack. I remember starting out too."
+    ]
+   ]
   }
  ],
  "update": "Market news: THE HERO'S MERCHANT updated to v{version}!",

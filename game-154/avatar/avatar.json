@@ -91,6 +91,20 @@
      "Every kind, every size, every world... okay. Deal!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve got one spot left in my royal scrapbook. What goes next to the Queen’s teapot?",
+   "a": [
+    [
+     "A shiny spoon",
+     "Gilded handle, tiny dent. That’s where I checked it was gold."
+    ],
+    [
+     "A picture of Vex",
+     "Caught him admiring the teapot. He’s going to hate how cute this looks."
+    ]
+   ]
   }
  ],
  "update": "Trinket Trove is now v{version}! The crate hums a whole new tune. 👑",

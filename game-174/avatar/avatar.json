@@ -86,6 +86,20 @@
      "Right. Of course. Forget I asked. Drive safe, okay?"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Spark, I’ve got a clear channel until the next ridge. What do you want to hear?",
+   "a": [
+    [
+     "Read the lights",
+     "Three haven fires west of you. Four now. Someone saw you coming."
+    ],
+    [
+     "Stay on the line",
+     "I’m here. You’ll hear a little static at the bend. I’ll still be here after it."
+    ]
+   ]
   }
  ],
  "update": "Lighthouse to courier: they've rebuilt the roads a little. Version {version} is out there. Come and see?",

@@ -59,6 +59,20 @@
      "Ah, a planner. The House approves."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A stranger offers a secret instead of chips. Deal them in?",
+   "a": [
+    [
+     "Deal",
+     "They whispered where the aces went. Check your sleeve."
+    ],
+    [
+     "Pass",
+     "Wise. Secrets are notoriously hard to cash out."
+    ]
+   ]
   }
  ],
  "update": "A fresh deck: Ashes & Aces is now v{version}.",

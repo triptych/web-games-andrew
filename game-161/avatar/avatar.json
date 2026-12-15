@@ -74,6 +74,20 @@
      "Sensible. Totems, then friends, then the strike."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Your little volcano has a cloud caught on its rim. What shape shall I coax it into?",
+   "a": [
+    [
+     "A fox",
+     "Fennel looked up and immediately hid. I know that tail anywhere."
+    ],
+    [
+     "A crown",
+     "There. A crown of mist for a very small god. Mind the breeze."
+    ]
+   ]
   }
  ],
  "update": "Little Caldera is now v{version}! The sky looks a little different. Come and see? ☁️",

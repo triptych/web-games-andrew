@@ -55,6 +55,20 @@
      "Gold flows! Nice."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A slime followed me back to the village. Where should I settle it?",
+   "a": [
+    [
+     "By the gate",
+     "It bounces every time a traveller arrives. Best bell we’ve ever had."
+    ],
+    [
+     "Near the garden",
+     "It’s sitting on a sprout, trying very hard to hatch it."
+    ]
+   ]
   }
  ],
  "update": "Village news: Village of the Wandering Blade is now v{version}!",

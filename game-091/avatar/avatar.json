@@ -52,6 +52,20 @@
      "Three in a row! Clever."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One reel’s still turning, darling. What do we do for luck?",
+   "a": [
+    [
+     "Cross fingers",
+     "Two stars and a wink from the universe. I’ll take it."
+    ],
+    [
+     "Look away",
+     "You missed the prettiest spin! Shall I describe it very slowly?"
+    ]
+   ]
   }
  ],
  "update": "Jackpot! STARSPIN is now v{version}, darling!",

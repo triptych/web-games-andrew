@@ -52,6 +52,20 @@
      "My favourite too! 🌲"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve got one page left in my island sketchbook. What would you put there?",
+   "a": [
+    [
+     "The horizon",
+     "I drew it across the fold. Now the sea goes on twice as far."
+    ],
+    [
+     "Your footprints",
+     "Two trails in the sand, yours and mine. I finished just before the tide."
+    ]
+   ]
   }
  ],
  "update": "Island Walker updated to v{version}! New islands to explore!",

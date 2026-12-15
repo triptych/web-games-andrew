@@ -56,6 +56,20 @@
      "Safety first. Excellent odds."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "PILOT INPUT REQUIRED. Reels spinning in my dreams again. Install what?",
+   "a": [
+    [
+     "A lullaby",
+     "Reels slowing. Three little moons. Goodnight, pilot."
+    ],
+    [
+     "An alarm",
+     "JACKPOT! Oh. That’s the alarm. Effective."
+    ]
+   ]
   }
  ],
  "update": "Firmware update! SPINFRAME now v{version}. Feeling lucky?",

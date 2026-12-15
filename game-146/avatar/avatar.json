@@ -76,6 +76,20 @@
      "Hee. He did leave coal everywhere..."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One rescued ornament’s lost its hook! Where can it spend Christmas?",
+   "a": [
+    [
+     "In my pocket",
+     "It’ll hear all the bells when you walk. Wrap it up warm!"
+    ],
+    [
+     "On a ribbon",
+     "I tied a bow so big Grimwick can see it from the snow."
+    ]
+   ]
   }
  ],
  "update": "Jingle Pop is now v{version}! New things in the workshop. 🎄",

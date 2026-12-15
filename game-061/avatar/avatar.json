@@ -55,6 +55,20 @@
      "Every species agrees on snacks."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Customs wants to know why my cargo hold is full of moon dust. Ideas?",
+   "a": [
+    [
+     "Rare spices",
+     "They asked for a sample. I may have to eat the paperwork."
+    ],
+    [
+     "Souvenirs",
+     "Bagged it by the gram. Sold half to the customs queue!"
+    ]
+   ]
   }
  ],
  "update": "Galactic news: STARWRIGHT now v{version}! New stars?",

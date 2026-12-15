@@ -21,7 +21,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const games = (await import(path.join(ROOT, 'js/gamedata.js'))).default;
+const games = (await import('../js/gamedata.js')).default;
 const only = process.env.ONLY ? new Set(process.env.ONLY.split(',')) : null;
 
 const KNOWN = new Set(['you', 'game', 'name', 'df', 'version', 'count', 'days', 'ago', 'level', 'gold', 'best', 'score', 'wave', 'day', 'floor', 'stage', 'stars', 'gems', 'wins', 'solved', 'rescued', 'words', 'age']);

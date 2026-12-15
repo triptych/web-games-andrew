@@ -52,6 +52,20 @@
      "Strong arms for carrying books! Excellent."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A book in the Great Library keeps biting my tail. Where do I shelve it?",
+   "a": [
+    [
+     "Cookery",
+     "It’s already devoured two volumes of soup."
+    ],
+    [
+     "Wildlife",
+     "Between Wolves and Wyrms. I’m keeping my tail on this side of the desk."
+    ]
+   ]
   }
  ],
  "update": "New chapter! Tomebound has been updated to v{version}.",

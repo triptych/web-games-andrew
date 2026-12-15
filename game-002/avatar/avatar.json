@@ -57,6 +57,20 @@
      "Emerald is doing a little happy wiggle."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "There’s a ruby frozen right into the ice. I can just make out a shape inside. What do you see?",
+   "a": [
+    [
+     "A heart",
+     "Two little lobes and a point! I’m saving that one for you."
+    ],
+    [
+     "A flame",
+     "Oh, that’s cheeky. A fire that needs thawing out."
+    ]
+   ]
   }
  ],
  "update": "Ooh! Gemcore just got updated to v{version}! New sparkle to see! ✨",

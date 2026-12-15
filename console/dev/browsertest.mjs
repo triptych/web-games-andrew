@@ -948,6 +948,17 @@ async function messages() {
     check(after > before, `answering grows the friendship (${before} → ${after} points)`);
     await page.screenshot({ path: path.join(OUT, 'msg-chat.png') });
 
+    // Jump to the character's scene, then type the second choice instead of tapping it.
+    await page.locator('.view.is-top .chip').filter({ hasText: 'Need a hand?' }).click();
+    await page.waitForFunction(() => !pocketGarden.top.busy);
+    const scene = await M(() => pocketGarden.messenger.avatars.get('game-001').questions.find((q) => q.scene));
+    const choices = await page.locator('.view.is-top .th-replies.answering .chip').allTextContents();
+    check(choices.length === 2 && choices.every((label, i) => label === scene.a[i][0]), 'Need a hand? opens the scene choices');
+    await page.locator('.view.is-top .th-input').fill(choices[1].toLowerCase() + '!');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !pocketGarden.top.busy);
+    check((await page.locator('.view.is-top .b.them .b-x').last().textContent()) === scene.a[1][1], 'typing a choice gets its matching scene outcome');
+
     // the clock: a friend texts, a banner drops in, tapping it opens the chat
     await page.keyboard.press('Escape');
     await settle(page);

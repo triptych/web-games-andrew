@@ -55,6 +55,20 @@
      "Beep-roll!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I rolled through a toy bakery and now I’m covered in icing. What am I missing?",
+   "a": [
+    [
+     "Sprinkles",
+     "One lap through the traffic cones did it. Crunchy!"
+    ],
+    [
+     "A candle",
+     "Radio tower on my head! Make a wish before I sneeze."
+    ]
+   ]
   }
  ],
  "update": "RAWR! Kaiju Roll updated to v{version}! 🦖",

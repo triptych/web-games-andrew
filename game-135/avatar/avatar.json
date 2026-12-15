@@ -55,6 +55,20 @@
      "SMASH! Carefully!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Another boulder at the harbour works. Where can our trucks take this one?",
+   "a": [
+    [
+     "To the breakwater",
+     "It fits right in the gap. Farmer Gus has asked to visit it."
+    ],
+    [
+     "Town square",
+     "A plaque, a bench and there we are. Hard Hat Harbor’s newest monument!"
+    ]
+   ]
   }
  ],
  "update": "Town news: Hard Hat Harbor updated to v{version}! 🚧",

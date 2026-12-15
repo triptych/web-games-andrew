@@ -52,6 +52,20 @@
      "Dramatic. Cinematic. Chef's kiss."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I sampled the very last brick breaking. Where does it go in the mix?",
+   "a": [
+    [
+     "Open with it",
+     "CRACK. Then eight rows of bass. Oh, that wakes the room up."
+    ],
+    [
+     "Save it for last",
+     "Dead silence, one little ping, crowd goes wild. You get a producer credit."
+    ]
+   ]
   }
  ],
  "update": "Fresh remix! Synthwave Breakout is now v{version} 🎧",

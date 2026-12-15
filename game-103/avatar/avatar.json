@@ -55,6 +55,20 @@
      "...I'm working on it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Royal emergency! Last crumpet, two hungry knights. My ruling?",
+   "a": [
+    [
+     "Cut it in half",
+     "Perfect halves! Now they’re duelling over the crumbs."
+    ],
+    [
+     "Hold a contest",
+     "First one to make the other laugh wins. They’ve both got jam on their noses."
+    ]
+   ]
   }
  ],
  "update": "Royal news! Crown & Crumpet updated to v{version}!",

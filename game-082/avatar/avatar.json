@@ -55,6 +55,20 @@
      "Spooky bubbles! Ooh."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I caught a little star in a bubble. Where should I float it?",
+   "a": [
+    [
+     "Past the moon",
+     "The moon’s got a little satellite with a rainbow round it!"
+    ],
+    [
+     "Back to space",
+     "Pop! It blinked twice before it went. I think that meant thanks."
+    ]
+   ]
   }
  ],
  "update": "Bloop! BUBBLE NEBULA updated to v{version}! 🫧",

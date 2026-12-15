@@ -72,6 +72,20 @@
      "She'd salute you. With the mop."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Ember’s toast is smoking and our first guest just came downstairs. Quick, what’s the special?",
+   "a": [
+    [
+     "Smoked toast",
+     "They asked for seconds. Ember’s writing a cookbook as we speak."
+    ],
+    [
+     "Pastry basket",
+     "Pastry Paladin to the rescue! Kit, put the tongs back."
+    ]
+   ]
   }
  ],
  "update": "Inn Over My Head is now v{version}! Come see what's new at the inn. 🛎️",

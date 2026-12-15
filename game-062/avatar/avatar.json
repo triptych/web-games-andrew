@@ -55,6 +55,20 @@
      "Zesty magic! Valid."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A lemon demands satisfaction at dawn! Name my second, good friend.",
+   "a": [
+    [
+     "Sir Lime",
+     "A sour fellow but a steadfast one. He’s brought wedges."
+    ],
+    [
+     "A banana",
+     "A brave choice. Already dressed for the occasion in yellow."
+    ]
+   ]
   }
  ],
  "update": "Royal fruit decree: Rotten to the Core now v{version}!",
