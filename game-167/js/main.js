@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__wb for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME, VERSION } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME } from './config.js';
 import { View } from './view/view.js';
 import { STAGE_KEYS } from './view/stages.js';
 import { Audio, STAGE_MUSIC } from './audio.js';
@@ -72,6 +73,7 @@ document.getElementById('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('ok');
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'tutorial') startTutorial(null);
     // a new player's first fight, whatever they pick, is the tutorial (they can skip it)
     else if (PLAY_MODES[a] && !progress.tutorial) startTutorial(a);
@@ -162,7 +164,8 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('ok');
     const a = b.dataset.act;
     if (a === 'resume') ui.close('pause');
-    else if (a === 'quit') toTitle();
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { toTitle(); cloudUI.autosave({ force: true }); }
     else if (a === 'moves') (ui.devices = input.mode === '2p' && input.lastDevice === 'keys' ? ['keysP1', 'keys'] : [input.lastDevice, input.lastDevice]), ui.openMoves(G.teams.map((T) => T.keys), fight.labels || ['Player 1', fight.players === 2 ? 'Player 2' : 'CPU']);
     else if (a === 'training-opts') ui.openTraining(fight.tr, (tr, reset) => {
         G.training = { ...tr, dummySide: 1 };
@@ -260,7 +263,7 @@ function arcadeFight(A) {
         onEnd: async (G) => {
             const won = G.winner === 0;
             if (won && A.i === A.ladder.length - 1) {
-                progress.arcadeClears++; saveProgress(progress);
+                progress.arcadeClears++; persistProgress();
                 audio.say('youwin');
                 const F = BY_KEY[A.team[0]];
                 const act = await ui.showResult({
@@ -271,7 +274,7 @@ function arcadeFight(A) {
                 return;
             }
             if (won) {
-                progress.arcadeBest = Math.max(progress.arcadeBest, A.i + 1); saveProgress(progress);
+                progress.arcadeBest = Math.max(progress.arcadeBest, A.i + 1); persistProgress();
                 const act = await ui.showResult({
                     title: `STAGE ${A.i + 1} CLEAR`, color: '#9cf5b8', team: A.team, stats: statsLine(G),
                     buttons: [{ label: 'Next Fight', act: 'next', primary: true }, { label: 'Title', act: 'title' }],
@@ -390,7 +393,7 @@ function watchTrainer() {
         const before = new Set(progress.trainer[key] || []);
         const wasClear = before.size >= t.lessons.length;
         progress.trainer[key] = wasClear ? [...before] : [...new Set([...before, ...t.done])];
-        saveProgress(progress);
+        persistProgress();
     }
     audio.ui('ok');
     const hud = document.getElementById('trainer-hud');
@@ -410,7 +413,7 @@ function watchTrainer() {
 async function trainerClear(t) {
     const f = fight;
     progress.trainer[t.key] = t.lessons.map((l) => l.id);
-    saveProgress(progress);
+    persistProgress();
     audio.say('youwin');
     const cleared = trainerCleared();
     const next = PLAYABLE.slice(PLAYABLE.indexOf(t.key) + 1).concat(PLAYABLE).find((k) => !cleared.has(k));
@@ -445,7 +448,7 @@ function startTutorial(next) {
 function finishTutorial() {
     if (progress.tutorial) return;
     progress.tutorial = true;
-    saveProgress(progress);
+    persistProgress();
 }
 function skipTutorial() {
     const next = fight?.next;
@@ -492,7 +495,7 @@ function openStory() {
             ui.openSelect({
                 players: 1, size: 3, pool: [...HEROES, ...freedBy(progress.story)], title: 'Story team: the heroes and everyone you\'ve freed',
                 onBack: () => openStory(),
-                onDone: (teams) => { progress.storyTeam = teams[0]; saveProgress(progress); openStory(); },
+                onDone: (teams) => { progress.storyTeam = teams[0]; persistProgress(); openStory(); },
             });
         },
     });
@@ -521,12 +524,12 @@ async function playChapter(i) {
                 await ui.playScene(c.post, { title: 'Chapter clear', sub: c.title });
                 progress.story = Math.max(progress.story, i + 1);
                 if (c.id === CHAPTERS.length) {
-                    progress.storyDone = true; saveProgress(progress);
+                    progress.storyDone = true; persistProgress();
                     audio.playMusic('title');
                     ui.showEnding(EPILOGUE, () => toTitle());
                     return;
                 }
-                saveProgress(progress);
+                persistProgress();
                 const freed = c.boss ? [] : c.foes;
                 const act = await ui.showResult({
                     title: `CHAPTER ${c.id} CLEAR`, color: '#9cf5b8', team: freed,
@@ -646,6 +649,13 @@ function frame(now) {
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+function persistProgress() { saveProgress(progress); cloudUI.autosave(); }
+
+const cloudUI = setupCloudSave({
+    game: 'game-167', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${s.wins} wins · ${s.arcadeClears} arcade clears`,
+});
 
 toTitle();
 requestAnimationFrame((t) => { last = t; frame(t); });

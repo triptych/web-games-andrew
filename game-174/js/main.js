@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__lc for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -67,6 +68,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') startGame(newGame((Date.now() % 1e9) | 0));
     else if (a === 'continue') {
         const g = loadGame();
@@ -79,7 +81,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 $('btn-pause').addEventListener('click', () => pause());
@@ -282,7 +285,7 @@ function frame(now) {
         flushEvents();
         if (mode === 'drive' && G.mode === 'node') { toStop(); saveGame(G); }
         saveT += dt;
-        if (saveT > 20 && mode === 'drive') { saveT = 0; saveGame(G); }
+        if (saveT > 20 && mode === 'drive') { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else acc = 0;
     if (mode === 'stop') for (let i = 0; i < FAST; i++) botAtStop();
     flushEvents();
@@ -329,6 +332,12 @@ function runAttract(dt) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'drive') pause(); else if (G && mode === 'stop') saveGame(G); } });
 window.addEventListener('pagehide', () => { if (G && (mode === 'drive' || mode === 'stop')) saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-174', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${s.data.legs} legs completed`,
+    flush: () => { if (G && (mode === 'drive' || mode === 'stop')) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

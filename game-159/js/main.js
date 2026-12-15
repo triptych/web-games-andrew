@@ -3,8 +3,9 @@
 //   mode: loading → attract (title / demo / teaser panels / high scores) → play ⇄ pause → over (initials) → attract
 // The sim is stepped at a fixed 1/120 s; everything else (view, audio, UI) only reads G and drains G.events.
 
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
 import * as THREE from 'three';
-import { VERSION, STEP, MAX_FRAME, SLOT_Y } from './config.js';
+import { SAVE_KEY, SCORES_KEY, VERSION, STEP, MAX_FRAME, SLOT_Y } from './config.js';
 import { newGame, step } from './sim/game.js';
 import { makeBot, botInput } from './sim/bot.js';
 import { TOWER_KINDS, buildCost } from './sim/data/towers.js';
@@ -102,7 +103,8 @@ const actions = {
     settings() { ui.open('settings'); },
     pause() { pauseGame(); },
     resume() { ui.close(); },
-    quit() { if (app.G) save.saveGame(app.G); toTitle(); },
+    cloud() { cloudUI.open(); },
+    quit() { if (app.G) save.saveGame(app.G); cloudUI.autosave({ force: true }); toTitle(); },
     nextwave() { cmd({ t: 'nextwave' }); },
     bomb() { input.pressA(); },
     again() { ui.closeAll(); app.credits = 1; startFromCredit(); },
@@ -177,6 +179,7 @@ function finishGame(ev) {
         qualified: q,
         onInitials: (name) => {
             const rank = save.addScore(name, G.score, G.wave);
+            cloudUI.autosave({ force: true });
             ui.showOverTable(rank);
             audio.music('hiscore', true); audio.voice('highscore');
             app.hi = save.bestScore();
@@ -274,6 +277,7 @@ function handleEvents(events, G) {
                 app.clearInfo = e; app.pickKind = app.pickKind || 'blaster';
                 if (e.boss) audio.music('battle');
                 save.saveGame(G);
+                cloudUI.autosave();
                 break;
             case 'perk': ui.toast(`PERK: ${e.id.toUpperCase()}`); break;
             case 'death': navigator.vibrate?.(150); ui.banner(G.lives > 0 ? 'SHIP LOST' : 'GAME OVER'); break;
@@ -350,6 +354,12 @@ document.addEventListener('visibilitychange', () => {
     }
 });
 addEventListener('pagehide', () => { if (app.G && (app.mode === 'play' || app.mode === 'pause')) save.saveGame(app.G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-159', keys: [SAVE_KEY, SCORES_KEY], version: VERSION,
+    summary: (s) => `Wave ${s.wave} · Score ${s.score}`,
+    flush: () => { if (app.G && app.mode === 'pause') save.saveGame(app.G); },
+});
 
 // ---------------------------------------------------------------------------------------------- boot
 async function boot() {

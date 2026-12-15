@@ -4,7 +4,8 @@
 //
 // ?debug=1 exposes window.__mm for the dev/ harnesses.
 
-import { COLS, FESTIVAL_DAY } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, COLS, FESTIVAL_DAY } from './config.js';
 import { Audio } from './audio.js';
 import { UI, parseLine } from './ui.js';
 import { Stage } from './view/stage.js';
@@ -57,6 +58,7 @@ function afterAct(wasFestival = false) {
     ui.onEvents(G, ev);
     if (ev.some((e) => e.type === 'plant')) advanceSel();
     saveGame(G);
+    cloudUI.autosave();
     render();
     // the festival scene has ended (a friend may drop by straight after: the card goes over their scene)
     if (wasFestival && G.scene?.id !== 'festival' && G.festival) {
@@ -335,6 +337,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.sfx('page', 0.5);
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') { ui.openScreen('name'); $('name-input').select(); }
     else if (a === 'continue') {
         const g = loadGame();
@@ -353,7 +356,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.sfx('page', 0.5);
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { if (G) saveGame(G); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { if (G) saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 
@@ -448,6 +452,12 @@ window.addEventListener('resize', onResize);
 window.visualViewport?.addEventListener('resize', onResize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && mode === 'play') saveGame(G); });
 window.addEventListener('pagehide', () => { if (G && mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-173', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Day ${s.data.day}`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 toTitle();
 

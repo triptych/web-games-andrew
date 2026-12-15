@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__hh for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME, THROW, KINDS } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME, THROW, KINDS } from './config.js';
 import { DISTRICTS } from './sim/data/districts.js';
 import { INTRO, DISTRICT_INTRO, BOSS_TAUNT, CLEAR_LINE, ENDING } from './sim/data/story.js';
 import { Models } from './view/models.js';
@@ -69,6 +70,7 @@ document.getElementById('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const act = b.dataset.act;
+    if (act === 'cloud') { cloudUI.open(); return; }
     if (act === 'new') beginRun(newGame(newSeed(), 0), { intro: true });
     else if (act === 'continue') {
         const g = loadGame();
@@ -81,7 +83,8 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const act = b.dataset.act;
     if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { saveGame(G); toTitle(); }
+    else if (act === 'cloud') cloudUI.open();
+    else if (act === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(act);
 });
 document.getElementById('btn-pause').addEventListener('click', () => pause());
@@ -309,7 +312,7 @@ function frame(now) {
         }
         if (mode === 'play') {
             saveT += dt;
-            if (saveT > 20) { saveT = 0; saveGame(G); }
+            if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
         }
     } else acc = 0;
     if (mode === 'play') { checkAfter(dt); if (!ui.anyScreen() && cdT <= 0) hints(); }
@@ -324,6 +327,12 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-156', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Score ${s.data.score}`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

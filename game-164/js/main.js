@@ -1,7 +1,8 @@
 // StoryCrafter — boot, modes (title, book, stage), the act() wrapper that routes sim events to the UI and the sound,
 // keyboard shortcuts, saving, and the ?debug=1 hooks. The game is turn-based: nothing runs on a clock except the stage.
 
-import { VERSION } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION } from './config.js';
 import { newGame, act as simAct, ready, bookAt } from './sim/game.js';
 import { TALE_BY_ID, VILLAGE_BY_ID, VILLAGES, QUEST_BY_ID } from './sim/data/tales.js';
 import { BOOK_BY_ID } from './sim/data/books.js';
@@ -99,7 +100,7 @@ function afterEvent(e) {
 let saveTimer = 0;
 function queueSave() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(saveNow, 250);
+    saveTimer = setTimeout(() => { saveNow(); cloudUI.autosave(); }, 250);
 }
 function saveNow() { if (G) saveGame(G, { page: book.tale }); }
 
@@ -345,6 +346,7 @@ function showTitle() {
 $('title-menu').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'continue') cont();
     else if (a === 'studio') openStudio(true);
     else if (a === 'new') {
@@ -358,7 +360,8 @@ $('pause-menu').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     const a = b.dataset.act;
     if (a === 'resume') S.hide('pause');
-    else if (a === 'quit') { saveNow(); showTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { saveNow(); cloudUI.autosave({ force: true }); showTitle(); }
     else S.show(a);
 });
 
@@ -418,6 +421,8 @@ set.sfx.addEventListener('change', () => audio.fx('place'));
 $('set-delete').addEventListener('click', () => {
     if (!hasSave()) { S.toast('There is no saved book.'); return; }
     if (!window.confirm('Delete the saved book? This cannot be undone.')) return;
+    clearTimeout(saveTimer);
+    G = null; // A later pagehide must not save the deleted book again.
     clearSave();
     settings.guide = {}; saveSettings(settings);
     $('btn-continue').hidden = true;
@@ -476,6 +481,12 @@ window.addEventListener('keydown', unlock, true);
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { saveNow(); if (studio.isOpen) studio.saveNow(); } });
 window.addEventListener('pagehide', () => { saveNow(); if (studio.isOpen) studio.saveNow(); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-164', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${Object.keys(s.data.done).length} quests complete`,
+    flush: () => { if (mode !== 'title') saveNow(); if (studio.isOpen) studio.saveNow(); },
+});
 
 // ------------------------------------------------------------------ the stage's clock
 let lastT = performance.now();

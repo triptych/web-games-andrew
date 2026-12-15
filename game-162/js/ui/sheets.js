@@ -402,6 +402,7 @@ export class Sheets {
     }
     system() {
         return h('div.list',
+            this.ui.onCloud && opt({ label: '☁️ Cloud Save', onclick: this.ui.onCloud }),
             opt({ label: 'Settings', onclick: () => this.ui.openScreen('settings') }),
             opt({ label: 'How to Play', onclick: () => this.ui.openScreen('howto') }),
             opt({ label: 'Save & quit to title', onclick: () => { this.close(); this.ui.onQuit(); } }));

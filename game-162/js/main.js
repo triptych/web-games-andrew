@@ -4,7 +4,8 @@
 // The game is turn-based: nothing advances on its own except the view's animations, so there is no fixed step here.
 // ?debug=1 exposes window.__sb for the dev/ harnesses (see dev/README.md).
 
-import { VERSION } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION } from './config.js';
 import { View, W, H } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -53,7 +54,7 @@ function drain() {
     view.onEvents(G, ev);
     audio.onEvents(G, ev);
     ui.onEvents(ev);
-    if (save) saveGame(G);
+    if (save) { saveGame(G); cloudUI.autosave(); }
 }
 
 const ui = new UI({
@@ -67,7 +68,7 @@ const ui = new UI({
         updateTouch();
         layout();
     },
-    onQuit: () => { if (G) saveGame(G); toTitle(); },
+    onQuit: () => { if (G) saveGame(G); cloudUI.autosave({ force: true }); toTitle(); },
 });
 
 // ------------------------------------------------------------------ title
@@ -121,6 +122,7 @@ titleEl.addEventListener('click', (e) => {
             newRun();
             break;
         case 'howto': ui.openScreen('howto'); break;
+        case 'cloud': cloudUI.open(); break;
         case 'settings': ui.openScreen('settings'); break;
         default: break;
     }
@@ -294,6 +296,13 @@ function runBot() {
 // ------------------------------------------------------------------ background
 document.addEventListener('visibilitychange', () => { if (document.hidden && G) saveGame(G); });
 window.addEventListener('pagehide', () => { if (G) saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-162', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Day ${s.data.day} · ${s.data.gold} G`,
+    flush: () => { if (G) saveGame(G); },
+});
+if (cloudUI.available) ui.onCloud = cloudUI.open;
 
 // ------------------------------------------------------------------ debug hooks
 if (DEBUG) {

@@ -4,6 +4,8 @@
 //
 // ?debug=1 exposes window.__ta for the dev/ harnesses; &fast=N lets the autoplay bot take N commands a frame.
 
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION } from './config.js';
 import { newGame, act, FLOORS } from './sim/game.js';
 import { makeBot, botCommand } from './sim/bot.js';
 import { Audio } from './audio.js';
@@ -51,7 +53,7 @@ function send(cmd) {
     if (cmd.t === 'next' || cmd.t === 'choose') audio.stopVoice();
     const ok = act(G, cmd);
     drain();
-    if (ok) saveGame(G);
+    if (ok) { saveGame(G); cloudUI.autosave(); }
     dirty = true;
     return ok;
 }
@@ -191,6 +193,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.sfx('page', 0.6);
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') { ui.openScreen('name'); $('name-input').select?.(); }
     else if (a === 'continue') { const g = loadGame(); if (g) startGame(g); else ui.toast('That save could not be read.'); }
     else ui.openScreen(a);
@@ -202,7 +205,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.sfx('page', 0.5);
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') toTitle();
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { toTitle(); cloudUI.autosave({ force: true }); }
     else if (a === 'book') { ui.closeScreen('pause'); openBook(); }
     else ui.openScreen(a);
 });
@@ -322,6 +326,12 @@ window.addEventListener('resize', onResize);
 window.visualViewport?.addEventListener('resize', onResize);
 document.addEventListener('visibilitychange', () => { if (document.hidden && inGame) saveGame(G); });
 window.addEventListener('pagehide', () => { if (inGame) saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-170', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Day ${s.data.day} · Floor ${s.data.floor}`,
+    flush: () => { if (inGame && G) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

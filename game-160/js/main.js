@@ -1,5 +1,6 @@
 // Hazelmoor — entry point: boot, the mode machine, the fixed-step loop, input routing and the debug hooks.
-import { STEP, MAX_FRAME } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -66,6 +67,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') startGame(newGame((Date.now() % 1e9) | 0));
     else if (a === 'continue') { const g = loadGame(); if (g) startGame(g); else ui.toast('That save could not be read.'); }
     else ui.openScreen(a);
@@ -76,7 +78,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else if (a === 'home') { ui.closeScreen('pause'); const r = doAct({ t: 'home' }); if (r.msg) ui.toast(esc(r.msg)); }
     else ui.openScreen(a);
 });
@@ -290,7 +293,7 @@ function frame(now) {
         }
         if (mode === 'title' && G.clock > 17 * 60) G.clock = 9 * 60;   // the attract day never ends
         saveT += dt;
-        if (mode === 'play' && saveT > 20) { saveT = 0; saveGame(G); }
+        if (mode === 'play' && saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else acc = 0;
     flushEvents();
     musicT -= dt;
@@ -303,6 +306,12 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode === 'play') saveGame(G); } });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-160', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Day ${s.data.day} · Level ${s.data.level}`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 if (DEBUG) {

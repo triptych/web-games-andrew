@@ -124,6 +124,9 @@ let storage;                                   // the shared browser storage, ca
 try {
     for (const [i, g] of games.entries()) {
         const key = saveKey(g);
+        const extra = { 'game-159': 'neon-megapede.scores.v1', 'game-161': 'little-caldera.meta.v1' }[g];
+        const prefixes = extra ? [key, extra] : [key];
+        const belongs = (k) => prefixes.some((p) => k === p || k.startsWith(p + '.'));
         console.log(`\n== ${g} (SAVE_KEY ${key})`);
         if (!check(!!key, 'config.js exports SAVE_KEY')) continue;
         let ctx = await context(storage);
@@ -160,7 +163,9 @@ try {
         }
         check(await page.evaluate(() => JSON.parse(localStorage.getItem('web-games.cloud') || 'null')?.email === 'player@example.com'), 'the session is the shared one (web-games.cloud)');
         // something saved under this game's key, then Save to cloud
-        await page.evaluate((k) => localStorage.setItem(k + '.cloudtest', JSON.stringify({ marker: k })), key);
+        await page.evaluate((keys) => {
+            for (const k of keys) localStorage.setItem(k + '.cloudtest', JSON.stringify({ marker: k }));
+        }, prefixes);
         await openCloud(page);
         await until(page, () => !!document.querySelector('dialog.wg-cloud [data-wgc="up"]:not([disabled])'), 'Save to cloud is offered');
         await click(page, 'dialog.wg-cloud [data-wgc="up"]');
@@ -168,7 +173,7 @@ try {
             console.log('     it said:', await page.evaluate(() => [document.querySelector('dialog.wg-cloud')?.open, document.querySelector('dialog.wg-cloud .wg-msg')?.textContent, document.querySelector('dialog.wg-cloud [data-wgc="up"]')?.textContent]), log.slice(-6).map((r) => r.method + ' ' + r.path + ' ' + (r.query || '').slice(0, 90)));
         const up = log.filter((r) => r.path === '/rest/v1/game_saves' && r.method === 'POST').pop();
         const ub = up && JSON.parse(up.body);
-        check(ub && ub.game === g && up.auth === `Bearer ${jwt}` && ub.data?.[key + '.cloudtest'] && Object.keys(ub.data).every((k) => k === key || k.startsWith(key + '.')) && !Object.keys(ub.data).some((k) => k.endsWith('.settings')),
+        check(ub && ub.game === g && up.auth === `Bearer ${jwt}` && prefixes.every((k) => ub.data?.[k + '.cloudtest']) && Object.keys(ub.data).every(belongs) && !Object.keys(ub.data).some((k) => k.endsWith('.settings')),
             `the upload is this game's (${g}) keys only, without settings, with the player's token`);
         for (const e of page.errors) console.log('    ', e);
         check(page.errors.length === 0, 'no page errors, console errors or failed requests');
@@ -176,7 +181,7 @@ try {
         await ctx.close();
         // a "new device": the same sign-in, this game's keys gone
         const origin = storage.origins.find((o) => BASE.startsWith(o.origin));
-        const fresh = { ...storage, origins: storage.origins.map((o) => (o === origin ? { ...o, localStorage: o.localStorage.filter((x) => x.name !== key && !x.name.startsWith(key + '.')) } : o)) };
+        const fresh = { ...storage, origins: storage.origins.map((o) => (o === origin ? { ...o, localStorage: o.localStorage.filter((x) => !belongs(x.name)) } : o)) };
         ctx = await context(fresh);
         page = await openGame(ctx, g);
         await openCloud(page);
@@ -187,9 +192,9 @@ try {
             await Promise.all([page.waitForNavigation({ timeout: 60000 }).catch(() => null), click(page, 'dialog.wg-cloud [data-wgc="down"]')]);
         } else await page.waitForNavigation({ timeout: 60000 }).catch(() => null);
         await page.waitForFunction(() => !!document.querySelector('[data-act="cloud"]'), null, { timeout: 90000 });
-        check(await page.evaluate((k) => JSON.parse(localStorage.getItem(k + '.cloudtest') || 'null')?.marker === k, key), 'Load from cloud writes the save back and reloads the game');
+        check(await page.evaluate((keys) => keys.every((k) => JSON.parse(localStorage.getItem(k + '.cloudtest') || 'null')?.marker === k), prefixes), 'Load from cloud writes the save back and reloads the game');
         await until(page, () => [...document.querySelectorAll('.wg-cloud-toast')].some((t) => t.textContent.includes('Loaded your cloud save')), 'and says so once it\'s back');
-        await page.evaluate((k) => localStorage.removeItem(k + '.cloudtest'), key);
+        await page.evaluate((keys) => keys.forEach((k) => localStorage.removeItem(k + '.cloudtest')), prefixes);
         storage = await ctx.storageState();
         await ctx.close();
     }

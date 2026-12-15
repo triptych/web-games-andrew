@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__cdd for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME, OFFLINE } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME, OFFLINE } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -58,6 +59,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') {
         // starting over throws a save away: ask with a second tap
         if (hasSave() && !b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Tap again: start over'; return; }
@@ -74,7 +76,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('menu');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 $('btn-menu').addEventListener('click', () => openMenu());
@@ -226,7 +229,7 @@ function frame(now) {
             n++;
         }
         saveT += dt;
-        if (saveT > 15) { saveT = 0; saveGame(G); }
+        if (saveT > 15) { saveT = 0; saveGame(G); cloudUI.autosave(); }
         if (saveSoonT > 0 && (saveSoonT -= dt) <= 0) saveGame(G);
         if (greetT >= 0) {
             greetT += dt;
@@ -246,6 +249,12 @@ document.addEventListener('visibilitychange', () => {
     last = performance.now();
 });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-172', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${Math.floor(s.data.gold)} gold`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

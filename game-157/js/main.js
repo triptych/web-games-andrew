@@ -4,6 +4,8 @@
 //
 // ?debug=1 exposes window.__eb for the dev/ harnesses; &q=low starts with graphics on low; &fast=N speeds animation.
 
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION } from './config.js';
 import { Stage } from './view/stage.js';
 import { Models } from './view/models.js';
 import { World } from './view/world.js';
@@ -93,6 +95,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui();
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') startGame(newGame((Date.now() % 1e9) | 0));
     else if (a === 'continue') { const g = loadGame(); if (g) startGame(g); else ui.toast('That journey could not be read.'); }
     else ui.openScreen(a);
@@ -103,7 +106,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui();
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { if (G) saveGame(G); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { if (G) saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 $('btn-pause').addEventListener('click', () => pause());
@@ -165,7 +169,7 @@ function send(cmd) {
     if (cmd.t === 'travel') beginWalk(from, cmd.to);
     if (cmd.t === 'retreat') world.place(G.node);
     if (cmd.t === 'retry') battleView.build(G);
-    if (G.mode !== 'battle' || cmd.t !== 'battle') saveGame(G);
+    if (G.mode !== 'battle' || cmd.t !== 'battle') { saveGame(G); cloudUI.autosave(); }
     return null;
 }
 
@@ -405,6 +409,12 @@ requestAnimationFrame((t) => { last = t; frame(t); });
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (G) saveGame(G); } });
 window.addEventListener('pagehide', () => { if (G && mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-157', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Level ${s.level}`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 // ------------------------------------------------------------------ debug hooks (?debug=1)
 if (DEBUG) {

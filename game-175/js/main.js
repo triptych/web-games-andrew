@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__mm for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME, WAVES } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME, WAVES } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -59,6 +60,7 @@ document.getElementById('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const act = b.dataset.act;
+    if (act === 'cloud') { cloudUI.open(); return; }
     if (act === 'new') startGame(newGame((Date.now() % 1e9) | 0));
     else if (act === 'continue') {
         const g = loadGame();
@@ -71,12 +73,13 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const act = b.dataset.act;
     if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { saveGame(G); toTitle(); }
+    else if (act === 'cloud') cloudUI.open();
+    else if (act === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(act);
 });
 document.getElementById('btn-pause').addEventListener('click', () => pause());
 document.getElementById('dead-retry').addEventListener('click', () => { audio.ui('click'); retry(); });
-document.getElementById('dead-quit').addEventListener('click', () => { audio.ui('click'); saveGame(G); toTitle(); });
+document.getElementById('dead-quit').addEventListener('click', () => { audio.ui('click'); saveGame(G); cloudUI.autosave({ force: true }); toTitle(); });
 document.getElementById('end-done').addEventListener('click', () => { audio.ui('click'); toTitle(); });
 
 function startGame(g) {
@@ -263,7 +266,7 @@ function frame(now) {
             }
         }
         saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
+        if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else acc = 0;
     // the bot also plays the menus between shows (attract mode and the tests)
     if (bot && mode === 'play') autoMenus();
@@ -281,6 +284,12 @@ function autoMenus() {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode === 'play') saveGame(G); } });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-175', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Show ${s.data.wave + 1} of 10`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

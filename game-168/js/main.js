@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__bb for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME, SAVE_KEY } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, STEP, MAX_FRAME } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -147,6 +148,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const a = b.dataset.act;
+    if (a === 'cloud') { cloudUI.open(); return; }
     if (a === 'new') startGame(newGame(freshSeed()));
     else if (a === 'continue') {
         const g = loadGame();
@@ -159,7 +161,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') toTitle();
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { toTitle(); cloudUI.autosave({ force: true }); }
     else if (a === 'crew') ui.uiCmd('crew');
     else ui.openScreen(a);
 });
@@ -291,7 +294,7 @@ function frame(now) {
         }
         if (acc > STEP * 4) acc = 0;
         saveT += dt;
-        if (saveT > 15) { saveT = 0; saveGame(G); }
+        if (saveT > 15) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else {
         acc = 0;
         if (bot && mode === 'play' && G && !G.over && G.screen !== 'battle' && hold <= 0 && !ui.overlayOpen()) {
@@ -342,6 +345,12 @@ document.addEventListener('visibilitychange', () => {
     else if (G && !G.over) saveGame(G);
 });
 window.addEventListener('pagehide', () => { if (mode === 'play' && G && !G.over) saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-168', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${s.data.roster.length} crew · ${s.data.gold} gold`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 
