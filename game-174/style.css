@@ -184,6 +184,8 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--m
 /* ---------------------------------------------------------------- the stop */
 .screen.wide { align-items: stretch; background: rgba(4, 5, 8, 0.35); }
 #stop .sheet { width: min(760px, 100%); display: flex; flex-direction: column; }
+/* the sheet scrolls instead: a squeezed flex child would clip (the tab row has overflow-x, so it shrinks below its buttons) */
+#stop .sheet > * { flex-shrink: 0; }
 .stop-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
 .stop-head h2 { margin: 2px 0 4px; font-size: 22px; }
 .res { font-family: var(--mono); font-size: 12px; text-align: right; color: var(--dim); line-height: 1.5; white-space: nowrap; }
@@ -220,6 +222,7 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--m
 @keyframes toast { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .noscript { position: fixed; inset: 0; display: grid; place-items: center; }
 
+@media (max-width: 480px) { .tabs { gap: 4px; } .tab { padding: 6px 7px; font-size: 13px; } }
 @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) and (min-width: 600px) {
     #stop .sheet { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; column-gap: 18px; }
     .stop-head, #stop-goal { grid-column: 1 / -1; }

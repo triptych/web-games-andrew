@@ -83,4 +83,5 @@ Balance (10 seeds each, from simtest):
 
 ## Changelog
 
+- **1.0.1** — the stop screen's tab row no longer clips its buttons on shorter phones; the five tabs fit a 360 px screen.
 - **1.0.0** — first release.

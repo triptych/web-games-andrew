@@ -6,7 +6,7 @@
  *   Escape pauses and the road stops → Resume → ❚❚ → Save & Quit → Continue restores the leg → the bot
  *   drives to the next stop → the bot plays the whole run to the end card → New Run.
  *   No sideways scroll; the canvas fills the window.
- * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the stop screen, the
+ * phones (touch only, real CDP touches) at 390×844, 412×740 and 844×390: taps through the stop screen, the
  *   touch deck appears, holding GAS speeds the car up, the stick steers, the gun button cycles,
  *   controls ≥ 44 px and on screen, no sideways scroll, the canvas matches the visible viewport.
  * nostorage: localStorage throws; the game still boots and plays. The title's attract drive runs.
@@ -166,6 +166,10 @@ async function phone(w, h) {
     await until(page, () => __lc.mode === 'stop', 'a tap on New Run opens the stop');
     await page.waitForTimeout(300);
     check(await Q(page, () => !document.getElementById('stop').hidden), 'the stop screen stays open after the finger lifts');
+    check(await Q(page, () => {
+        const row = document.querySelector('#stop .tabs').getBoundingClientRect();
+        return [...document.querySelectorAll('#stop .tab')].every((t) => { const r = t.getBoundingClientRect(); return r.height >= 44 && r.top >= row.top - 1 && r.bottom <= row.bottom + 1; });
+    }), 'the stop tabs are whole, not clipped by their row');
     await tapSel('#stop .tab[data-tab="jobs"]');
     await until(page, () => __lc.ui.tab === 'jobs', 'a tap switches the tab');
     await shot(page, `phone-${w}x${h}-stop`);
@@ -228,7 +232,7 @@ async function nostorage() {
 
 try {
     if (want('desktop')) await desktop();
-    if (want('phones')) { await phone(390, 844); await phone(844, 390); }
+    if (want('phones')) { await phone(390, 844); await phone(412, 740); await phone(844, 390); }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;
