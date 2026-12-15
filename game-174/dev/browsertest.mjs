@@ -117,6 +117,14 @@ async function desktop() {
     await page.keyboard.press('KeyG');
     await until(page, () => __lc.G.drive.gun === 'guard' && __lc.seen.gunmode >= 1, 'G switches the gun to GUARD');
     check(await Q(page, () => document.querySelector('#btn-gun-desk b').textContent === 'GUARD'), 'the gun chip says GUARD');
+    await page.keyboard.press('KeyC');
+    await until(page, () => __lc.view.camMode === 'cockpit', 'C moves the camera inside the car');
+    check(await Q(page, () => JSON.parse(localStorage.getItem('lowlight-courier.v1.settings')).camera === 'cockpit'
+        && document.getElementById('set-camera').value === 'cockpit'), 'the camera choice is saved and shown in Settings');
+    await page.waitForTimeout(400);
+    await shot(page, 'desktop-cockpit');
+    await page.keyboard.press('KeyC');
+    await until(page, () => __lc.view.camMode === 'chase', 'C again goes back to the chase camera');
 
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
@@ -180,11 +188,18 @@ async function phone(w, h) {
     const L = await layout(page);
     check(L.noHScroll, 'no sideways scroll');
     check(L.canvas, 'the canvas matches the visible viewport');
-    const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-pause'].map((s) => {
+    const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-cam', '#btn-pause'].map((s) => {
         const r = document.querySelector(s).getBoundingClientRect();
         return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
     }));
     for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    check(await Q(page, () => {
+        const a = document.getElementById('hud-top').getBoundingClientRect();
+        return [...document.querySelectorAll('#hud-right > *')].every((el) => {
+            const b = el.getBoundingClientRect();
+            return b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom;
+        });
+    }), 'the clock and the corner buttons clear the gauges');
 
     // hold GAS with a real touch
     const gas = await centre('#btn-gas');
@@ -203,6 +218,12 @@ async function phone(w, h) {
     const modes = await Q(page, () => __lc.seen.gunmode || 0);
     await tapSel('#btn-gun');
     await until(page, (n) => (__lc.seen.gunmode || 0) > n, 'tapping the gun button cycles the gun', 30000, modes);
+    await tapSel('#btn-cam');
+    await until(page, () => __lc.view.camMode === 'cockpit', 'tapping 🎥 moves the camera inside the car');
+    await page.waitForTimeout(400);
+    await shot(page, `phone-${w}x${h}-cockpit`);
+    await tapSel('#btn-cam');
+    await until(page, () => __lc.view.camMode === 'chase', 'tapping 🎥 again goes back to the chase camera');
     await shot(page, `phone-${w}x${h}`);
 
     await tapSel('#btn-pause');

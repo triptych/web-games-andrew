@@ -8,7 +8,7 @@
 import { ROAD, CAR, ENEMY, HEART } from '../config.js';
 import { toWorld, frameAt } from '../sim/track.js';
 import { trackOf } from '../sim/drive.js';
-import { darkness } from '../sim/car.js';
+import { darkness, maxFuel } from '../sim/car.js';
 import { Raster, EMIT, NOFOG, DOOR } from './raster.js';
 import * as M from './models.js';
 import { buildLeg, drawGround, drawProps, drawSkyline, BIOME, terrain } from './scene.js';
@@ -54,7 +54,7 @@ export class View {
         this.fx = [];
         this.legKey = null;
         this.L = null;
-        this.cam = { h: 0, x: 0, y: 0, z: 0, init: false };
+        this.cam = { h: 0, x: 0, y: 0, z: 0, init: false, fh: 0, finit: false };
         this.shake = 0;
         this.red = 0;
         this.white = 0;
@@ -86,6 +86,9 @@ export class View {
         this.R.resize(W, H);
         // vertical field of view about 62° on a wide screen; on a tall one the width keeps 74°
         this.focal = Math.min(H / 2 / Math.tan((31 * Math.PI) / 180), W / 2 / Math.tan((37 * Math.PI) / 180));
+        // inside the car the windscreen is the picture: a little wider than the chase camera on a wide screen,
+        // and narrower on a tall one, where a 74° width would leave a thin strip of glass between roof and dash
+        this.focalIn = Math.max(this.focal * 0.86, Math.min(H / 2 / Math.tan((35 * Math.PI) / 180), W / 2 / Math.tan((27 * Math.PI) / 180)));
     }
 
     /** CSS px → internal pixel (for the tests). */
@@ -179,6 +182,7 @@ export class View {
         this.fade = Math.max(0, this.fade - dt * 0.7);
         R.grain = opts.grain ?? 12;
         R.levels = opts.levels ?? 22;
+        this.camMode = opts.cam || 'chase';
         if ((G.mode === 'drive' || G.won) && G.drive) this.drawDrive(G, dt, time);
         else this.drawYard(G, dt, time);
         if (this.red > 0) R.tint(160, 10, 8, this.red);
@@ -227,13 +231,29 @@ export class View {
         let dh = want - C.h;
         while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
         C.h += dh * Math.min(1, dt * 4);
-        const back = 7.2 + car.v * 0.06, up = 3.0 + car.v * 0.03;
-        const sx = Math.sin(C.h), sz = Math.cos(C.h);
-        const shk = this.shake * 0.25;
+        const inside = this.camMode === 'cockpit';
+        const shk = this.shake * (inside ? 0.12 : 0.25);
         const jx = (Math.random() - 0.5) * shk, jy = (Math.random() - 0.5) * shk;
-        const ex = F.x - sx * back + jx, ez = F.z - sz * back, ey = F.y + up + jy;
-        const tx = F.x + sx * 10, tz = F.z + sz * 10, ty = F.y + 1.1;
-        R.camera(ex, ey, ez, tx, ty, tz, this.focal, -car.a * 0.06);
+        let ex, ey, ez, sx, sz;
+        const bob = inside ? Math.sin(time * 13) * 0.012 * Math.min(1, car.v / 8) : 0;
+        if (inside) {
+            // the driver's seat: look where the car points, a little into the bend, a little down at the road
+            let dc = F.h - C.fh;
+            while (dc > Math.PI) dc -= Math.PI * 2; while (dc < -Math.PI) dc += Math.PI * 2;
+            C.fh = C.finit ? C.fh + dc * Math.min(1, dt * 12) : F.h;
+            C.finit = true;
+            const look = C.fh + (want - car.a * 0.55 - F.h) * 0.25;
+            [ex, ey, ez] = M.at(F, M.EYE.x, M.EYE.y + bob, M.EYE.z);
+            ex += jx; ey += jy;
+            sx = Math.sin(look); sz = Math.cos(look);
+            R.camera(ex, ey, ez, ex + sx * 10, ey - 0.55, ez + sz * 10, this.focalIn, -car.steer * car.v * 0.0012);
+        } else {
+            C.finit = false;
+            const back = 7.2 + car.v * 0.06, up = 3.0 + car.v * 0.03;
+            sx = Math.sin(C.h); sz = Math.cos(C.h);
+            ex = F.x - sx * back + jx; ez = F.z - sz * back; ey = F.y + up + jy;
+            R.camera(ex, ey, ez, F.x + sx * 10, F.y + 1.1, F.z + sz * 10, this.focal, -car.a * 0.06);
+        }
         // headlights
         const lampsLvl = G.up?.lamps || 0;
         const [lx, ly, lz] = M.at(F, 0, 0.8, 2.2);
@@ -285,7 +305,8 @@ export class View {
             }
         }
         // ---- the car
-        M.car(R, F, D.tur.ang, time, { flash: this.muzzle, lamps: true, brake: (car.thr === 0 && car.v > 2), cargo: G.cargo.length, steer: car.steer });
+        if (inside) M.cockpit(R, F, time, { steer: car.steer, speed: car.v, fuel: G.fuel / Math.max(1, maxFuel(G)), bob, lit: 1 - sky.dark, flash: this.muzzle });
+        else M.car(R, F, D.tur.ang, time, { flash: this.muzzle, lamps: true, brake: (car.thr === 0 && car.v > 2), cargo: G.cargo.length, steer: car.steer });
         // ---- effects
         this.drawFx(dt);
         this.drawWeather(G, D, dt, car, horizonY);

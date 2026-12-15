@@ -54,9 +54,9 @@ js/sim/               pure: no DOM, no clock, no Math.random
 js/view/              reads G, never writes it
   raster.js           the software rasterizer: scanline triangles, 1/z depth, Gouraud light, fog, a headlight cone,
                       the muzzle flash, near clipping, screen-door transparency, dither, grain and vignette
-  models.js           the car, the dead, wraiths, drones, sentinels, the heart, pickups, wrecks (boxes and cones)
+  models.js           the car, the cockpit (the first-person camera's interior), the dead, wraiths, drones, sentinels, the heart, pickups, wrecks (boxes and cones)
   scene.js            per-biome props along the road, the ground strips, the skyline ring
-  view.js             camera, sky by the hour, weather, effects from events, the yard at a stop
+  view.js             camera (chase, or the driver's seat),  sky by the hour, weather, effects from events, the yard at a stop
 js/ui.js              HUD, the stop screen and its map, the radio (Ivy's face, subtitles, voice), toasts, the end
 js/audio.js           ElevenLabs music, effects, beds and voices; the engine and every fallback in Web Audio
 js/input.js           keys, gamepad, touch stick and pedals → { x, y, a }; a FIFO of menu presses
@@ -83,5 +83,6 @@ Balance (10 seeds each, from simtest):
 
 ## Changelog
 
+- **1.1.0** — a first-person camera: sit in the driver's seat, with the hood, dashboard, gauges, Ivy's radio light, pillars, mirror and a steering wheel that turns with you. C, gamepad Y, the 🎥 button or Settings → Camera; the choice is saved.
 - **1.0.1** — the stop screen's tab row no longer clips its buttons on shorter phones; the five tabs fit a 360 px screen.
 - **1.0.0** — first release.

@@ -130,6 +130,62 @@ export function car(R, F, tur, t, { flash = 0, lamps = true, brake = false, carg
     return G;
 }
 
+// ------------------------------------------------------------------ the cockpit (first-person camera)
+/** Where the driver's eyes are, in the car's frame: the left seat, under the roof. */
+export const EYE = { x: -0.36, y: 1.3, z: 0.12 };
+
+/**
+ * The inside of the car around the driver: the hood through the windscreen, the dashboard with its two
+ * gauges and Ivy's radio light, the pillars, the roof, the mirror and a steering wheel that turns with
+ * the steering. Drawn instead of the car body when the camera is in the driver's seat.
+ *
+ * The cabin is self-lit (EMIT) at a level that follows the light outside, `lit`, so it reads as a dark
+ * frame round the picture by day and night alike; only the hood outside the glass takes the world's light.
+ */
+export function cockpit(R, F, t, { steer = 0, speed = 0, fuel = 1, bob = 0, lit = 0.5, flash = 0 } = {}) {
+    const E = EMIT | NOFOG;
+    const k = 0.35 + lit * 0.65 + flash * 0.5;
+    const c = (r, g, b) => [r * k, g * k, b * k];
+    const dash = c(0.1, 0.095, 0.09), trim = c(0.16, 0.15, 0.14), wheel = c(0.13, 0.12, 0.115), roof = c(0.075, 0.07, 0.068);
+    // the hood, seen over the dash, and a wiper resting on it
+    lbox(R, F, 0, 0.84 + bob, 1.7, 0.95, 0.08, 0.6, PAINT, NOLAMP);
+    lbox(R, F, -0.2, 0.93 + bob, 1.14, 0.5, 0.01, 0.015, DARK, NOLAMP, 0.1);
+    // the dashboard, its lip, and the door tops either side
+    lbox(R, F, 0, 0.92 + bob, 0.86, 0.9, 0.08, 0.2, dash, E);
+    lbox(R, F, 0, 1.0 + bob, 0.7, 0.9, 0.012, 0.04, trim, E);
+    lbox(R, F, -0.88, 1.02 + bob, 0.15, 0.06, 0.08, 0.8, trim, E);
+    lbox(R, F, 0.88, 1.02 + bob, 0.15, 0.06, 0.08, 0.8, trim, E);
+    // the A-pillars lean back to the roof; the roof itself, closed over the driver's head
+    lbox(R, F, -0.86, 1.25 + bob, 0.8, 0.06, 0.24, 0.05, roof, E, 0, 0.62);
+    lbox(R, F, 0.86, 1.25 + bob, 0.8, 0.06, 0.24, 0.05, roof, E, 0, 0.62);
+    lbox(R, F, 0, 1.8 + bob, 0.62, 1.0, 0.32, 0.1, roof, E);
+    lbox(R, F, 0, 1.49 + bob, 0.6, 0.9, 0.012, 0.1, trim, E);
+    // the mirror: a dark frame and a strip of grey glass
+    lbox(R, F, 0.06, 1.4 + bob, 0.66, 0.09, 0.026, 0.01, trim, E);
+    lbox(R, F, 0.06, 1.4 + bob, 0.648, 0.08, 0.018, 0.003, c(0.2, 0.23, 0.26), E);
+    // the gauges in their housing: speed and fuel, warm and dim, with needles
+    lbox(R, F, EYE.x, 1.06 + bob, 0.76, 0.14, 0.05, 0.06, dash, E);
+    const gy = 1.055 + bob, gz = 0.695;
+    for (const [gx, v, low] of [[-0.42, Math.min(1, speed / 40), false], [-0.3, fuel, fuel < 0.2]]) {
+        const warn = low && Math.sin(t * 7) > 0;
+        lbox(R, F, gx, gy, gz, 0.036, 0.026, 0.004, warn ? [0.7, 0.16, 0.08] : [0.34, 0.22, 0.08], E);
+        const a = Math.PI * (0.88 - v * 0.76);
+        const [x0, y0, z0] = at(F, gx, gy - 0.02, gz - 0.006);
+        const [x1, y1, z1] = at(F, gx + Math.cos(a) * 0.03, gy - 0.02 + Math.sin(a) * 0.038, gz - 0.006);
+        R.line(x0, y0, z0, x1, y1, z1, 255, 96, 64, 1);
+    }
+    // Ivy's radio in the middle of the dash: a slow teal pulse
+    lbox(R, F, 0.0, 0.975 + bob, 0.655, 0.05, 0.012, 0.004, [0.06, 0.3 + Math.sin(t * 2.2) * 0.1, 0.28], E);
+    // the wheel: a ring of eight short bars, a spoke and a column, all turned by the steering
+    const cx = EYE.x, cy = 0.97 + bob, cz = 0.58, r = 0.17, rot = -steer * 1.1;
+    for (let i = 0; i < 8; i++) {
+        const th = rot + (i / 8) * Math.PI * 2;
+        lbox(R, F, cx + Math.cos(th) * r, cy + Math.sin(th) * r, cz, 0.074, 0.016, 0.016, wheel, E, 0, 0, th + Math.PI / 2);
+    }
+    lbox(R, F, cx, cy, cz + 0.01, r, 0.018, 0.012, wheel, E, 0, 0, rot);
+    lbox(R, F, cx, cy, cz - 0.004, 0.035, 0.035, 0.01, trim, E, 0, 0, rot);
+}
+
 /** Where the muzzle is, for tracers. */
 export function muzzle(F, tur) {
     const G = { x: 0, y: 0, z: 0, h: F.h + tur };

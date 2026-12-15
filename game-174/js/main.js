@@ -83,6 +83,7 @@ $('pause-menu').addEventListener('click', (e) => {
     else ui.openScreen(a);
 });
 $('btn-pause').addEventListener('click', () => pause());
+$('btn-cam').addEventListener('click', (e) => { e.currentTarget.blur(); if (mode === 'drive') toggleCamera(); });
 $('stop-menu').addEventListener('click', () => pause());
 $('over-again').addEventListener('click', () => { audio.ui('click'); startGame(newGame((Date.now() % 1e9) | 0)); });
 $('over-title-btn').addEventListener('click', () => { audio.ui('click'); toTitle(); });
@@ -225,6 +226,16 @@ function handlePresses() {
         return;
     }
     if (mode === 'drive' && (key === 'Escape' || key === 'KeyP')) pause();
+    else if (mode === 'drive' && key === 'KeyC') toggleCamera();
+}
+
+/** Chase camera or the driver's seat. Saved with the settings, so the next run starts where you left it. */
+function toggleCamera() {
+    settings.camera = settings.camera === 'cockpit' ? 'chase' : 'cockpit';
+    saveSettings(settings);
+    $('set-camera').value = settings.camera;
+    audio.ui('click');
+    ui.toast(settings.camera === 'cockpit' ? 'Camera: inside the car' : 'Camera: chase');
 }
 
 // ------------------------------------------------------------------ events
@@ -301,7 +312,7 @@ function frame(now) {
             view.frame(attractG, dt, time, { ...opts, dim: 0.15 });
         }
     } else if (G) {
-        view.frame(G, dt, time, opts);
+        view.frame(G, dt, time, { ...opts, cam: settings.camera });
         if (mode === 'drive') {
             ui.hud(G);
             const car = G.drive?.car;
