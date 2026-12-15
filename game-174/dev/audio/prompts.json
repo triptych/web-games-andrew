@@ -1,0 +1,176 @@
+{
+ "m-cantor": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Tense glitchy dark synthwave for a desperate drive into a machine city: pulsing arpeggiated analog synth bass, an eerie wordless synthetic choir pad, bitcrushed glitch stutters, driving gated drums wi",
+  "seconds": 90
+ },
+ "m-dawn": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Hopeful lo-fi for a sunrise after a long night: bright warm Rhodes chords, a gentle glockenspiel and soft whistled melody, slowly building lush strings pad, warm vinyl crackle, relaxed boom-bap drums ",
+  "seconds": 80
+ },
+ "m-dread": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Dark ambient lo-fi with dread: slow low drones, a detuned music box melody warping on old tape, distant metallic scrapes, breathy filtered noise like wind through dead trees, a very slow heavy muffled",
+  "seconds": 80
+ },
+ "m-haven": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Warm cozy lo-fi for a safe shelter by a fire at night: gentle fingerpicked nylon guitar, soft warm felt piano chords, a muted trumpet melody far away, crackling vinyl, lazy soft boom-bap drums with sh",
+  "seconds": 80
+ },
+ "m-road": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Moody lo-fi downtempo for a long night drive: a steady hypnotic tape-saturated drum loop with a soft kick and rim clicks, a pulsing warm analog bass, a twangy reverb-drenched baritone guitar melody, h",
+  "seconds": 90
+ },
+ "m-title": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Melancholic but hopeful lo-fi hip hop: a lonely detuned felt piano melody, soft tape-warbled Rhodes chords, warm vinyl crackle, distant radio static, a slow dusty boom-bap beat with a soft muffled kic",
+  "seconds": 80
+ },
+ "s-alarm": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-alarm: An old car dashboard warning chime beeping twice, soft electronic, short",
+  "seconds": 2
+ },
+ "s-ammo": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-ammo: A metal ammunition box lid snapping open and rifle cartridges rattling inside, short",
+  "seconds": 3
+ },
+ "s-cantor": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-cantor: A distorted synthetic machine choir chord swelling, glitching and cutting out abruptly, cold and eerie, short",
+  "seconds": 3
+ },
+ "s-crash": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-crash: A car slamming into a rusted metal wreck, crunching sheet metal and breaking glass, short impact",
+  "seconds": 3
+ },
+ "s-deliver": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-deliver: Warm hopeful chime of three soft bells ringing in a rising resolution, gentle and uplifting, a small reward, short",
+  "seconds": 3
+ },
+ "s-drone": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-drone: A small hostile machine drone diving with a rising electric whine, then a sharp small explosion, short",
+  "seconds": 4
+ },
+ "s-fuel": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-fuel: Fuel sloshing inside a metal jerry can as it is lifted, then the cap screwing shut, short",
+  "seconds": 4
+ },
+ "s-gate": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-gate: A heavy corrugated metal gate rolling open on rusty wheels with chains rattling, short",
+  "seconds": 5
+ },
+ "s-groan": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-groan: A single low guttural rotting zombie groan outdoors at night, raspy and wet, short",
+  "seconds": 3
+ },
+ "s-gun": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-gun: Single heavy automatic rifle shot from a roof-mounted turret on a car, punchy short metallic report with a small outdoor echo, one shot only",
+  "seconds": 3
+ },
+ "s-hit": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-hit: Heavy wet blunt thud of a body hitting the steel front bumper of a moving car, crunchy, short",
+  "seconds": 3
+ },
+ "s-radio": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-radio: An old CB radio push-to-talk click with a short burst of crackling static squelch, short",
+  "seconds": 2
+ },
+ "s-rain": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "Steady rain drumming on a car roof and windshield heard from inside the car, muffled, constant",
+  "seconds": 12
+ },
+ "s-scrap": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-scrap: A handful of small scrap metal pieces and bolts clinking into a tin bucket, short",
+  "seconds": 2
+ },
+ "s-stall": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-stall: An old car engine sputtering, coughing twice and dying out, then silence, short",
+  "seconds": 5
+ },
+ "s-wind": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "Cold desolate wind blowing low and hollow through empty ruined streets at night, constant",
+  "seconds": 12
+ },
+ "s-wraith": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-wraith: A ghostly breathy whispering wail rising and fading away, eerie apparition, airy and reverberant, short",
+  "seconds": 4
+ },
+ "s-wrench": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "s-wrench: A mechanic's ratchet wrench clicking quickly, then a solid satisfying metal clunk, short",
+  "seconds": 3
+ },
+ "v0": {
+  "model": "eleven_v4",
+  "prompt": "[warm] Lighthouse to courier, do you read me? ... Good. You're the one they call Spark. I'm Ivy. I'll be your voice out there. [long pause] First run's an easy one. Antibiotics, one town over. Watch y",
+  "seconds": 62.08,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v1": {
+  "model": "eleven_v4",
+  "prompt": "[trembling voice] Seeds in the ground. Spark, next spring there'll be green out there. Real green. [long pause] Okay, this one's a little selfish. Relay parts for the farthest haven. If they build the",
+  "seconds": 62.72,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v2": {
+  "model": "eleven_v4",
+  "prompt": "[whispers] [nervous] I'm in the Choir. The machine city. I'm okay. I think. Don't come, Spark... Please come. [long pause] [softly] I can see the road from here. Straight through the towers. Don't sto",
+  "seconds": 56,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v3": {
+  "model": "eleven_v4",
+  "prompt": "[cautiously] The forest. Don't look at the shadows between the trees. They look back. [long pause] Desert stretch. Long and empty. Your fuel goes faster in the heat, so be mean with it. [long pause] D",
+  "seconds": 45.2,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v4": {
+  "model": "eleven_v4",
+  "prompt": "[shouting] There's a whole crowd on the road ahead! [long pause] [whispers] Something pale, near you. Don't let it touch the car. It drinks the fuel right out of the tank. [long pause] Big one ahead. ",
+  "seconds": 40,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v5": {
+  "model": "eleven_v4",
+  "prompt": "You're in town. People are coming out to see the car. [long pause] Delivered. That's another light on out there. [long pause] [happy] Crates off, smiles on. Good work, Spark. [long pause] They said to",
+  "seconds": 49.36,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v6": {
+  "model": "eleven_v4",
+  "prompt": "[touched] You'd have listened? At three in the morning? ...I think you would have. [long pause] [softly] Right. Work. Of course. Back to the maps. [long pause] [tired] Do you ever wonder what we're do",
+  "seconds": 51.68,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v7": {
+  "model": "eleven_v4",
+  "prompt": "[excited] It's a date. Well, not a date. Well... maybe a date. Drive safe, okay? [long pause] [softly] Okay. Forget I asked. Drive safe.",
+  "seconds": 10,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "v8": {
+  "model": "eleven_v4",
+  "prompt": "[slowly] [deep voice] Courier. You have been undoing my work. The fever was a kindness. Quiet is a kindness. [long pause] I have taken the voice that guides you. Without her you are only a light, goin",
+  "seconds": 24,
+  "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ }
+}

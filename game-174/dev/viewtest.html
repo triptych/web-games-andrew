@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><title>view test</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{image-rendering:pixelated;position:fixed;left:0;top:0}</style></head>
+<body><canvas id="view"></canvas>
+<script type="module">
+// A bare page for looking at the renderer: ?seed=&secs=&hour=&biome=&weather=&yard=1
+import * as Gm from '../js/sim/game.js';
+import { makeBot, botPlan, botInput } from '../js/sim/bot.js';
+import { View } from '../js/view/view.js';
+const q = new URLSearchParams(location.search);
+const G = Gm.newGame(+(q.get('seed') || 3));
+const bot = makeBot();
+const view = new View(document.getElementById("view")); window.__view = view; window.__G = G;
+if (q.get('quality')) view.setQuality(q.get('quality'));
+if (!q.get('yard')) {
+  while (G.mode === 'node') Gm.act(G, botPlan(G, bot));
+  if (q.get('biome')) G.drive.biome = q.get('biome');
+  if (q.get('weather')) G.drive.weather = q.get('weather');
+  if (q.get('final')) { G.drive.final = true; G.drive.biome = 'choir'; }
+  const secs = +(q.get('secs') || 6);
+  for (let t = 0; t < secs; t += 1 / 120) { Gm.step(G, botInput(G, bot), 1 / 120); view.onEvents(G, G.events.splice(0)); }
+}
+if (q.get('hour')) G.hour = +q.get('hour');
+let t = 0;
+const times = [];
+function frame() {
+  const a = performance.now();
+  view.frame(G, 1 / 60, t += 1 / 60);
+  times.push(performance.now() - a);
+  if (times.length < 40) requestAnimationFrame(frame);
+  else { window.__done = { ms: times.slice(5).reduce((x, y) => x + y, 0) / 35, tris: view.R.tris, W: view.R.W, H: view.R.H, biome: G.drive?.biome, weather: G.drive?.weather, hour: G.hour % 24 }; }
+}
+frame();
+</script></body></html>

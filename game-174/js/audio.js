@@ -1,0 +1,344 @@
+// Sound. The music, the effects, the rain and wind beds and the voices of Ivy and CANTOR were generated with
+// ElevenLabs (audio/, see dev/audio/README.md). The engine hum, the radio squelch between lines and every fallback
+// are made here with Web Audio, so a missing file never means silence. The context is made on the first gesture;
+// ../lib/page-audio.js suspends it in a hidden tab.
+//
+// Music plays through <audio> elements routed into Web Audio (so the volume works on iOS too) and crossfades.
+// Effects, beds and voices are decoded buffers; voices load on first use.
+
+export const MUSIC = ['title', 'road', 'haven', 'dread', 'cantor', 'dawn'];
+export const SFX = ['gun', 'hit', 'crash', 'groan', 'wraith', 'drone', 'fuel', 'ammo', 'scrap', 'radio', 'deliver', 'gate', 'wrench', 'alarm', 'cantor', 'stall'];
+const BEDS = ['rain', 'wind'];
+
+const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
+// synth fallbacks for the music: slow minor chords
+const THEMES = {
+    title: { bpm: 60, prog: [45, 41, 48, 43] }, road: { bpm: 72, prog: [43, 39, 46, 41] },
+    haven: { bpm: 66, prog: [48, 45, 41, 43] }, dread: { bpm: 54, prog: [40, 41, 40, 39] },
+    cantor: { bpm: 50, prog: [38, 39, 38, 44] }, dawn: { bpm: 64, prog: [48, 43, 45, 41] },
+};
+const MIN7 = [0, 3, 7, 10, 14];
+
+export class Audio {
+    constructor() {
+        this.ctx = null;
+        this.vol = { sfx: 0.8, music: 0.6, voice: 0.9 };
+        this.want = null;
+        this.current = null;
+        this.tracks = {};
+        this.buffers = {};
+        this.voices = {};             // id → Promise<AudioBuffer|null>
+        this.synthOnly = false;
+        this.theme = null;
+        this.last = {};
+        this.bedWant = null;
+        this.speaking = 0;
+    }
+
+    init() {
+        if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = this.ctx = new AC();
+        const comp = ctx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.ratio.value = 3;
+        comp.connect(ctx.destination);
+        this.out = comp;
+        this.sfxBus = ctx.createGain(); this.sfxBus.connect(comp);
+        this.duck = ctx.createGain(); this.duck.connect(comp);            // music and beds dip under the radio
+        this.musicBus = ctx.createGain(); this.musicBus.connect(this.duck);
+        this.bedBus = ctx.createGain(); this.bedBus.connect(this.duck);
+        // the radio: a band-limited voice, like it comes through a dashboard speaker
+        this.voiceBus = ctx.createGain();
+        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 170;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6200;
+        this.voiceBus.connect(hp); hp.connect(lp); lp.connect(comp);
+        this.setVolumes(this.vol);
+        for (const n of [...SFX, ...BEDS]) this._loadSfx(n);
+        this._engine();
+        this.timer = setInterval(() => this._schedule(), 80);
+        if (this.want !== null) { const w = this.want; this.want = null; this.current = null; this.play(w); }
+        if (this.bedWant) { const b = this.bedWant; this.bedWant = null; this.bed(b.kind, b.level); }
+    }
+
+    get ok() { return !!this.ctx && this.ctx.state === 'running'; }
+
+    setVolumes({ sfx = this.vol.sfx, music = this.vol.music, voice = this.vol.voice } = {}) {
+        this.vol = { sfx, music, voice };
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.sfxBus.gain.setTargetAtTime(sfx, t, 0.02);
+        this.bedBus.gain.setTargetAtTime(sfx * 0.9, t, 0.02);
+        this.musicBus.gain.setTargetAtTime(music * 0.75, t, 0.05);
+        this.voiceBus.gain.setTargetAtTime(voice * 1.1, t, 0.02);
+    }
+
+    // ------------------------------------------------------------ music
+    _track(name) {
+        let el = this.tracks[name];
+        if (el) return el;
+        el = new window.Audio(`audio/music/${name}.mp3`);
+        el.loop = true;
+        el.preload = 'auto';
+        const g = this.ctx.createGain();
+        g.gain.value = 0;
+        try { this.ctx.createMediaElementSource(el).connect(g); } catch { /* already routed */ }
+        g.connect(this.musicBus);
+        el._gain = g;
+        el.addEventListener('error', () => {
+            if (this.synthOnly) return;
+            this.synthOnly = true;
+            const w = this.current; this.current = null; this.play(w);
+        });
+        this.tracks[name] = el;
+        return el;
+    }
+
+    /** Switch the music (null for silence). */
+    play(name) {
+        if (name && !MUSIC.includes(name)) return;
+        this.want = name;
+        if (!this.ctx || this.current === name) return;
+        this.current = name;
+        const t = this.ctx.currentTime;
+        for (const [n, el] of Object.entries(this.tracks)) {
+            if (n === name) continue;
+            el._gain.gain.cancelScheduledValues(t);
+            el._gain.gain.setTargetAtTime(0, t, 0.9);
+            setTimeout(() => { if (this.current !== n) el.pause(); }, 4000);
+        }
+        this.theme = null;
+        if (!name) return;
+        if (!this.synthOnly) {
+            const el = this._track(name);
+            el._gain.gain.cancelScheduledValues(t);
+            el._gain.gain.setTargetAtTime(1, t, 1.2);
+            el.play().catch(() => { /* blocked until a gesture, or missing: the error handler falls back */ });
+            return;
+        }
+        this.theme = name;
+        this.step = 0;
+        this.nextT = t + 0.1;
+    }
+
+    _schedule() {
+        const ctx = this.ctx;
+        if (!ctx || ctx.state !== 'running') return;
+        this._engineTick();
+        if (!this.theme) return;
+        const th = THEMES[this.theme];
+        const spb = 60 / th.bpm / 2;
+        while (this.nextT < ctx.currentTime + 0.3) {
+            const t = this.nextT;
+            const root = th.prog[Math.floor(this.step / 16) % th.prog.length];
+            if (this.step % 16 === 0) for (const i of [0, 1, 2, 3]) this._tone('sine', NOTE(root + MIN7[i]), t, spb * 15, 0.03, this.musicBus);
+            if (this.step % 4 === 2 && (this.step * 5) % 7 > 2) this._tone('triangle', NOTE(root + 24 + MIN7[(this.step * 3) % 5]), t, spb * 5, 0.018, this.musicBus);
+            this.step++;
+            this.nextT += spb;
+        }
+    }
+
+    _tone(type, freq, t, dur, vol, dest = this.sfxBus, to = null) {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(freq, t);
+        if (to) o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g); g.connect(dest);
+        o.start(t); o.stop(t + dur + 0.05);
+    }
+
+    _noise(dur, vol, freq = 1200, q = 0.8, dest = this.sfxBus, delay = 0) {
+        const ctx = this.ctx, t = ctx.currentTime + delay;
+        const n = Math.ceil(ctx.sampleRate * dur);
+        const buf = ctx.createBuffer(1, n, ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(vol, t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        src.connect(f); f.connect(g); g.connect(dest);
+        src.start(t);
+    }
+
+    // ------------------------------------------------------------ effects
+    _loadSfx(name) {
+        fetch(`audio/sfx/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+            .then((b) => this.ctx.decodeAudioData(b)).then((buf) => {
+                this.buffers[name] = buf;
+                if (BEDS.includes(name) && this.bedNow?.kind === name) { const b = this.bedNow; this.bedNow = null; this.bed(b.kind, b.level); }
+            }).catch(() => { /* synth stands in */ });
+    }
+
+    /** A sample, with a little pitch and level jitter; gap is the least time between two of the same. */
+    sfx(name, { vol = 1, rate = 1, jitter = 0.06, gap = 0.04 } = {}) {
+        if (!this.ok) return;
+        const t = this.ctx.currentTime;
+        if (t - (this.last[name] || -9) < gap) return;
+        this.last[name] = t;
+        const buf = this.buffers[name];
+        if (!buf) { this._fallback(name, vol); return; }
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.playbackRate.value = rate * (1 + (Math.random() * 2 - 1) * jitter);
+        const g = this.ctx.createGain(); g.gain.value = vol;
+        src.connect(g); g.connect(this.sfxBus);
+        src.start();
+    }
+
+    _fallback(name, vol) {
+        const t = this.ctx.currentTime;
+        switch (name) {
+            case 'gun': this._noise(0.08, 0.3 * vol, 900, 0.6); this._tone('square', 180, t, 0.05, 0.08 * vol, this.sfxBus, 60); break;
+            case 'hit': case 'groan': this._tone('sawtooth', 140, t, 0.25, 0.08 * vol, this.sfxBus, 70); break;
+            case 'crash': this._noise(0.4, 0.5 * vol, 300, 0.5); break;
+            case 'wraith': this._tone('sine', 620, t, 0.9, 0.06 * vol, this.sfxBus, 300); break;
+            case 'drone': this._tone('sawtooth', 300, t, 0.4, 0.05 * vol, this.sfxBus, 900); break;
+            case 'fuel': case 'ammo': case 'scrap': this._tone('triangle', 660, t, 0.12, 0.1 * vol, this.sfxBus, 990); break;
+            case 'radio': this._noise(0.18, 0.1 * vol, 2400, 1.5); break;
+            case 'deliver': [523, 659, 784].forEach((f, i) => this._tone('triangle', f, t + i * 0.12, 0.4, 0.08 * vol)); break;
+            case 'gate': this._tone('sawtooth', 90, t, 0.8, 0.06 * vol, this.sfxBus, 60); break;
+            case 'wrench': this._noise(0.08, 0.2 * vol, 3000, 4); this._noise(0.08, 0.2 * vol, 3400, 4, this.sfxBus, 0.12); break;
+            case 'alarm': this._tone('square', 880, t, 0.15, 0.05 * vol); this._tone('square', 660, t + 0.2, 0.15, 0.05 * vol); break;
+            case 'cantor': this._tone('sawtooth', 55, t, 2, 0.08 * vol, this.sfxBus, 41); break;
+            case 'stall': this._tone('sawtooth', 120, t, 1.2, 0.08 * vol, this.sfxBus, 30); break;
+        }
+    }
+
+    ui(kind) {
+        if (!this.ok) return;
+        const t = this.ctx.currentTime;
+        if (kind === 'click') this._tone('triangle', 520, t, 0.05, 0.08);
+        else if (kind === 'open') this._tone('triangle', 392, t, 0.09, 0.08, this.sfxBus, 523);
+        else if (kind === 'close') this._tone('triangle', 523, t, 0.09, 0.08, this.sfxBus, 392);
+        else if (kind === 'no') this._tone('square', 140, t, 0.12, 0.05);
+        else if (kind === 'gun') this._tone('square', 880, t, 0.04, 0.05);
+    }
+
+    // ------------------------------------------------------------ beds: rain or wind, looped under everything
+    bed(kind, level = 1) {
+        if (!this.ctx) { this.bedWant = { kind, level }; return; }
+        const t = this.ctx.currentTime;
+        if (this.bedNow && this.bedNow.kind === kind && this.bedNow.src) {
+            this.bedNow.g.gain.setTargetAtTime(level, t, 1);
+            this.bedNow.level = level;
+            return;
+        }
+        if (this.bedNow?.src) {
+            const old = this.bedNow;
+            old.g.gain.setTargetAtTime(0, t, 0.8);
+            setTimeout(() => { try { old.src.stop(); } catch { /* stopped */ } }, 4000);
+        }
+        this.bedNow = { kind, level };
+        const buf = kind && this.buffers[kind];
+        if (!buf) return;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const g = this.ctx.createGain(); g.gain.value = 0;
+        g.gain.setTargetAtTime(level, t, 1.2);
+        src.connect(g); g.connect(this.bedBus);
+        src.start();
+        Object.assign(this.bedNow, { src, g });
+    }
+
+    // ------------------------------------------------------------ the engine: two detuned saws through a lowpass
+    _engine() {
+        const ctx = this.ctx;
+        this.eng = { v: 0, thr: 0, on: false };
+        const g = ctx.createGain(); g.gain.value = 0;
+        const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 300; lp.Q.value = 2;
+        const o1 = ctx.createOscillator(), o2 = ctx.createOscillator();
+        o1.type = 'sawtooth'; o2.type = 'square';
+        o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(this.sfxBus);
+        o1.start(); o2.start();
+        Object.assign(this.eng, { g, lp, o1, o2 });
+    }
+
+    /** Called every frame while driving: speed in m/s and throttle 0..1. */
+    engine(on, v = 0, thr = 0) {
+        if (!this.eng) return;
+        this.eng.on = on; this.eng.v = v; this.eng.thr = thr;
+    }
+
+    _engineTick() {
+        const e = this.eng; if (!e) return;
+        const t = this.ctx.currentTime;
+        const gear = e.v % 9 / 9;                          // fake gears: the pitch climbs and drops back
+        const f = 34 + gear * 30 + e.v * 1.1;
+        e.o1.frequency.setTargetAtTime(f, t, 0.08);
+        e.o2.frequency.setTargetAtTime(f * 0.502, t, 0.08);
+        e.lp.frequency.setTargetAtTime(220 + e.thr * 500 + e.v * 8, t, 0.1);
+        e.g.gain.setTargetAtTime(e.on ? 0.05 + e.thr * 0.05 : 0, t, 0.15);
+    }
+
+    // ------------------------------------------------------------ voices
+    _voice(id) {
+        if (!this.voices[id]) {
+            this.voices[id] = fetch(`audio/voice/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+                .then((b) => this.ctx.decodeAudioData(b)).catch(() => null);
+        }
+        return this.voices[id];
+    }
+
+    /** Warm the cache for lines that are about to be said. */
+    preload(ids) { if (this.ctx) for (const id of ids) this._voice(id); }
+
+    /** Say a line. Resolves to its length in seconds, or null if there is no recording (or no sound). */
+    async say(id, who = 'ivy') {
+        if (!this.ok) return null;
+        this.sfx('radio', { vol: who === 'cantor' ? 0.25 : 0.45, gap: 0 });
+        if (who === 'cantor') this.sfx('cantor', { vol: 0.5, gap: 1 });
+        const buf = await Promise.race([this._voice(id), new Promise((r) => setTimeout(() => r(null), 2500))]);
+        if (!buf || !this.ok) return null;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(this.voiceBus);
+        const t = this.ctx.currentTime + 0.12;
+        src.start(t);
+        this.speaking++;
+        this.duck.gain.setTargetAtTime(0.45, t, 0.15);
+        src.onended = () => {
+            if (--this.speaking <= 0) { this.speaking = 0; this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.5); }
+        };
+        this.voiceSrc = src;
+        return buf.duration + 0.12;
+    }
+
+    hush() {
+        try { this.voiceSrc?.stop(); } catch { /* done */ }
+    }
+
+    // ------------------------------------------------------------ events
+    onEvents(G, events) {
+        for (const e of events) {
+            switch (e.type) {
+                case 'shot': this.sfx('gun', { vol: 0.4, gap: 0.05 }); break;
+                case 'kill':
+                    if (e.what === 'wraith') this.sfx('wraith', { vol: 0.5, gap: 0.3 });
+                    else if (e.what === 'drone') this.sfx('drone', { vol: 0.5, gap: 0.2, rate: 1.3 });
+                    else if (e.what === 'heart') this.sfx('cantor', { vol: 1, gap: 0, rate: 0.7 });
+                    else this.sfx('groan', { vol: e.what === 'brute' || e.what === 'sentinel' ? 0.9 : 0.5, rate: e.what === 'brute' ? 0.75 : 1, gap: 0.15 });
+                    break;
+                case 'splat': this.sfx('hit', { vol: 0.8, gap: 0.08 }); break;
+                case 'crash': this.sfx('crash', { vol: e.what === 'barrier' ? 1 : 0.8, gap: 0.2 }); break;
+                case 'boom': this.sfx('crash', { vol: 0.7, rate: 0.7, gap: 0.2 }); break;
+                case 'drain': this.sfx('wraith', { vol: 0.35, gap: 1.2, rate: 0.8 }); break;
+                case 'scrape': if (this.ok) this._noise(0.25, 0.12, 700, 0.7); break;
+                case 'dry': this.ui('no'); break;
+                case 'pickup': this.sfx(e.kind === 'fuel' ? 'fuel' : e.kind === 'ammo' ? 'ammo' : 'scrap', { vol: 0.8, gap: 0.1 }); break;
+                case 'gunmode': this.ui('gun'); break;
+                case 'deliver': this.sfx('deliver', { vol: 0.8, gap: 0.5 }); break;
+                case 'buy': this.sfx(e.what === 'fuel' ? 'fuel' : e.what === 'ammo' ? 'ammo' : 'wrench', { vol: 0.6, gap: 0.08 }); break;
+                case 'upgrade': this.sfx('wrench', { vol: 0.9 }); break;
+                case 'arrive': if (e.kind === 'haven' && !e.towed) this.sfx('gate', { vol: 0.7 }); break;
+                case 'stranded': this.sfx('stall', { vol: 0.9 }); break;
+                case 'jam': this.sfx('radio', { vol: 0.6 }); break;
+                case 'leg': if (e.final) this.sfx('alarm', { vol: 0.5 }); break;
+            }
+        }
+    }
+}
