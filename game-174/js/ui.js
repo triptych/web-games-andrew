@@ -178,10 +178,12 @@ export class UI {
 
     // ------------------------------------------------------------------ the radio
     /** Queue a line. Story lines always play; barks only on a quiet radio, and not too often. */
-    radio(id, { bark = false, now = performance.now() / 1000 } = {}) {
+    radio(id, { bark = false, force = false, now = performance.now() / 1000 } = {}) {
         const L = LINES[id];
         if (!L) return;
-        if (bark) {
+        // off the Lighthouse, Ivy can't get through: the tuner holds her and raises the alert (CANTOR just breaks in)
+        if (L.who !== 'cantor' && this.tuner?.away) { this.tuner.hold(id, bark); return; }
+        if (bark && !force) {
             if (this.radioOn || this.radioQ.length || now - this.lastBark < BARK_GAP) return;
             this.lastBark = now;
         }
@@ -196,6 +198,20 @@ export class UI {
         this.audio.hush();
         $('radio').hidden = true;
     }
+    /** Tuned away mid-sentence: Ivy's line on air and her queued ones come back off the air, to be held. */
+    takeBack() {
+        const out = [];
+        if (this.radioOn && LINES[this.radioOn.id]?.who !== 'cantor') {
+            out.push(this.radioOn.id);
+            clearTimeout(this.radioTimer);
+            this.radioOn = null;
+            this.audio.hush();
+            $('radio').hidden = true;
+        }
+        this.radioQ = this.radioQ.filter((id) => (LINES[id]?.who === 'cantor' ? true : (out.push(id), false)));
+        if (!this.radioOn && this.radioQ.length) this._nextLine();
+        return out;
+    }
     async _nextLine() {
         const id = this.radioQ.shift();
         if (!id) { this.radioOn = null; $('radio').hidden = true; return; }
@@ -203,7 +219,9 @@ export class UI {
         const tok = this.radioOn = { id };
         const text = plain(L.text);
         const cantor = L.who === 'cantor';
+        this.tuner?.interrupt();
         const el = $('radio');
+        el.classList.remove('station');
         el.classList.toggle('cantor', cantor);
         $('radio-who').textContent = cantor ? 'CANTOR' : 'Ivy · Lighthouse';
         $('radio-face').src = cantor ? '' : `art/${this.face(id, L.text)}-192.webp`;
@@ -218,6 +236,20 @@ export class UI {
         if (this.radioOn !== tok) return;
         const hold = dur ? dur + 0.5 : 1.6 + text.length * 0.055;
         this.radioTimer = setTimeout(() => { if (this.radioOn === tok) this._nextLine(); }, hold * 1000);
+    }
+    /** A line from another station in the radio box (null to clear it). Ivy and CANTOR always win the box. */
+    stationLine(st, text) {
+        const el = $('radio');
+        if (this.radioOn) return;
+        if (!st) { if (el.classList.contains('station')) { el.hidden = true; el.classList.remove('station'); } return; }
+        el.classList.add('station');
+        el.classList.toggle('cantor', !!st.cantor);
+        $('radio-who').textContent = st.who ? `${st.freq} · ${st.who}` : `${st.freq} · ${st.name}`;
+        $('radio-face').src = '';
+        $('radio-text').textContent = this.settings.subs === 'off' ? '' : text;
+        $('radio-text').hidden = this.settings.subs === 'off';
+        el.hidden = false;
+        el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
     }
     /** Which picture of Ivy: held by the machine in the last chapter, worried when the line is. */
     face(id, text) {

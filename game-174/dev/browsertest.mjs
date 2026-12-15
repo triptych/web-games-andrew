@@ -126,6 +126,29 @@ async function desktop() {
     await page.keyboard.press('KeyC');
     await until(page, () => __lc.view.camMode === 'chase', 'C again goes back to the chase camera');
 
+    // the radio: R goes up the dial; Ivy is held off the Lighthouse, with an alert; R then goes straight back to her
+    check(await Q(page, () => !document.getElementById('tuner-wrap').hidden && document.getElementById('tuner-freq').textContent === '104.1'), 'the dial shows 104.1 on the road');
+    await page.keyboard.press('KeyR');
+    await until(page, () => __lc.tuner.st.id === 'choir' && document.getElementById('tuner-freq').textContent === '107.7', 'R tunes to the next station');
+    await Q(page, () => { __lc.tuner.held.length = 0; __lc.tuner.tune(3); });
+    await until(page, () => __lc.tuner.st.id === 'kdrp', 'on to the news');
+    await until(page, () => document.getElementById('radio').classList.contains('station') && /KDRP/.test(document.getElementById('radio-who').textContent), 'the news station talks, with subtitles', 20000);
+    await Q(page, () => __lc.ui.radio('c1_b'));
+    await until(page, () => __lc.tuner.calling && !document.getElementById('ivy-call').hidden, 'Ivy is held off 104.1, and the alert shows');
+    check(await Q(page, () => __lc.ui.radioOn?.id !== 'c1_b'), 'her line waits instead of playing');
+    await shot(page, 'desktop-radio-call');
+    await page.keyboard.press('KeyR');
+    await until(page, () => __lc.tuner.st.id === 'lighthouse' && document.getElementById('ivy-call').hidden, 'R while she calls goes straight to 104.1');
+    await until(page, () => __lc.ui.radioOn?.id === 'c1_b' || __lc.ui.radioQ.includes('c1_b'), 'and her held line plays');
+    // the roadside: one of everything, and lightning, must draw without an error
+    await Q(page, () => {
+        const o = __lc.view.odd, D = __lc.G.drive, c = { car: D.car, L: __lc.view.L, biome: D.biome };
+        for (const k of ['paper', 'crows', 'deer', 'moths', 'jelly', 'tortoise']) o.spawn(k, c);
+        o.boltT = 0;
+    });
+    await until(page, () => __lc.view.odd.flash > 0 || __lc.view.odd.boltLife > 0, 'lightning flashes');
+    await page.waitForTimeout(500);
+
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
     const t0 = await Q(page, () => __lc.G.drive.t);
@@ -188,7 +211,8 @@ async function phone(w, h) {
     const L = await layout(page);
     check(L.noHScroll, 'no sideways scroll');
     check(L.canvas, 'the canvas matches the visible viewport');
-    const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-cam', '#btn-pause'].map((s) => {
+    await until(page, () => !document.getElementById('tuner-wrap').hidden, 'the radio dial is up on the road');
+    const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-cam', '#btn-pause', '#tuner'].map((s) => {
         const r = document.querySelector(s).getBoundingClientRect();
         return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
     }));
@@ -218,6 +242,18 @@ async function phone(w, h) {
     const modes = await Q(page, () => __lc.seen.gunmode || 0);
     await tapSel('#btn-gun');
     await until(page, (n) => (__lc.seen.gunmode || 0) > n, 'tapping the gun button cycles the gun', 30000, modes);
+    await tapSel('#tuner');
+    await until(page, () => __lc.tuner.st.id === 'choir', 'tapping the dial changes the station');
+    await Q(page, () => __lc.ui.radio('c1_b'));
+    await until(page, () => !document.getElementById('ivy-call').hidden, 'Ivy calling shows the alert on a phone too');
+    check(await Q(page, () => {
+        const r = document.getElementById('ivy-call').getBoundingClientRect();
+        return r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    }), 'the alert is at least 44 px and on screen');
+    await page.waitForTimeout(450);           // let its slide-in finish before the picture
+    await shot(page, `phone-${w}x${h}-radio`);
+    await tapSel('#ivy-call');
+    await until(page, () => __lc.tuner.st.id === 'lighthouse' && document.getElementById('ivy-call').hidden, 'tapping the alert tunes back to Ivy');
     await tapSel('#btn-cam');
     await until(page, () => __lc.view.camMode === 'cockpit', 'tapping 🎥 moves the camera inside the car');
     await page.waitForTimeout(400);

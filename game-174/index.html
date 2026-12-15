@@ -81,6 +81,15 @@
     </div>
     <button id="btn-gun-desk" class="gunchip" hidden aria-label="Gun mode (G)"><span>GUN</span><b>AUTO</b></button>
 
+    <!-- the car radio's dial, and Ivy waiting on 104.1 while it's somewhere else -->
+    <div id="tuner-wrap" hidden>
+        <button id="tuner" class="tuner"><span><i class="fm">FM</i> <b id="tuner-freq">104.1</b></span><em id="tuner-name">LIGHTHOUSE</em></button>
+        <button id="ivy-call" class="ivy-call" hidden aria-label="Ivy is calling: tune to 104.1">
+            <img src="art/ivy-192.webp" alt="" width="30" height="30">
+            <span><b>Ivy is calling</b><small><i class="k">R</i><i class="tap">tap</i> · 104.1</small></span>
+        </button>
+    </div>
+
     <!-- Between legs: the map, the shop, the jobs and the radio -->
     <div id="stop" class="screen wide" hidden>
         <div class="sheet">
@@ -138,12 +147,14 @@
                 <tr><td>← → / A D</td><td>Steer</td></tr>
                 <tr><td>G / Space</td><td>Gun: AUTO → GUARD → OFF</td></tr>
                 <tr><td>C</td><td>Camera: chase or inside the car</td></tr>
+                <tr><td>R</td><td>Radio: next station</td></tr>
                 <tr><td>P / Esc</td><td>Pause</td></tr>
             </table>
             <p><b>The gun</b> fires by itself. AUTO shoots everything in range (more scrap, more ammo spent). GUARD only shoots what is about to hit you. OFF saves every round.</p>
             <p><b>Fuel</b> burns with distance and more with the throttle down. Run dry and you're towed back to the last haven, and the tow costs scrap.</p>
             <p><b>Between legs</b> pick a road on the map. Havens sell fuel, repairs, ammo and upgrades, and give side jobs. Towns spare a little fuel and can patch the hull to half. Pale things drink fuel; don't let them touch the car.</p>
-            <p>Touch: drag on the left to steer, hold GAS and BRAKE on the right, tap the gun button, tap 🎥 to sit inside the car. Gamepad: left stick, RT/A gas, LT/B brake, X gun, Y camera, Start pause.</p>
+            <p><b>The radio</b> plays Ivy on 104.1, the Lighthouse. Turn the dial for whatever else is still on the air out there. When Ivy needs you while you're on another station, an <b>Ivy is calling</b> note lights up and the dash light blinks: press R or tap the note to go straight back to her. Leave her waiting too long and a passing remark is lost, but the story never is.</p>
+            <p>Touch: drag on the left to steer, hold GAS and BRAKE on the right, tap the gun button, tap 🎥 to sit inside the car, tap the dial to change station. Gamepad: left stick, RT/A gas, LT/B brake, X gun, Y camera, RB radio, Start pause.</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Got it</button></div>
         </div>
     </div>
@@ -178,7 +189,7 @@
         <div class="sheet">
             <h2>Credits</h2>
             <p>Design, code and the software renderer: written for this collection, in plain JavaScript. Every road, town and ruin is generated from the run's seed.</p>
-            <p>Music, sound effects, and the voices of Ivy and CANTOR: generated with ElevenLabs. Ivy's portraits and the title art: generated images, made with ElevenLabs.</p>
+            <p>Music, sound effects, the voices of Ivy and CANTOR, and every station on the dial: generated with ElevenLabs. Ivy's portraits and the title art: generated images, made with ElevenLabs.</p>
             <p>The engine hum, the radio static between lines and the fallback sounds are made in code.</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Close</button></div>
         </div>
