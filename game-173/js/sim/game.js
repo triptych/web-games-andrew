@@ -4,17 +4,19 @@
 //
 // A day: the morning in the back garden (mode 'garden': sow, water, feed, harvest, each costing energy), the
 // afternoon in the shop (mode 'shop': customers come in one at a time, visual-novel style), the evening (mode
-// 'evening': the day's takings, the ledger, sometimes a friend drops by) and sleep, when the beds grow.
-// Story scenes (mode 'scene') play over any of them and return to `scene.after`.
+// 'evening': the day's takings, the ledger, sometimes a friend drops by, and an evening out with a friend if you
+// like) and sleep, when the beds grow. Story scenes (mode 'scene') play over any of them and return to `scene.after`.
 
-import { START, COLS, FESTIVAL_DAY, PERFECT_BONUS, SHIP_RATE, DISCOUNT, HEART_PTS, MAX_HEARTS, SCENE_HEARTS,
-    VISITS, TIERS, UPGRADES } from '../config.js';
+import { START, COLS, FESTIVAL_DAY, PERFECT_BONUS, SHIP_RATE, BARGE_RATE, DISCOUNT, HEART_PTS, MAX_HEARTS, SCENE_HEARTS,
+    VISITS, TIERS, UPGRADES, CHEER_PTS, CHEER_MAX, CHAPTER_GAP, HANGOUT_PTS, REST_ENERGY, HELPER_DAY } from '../config.js';
 import { makeRng, hash3 } from '../rng.js';
 import { CAST, CUSTOMERS } from './data/cast.js';
-import { FLOWERS, FERTS, BOUQUET, itemInfo, qty } from './data/items.js';
-import { BANKS, QUESTS, SCENES } from './data/story.js';
+import { FLOWERS, FERTS, KITS, BOUQUET, itemInfo, qty } from './data/items.js';
+import { BANKS, QUESTS, SCENES, HANGOUTS, STAY_IN, MORE_CHEER } from './data/story.js';
 
-export { FLOWERS, FERTS, CAST, QUESTS, UPGRADES };
+export { FLOWERS, FERTS, KITS, CAST, QUESTS, SCENES, UPGRADES };
+
+const SAVE_V = 2;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ev = (G, type, o = {}) => G.events.push({ type, ...o });
@@ -23,12 +25,16 @@ const ev = (G, type, o = {}) => G.events.push({ type, ...o });
 
 export function newGame(seed = 1, name = 'Fern') {
     const G = {
-        v: 1, seed, name,
+        v: SAVE_V, seed, name,
         rng: makeRng(Math.floor(hash3(seed, 173, 7) * 4294967296)),
         day: 1, mode: 'garden',
         coins: START.coins, rep: START.rep, energy: START.energy,
         beds: [], inv: { daisy: 6, tulip: 4, lavender: 4, ...START.inv }, bouquets: [],
-        flowers: [...START.flowers], upgrades: {}, pts: {}, quests: {}, flags: {}, seen: {},
+        flowers: [...START.flowers], upgrades: {}, pts: {}, quests: {}, flags: {},
+        seen: {},                   // scene id -> the day it played
+        met: {},                    // customers who have come into the shop
+        hangouts: {},               // customer -> evenings out so far (picks the next HANGOUTS scene)
+        rested: false,              // an evening in: extra energy tomorrow
         queue: [], visit: null, scene: null,
         today: blankDay(), stats: { earned: 0, sold: 0, served: 0, harvested: 0, quests: 0 },
         festival: null,
@@ -40,7 +46,9 @@ export function newGame(seed = 1, name = 'Fern') {
     return G;
 }
 
-const newBed = () => ({ f: null, g: 0, wet: false, fert: null, dry: 0 });
+// `kind` is a bed improvement from KITS (raised, cloche, frame), or null. It stays through harvests and clearing.
+const newBed = (kind = null) => ({ f: null, g: 0, wet: false, fert: null, dry: 0, kind });
+const resetBed = (b) => Object.assign(b, newBed(b.kind || null));
 const blankDay = () => ({ earned: 0, spent: 0, sold: 0, served: 0, declined: 0, harvested: 0 });
 
 export function serialize(G) {
@@ -49,11 +57,24 @@ export function serialize(G) {
 }
 
 export function deserialize(d) {
-    if (!d || d.v !== 1) throw new Error('unknown save version');
+    if (!d || (d.v !== 1 && d.v !== SAVE_V)) throw new Error('unknown save version');
     const { rngState, ...rest } = d;
     const G = { ...JSON.parse(JSON.stringify(rest)), rng: makeRng(0), events: [] };
     G.rng.setState(rngState);
+    if (G.v === 1) migrate1(G);
     return G;
+}
+
+/** A 1.0/1.1 save: the newcomers start as strangers, scenes seen before count as long ago, beds gain a kind. */
+function migrate1(G) {
+    for (const id of CUSTOMERS) if (!(id in G.pts)) G.pts[id] = 0;
+    for (const id of Object.keys(G.seen)) if (G.seen[id] === true) G.seen[id] = 0;
+    G.met = {};
+    for (const id of CUSTOMERS) if (G.pts[id] > 0) G.met[id] = true;
+    G.hangouts = {};
+    G.rested = false;
+    for (const b of G.beds) if (!('kind' in b)) b.kind = null;
+    G.v = SAVE_V;
 }
 
 // ------------------------------------------------------------------ queries (the UI and the bot read these)
@@ -65,21 +86,29 @@ export const ready = (b) => !!b.f && b.g >= FLOWERS[b.f].days;
 export const canGrow = (b) => !!b.f && (!FLOWERS[b.f].needs || b.fert === FLOWERS[b.f].needs);
 export const visitsToday = (G) => Math.min(VISITS.max, VISITS.base + Math.floor(G.rep / VISITS.perRep) + (G.upgrades.sign ? 1 : 0));
 export const priceMul = (G) => (G.upgrades.window ? 1.1 : 1);
+/** What the city (or Sorrel's barge) pays for a shipped stem, as a share of its shop price. */
+export const shipRate = (G) => (G.flags.barge ? BARGE_RATE : SHIP_RATE);
 export const flowersInStock = (G) => Object.keys(FLOWERS).filter((f) => count(G, f) > 0);
 
 /** What a bed will yield when harvested now (or when it is ready). */
 export function yieldOf(b) {
     if (!b.f) return 0;
     const F = FLOWERS[b.f];
-    return F.yield + (b.fert ? FERTS[b.fert].bonus : 0) + (b.dry === 0 ? PERFECT_BONUS : 0);
+    return F.yield + (b.fert ? FERTS[b.fert].bonus : 0) + (b.dry === 0 ? PERFECT_BONUS : 0) + (b.kind === 'raised' ? 1 : 0);
 }
+
+/** The days the newcomers have arrived by. */
+export const arrived = (G, who) => (CAST[who].from || 1) <= G.day;
+/** Juniper's Saturdays: the beds are watered at dawn on these days, once she helps out. */
+export const helperDay = (day) => day % 7 === HELPER_DAY;
 
 /** A bouquet's value from its three flowers. */
 export const bouquetValue = (fl) => Math.round(fl.reduce((s, f) => s + FLOWERS[f].price, 0) * BOUQUET.markup);
 
-/** Which items are wholesale: seeds of every unlocked flower, and compost. */
+/** Which items are wholesale: seeds of every unlocked flower, compost, and the bed kits (cold frames once Pebble
+ *  has shown you how). */
 export function catalog(G) {
-    return [...G.flowers.map((f) => 'seed:' + f), 'compost'];
+    return [...G.flowers.map((f) => 'seed:' + f), 'compost', 'raised', 'cloche', ...(G.flags.frames ? ['frame'] : [])];
 }
 export function wholesale(id) {
     const i = itemInfo(id);
@@ -164,9 +193,10 @@ function take(G, id, n) {
 
 function fill(G, s) { return s.replace(/\{name\}/g, G.name); }
 
-function startScene(G, id, after, lines = null) {
+function startScene(G, id, after, lines = null, opts = {}) {
     const def = SCENES[id];
     const raw = lines || (Array.isArray(def) ? def : def.lines);
+    const obj = def && !Array.isArray(def) ? def : null;
     const out = [];
     for (const l of raw) {
         if (typeof l !== 'string') { out.push(l); continue; }
@@ -175,26 +205,58 @@ function startScene(G, id, after, lines = null) {
         out.push(fill(G, l));
     }
     // an array scene (the intro) has no guest; careful: [].with is Array.prototype.with
-    G.scene = { id, lines: out, i: 0, with: (def && !Array.isArray(def) && def.with) || null, after };
-    G.seen[id] = true;
+    G.scene = { id, lines: out, i: 0, with: opts.with || obj?.with || null, bg: opts.bg || obj?.bg || null, after };
+    if (def) G.seen[id] = G.day;
     G.mode = 'scene';
     ev(G, 'scene', { id });
 }
 
 function endScene(G) {
-    const after = G.scene.after;
+    const { after, id } = G.scene;
     G.scene = null;
     G.mode = after;
+    const R = SCENES[id]?.reward;
+    if (R) for (const r of Array.isArray(R) ? R : [R]) if (!r.if || flagOk(G, r.if)) grant(G, r);
     if (after === 'evening') nextEveningScene(G);
 }
 
-/** The friendship scene due tonight, if any: the first customer past a threshold whose scene hasn't played. */
+const flagOk = (G, f) => (f[0] === '!' ? !G.flags[f.slice(1)] : !!G.flags[f]);
+const reqOk = (G, req) => !req || (req.startsWith('quest:') ? G.quests[req.slice(6)]?.state === 'done' : flagOk(G, req));
+
+/** Give a reward: { unlock, give: { item: n }, coins, rep, flag, upgrade }. Each part tells the UI with an event. */
+function grant(G, R) {
+    if (R.unlock && !G.flowers.includes(R.unlock)) { G.flowers.push(R.unlock); ev(G, 'unlock', { flower: R.unlock }); }
+    for (const [k, n] of Object.entries(R.give || {})) { give(G, k, n); ev(G, 'gift', { item: k, n }); }
+    if (R.coins) { earn(G, R.coins); ev(G, 'gift', { coins: R.coins }); }
+    if (R.upgrade) G.upgrades[R.upgrade] = true;
+    if (R.flag) G.flags[R.flag] = true;
+    if (R.rep) addRep(G, R.rep);
+}
+
+/**
+ * A friend's storyline: their chapters <who>-1, -2, -3 in order. Returns { id, k, of, ready, need } for the next
+ * chapter (null once all have played): `ready` when it can play tonight, else `need` says what it waits for.
+ */
+export function chapter(G, who) {
+    let k = 1;
+    while (SCENES[`${who}-${k}`] && G.seen[`${who}-${k}`] != null) k++;
+    const id = `${who}-${k}`, def = SCENES[id];
+    let of = k - 1;
+    while (SCENES[`${who}-${of + 1}`]) of++;
+    if (!def) return null;
+    const prev = G.seen[`${who}-${k - 1}`];
+    let need = null;
+    if (hearts(G, who) < def.hearts) need = { hearts: def.hearts };
+    else if (!reqOk(G, def.req)) need = { hint: def.hint || 'something else to happen first' };
+    else if (k > 1 && prev > G.day - CHAPTER_GAP) need = { wait: prev + CHAPTER_GAP - G.day };
+    return { id, k, of, ready: !need && arrived(G, who), need };
+}
+
+/** The storyline chapter that drops by tonight, if any: the first friend whose next chapter is ready. */
 function dueScene(G) {
     for (const who of CUSTOMERS) {
-        for (let k = 0; k < SCENE_HEARTS.length; k++) {
-            const id = `${who}-${k + 1}`;
-            if (SCENES[id] && !G.seen[id] && hearts(G, who) >= SCENE_HEARTS[k]) return id;
-        }
+        const c = chapter(G, who);
+        if (c?.ready) return c.id;
     }
     return null;
 }
@@ -206,16 +268,47 @@ function nextEveningScene(G) {
     startScene(G, id, 'evening');
 }
 
+/** The friends you can spend an evening with: everyone who has come into the shop. */
+export const friends = (G) => CUSTOMERS.filter((id) => G.met[id]);
+
+/**
+ * Spend the evening with someone: their next chapter if it is ready, otherwise one of their HANGOUTS (in turn).
+ * 'biscuit' is an evening in: a quiet scene and REST_ENERGY more energy tomorrow. One a night.
+ */
+function outing(G, who) {
+    if (G.today.outing) return false;
+    if (who === 'biscuit') {
+        G.today.outing = who;
+        G.rested = true;
+        const n = G.hangouts.biscuit || 0;
+        G.hangouts.biscuit = n + 1;
+        ev(G, 'outing', { who });
+        startScene(G, 'stay', 'evening', STAY_IN[n % STAY_IN.length].lines, { with: 'biscuit' });
+        return true;
+    }
+    if (!G.met[who] || !HANGOUTS[who]) return false;
+    G.today.outing = who;
+    const c = chapter(G, who);
+    ev(G, 'outing', { who, chapter: c?.ready ? c.id : null });
+    if (c?.ready) { startScene(G, c.id, 'evening'); return true; }
+    const n = G.hangouts[who] || 0;
+    const H = HANGOUTS[who][n % HANGOUTS[who].length];
+    G.hangouts[who] = n + 1;
+    addPts(G, who, HANGOUT_PTS);
+    startScene(G, `hang-${who}`, 'evening', H.lines, { with: who, bg: H.bg || null });
+    return true;
+}
+
 // ------------------------------------------------------------------ the afternoon queue
 
 function questOffers(G) {
     const out = [];
     for (const [id, Q] of Object.entries(QUESTS)) {
-        if (G.quests[id] || G.day < Q.day) continue;
+        if (G.quests[id] || G.day < Q.day || !arrived(G, Q.who)) continue;
         if (Q.needs && !G.flowers.includes(Q.needs)) continue;
         out.push(id);
     }
-    return out;
+    return out.sort((a, b) => QUESTS[a].day - QUESTS[b].day);
 }
 
 function canDeliver(G, id) {
@@ -330,7 +423,7 @@ function buildQueue(G) {
     }
     const n = Math.max(1, visitsToday(G) - Q.length);
     for (let k = 0; k < n; k++) {
-        const pool = CUSTOMERS.filter((id) => !used.has(id));
+        const pool = CUSTOMERS.filter((id) => !used.has(id) && arrived(G, id));
         if (!pool.length) break;
         const w = pool.map((id) => 1 + hearts(G, id) * 0.15);
         let r = G.rng() * w.reduce((a, b) => a + b, 0), who = pool[0];
@@ -339,8 +432,11 @@ function buildQueue(G) {
         const sells = CAST[who].sells;
         const useful = sells.find((s) => s === 'compost' || Object.values(FLOWERS).some((F, i) => F.needs === s && G.flowers.includes(Object.keys(FLOWERS)[i])));
         const roll = G.rng();
+        const seeds = sells.includes('seeds') ? cartSeeds(G) : null;
         if (useful && roll < 0.4) {
             Q.push(makeVisit(G, who, 'offer', { item: useful, n: G.rng.int(2, 3), price: FERTS[useful].cost }));
+        } else if (seeds && roll < 0.5) {
+            Q.push(makeVisit(G, who, 'offer', seeds));
         } else if (roll > 0.9) {
             Q.push(makeVisit(G, who, 'chat'));
         } else {
@@ -351,9 +447,19 @@ function buildQueue(G) {
     return Q.concat(deliver);
 }
 
+/** Corvin's cart: Sweet Pea seeds until you grow them (buying a packet of a new flower lets you order more), then
+ *  a few packets of something you already grow, a little under the wholesaler's price. */
+export const CART_RARE = ['sweetpea'];
+function cartSeeds(G) {
+    const rare = CART_RARE.find((f) => !G.flowers.includes(f));
+    const f = rare || G.rng.pick(G.flowers.filter((x) => !FLOWERS[x].needs));
+    return { item: 'seed:' + f, n: rare ? 3 : G.rng.int(2, 3), price: Math.max(1, Math.round(FLOWERS[f].seed * 0.8)) };
+}
+
 function nextVisitor(G) {
     G.visit = G.queue.shift() || null;
     if (!G.visit) { closeShop(G); return; }
+    G.met[G.visit.who] = true;
     ev(G, 'bell', { who: G.visit.who });
 }
 
@@ -417,6 +523,8 @@ function serve(G, opt) {
             give(G, V.item, V.n);
             addPts(G, V.who, 1);
             ev(G, 'bought', { who: V.who, item: V.item, n: V.n, coins: total });
+            const f = itemInfo(V.item).flower;
+            if (f && !G.flowers.includes(f)) { G.flowers.push(f); ev(G, 'unlock', { flower: f }); }
             reply(G, V, [happy('offerYes')]);
             break;
         }
@@ -439,11 +547,7 @@ function serve(G, opt) {
             st.done = G.day;
             const onTime = G.day <= st.due;
             if (R.coins) earn(G, onTime ? R.coins : Math.round(R.coins / 2));
-            if (R.unlock && !G.flowers.includes(R.unlock)) { G.flowers.push(R.unlock); ev(G, 'unlock', { flower: R.unlock }); }
-            for (const [k, n] of Object.entries(R.give || {})) give(G, k, n);
-            if (R.upgrade) G.upgrades[R.upgrade] = true;
-            if (R.flag) G.flags[R.flag] = true;
-            addRep(G, R.rep || 0);
+            grant(G, { unlock: R.unlock, give: R.give, upgrade: R.upgrade, flag: R.flag, rep: R.rep });
             addPts(G, V.who, (R.pts || 0) + (onTime ? 2 : 0));
             G.stats.quests++;
             ev(G, 'questDone', { id, who: V.who, onTime });
@@ -471,11 +575,16 @@ function sleep(G) {
         else if (!b.wet) b.dry++;
     }
     G.day++;
-    G.energy = energyMax(G);
+    G.energy = energyMax(G) + (G.rested ? REST_ENERGY : 0);
+    const rested = G.rested;
+    G.rested = false;
     G.today = blankDay();
-    for (const b of G.beds) b.wet = !!b.f && !ready(b) && (!!G.upgrades.sprinkler || b.fert === 'moonwater');
+    const helper = !!G.flags.juniperHelps && helperDay(G.day);
+    for (const b of G.beds) {
+        b.wet = !!b.f && !ready(b) && (!!G.upgrades.sprinkler || b.fert === 'moonwater' || b.kind === 'cloche' || helper);
+    }
     G.mode = 'garden';
-    ev(G, 'dawn', { day: G.day });
+    ev(G, 'dawn', { day: G.day, rested, helper });
 }
 
 // ------------------------------------------------------------------ the festival
@@ -483,8 +592,9 @@ function sleep(G) {
 export function festivalScore(G) {
     const best = [...G.bouquets].sort((a, b) => b.value - a.value)[0] || null;
     const friends = CUSTOMERS.filter((id) => hearts(G, id) >= SCENE_HEARTS[1]);
-    // the bouquet counts most; each close friend cheering adds 12; the village's good opinion adds half the rep
-    const score = (best?.value || 0) + friends.length * 12 + Math.floor(G.rep / 2);
+    // the bouquet counts most; each close friend cheering adds CHEER_PTS (the judges count CHEER_MAX of them); the
+    // village's good opinion adds half the rep
+    const score = (best?.value || 0) + Math.min(friends.length, CHEER_MAX) * CHEER_PTS + Math.floor(G.rep / 2);
     const tier = TIERS.find((t) => score >= t.min);
     return { best, friends, score, tier: tier.id, tierName: tier.name };
 }
@@ -518,6 +628,7 @@ const CHEER = {
     puffcap: 'Mmm... I stayed awake for this. That\'s how much it matters.',
     juniper: 'That\'s our florist! Gerald says hooray too!',
     oakhart: '',
+    ...MORE_CHEER,
 };
 const ENDING = {
     gold: ['> The square erupts. Pip sets off a cloud of sparkles. Somebody lifts you onto their shoulders; it might be Hollis.', '> That night the gold ribbon hangs beside Marigold\'s nine, behind the counter where everyone can see it.'],
@@ -531,9 +642,9 @@ const ENDING = {
 /**
  * Do one command. Returns true if it changed anything. Commands:
  *   line, choose {i}                                  (scenes)
- *   plant {bed, flower}, water {bed}, fert {bed, item}, harvest {bed}, clear {bed}, open   (garden)
+ *   plant {bed, flower}, water {bed}, fert {bed, item}, build {bed, kit}, harvest {bed}, clear {bed}, open   (garden)
  *   line, serve {opt}, close                          (shop; serve opts from choices())
- *   sleep                                             (evening)
+ *   visit {who}, sleep                                (evening; who: a friend, or 'biscuit' to stay in)
  *   order {item, n}, ship {item, n}, upgrade {id}, arrange {flowers: [a, b, c]}   (any time but a scene)
  */
 export function act(G, cmd) {
@@ -549,6 +660,7 @@ export function act(G, cmd) {
     if (G.mode === 'garden') return gardenCmd(G, cmd);
     if (G.mode === 'shop') return shopCmd(G, cmd);
     if (G.mode === 'evening' && cmd.t === 'sleep') { sleep(G); return true; }
+    if (G.mode === 'evening' && cmd.t === 'visit') return outing(G, cmd.who);
     return false;
 }
 
@@ -559,8 +671,9 @@ function sceneCmd(G, cmd) {
         if (!cur || typeof cur === 'string') return false;
         const c = cur.choice[cmd.i | 0];
         if (!c) return false;
-        S.lines.splice(S.i, 1, fill(G, c.reply));
+        S.lines.splice(S.i, 1, ...[].concat(c.reply).map((l) => fill(G, l)));
         if (S.with) addPts(G, S.with, c.pts || 0);
+        if (c.flag) G.flags[c.flag] = true;
         ev(G, 'choice', { i: cmd.i | 0 });
         return true;
     }
@@ -587,7 +700,7 @@ function gardenCmd(G, cmd) {
             const seed = 'seed:' + cmd.flower;
             if (b.f || G.energy < 1 || !FLOWERS[cmd.flower] || count(G, seed) < 1) return false;
             take(G, seed, 1);
-            Object.assign(b, { f: cmd.flower, g: 0, wet: true, dry: 0 });
+            Object.assign(b, { f: cmd.flower, g: b.kind === 'frame' ? 1 : 0, wet: true, dry: 0 });
             G.energy--;
             ev(G, 'plant', { bed: cmd.bed, flower: cmd.flower });
             return true;
@@ -615,15 +728,23 @@ function gardenCmd(G, cmd) {
             const n = yieldOf(b), f = b.f;
             give(G, f, n);
             G.today.harvested += n; G.stats.harvested += n;
-            Object.assign(b, newBed());
+            resetBed(b);
             G.energy--;
             ev(G, 'harvest', { bed: cmd.bed, flower: f, n });
             return true;
         }
         case 'clear': {
             if (!b.f && !b.fert) return false;
-            Object.assign(b, newBed());
+            resetBed(b);
             ev(G, 'clear', { bed: cmd.bed });
+            return true;
+        }
+        case 'build': {
+            if (b.kind || !KITS[cmd.kit] || count(G, cmd.kit) < 1) return false;
+            take(G, cmd.kit, 1);
+            b.kind = cmd.kit;
+            if (cmd.kit === 'cloche' && b.f && !ready(b)) b.wet = true;
+            ev(G, 'build', { bed: cmd.bed, kit: cmd.kit });
             return true;
         }
         default: return false;
@@ -662,7 +783,7 @@ function order(G, id, n) {
 
 function ship(G, id, n) {
     if (n < 1 || !FLOWERS[id] || count(G, id) < n) return false;
-    const c = Math.round(FLOWERS[id].price * SHIP_RATE * n);
+    const c = Math.round(FLOWERS[id].price * shipRate(G) * n);
     take(G, id, n);
     earn(G, c);
     ev(G, 'ship', { item: id, n, coins: c });
@@ -674,7 +795,7 @@ function upgrade(G, id) {
     if (!U || G.upgrades[id] || G.coins < U.cost || (U.needs && !G.upgrades[U.needs])) return false;
     spend(G, U.cost);
     G.upgrades[id] = true;
-    if (id === 'beds1' || id === 'beds2') for (let i = 0; i < COLS; i++) G.beds.push(newBed());
+    if (id === 'beds1' || id === 'beds2' || id === 'beds3') for (let i = 0; i < COLS; i++) G.beds.push(newBed());
     if (id === 'boots' || id === 'tea') G.energy += 3;
     if (id === 'sprinkler') for (const b of G.beds) if (b.f && !ready(b)) b.wet = true;
     ev(G, 'upgrade', { id });

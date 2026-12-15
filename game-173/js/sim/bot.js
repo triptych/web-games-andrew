@@ -1,13 +1,15 @@
 // An auto-player. It sends the same commands as the player through act(), so the tests, the balance table and
 // the ?debug=1 autoplay all exercise the real rules. Pure, like the rest of js/sim: its own seeded rng.
 //
-// skill 1 plans the garden around quests and the festival, keeps quest stock back, buys upgrades and ships
-// spare flowers; lower skills forget to water, sell what they should keep, and buy less.
+// skill 1 plans the garden around quests and the festival, keeps quest stock back, buys upgrades and bed kits,
+// ships spare flowers and spends its evenings with friends (a ready chapter first, otherwise whoever is closest to
+// their next one); lower skills forget to water, sell what they should keep, buy less and wander about.
 
 import { makeRng } from '../rng.js';
 import { FESTIVAL_DAY, UPGRADES } from '../config.js';
 import {
-    FLOWERS, FERTS, QUESTS, act, choices, count, altFor, ready, energyMax, wholesale, catalog, bouquetValue,
+    FLOWERS, FERTS, KITS, QUESTS, act, choices, count, altFor, ready, energyMax, wholesale, catalog, bouquetValue,
+    chapter, friends, hearts,
 } from './game.js';
 
 export function makeBot({ skill = 1, seed = 7 } = {}) {
@@ -63,6 +65,12 @@ function pickSeed(G, bot) {
 
 function gardenTurn(G, bot) {
     const B = G.beds;
+    // build any bed kits on hand (free, no energy)
+    for (const kit of Object.keys(KITS)) {
+        if (count(G, kit) < 1) continue;
+        const i = B.findIndex((b) => !b.kind);
+        if (i >= 0) return act(G, { t: 'build', bed: i, kit });
+    }
     // harvest what's ready
     for (let i = 0; i < B.length; i++) if (ready(B[i]) && G.energy > 0) return act(G, { t: 'harvest', bed: i });
     // water what's growing (a clumsy bot forgets some)
@@ -155,6 +163,14 @@ function eveningTurn(G, bot) {
         }
     }
     if (count(G, 'compost') < 2 && G.coins > 120 && bot.skill > 0.6) return act(G, { t: 'order', item: 'compost', n: 3 });
+    // a raised bed for every plain bed, once the upgrades are paid for
+    const plain = G.beds.filter((b) => !b.kind).length - count(G, 'raised');
+    if (bot.skill > 0.6 && plain > 0 && G.coins - wholesale('raised') >= 160) return act(G, { t: 'order', item: 'raised', n: 1 });
+    // an evening out
+    if (!G.today.outing && bot.skill > 0.2) {
+        const who = outingPick(G, bot);
+        if (who) return act(G, { t: 'visit', who });
+    }
     return act(G, { t: 'sleep' });
 }
 
@@ -180,6 +196,17 @@ function orderPick(G, bot) {
     const affordable = list.filter((f) => wholesale('seed:' + f) * 2 <= G.coins);
     const pool = affordable.length ? affordable : list;
     return pool.sort((a, b) => score(b) - score(a))[0];
+}
+
+/** Who to spend the evening with: a friend whose chapter is ready, else whoever is nearest their next chapter. */
+function outingPick(G, bot) {
+    const list = friends(G);
+    if (!list.length) return null;
+    if (bot.skill < 0.5) { const r = bot.rng(); return r < 0.1 ? 'biscuit' : r < 0.45 ? bot.rng.pick(list) : null; }
+    const ready = list.find((w) => chapter(G, w)?.ready);
+    if (ready) return ready;
+    const gap = (w) => { const c = chapter(G, w); return c?.need?.hearts ? c.need.hearts - hearts(G, w) : c ? 99 : 999; };
+    return list.sort((a, b) => gap(a) - gap(b) || G.pts[b] - G.pts[a])[0];
 }
 
 function sceneTurn(G, bot) {

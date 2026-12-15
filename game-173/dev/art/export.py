@@ -6,13 +6,15 @@ RAW_DIR holds what prompts.mjs describes:
   <who>-neutral.png   1696x2528 portrait on a flat backdrop
   cut-<who>.png       the neutral portrait cut out by BiRefNet (RGBA)
   <who>-happy.png     the same portrait edited to a happy face, pixel-aligned with the neutral
-  cut-items.png       the 4x4 item sheet cut out by BiRefNet    -> art/items.webp, 4x4 cells of CELL px
+  items.png, cut-items.png     the first 4x4 item sheet, raw and cut out by BiRefNet
+  items2.png, cut-items2.png   the second (1.2.0)            -> art/items.webp: 4 columns x 8 rows of CELL px
 
 Portraits -> art/por/<who>[-happy]-<w>.webp with alpha, w in POR_WIDTHS.
   The happy look keeps the neutral cut-out's alpha. Only the pixels the edit changed (the face, a blush) come
   from the edit; the rest, edges included, is the cut-out's RGB, so no look grows a backdrop fringe, and both
   looks share one crop, so they swap without a jump. (game-170 does the same.)
-Items: every cell is trimmed to its picture and centred at 88% of the cell, so icons line up in the UI.
+Items: every cell is trimmed to its picture and centred at 88% of the cell, so icons line up in the UI. A cell
+  BiRefNet emptied (it took the glowing Moss Marigold for backdrop) is keyed out of the raw sheet's flat grey instead.
 
 Needs Pillow and numpy.
 """
@@ -74,19 +76,38 @@ def portraits(raw, who):
                                                   'WEBP', quality=84, method=6)
     print('  por', who, 'crop', box, f'aspect {(box[3]-box[1])/(box[2]-box[0]):.3f}', note)
 
-def items(src):
-    im = Image.open(src).convert('RGBA')
-    n = im.width // 4
-    out = Image.new('RGBA', (CELL * 4, CELL * 4), (0, 0, 0, 0))
-    for r in range(4):
-        for c in range(4):
-            cell = im.crop((c * n, r * n, c * n + n, r * n + n))
-            bb = cell.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
-            if not bb: continue
-            cell = cell.crop(bb)
-            s = CELL * 0.88 / max(cell.size)
-            cell = cell.resize((max(1, round(cell.width * s)), max(1, round(cell.height * s))), Image.LANCZOS)
-            out.alpha_composite(cell, (c * CELL + (CELL - cell.width) // 2, r * CELL + (CELL - cell.height) // 2))
+def keyed(raw_cell):
+    """Cut a cell out of the raw sheet's flat backdrop: alpha rises with the distance from the corners' grey."""
+    a = np.asarray(raw_cell.convert('RGB')).astype(np.float32)
+    k = 12
+    bg = np.median(np.concatenate([a[:k, :k], a[:k, -k:], a[-k:, :k], a[-k:, -k:]]).reshape(-1, 3), axis=0)
+    d = np.abs(a - bg).max(axis=2)
+    alpha = np.clip((d - 10) / 30, 0, 1)
+    m = Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5))
+    return Image.fromarray(np.dstack([a, np.asarray(m)]).astype(np.uint8), 'RGBA')
+
+def items(raw):
+    sheets = [('cut-items.png', 'items.png'), ('cut-items2.png', 'items2.png')]
+    out = Image.new('RGBA', (CELL * 4, CELL * 4 * len(sheets)), (0, 0, 0, 0))
+    for k, (cut, src) in enumerate(sheets):
+        im = Image.open(os.path.join(raw, cut)).convert('RGBA')
+        rawim = Image.open(os.path.join(raw, src)) if os.path.exists(os.path.join(raw, src)) else None
+        n = im.width // 4
+        for r in range(4):
+            for c in range(4):
+                box = (c * n, r * n, c * n + n, r * n + n)
+                cell = im.crop(box)
+                cover = (np.asarray(cell.getchannel('A')) > 24).mean()
+                if cover < 0.02 and rawim:
+                    cell = keyed(rawim.crop(box))
+                    print(f'  items: sheet {k + 1} cell {r * 4 + c} keyed from the raw sheet (cut-out was empty)')
+                bb = cell.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
+                if not bb: continue
+                cell = cell.crop(bb)
+                s = CELL * 0.88 / max(cell.size)
+                cell = cell.resize((max(1, round(cell.width * s)), max(1, round(cell.height * s))), Image.LANCZOS)
+                y = (k * 4 + r) * CELL
+                out.alpha_composite(cell, (c * CELL + (CELL - cell.width) // 2, y + (CELL - cell.height) // 2))
     out.save(os.path.join(ART, 'items.webp'), 'WEBP', quality=86, method=6)
     print('  items', out.size)
 
@@ -100,7 +121,8 @@ def main():
         if not f.endswith('.png'): continue
         stem = f[:-4]
         if stem.startswith('bg-') and want(stem[3:]): wide(os.path.join(raw, f), stem[3:])
-        elif stem == 'cut-items' and want('items'): items(os.path.join(raw, f))
+        elif stem == 'cut-items' and want('items'): items(raw)
+        elif stem.startswith('cut-items'): continue
         elif stem.startswith('cut-') and want(stem[4:]): portraits(raw, stem[4:])
 
 if __name__ == '__main__':

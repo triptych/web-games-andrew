@@ -1,17 +1,35 @@
 // The DOM layer: the HUD, the dialogue box, the garden bar, the evening panel, the ledger and friends sheets,
 // toasts and menus. Reads the sim; changes it only by handing commands to main.js (this.act).
 
-import { VERSION, UPGRADES, FESTIVAL_DAY, MAX_HEARTS, TYPE_CPS, COLS } from './config.js';
+import { VERSION, UPGRADES, FESTIVAL_DAY, MAX_HEARTS, TYPE_CPS, COLS, CHEER_PTS, CHEER_MAX } from './config.js';
 import { CAST, CUSTOMERS } from './sim/data/cast.js';
-import { FLOWERS, FERTS, BOUQUET, UI_ICONS, itemInfo, qty } from './sim/data/items.js';
+import { FLOWERS, FERTS, KITS, BOUQUET, UI_ICONS, UI_ICONS2, itemInfo, qty } from './sim/data/items.js';
 import { QUESTS, TIPS } from './sim/data/story.js';
 import {
     count, ready, canGrow, yieldOf, hearts, energyMax, catalog, wholesale, bouquetValue, visitsToday, requests,
+    chapter, friends, helperDay, shipRate,
 } from './sim/game.js';
+import { REST_ENERGY } from './config.js';
 import { porUrl } from './view/stage.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ATLAS_ROWS = 8;
+const WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** Day 1 is a Monday, so Juniper's Saturdays (game.js helperDay) fall on days 6, 13, 20 and 27. */
+export const weekday = (day) => WEEK[(day - 1) % 7];
+/** "Story: chapter 2 of 3 at 4 ♥", "…in 2 days", "…once something happens", "Story complete ✓". */
+function storyLine(G, who) {
+    const c = chapter(G, who);
+    if (!c) return 'Story complete ✓';
+    const k = `Chapter ${c.k} of ${c.of}`;
+    if (c.ready) return `✦ ${k} is ready: they may drop by, or spend the evening with them`;
+    const n = c.need;
+    if (n.hearts) return `${k} at ${n.hearts} ♥`;
+    if (n.wait) return `${k} in ${n.wait} day${n.wait > 1 ? 's' : ''}`;
+    return `${k}: ${esc(n.hint)}`;
+}
+const KIND_NAME = { raised: 'raised bed', cloche: 'under a glass cloche', frame: 'cold frame' };
 const SPEED = { slow: 0.55, normal: 1, fast: 2.2, instant: 0 };
 
 /** The icon for any item id, as an <i> using the painted sheet. */
@@ -23,8 +41,11 @@ export function iconHtml(id, cls = '') {
     else if (id.startsWith('seed:')) { idx = FLOWERS[id.slice(5)].icon; seed = true; }
     else if (FLOWERS[id]) idx = FLOWERS[id].icon;
     else if (FERTS[id]) idx = FERTS[id].icon;
+    else if (KITS[id]) idx = KITS[id].icon;
+    else if (id in UI_ICONS2) idx = UI_ICONS2[id];
     else idx = 0;
-    const x = (idx % 4) * 100 / 3, y = Math.floor(idx / 4) * 100 / 3;
+    // art/items.webp is 4 columns by ATLAS_ROWS rows
+    const x = (idx % 4) * 100 / 3, y = Math.floor(idx / 4) * 100 / (ATLAS_ROWS - 1);
     return `<i class="ico ${seed ? 'seed' : ''} ${cls}" style="background-position:${x}% ${y}%"></i>`;
 }
 
@@ -84,6 +105,12 @@ export class UI {
             this.friendsTab = t.dataset.tab; this.audio.sfx('page', 0.5); this.renderFriends();
         });
         $('ledger-body').addEventListener('click', (e) => this.ledgerClick(e));
+        $('outing-body').addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-who]');
+            if (!b || b.disabled) return;
+            this.closeScreen('outing');
+            this.act({ t: 'visit', who: b.dataset.who });
+        });
     }
 
     // ------------------------------------------------------------------ screens
@@ -198,23 +225,25 @@ export class UI {
         $('gbar').hidden = false;
         const b = G.beds[sel];
         let info;
+        const kind = b?.kind ? ` <small>(${KIND_NAME[b.kind]})</small>` : '';
         if (!b) info = 'Tap a bed.';
-        else if (!b.f) info = `<b>Bed ${sel + 1}</b> · empty${b.fert ? ` · fed with ${esc(FERTS[b.fert].name)}` : ''}. Sow some seeds.`;
+        else if (!b.f) info = `<b>Bed ${sel + 1}</b>${kind} · empty${b.fert ? ` · fed with ${esc(FERTS[b.fert].name)}` : ''}. Sow some seeds.`;
         else {
             const F = FLOWERS[b.f];
-            if (ready(b)) info = `<b>${esc(F.name)}</b> · ready! Harvest for ${yieldOf(b)} stems.`;
+            if (ready(b)) info = `<b>${esc(F.name)}</b>${kind} · ready! Harvest for ${yieldOf(b)} stems.`;
             else if (!canGrow(b)) info = `<b>${esc(F.name)}</b> won't grow without ${esc(FERTS[F.needs].name)}. Feed it.`;
-            else info = `<b>${esc(F.name)}</b> · day ${b.g} of ${F.days} · ${b.wet ? 'watered ✓' : '<b style="color:#3b7cc0">needs water</b>'}${b.fert ? ` · ${esc(FERTS[b.fert].name)}` : ''}${b.dry ? '' : ' · perfect so far'}`;
+            else info = `<b>${esc(F.name)}</b>${kind} · day ${b.g} of ${F.days} · ${b.wet ? 'watered ✓' : '<b style="color:#3b7cc0">needs water</b>'}${b.fert ? ` · ${esc(FERTS[b.fert].name)}` : ''}${b.dry ? '' : ' · perfect so far'}`;
         }
         if (G.energy <= 0) info += ' <i>You\'re out of energy for today.</i>';
         $('gbar-info').innerHTML = info;
         const seeds = Object.keys(FLOWERS).some((f) => count(G, 'seed:' + f) > 0);
         const ferts = Object.keys(FERTS).some((f) => count(G, f) > 0);
+        const kits = Object.keys(KITS).some((k) => count(G, k) > 0);
         const en = G.energy > 0;
         const can = {
             sow: b && !b.f && seeds && en,
             water: b && b.f && !b.wet && !ready(b) && en,
-            fert: b && !b.fert && !ready(b) && ferts,
+            fert: b && ((!b.fert && !ready(b) && ferts) || (!b.kind && kits)),
             harvest: b && ready(b) && en,
             clear: b && (b.f || b.fert) && !ready(b),
             open: true,
@@ -285,9 +314,13 @@ export class UI {
                 `<button class="btn${want[f] ? ' want' : ''}" data-sow="${f}">${iconHtml('seed:' + f)}${esc(FLOWERS[f].name)} <small>×${count(G, 'seed:' + f)}</small>${want[f] ? ` <span class="for">for ${esc(want[f])}</span>` : ''}</button>`).join('')
                 + '<button class="btn" data-buy="1">Order seeds…</button>';
         } else {
-            const have = Object.keys(FERTS).filter((f) => count(G, f) > 0);
-            el.innerHTML = '<span class="label">Feed:</span>' + have.map((f) =>
-                `<button class="btn" data-fert="${f}" title="${esc(FERTS[f].text)}">${iconHtml(f)}${esc(FERTS[f].name)} <small>×${count(G, f)}</small></button>`).join('');
+            const b = G.beds[sel];
+            const have = b && !b.fert && !ready(b) ? Object.keys(FERTS).filter((f) => count(G, f) > 0) : [];
+            const kits = b && !b.kind ? Object.keys(KITS).filter((k) => count(G, k) > 0) : [];
+            el.innerHTML = (have.length ? '<span class="label">Feed:</span>' : '') + have.map((f) =>
+                `<button class="btn" data-fert="${f}" title="${esc(FERTS[f].text)}">${iconHtml(f)}${esc(FERTS[f].name)} <small>×${count(G, f)}</small></button>`).join('')
+                + (kits.length ? '<span class="label">Build:</span>' : '') + kits.map((k) =>
+                `<button class="btn" data-kit="${k}" title="${esc(KITS[k].text)}">${iconHtml(k)}${esc(KITS[k].name)} <small>×${count(G, k)}</small></button>`).join('');
         }
     }
 
@@ -305,6 +338,34 @@ export class UI {
         if (G.day === FESTIVAL_DAY - 1 && !G.bouquets.length) sum += ' Arrange your festival bouquet tonight!';
         $('eve-sum').innerHTML = sum;
         $('eve-tip').textContent = `Biscuit: "${TIPS[(G.day - 1) % TIPS.length]}"`;
+        const out = $('eve-out');
+        out.disabled = !!T.outing;
+        const ready = friends(G).filter((w) => chapter(G, w)?.ready);
+        out.innerHTML = T.outing ? 'A lovely evening ✓' : `Spend the evening…${ready.length ? ' <span class="dot">✦</span>' : ''}`;
+    }
+
+    /** The evening-out sheet: everyone you've met, with their hearts and whether a chapter is ready, and Biscuit. */
+    openOuting() {
+        this.renderOuting();
+        this.openScreen('outing');
+    }
+    renderOuting() {
+        const G = this.G;
+        if (!G) return;
+        const list = friends(G).sort((a, b) => !!chapter(G, b)?.ready - !!chapter(G, a)?.ready || G.pts[b] - G.pts[a]);
+        let h = '<div class="list">';
+        for (const id of list) {
+            const C = CAST[id], n = hearts(G, id), c = chapter(G, id);
+            const what = c?.ready ? `<b class="ready">✦ Chapter ${c.k} of ${c.of} is ready</b>` : storyLine(G, id);
+            h += `<div class="item"><img class="face" alt="" src="${porUrl(id, n >= 5, 120)}" loading="lazy">
+                <div class="grow"><div class="nm">${esc(C.name)}</div><div class="hearts">${'♥'.repeat(n)}<span class="e">${'♥'.repeat(MAX_HEARTS - n)}</span></div>
+                <div class="sub">${what}</div></div><button class="btn${c?.ready ? ' gold' : ''}" data-who="${id}">Go</button></div>`;
+        }
+        if (!list.length) h += '<p class="note"><i>You haven\'t met anyone yet. Open the shop!</i></p>';
+        h += `<div class="item"><img class="face" alt="" src="${porUrl('biscuit', false, 120)}" loading="lazy">
+            <div class="grow"><div class="nm">Stay in with Biscuit</div><div class="sub">An early night: +${REST_ENERGY} energy tomorrow morning.</div></div>
+            <button class="btn" data-who="biscuit">Stay in</button></div></div>`;
+        $('outing-body').innerHTML = h;
     }
     hideEvening() { $('eve').hidden = true; }
 
@@ -325,7 +386,7 @@ export class UI {
             h += '<p class="note">Wholesale, from the seed merchant in town. It all arrives in time for the morning.</p><div class="list">';
             for (const id of catalog(G)) {
                 const I = itemInfo(id), c = wholesale(id);
-                const sub = id.startsWith('seed:') ? `${FLOWERS[I.flower].days} days · ${FLOWERS[I.flower].yield} stems · sells ${FLOWERS[I.flower].price}c${FLOWERS[I.flower].needs ? ` · needs ${FERTS[FLOWERS[I.flower].needs].name}` : ''}` : esc(FERTS[id].text);
+                const sub = id.startsWith('seed:') ? `${FLOWERS[I.flower].days} days · ${FLOWERS[I.flower].yield} stems · sells ${FLOWERS[I.flower].price}c${FLOWERS[I.flower].needs ? ` · needs ${FERTS[FLOWERS[I.flower].needs].name}` : ''}` : esc((FERTS[id] || KITS[id]).text);
                 h += `<div class="item">${iconHtml(id, 'big')}<div class="grow"><div class="nm">${esc(I.name)} <small>· ${c}c</small></div><div class="sub">${sub} · have ${count(G, id)}</div></div>
                     <button class="btn" data-order="${id}" data-n="1" ${G.coins < c ? 'disabled' : ''}>+1</button>
                     <button class="btn" data-order="${id}" data-n="5" ${G.coins < c * 5 ? 'disabled' : ''}>+5</button></div>`;
@@ -348,13 +409,16 @@ export class UI {
                     `<div class="item">${iconHtml('bouquet', 'big')}<div class="grow"><div class="nm">${i === 0 ? 'Your finest bouquet' : 'Bouquet'} · ${b.value}c</div><div class="sub">${b.flowers.map((f) => FLOWERS[f].name).join(', ')}</div></div></div>`).join('') + '</div>';
             }
         } else if (this.ledgerTab === 'ship') {
-            h += '<p class="note">Bramble carries spare stems to the city market. It pays half price, but it never runs out of buyers.</p><div class="list">';
+            h += G.flags.barge
+                ? '<p class="note">Sorrel\'s flower barge, the Duckling, carries spare stems to the markets downstream. It pays two thirds of the shop price, and it never runs out of buyers.</p><div class="list">'
+                : '<p class="note">Bramble carries spare stems to the city market. It pays half price, but it never runs out of buyers.</p><div class="list">';
+            const rate = shipRate(G);
             const have = Object.keys(FLOWERS).filter((f) => count(G, f) > 0);
             if (!have.length) h += '<p class="note"><i>No flowers in stock.</i></p>';
             for (const f of have) {
-                const each = Math.round(FLOWERS[f].price * 0.5), n = count(G, f);
-                h += `<div class="item">${iconHtml(f, 'big')}<div class="grow"><div class="nm">${esc(FLOWERS[f].name)}</div><div class="sub">have ${n} · ${each}c each in the city, ${FLOWERS[f].price}c in the shop</div></div>
-                    <button class="btn" data-ship="${f}" data-n="1">Ship 1</button><button class="btn" data-ship="${f}" data-n="${n}">All ${Math.round(FLOWERS[f].price * 0.5 * n)}c</button></div>`;
+                const each = Math.round(FLOWERS[f].price * rate), n = count(G, f);
+                h += `<div class="item">${iconHtml(f, 'big')}<div class="grow"><div class="nm">${esc(FLOWERS[f].name)}</div><div class="sub">have ${n} · ${each}c each ${G.flags.barge ? 'downstream' : 'in the city'}, ${FLOWERS[f].price}c in the shop</div></div>
+                    <button class="btn" data-ship="${f}" data-n="1">Ship 1</button><button class="btn" data-ship="${f}" data-n="${n}">All ${Math.round(FLOWERS[f].price * rate * n)}c</button></div>`;
             }
             h += '</div>';
         } else {
@@ -397,14 +461,15 @@ export class UI {
         for (const t of document.querySelectorAll('#friends-tabs .tab')) t.classList.toggle('on', t.dataset.tab === this.friendsTab);
         let h = '';
         if (this.friendsTab === 'friends') {
-            h += '<p class="note">Sell people what they like, help with their favours, and talk with them when they visit in the evening.</p><div class="list">';
+            h += '<p class="note">Sell people what they like, help with their favours, and spend evenings with them. Each has a story in three chapters.</p><div class="list">';
             for (const id of CUSTOMERS) {
                 const C = CAST[id], n = hearts(G, id);
-                const met = G.pts[id] > 0 || Object.values(G.quests).length && Object.keys(G.quests).some((q) => QUESTS[q].who === id);
+                const met = !!G.met?.[id];
                 h += `<div class="item"><img class="face" alt="" src="${porUrl(id, n >= 5, 120)}" loading="lazy">
                     <div class="grow"><div class="nm">${esc(C.name)} <small style="color:var(--ink-dim)">· ${esc(C.kin)}</small></div>
                     <div class="hearts">${'♥'.repeat(n)}<span class="e">${'♥'.repeat(MAX_HEARTS - n)}</span></div>
-                    <div class="sub">${met ? 'Likes ' + C.likes.map((l) => iconHtml(l)).join('') : '<i>Not met yet.</i>'}${C.sells.length && met ? ' · sells ' + C.sells.map((s) => iconHtml(s)).join('') : ''}</div></div></div>`;
+                    <div class="sub">${met ? 'Likes ' + C.likes.filter((l) => itemInfo(l)).map((l) => iconHtml(l)).join('') : '<i>Not met yet.</i>'}${C.sells.length && met ? ' · sells ' + C.sells.map((s) => (itemInfo(s) ? iconHtml(s) : 'seeds')).join('') : ''}</div>
+                    ${met ? `<div class="sub story">${storyLine(G, id)}</div>` : ''}</div></div>`;
             }
             h += '</div>';
         } else if (this.friendsTab === 'quests') {
@@ -445,7 +510,13 @@ export class UI {
                 case 'heart': this.toast(`♥ ${esc(CAST[e.who].name)} · ${e.hearts} heart${e.hearts > 1 ? 's' : ''}`, 'heart'); break;
                 case 'quest': if (QUESTS[e.id].item) this.toast(`Favour for ${esc(CAST[e.who].name)}: ${esc(qty(QUESTS[e.id].item, QUESTS[e.id].n))}`); break;
                 case 'questDone': this.toast(`✓ Favour done${e.onTime ? '' : ' (late)'}`); break;
-                case 'dawn': this.toast(`☀ Day ${e.day}`); break;
+                case 'dawn':
+                    this.toast(`☀ Day ${e.day} · ${weekday(e.day)}`);
+                    if (e.helper) this.toast('💧 Juniper (and Gerald) watered every bed. It\'s Saturday!');
+                    if (e.rested) this.toast(`☕ A good night's sleep: +${REST_ENERGY} energy`);
+                    break;
+                case 'gift': this.toast(e.coins ? `${iconHtml('coins')} +${e.coins}c` : `${iconHtml(e.item)} ${esc(qty(e.item, e.n))}`); break;
+                case 'build': this.toast(`${iconHtml(e.kit)} ${esc(KITS[e.kit].name)} built on bed ${e.bed + 1}`); break;
                 case 'harvest': this.toast(`${iconHtml(e.flower)} +${e.n} ${esc(FLOWERS[e.flower][e.n === 1 ? 'one' : 'many'])}`); break;
                 default: break;
             }
@@ -460,8 +531,8 @@ export class UI {
         $('end-title').textContent = ({ gold: 'Gold Ribbon', silver: 'Silver Ribbon', bronze: 'Bronze Ribbon', rosette: 'Heartfelt Rosette' })[R.tier];
         $('end-body').innerHTML = `<table>
             <tr><td>Your bouquet</td><td>${R.flowers.length ? R.flowers.map((f) => esc(FLOWERS[f].name)).join(', ') : 'none'}</td><td>${R.value}</td></tr>
-            <tr><td>Friends cheering</td><td>${R.friends} × 12</td><td>${R.friends * 12}</td></tr>
-            <tr><td>Reputation</td><td>half your ★</td><td>${R.score - R.value - R.friends * 12}</td></tr>
+            <tr><td>Friends cheering</td><td>${Math.min(R.friends, CHEER_MAX)} × ${CHEER_PTS}${R.friends > CHEER_MAX ? ` <small>(of ${R.friends})</small>` : ''}</td><td>${Math.min(R.friends, CHEER_MAX) * CHEER_PTS}</td></tr>
+            <tr><td>Reputation</td><td>half your ★</td><td>${R.score - R.value - Math.min(R.friends, CHEER_MAX) * CHEER_PTS}</td></tr>
             <tr><td>Score</td><td></td><td><b>${R.score}</b></td></tr></table>`;
         this.openScreen('end');
     }

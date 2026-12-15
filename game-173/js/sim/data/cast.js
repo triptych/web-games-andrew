@@ -1,7 +1,7 @@
 // The people of Thimbledown who come into Moss & Marigold. Pure data: the sim, the bot, the UI and the art prompts
 // (dev/art/prompts.mjs) all read it. `look` is what the portrait painter was told; `likes` are the items a customer
 // asks for (and accepts as a substitute); `sells` is what they bring to sell; `voice` is the pitch of their
-// typing blips (js/audio.js).
+// typing blips (js/audio.js); `from` is the day a newcomer first comes in (1.2.0).
 
 export const CAST = {
     biscuit: {
@@ -48,6 +48,27 @@ export const CAST = {
         name: 'Mayor Oakhart', kin: 'treant', color: '#6f8a4a', voice: 0.55, customer: true,
         look: 'Mayor Oakhart, a kindly elderly treant mayor whose face is carved in warm living oak bark, a long beard of moss and trailing ivy, small white blossoms in the branches of his crown, wearing a burgundy waistcoat with a gold mayoral chain and a brass pocket watch',
         likes: ['sunflower', 'bouquet', 'moonbell', 'firelily'], sells: [],
+    },
+    // ---- 1.2.0: four more villagers
+    corvin: {
+        name: 'Corvin', kin: 'crow-kin seed trader', color: '#5b4a7a', voice: 0.92, customer: true, from: 3,
+        look: 'Corvin Blackquill, a lanky crow-kin travelling seed merchant in his thirties with glossy blue-black feathers instead of hair, swept back, a few longer feathers at his temples, sharp friendly amber eyes, a small brass monocle, a long patched plum-coloured travelling coat with dozens of little pockets stuffed with paper seed packets, a wide-brimmed hat with one feather, a wicker satchel, a sly charming smile',
+        likes: ['peony', 'poppy', 'rose', 'mossmarigold'], sells: ['seeds'],
+    },
+    sorrel: {
+        name: 'Sorrel', kin: 'otter-kin ferrywoman', color: '#3f8a8c', voice: 1.18, customer: true, from: 6,
+        look: 'Sorrel, a sturdy cheerful otter-kin ferrywoman in her twenties with sleek brown otter fur on her cheeks and forearms, small round otter ears, whiskers, short tousled chestnut hair, a butter-yellow oilskin coat open over a blue and cream striped sailor shirt, rolled-up trousers, a long wooden ferry pole resting on her shoulder, a wide whiskery grin',
+        likes: ['waterlily', 'sweetpea', 'daisy', 'seathrift'], sells: [],
+    },
+    lumi: {
+        name: 'Lumi', kin: 'moth-kin lamplighter', color: '#9a86b8', voice: 1.3, customer: true, from: 8,
+        look: 'Lumi, a shy young moth-kin lamplighter woman with large soft feathery cream antennae, a fluffy cream fur collar at her neck, big dark gentle eyes, pale lavender hair in a low bun, soft dusty-brown and cream moth wings folded around her shoulders like a cloak, a thick knitted plum scarf, holding a long brass lamplighter\'s pole with a tiny glowing flame at its tip, a timid hopeful smile',
+        likes: ['jasmine', 'moonbell', 'lavender'], sells: [],
+    },
+    pebble: {
+        name: 'Pebble', kin: 'moss golem', color: '#7d8b6a', voice: 0.68, customer: true, from: 4,
+        look: 'Pebble, a small round friendly stone golem about the size of a child, made of smooth grey river stones fitted together, with patches of soft green moss and three tiny clover sprouts growing on top of its head, two glowing round amber eyes and a little carved smile, stubby stone arms carefully holding a small dented tin watering can',
+        likes: ['snapdragon', 'sweetpea', 'daisy', 'seed:daisy'], sells: [],
     },
 };
 

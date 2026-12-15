@@ -25,8 +25,8 @@ const C = await import('../js/config.js');
 const Gm = await import('../js/sim/game.js');
 const Bt = await import('../js/sim/bot.js');
 const { CAST, CUSTOMERS } = await import('../js/sim/data/cast.js');
-const { FLOWERS, FERTS, itemInfo } = await import('../js/sim/data/items.js');
-const { BANKS, QUESTS, SCENES, TIPS } = await import('../js/sim/data/story.js');
+const { FLOWERS, FERTS, KITS, itemInfo } = await import('../js/sim/data/items.js');
+const { BANKS, QUESTS, SCENES, TIPS, HANGOUTS, STAY_IN } = await import('../js/sim/data/story.js');
 
 let fails = 0, checks = 0;
 const ok = (cond, msg) => {
@@ -75,7 +75,8 @@ if (want('data')) {
     const SPEAK = /^(\w+)(\.happy)?: /;
     const lineOk = (l, where) => {
         if (typeof l !== 'string') return ok(Array.isArray(l.choice) && l.choice.length >= 2, `${where}: a choice has answers`)
-            && l.choice.every((c, i) => ok(typeof c.text === 'string' && lineOk(c.reply, `${where} answer ${i}`), `${where}: answer ${i} is whole`));
+            && l.choice.every((c, i) => ok(typeof c.text === 'string' && [].concat(c.reply).length > 0
+                && [].concat(c.reply).every((r, j) => lineOk(r, `${where} answer ${i}.${j}`)), `${where}: answer ${i} is whole`));
         const body = l.replace(/^\?!?\w+ /, '');
         if (body.startsWith('> ')) return true;
         const m = SPEAK.exec(body);
@@ -84,14 +85,43 @@ if (want('data')) {
     for (const [id, S] of Object.entries(SCENES)) {
         const lines = Array.isArray(S) ? S : S.lines;
         ok(lines.length > 0, `scene ${id} has lines`);
-        if (!Array.isArray(S)) ok(CAST[S.with] && C.SCENE_HEARTS.includes(S.hearts), `scene ${id} is with a real person at a real threshold`);
+        if (!Array.isArray(S)) {
+            const m = /^(\w+)-(\d)$/.exec(id);
+            ok(m && m[1] === S.with && CAST[S.with]?.customer, `scene ${id} is chapter ${m?.[2]} of ${S.with}'s storyline`);
+            const prev = SCENES[`${S.with}-${+m[2] - 1}`];
+            ok(S.hearts >= 1 && S.hearts <= C.MAX_HEARTS && (!prev || prev.hearts < S.hearts), `scene ${id} needs more hearts than the chapter before`);
+            ok(!S.bg || ['lane', 'evening', 'shop', 'garden'].includes(S.bg), `scene ${id} has a real backdrop`);
+            if (S.req) ok(S.req.startsWith('quest:') ? !!QUESTS[S.req.slice(6)] : true, `scene ${id} waits for a real favour`);
+            if (S.req) ok(!!S.hint, `scene ${id} says what it waits for`);
+            for (const r of [].concat(S.reward || [])) {
+                ok(!r.unlock || FLOWERS[r.unlock], `scene ${id} unlocks a real flower`);
+                for (const k of Object.keys(r.give || {})) ok(!!itemInfo(k), `scene ${id} gives a real item (${k})`);
+            }
+        }
         lines.forEach((l, i) => lineOk(l, `scene ${id}:${i}`));
     }
+    // a flag a scene line or a reward tests is set somewhere: by a choice, a scene reward or a favour
+    const set = new Set(), used = new Set();
+    for (const S of Object.values(SCENES)) {
+        for (const l of Array.isArray(S) ? S : S.lines) {
+            if (typeof l === 'string') { const m = /^\?!?(\w+) /.exec(l); if (m) used.add(m[1]); } else for (const c of l.choice) if (c.flag) set.add(c.flag);
+        }
+        for (const r of [].concat(S.reward || [])) { if (r.flag) set.add(r.flag); if (r.if) used.add(r.if.replace('!', '')); }
+        if (S.req && !S.req.startsWith('quest:')) used.add(S.req.replace('!', ''));
+    }
+    for (const Q of Object.values(QUESTS)) if (Q.reward.flag) set.add(Q.reward.flag);
+    for (const f of used) ok(set.has(f), `the flag ${f} can be set`);
+    for (const who of CUSTOMERS) {
+        ok(HANGOUTS[who]?.length >= 2, `${who} has evenings out`);
+        HANGOUTS[who].forEach((H, i) => H.lines.forEach((l, j) => lineOk(l, `hangout ${who} ${i}:${j}`)));
+        ok(!!SCENES[`${who}-3`], `${who} has a third chapter`);
+    }
+    STAY_IN.forEach((H, i) => H.lines.forEach((l, j) => lineOk(l, `stay in ${i}:${j}`)));
     for (const who of CUSTOMERS) {
         ok(CAST[who].customer, `${who} is a customer`);
         for (const k of ['greet', 'ask', 'thanks', 'discount', 'sorry', 'chat']) ok(BANKS[who]?.[k]?.length > 0, `${who} has ${k} lines`);
         if (CAST[who].sells.length) for (const k of ['offerAsk', 'offerYes', 'offerNo']) ok(BANKS[who][k]?.length > 0, `${who} sells, so has ${k} lines`);
-        for (const l of [...CAST[who].likes, ...CAST[who].sells]) ok(!!itemInfo(l), `${who} likes/sells a real item (${l})`);
+        for (const l of [...CAST[who].likes, ...CAST[who].sells]) ok(!!itemInfo(l) || l === 'seeds', `${who} likes/sells a real item (${l})`);
         for (let k = 1; k <= 2; k++) ok(!!SCENES[`${who}-${k}`], `${who} has friendship scene ${k}`);
     }
     for (const [id, Q] of Object.entries(QUESTS)) {
@@ -105,12 +135,15 @@ if (want('data')) {
         Q.done.forEach((l, i) => lineOk(l, `quest ${id} done ${i}`));
     }
     // every flower can be reached: a starting flower or a quest's unlock, and its needs can be bought or given
-    const reach = new Set(C.START.flowers);
+    const reach = new Set([...C.START.flowers, ...Gm.CART_RARE]);
     for (const Q of Object.values(QUESTS)) if (Q.reward.unlock) reach.add(Q.reward.unlock);
+    for (const S of Object.values(SCENES)) for (const r of [].concat(S.reward || [])) if (r.unlock) reach.add(r.unlock);
+    const icons = [...Object.values(FLOWERS), ...Object.values(FERTS), ...Object.values(KITS)].map((x) => x.icon);
+    ok(new Set(icons).size === icons.length, 'no two items share an icon');
     for (const [f, F] of Object.entries(FLOWERS)) {
         ok(reach.has(f), `${f} can be unlocked`);
         if (F.needs) ok(FERTS[F.needs] && (CUSTOMERS.some((w) => CAST[w].sells.includes(F.needs)) || Object.values(QUESTS).some((Q) => Q.reward.give?.[F.needs])), `${f}'s ${F.needs} can be had`);
-        ok(F.icon >= 0 && F.icon < 16, `${f} has an icon on the sheet`);
+        ok(F.icon >= 0 && F.icon < 32, `${f} has an icon on the sheet`);
     }
     ok(TIPS.length >= 7, 'Biscuit has a week of tips');
 }
@@ -350,6 +383,213 @@ if (want('requests')) {
     ok(shown && G.day > C.FESTIVAL_DAY, 'over a whole bot game, every open favour is listed each morning');
 }
 
+// ====================================================================== stories (1.2.0: storylines, evenings out)
+if (want('stories')) {
+    section('stories');
+    /** Play the current scene to its end, answering choice `pick` (a number, or a function of the choice). */
+    const playScene = (G, pick = 0) => {
+        while (G.mode === 'scene') {
+            const cur = G.scene.lines[G.scene.i];
+            if (typeof cur === 'string') Gm.act(G, { t: 'line' });
+            else Gm.act(G, { t: 'choose', i: typeof pick === 'function' ? pick(cur.choice) : pick });
+        }
+    };
+    const toEvening = (G) => { Gm.act(G, { t: 'open' }); Gm.act(G, { t: 'close' }); };
+    
+    // chapters play in order, a chapter at a time, and wait CHAPTER_GAP days for the next
+    let G = fresh(31);
+    G.met.bramble = true;
+    G.pts.bramble = C.HEART_PTS * 7;
+    toEvening(G);
+    ok(G.scene?.id === 'bramble-1', 'with 7 hearts, chapter 1 still comes first');
+    playScene(G);
+    ok(G.mode === 'evening' && Gm.chapter(G, 'bramble').id === 'bramble-2' && !Gm.chapter(G, 'bramble').ready, 'chapter 2 is next, but not tonight');
+    ok(Gm.chapter(G, 'bramble').need.wait === C.CHAPTER_GAP, `it waits ${C.CHAPTER_GAP} days`);
+    Gm.act(G, { t: 'sleep' }); toEvening(G);
+    ok(G.mode === 'evening', 'the next evening: still waiting');
+    Gm.act(G, { t: 'sleep' }); toEvening(G);
+    ok(G.scene?.id === 'bramble-2', `${C.CHAPTER_GAP} days later chapter 2 drops by`);
+
+    // a choice is remembered, and the next chapter follows it
+    playScene(G, (ch) => ch.findIndex((c) => c.flag === 'brambleTravels'));
+    ok(G.flags.brambleTravels && !G.flags.brambleStays, 'the choice sets its flag');
+    for (let d = 0; d < 5 && G.scene?.id !== 'bramble-3'; d++) { playScene(G); Gm.act(G, { t: 'sleep' }); toEvening(G); }
+    ok(G.scene?.id === 'bramble-3', 'chapter 3 comes once its hearts and the gap allow');
+    const text = G.scene.lines.filter((l) => typeof l === 'string').join('\n');
+    ok(/I WENT/.test(text) && !/letter wall/.test(text), 'chapter 3 follows the choice made in chapter 2 (she travelled)');
+    ok(!G.flowers.includes('seathrift'), 'Sea Thrift is not unlocked yet');
+    playScene(G);
+    ok(G.flowers.includes('seathrift') && G.inv['seed:seathrift'] === 3, 'the chapter\'s reward (Sea Thrift, 3 packets) is given when it ends');
+    ok(Gm.chapter(G, 'bramble') === null, 'Bramble\'s storyline is complete');
+    // the other path
+    G = fresh(32);
+    G.day = 5; G.met.bramble = true; G.pts.bramble = C.HEART_PTS * 7; G.flags.brambleStays = true;
+    G.seen['bramble-1'] = 0; G.seen['bramble-2'] = 0;
+    toEvening(G);
+    const t2 = G.scene.lines.filter((l) => typeof l === 'string').join('\n');
+    ok(G.scene.id === 'bramble-3' && /letter wall/.test(t2) && !/I WENT/.test(t2), 'having asked her to stay, chapter 3 is the letter wall instead');
+
+    // a conditional reward follows the story: Sorrel's barge or her harbour badge
+    for (const [flag, barge] of [['sorrelChange', true], [null, false]]) {
+        G = fresh(33);
+        G.day = 12; G.met.sorrel = true; G.pts.sorrel = C.HEART_PTS * 6; G.seen['sorrel-1'] = 0; G.seen['sorrel-2'] = 0;
+        if (flag) G.flags[flag] = true;
+        const c0 = G.coins;
+        toEvening(G);
+        ok(G.scene?.id === 'sorrel-3', 'Sorrel\'s chapter 3 drops by');
+        const earned = G.today.earned;
+        playScene(G);
+        ok(!!G.flags.barge === barge && (barge ? true : G.coins - c0 - earned === 80), barge ? 'the flower barge if you said "something new"' : '80 coins and the harbour if not');
+    }
+    // a chapter waiting on someone else's story
+    G = fresh(34);
+    G.day = 12; G.met.corvin = true; G.pts.corvin = C.HEART_PTS * 6; G.seen['corvin-1'] = 0; G.seen['corvin-2'] = 0;
+    ok(!Gm.chapter(G, 'corvin').ready && Gm.chapter(G, 'corvin').need.hint, 'Corvin\'s last chapter waits for Marigold\'s page, and says so');
+    G.flags.marigoldPage = true;
+    ok(Gm.chapter(G, 'corvin').ready, 'once Thessaly has found it, it is ready');
+
+    // newcomers arrive on their day
+    G = fresh(35);
+    const seen = new Set();
+    for (let d = 0; d < 8; d++) {
+        Gm.act(G, { t: 'open' });
+        if (G.mode === 'shop') for (const V of [G.visit, ...G.queue]) if (V) seen.add(`${V.who}@${G.day}`);
+        Gm.act(G, { t: 'close' }); playScene(G); Gm.act(G, { t: 'sleep' });
+    }
+    ok(![...seen].some((k) => { const [w, d] = k.split('@'); return (CAST[w].from || 1) > +d; }), 'nobody comes in before their arrival day');
+
+    // spending the evening with a friend
+    G = fresh(36);
+    toEvening(G);
+    ok(!Gm.act(G, { t: 'visit', who: 'pip' }), 'you can only spend time with someone you have met');
+    G.met.pip = true;
+    const p0 = G.pts.pip;
+    ok(Gm.act(G, { t: 'visit', who: 'pip' }) && G.mode === 'scene' && G.scene.with === 'pip' && G.scene.id === 'hang-pip', 'an evening out with Pip (no chapter is due: a hangout)');
+    playScene(G);
+    ok(G.pts.pip - p0 >= C.HANGOUT_PTS + 1 && G.mode === 'evening', 'it is worth friendship, and returns to the evening');
+    ok(!Gm.act(G, { t: 'visit', who: 'pip' }), 'one evening out a night');
+    Gm.act(G, { t: 'sleep' }); toEvening(G); playScene(G);
+    Gm.act(G, { t: 'visit', who: 'pip' });
+    ok(G.hangouts.pip === 2, 'the next evening out with Pip is a different one');
+    playScene(G);
+    G = fresh(38);
+    G.met.pip = true; G.pts.pip = C.HEART_PTS * 2;
+    G.today.sceneDone = true;              // a different friend dropped by tonight
+    toEvening(G);
+    Gm.act(G, { t: 'visit', who: 'pip' });
+    ok(G.scene?.id === 'pip-1', 'spending the evening with a friend whose chapter is ready plays it');
+    playScene(G);
+    // staying in
+    Gm.act(G, { t: 'sleep' }); toEvening(G); playScene(G);
+    ok(Gm.act(G, { t: 'visit', who: 'biscuit' }) && G.scene.with === 'biscuit', 'or stay in with Biscuit');
+    playScene(G);
+    Gm.act(G, { t: 'sleep' });
+    ok(G.energy === Gm.energyMax(G) + C.REST_ENERGY && !G.rested, `a night in: ${C.REST_ENERGY} more energy the next morning`);
+    Gm.act(G, { t: 'open' }); Gm.act(G, { t: 'close' }); playScene(G); Gm.act(G, { t: 'sleep' });
+    ok(G.energy === Gm.energyMax(G), 'just the once');
+
+    // Juniper's Saturdays
+    G = fresh(37);
+    G.flags.juniperHelps = true;
+    Gm.act(G, { t: 'plant', bed: 0, flower: 'daisy' });
+    while (G.day % 7 !== C.HELPER_DAY - 1) { toEvening(G); playScene(G); Gm.act(G, { t: 'sleep' }); G.beds[0].g = 0; }
+    toEvening(G); playScene(G); Gm.act(G, { t: 'sleep' });
+    ok(Gm.helperDay(G.day) && G.beds[0].wet, 'on Saturday the beds are watered at dawn');
+    toEvening(G); playScene(G); Gm.act(G, { t: 'sleep' });
+    ok(!G.beds[0].wet || Gm.ready(G.beds[0]), 'but not on Sunday');
+
+    // Sorrel's barge: her third chapter, after you encouraged her to change, ships at a better rate
+    G = fresh(7);
+    G.inv.daisy = 4;
+    G.flags.sorrelChange = true;
+    G.pts.sorrel = C.HEART_PTS * 6;
+    G.met.sorrel = true;
+    G.seen['sorrel-1'] = G.seen['sorrel-2'] = 0;
+    G.day = Math.max(G.day, 8);
+    toEvening(G);
+    ok(G.mode === 'scene' && G.scene.id === 'sorrel-3', 'Sorrel\'s third chapter drops by once it is ready');
+    playScene(G);
+    ok(G.flags.barge && Gm.shipRate(G) === C.BARGE_RATE, 'the barge sails');
+    const c2 = G.coins;
+    G.mode = 'shop';
+    ok(Gm.act(G, { t: 'ship', item: 'daisy', n: 2 }) && G.coins === c2 + Math.round(FLOWERS.daisy.price * C.BARGE_RATE * 2), 'and ships at the barge\'s rate');
+}
+
+// ====================================================================== kits, beds, Corvin's cart, old saves
+if (want('kits')) {
+    section('kits');
+    let G = fresh(41);
+    ok(Gm.catalog(G).includes('raised') && Gm.catalog(G).includes('cloche') && !Gm.catalog(G).includes('frame'), 'raised beds and cloches are in the catalogue; cold frames wait for Pebble');
+    G.coins = 500;
+    ok(Gm.act(G, { t: 'order', item: 'raised', n: 1 }) && G.inv.raised === 1, 'order a raised bed kit');
+    ok(!Gm.act(G, { t: 'build', bed: 0, kit: 'cloche' }), 'cannot build a kit you do not have');
+    ok(Gm.act(G, { t: 'build', bed: 0, kit: 'raised' }) && G.beds[0].kind === 'raised' && !G.inv.raised, 'build it into bed 1');
+    Gm.act(G, { t: 'order', item: 'raised', n: 1 });
+    ok(!Gm.act(G, { t: 'build', bed: 0, kit: 'raised' }), 'a bed takes one improvement');
+    Gm.act(G, { t: 'plant', bed: 0, flower: 'daisy' });
+    Gm.act(G, { t: 'plant', bed: 1, flower: 'daisy' });
+    ok(Gm.yieldOf(G.beds[0]) === Gm.yieldOf(G.beds[1]) + 1, 'a raised bed gives one more stem');
+    G.beds[0].g = FLOWERS.daisy.days;
+    Gm.act(G, { t: 'harvest', bed: 0 });
+    ok(G.beds[0].kind === 'raised' && !G.beds[0].f, 'the bed stays raised after the harvest');
+    Gm.act(G, { t: 'clear', bed: 1 }) ;
+    // cloche
+    Gm.act(G, { t: 'order', item: 'cloche', n: 1 });
+    ok(Gm.act(G, { t: 'build', bed: 2, kit: 'cloche' }), 'build a cloche');
+    Gm.act(G, { t: 'plant', bed: 2, flower: 'tulip' });
+    Gm.act(G, { t: 'open' }); Gm.act(G, { t: 'close' });
+    while (G.mode === 'scene') Gm.act(G, { t: G.scene.lines[G.scene.i]?.choice ? 'choose' : 'line', i: 0 });
+    Gm.act(G, { t: 'sleep' });
+    ok(G.beds[2].wet && G.beds[2].g === 1, 'a cloche bed is watered at dawn');
+    // frame
+    G.flags.frames = true;
+    ok(Gm.catalog(G).includes('frame'), 'after Pebble\'s lesson, cold frames can be ordered');
+    G.mode = 'garden';
+    Gm.act(G, { t: 'order', item: 'frame', n: 1 });
+    Gm.act(G, { t: 'build', bed: 3, kit: 'frame' });
+    Gm.act(G, { t: 'plant', bed: 3, flower: 'daisy' });
+    ok(G.beds[3].g === 1, 'seeds sown under a cold frame start a day ahead');
+
+    // the fifth row
+    G = fresh(42);
+    G.coins = 2000;
+    ok(!Gm.act(G, { t: 'upgrade', id: 'beds3' }), 'the fifth row needs the fourth');
+    Gm.act(G, { t: 'upgrade', id: 'beds1' }); Gm.act(G, { t: 'upgrade', id: 'beds2' });
+    ok(Gm.act(G, { t: 'upgrade', id: 'beds3' }) && G.beds.length === C.START.beds + 3 * C.COLS, `then dig it: ${C.START.beds + 3 * C.COLS} beds`);
+
+    // Corvin's cart: Sweet Pea seeds, which unlock the flower
+    G = fresh(43);
+    G.day = 5;
+    let found = null;
+    for (let tries = 0; tries < 40 && !found; tries++) {
+        Gm.act(G, { t: 'open' });
+        for (const V of [G.visit, ...G.queue]) if (V?.who === 'corvin' && V.kind === 'offer') found = V;
+        if (!found) { Gm.act(G, { t: 'close' }); while (G.mode === 'scene') Gm.act(G, { t: G.scene.lines[G.scene.i]?.choice ? 'choose' : 'line', i: 0 }); Gm.act(G, { t: 'sleep' }); }
+    }
+    ok(found && found.item === 'seed:sweetpea', 'Corvin offers Sweet Pea seeds from his cart');
+    if (found) {
+        while (G.visit !== found) { while (G.visit.i < G.visit.lines.length - 1) Gm.act(G, { t: 'line' }); const ch = Gm.choices(G); Gm.act(G, { t: 'serve', opt: ch[ch.length - 1].opt }); while (G.visit.i < G.visit.lines.length - 1) Gm.act(G, { t: 'line' }); Gm.act(G, { t: 'serve', opt: 'next' }); }
+        while (G.visit.i < G.visit.lines.length - 1) Gm.act(G, { t: 'line' });
+        G.coins = 100;
+        ok(Gm.act(G, { t: 'serve', opt: 'buy' }) && G.flowers.includes('sweetpea') && G.inv['seed:sweetpea'] === 3, 'buying them unlocks Sweet Pea at the wholesaler');
+        ok(G.events.some((e) => e.type === 'unlock' && e.flower === 'sweetpea'), 'with an unlock event');
+    }
+
+    // a 1.1 save loads
+    G = fresh(44);
+    const old = Gm.serialize(G);
+    old.v = 1;
+    for (const k of ['corvin', 'sorrel', 'lumi', 'pebble']) delete old.pts[k];
+    delete old.met; delete old.hangouts; delete old.rested;
+    old.seen = { intro: true, 'pip-1': true };
+    old.pts.pip = 9;
+    for (const b of old.beds) delete b.kind;
+    const L = Gm.deserialize(JSON.parse(JSON.stringify(old)));
+    ok(L.v === 2 && L.pts.corvin === 0 && L.met.pip && !L.met.bramble && L.seen['pip-1'] === 0 && L.beds.every((b) => b.kind === null) && L.hangouts,
+        'a 1.1 save is brought up to date: the newcomers are strangers, scenes seen long ago, beds plain');
+    ok(Gm.chapter(L, 'pip').id === 'pip-2', 'and its storylines carry on where they were');
+}
+
 // ====================================================================== determinism
 if (want('determinism')) {
     section('determinism');
@@ -375,7 +615,7 @@ if (want('determinism')) {
     ok(['scene', 'garden', 'shop', 'evening'].every((m) => c.modes.has(m)), 'round trips happened in every mode');
     ok(a.s !== d.s, 'a different seed is a different game');
     let threw = false;
-    try { Gm.deserialize({ v: 2 }); } catch { threw = true; }
+    try { Gm.deserialize({ v: 99 }); } catch { threw = true; }
     ok(threw, 'an unknown save version is refused');
 }
 
@@ -404,14 +644,15 @@ if (want('bot')) {
     }
     console.table(rows);
     const [r1, , r3] = rows;
-    ok(r1.score >= 180, 'a careful player averages at least a silver ribbon');
+    ok(r1.score >= C.TIERS[1].min, 'a careful player averages at least a silver ribbon');
     ok(r1.gold >= 1, 'a careful player can win gold');
     ok(r1.empty === 0, 'a careful player always brings a bouquet to the festival');
     ok(r1.gold < N, 'but gold is not automatic');
     ok(avg[1] > avg[0.3] + 20, 'skill matters: a careless player scores well below a careful one');
     ok(r3.rosette + r3.bronze >= 1, 'a careless player can finish low');
     ok(r1.quests >= 6, 'a careful player does most of the favours');
-    ok(r1.scenes >= 4, 'a careful player sees several friendship scenes');
+    ok(r1.scenes >= 12, 'a careful player sees many storyline chapters');
+    ok(r1.friends >= 4, 'and makes several close friends');
 }
 
 console.log(`\n${checks - fails}/${checks} checks passed`);

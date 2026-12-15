@@ -10,9 +10,10 @@ export const POR = [480, 800, 1200];
 export const ASPECT = {
     biscuit: 880 / 1699, bramble: 1149 / 2170, cinnabar: 1382 / 2325, thessaly: 1212 / 2139, pip: 1356 / 1952,
     hollis: 1240 / 2010, puffcap: 1103 / 2115, juniper: 850 / 2022, oakhart: 1403 / 2418,
+    corvin: 1152 / 2400, sorrel: 1471 / 2237, lumi: 1367 / 2372, pebble: 1143 / 1885,
 };
-/** How tall each character stands, as a share of a grown-up: a cat on a stool, a little girl, a fairy. */
-const SCALE = { biscuit: 0.62, juniper: 0.7, puffcap: 0.72, pip: 0.6, oakhart: 1.04, hollis: 1.0 };
+/** How tall each character stands, as a share of a grown-up: a cat on a stool, a little girl, a fairy, a small golem. */
+const SCALE = { biscuit: 0.62, juniper: 0.7, puffcap: 0.72, pip: 0.6, oakhart: 1.04, hollis: 1.0, pebble: 0.66, sorrel: 0.9 };
 
 const dpr = () => Math.min(window.devicePixelRatio || 1, MAX_DPR);
 const pick = (list, px) => list.find((w) => w >= px) ?? list[list.length - 1];
