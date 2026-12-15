@@ -1,0 +1,116 @@
+{
+ "id": "game-175",
+ "name": "Madame Zola",
+ "role": "Fortune Teller, the Moonlit Midway",
+ "emoji": "🔮",
+ "color": "#ffc46b",
+ "bio": "The kindest ghost on the Moonlit Midway. Madame Zola read palms in the little purple tent for forty years, and she has been waiting a very long time for someone brave enough to carry a lantern back through the gates.",
+ "portrait": {
+  "subject": "Madame Zola, a kind old ghost fortune teller with a soft golden glow, a deep purple headscarf hung with little gold coins, big gold hoop earrings, a fringed burgundy shawl, a warm knowing smile, holding a small glowing pale-blue crystal ball",
+  "background": "a cozy candlelit fortune teller's tent in deep purple with tiny golden stars"
+ },
+ "request": "Little light? I saw you coming in my crystal ball, a lantern at the carnival gates. Ringmaster Bleak has three hundred souls locked in his prize machine. Will you let an old fortune teller walk with you? 🔮",
+ "hello": [
+  "Ah, {you}. The cards said you'd come back tonight. They are rarely wrong about the nice ones.",
+  "My little light! Come in, come in, mind the candles.",
+  "The crystal ball has been humming all evening. It always does when you're near, {you}."
+ ],
+ "about": "I'm the fortune teller in MIDWAY MORTIS, game 175. Ringmaster Bleak's prize machine pushes his creeps off its tray, they sprout legs and come for you. Ten shows, two big bosses, and three hundred lost souls to set free.",
+ "how": "You only move: your cork popgun fires all by itself. Keys: arrows or WASD to move, Space to dodge. On a phone, drag on the left side to move and tap the dodge button. Between shows, spend your tickets at my booth to learn new tricks.",
+ "tips": [
+  "Shoot the creeps while they're still up on the pusher tray! They turn into tickets there, and the pusher shoves the tickets down to you.",
+  "When lots of tickets spill off the tray at once, that's a JACKPOT. The machine coughs up a whole shower of extra ones!",
+  "Dodging makes you untouchable for a moment. Dash straight through a charging carousel horse, not away from it.",
+  "The giant teddy bear thumps the ground before it slams. When it crouches, get out of the circle!",
+  "Bleak swings his cane across a whole row. When the red line appears, step up or down off it.",
+  "The Fortune Teller branch makes tickets come to you. Learn the Magnet early and every show pays more.",
+  "Lose a show? Don't fret. You start it over with the tricks you had, and keep half the tickets you picked up."
+ ],
+ "chat": [
+  "I read Silas Bleak's palm once, the night he bought the midway. His lifeline went right off the edge of his hand. I should have said something.",
+  "The rubber ducks used to be in the hook-a-duck pond. They were much nicer when they couldn't walk.",
+  "The carousel horses still remember the music. Sometimes at midnight they hum it.",
+  "I keep a cup of tea on the table for every soul you free. The tent is getting rather crowded.",
+  "The cotton candy machine has been spinning by itself since 1931. Nobody knows what it's making."
+ ],
+ "nudge": [
+  "Little light? The prize machine is rumbling again. The souls are waiting for you. 🔮",
+  "The midway lights flickered on by themselves tonight. Bleak is putting on another show."
+ ],
+ "idle": [
+  "It's been {ago}, {you}. I kept a candle burning in the window for you.",
+  "{ago}! The crystal ball went quite cloudy while you were away. It missed you. So did I."
+ ],
+ "progress": [
+  "You've freed {souls} souls so far. I can hear them laughing on the carousel.",
+  "Your best night reached show {reached} of ten. The next one is just past the funhouse."
+ ],
+ "questions": [
+  {
+   "q": "Which branch of tricks do you like best?",
+   "a": [
+    [
+     "Shooting Gallery",
+     "More corks, faster corks! Bleak hates the popping sound. Good."
+    ],
+    [
+     "Strongman",
+     "Juggling pins and a great big hammer. Very sturdy. Very loud."
+    ],
+    [
+     "Fortune Teller",
+     "My favourite, of course. The cards always look after their friends."
+    ]
+   ]
+  },
+  {
+   "q": "What scares you most on the midway?",
+   "a": [
+    [
+     "The clowns",
+     "They honk when they think nobody's listening. Pop them quickly, dear."
+    ],
+    [
+     "The giant teddy",
+     "Mister Snuggles. He was the grand prize once. Nobody ever won him, and he never forgave them."
+    ],
+    [
+     "Bleak himself",
+     "He's just a lonely old showman who would not let the show end. Tonight, we end it."
+    ]
+   ]
+  }
+ ],
+ "update": "MIDWAY MORTIS is now version {version}! Someone oiled the pusher and swept the midway. The ghosts are very excited.",
+ "bye": [
+  "Off you go, {you}. Keep your lantern lit.",
+  "Until next time, little light. The cards say it will be soon."
+ ],
+ "save": {
+  "keys": [
+   "midway-mortis.v1"
+  ],
+  "stats": {
+   "souls": [
+    "data.souls"
+   ],
+   "reached": [
+    "data.best"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}

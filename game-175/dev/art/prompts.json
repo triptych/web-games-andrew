@@ -1,0 +1,64 @@
+[
+ {
+  "label": "title",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Stylized painterly illustration for a casual spooky carnival video game. Decrepit abandoned carnival at night: faded red and cream striped canvas, rusted brass, peeling paint, broken string lights, sickly green ghost light, deep purple night sky. Bold simple shapes, clean silhouettes, soft glow, whimsical, spooky-but-cute, not gory. No text, no letters, no logos, no signs with writing.\n\nScene: at the end of a ruined midway stands a giant haunted prize machine, a towering coin-pusher arcade cabinet of rusted brass and cracked glass, with a grinning ghostly ringmaster spirit in a battered top hat rising out of its glass dome and leering down. From its pusher tray spill plush teddy bears, rubber ducks, popcorn and clown heads that are sprouting spindly cartoon legs. In the foreground, small and seen from behind, a child in a hooded coat holds up a warm glowing lantern, facing the machine bravely. A broken Ferris wheel and torn tents silhouetted behind. Leave the upper third of the sky darker and calmer for a title to sit over it."
+ },
+ {
+  "label": "bg",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Stylized painterly background for a casual spooky carnival video game, bold simple shapes, soft glow. No text, no letters, no characters, no people, no creatures. A wide empty view of a decrepit abandoned carnival midway at night: a broken Ferris wheel silhouette, sagging striped tents with torn canvas in faded red and cream, rusted game booths, drooping strings of mostly dead light bulbs with a few glowing warm, low drifting fog, a deep purple night sky with a pale moon. Dark and low in contrast overall so game sprites can be drawn on top; the centre is the darkest and plainest part."
+ },
+ {
+  "label": "bleak",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Stylized painterly character portrait for a casual spooky carnival video game, spooky-but-cute, bold simple shapes, soft glow. No text, no letters, no frame. Bust portrait, facing the viewer: Ringmaster Silas Bleak, a tall gaunt translucent ghost with a faint sickly green glow, in a tattered faded-red ringmaster tailcoat with tarnished brass buttons and a ragged gold-fringed epaulette, a battered tall black top hat with a cracked band, a long waxed curling mustache, a wide sharp mocking grin and glowing green eyes, one gloved hand twirling a cane topped with a brass skull. Background: the dim interior of a rotting big top tent with dangling broken light bulbs and faded red and cream stripes, dark purple shadows."
+ },
+ {
+  "label": "zola",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "Stylized painterly character portrait for a casual spooky carnival video game, spooky-but-cute, bold simple shapes, soft glow. No text, no letters, no frame. Bust portrait, facing the viewer: Madame Zola, a kind elderly ghost fortune teller, slightly translucent with a soft warm golden glow, a deep purple headscarf hung with little gold coins, big gold hoop earrings, a fringed burgundy shawl, kind crinkled eyes and a warm knowing smile, her hands cupped around a glowing pale-blue crystal ball. Background: a cozy candlelit fortune teller's tent with draped velvet, tarot cards and a few faded stars painted on the canvas."
+ },
+ {
+  "label": "ending",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "16:9",
+   "resolution": "2K"
+  },
+  "prompt": "Stylized painterly illustration for a casual spooky carnival video game, bold simple shapes, soft glow, whimsical. No text, no letters, no logos. Scene: dawn over an old abandoned carnival. The giant haunted prize machine stands cracked open and quiet, its glass dome shattered. Hundreds of small glowing soul wisps, little lights with tiny happy faces, rise out of it and drift up into a soft pink and gold sunrise sky. The carnival gates stand open. In the foreground, seen from behind, a small child in a hooded coat holding a glowing lantern stands beside a kind translucent ghost fortune teller in a purple headscarf with gold coins, both watching the souls fly free. Peaceful, hopeful, warm."
+ },
+ {
+  "label": "avatar-zola",
+  "model_id": "gemini-nano-banana-2.1",
+  "model_parameters": {
+   "aspect_ratio": "1:1",
+   "resolution": "1K"
+  },
+  "prompt": "dev/avatar-style.json with avatar/avatar.json portrait (Madame Zola)"
+ },
+ {
+  "label": "sprite-zola",
+  "model_id": "recraft-v4.1-flash",
+  "model_parameters": {
+   "aspect_ratio": "16:9"
+  },
+  "prompt": "dev/sprite-style.json with Madame Zola: a kind old ghost fortune teller with a soft golden glow, a deep purple headscarf hung with little gold coins, big gold hoop earrings, a fringed burgundy shawl over a long purple skirt, a warm knowing smile, holding a small glowing pale-blue crystal ball"
+ }
+]

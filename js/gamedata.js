@@ -2787,6 +2787,24 @@ const games = [
             { emoji: '🗺️', label: 'Procedural country' },
             { emoji: '🖥️', label: 'Software-rendered 3D' }
         ]
+    },
+    {
+        id: 'game-175',
+        title: 'MIDWAY MORTIS',
+        description: "A coin pusher meets a creep-swarm survival game in an abandoned carnival. At the top of the screen, the Creep-O-Matic, the giant haunted machine of Ringmaster Bleak, drops plush bears, rubber ducks, clowns, balloons, popcorn, carousel horses, jack-in-the-boxes and bumper cars onto its pusher tray while Bleak mocks you from its dome. The shelf shoves them to the lip; when they fall off they sprout little legs and come for you in waves. You are the last little lantern on the midway: walk and dodge, and your popgun fires on its own. Every creep you pop drops prize tickets, and every one the machine pushes off its tray first leaves its ticket behind. Between shows, Madame Zola the fortune teller trades your tickets for charms in a three-branch skill tree (the Shooting Gallery, the Strongman and the Fortune Teller): double shots, ring tosses, the Gatling gallery, a bigger lantern, bowling-pin orbits, a strongman's slam, a ticket magnet and a crystal ball that fights beside you. Ten shows, a giant teddy, and at last Bleak himself, and the three hundred lost souls of the Moonlit Midway go free. Ultra casual: one stick and one button, on keys, a gamepad or a phone. Music, sound, the voices of Bleak and Zola, and the art by ElevenLabs.",
+        icon: '🎪',
+        folder: 'game-175',
+        version: '1.0.0',
+        cssClass: 'midway-mortis',
+        genre: 'arcade',
+        tags: [
+            { emoji: '🎰', label: 'Coin pusher meets creep swarm' },
+            { emoji: '🎟️', label: 'Tickets for charms' },
+            { emoji: '🌳', label: 'Skill tree between shows' },
+            { emoji: '🤡', label: 'A mocking ringmaster' },
+            { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' },
+            { emoji: '🎙️', label: 'ElevenLabs art & sound' }
+        ]
     }
 ];
 

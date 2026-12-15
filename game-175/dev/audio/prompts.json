@@ -1,0 +1,32 @@
+{
+ "music": {
+  "title": "Eerie, decrepit carnival waltz for a haunted amusement park title screen: a wheezing, slightly out-of-tune steam calliope organ and a rusty music box carry a catchy minor-key melody in slow 3/4 time, soft tuba, distant creaking Ferris wheel, ghostly and melancholic but whimsical and playful, steady, loopable, no fade. (60 s)",
+  "wave": "Spooky, upbeat carnival-horror action music for a casual arcade survival game: a frantic, detuned calliope organ melody, bouncy oompah tuba bass, pounding toms and snare, glockenspiel and sleigh bells, a creepy minor-key circus march at 150 BPM, playful and mischievous, steady high energy with no fade out, loopable. (120 s)",
+  "boss": "Over-the-top villain boss battle circus music: a twisted big-top fanfare with blaring brass, a distorted cathedral pipe organ, frantic calliope runs, heavy drums and timpani, a choir chanting ahs, minor key, 160 BPM, dramatic, campy and menacing, steady energy with no fade out, loopable. (90 s)",
+  "shop": "Gentle, mystical fortune-teller tent music for an upgrade menu: a soft tinkling music box, glass harmonica, warm low accordion drone, brushed hand drum, slow, cozy and slightly eerie, candlelit and comforting, loopable, no fade. (60 s)",
+  "ending": "Bittersweet, uplifting ending theme for a haunted carnival game: the old calliope waltz transformed, now warm and in tune, joined by soft strings, celesta and a gentle wordless choir, dawn breaking over the fairground as trapped souls are set free, hopeful and tender, slow 3/4 time, ends gently. (50 s)"
+ },
+ "sfx": {
+  "pop": "A cartoon cork popgun shot, a single short punchy pop, dry, about 0.2 seconds.",
+  "hit": "A squishy cartoon thwack hitting a stuffed toy, very short and punchy.",
+  "kill-s": "A short crunchy cartoon pop as a small toy bursts apart with a puff of confetti and a squeak.",
+  "kill-l": "A big crunchy cartoon explosion of springs, splintering wood and stuffing as a large carnival toy machine bursts apart.",
+  "ticket": "A tiny bright arcade ticket ding, one short coin chime.",
+  "cascade": "Arcade coin pusher jackpot: a cascade of coins and paper tickets spilling over the edge and clattering into a tray, with bells ringing.",
+  "drop": "A creaky spring-loaded thunk as a toy drops out of a metal chute onto a metal tray.",
+  "legs": "A cartoon sproing of springy legs popping out of a toy, followed by quick pitter-patter footsteps.",
+  "hurt": "A cartoon hurt sound: a glassy lantern clink with a short gasp and whoosh.",
+  "die": "A lantern flickering out with a sad descending kazoo wah-wah-wah.",
+  "bell": "A carnival high striker bell ringing loudly once, ding, with a short ring out.",
+  "clear": "A short triumphant carnival fanfare stinger played on a calliope organ, level complete.",
+  "buy": "A magical chime with a crystal ball shimmer, an upgrade purchased, short.",
+  "hammer": "A heavy cartoon hammer slam on a wooden stage with a springy boing.",
+  "fire": "A short whoosh of a fire breather's flame burst.",
+  "laugh": "A ghostly carnival ringmaster's echoing evil laugh, short, about two seconds.",
+  "souls": "An ethereal whoosh of many ghostly souls rising and being set free, gentle sparkles and a soft choir swell.",
+  "roar": "A giant rusty carnival machine groaning to life with a monstrous out-of-tune pipe organ chord blast.",
+  "prize": "A bright prize pickup jingle: a carnival game win bell with sparkles, short.",
+  "zap": "A crackling magical lightning bolt zap from a crystal ball, short.",
+  "ring": "A whooshing spinning ring toss throw, short whirr."
+ }
+}
