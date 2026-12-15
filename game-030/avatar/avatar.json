@@ -55,6 +55,20 @@
      "The toaster did need work..."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My clockwork bird’s learned one sound. What should I teach it next?",
+   "a": [
+    [
+     "A kettle whistle",
+     "Now I make tea every time it wants company. Clever little thing."
+    ],
+    [
+     "The hour chime",
+     "It struck thirteen and bowed. We’ll work on counting tomorrow."
+    ]
+   ]
   }
  ],
  "update": "Fresh from the workshop: Coppergate Lane is now v{version}!",

@@ -55,6 +55,20 @@
      "...ha. If only."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Last guest wants one more hand. I’ve put the cards away. What would you do?",
+   "a": [
+    [
+     "Deal again",
+     "One pyramid. Then I’m turning the sign round. You’re my witness."
+    ],
+    [
+     "Pour tea",
+     "He put down his purse and told me about his day. Better ending."
+    ]
+   ]
   }
  ],
  "update": "Inn notice: CLEAN SLATE is now v{version}.",

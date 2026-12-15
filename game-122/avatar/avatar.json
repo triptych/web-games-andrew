@@ -55,6 +55,20 @@
      "Snowy peaks! ⛰️"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Two raindrops are racing down the train window. Which one are you cheering for?",
+   "a": [
+    [
+     "The little one",
+     "It caught a streak in the glass and flew past the big one!"
+    ],
+    [
+     "The big one",
+     "It waited for the little one. They reached the sill together."
+    ]
+   ]
   }
  ],
  "update": "Plip! Rainglass is now v{version}! 🌧️",

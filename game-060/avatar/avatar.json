@@ -55,6 +55,20 @@
      "STRIKER pilot through and through!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The formation’s down to one lonely brick. What do we tell the rookie?",
+   "a": [
+    [
+     "Stay in line",
+     "He IS the line. He looks quite proud of it."
+    ],
+    [
+     "Take a break",
+     "He laughed so hard he fell out of formation."
+    ]
+   ]
   }
  ],
  "update": "Intel update: BRICKVADERS now v{version}!",

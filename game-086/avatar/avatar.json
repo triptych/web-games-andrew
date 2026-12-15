@@ -59,6 +59,20 @@
      "Rainbow friend! 🌈"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One numbered patch left in the sky and it’s pink! What could it be?",
+   "a": [
+    [
+     "A kite",
+     "I see the string now! One skinny line all the way down."
+    ],
+    [
+     "A cloud",
+     "Oh, it’s sunset! Look how the blue changes next to it."
+    ]
+   ]
   }
  ],
  "update": "Fresh paint! Colorverse updated to v{version}! 🎨",

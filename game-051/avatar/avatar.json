@@ -55,6 +55,20 @@
      "Correct. Like me. ✨"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A new hero’s too shy to introduce herself. How shall we welcome her?",
+   "a": [
+    [
+     "A quiet tour",
+     "She knew every sigil by heart. I let her show me the rest."
+    ],
+    [
+     "A grand salute",
+     "She saluted back so sharply the whole company stood straighter."
+    ]
+   ]
   }
  ],
  "update": "Royal announcement: Sigilborn is now v{version}!",

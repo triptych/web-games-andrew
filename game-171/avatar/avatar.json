@@ -85,6 +85,20 @@
      "Ha! That's what I said. Look where it got me: a box on a pier."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "There’s a coin wedged beneath my reels with Tobe’s initials on it. What shall I do, friend?",
+   "a": [
+    [
+     "Keep it safe",
+     "I’ll tuck it where the gears can’t reach. One coin the machine will never take."
+    ],
+    [
+     "Send it back",
+     "It rolled the length of the pier against the wind. I watched till it vanished."
+    ]
+   ]
   }
  ],
  "update": "One More Spin is now version {version}! A carpenter's been at my timbers again. Come and see what's changed.",

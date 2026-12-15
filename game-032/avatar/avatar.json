@@ -55,6 +55,20 @@
      "...a knight must eat. Accepted."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My helmet won’t fit through the arch at Ironhollow. A knight must proceed with dignity. How?",
+   "a": [
+    [
+     "Bow low",
+     "A perfect entrance! The goblins bowed back."
+    ],
+    [
+     "Take it off",
+     "Ah! So THAT’S what the top half of the dungeon looks like."
+    ]
+   ]
   }
  ],
  "update": "Hear ye! Ironhollow Depths is now v{version}!",

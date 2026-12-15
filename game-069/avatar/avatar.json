@@ -55,6 +55,20 @@
      "Looks fast AND is fast!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Found a clean patch on the car after the dirt race. What do we put there?",
+   "a": [
+    [
+     "Our names",
+     "Scratched ’em in the dust round it. Best looking team on the track."
+    ],
+    [
+     "More mud",
+     "Now that’s a proper racing finish. Can’t see the dent now."
+    ]
+   ]
   }
  ],
  "update": "Garage news: Dirt Crown is now v{version}! New parts maybe!",

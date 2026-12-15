@@ -59,6 +59,20 @@
      "My favourite. 🌿"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A daemon’s growing daisies where the error messages used to be. Patch it?",
+   "a": [
+    [
+     "Let them grow",
+     "Marked as intended behaviour. The bees agree."
+    ],
+    [
+     "Check the code",
+     "Found the root cause. Actual roots. I’ll give them a little more memory."
+    ]
+   ]
   }
  ],
  "update": "PATCH NOTES: Verdant Protocol now v{version}.",

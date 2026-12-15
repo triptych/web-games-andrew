@@ -57,6 +57,20 @@
      "Ha! Sir Clops-a-lot!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The caravan’s stopped by a field of sunflowers. What shall I pack for the road, love?",
+   "a": [
+    [
+     "A few seeds",
+     "We’ll know the way back by the yellow faces."
+    ],
+    [
+     "A sketch",
+     "I drew the horse too. She insists I left out her good side."
+    ]
+   ]
   }
  ],
  "update": "News from the road! WanderQuest is now v{version}!",

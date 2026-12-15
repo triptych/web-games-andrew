@@ -55,6 +55,20 @@
      "*beep* Not a tool. But valid."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "*beep* Customer brought in a radio that only plays rain. Is it broken?",
+   "a": [
+    [
+     "Test it inside",
+     "Still raining on the bench. Teo says it’s tuned to the roof."
+    ],
+    [
+     "Ask the owner",
+     "She wants the volume fixed. The rain is her favourite part."
+    ]
+   ]
   }
  ],
  "update": "*beep* Shop firmware: Solder & Rain now v{version}.",

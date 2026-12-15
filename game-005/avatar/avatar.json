@@ -54,6 +54,20 @@
      "EXCELLENT taste. ✨"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My breakfast keeps levelling up. What perk should I give my toast?",
+   "a": [
+    [
+     "Extra butter",
+     "It slid clean off the plate. Incredible dodge stat."
+    ],
+    [
+     "Fire aura",
+     "Oh. That’s how you get toast in the first place."
+    ]
+   ]
   }
  ],
  "update": "Bullet Heaven just updated to v{version}! New sparks, new waves. Come see!",

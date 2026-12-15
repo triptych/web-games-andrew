@@ -51,6 +51,20 @@
      "- - - Also nice! Opposites attract."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "All my echoes want to be the original. How do I settle this?",
+   "a": [
+    [
+     "Take a vote",
+     "Every single one voted for me. Or themselves. Hard to tell."
+    ],
+    [
+     "Try a new move",
+     "For a fraction of a second I was the only one who knew the turn."
+    ]
+   ]
   }
  ],
  "update": "Wakeform has updated to v{version}! Polarity check!",

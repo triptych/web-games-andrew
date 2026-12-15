@@ -85,6 +85,20 @@
      "Bold. Red with a gold fade. I'll have it airbrushed by morning."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One die in the hoard keeps landing on its edge. What shall I call that roll?",
+   "a": [
+    [
+     "A miracle",
+     "I’ve arranged the mirrors so I can admire it from every angle."
+    ],
+    [
+     "A reroll",
+     "It landed on the other edge. I think it’s showing off for you."
+    ]
+   ]
   }
  ],
  "update": "Chrome Dragon Dice is now version {version}! I've had the tray re-polished. Come and see what's new on the hoard.",

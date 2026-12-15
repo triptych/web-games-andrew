@@ -55,6 +55,20 @@
      "Eep. Honest. I appreciate that."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Kevin the cloud has a friend! What should I log this as?",
+   "a": [
+    [
+     "Weather",
+     "First weather report: two clouds, a very small shadow and a chance of more."
+    ],
+    [
+     "A family",
+     "I’ve started a family tree. It’s also the planet’s first tree diagram!"
+    ]
+   ]
   }
  ],
  "update": "Oh! SEEDFALL updated to v{version}! New systems! Exciting! Scary! Exciting!",

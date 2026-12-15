@@ -55,6 +55,20 @@
      "Spooky! *nervous clank*"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Found a shiny coin in the vault! Where put it?",
+   "a": [
+    [
+     "Bring it here",
+     "Trotted all the way. Only got a little tooth mark."
+    ],
+    [
+     "Bury it",
+     "Good hiding spot. Very good. Where was it again?"
+    ]
+   ]
   }
  ],
  "update": "*excited clank* Giant's Vault is now v{version}!",

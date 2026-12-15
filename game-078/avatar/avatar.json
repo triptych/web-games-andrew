@@ -55,6 +55,20 @@
      "The fanciest! ✨"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Two identical gingerbreads are holding hands. Should I let them drop together?",
+   "a": [
+    [
+     "Together",
+     "Poof! One bigger treat, still smiling. I think they like it."
+    ],
+    [
+     "Keep them apart",
+     "One on each side of the bowl. They’re waving across the sugar."
+    ]
+   ]
   }
  ],
  "update": "Ho ho! Sugarplum Drop is now v{version}! 🎄",

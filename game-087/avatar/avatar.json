@@ -55,6 +55,20 @@
      "The oldest kind. And the best."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My apprentice has a perfect first line and a terror of writing the second. Your counsel?",
+   "a": [
+    [
+     "Write a bad one",
+     "He wrote a dreadful sentence. Then six excellent ones while explaining why."
+    ],
+    [
+     "Skip ahead",
+     "Straight to the dragon. I can hear the quill flying from here."
+    ]
+   ]
   }
  ],
  "update": "Guild bulletin: Quillsworn is now v{version}.",

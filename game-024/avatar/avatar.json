@@ -52,6 +52,20 @@
      "Ha! Neon chaos is the best chaos."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The neon trails behind my ship make a perfect signature. What should I write across the sky?",
+   "a": [
+    [
+     "Your name",
+     "NYX. Three letters, six tight turns. You can read it from orbit."
+    ],
+    [
+     "A big hello",
+     "Ran out of sky at HELL. Going round again for the O!"
+    ]
+   ]
   }
  ],
  "update": "Hangar update: Neon Vanguard is now v{version}!",

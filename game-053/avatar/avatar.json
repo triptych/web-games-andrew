@@ -56,6 +56,20 @@
      "Ha! Wish I could pour that."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Corwin’s left a message on the tavern board. Says he’s looking for a date. What shall I pin below it?",
+   "a": [
+    [
+     "A calendar",
+     "He’s circled every Friday. I walked into that one."
+    ],
+    [
+     "A dried date",
+     "He ate it, winked and asked for another. Hopeless."
+    ]
+   ]
   }
  ],
  "update": "Herald's news! Legend of the Jade Wyrm updated to v{version}!",

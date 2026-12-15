@@ -55,6 +55,20 @@
      "Medically approved!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A traveller on Haven Road is too tired to talk. What can I bring them?",
+   "a": [
+    [
+     "Warm soup",
+     "They held the bowl in both hands until the shaking stopped."
+    ],
+    [
+     "A chair",
+     "I brought two. We watched the road together for a while."
+    ]
+   ]
   }
  ],
  "update": "Haven Road updated to v{version}. New ways to help!",

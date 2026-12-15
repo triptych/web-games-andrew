@@ -52,6 +52,20 @@
      "Too many to manage!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "PILOT: six feet, one puddle. Permission to splash?",
+   "a": [
+    [
+     "Go for it",
+     "Water displacement excellent. Visibility zero. Joy considerable."
+    ],
+    [
+     "Step around",
+     "Five successful steps. Requesting forgiveness for number six."
+    ]
+   ]
   }
  ],
  "update": "MITE firmware: HEXAPOD RISING now v{version}!",

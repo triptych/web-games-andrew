@@ -71,6 +71,20 @@
      "Brave. Bosses get mean later..."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Kaito bet me his rice ball I can’t fly one sortie without showing off. Take the bet?",
+   "a": [
+    [
+     "Take it",
+     "Flew straight back to the hangar. Celebrated with a loop. Does that count?"
+    ],
+    [
+     "Share lunch",
+     "Half each on the wing of my Seraph. Don’t tell Mei about the crumbs."
+    ]
+   ]
   }
  ],
  "update": "NEBULA REQUIEM is now v{version}! New orders from the Lumen Ark. 🌌",

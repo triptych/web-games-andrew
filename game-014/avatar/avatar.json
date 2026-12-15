@@ -55,6 +55,20 @@
      "...okay snacks are pretty great."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Three lanes, midnight, and the city’s all ours. Where’s the finish line tonight?",
+   "a": [
+    [
+     "First sunrise",
+     "Race the sun? Finally, somebody fast enough."
+    ],
+    [
+     "Snack stand",
+     "Personal best getting there. Personal worst on the way back."
+    ]
+   ]
   }
  ],
  "update": "Track upgrade! Trackrunner is now v{version}. Fresh lanes!",

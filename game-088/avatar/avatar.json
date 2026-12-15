@@ -55,6 +55,20 @@
      "Oh, you sweetheart. Soon. 💙"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The museum’s first visitor wants to donate a pebble. Where shall it go, darling?",
+   "a": [
+    [
+     "Centre display",
+     "On velvet, under glass. He brought his whole family to see it."
+    ],
+    [
+     "By the door",
+     "Now every child who comes in checks their pockets."
+    ]
+   ]
   }
  ],
  "update": "Postcard: Curio Cove is now v{version}, darling!",

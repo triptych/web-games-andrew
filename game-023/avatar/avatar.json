@@ -51,6 +51,20 @@
      "Fair. They ARE invading."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One invader’s marching the wrong way. Should I signal them?",
+   "a": [
+    [
+     "Wave hello",
+     "The whole row waved back. Now nobody’s in step."
+    ],
+    [
+     "Copy the move",
+     "Left, right, little dip. We’ve invented formation dancing."
+    ]
+   ]
   }
  ],
  "update": "Grid update! Synthwave Invaders is now v{version}.",

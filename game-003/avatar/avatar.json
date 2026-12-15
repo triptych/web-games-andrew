@@ -58,6 +58,20 @@
      "Ooh, gambler! Could be anything. Could be soup."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Grub found chest with tiny snore inside. How Grub open shop with this noise?",
+   "a": [
+    [
+     "Sing to it",
+     "Grub sing one verse. Chest now pretending to be awake."
+    ],
+    [
+     "Charge rent",
+     "First month paid in loose teeth. Grub accepts."
+    ]
+   ]
   }
  ],
  "update": "Big news! Roguelike dungeon got new version v{version}! New stuff on shelves maybe. Come look!",

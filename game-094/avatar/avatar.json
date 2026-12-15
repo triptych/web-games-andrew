@@ -52,6 +52,20 @@
      "> PROBABILITY: 0.0000001%. LOGGED."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "> SEQUENCE REPEATS AT REGULAR INTERVALS. INTERPRET AS?",
+   "a": [
+    [
+     "A heartbeat",
+     "> PULSE DETECTED. I HAVE SLOWED MY CLOCK TO MATCH."
+    ],
+    [
+     "A message",
+     "> GROUPING INTO LETTERS. FIRST WORD: AGAIN."
+    ]
+   ]
   }
  ],
  "update": "> SYSTEM UPDATE: THE LONG HELIX v{version}.",

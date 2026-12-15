@@ -48,6 +48,20 @@
      "A true wanderer! 🥾"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Two milestones claim they’re the start of the road. Which one do we believe?",
+   "a": [
+    [
+     "The mossy one",
+     "It’s been waiting longest for someone to set out from here."
+    ],
+    [
+     "Neither",
+     "Then today starts right here, between them. I like that."
+    ]
+   ]
   }
  ],
  "update": "Road news: Wayfarer's Path is now v{version}!",

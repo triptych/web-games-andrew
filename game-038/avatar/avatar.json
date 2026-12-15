@@ -55,6 +55,20 @@
      "Whoosh! Good for flying."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My first proper puff of smoke! What shape should I practise making?",
+   "a": [
+    [
+     "A ring",
+     "Got it! Flew through it! Sneezed halfway and made another!"
+    ],
+    [
+     "A tiny dragon",
+     "It followed me for a moment. I rather miss it."
+    ]
+   ]
   }
  ],
  "update": "Emberbrood is now v{version}! New dragons maybe?! 🐉",

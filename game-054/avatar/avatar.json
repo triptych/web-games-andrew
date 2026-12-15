@@ -52,6 +52,20 @@
      "That is the correct amount."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Warden, the station has one intact audio file. Play it?",
+   "a": [
+    [
+     "Play it",
+     "Seventeen seconds of rain on Earth. I have played it 806 times."
+    ],
+    [
+     "Keep it safe",
+     "Copied to a second drive. Some things should survive Io."
+    ]
+   ]
   }
  ],
  "update": "Patch log: Pale Engine now v{version}. Return to the station.",

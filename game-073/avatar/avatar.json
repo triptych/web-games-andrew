@@ -55,6 +55,20 @@
      "...she did like beaches."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Grandmother’s note says to follow the brightest thing down here. Which way?",
+   "a": [
+    [
+     "Towards the rune",
+     "Her handwriting’s carved into the rock beside it. She was here!"
+    ],
+    [
+     "Follow your lamp",
+     "Oh. I’m carrying it. That sounds exactly like one of her lessons."
+    ]
+   ]
   }
  ],
  "update": "*whirr* RUNEBORE updated to v{version}! New depths!",

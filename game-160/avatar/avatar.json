@@ -85,6 +85,20 @@
      "Hoo! Correct answer. 🦉"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The great oak finally dropped something on my head. Do you think it’s an answer?",
+   "a": [
+    [
+     "Definitely",
+     "Ninety years of conversation and the reply is an acorn. Concise."
+    ],
+    [
+     "Ask again",
+     "Two acorns. I believe the second was punctuation."
+    ]
+   ]
   }
  ],
  "update": "Hazelmoor is now v{version}! Something new is growing in the valley. Come and see? 🦉",

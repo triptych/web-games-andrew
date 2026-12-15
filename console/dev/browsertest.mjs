@@ -57,6 +57,7 @@
  * PW_CHROMIUM_PATH, ONLY=desktop|pwa|calm|phones|storage|dragonfly|messages|lounge|cloud|music|live.
  */
 import { chromium } from 'playwright';
+import games from '../../js/gamedata.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -81,7 +82,6 @@ const OUT = path.join(HERE, 'shots');
 const ONLY = process.env.ONLY;
 fs.mkdirSync(OUT, { recursive: true });
 
-const games = (await import(path.join(HERE, '../../js/gamedata.js'))).default;
 const TOTAL = games.length;
 // when each game last changed (dev/make-updates.mjs), newest first
 const UPDATES = Object.entries(JSON.parse(fs.readFileSync(path.join(HERE, '../../js/updates.json'), 'utf8')).games)
@@ -244,6 +244,45 @@ async function noSideScroll(page, label) {
 }
 
 // ------------------------------------------------------------------ desktop
+
+async function popular() {
+    const { ctx, page } = await open({ width: 390, height: 844 }, {
+        init: () => localStorage.setItem('web-games.stats.cache', JSON.stringify({
+            t: Date.now(), counts: { 'game-135': { players: 1, plays: 10 }, 'game-001': { players: 4, plays: 5 } },
+        })),
+    });
+    await boot(page);
+    await pick(page, 'Popular Games');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    check((await top(page)).game === 'game-135', 'Popular Games opens with the most played game');
+    await page.evaluate(() => {
+        pocketGarden.counts = {
+            'game-001': { players: 1, plays: 12 },
+            'game-135': { players: 5, plays: 7 },
+            'game-002': { players: 1, plays: 1 },
+            'game-999': { players: 100, plays: 200 },
+        };
+        pocketGarden.countsChanged();
+    });
+    const ranked = await page.evaluate(() => pocketGarden.top.items.map((it) => [it.game.id, it.meta]));
+    check(ranked.join() === 'game-001,12 plays,game-135,7 plays,game-002,1 play', 'ranks listed games by plays, not players, and labels counts');
+    check((await top(page)).game === 'game-135', 'new play totals preserve the selected game');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    check((await top(page)).depth === 3, 'selecting a ranked game opens its cartridge');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await page.evaluate(() => {
+        pocketGarden.counts = {};
+        pocketGarden.countsChanged();
+    });
+    check(await page.locator('.view.is-top .empty').isVisible(), 'missing counts show an empty state');
+    await page.keyboard.press('Escape');
+    await settle(page);
+    check((await top(page)).sel === 'Popular Games', 'back returns to the menu');
+    await ctx.close();
+}
 
 async function desktop() {
     console.log('\nDesktop 1280×800');
@@ -948,6 +987,17 @@ async function messages() {
     check(after > before, `answering grows the friendship (${before} → ${after} points)`);
     await page.screenshot({ path: path.join(OUT, 'msg-chat.png') });
 
+    // Jump to the character's scene, then type the second choice instead of tapping it.
+    await page.locator('.view.is-top .chip').filter({ hasText: 'Need a hand?' }).click();
+    await page.waitForFunction(() => !pocketGarden.top.busy);
+    const scene = await M(() => pocketGarden.messenger.avatars.get('game-001').questions.find((q) => q.scene));
+    const choices = await page.locator('.view.is-top .th-replies.answering .chip').allTextContents();
+    check(choices.length === 2 && choices.every((label, i) => label === scene.a[i][0]), 'Need a hand? opens the scene choices');
+    await page.locator('.view.is-top .th-input').fill(choices[1].toLowerCase() + '!');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => !pocketGarden.top.busy);
+    check((await page.locator('.view.is-top .b.them .b-x').last().textContent()) === scene.a[1][1], 'typing a choice gets its matching scene outcome');
+
     // the clock: a friend texts, a banner drops in, tapping it opens the chat
     await page.keyboard.press('Escape');
     await settle(page);
@@ -1543,6 +1593,7 @@ async function liveScenario() {
 
 try {
     if (!ONLY || ONLY === 'dragonfly') await dragonfly();
+    if (!ONLY || ONLY === 'popular') await popular();
     if (!ONLY || ONLY === 'desktop') await desktop();
     // the installable-app checks fetch outside the page and need a real server
     if (!ONLY || ONLY === 'pwa') {

@@ -76,6 +76,20 @@
      "The needle never lies. Mostly."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "You’re live on WKVR. There’s a caller on line two with your voice. Put them through?",
+   "a": [
+    [
+     "Patch me in",
+     "You both said hello at the same time. Only one of you hung up."
+    ],
+    [
+     "Cut the line",
+     "I did. The voice is still coming through on my headphones."
+    ]
+   ]
   }
  ],
  "update": "VACANCY v{version} is on the air! Something changed in Ashmere. 📻",

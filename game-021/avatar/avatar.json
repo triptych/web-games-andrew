@@ -51,6 +51,20 @@
      "...fair. I'm a bit sticky."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Bloop’s stuck between two dungeon doors. Which shape should I try?",
+   "a": [
+    [
+     "Pancake",
+     "Slid right under! Bit dusty on the tummy."
+    ],
+    [
+     "Ball",
+     "Boing. Boing. Please open one of the doors."
+    ]
+   ]
   }
  ],
  "update": "Blorp! Dungeon Blobber is now v{version}!",

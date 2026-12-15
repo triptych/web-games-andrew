@@ -51,6 +51,20 @@
      "...I'll change your mind. *blink*"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The hunters keep getting lost in the robot maze. Should I put up signs?",
+   "a": [
+    [
+     "Show the exit",
+     "They all came back through the entrance. Persistent little loops."
+    ],
+    [
+     "Mark a meeting spot",
+     "They’re waiting there in a neat square. I’ve never been to a party before."
+    ]
+   ]
   }
  ],
  "update": "INTRUDER ALERT '84 updated to v{version}! BEEP!",

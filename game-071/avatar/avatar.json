@@ -55,6 +55,20 @@
      "My favourite! ⚒️"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Snow’s buried the forge door again. What should I make while we wait?",
+   "a": [
+    [
+     "A shovel",
+     "Practical. I’ll make two since you’re full of good ideas."
+    ],
+    [
+     "A bell",
+     "First ring shook the snow off the roof. Now the window’s buried too."
+    ]
+   ]
   }
  ],
  "update": "Word from the Keep: FROSTMARCH is now v{version}!",

@@ -76,6 +76,20 @@
      "Hee. It does hide things. But it always lifts in the end!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A sleepy Moonmoth’s mistaken my lantern for the moon. Where shall I lead her?",
+   "a": [
+    [
+     "To the pond",
+     "Two moons in the water now. She’s dancing between the reflections."
+    ],
+    [
+     "To a tulip",
+     "She folded her wings and tucked right in. I’ll keep watch outside."
+    ]
+   ]
   }
  ],
  "update": "Glimmerglade is now v{version}! Something new is blooming in the glade. 🌸",

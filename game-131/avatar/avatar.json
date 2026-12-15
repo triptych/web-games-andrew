@@ -53,6 +53,20 @@
      "That's my favourite sound too."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The path curls round again here. Will you walk a little slower with me?",
+   "a": [
+    [
+     "Match your steps",
+     "I can hear our feet falling together. It makes the island feel smaller."
+    ],
+    [
+     "Stop and listen",
+     "There’s a little trickle of water under all that sea sound. I nearly missed it."
+    ]
+   ]
   }
  ],
  "update": "The island stirs: Fray & the Spiral Isle is now v{version}.",

@@ -55,6 +55,20 @@
      "Fire? I'm fireproof. Hehe. Zzz."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Mmm… my dice have rolled under the board. Whose turn is it?",
+   "a": [
+    [
+     "Yours",
+     "Excellent. Wake me when they roll back out."
+    ],
+    [
+     "Mine",
+     "Mind the tail by the properties. I’m using it to keep my place."
+    ]
+   ]
   }
  ],
  "update": "*wakes slightly* Dragonroll is now v{version}... zzz.",

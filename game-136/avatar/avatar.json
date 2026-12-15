@@ -52,6 +52,20 @@
      "Like my sauce! 🍅"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Mr. Biscuit wants an armchair bigger than the doorway, dear. How shall we fit it?",
+   "a": [
+    [
+     "Pinch it smaller",
+     "A squeeze here, a pinch there. He’s watching my fingers very closely."
+    ],
+    [
+     "Build it inside",
+     "Lovely! Now we’ll have to climb over him to reach the kitchen."
+    ]
+   ]
   }
  ],
  "update": "Ciao! Pinch & Place is now v{version}! New clay!",

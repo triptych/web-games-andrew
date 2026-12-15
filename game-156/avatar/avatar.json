@@ -75,6 +75,20 @@
      "Good. Then go for the streak: four in a row and the board catches fire."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Pops put me in charge of naming the late-night pizza special. What’s going on the box?",
+   "a": [
+    [
+     "Midnight Melt",
+     "Half the neon sign’s busted so it just says MELT. Still works."
+    ],
+    [
+     "The Fast Slice",
+     "Pops says the name’s a promise. Guess I’m taking the short way."
+    ]
+   ]
   }
  ],
  "update": "Hotslice Highway just got an update (v{version}). New orders at Cosmic Crust, come see!",

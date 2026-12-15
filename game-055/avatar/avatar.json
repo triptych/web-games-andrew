@@ -48,6 +48,20 @@
      "Ha! A real pilot. ⚡"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Rotor noise has drowned out the last word of my call sign. What did you hear?",
+   "a": [
+    [
+     "Kettle",
+     "That explains why ground crew keep asking me for tea."
+    ],
+    [
+     "Kestrel",
+     "Loud and clear! I owe the radio tech an apology."
+    ]
+   ]
   }
  ],
  "update": "Hangar report: Rotorstorm now v{version}! New storms?",

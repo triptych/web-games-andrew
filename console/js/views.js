@@ -399,6 +399,7 @@ export class ListView extends View {
     }
 
     countsChanged() {
+        if (this.countsDriven) return this.refresh();
         if (this.preview !== 'game') return;
         this.pvGame = null;
         this.renderPreview();

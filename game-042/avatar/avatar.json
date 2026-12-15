@@ -55,6 +55,20 @@
      "Breakfast AND combat!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Grandma’s pancakes bounced onto the roof. How do I get breakfast down?",
+   "a": [
+    [
+     "Bounce up",
+     "Made it in two hops! The syrup’s going to be a problem."
+    ],
+    [
+     "Wait below",
+     "Caught a whole stack on my plate. Perfect landing, terrible splatter."
+    ]
+   ]
   }
  ],
  "update": "Popgun Pip got an update! v{version}! 🎈",

@@ -55,6 +55,20 @@
      "Ha! Volume over accuracy. Got it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "First rescue flight tomorrow. What do I say when I get them aboard?",
+   "a": [
+    [
+     "Welcome home",
+     "I tried it over the intercom. My voice only shook a little."
+    ],
+    [
+     "Buckle up",
+     "Short, clear. I can remember that even when the whole screen’s moving."
+    ]
+   ]
   }
  ],
  "update": "Academy bulletin: Starcadet is now v{version}!",

@@ -55,6 +55,20 @@
      "Very cautious! Nobody gets hurt, at least."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Two geese have filed rival quests over one pond. Guild ruling?",
+   "a": [
+    [
+     "Split the pond",
+     "They’re both on the boundary honking at my surveyor."
+    ],
+    [
+     "Make them a party",
+     "First joint quest: chase the guildmaster. I’m writing this at a run."
+    ]
+   ]
   }
  ],
  "update": "Guild bulletin: Lanternhall updated to v{version}!",

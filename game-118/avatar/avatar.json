@@ -55,6 +55,20 @@
      "With lots of gravy! 🥔"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Sweetheart, there’s one little place left at the kids table. Who gets it?",
+   "a": [
+    [
+     "You, Grandma",
+     "Scoot over. I’ve wanted to sit here since I was nine."
+    ],
+    [
+     "The turkey",
+     "I gave it a paper crown. Uncle Walt hasn’t noticed yet."
+    ]
+   ]
   }
  ],
  "update": "Thanksgiving news! The Kids Table is now v{version}!",

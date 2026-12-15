@@ -80,6 +80,20 @@
      "Ha! That's how MEG got up there. Hold on to your combo."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I found a lucky quarter under the Megapede cabinet. What’s the rule here?",
+   "a": [
+    [
+     "Next kid gets it",
+     "Kid just made the high score table. I’m never sweeping under there again."
+    ],
+    [
+     "Take a turn",
+     "Cover the change booth for me. I want to hear that start-up jingle."
+    ]
+   ]
   }
  ],
  "update": "NEON MEGAPEDE is now v{version}! The cabinet got an upgrade. Come try it. 🕹️",

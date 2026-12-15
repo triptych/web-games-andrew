@@ -52,6 +52,20 @@
      "Ah. A kindred processor. 🦾"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Juno wants a new sound when the suit powers up. Recommendation?",
+   "a": [
+    [
+     "Thunder",
+     "Approved. Juno has requested that I warn her next time."
+    ],
+    [
+     "A tiny meow",
+     "I ran it once for diagnostic purposes. She’s made it permanent."
+    ]
+   ]
   }
  ],
  "update": "Firmware patched: Sister Circuit now v{version}. Try not to break it.",

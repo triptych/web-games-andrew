@@ -55,6 +55,20 @@
      "Heroic!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Unit-07 needs a signature pose for the Skylark crew photo. Ideas?",
+   "a": [
+    [
+     "Arms folded",
+     "Very cool. Very mysterious. You can’t see me giggling inside the cockpit."
+    ],
+    [
+     "Peace sign",
+     "The whole crew did it back! I’m putting that one over my bunk."
+    ]
+   ]
   }
  ],
  "update": "Episode update! SHARDFRAME is now v{version}! 🤖",

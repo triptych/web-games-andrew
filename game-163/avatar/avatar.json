@@ -74,6 +74,20 @@
      "Until the yard sale vanished. Then it was... educational."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The teapot in the margin has walked right across my spell. What should I draw to stop it?",
+   "a": [
+    [
+     "A little cup",
+     "It stopped to pour! Now I’ve got a tea stain exactly where the rune goes."
+    ],
+    [
+     "A fence",
+     "It sprouted longer legs. I regret teaching it that trick."
+    ]
+   ]
   }
  ],
  "update": "PAGEFORGE is now v{version}! The pages have been rearranged. Come and see? 📖",

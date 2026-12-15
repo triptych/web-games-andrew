@@ -51,6 +51,20 @@
      "Cosy! Aerodynamic!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Lost a button on my last fling. Where do you suppose it landed?",
+   "a": [
+    [
+     "In a stocking",
+     "A fine gift! Though I’d dearly like it back."
+    ],
+    [
+     "On the moon",
+     "Then kindly aim me a little higher next time."
+    ]
+   ]
   }
  ],
  "update": "Snow news! Frosty Fling is now v{version}! ⛄",

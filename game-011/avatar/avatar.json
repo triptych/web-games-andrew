@@ -53,6 +53,20 @@
      "Guessing! In MY fleet? ...It's fine. Sometimes."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Admiral’s dilemma. A coffee ring has obscured the last row of my grid. Orders?",
+   "a": [
+    [
+     "Check the columns",
+     "Every square accounted for. Promoting you to Chief of Logic."
+    ],
+    [
+     "Fetch a napkin",
+     "Blotted it. We appear to have discovered a second, much smaller fleet."
+    ]
+   ]
   }
  ],
  "update": "Fleet bulletin: Nonogram Fleet updated to v{version}. Report to the radar room!",

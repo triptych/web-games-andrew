@@ -75,6 +75,20 @@
      "Ha! She'd deny it to the end. Which is how you'd know."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve forgotten the word for a light on the water at dusk. Will you lend me one?",
+   "a": [
+    [
+     "Glimmer",
+     "Glimmer. Yes. I’ll say it all the way to the sea."
+    ],
+    [
+     "Make one up",
+     "Evenfall-silver. There. A word I’ve had all of ten seconds and already love."
+    ]
+   ]
   }
  ],
  "update": "EBBTIDE is now v{version}! Something's changed along the road to Saltmere. 🌅",

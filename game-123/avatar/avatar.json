@@ -48,6 +48,20 @@
      "Hmm. That's the problem, isn't it?"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Our client wants a name for this uncharted inlet. What shall I ink in?",
+   "a": [
+    [
+     "Quiet Reach",
+     "I’ll use my finest nib. Even the letters should whisper."
+    ],
+    [
+     "Lost Boot Bay",
+     "An excellent landmark. I can personally vouch for the boot."
+    ]
+   ]
   }
  ],
  "update": "The atlas grows: Atlas of Ink is now v{version}.",

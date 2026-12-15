@@ -59,6 +59,20 @@
      "Ah. Thank you, friend. 🏮"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A frog has taken my place on the meditation cushion. How shall I proceed?",
+   "a": [
+    [
+     "Sit beside it",
+     "We breathed together till the temple bell. A fine teacher."
+    ],
+    [
+     "Ask it to move",
+     "It hopped onto my knee. I suppose we both got our wish."
+    ]
+   ]
   }
  ],
  "update": "Gemheart Saga is now v{version}. More light in the Vale.",

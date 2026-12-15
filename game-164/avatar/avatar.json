@@ -79,6 +79,20 @@
      "Eek. Fine. But only with the lights on."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "There’s an empty corner on my last page. Which sticker belongs there?",
+   "a": [
+    [
+     "Wedding cake",
+     "It’s leaning into the next story. I hope the dragon likes icing."
+    ],
+    [
+     "A tiny door",
+     "Oh! I can feel another page growing behind it."
+    ]
+   ]
   }
  ],
  "update": "StoryCrafter is now v{version}! Some of my pages got new ink. Come and see? 📕",

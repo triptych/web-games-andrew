@@ -55,6 +55,20 @@
      "Ha. If only it were that tidy."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Something washed up beside the wreck. A bottle, cork still tight. Open it?",
+   "a": [
+    [
+     "Open it",
+     "A list of supplies in my own hand. How far did this thing travel?"
+    ],
+    [
+     "Send it back",
+     "I added a scrap with our bearings first. Worth a try."
+    ]
+   ]
   }
  ],
  "update": "A note in the hut: Wrack & Wonder is now v{version}.",

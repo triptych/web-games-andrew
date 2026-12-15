@@ -55,6 +55,20 @@
      "A true rhythm hero!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Lyra’s hesitating just before the first note. Cue her in for me?",
+   "a": [
+    [
+     "Count to four",
+     "One, two, three… there she is. Right on the beat."
+    ],
+    [
+     "Hum along",
+     "She heard you and found the key. I’ll take the low part."
+    ]
+   ]
   }
  ],
  "update": "Crystal Crescendo is now v{version}! A new verse! 🎵",

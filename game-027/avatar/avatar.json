@@ -55,6 +55,20 @@
      "...wait, are you here right now?"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "My cauldron’s bubbling in neat little squares. What shall I put in the gap?",
+   "a": [
+    [
+     "A mint leaf",
+     "It folded itself into a perfect little tile. The kitchen smells lovely."
+    ],
+    [
+     "Nothing yet",
+     "Good eye. The bubbles shifted and the whole row settled on its own."
+    ]
+   ]
   }
  ],
  "update": "Fresh recipes! Alchemist's Lattice is now v{version} ⚗️",

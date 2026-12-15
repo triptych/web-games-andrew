@@ -53,6 +53,20 @@
      "Ha! Underrated tactic. Lives to fight another floor."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Torchwell here. Third time past this same bit of dungeon wall. How do we mark it?",
+   "a": [
+    [
+     "Chalk arrow",
+     "Found an arrow round the corner. Mine. Make that four times."
+    ],
+    [
+     "Draw a face",
+     "Big grin, two eyes. Almost nice to see him again."
+    ]
+   ]
   }
  ],
  "update": "Dispatch: Dungeon Crawler FPS is now v{version}. Fresh halls to explore!",

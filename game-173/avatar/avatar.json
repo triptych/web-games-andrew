@@ -84,6 +84,20 @@
      "Modest. She was modest too. She also won nine ribbons. Get watering."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Hollis has been staring at the same rose for ten minutes. How does a shop cat help?",
+   "a": [
+    [
+     "Fetch a ribbon",
+     "Dragged it all the way from the counter. He tied a very careful bow."
+    ],
+    [
+     "Give him space",
+     "I turned my back. Both ears are still on duty."
+    ]
+   ]
   }
  ],
  "update": "Moss & Marigold is now version {version}! Somebody's been rearranging the shop. Come and see.",

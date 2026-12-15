@@ -55,6 +55,20 @@
      "Ah, a professional. 🦉"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Miss Marrow found a shard that fits two pots. Which gets it?",
+   "a": [
+    [
+     "The older pot",
+     "Precisely. A seniority system. I shall draft a form."
+    ],
+    [
+     "Neither yet",
+     "Quite right. I’ve rotated it. It’s the owl’s beak on a third pot."
+    ]
+   ]
   }
  ],
  "update": "Ledger note: SANDSUNK is now v{version}.",

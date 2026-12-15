@@ -59,6 +59,20 @@
      "Explosive taste!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’m sitting in the sling watching the sun go down. Where do I land for the best view?",
+   "a": [
+    [
+     "On the tallest rock",
+     "I can see the sunset twice from up here!"
+    ],
+    [
+     "Right beside me",
+     "Incoming! Save a very sturdy seat."
+    ]
+   ]
   }
  ],
  "update": "STARSLING updated to v{version}! New stations to smash!",

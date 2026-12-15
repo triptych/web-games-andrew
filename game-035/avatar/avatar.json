@@ -52,6 +52,20 @@
      "Now you're thinking in Overdrive."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I can hear my echo coming back up the tube. What should I yell?",
+   "a": [
+    [
+     "Slow down",
+     "It got here before I finished yelling. Rude."
+    ],
+    [
+     "Race you",
+     "I won by a syllable! Best run all night."
+    ]
+   ]
   }
  ],
  "update": "Whoa! N2 Overdrive is now v{version}. New colours maybe!",

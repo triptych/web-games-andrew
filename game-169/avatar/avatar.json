@@ -77,6 +77,20 @@
      "The big beam! Nothing says hello to a boss like a column of pure sunshine."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Mission Control has one gold star left. Where should I stick it?",
+   "a": [
+    [
+     "On the pilot",
+     "Right in the middle of your helmet! Now I can spot you from Starbase Sunny."
+    ],
+    [
+     "On your console",
+     "Just above the big button. That one’s for getting you home."
+    ]
+   ]
   }
  ],
  "update": "SUPERNOVA SQUADRON is now version {version}! The engineers tuned up your fighter. It's even shinier!",

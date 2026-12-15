@@ -52,6 +52,20 @@
      "For calm. We need it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The mill wheel has stopped, but I can still hear grinding. Where should I listen?",
+   "a": [
+    [
+     "At the door",
+     "It stops when I put my ear to the wood. It knows I’m here."
+    ],
+    [
+     "By the stream",
+     "The sound is coming upstream, against the current. I wish I hadn’t asked."
+    ]
+   ]
   }
  ],
  "update": "Hemlock Hollow is now v{version}. The mystery deepens.",

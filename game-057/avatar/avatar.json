@@ -55,6 +55,20 @@
      "Good. Point it at the vents."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Something’s tapping on the lab window at Fort Kessler. Want me to check?",
+   "a": [
+    [
+     "Take a peek",
+     "My own badge on its cord. I’m going to sit down for a minute."
+    ],
+    [
+     "Step away",
+     "The tapping moved with me. Oh. It’s my badge."
+    ]
+   ]
   }
  ],
  "update": "Signal update: Hivebreaker now v{version}.",

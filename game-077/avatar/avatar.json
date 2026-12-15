@@ -48,6 +48,20 @@
      "Hah! Old-school. I like you."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Miami’s quiet tonight. One ball’s still rolling across the felt. Where do I wait?",
+   "a": [
+    [
+     "By the pocket",
+     "It stopped an inch short. Even the furniture’s playing it cool."
+    ],
+    [
+     "Under the rail",
+     "Good shade. Shame about the jacket glowing in the dark."
+    ]
+   ]
   }
  ],
  "update": "Precinct memo: CUE VICE now v{version}.",

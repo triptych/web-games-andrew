@@ -89,6 +89,20 @@
      "No? NO? ...Fine. I'll make you the mild one. It's only a little bit on fire."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Bryony’s scarf survived the forge. What test should I put it through next?",
+   "a": [
+    [
+     "A cold morning",
+     "You know, I’d forgotten that was the point of a scarf."
+    ],
+    [
+     "Ask Vesper",
+     "She says the real test is whether I can keep it clean. Oh."
+    ]
+   ]
   }
  ],
  "update": "The Trapped Apprentice is now version {version}! Something in the tower got reforged. Come see if it still burns.",

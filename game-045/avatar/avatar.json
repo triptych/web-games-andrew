@@ -55,6 +55,20 @@
      "That's PINBREAK, baby! 🕹️"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "One brick left up top and the ball’s resting on my flipper. Give me a pep talk?",
+   "a": [
+    [
+     "Take your time",
+     "Waited for the tip of the flipper. That little clink was beautiful."
+    ],
+    [
+     "Go for glory",
+     "Three banks, one brick and straight down the middle. Worth it."
+    ]
+   ]
   }
  ],
  "update": "New firmware! PINBREAK '86 is now v{version}!",

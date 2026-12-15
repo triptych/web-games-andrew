@@ -52,6 +52,20 @@
      "Big ink! Big ink!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The ink’s still wet on this morning’s recruit. What insignia shall I draw?",
+   "a": [
+    [
+     "A lion",
+     "I sneezed on the mane. He marches under a very proud hedgehog now."
+    ],
+    [
+     "A quill",
+     "A soldier who knows where he came from. I’ll carry the same mark."
+    ]
+   ]
   }
  ],
  "update": "Dispatch: Quill & Legion now v{version}!",

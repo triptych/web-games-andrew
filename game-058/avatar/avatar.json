@@ -55,6 +55,20 @@
      "Banana gang bzzz!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "I’ve landed in a peach too big for my basket! How do I get it home?",
+   "a": [
+    [
+     "Roll it",
+     "Downhill was easy. Could you come and get me at the bottom?"
+    ],
+    [
+     "Eat a path",
+     "Tunnel complete. Basket empty. Bee extremely full."
+    ]
+   ]
   }
  ],
  "update": "Bzz! Bumble Basket updated to v{version}! 🐝",

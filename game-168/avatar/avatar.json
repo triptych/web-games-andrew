@@ -79,6 +79,20 @@
      "Harpooners, captain. Lots and lots of harpooners."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Something shiny off the port bow! What do you reckon it is, mate?",
+   "a": [
+    [
+     "Buried treasure",
+     "I can see my own beak in it! Best doubloon in the bay."
+    ],
+    [
+     "Another jellyfish",
+     "Aye. Make that two. Four. I’m putting the spyglass down."
+    ]
+   ]
   }
  ],
  "update": "Broadside Bay is now version {version}! Fresh paint on the hull and new tar on the planks. Squawk!",

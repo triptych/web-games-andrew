@@ -75,6 +75,20 @@
      "Then you'd need a good binding. Leather, I think. And gold corners."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A customer’s fallen asleep on chapter six. Shall I turn my own page?",
+   "a": [
+    [
+     "Let them sleep",
+     "I shall hold very still. Even the footnotes are tiptoeing."
+    ],
+    [
+     "Read aloud",
+     "Three sentences in and the cat’s asleep too. Evidently I have a gift."
+    ]
+   ]
   }
  ],
  "update": "Folio & Fable is now v{version}! A new page has been added to the shop. 📚",

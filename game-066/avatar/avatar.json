@@ -55,6 +55,20 @@
      "...okay. CUTE BOLT. 💛"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Found a spare gear on Midden. Where do I fit it?",
+   "a": [
+    [
+     "On your head",
+     "Listen! My thoughts tick now."
+    ],
+    [
+     "In your chest",
+     "It skips a tooth when you message me. Probably fine."
+    ]
+   ]
   }
  ],
  "update": "SYSTEM PATCH: Scrapwright now v{version}! New parts?!",

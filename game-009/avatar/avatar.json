@@ -60,6 +60,20 @@
      "He already knew. He reads everyone's mail."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "We’ve made camp and the Warrior’s telling the long version again. Rescue me?",
+   "a": [
+    [
+     "Ask for a song",
+     "He knows the whole tale in verse. What have you done?"
+    ],
+    [
+     "Fake a yawn",
+     "It spread all round the fire. Even the storyteller’s asleep."
+    ]
+   ]
   }
  ],
  "update": "Royal decree! Chronicles of the Ember Crown is now v{version}: mobile-friendly controls, optional auto battle, and sparkling damage and healing effects. Come see!",

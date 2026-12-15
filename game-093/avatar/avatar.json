@@ -55,6 +55,20 @@
      "Ha! After all this, you've earned it."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The fireflies are gathering in my hands. Where do we need a little dawn tonight?",
+   "a": [
+    [
+     "Along the road",
+     "One by one, like little footsteps going ahead of us."
+    ],
+    [
+     "By the beds",
+     "The children woke for a moment and thought it was morning."
+    ]
+   ]
   }
  ],
  "update": "Dawnshard Saga updated to v{version}! A little brighter.",

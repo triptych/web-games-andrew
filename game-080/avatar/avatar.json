@@ -55,6 +55,20 @@
      "Growy! Nice!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The grimoire’s gone to sleep halfway through a spell. How do we wake it?",
+   "a": [
+    [
+     "Tickle the spine",
+     "It giggled a whole shower of sparks. Mind the rug!"
+    ],
+    [
+     "Turn the page",
+     "It muttered “five more chapters” and rolled over."
+    ]
+   ]
   }
  ],
  "update": "Library news! EMBERLEAF updated to v{version}! 🔥",

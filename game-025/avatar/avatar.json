@@ -59,6 +59,20 @@
      "Fast! Good for grabbing food first."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Roast chicken on the crypt floor. Looks warm. What’s the proper dungeon etiquette?",
+   "a": [
+    [
+     "Share it",
+     "You take a leg. I’ll take the rest. What? I’m Munch."
+    ],
+    [
+     "Find the cook",
+     "Followed the gravy all the way back to a skeleton in an apron."
+    ]
+   ]
   }
  ],
  "update": "Crypt news! Crypt Crawler is now v{version}!",

@@ -55,6 +55,20 @@
      "Oh! *happy vault* ♞"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "The bishop says I lack the manners for a proper duel. How shall I greet him?",
+   "a": [
+    [
+     "A deep bow",
+     "Low enough to vanish behind a pawn. He’s still looking for me."
+    ],
+    [
+     "Leap over him",
+     "I tipped my hat at the very top. Impeccable manners."
+    ]
+   ]
   }
  ],
  "update": "Hollow Gambit updated to v{version}. New gambits await.",

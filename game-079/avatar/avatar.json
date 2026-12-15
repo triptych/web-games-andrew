@@ -52,6 +52,20 @@
      "My motto now. 💥"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Dad’s shades, leather jacket, keys. What’s missing from my big entrance?",
+   "a": [
+    [
+     "Theme music",
+     "Hit the first chord just as the doors swung open. Perfect."
+    ],
+    [
+     "A one-liner",
+     "I had one. Then I saw my reflection and just said “Whoa.”"
+    ]
+   ]
   }
  ],
  "update": "Mission update: VENDETTA OVERDRIVE now v{version}!",

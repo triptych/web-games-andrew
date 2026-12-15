@@ -22,7 +22,7 @@ import { playerCounts, cachedCounts, playersLabel } from '../../lib/core/stats.j
 import { esc, excerpt, gameNo, thumbUrl, playUrl, sortKey, timeAgo, shuffled } from './util.js';
 
 /** Shown in About; bump it with any change to the console. */
-export const CONSOLE_VERSION = '1.8.1';
+export const CONSOLE_VERSION = '1.9.0';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -85,6 +85,7 @@ class App {
         this.version = CONSOLE_VERSION;
         /** How many players each game has had (lib/core/stats.js): the last known counts, then fresh ones. */
         this.counts = cachedCounts();
+        this.countsLoading = true;
         // sign-in and backups (./cloud.js); lib/core/cloud.js has already taken a sign-in link out of the address
         this.cloud = new Cloud(this);
 
@@ -175,6 +176,7 @@ class App {
             search: () => this.openSearch(''),
             favorites: () => this.push(this.favoritesView(), { animate }),
             recent: () => this.push(this.recentView(), { animate }),
+            popular: () => this.push(this.popularView(), { animate }),
             new: () => this.push(this.gamesList('New Arrivals', NEWEST), { animate }),
             updated: () => this.push(this.updatedView(), { animate }),
             genres: () => this.push(this.genresView(), { animate }),
@@ -971,7 +973,9 @@ class App {
     /** How many players each game has had: the cache is an hour old at most (lib/core/stats.js). */
     refreshCounts() {
         playerCounts().then((c) => {
-            if (!c || JSON.stringify(c) === JSON.stringify(this.counts)) return;
+            const wasLoading = this.countsLoading;
+            this.countsLoading = false;
+            if (!wasLoading && JSON.stringify(c) === JSON.stringify(this.counts)) return;
             this.counts = c;
             this.countsChanged();
         });
@@ -1094,6 +1098,12 @@ class App {
                         };
                     })(),
                     {
+                        label: 'Popular Games',
+                        icon: ICONS.popular,
+                        hero: { pool: () => this.popularGames().slice(0, 8), glyph: ICONS.popular, caption: 'Most plays of all time' },
+                        action: () => this.push(this.popularView()),
+                    },
+                    {
                         label: 'New Arrivals',
                         icon: ICONS.new,
                         hero: { pool: () => NEWEST.slice(0, 8), caption: 'Newest games first' },
@@ -1171,6 +1181,7 @@ class App {
             },
         });
         home.updatesDriven = true;
+        home.countsDriven = true;
         return home;
     }
 
@@ -1202,6 +1213,30 @@ class App {
             getItems: () => this.favGames().map((g) => ({ game: g })),
             empty: `<div class="empty-art">${ICONS.fav}</div><p><b>No favorites yet.</b></p><p>Hold the center button, long-press a game, or press F to star it. Stars are shared with the Garden of Games.</p>`,
         });
+    }
+
+    popularGames() {
+        // Stable sort keeps ties alphabetical and excludes stats for unlisted games.
+        return ALPHA.filter((g) => this.counts[g.id]?.plays > 0)
+            .sort((a, b) => this.counts[b.id].plays - this.counts[a.id].plays);
+    }
+
+    popularView() {
+        const view = new ListView(this, {
+            title: 'Popular Games',
+            preview: 'game',
+            getItems: () => {
+                view.empty = this.countsLoading
+                    ? '<p>Loading play counts…</p>'
+                    : `<div class="empty-art">${ICONS.popular}</div><p><b>Play counts unavailable.</b></p><p>Try again later or browse All Games.</p>`;
+                return this.popularGames().map((game) => {
+                    const plays = this.counts[game.id].plays;
+                    return { game, meta: `${plays.toLocaleString()} ${plays === 1 ? 'play' : 'plays'}` };
+                });
+            },
+        });
+        view.countsDriven = true;
+        return view;
     }
 
     recentView() {

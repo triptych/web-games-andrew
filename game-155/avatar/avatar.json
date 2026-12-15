@@ -76,6 +76,20 @@
      "Most kind. I will spend it on a scarf. It is draughty in that stone room."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Someone has handed me a perfectly valid document signed with a muddy paw. Next question?",
+   "a": [
+    [
+     "Whose paw?",
+     "The applicant presented the other three for comparison. Admirably prepared."
+    ],
+    [
+     "Why the mud?",
+     "Apparently the ink was out. I have filed a request for a larger pad."
+    ]
+   ]
   }
  ],
  "update": "Threshold is now v{version}! The desk has been tidied, and I have checked every line twice. 🦉",

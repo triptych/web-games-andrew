@@ -52,6 +52,20 @@
      "Brr... extra blankets."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Mmm… tiny dungeon room beside my bed. What goes there?",
+   "a": [
+    [
+     "A kitchen",
+     "Mushroom soup within sniffing distance. Wake me when it’s ready."
+    ],
+    [
+     "A treasure room",
+     "Coins make such a lovely sound when you turn over in your sleep."
+    ]
+   ]
   }
  ],
  "update": "*yawn* Lanternhollow is now v{version}... zzz.",

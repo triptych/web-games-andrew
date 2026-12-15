@@ -55,6 +55,20 @@
      "SO fancy! ✨"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A wave washed my shell all the way up the beach. How do I get home?",
+   "a": [
+    [
+     "Hitch a ride",
+     "A gull offered. I’d prefer someone who eats seaweed."
+    ],
+    [
+     "Follow the tide",
+     "There it goes, rolling right back to me. Front door’s full of sand."
+    ]
+   ]
   }
  ],
  "update": "Homeward Hop updated to v{version}! Hop hop! 🦀",

@@ -52,6 +52,20 @@
      "Ah. Sunrises."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "A drop of blue has bled into the margin. What shall I draw before it dries?",
+   "a": [
+    [
+     "A little sea",
+     "The page has begun to curl like a wave. I remember salt now."
+    ],
+    [
+     "A single eye",
+     "It blinked. For the first time in years, someone has seen me."
+    ]
+   ]
   }
  ],
  "update": "A new chapter inks itself: The Last Apprentice is now v{version}.",

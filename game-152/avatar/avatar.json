@@ -80,6 +80,20 @@
      "Fuel efficiency and longer boosts? Very sensible. Tomo would approve."
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "Tomo left the paint out by the Hayate. What shall I add beside his cherry blossom?",
+   "a": [
+    [
+     "Another blossom",
+     "Two now. He noticed before we even left the dock."
+    ],
+    [
+     "Your initials",
+     "Small, under the petal. The river will see them before anyone else."
+    ]
+   ]
   }
  ],
  "update": "Tomo just rolled out a Hayate update: version {version}! Come try it out!",

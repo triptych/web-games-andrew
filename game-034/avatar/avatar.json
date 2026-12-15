@@ -57,6 +57,20 @@
      "Skip the boring floors. Smart!"
     ]
    ]
+  },
+  {
+   "scene": true,
+   "q": "While we were away the party voted for a holiday. Where should I book us?",
+   "a": [
+    [
+     "Somewhere sunny",
+     "They’re all standing at the dungeon exit blinking. We’ll start with shade."
+    ],
+    [
+     "A quiet inn",
+     "They’ve already cleared the cellar. Apparently delving counts as rest."
+    ]
+   ]
   }
  ],
  "update": "Idle Delve news: v{version} is live! More to find!",
