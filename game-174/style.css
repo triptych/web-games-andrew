@@ -76,6 +76,12 @@ html, body {
     display: flex; gap: 8px; align-items: center; font-size: 13px;
 }
 #hud-right .ibtn { pointer-events: auto; background: rgba(0, 0, 0, 0.45); }
+/* clock, camera and pause need about 160 px; on a phone the clock drops under the two buttons instead */
+@media (min-width: 481px) { #hud-top { right: calc(168px + var(--safe-r)); } }
+@media (max-width: 480px) {
+    #hud-right { flex-wrap: wrap; justify-content: flex-end; width: 100px; row-gap: 2px; }
+    #hud-clock { order: 2; flex-basis: 100%; text-align: right; }
+}
 #hud-speed { position: absolute; right: calc(14px + var(--safe-r)); bottom: calc(10px + var(--safe-b)); text-align: right; }
 #hud-speed b { font-size: 26px; display: block; line-height: 1; }
 #hud-speed span { font-size: 10px; color: var(--dim); }

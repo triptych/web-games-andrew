@@ -51,7 +51,7 @@ export class UI {
         }
 
         // settings
-        const ids = { sfx: 'set-sfx', music: 'set-music', voice: 'set-voice', subs: 'set-subs', quality: 'set-quality', grain: 'set-grain', touch: 'set-touch' };
+        const ids = { sfx: 'set-sfx', music: 'set-music', voice: 'set-voice', subs: 'set-subs', quality: 'set-quality', grain: 'set-grain', touch: 'set-touch', camera: 'set-camera' };
         for (const [k, id] of Object.entries(ids)) {
             const el = $(id);
             el.value = settings[k];
