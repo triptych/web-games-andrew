@@ -2173,6 +2173,16 @@ h1 {
     box-shadow: 0 0 14px rgba(120, 140, 255, 0.5);
 }
 
+.game-preview.mossbell-cottage,
+.carousel-slide-bg.mossbell-cottage {
+    background: linear-gradient(145deg, #234837, #628c57, #ffcd78);
+}
+.game-card.mossbell-cottage .play-button {
+    background: linear-gradient(135deg, #ffe7ad, #f6b456);
+    color: #442e1a;
+    box-shadow: 0 0 14px #ffbf5780;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

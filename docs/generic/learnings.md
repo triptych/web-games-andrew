@@ -8302,3 +8302,7 @@ A turn-based tilt-shift RPG (three.js, sim/view) where the hero's level only fal
 - **Blur before you show the next message, not after.** The boot sequence showed the hatching message and then blurred the focused element, which blurred the message's own OK, so Enter did nothing. Blur first; and Enter answers an open message box even if its OK has lost focus.
 - **A test that edits a save must leave the game first.** The browser test faked a five-hour-old `savedAt` while the game was running; the `pagehide` save on reload wrote the real time back over it. Quit to the title (which saves), edit storage, then reload.
 - **Check main for the game number again just before registering.** game-176 was free when this game started and taken on main (DEAD AIR '89) by the time it was registered. Renaming one folder and a port before the first commit is a minute's work; after a push it is a renumbering commit.
+
+## Mossbell Cottage (game-178)
+
+For idle catch-up, feed elapsed time through the same fixed steps as foreground play, cap the interval and summarize completion events once. Fast-forwarding only the active timer misses the next recipe, its ingredients and every later decision. For interruptible chores, store progress by activity but spend ingredients only at completion. Check the pantry again on each switch back so a half-finished pie cannot spend berries already eaten. Test one long absence against many short intervals, including after a JSON round trip.
