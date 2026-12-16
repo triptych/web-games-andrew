@@ -6,8 +6,8 @@
 // Music plays through <audio> elements routed into Web Audio (so the volume works on iOS too) and crossfades.
 // Effects, beds and voices are decoded buffers; voices load on first use.
 
-export const MUSIC = ['title', 'road', 'haven', 'dread', 'cantor', 'dawn'];
-export const SFX = ['gun', 'hit', 'crash', 'groan', 'wraith', 'drone', 'fuel', 'ammo', 'scrap', 'radio', 'deliver', 'gate', 'wrench', 'alarm', 'cantor', 'stall'];
+export const MUSIC = ['title', 'road', 'haven', 'dread', 'cantor', 'dawn', 'polka', 'moth', 'choir'];
+export const SFX = ['gun', 'hit', 'crash', 'groan', 'wraith', 'drone', 'fuel', 'ammo', 'scrap', 'radio', 'deliver', 'gate', 'wrench', 'alarm', 'cantor', 'stall', 'thunder', 'crows', 'tune', 'call'];
 const BEDS = ['rain', 'wind'];
 
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -16,6 +16,7 @@ const THEMES = {
     title: { bpm: 60, prog: [45, 41, 48, 43] }, road: { bpm: 72, prog: [43, 39, 46, 41] },
     haven: { bpm: 66, prog: [48, 45, 41, 43] }, dread: { bpm: 54, prog: [40, 41, 40, 39] },
     cantor: { bpm: 50, prog: [38, 39, 38, 44] }, dawn: { bpm: 64, prog: [48, 43, 45, 41] },
+    polka: { bpm: 96, prog: [48, 43, 48, 43] }, moth: { bpm: 58, prog: [48, 45, 41, 43] }, choir: { bpm: 70, prog: [50, 47, 45, 43] },
 };
 const MIN7 = [0, 3, 7, 10, 14];
 
@@ -46,7 +47,24 @@ export class Audio {
         this.out = comp;
         this.sfxBus = ctx.createGain(); this.sfxBus.connect(comp);
         this.duck = ctx.createGain(); this.duck.connect(comp);            // music and beds dip under the radio
-        this.musicBus = ctx.createGain(); this.musicBus.connect(this.duck);
+        // the music runs through a speaker filter that narrows when the dial is off the Lighthouse
+        this.musicBus = ctx.createGain();
+        this.rHP = ctx.createBiquadFilter(); this.rHP.type = 'highpass'; this.rHP.frequency.value = 10;
+        this.rLP = ctx.createBiquadFilter(); this.rLP.type = 'lowpass'; this.rLP.frequency.value = 20000;
+        this.musicBus.connect(this.rHP); this.rHP.connect(this.rLP); this.rLP.connect(this.duck);
+        // other stations: their talk through a small speaker, and a little hiss under everything
+        this.stationBus = ctx.createGain();
+        const shp = ctx.createBiquadFilter(); shp.type = 'highpass'; shp.frequency.value = 240;
+        const slp = ctx.createBiquadFilter(); slp.type = 'lowpass'; slp.frequency.value = 4200;
+        this.stationBus.connect(shp); shp.connect(slp); slp.connect(comp);
+        this.hiss = ctx.createGain(); this.hiss.gain.value = 0; this.hiss.connect(comp);
+        {
+            const n = ctx.sampleRate * 2, buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+            for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+            const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+            const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3000; bp.Q.value = 0.6;
+            src.connect(bp); bp.connect(this.hiss); src.start();
+        }
         this.bedBus = ctx.createGain(); this.bedBus.connect(this.duck);
         // the radio: a band-limited voice, like it comes through a dashboard speaker
         this.voiceBus = ctx.createGain();
@@ -57,7 +75,8 @@ export class Audio {
         for (const n of [...SFX, ...BEDS]) this._loadSfx(n);
         this._engine();
         this.timer = setInterval(() => this._schedule(), 80);
-        if (this.want !== null) { const w = this.want; this.want = null; this.current = null; this.play(w); }
+        this.current = null; this._apply();
+        if (this.radioOn) { const r = this.radioOn; this.radioOn = null; this.radio(r); }
         if (this.bedWant) { const b = this.bedWant; this.bedWant = null; this.bed(b.kind, b.level); }
     }
 
@@ -71,6 +90,8 @@ export class Audio {
         this.bedBus.gain.setTargetAtTime(sfx * 0.9, t, 0.02);
         this.musicBus.gain.setTargetAtTime(music * 0.75, t, 0.05);
         this.voiceBus.gain.setTargetAtTime(voice * 1.1, t, 0.02);
+        this.stationBus.gain.setTargetAtTime(Math.max(voice, music) * 0.95, t, 0.02);
+        if (this.radioOn) this.hiss.gain.setTargetAtTime(0.01 * Math.max(voice, music), t, 0.1);
     }
 
     // ------------------------------------------------------------ music
@@ -88,31 +109,47 @@ export class Audio {
         el.addEventListener('error', () => {
             if (this.synthOnly) return;
             this.synthOnly = true;
-            const w = this.current; this.current = null; this.play(w);
+            this.current = null; this._apply();
         });
         this.tracks[name] = el;
         return el;
     }
 
-    /** Switch the music (null for silence). */
+    /** Switch the score (null for silence). A station on the dial plays over it until it is tuned away. */
     play(name) {
         if (name && !MUSIC.includes(name)) return;
         this.want = name;
+        this._apply();
+    }
+
+    /** A station's track in place of the score; null for a talk station (no music), undefined to give the score back. */
+    station(name) {
+        this.over = name;
+        this.snap = true;             // a turn of the dial cuts, it doesn't fade
+        this._apply();
+    }
+
+    _apply() {
+        const name = this.over !== undefined ? this.over : this.want;
+        const snap = this.snap; this.snap = false;
         if (!this.ctx || this.current === name) return;
         this.current = name;
         const t = this.ctx.currentTime;
+        const out = snap ? 0.06 : 0.9, inn = snap ? 0.1 : 1.2;
         for (const [n, el] of Object.entries(this.tracks)) {
             if (n === name) continue;
             el._gain.gain.cancelScheduledValues(t);
-            el._gain.gain.setTargetAtTime(0, t, 0.9);
+            el._gain.gain.setTargetAtTime(0, t, out);
             setTimeout(() => { if (this.current !== n) el.pause(); }, 4000);
         }
         this.theme = null;
         if (!name) return;
         if (!this.synthOnly) {
             const el = this._track(name);
+            // a station has been playing all along: join its track somewhere in the middle
+            if (snap && el.paused && el.duration) el.currentTime = Math.random() * el.duration * 0.8;
             el._gain.gain.cancelScheduledValues(t);
-            el._gain.gain.setTargetAtTime(1, t, 1.2);
+            el._gain.gain.setTargetAtTime(1, t, inn);
             el.play().catch(() => { /* blocked until a gesture, or missing: the error handler falls back */ });
             return;
         }
@@ -206,6 +243,10 @@ export class Audio {
             case 'alarm': this._tone('square', 880, t, 0.15, 0.05 * vol); this._tone('square', 660, t + 0.2, 0.15, 0.05 * vol); break;
             case 'cantor': this._tone('sawtooth', 55, t, 2, 0.08 * vol, this.sfxBus, 41); break;
             case 'stall': this._tone('sawtooth', 120, t, 1.2, 0.08 * vol, this.sfxBus, 30); break;
+            case 'thunder': this._noise(2.5, 0.5 * vol, 90, 0.4); this._noise(0.4, 0.3 * vol, 400, 0.5); break;
+            case 'crows': for (let i = 0; i < 4; i++) this._noise(0.12, 0.15 * vol, 1500, 3, this.sfxBus, i * 0.22); break;
+            case 'tune': this._noise(0.6, 0.12 * vol, 2600, 0.8); this._tone('sine', 1800, t, 0.5, 0.02 * vol, this.sfxBus, 600); break;
+            case 'call': [0, 0.5].forEach((d) => { this._tone('sine', 880, t + d, 0.12, 0.06 * vol); this._tone('sine', 1175, t + d + 0.15, 0.14, 0.06 * vol); }); break;
         }
     }
 
@@ -310,6 +351,55 @@ export class Audio {
 
     hush() {
         try { this.voiceSrc?.stop(); } catch { /* done */ }
+    }
+
+    // ------------------------------------------------------------ the other stations
+    /** true while the dial is off the Lighthouse: the music narrows to a car speaker and a hiss comes up. */
+    radio(on) {
+        this.radioOn = on;
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this.rHP.frequency.setTargetAtTime(on ? 260 : 10, t, 0.05);
+        this.rLP.frequency.setTargetAtTime(on ? 3600 : 20000, t, 0.05);
+        this.hiss.gain.setTargetAtTime(on ? 0.01 * Math.max(this.vol.voice, this.vol.music) : 0, t, 0.1);
+    }
+
+    /** Play a station's clip (audio/radio/<id>.mp3). Resolves to its length in seconds, or null. */
+    async clip(id) {
+        if (!this.ok) return null;
+        if (!this.voices['r:' + id]) {
+            this.voices['r:' + id] = fetch(`audio/radio/${id}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+                .then((b) => this.ctx.decodeAudioData(b)).catch(() => null);
+        }
+        const buf = await Promise.race([this.voices['r:' + id], new Promise((r) => setTimeout(() => r(null), 3000))]);
+        if (!buf || !this.ok) return null;
+        this.stopClip();
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(this.stationBus);
+        const t = this.ctx.currentTime + 0.05;
+        src.start(t);
+        this.speaking++;
+        this.duck.gain.setTargetAtTime(0.35, t, 0.15);
+        src.onended = () => {
+            if (this.clipSrc === src) this.clipSrc = null;
+            if (--this.speaking <= 0) { this.speaking = 0; this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.5); }
+        };
+        this.clipSrc = src;
+        return buf.duration + 0.05;
+    }
+
+    stopClip() {
+        try { this.clipSrc?.stop(); } catch { /* done */ }
+        this.clipSrc = null;
+    }
+
+    /** Little station sounds made here: the news sting, a music box between the numbers. */
+    jingle(kind) {
+        if (!this.ok) return;
+        const t = this.ctx.currentTime;
+        if (kind === 'sting') [[67, 0], [72, 0.14], [79, 0.28], [76, 0.5]].forEach(([n, d]) => this._tone('square', NOTE(n), t + d, 0.22, 0.035, this.stationBus));
+        else if (kind === 'box') [[84, 0], [88, 0.35], [83, 0.7], [79, 1.05], [86, 1.4]].forEach(([n, d]) => this._tone('triangle', NOTE(n), t + d, 0.9, 0.05, this.stationBus));
     }
 
     // ------------------------------------------------------------ events

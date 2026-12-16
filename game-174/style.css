@@ -37,7 +37,7 @@ html, body {
 #back-link:hover { background: rgba(0, 0, 0, 0.8); }
 
 /* ---------------------------------------------------------------- buttons */
-.btn, .ibtn, .tbtn, .tab, .gunchip {
+.btn, .ibtn, .tbtn, .tab, .gunchip, .tuner, .ivy-call {
     font: inherit; color: var(--text); cursor: pointer;
     min-height: 44px; min-width: 44px;
     border: 1px solid var(--line); border-radius: 8px;
@@ -98,6 +98,42 @@ html, body {
 .gunchip b, .tbtn.gun { color: var(--teal); }
 .gunchip.guard b, .tbtn.gun.guard { color: var(--accent); }
 .gunchip.off b, .tbtn.gun.off { color: var(--dim); }
+
+/* ---------------------------------------------------------------- the car radio's dial */
+#tuner-wrap {
+    position: fixed; z-index: 11; left: calc(14px + var(--safe-l)); bottom: calc(14px + var(--safe-b));
+    display: flex; gap: 8px; align-items: stretch; pointer-events: none;
+}
+#tuner-wrap button { pointer-events: auto; }
+.tuner {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 1px;
+    font-family: var(--mono); background: rgba(0, 0, 0, 0.55); padding: 3px 10px; line-height: 1.1; min-width: 96px;
+}
+.tuner .fm { font-style: normal; font-size: 9px; color: var(--dim); letter-spacing: 0.1em; }
+.tuner b { font-size: 15px; color: var(--teal); }
+.tuner em { font-style: normal; font-size: 10px; letter-spacing: 0.08em; color: var(--dim); }
+.tuner.away b { color: #e9c38a; }
+.ivy-call {
+    display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 5px; text-align: left;
+    background: rgba(40, 24, 6, 0.82); border-color: var(--accent); font-size: 13px; line-height: 1.15;
+    animation: call-in 0.3s ease-out;
+}
+.ivy-call img { width: 30px; height: 30px; border-radius: 4px; object-fit: cover; }
+.ivy-call span { display: flex; flex-direction: column; }
+.ivy-call b { color: var(--accent); }
+.ivy-call small { font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.ivy-call i { font-style: normal; }
+.ivy-call .k { border: 1px solid var(--line); border-radius: 3px; padding: 0 4px; color: var(--text); }
+.ivy-call .tap { display: none; }
+.ivy-call.blink { box-shadow: 0 0 0 2px rgba(255, 200, 90, 0.55), 0 0 14px rgba(255, 190, 80, 0.45); }
+@keyframes call-in { from { opacity: 0; transform: translateY(6px); } }
+#radio.station { border-left-color: #8a8f99; }
+#radio.station #radio-who { color: #c8ccd4; }
+/* on a phone the thumbs own the bottom corners: the dial sits up the left side, under the radio box */
+body.playing-touch #tuner-wrap { bottom: auto; top: calc(96px + var(--safe-t)); left: calc(10px + var(--safe-l)); }
+body.playing-touch .ivy-call .k { display: none; }
+body.playing-touch .ivy-call .tap { display: inline; }
+@media (max-width: 600px) { body.playing-touch #tuner-wrap { top: calc(246px + var(--safe-t)); } }
 
 /* ---------------------------------------------------------------- the radio */
 #radio {

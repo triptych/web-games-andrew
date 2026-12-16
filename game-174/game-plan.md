@@ -57,6 +57,11 @@ js/view/              reads G, never writes it
   models.js           the car, the cockpit (the first-person camera's interior), the dead, wraiths, drones, sentinels, the heart, pickups, wrecks (boxes and cones)
   scene.js            per-biome props along the road, the ground strips, the skyline ring
   view.js             camera (chase, or the driver's seat),  sky by the hour, weather, effects from events, the yard at a stop
+  oddities.js         things by the road that are only scenery: paper, crows, pale deer, moths, sky jellyfish, a tortoise
+                      with a candle; and lightning (a flash, a bolt behind the hills, thunder later by distance)
+js/stations.js        the radio dial: seven stations (Ivy's Lighthouse, news, lost and found, numbers, three records)
+                      and the subtitles of every station clip
+js/tuner.js           the dial: R or a tap changes station; Ivy's lines wait while you're away, with an alert
 js/ui.js              HUD, the stop screen and its map, the radio (Ivy's face, subtitles, voice), toasts, the end
 js/audio.js           ElevenLabs music, effects, beds and voices; the engine and every fallback in Web Audio
 js/input.js           keys, gamepad, touch stick and pedals → { x, y, a }; a FIFO of menu presses
@@ -83,6 +88,7 @@ Balance (10 seeds each, from simtest):
 
 ## Changelog
 
+- **1.2.0** — a radio dial: seven stations (Ivy on 104.1; Dead Air News; Night Owl's lost and found; a numbers station; a ghost polka, a doo-wop hour and CHOIR FM's too-calm muzak with CANTOR's ads). R, gamepad RB or a tap on the dial. Ivy's lines wait while you listen elsewhere, with an "Ivy is calling" note and a blinking dash light; R goes straight back. Roadside oddities: paper, crows, pale deer, giant moths, sky jellyfish over the sea, a tortoise with a candle, and lightning with thunder. View and audio only.
 - **1.1.0** — a first-person camera: sit in the driver's seat, with the hood, dashboard, gauges, Ivy's radio light, pillars, mirror and a steering wheel that turns with you. C, gamepad Y, the 🎥 button or Settings → Camera; the choice is saved.
 - **1.0.1** — the stop screen's tab row no longer clips its buttons on shorter phones; the five tabs fit a 360 px screen.
 - **1.0.0** — first release.

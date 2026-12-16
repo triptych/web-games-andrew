@@ -142,7 +142,7 @@ export const EYE = { x: -0.36, y: 1.3, z: 0.12 };
  * The cabin is self-lit (EMIT) at a level that follows the light outside, `lit`, so it reads as a dark
  * frame round the picture by day and night alike; only the hood outside the glass takes the world's light.
  */
-export function cockpit(R, F, t, { steer = 0, speed = 0, fuel = 1, bob = 0, lit = 0.5, flash = 0 } = {}) {
+export function cockpit(R, F, t, { steer = 0, speed = 0, fuel = 1, bob = 0, lit = 0.5, flash = 0, call = false } = {}) {
     const E = EMIT | NOFOG;
     const k = 0.35 + lit * 0.65 + flash * 0.5;
     const c = (r, g, b) => [r * k, g * k, b * k];
@@ -174,8 +174,9 @@ export function cockpit(R, F, t, { steer = 0, speed = 0, fuel = 1, bob = 0, lit 
         const [x1, y1, z1] = at(F, gx + Math.cos(a) * 0.03, gy - 0.02 + Math.sin(a) * 0.038, gz - 0.006);
         R.line(x0, y0, z0, x1, y1, z1, 255, 96, 64, 1);
     }
-    // Ivy's radio in the middle of the dash: a slow teal pulse
-    lbox(R, F, 0.0, 0.975 + bob, 0.655, 0.05, 0.012, 0.004, [0.06, 0.3 + Math.sin(t * 2.2) * 0.1, 0.28], E);
+    // Ivy's radio in the middle of the dash: a slow teal pulse, or blinking amber while she waits on 104.1
+    const blink = call && Math.sin(t * 9) > 0;
+    lbox(R, F, 0.0, 0.975 + bob, 0.655, 0.05, 0.012, 0.004, blink ? [0.85, 0.5, 0.1] : [0.06, 0.3 + Math.sin(t * 2.2) * 0.1, 0.28], E);
     // the wheel: a ring of eight short bars, a spoke and a column, all turned by the steering
     const cx = EYE.x, cy = 0.97 + bob, cz = 0.58, r = 0.17, rot = -steer * 1.1;
     for (let i = 0; i < 8; i++) {

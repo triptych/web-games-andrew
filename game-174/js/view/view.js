@@ -13,6 +13,7 @@ import { Raster, EMIT, NOFOG, DOOR } from './raster.js';
 import * as M from './models.js';
 import { buildLeg, drawGround, drawProps, drawSkyline, BIOME, terrain } from './scene.js';
 import { hash3 } from '../rng.js';
+import { Oddities } from './oddities.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -53,6 +54,7 @@ export class View {
         this.quality = 'medium';
         this.fx = [];
         this.legKey = null;
+        this.odd = new Oddities();        // paper, crows, a deer, moths, jellyfish, lightning
         this.L = null;
         this.cam = { h: 0, x: 0, y: 0, z: 0, init: false, fh: 0, finit: false };
         this.shake = 0;
@@ -183,10 +185,12 @@ export class View {
         R.grain = opts.grain ?? 12;
         R.levels = opts.levels ?? 22;
         this.camMode = opts.cam || 'chase';
+        this.call = !!opts.call;          // Ivy is waiting on another frequency: the dash radio blinks
         if ((G.mode === 'drive' || G.won) && G.drive) this.drawDrive(G, dt, time);
         else this.drawYard(G, dt, time);
         if (this.red > 0) R.tint(160, 10, 8, this.red);
         if (this.white > 0) R.tint(220, 250, 255, this.white * 0.8);
+        if (this.odd.flash > 0) R.tint(205, 215, 245, this.odd.flash * 0.55);
         if (this.fade > 0) R.tint(0, 0, 0, this.fade);
         if (opts.dim) R.tint(0, 0, 0, opts.dim);
         R.post();
@@ -217,6 +221,7 @@ export class View {
         const key = D.seed + ':' + D.edge + ':' + D.from;
         if (key !== this.legKey) {
             this.legKey = key;
+            this.odd.reset();
             this.L = buildLeg(D, T, G.world.nodes[D.to].kind, G.world.nodes[D.from].kind);
             this.cam.init = false;
         }
@@ -304,8 +309,10 @@ export class View {
                 case 'heart': M.heart(R, P.x, P.y + 6, P.z, time, e.hp / def.hp); break;
             }
         }
+        // ---- the things that are nobody's business: paper, birds, a deer, moths, jellyfish, lightning
+        this.odd.frame(R, { T, L, car, F, dt, time, dark: sky.dark, weather: D.weather, biome: D.biome, horizonY });
         // ---- the car
-        if (inside) M.cockpit(R, F, time, { steer: car.steer, speed: car.v, fuel: G.fuel / Math.max(1, maxFuel(G)), bob, lit: 1 - sky.dark, flash: this.muzzle });
+        if (inside) M.cockpit(R, F, time, { steer: car.steer, speed: car.v, fuel: G.fuel / Math.max(1, maxFuel(G)), bob, lit: 1 - sky.dark, flash: this.muzzle + this.odd.flash, call: this.call });
         else M.car(R, F, D.tur.ang, time, { flash: this.muzzle, lamps: true, brake: (car.thr === 0 && car.v > 2), cargo: G.cargo.length, steer: car.steer });
         // ---- effects
         this.drawFx(dt);
