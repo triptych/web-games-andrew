@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute sleepy lo-fi radio host girl with big headphones, an oversized hoodie, purple hair and a steaming cup of tea"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Night Owl Listener",
+   "motif": "📻",
+   "note": "Official listener pin for anyone still up with me at 3am. That's you, {you}. Stay cozy. 📻",
+   "paint": "a round purple enamel pin of a tiny retro radio with glowing pink speaker dials, little raindrops and a crescent moon around it and a cyan neon outline"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Noodle bar selfie",
+   "motif": "📸",
+   "note": "Pulled over at the noodle bar between sets. Tea for me, steam for the camera. Rain on the window, obviously. 📸",
+   "paint": "cosily sipping steaming tea at a tiny noodle bar counter, rain-streaked glass behind showing a parked car and glowing neon streets at night"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Lantern District",
+   "motif": "🌃",
+   "note": "Postcard from the lantern district, at exactly cruise speed. Slow down when you get here. It's prettiest slow. 🌃",
+   "paint": "a rain-soaked neon city night market strung with glowing paper lanterns, a wet road reflecting pink and cyan light, an elevated skyway overhead and distant towers glowing with neon"
+  }
+ ]
 }

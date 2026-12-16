@@ -102,5 +102,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Kessler Rescue Badge",
+   "motif": "🧊",
+   "note": "Found a spare of my dad's old base badge. You're coming for me, so you should have one. Keep it safe, {you}. 🧊",
+   "paint": "a scuffed metal security badge with an icy blue enamel snowflake over a small fortress outline, a little flashlight engraved beneath and frost crystals on its chipped rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Snow angel selfie",
+   "motif": "📸",
+   "note": "Snow angel in the lab. Is that allowed in a crisis? I decided yes. Something clicked in the vents right after. 📸",
+   "paint": "lying in a snow angel on a frosted lab floor, smiling bravely up at the camera, a flashlight beam cutting through dim blue light, ice-crusted vents and broken glass tanks behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Erebus",
+   "motif": "⛄",
+   "note": "View from the surface hatch before it all went quiet. Erebus is beautiful when nothing's clicking. ⛄",
+   "paint": "a vast frozen ice field under a dark polar sky with green auroras, a half-buried military base with dim lights and radio masts, and a jagged ice volcano steaming on the horizon"
+  }
+ ]
 }

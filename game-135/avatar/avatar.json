@@ -102,5 +102,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Golden Hard Hat Pin",
+   "motif": "🚧",
+   "note": "Every helper in Hard Hat Harbor gets a golden hard hat pin. You've fixed more potholes than anyone, {you}! 🚧",
+   "paint": "a small enamel pin shaped like a shiny yellow hard hat with a gold rim, a tiny red dump truck and a seashell painted on the front"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Main Street Selfie",
+   "motif": "📸",
+   "note": "Selfie on Main Street! Not a pothole in sight. I'm wearing my hard hat AND my sash. Big day. 📸",
+   "paint": "beaming and holding up a clipboard full of ticks on smooth freshly paved street, a yellow road roller and a little seaside town with a harbour behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hard Hat Harbor",
+   "motif": "⚓",
+   "note": "Greetings from our harbor! The new bridge, the duck pond park, the school roof. Look what we built together! ⚓",
+   "paint": "a sunny toy-like seaside town around a little harbour with boats, a new bridge over the river, a park with a duck pond, colourful houses and a crane truck parked by the quay"
+  }
+ ]
 }

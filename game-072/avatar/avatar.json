@@ -91,5 +91,31 @@
   ],
   "frames": 3,
   "subject": "a super cute round snowman with little twig arms, a carrot nose, a red knitted scarf, a little top hat and coal button eyes full of excitement"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Frequent Flinger",
+   "motif": "☃️",
+   "note": "You're officially a Frequent Flinger! Every launch earns you a hug. Cold hug. Very cold. Wheee! ☃️",
+   "paint": "a round red and white enamel pin with a tiny snowman soaring through the air with a trailing red scarf, a candy cane arc beneath, a ring of little snowflakes"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mid-air selfie",
+   "motif": "📸",
+   "note": "Selfie mid-fling! 400 metres up. Or along. Lost a button taking it. Worth it! 📸",
+   "paint": "screaming with joy while flying through the air, scarf streaming, one coal button tumbling away, gift boxes and candy canes on the snowy toy village rooftops far below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Toy Town",
+   "motif": "🎄",
+   "note": "The toy village from the top of the slingshot! Best view in town. Next stop: everywhere. 🎄",
+   "paint": "a snowy toy-box winter village with candy-cane lampposts, wrapped gift boxes, wooden toy houses with glowing windows and a big sparkly tree, a slingshot on the hill in the foreground, soft snowfall"
+  }
+ ]
 }

@@ -121,5 +121,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Page One Pin",
+   "motif": "📖",
+   "note": "A badge from page one! I forged it in a crucible: gale plus spark plus a bit of ink. It only crackles occasionally. 📖",
+   "paint": "a round purple enamel pin shaped like an open spellbook, a tiny gold crucible on its pages pouring out a swirl of blue mist and crackling yellow sparks, a gold star at the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Margin selfie",
+   "motif": "📸",
+   "note": "Selfie in the margins! The teapot with legs walked into frame. I swear it's not mine. 📸",
+   "paint": "waving cheerfully while sitting on the edge of a giant open book page, surrounded by ink doodles, little conveyor belts and bubbling crucibles, a teapot on legs wandering past behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Last Page",
+   "motif": "📜",
+   "note": "View from the last page, {you}! The machine's nearly done. Mist plus spark makes a storm, so please excuse the weather. 📜",
+   "paint": "a whimsical landscape inside a giant open book, paper hills and ink rivers, winding conveyor belts carrying glowing elemental orbs between bubbling crucibles and prisms, a small storm cloud over the far page"
+  }
+ ]
 }

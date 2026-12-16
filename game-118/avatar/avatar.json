@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Blue-Ribbon Pie Pin",
+   "motif": "🥧",
+   "note": "Every grandchild who merges a blue-ribbon pie gets one of these. Pin it on, {you}. Your seat at the big table is getting closer! 🥧",
+   "paint": "a round enamel pin shaped like a golden lattice pumpkin pie with a blue prize ribbon rosette pinned to its crust, tiny orange maple leaves around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Gravy Boat Selfie",
+   "motif": "📸",
+   "note": "Snapped a picture while Uncle Walt napped behind me. Don't tell him, sweetie. He's got gravy on his chin again. 📸",
+   "paint": "beaming and holding up a steaming blue-ribbon pumpkin pie in oven mitts, an uncle asleep beside the gravy boat at a candlelit Thanksgiving table behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Kids' Table",
+   "motif": "🦃",
+   "note": "A little card from the kids' table. Cousin Bea drew the turkey. It's her handprint, and her best one yet! 🦃",
+   "paint": "a small cosy kids' table seen from above in a warm autumn dining room, handprint turkey drawings, little pumpkins, a cornucopia and crayons, the grown-up table glowing with candles beyond"
+  }
+ ]
 }

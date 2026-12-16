@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Radar Room Insignia",
+   "motif": "📡",
+   "note": "Welcome to the radar room, {you}. Logically, you were always going to get this insignia. The clues said so. 📡",
+   "paint": "a round navy blue enamel insignia with a glowing cyan radar grid and a sweeping radar line, a small gold starship in the centre and gold uniform buttons around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Radar room selfie",
+   "motif": "📸",
+   "note": "Selfie in the radar room. That blip behind me is an enemy ship. Or the seagull again. Investigating. With logic. 📸",
+   "paint": "adjusting the holographic monocle with a proud little smirk in a dim navy radar room, a glowing grid screen behind with filled squares revealing a hidden ship shape, blinking control panels"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Fleet",
+   "motif": "🌌",
+   "note": "The enemy fleet, all deduced and accounted for. I solved this picture before I took it. Old habit. Lovely view though. 🌌",
+   "paint": "a deep navy starfield with a faint cyan grid glowing across space, a formation of sleek grey spaceships silhouetted against a ringed planet, sweeping radar beams and a soft distant nebula"
+  }
+ ]
 }

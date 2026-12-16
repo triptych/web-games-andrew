@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a super cute baby red-orange dragon with tiny wings, big golden eyes, a small ember glowing on its forehead and a happy toothy smile, standing on its hind legs"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ember Bond Badge",
+   "motif": "🐉",
+   "note": "Dragons give these to whoever helps them remember. I bit the edge a little. That means I love you, {you}! 🐉",
+   "paint": "a round 8-bit style enamel badge with a curled red-orange baby dragon around a glowing ember gem, golden flame-line patterns radiating outward and a scalloped bronze rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Big Flap selfie",
+   "motif": "📸",
+   "note": "Mid big flap! I had to hold the camera with my tail. The bush behind me is fine. Mostly. 📸",
+   "paint": "mid-flap with tiny wings spread wide and a proud toothy grin, a slightly scorched bush smoking behind her on a grassy roost ledge under a sunset sky crossed by glowing ember lines"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Roost",
+   "motif": "🌅",
+   "note": "View from the dragon roost tonight. Look, one more Emberline is glowing again! We did that. 🌅",
+   "paint": "a high rocky dragon roost overlooking a pixel-art valley at sunset, glowing orange ember lines stitched across the sky, small dragons circling distant cliffs and a forge smoking below"
+  }
+ ]
 }

@@ -104,5 +104,31 @@
   ],
   "frames": 3,
   "subject": "a cute tiny flame sprite with big round eyes and a little smile, with little arms and feet, carrying an old brass lantern, warm golden glow on its cheeks"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lastlight Lamp Pin",
+   "motif": "🪔",
+   "note": "Wardens of Lastlight wear one of these. It glows a tiny bit, like me. Now you'll never be in the dark, {you}. 🪔",
+   "paint": "a small round brass pin shaped like an old lantern, a warm amber glass flame glowing inside, and a ring of dark blue enamel stairs spiralling down around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Dwarven forge selfie",
+   "motif": "📸",
+   "note": "Selfie at the dwarven forge! So warm I grew a whole inch. Don't tell the oil gauge. 📸",
+   "paint": "beaming happily from inside the brass lantern beside a roaring dwarven forge, glowing anvils and channels of molten metal behind, sparks drifting in the warm orange light"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Drowned Library",
+   "motif": "💧",
+   "note": "Postcard from the drowned library, floor thirty-something. Smells like old soup. Still beautiful. 💧",
+   "paint": "a vast sunken library deep underground, tall stone shelves half under still blue water, floating books and glowing lily lights, and a stone stairway descending into darkness at the far end"
+  }
+ ]
 }

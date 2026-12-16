@@ -102,5 +102,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ember Shield Badge",
+   "motif": "🔥",
+   "note": "Tavern recruits get one of these after their first climb. You've earned it, {you}. The slime in the hat on floor 37 says hi. 🔥",
+   "paint": "a small kite-shaped iron shield badge with a glowing ember emblem in red and orange enamel at its centre, riveted edges and a tiny bronze sword crossed behind it"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Floor 37 Selfie",
+   "motif": "📸",
+   "note": "Selfie with the slime in the hat! We fought, then we made peace. Then we fought again. Respect. 📸",
+   "paint": "grinning and giving a thumbs-up beside a small green slime wearing a tiny top hat, on a mossy stone tower floor lit by torches"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Black Tower",
+   "motif": "🏰",
+   "note": "The view from a tower window. That's the town down there. You can see the tavern! And the tavern keeper's frown. 🏰",
+   "paint": "view from a high arched window of a black stone tower, a cosy town of lamp-lit rooftops far below at dusk, the tower's dark spire climbing into the clouds above"
+  }
+ ]
 }

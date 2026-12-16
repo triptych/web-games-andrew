@@ -90,5 +90,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Abyss Delver Pin",
+   "motif": "🔥",
+   "note": "Every delver who makes it past floor one gets one of these. I only singed the edges a little, {you}. Pin it on! 🔥",
+   "paint": "a round dark blue enamel pin with a pixel-style orange fireball in the centre, a tiny iron dungeon gate behind it and a chunky dithered gold rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Torchlit dungeon selfie",
+   "motif": "📸",
+   "note": "Selfie at 320 by 200 resolution. Very crisp. The slime in the back photobombed me. Twice. 📸",
+   "paint": "winking and holding up his glowing fireball glove like a torch in a narrow blue stone corridor, a startled green slime peeking around a right-angle corner behind him"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Grimhold",
+   "motif": "🏰",
+   "note": "Postcard from the deepest floor I've mapped. Bring graph paper, {you}. The corridors loop and so do I. 🏰",
+   "paint": "a long dithered blue stone dungeon corridor in retro EGA colours, torches flickering on the walls, a heavy iron door at the far end and a warm orange glow spilling up a stairway"
+  }
+ ]
 }

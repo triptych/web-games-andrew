@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute small figure in a sleek neon combat suit whose helmet AI has a glowing magenta visor shaped into a smirking face and little cat-ear antennae"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "VANTA-7 Pilot Pin",
+   "motif": "🦾",
+   "note": "Unofficial VANTA-7 pilot pin. Juno wanted it called Sparkles. I've overruled her. You're welcome, {you}. 🦾",
+   "paint": "a sleek black chrome pin shaped like a small helmet visor, a glowing magenta smirk across it, two tiny cat-ear antennae on top and a cyan neon trim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Rooftop reflection",
+   "motif": "📸",
+   "note": "Helmets can't hold cameras, so here's my reflection in a puddle. Still the best-looking AI in Port Solace. 📸",
+   "paint": "reflected in a rain puddle on a neon rooftop, visor glowing with a smug grin, market lanterns glowing below and a maglev train streaking past in pink and cyan light"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Neon Row in the Rain",
+   "motif": "🚝",
+   "note": "Postcard from Neon Row. Juno says it's pretty. I say Aurex owns every light in it. We're turning them off. 🚝",
+   "paint": "a rainy neon city street at night glowing with pink and cyan light, a sleek maglev train gliding along elevated tracks, puddles reflecting the glow and a tall dark corporate spire looming at the end"
+  }
+ ]
 }

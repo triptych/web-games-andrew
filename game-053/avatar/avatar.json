@@ -95,5 +95,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Crooked Antler Regular",
+   "motif": "🍺",
+   "note": "Regulars get their own pin and their own mug. Yours is behind the bar, {you}. The bard does not get one. 🍺",
+   "paint": "a carved wooden tavern token badge with a crooked deer antler, a tiny foaming mug in copper enamel at its centre and a green ribbon tied through a hole at the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Behind the bar selfie",
+   "motif": "📸",
+   "note": "Selfie behind the bar on a busy night. That's Corwin in the back, mid pickup line. Still not working. 📸",
+   "paint": "laughing and raising a foaming mug in a toast behind a busy tavern bar, a fire crackling, a lute-playing bard in the corner and a hopeful lad leaning on the counter"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Gloamwood",
+   "motif": "🌲",
+   "note": "Postcard of the Gloamwood. Lovely on paper. In person, full of things that want your gold. Bank it first! 🌲",
+   "paint": "a misty dark forest at dawn, twisted old trees, a winding path past a ring of standing stones, glowing fairy lights in the undergrowth and a lone outhouse in a clearing"
+  }
+ ]
 }

@@ -29,6 +29,7 @@ import { esc, clamp, excerpt, timeAgo, gameNo } from './util.js';
 import { currentMem, flyTo } from './pet.js';
 import { spriteURL, lookOf } from './pixel-dragonfly.js';
 import { MENU, favOf, itemWords, whenWords, loungeState, updateLounge, pendingOrder, pendingOrders, THANKS, THANKS_MEH, ASK } from './lounge-data.js';
+import { KINDS, GiftBoxView, GiftView, giftImgHTML, hydrate } from './gifts.js';
 
 export const MSG_KEY = 'console.messages';
 const GARDEN = 'garden';
@@ -92,7 +93,7 @@ function readState() {
 }
 
 function freshState() {
-    return { v: 1, me: '', freq: 'normal', seen: null, friends: {}, requests: [], declined: {}, threads: {}, unread: {}, lastVisit: 0, news: {} };
+    return { v: 1, me: '', freq: 'normal', seen: null, friends: {}, requests: [], declined: {}, threads: {}, unread: {}, lastVisit: 0, news: {}, gifts: {} };
 }
 
 /** A save's own value at a dotted path, or null. */
@@ -274,6 +275,7 @@ export class Messenger {
         this.fresh = new Map();
         this.state = readState() || freshState();
         this.state.musicBoosts ||= {};
+        this.state.gifts ||= {};
         this.persist = true;
         this.ringed = new Set();
         this.updates = null;
@@ -459,6 +461,8 @@ export class Messenger {
                 this.deliver(id, { x: this.fillFor(id, pick(GENERIC.level), { level }) || `We're ${level}s now! 💖`, k: 'level' });
                 this.app.toast(`💖 You and ${c.name} are now ${level}s!`);
                 this.app.burst?.();
+                // closer friends send a gift: a selfie for Pals, a postcard for Buddies
+                setTimeout(() => this.giveGift(id), 2200);
             }, 1400);
         }
     }
@@ -475,10 +479,14 @@ export class Messenger {
             const lines = [d.request, ...hello].filter(Boolean);
             lines.forEach((x, i) => this.deliver(id, { x: this.fillFor(id, x) || x, k: 'hello' }, { at: at + i * 1000, notify: false, read: quiet && i < lines.length - 1 }));
             // met through a request (you haven't played it yet): end with an invitation to
+            let n = lines.length;
             if (why !== 'played' && g) {
-                const n = this.draw(id, 'nudge');
-                if (n) this.deliver(id, { x: n, k: 'nudge', play: id }, { at: at + lines.length * 1000, notify: false });
+                const x = this.draw(id, 'nudge');
+                if (x) this.deliver(id, { x, k: 'nudge', play: id }, { at: at + n++ * 1000, notify: false });
             }
+            // and a badge to remember the day by
+            const gift = this.dueGift(id);
+            if (gift) this.deliver(id, this.giftMsg(id, gift), { at: at + n * 1000, notify: false });
             if (quiet) this.state.unread[id] = Math.min(this.state.unread[id] || 0, 1);
             else this.remind(id);
             this.changed();
@@ -501,6 +509,68 @@ export class Messenger {
         });
         this.changed();
         return true;
+    }
+
+    // ----- gifts (./gifts.js): a badge when you meet, then one more at each friendship level
+
+    giftsOf(id) {
+        const g = this.avatars.get(id)?.gifts;
+        return Array.isArray(g) ? g.filter((x) => x && x.id && x.name) : [];
+    }
+
+    /** When you were given one of a friend's gifts (0 if not yet). */
+    gotGift(id, gid) {
+        return this.state.gifts[id]?.[gid] || 0;
+    }
+
+    /** The next gift a friend owes you: the first is for meeting, the one after for each level you've reached. */
+    dueGift(id) {
+        if (!this.isFriend(id)) return null;
+        const lvl = this.levelOf(id);
+        return this.giftsOf(id).find((g, i) => i <= lvl && !this.gotGift(id, g.id)) || null;
+    }
+
+    /** The message a gift comes in (and it's yours from now on). */
+    giftMsg(id, gift) {
+        (this.state.gifts[id] ||= {})[gift.id] = Date.now();
+        const kind = KINDS[gift.kind] || KINDS.badge;
+        const x = (gift.note && this.fillFor(id, gift.note)) || `${kind.emoji} I made you a little something!`;
+        return { x, k: 'gift', gift: gift.id };
+    }
+
+    /** Send the gifts a friend owes you (one, unless you've gone up two levels at once). */
+    giveGift(id) {
+        return this.load(id).then(() => {
+            const msgs = [];
+            for (let g; (g = this.dueGift(id)); ) msgs.push([g, this.giftMsg(id, g)]);
+            msgs.forEach(([gift, msg], i) =>
+                setTimeout(() => {
+                    this.typeThen(id, msg);
+                    this.app.toast(`🎁 ${this.contact(id).name} sent you a ${(KINDS[gift.kind] || KINDS.badge).label}!`);
+                }, i * 2600),
+            );
+            return msgs.length > 0;
+        });
+    }
+
+    /** Every gift you've been given (by one friend, or by anyone), newest first. */
+    receivedGifts(only = null) {
+        const out = [];
+        for (const id of only ? [only] : this.friendIds()) {
+            this.giftsOf(id).forEach((gift, i) => {
+                const t = this.gotGift(id, gift.id);
+                if (t) out.push({ id, gift, t, i });
+            });
+        }
+        // given in the same moment (two levels at once): the later gift is the newer
+        return out.sort((a, b) => b.t - a.t || b.i - a.i);
+    }
+
+    /** How many gifts your friends (or one friend) still have for you. */
+    lockedGifts(only = null) {
+        let n = 0;
+        for (const id of only ? [only] : this.friendIds()) n += this.giftsOf(id).filter((g) => !this.gotGift(id, g.id)).length;
+        return n;
     }
 
     // ----- context for filling lines
@@ -577,6 +647,9 @@ export class Messenger {
 
     /** Something for a character to say out of the blue, chosen by what fits right now. */
     compose(id, kind = null) {
+        // a gift they still owe you (a friend from before gifts, or a level reached in another tab) comes first, now and then
+        const owed = this.dueGift(id);
+        if (owed && (kind === 'gift' || (!kind && Math.random() < 0.5))) return this.giftMsg(id, owed);
         if (id === GARDEN) return this.composeGarden(kind);
         const c = this.contact(id);
         const d = c.d || {};
@@ -784,6 +857,7 @@ export class Messenger {
         addEventListener('storage', (e) => {
             if (e.key === MSG_KEY) {
                 this.state = readState() || this.state;
+                this.state.gifts ||= {};
                 for (const fn of this.listeners) fn();
             }
         });
@@ -1225,6 +1299,16 @@ export class MessagesView extends ListView {
             hero: { glyph: ICONS.book, caption: `${ids.length} friend${ids.length === 1 ? '' : 's'} · play a game to meet its character` },
             action: () => this.app.push(new AddressBookView(this.app, { m })),
         });
+        const got = m.receivedGifts();
+        if (got.length)
+            items.push({
+                label: 'Gift Box',
+                icon: ICONS.gift,
+                meta: got.length,
+                subHTML: esc(`Newest: ${got[0].gift.name} from ${m.contact(got[0].id).name}`),
+                hero: { glyph: giftImgHTML(got[0].id, got[0].gift, 'big'), caption: `${got.length} gift${got.length === 1 ? '' : 's'} from your friends` },
+                action: () => this.app.push(new GiftBoxView(this.app, { m })),
+            });
         for (const id of ids) {
             const t = s.threads[id] || [];
             const last = t[t.length - 1];
@@ -1248,6 +1332,11 @@ export class MessagesView extends ListView {
 
     rowHTML(it, i) {
         return super.rowHTML(it, i).replace('class="row', `class="row ${it.cls || ''} ${it.id ? 'contact' : ''}`);
+    }
+
+    renderPreview() {
+        super.renderPreview();
+        if (this.pvEl) hydrate(this.pvEl, this.m);
     }
 
     build() {
@@ -1337,10 +1426,13 @@ class ProfileView extends View {
     }
     actions() {
         const c = this.m.contact(this.id);
+        const gifts = this.m.giftsOf(this.id);
+        const got = this.m.receivedGifts(this.id).length;
         return [
             { id: 'msg', icon: ICONS.chat, label: 'Message' },
             c.g ? { id: 'play', icon: ICONS.play, label: `Play ${c.g.title}` } : { id: 'pet', icon: ICONS.dragonfly, label: 'Visit on the Dragonfly screen' },
             c.g ? { id: 'cart', icon: ICONS.cover, label: 'Open its cartridge' } : null,
+            gifts.length ? { id: 'gifts', icon: ICONS.gift, label: `Gifts from ${c.name} (${got}/${gifts.length})` } : null,
         ].filter(Boolean);
     }
     build() {
@@ -1393,6 +1485,7 @@ class ProfileView extends View {
         else if (act === 'play') this.app.play(c.g);
         else if (act === 'cart') this.app.openGame([c.g], 0);
         else if (act === 'pet') this.app.openPet();
+        else if (act === 'gifts') this.app.push(new GiftBoxView(this.app, { m: this.m, id: this.id }));
     }
     onTick(d) {
         const n = this.el.querySelectorAll('.act').length;
@@ -1644,6 +1737,13 @@ export class ThreadView extends View {
             this.app.feedback('press');
             return this.app.openLounge({ guest: lg.dataset.lounge });
         }
+        const gb = e.target.closest('[data-gift-open]');
+        if (gb) {
+            const gift = this.m.giftsOf(this.id).find((x) => x.id === gb.dataset.giftOpen);
+            this.app.feedback('press');
+            if (gift) this.app.push(new GiftView(this.app, { m: this.m, id: this.id, gift }));
+            return;
+        }
         const fly = e.target.closest('[data-fly]');
         if (fly) {
             this.app.feedback('press');
@@ -1681,12 +1781,15 @@ export class ThreadView extends View {
             msg.lounge ? `<button type="button" class="b-act" data-lounge="${esc(msg.lounge)}">🍹 Go to the Lounge</button>` : '',
         ].join('');
         const lead = !me && (!prev || prev.f === 'me' || gap) ? this.m.avatarHTML(this.id) : '<i class="av-sp"></i>';
-        return `${stamp}<div class="b ${me ? 'me' : 'them'}${msg.k === 'level' ? ' party' : ''}">${me ? '' : lead}<p class="b-x">${esc(msg.x)}${acts ? `<span class="b-acts">${acts}</span>` : ''}</p></div>`;
+        const gift = msg.gift ? this.m.giftsOf(this.id).find((x) => x.id === msg.gift) : null;
+        const box = gift ? `<button type="button" class="b-gift k-${esc(gift.kind)}" data-gift-open="${esc(gift.id)}" aria-label="Open the gift: ${esc(gift.name)}">${giftImgHTML(this.id, gift)}<span class="b-gift-cap">🎁 ${esc(gift.name)}</span></button>` : '';
+        return `${stamp}<div class="b ${me ? 'me' : 'them'}${msg.k === 'level' ? ' party' : ''}${gift ? ' gifted' : ''}">${me ? '' : lead}<p class="b-x">${esc(msg.x)}${box}${acts ? `<span class="b-acts">${acts}</span>` : ''}</p></div>`;
     }
 
     renderLog() {
         const t = this.m.state.threads[this.id] || [];
         this.log.innerHTML = t.map((msg, i) => this.bubbleHTML(msg, t[i - 1])).join('') || `<p class="th-empty">Say hi to ${esc(this.m.contact(this.id).name)}!</p>`;
+        hydrate(this.log, this.m);
         this.scrollEnd(false);
     }
 
@@ -1696,6 +1799,7 @@ export class ThreadView extends View {
         this.log.querySelector('.th-empty')?.remove();
         this.log.insertAdjacentHTML('beforeend', this.bubbleHTML(msg, t[i - 1]));
         this.log.lastElementChild?.classList.add('in');
+        hydrate(this.log, this.m);
         this.scrollEnd(true);
         this.renderReplies();
         this.el.querySelector('.th-hearts').textContent = this.m.hearts(this.id);

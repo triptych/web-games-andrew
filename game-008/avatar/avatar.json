@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Mushroom Field Patch",
+   "motif": "🍄",
+   "note": "Every gunner in the mushroom field gets a patch. Gerald says you've earned it, {you}. Gerald is a tower. He's very wise. 🍄",
+   "paint": "a round embroidered patch with a red and white spotted mushroom in the centre, a tiny green cannon ship flying over it, a purple twill background and a stitched gold border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with a centipede",
+   "motif": "📸",
+   "note": "Me and my centipede buddy! He's the friendly one. The other twenty waves are not friendly. 📸",
+   "paint": "grinning and waving in a field of glowing mushrooms, the little cannon ship parked nearby, towers firing at a long segmented centipede snaking down the dark purple field behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Field",
+   "motif": "🐛",
+   "note": "Postcard from the mushroom field at night. Pretty, right? Don't look at the scorpion. It's doing mushroom crimes again. 🐛",
+   "paint": "a wide dark purple field covered in glowing red, blue and green mushrooms under a starry sky, a long segmented centipede winding down between them and little defence towers at the edges"
+  }
+ ]
 }

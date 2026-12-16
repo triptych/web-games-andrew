@@ -98,5 +98,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Recode Leaf Badge",
+   "motif": "🌿",
+   "note": "You rewrote my code and now we're friends. Compiling this badge took all night. Zero bugs. Okay, one bug. It's a ladybug. 🌿",
+   "paint": "a round green enamel badge with a sprouting leaf growing out of a glowing circuit board, bright green circuit lines, a tiny red ladybug on the leaf and a polished copper rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mossy server selfie",
+   "motif": "🌸",
+   "note": "Selfie with my favourite mossy server rack. And my head flower. It bloomed! Feature, not bug. 🌸",
+   "paint": "smiling and leaning against an old moss-covered server rack with ferns spilling out of its slots, a little pink flower blooming on top of the head, soft green light falling through broken ruins behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Healing Ruins",
+   "motif": "🌱",
+   "note": "A postcard from the old city. Two hundred years ago Meridian broke the sky here. Now there are birds. Wish you were here, {you}. 🌱",
+   "paint": "crumbling grey skyscrapers swallowed by green vines and trees, waterfalls pouring from broken highways, faint cyan data lines pulsing through the moss, a soft pastel sunrise over the healing valley"
+  }
+ ]
 }

@@ -145,5 +145,31 @@
   "frames": 3,
   "subject": "Puck, a small round fluffy tawny owl with huge amber eyes, soft ear tufts and folded brown-and-cream speckled wings, standing on two little feet, a sprig of lavender behind one ear tuft"
  },
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Apprentice's Sprig",
+   "motif": "🌿",
+   "note": "Hoo! Every apprentice of Hazel Tower gets a sprig pin. Orrin forgot yours, so I fetched it. Wear it proudly. 🌿",
+   "paint": "a round copper and moss-green enamel pin with a tiny bubbling cauldron in the center, a sprig of purple lavender curling over it and a small tawny owl feather along one side"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mushroom hunt selfie",
+   "motif": "🍄",
+   "note": "Selfie from the Elderwood! Found the mushrooms. Orrin's lentils are saved. You're welcome, from both of us. 🦉",
+   "paint": "perched proudly on a mossy log with a fat red-capped mushroom held in one talon, a sunlit ancient forest and a great oak behind, dappled golden light"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hazelmoor by Moonlight",
+   "motif": "🌙",
+   "note": "Greetings from Hazelmoor at night. The moonpetal is out under the full moon. Bring your satchel, apprentice. 🌙",
+   "paint": "a stone wizard's tower on a grassy hill above a moonlit green valley, a silver river winding toward a beach, glowing pale moonpetal flowers in the meadow and a full moon overhead"
+  }
+ ]
 }

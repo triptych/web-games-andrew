@@ -122,5 +122,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Cosmic Crust Pin",
+   "motif": "🍕",
+   "note": "Official Cosmic Crust crew pin! Pops makes them himself. Wear it on your cap. Backwards, for extra speed. 🍕",
+   "paint": "a round hot magenta enamel pin with a slice of pepperoni pizza shaped like a rocket blasting off, orange flames at its tail, teal retro stripes and a ring of tiny gold stars"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Rocket board selfie",
+   "motif": "🛹",
+   "note": "Selfie on the highway at full burn! Four in a row and the board's on fire. Don't worry, I'm on fire too. In a cool way. 🛹",
+   "paint": "grinning and holding a pizza box high while riding a flaming rocket skateboard down a neon highway at sunset, traffic cones flying aside and palm trees streaking past"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Neon Bay Boardwalk",
+   "motif": "🎡",
+   "note": "Greetings from the Boardwalk! Salt, funnel cake and zero anchovies. Okay, some anchovies. Don't tell Calamari Kev I said it's nice. 🎡",
+   "paint": "a 1991 seaside boardwalk at sunset with a glowing Ferris wheel, pastel arcades and food stands, palm trees silhouetted against a magenta and orange sky and a neon city skyline across the bay"
+  }
+ ]
 }

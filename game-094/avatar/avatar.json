@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute retro computer terminal character on little legs, with a glowing amber monochrome screen showing a simple smiling face, chunky keyboard body"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Helix Clearance Badge",
+   "motif": "🧬",
+   "note": "> FRIENDSHIP CONFIRMED. ISSUING CLEARANCE BADGE TO {you}. DR. NAVARRO HAS ONE TOO. SHE SPILLED COFFEE ON IT.",
+   "paint": "a rectangular amber and black enamel security badge with a glowing double helix emblem, a tiny pixel smiley face beside it, a metal clip on top and rounded chrome corners"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Sequencer selfie",
+   "motif": "💾",
+   "note": "> SELFIE.EXE COMPLETE. SUBJECT: ME. BACKGROUND: SEQUENCER. MOOD: HUMMING.",
+   "paint": "screen glowing with a happy smile, perched on a cluttered lab bench beside a humming gene sequencer with blinking lights, six empty coffee mugs stacked nearby, a dark window onto an alien night behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Vesper",
+   "motif": "🪐",
+   "note": "> POSTCARD FROM VESPER. 61 LIGHT-YEARS FROM HELP. VIEW: PLEASANT. SOMETHING OUT THERE: STILL GROWING. WISH YOU WERE HERE.",
+   "paint": "a lonely research outpost of domes and antennae on a dim alien plain at dusk, strange identical plants spreading in spirals across the ground, two pale moons above, all in warm amber monochrome dithering"
+  }
+ ]
 }

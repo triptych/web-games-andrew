@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute artist girl with a messy bun with a pencil in it, paint-smudged overalls and a sketchbook, with a tiny friendly ghost riding on her shoulder"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ghost Club Pin",
+   "motif": "👻",
+   "note": "Made you a pin for our ghost club, {you}! I drew it, Dev named it, Maya filed it and Theo screamed at it. 👻",
+   "paint": "a round purple enamel pin with a small smiling white ghost holding a paintbrush, a gold rim, a tiny lit candle on one side and little sparkle stars around the ghost"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with a ghost",
+   "motif": "🎨",
+   "note": "The ghost wanted a selfie too. Ghosts don't show up on cameras, so I drew it in after. Looks great! 🎨",
+   "paint": "grinning and holding up a sketchbook while a tiny friendly ghost makes bunny ears behind the head, a candlelit manor foyer with a grand staircase and old portraits on the walls behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings, Hollow Hill",
+   "motif": "🌕",
+   "note": "Hauntly Manor on Hollow Hill, by moonlight. Something giggled while I painted this. Probably the raccoon. Probably. 🌕",
+   "paint": "a crooked old Victorian manor on top of a grassy hill under a huge full moon, warm candlelight in a few windows, bare twisted trees, purple mist rolling over the path and a few bats in the sky"
+  }
+ ]
 }

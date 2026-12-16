@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Vice Squad Shield",
+   "motif": "🎱",
+   "note": "Got you an honorary badge from the Vice squad. Don't flash it at the marina. They know us there. 🎱",
+   "paint": "a gleaming gold police shield badge with a pastel pink and teal enamel centre, a black eight ball in the middle, two tiny palm trees on either side"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Stakeout selfie",
+   "motif": "📸",
+   "note": "Stakeout selfie at the Coconut Grove marina. Smells like fish and lies. Still looking good. 📸",
+   "paint": "smirking and sliding sunglasses down with one hand while chalking a pool cue, neon lights reflecting on the green felt, yachts and palm trees of a Miami marina at night behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Miami",
+   "motif": "🌴",
+   "note": "Miami, 1986. Pink sky, neon nights, and somewhere out there, the Shark. Wish you were here, partner. 🌴",
+   "paint": "a neon Miami waterfront at dusk with pink and orange sky, palm trees, art deco hotels glowing turquoise and pink, yachts in the marina and a speedboat wake across the water"
+  }
+ ]
 }

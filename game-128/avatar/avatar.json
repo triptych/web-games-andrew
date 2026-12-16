@@ -98,5 +98,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lantern of the Vale",
+   "motif": "🏮",
+   "note": "Every pilgrim of the lantern carries one. You keep the light with me now, {you}. Gem by gem. 🏮",
+   "paint": "a round bronze medallion with a glowing orange paper lantern in enamel at its centre, four tiny coloured gems set at its compass points, a ring of etched leaves around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Frog Meditation",
+   "motif": "🐸",
+   "note": "The frog joined my meditation again. I thought we should remember the moment. The frog was not impressed. 🐸",
+   "paint": "sitting cross-legged with eyes closed and a serene smile, a little green frog perched on one knee, a glowing lantern staff planted beside him in a misty valley at dusk"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Vale at Dusk",
+   "motif": "💎",
+   "note": "The Vale at dusk, while the light still holds. Every glowing window is a little gem. Wish you were walking with me. 💎",
+   "paint": "a misty fantasy valley at dusk, a small village with an inn, a mill and a mage tower glowing with warm windows, a winding river, and the eastern hills fading into shadow"
+  }
+ ]
 }

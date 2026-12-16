@@ -116,5 +116,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Wingmate Wings",
+   "motif": "🚀",
+   "note": "Every wingmate of mine gets a pair of these. Pin them on, {you}. Now it's official! 🚀",
+   "paint": "a pair of red and white enamel pilot wings with a tiny silver rocket in the middle and two little stars on the tips"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cockpit selfie",
+   "motif": "📸",
+   "note": "Took a selfie mid-loop. Flight control says no phones in the cockpit. Flight control isn't here. 📸",
+   "paint": "grinning and holding a peace sign inside the cramped cockpit of her red-striped fighter, a grey asteroid tumbling past the glass canopy behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Belt",
+   "motif": "☄️",
+   "note": "Sending you a postcard from the asteroid belt. Wish you were here. Well, behind me, covering my six. ☄️",
+   "paint": "a little red-striped fighter ship weaving between tumbling grey asteroids in deep navy space, a bright blue planet and soft stars in the distance"
+  }
+ ]
 }

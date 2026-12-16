@@ -86,5 +86,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Neon Vinyl Pin",
+   "motif": "💿",
+   "note": "Pressed you a limited edition vinyl pin, {you}. Only one copy. It's you. You're the one copy. Stay neon. 💿",
+   "paint": "a round black vinyl record pin with glowing hot pink and purple neon grooves, a little cyan paddle and ball on the centre label and a chrome rim with a sunset stripe"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Multiball selfie",
+   "motif": "📸",
+   "note": "Selfie during a multiball! Seven balls in the air, one beat in my heart, zero idea where to look. 📸",
+   "paint": "striking a cool pose with one hand on the headphones and the glowing neon paddle in the other, a wall of neon bricks shattering behind and several glowing balls flying everywhere"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Sunset Grid Arena",
+   "motif": "🌆",
+   "note": "The arena after the last brick broke. Just the grid, the sunset and a bassline. Wish you were here. Bring a mixtape. 🌆",
+   "paint": "a retro synthwave landscape with a huge striped pink and orange sun setting over a glowing purple perspective grid, neon wireframe mountains and a few floating neon bricks in the starry sky"
+  }
+ ]
 }

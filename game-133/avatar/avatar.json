@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lanternhall Seal",
+   "motif": "📜",
+   "note": "Every clerk at my desk gets the guild's seal. You've earned yours, {you}. Try not to stamp the goose petitions twice. 📜",
+   "paint": "a round brass guild seal with a small glowing lantern at its centre, a quill and a sword crossed beneath it, five tiny rank gems from copper to platinum set around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Goose Petition Selfie",
+   "motif": "📸",
+   "note": "Selfie at the desk with both geese. They're still not speaking to each other. I've graded it Copper. 📸",
+   "paint": "smirking good-naturedly at a cluttered quest desk with two indignant geese standing on a stack of petitions, notice boards and warm lanterns in a busy guild hall behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Brightmoor at Dawn",
+   "motif": "🏰",
+   "note": "Brightmoor from the guild roof at dawn. Every one of those chimneys has a quest under it. Wish you were here. Oh wait, you are. 🏰",
+   "paint": "a bustling fantasy market town at dawn seen from a rooftop, timbered houses, a grand guild hall with lanterns and banners, a stone bridge over a river and a dark forest beyond the walls"
+  }
+ ]
 }

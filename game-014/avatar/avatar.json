@@ -96,5 +96,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Overdrive Badge",
+   "motif": "⚡",
+   "note": "Overdrive badge. Only for the fastest. You're my friend now, so it's yours, {you}. Don't slow down. ⚡",
+   "paint": "a sleek hexagonal black enamel badge with a glowing cyan lightning bolt across its centre, magenta neon edge lights and three thin parallel lane stripes behind the bolt"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Full speed selfie",
+   "motif": "📸",
+   "note": "Selfie at full Overdrive. Took it while running. Obviously. That smear behind me is a cyber bug. 📸",
+   "paint": "grinning and throwing a peace sign mid-sprint down a neon three-lane highway, cyan light trails streaking behind, a blurry glowing cyber bug tumbling away and magenta city towers ahead"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Neon City",
+   "motif": "🌃",
+   "note": "The three lanes at midnight. Prettiest road in the world. I've only ever seen it at top speed. Stopped for this. Once. 🌃",
+   "paint": "a glowing three-lane neon highway stretching toward a cyberpunk skyline at night, magenta and cyan light strips along the road, tall dark towers with glowing windows and a purple haze"
+  }
+ ]
 }

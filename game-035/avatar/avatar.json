@@ -86,5 +86,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Overdrive Rider Pin",
+   "motif": "🌀",
+   "note": "Rim riders wear this. It's swirly. It's shiny. It goes bling. Welcome to the tube, {you}! 🌀",
+   "paint": "a round holographic enamel pin with a rainbow spiral tunnel swirling to a bright centre, a tiny silver ship on the rim and five little gold stars around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Tube rim selfie",
+   "motif": "📸",
+   "note": "Selfie at full speed. The tunnel changed colour six times while I held the camera. Vibes captured. 📸",
+   "paint": "grinning and throwing a peace sign while riding the rim of a rushing neon tunnel, glowing mushrooms and a swarm of insects zooming past in swirling green and purple light"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Tube",
+   "motif": "🍄",
+   "note": "Postcard from deep in the tube. The mushrooms are ripe, the bugs are angry and the colours are yes. 🍄",
+   "paint": "an endless psychedelic neon tunnel rushing toward a glowing vanishing point, rings of green and purple light, glowing mushrooms on the rim and gold coins and stars drifting through"
+  }
+ ]
 }

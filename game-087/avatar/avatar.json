@@ -101,5 +101,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Quillsworn Sigil",
+   "motif": "🪶",
+   "note": "The sigil of the Quillsworn. Only true apprentices wear it. You're welcome, I designed it myself. 🪶",
+   "paint": "an elegant round silver medallion with a crossed quill and lamp engraved in the centre, deep blue enamel inlaid with tiny silver stars, a delicate leaf border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Lamp hall selfie",
+   "motif": "📸",
+   "note": "A selfie beside the lamp your story lit. I look magnificent. So does the lamp. Mostly me. 📸",
+   "paint": "posing a touch vainly with one hand raised toward a newly lit lamp glowing gold, a stack of finished manuscripts tucked under an arm, rows of glowing and dark lamps in the guild hall behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Vellmere",
+   "motif": "🏰",
+   "note": "Vellmere at dusk, from the top of the guild stair. Every lit window is a story. Wish you were here. 📖",
+   "paint": "a hill city of pale stone towers and winding stairs at dusk, warm glowing windows everywhere, a grand guild hall crowning the hill, a river and parchment-coloured sky"
+  }
+ ]
 }

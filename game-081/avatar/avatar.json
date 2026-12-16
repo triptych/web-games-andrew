@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Clinic Staff Pin",
+   "motif": "🩺",
+   "note": "Forty years I've worn mine. Here's yours, {you}. Staff of the Lantern Clinic. Wash your hands. 🩺",
+   "paint": "a round copper pin with a small glowing lantern in the centre, a green leaf and a curled stethoscope wrapped around it, warm amber enamel with a mossy green rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Exam room selfie",
+   "motif": "📸",
+   "note": "Selfie with a happy patient. The slime hugged me again. I'm still sticky. Worth it. 📸",
+   "paint": "smiling toothily while being hugged by a wobbly green slime with a bright clear core, a bandaged skeleton waving from the exam table, lantern-lit stone clinic shelves of potions behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hello from Gloamhollow",
+   "motif": "🍄",
+   "note": "Gloamhollow, the kingdom under the hills. Lanterns all the way down. Wish you were here. 🏮",
+   "paint": "a vast cozy underground cavern kingdom with glowing mushroom groves, stone bridges over a dark river, hanging lanterns and little round doorways carved into the cave walls"
+  }
+ ]
 }

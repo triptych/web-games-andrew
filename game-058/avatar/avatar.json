@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a super cute round fuzzy bumblebee standing on two little legs, with tiny shiny wings, big friendly eyes, a little straw hat and a small woven basket of fruit"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Busy Bee Badge",
+   "motif": "🐝",
+   "note": "Bzzz! Every friend of the orchard gets a bee badge. I polished the wings myself, {you}. 🐝",
+   "paint": "a honey-gold enamel pin shaped like a hexagonal honeycomb cell, a tiny fuzzy striped bee in the middle with shiny silver wings, and little red apples and cherries around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Peach nap selfie",
+   "motif": "📸",
+   "note": "Hopped 40 fruits, then napped in a peach. Woke up and took this. Pollen in my hat, as usual. 📸",
+   "paint": "sleepily waving from inside a big halved peach on a picnic blanket, a trail of apples, limes and lemons winding behind across the grass of a sunny orchard"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Giant's Garden",
+   "motif": "🍉",
+   "note": "Postcard from the Giant's Garden! The strawberries here are as big as me. I tried to hug one. Sticky. 🍉",
+   "paint": "a sunny garden seen from bee height, enormous strawberries, watermelons and pumpkins towering over a checked picnic blanket, giant green leaves overhead and soft sunlight through the stalks"
+  }
+ ]
 }

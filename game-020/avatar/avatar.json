@@ -95,5 +95,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "River Oar Medal",
+   "motif": "🛶",
+   "note": "Forty years of medals and this is my favourite. A little oar for my newest crewmate. Welcome aboard, {you}. 🛶",
+   "paint": "a round old bronze medal with a carved wooden oar crossed over a soup ladle, a tiny white daisy in blue enamel at the top, hanging from a faded river blue ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie on the boat",
+   "motif": "📸",
+   "note": "My first selfie! The heron wanted to be in it. The heron is in it. The heron caught another fish. 📸",
+   "paint": "smiling warmly with the oar over one shoulder aboard a small wooden riverboat piled with baskets of ingredients, a heron holding a fish on the bow, a golden river and reeds behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Dark Lord's Tower",
+   "motif": "🌅",
+   "note": "There it is, the Dark Lord's tower at the end of the river. Dinner is served at sundown. No mushrooms. Fussy fellow. 🌅",
+   "paint": "a calm winding river at golden hour flowing through reedy meadows toward a tall dark spiky tower on a distant hill, warm lantern light in its windows and frogs on lily pads in the foreground"
+  }
+ ]
 }

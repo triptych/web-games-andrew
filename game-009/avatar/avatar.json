@@ -100,5 +100,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ember Crown Pin",
+   "motif": "👑",
+   "note": "Every member of our party wears one. Warrior lost his twice. You'll take better care of yours, {you}, I just know it. 👑",
+   "paint": "a small gold enamel pin shaped like a crown with flame-shaped points and a glowing ember-red gem at its centre, set on a crimson enamel shield with a golden rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Campfire selfie",
+   "motif": "📸",
+   "note": "Camp selfie! The Mage set the campfire on fire again, so the lighting is great. Warrior is asleep. Rogue is stealing my potion. 📸",
+   "paint": "smiling sweetly with the healing staff, sitting by a crackling campfire in a forest clearing at night, a sleeping armoured warrior and a sneaky hooded rogue reaching for a potion behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Lich King's Keep",
+   "motif": "🏰",
+   "note": "The Lich King's keep, from a safe distance. He sent another letter. This one just said turn back. So passive aggressive. 🏰",
+   "paint": "a dark jagged castle on a cliff under a crimson dusk sky, ghostly green light glowing from its tallest window, a winding path through bare dead trees leading up to its gates"
+  }
+ ]
 }

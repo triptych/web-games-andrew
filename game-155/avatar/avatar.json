@@ -126,5 +126,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Seal of Admission",
+   "motif": "📜",
+   "note": "I have issued you a Seal of Admission, {you}. You are admitted. Into my friendship. I checked your papers twice. 📜",
+   "paint": "a round deep teal wax-seal style medal pressed with a tiny owl face wearing spectacles, a dangling ribbon of violet silk and a small brass candle charm hanging beside it"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie at the desk",
+   "motif": "📸",
+   "note": "You were busy stamping, so I took my own portrait at your desk. I am fidgeting with my scroll case. That is a tell. Or is it? Whoo knows. 📸",
+   "paint": "standing at a stone clerk's desk holding up a scroll case with a slightly nervous grin, a single candle burning low beside a stack of papers, a glowing teal and violet archway behind him"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Northern Libraries",
+   "motif": "📚",
+   "note": "Greetings from the northern libraries. Nine thousand books and not a single queue. You would find it terribly restful. 📚",
+   "paint": "a vast stone library in snowy northern mountains, tall arched windows glowing with candlelight, towering bookshelves visible inside, snow drifting under a dark teal sky with a shimmering aurora"
+  }
+ ]
 }

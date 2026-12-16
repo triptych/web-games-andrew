@@ -115,5 +115,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Azure Seraph Wings",
+   "motif": "🌟",
+   "note": "Lumen Ark pilots pin these on when they make it home. You're flying with me now, {you}. Hikari would have liked you. 🌟",
+   "paint": "a pair of silver angel wing pins edged in glowing azure enamel, a small cyan star at the centre with a tiny silver locket hanging below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Saturn Run Selfie",
+   "motif": "📸",
+   "note": "Selfie after the Saturn run! Grazed three hundred bullets. Kaito says that's reckless. Kaito's graze count is very sad. 📸",
+   "paint": "giving a confident thumbs-up from a sleek starfighter cockpit, a silver locket in the other hand, glowing violet bullet patterns and burning planetary rings outside the canopy"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Saturn's Burning Rings",
+   "motif": "🪐",
+   "note": "Saturn's rings from the Lumen Ark's deck. They're on fire now, but still so pretty. I promised Lyra a sunrise next. 🪐",
+   "paint": "Saturn's vast rings glowing with orange fire against a violet and cyan nebula, a white carrier ship drifting in the foreground and tiny starfighter trails streaking past distant stars"
+  }
+ ]
 }

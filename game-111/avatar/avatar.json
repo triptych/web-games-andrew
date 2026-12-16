@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute cyber-mystic tarot character with a glowing neon cyan robe, a holographic tiara and circuit-pattern sleeves"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Rekindled Arcana Pin",
+   "motif": "🃏",
+   "note": "Every card that lights again glows a little brighter for a friend. I lit this one for you, {you}. 🃏",
+   "paint": "a tall rectangular tarot-card-shaped enamel pin in black with glowing neon cyan and magenta circuit lines, a holographic keyhole glyph at its centre and a thin gold rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Hologram selfie",
+   "motif": "💫",
+   "note": "My hologram flickered right as I took this. Half of me is in another dimension. The good half, obviously. 💫",
+   "paint": "raising one hand in a blessing with a glowing glyph floating above the palm, flickering slightly like a hologram, a dark sky full of floating neon tarot cards and a glowing grid lattice below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Sky of the Arcana",
+   "motif": "🌃",
+   "note": "The sky over {game}. Twenty-two cards, and the Star is almost lit again. You did that. 🌃",
+   "paint": "a dark tech-magic night sky filled with huge floating tarot cards, some glowing neon cyan and gold, others still dark, beams of light linking them above a glowing grid lattice and a city of spires below"
+  }
+ ]
 }

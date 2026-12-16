@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute kind young field nurse with a white headscarf with a small red heart, rolled sleeves, a satchel of bandages and a gentle smile"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Haven Road Volunteer",
+   "motif": "🩹",
+   "note": "Every volunteer on Haven Road wears one. You've earned it, {you}. Now, tea. Always tea first. 🩹",
+   "paint": "a round white enamel pin with a red cross in the centre, a small golden lantern and a winding green road beneath it, edged with a soft blue ring"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Medic Tent selfie",
+   "motif": "📸",
+   "note": "Took a quick selfie at the Medic Tent between patients. The boy's sun drawing made it in. 📸",
+   "paint": "smiling warmly while holding a steaming tin mug of tea outside a canvas medic tent, a child's crayon drawing of a sun pinned to the flap, a winding road and dawn hills behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Haven",
+   "motif": "🏡",
+   "note": "The Haven at dawn. This is where they all walk to. Where we're all walking to. Wish you were here. 🏡",
+   "paint": "a peaceful hilltop village with warm lit windows at the end of a long winding road through green hills, little aid tents and lanterns along the roadside, a soft golden dawn sky"
+  }
+ ]
 }

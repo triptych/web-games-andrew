@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Frog King Sticker",
+   "motif": "👑",
+   "note": "Fresh off the Press! The Frog King says you're a friend of the workshop now, {you}. He's very official about it. 👑",
+   "paint": "a round glossy vinyl sticker badge with one peeling corner, showing a smiling green frog wearing a tiny gold crown, a thick white die-cut border and a sparkly rainbow edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Workshop selfie",
+   "motif": "🎮",
+   "note": "Selfie in front of the TV! It's playing your favourite cart. Okay, my favourite cart. Same thing, right? 🎮",
+   "paint": "beaming and holding a tiny cartridge up to the camera, sitting on the floor in front of a glowing little retro TV, shelves of colourful cartridges and sticker sheets in a cosy miniature workshop behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Stage",
+   "motif": "🎭",
+   "note": "A postcard from the Stage, where every scene starts. I stuck a cloud on the ceiling again. It's raining glitter. 🎭",
+   "paint": "a cosy miniature theatre stage inside a retro handheld console, sticker scenery of a castle, a dragon and a goblin hut, a paper cloud hanging from the ceiling raining glitter, warm lamplight on wooden floorboards"
+  }
+ ]
 }

@@ -128,5 +128,31 @@
   ],
   "frames": 3,
   "subject": "Roxy, a grinning 1984 arcade change girl with big curly dark-purple hair, pink wayfarer sunglasses, a starry satin bomber jacket and jeans, holding a handful of gold arcade tokens"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lucky Booth Token",
+   "motif": "🪙",
+   "note": "My lucky token, the one from the corner of the booth. Never been used. Now it's yours, {you}. Don't you dare spend it! 🪙",
+   "paint": "a round shiny gold arcade token pin with a tiny pink centipede curled around its rim, a little starburst in the middle and a punched hole at the top tied with a pink ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Change booth selfie",
+   "motif": "📸",
+   "note": "Selfie from the booth! Popcorn swept, joystick polished, nacho smell still there. MEG's score is still up behind me. For now. 📸",
+   "paint": "grinning over her sunglasses and fanning out a handful of gold tokens behind a change booth counter, rows of glowing neon arcade cabinets behind her and one big cabinet with a centipede on its screen"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Mushroom Field",
+   "motif": "🍄",
+   "note": "Greetings from inside the cabinet! Well, the mushroom field. Mind the spiders, they eat my mushrooms. Rude. 🍄",
+   "paint": "a glowing neon mushroom field on a black screen, a long segmented magenta centipede winding down between bright pixel mushrooms, little glowing tower pads and a tiny ship at the bottom"
+  }
+ ]
 }

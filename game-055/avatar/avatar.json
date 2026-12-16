@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Task Force HALYARD Patch",
+   "motif": "🚁",
+   "note": "Official HALYARD flight patch. Only two exist now: mine and yours. Sew it on your jacket, {you}. 🚁",
+   "paint": "an embroidered round military flight patch in orange and navy thread, a small gunship helicopter silhouette over a swirling storm cloud with a lightning bolt, and a stitched gold border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Through the storm",
+   "motif": "📸",
+   "note": "Selfie right after I flew through a lightning bolt. My hair is still standing up under the helmet. 📸",
+   "paint": "grinning wildly with a thumbs up in a gunship cockpit, rain lashing the canopy, a lightning bolt splitting the stormy sky and a dark rocky coastline far below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Shattered Coast",
+   "motif": "🌀",
+   "note": "The Shattered Coast at dawn, before MERIDIAN woke up grumpy. Enjoy the calm. It won't last. 🌀",
+   "paint": "a rugged archipelago at dawn, broken cliffs and small coastal towns, a lighthouse on a rocky islet, and a towering spiral storm wall gathering on the far horizon over a grey sea"
+  }
+ ]
 }

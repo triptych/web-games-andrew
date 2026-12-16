@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute sleepy chubby red dragon standing on its hind legs, with a tiny nightcap, one eye half open, a curl of smoke from his nose and a little pair of dice on his belly"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Crater Napper Pin",
+   "motif": "🐉",
+   "note": "Zzz... you're my friend now, {you}. Here, a pin. Don't wake me to say thanks. *snore* 🐉",
+   "paint": "a round red enamel pin of a curled sleeping dragon wearing a tiny blue nightcap, a gold rim, a pair of white dice tucked under its tail and a puff of grey smoke"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Sleepy crater selfie",
+   "motif": "😴",
+   "note": "Took a selfie in my sleep. Is that allowed? One eye was open. Counts. 😴 Zzz...",
+   "paint": "lying curled on a heap of gold coins and buttered toast, one eye half open, sleepily holding a phone at arm's length, glowing lava pools and the steep rim of the volcano crater behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Emberwyld",
+   "motif": "🌋",
+   "note": "Emberwyld Isle from my crater. Meadowvale, Whisperwood, Glimmer Coast, Frostfang. Forty tiles. All mine. Zzz... I mean, lovely. 🌋",
+   "paint": "a cel-shaded island seen from a smoking volcano peak: green meadow fields, a mushroom-lit forest, white sand beaches and snowy peaks, a winding ring of board-game tiles circling the whole island under a golden sky"
+  }
+ ]
 }

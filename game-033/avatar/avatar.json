@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Good Neighbour Sprig",
+   "motif": "🌿",
+   "note": "A pressed sprig of rosemary, for remembrance and for neighbours. Pin it by the apothecary door, {you}. 🌿",
+   "paint": "a small oval brooch of brass and green enamel holding a pressed sprig of rosemary under glass, a tiny mortar and pestle engraved below and a border of tiny white daisies"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Riverbank herb selfie",
+   "motif": "📸",
+   "note": "Me at my herb patch by the river, chamomile all over my sleeves. The baker's cat tried to get in the shot. 📸",
+   "paint": "laughing and holding up a fresh bundle of chamomile beside a sunny riverbank herb patch, a ginger cat sniffing the basket and a little stone bridge behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hearthbound Apothecary",
+   "motif": "🏡",
+   "note": "Your apothecary looks lovely from the hill. Smoke from the chimney again, after all these years. Someone's home! 🏡",
+   "paint": "a crooked thatched apothecary cottage at the edge of a countryside village, herbs drying under the eaves, a winding lane, golden fields and a quiet dark wood on the horizon"
+  }
+ ]
 }

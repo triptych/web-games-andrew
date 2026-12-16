@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Bronze Bone Tag",
+   "motif": "🦴",
+   "note": "A collar tag for you! Now we match. Woof! I only bit it a little. Tastes like bronze. 🦴",
+   "paint": "a bone-shaped bronze tag engraved with a Greek meander border and a tiny glowing amber gem in the middle, hanging from a small bronze ring, with little bite marks at one end"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Loot Bag Selfie",
+   "motif": "💰",
+   "note": "Selfie with today's loot! One helmet, three gold coins and a crumb of pillar. Clank-clank goes the tail! 💰",
+   "paint": "sitting proudly with a bulging loot bag at its paws and a dented bronze helmet perched on its head, tail mid-wag, in a torchlit Greek vault hung with rusting giant chains"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Temple of the Tide-Eye",
+   "motif": "🔱",
+   "note": "Fetched you a postcard from the Temple of the Tide-Eye. It was wet. I shook it dry. Mostly. Woof! 🔱",
+   "paint": "a half-flooded ancient Greek temple of marble columns in a misty drowned forest, a giant carved stone eye above the doorway, green water pooling between toppled statues, torchlight flickering"
+  }
+ ]
 }

@@ -102,5 +102,31 @@
   ],
   "frames": 3,
   "subject": "a cute fussy brass clockwork owl standing upright, with round spectacles, little gear joints, a tiny notebook under one wing and a disapproving but sweet look"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Archivist's Medal",
+   "motif": "🦉",
+   "note": "For exemplary cataloguing. I awarded it to you. I am also the committee. The vote was unanimous. 🦉",
+   "paint": "a round polished brass medal with a tiny clockwork owl wearing spectacles at its centre, interlocking gears around the rim and a small sandstone tower engraved behind the owl"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Beetle Selfie",
+   "motif": "🪲",
+   "note": "A photograph of myself with the catalogued beetle. Entry 401. It was not cooperative. Neither was the sand. 🪲",
+   "paint": "peering sternly over spectacles at a small shiny beetle perched on a tiny open notebook, in a sandy excavated chamber of a sunken sandstone tower with dig brushes nearby"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Sunken Tower",
+   "motif": "🏺",
+   "note": "The tower's crown from the dig camp at sunset. Miss Marrow says it's beautiful. I say it needs dusting. Both are true. 🏺",
+   "paint": "the crown of a colossal sandstone tower poking out of golden desert dunes at sunset, a small dig camp with tents and camels beside it, warm orange sky and long blue shadows"
+  }
+ ]
 }

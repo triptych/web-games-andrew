@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Eggshell Badge",
+   "motif": "🥚",
+   "note": "Mochi made you a badge out of Mochi's eggshell! Mochi doesn't need it anymore. Mochi is a Mochi now. Friends forever, {you}! 🥚",
+   "paint": "a round cream eggshell badge with a cracked zigzag top edge, a tiny pink heart painted in the middle, little rosy dots around it and a pale yellow enamel rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Snack nap selfie",
+   "motif": "📸",
+   "note": "Mochi took a selfie! Mochi is holding a cookie. Mochi ate the cookie after. Then had a snack nap. 📸",
+   "paint": "holding up a big round cookie with both tiny arms and a sleepy happy smile, sitting on a soft cushion in a cosy pet room with a food bowl, a little ball toy and floating hearts"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Mochi's Cozy Nest",
+   "motif": "🧸",
+   "note": "This is where Mochi lives! Bed, bowl, toy. Mochi wishes you were here. Mochi also wishes for a cookie. 🧸",
+   "paint": "a cosy little pet nest in a sunny pastel room, a round fluffy bed, a food bowl full of treats, scattered toys, a cracked eggshell on a shelf and a window glowing with soft yellow light"
+  }
+ ]
 }

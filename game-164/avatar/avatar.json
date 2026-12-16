@@ -125,5 +125,31 @@
   ],
   "frames": 3,
   "subject": "Folio, a tiny living red leather storybook with gold corners standing upright on two little stubby legs, a cute smiling face on its front cover, two small arms, a golden ribbon bookmark hanging out the bottom"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Storyteller Star",
+   "motif": "⭐",
+   "note": "The very first sticker that came back, made into a pin! You're a real storyteller now, {you}. Every tale needs one. ⭐",
+   "paint": "a round puffy sticker-style enamel pin of a tiny red storybook with gold filigree corners, a golden ribbon bookmark curling out and a bright gold star bursting from its open pages"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Wedding Cake selfie",
+   "motif": "🎂",
+   "note": "Selfie with my favourite sticker, the Wedding Cake! I can't eat it, but I can admire it. Up close. Very close. 🎂",
+   "paint": "waving both stubby arms beside a giant tiered wedding cake sticker, lying open on a desk scattered with colourful stickers of a princess, a horse, a frog and a pumpkin, cosy lamplight behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Heart Tree",
+   "motif": "🌳",
+   "note": "Greetings from the Heart Tree! I can hear it humming from here. It hums a little louder with every happy ending. 🌳",
+   "paint": "a storybook kingdom of rolling green hills and a little castle, a giant golden-leaved tree glowing at the center, colour spreading back into the grey fields and villages around it"
+  }
+ ]
 }

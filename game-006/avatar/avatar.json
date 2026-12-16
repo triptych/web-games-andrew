@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Torchbearer's Pin",
+   "motif": "🔥",
+   "note": "Thirty years down here and I've only handed out three of these. You've got the third, {you}. Keep it lit, soldier. 🔥",
+   "paint": "a dented iron shield-shaped pin with a crossed torch and short sword in the centre, a little flame in orange enamel, rivets around the rim and a scuffed brass edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Torchlit selfie",
+   "motif": "📸",
+   "note": "Took a selfie to prove I found the stairs. Then I lost the stairs. Photo's still good though. 📸",
+   "paint": "grinning with a big thumbs up and a torch held high in a narrow brown stone corridor, an ammo crate and a glowing health pack on the floor, a shadowy doorway looming behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Below",
+   "motif": "🧱",
+   "note": "Postcard from the labyrinth. Every wall looks the same, so this is basically a picture of all of it. Wish you were here. Bring a map. 🧱",
+   "paint": "a long view down a torchlit brown stone labyrinth corridor, flickering wall torches, branching dark side passages, a heavy iron-banded wooden door at the far end and a stairway glowing faintly beyond"
+  }
+ ]
 }

@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Compass Rose Medal",
+   "motif": "🧭",
+   "note": "The Royal Compass Rose, for mapmakers with accurate coastlines. North points up on it. Always. I checked. 🧭",
+   "paint": "a round bronze medal engraved with an ornate compass rose, its north point inlaid with blue enamel, a tiny quill crossing behind it and a ring of inky waves around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "New Lake Selfie",
+   "motif": "📸",
+   "note": "Here I am beside the new lake. I spilled it. It is now on the map. Cartography is about owning your mistakes. 📸",
+   "paint": "sighing but secretly pleased, holding a glowing scrying quill over a parchment map with a fresh blot of spilled ink, a compass rose and brass instruments scattered across the table"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Hidden Island",
+   "motif": "🌊",
+   "note": "The island at last, from the cliffs. The coastline matches my chart exactly. Mostly exactly. Wish you were here, {you}. 🌊",
+   "paint": "a wild fantasy island seen from a high headland, curving coves and reefs, a little harbour town, green plains, a road winding to misty mountain passes and a shrine on a hilltop"
+  }
+ ]
 }

@@ -93,5 +93,31 @@
   ],
   "frames": 3,
   "subject": "a cute small gentle blind goblin girl with soft green skin and pointed ears, a wide cream cloth bandage wrapped around her head covering both eyes completely so no eyes are visible in any view, a peaceful smile and a silver spiral pendant"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Spiral Pendant Pin",
+   "motif": "🌀",
+   "note": "I traced this one with my fingers until it felt right. A little spiral, like the pendant. Now you have one too. 🌀",
+   "paint": "a round silver pin shaped like a smooth spiral with seven tiny settings along its curl, one holding a small green leaf gem, a soft brushed finish worn gentle by fingertips"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Seashore Selfie",
+   "motif": "🐚",
+   "note": "You held the camera and I listened to the waves. You said I was smiling. I believe you. 🐚",
+   "paint": "smiling peacefully with face tilted up into the sea breeze, one hand cupping a spiral seashell to an ear, on a calm misty island shore with gentle waves and a pastel sky"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Golem Fields",
+   "motif": "🌿",
+   "note": "The Golem Fields. I can't see them, but they sound like soft wind and feel like moss. You tell me if they're pretty. 🌿",
+   "paint": "rolling green meadows covered in soft moss, huge sleeping stone golems half-buried in the grass with flowers on their shoulders, a vine-draped cliff and a misty sea under a pastel sky"
+  }
+ ]
 }

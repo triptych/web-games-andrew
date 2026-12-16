@@ -95,5 +95,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Dread Doily Brooch",
+   "motif": "🧁",
+   "note": "A brooch for my dearest minion... I mean FRIEND, {you}. It's lace. It's menacing. It's very, very cute. 🧁",
+   "paint": "a round white lace doily brooch with a small purple enamel skull in the centre, tiny curly horns on the skull, a pink cupcake charm and a ring of dark purple beads"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Skull cake selfie",
+   "motif": "🎂",
+   "note": "Selfie with my latest skull cake. Strawberry filling. Menacing. The hero who came to defeat me took it. He stayed for scones again. 🎂",
+   "paint": "proudly holding up a pink skull-shaped cake with strawberry filling oozing out, an oven mitt on one hand, a candlelit dollhouse castle kitchen with copper pots and lace curtains behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Dollhouse Castle",
+   "motif": "🎀",
+   "note": "My castle at night. Kitchen, Sewing Loft, Great Hall, Ballroom. Do come to the party, {you}. Dress code: dread. 🎀",
+   "paint": "a gothic castle cut open like a dollhouse at night, every room glowing with warm candlelight: a cosy kitchen, a sewing loft with fabric bolts, a great hall and a ballroom with lace bunting and a chandelier"
+  }
+ ]
 }

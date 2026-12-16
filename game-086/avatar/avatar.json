@@ -106,5 +106,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Brush of Colour",
+   "motif": "🖌️",
+   "note": "A paintbrush pin, dipped in every colour! Even the Grey Hush can't wash this one. Best pals, {you}! 🎨",
+   "paint": "an enamel pin shaped like a little paintbrush with a rainbow-dipped tip, a splash of bright paint droplets around it, set on a pixel-pattern round badge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Half-painted selfie",
+   "motif": "📸",
+   "note": "Selfie right on the line between grey and colour! Left side: before. Right side: us. 📸",
+   "paint": "grinning while swinging a giant dripping paintbrush through the air, a pixel landscape behind split down the middle, grey on one side and bursting with colour on the other"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Prism",
+   "motif": "🌈",
+   "note": "The Prism lighthouse at sunset! We painted that sea together. Every last pixel. Wish you were here. 🌈",
+   "paint": "a pixel-art seascape with a lighthouse ship shining a rainbow beam across sparkling water, a cloudtop castle and floating islands in a pastel sunset sky"
+  }
+ ]
 }

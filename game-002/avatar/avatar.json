@@ -106,5 +106,31 @@
     "starTotal"
    ]
   }
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Triple Sparkle Pin",
+   "motif": "💎",
+   "note": "Three's company, and now we're friends! Here's your Triple Sparkle Pin, {you}. Wear it and every match is a little bit mine. 💎",
+   "paint": "a round gold enamel pin set with three faceted gems in a row, ruby red, sapphire blue and emerald green, with tiny white sparkle stars and a scalloped purple rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cascade selfie",
+   "motif": "📸",
+   "note": "Caught a selfie mid-cascade! The gems were falling SO fast. I'm the blurry sparkle on the left. No wait, the middle. 📸",
+   "paint": "giggling and flying with arms wide as a waterfall of rubies, sapphires and emeralds tumbles down the glittering gem board behind her, a few cracked ice tiles and wooden crates below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Gemcore",
+   "motif": "✨",
+   "note": "A postcard from the bottom row, where the best cascades start! The wish meter says hi. Wish you were here. Well, you are, kind of. ✨",
+   "paint": "a wide sparkling gem board glowing in a royal purple crystal cave, rows of red, blue and green gems catching the light, a crystal wish fountain at the edge and floating sparkles"
+  }
+ ]
 }

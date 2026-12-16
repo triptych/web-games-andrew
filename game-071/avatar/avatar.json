@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Stormsworn Sigil",
+   "motif": "⚡",
+   "note": "Forged you a sigil from dragon iron. Same shape as your scars. Felt right. Wear it in the storm. ⚡",
+   "paint": "a round hand-forged iron medallion engraved with a glowing blue lightning sigil, a small black dragon wing curled around the edge, set with a frost-white gem"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Forge selfie",
+   "motif": "📸",
+   "note": "Selfie at the anvil. The new anvil. The old one's in two pieces. Long story, sharp sword. 📸",
+   "paint": "grinning and raising a glowing hot hammer over an anvil, sparks flying, a freshly forged sword cooling in a bucket, snowy keep walls and a dark dragon silhouette in the sky behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Keep",
+   "motif": "🏔️",
+   "note": "Hollowmere Keep under the aurora. Quiet tonight. No dragons yet. Wish you were here. 🏔️",
+   "paint": "a stone keep on a snowy hill with warm lit windows and a glowing forge, frozen pine forests and dark barrow mounds below, green and violet aurora rippling across a starry northern sky"
+  }
+ ]
 }

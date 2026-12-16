@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute old enchanted feather quill character standing on a little ink-dripping nib like a foot, with spectacles, kind wrinkly eyes and a tiny bow tie"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Apprentice's Inkpot",
+   "motif": "✒️",
+   "note": "Every apprentice of the Atelier gets an inkpot pin. Mott wanted to eat yours. I said no. Mostly. ✒️",
+   "paint": "a small round enamel pin shaped like an inkpot with a curved quill dipped in it, a tiny glowing moth on the rim, parchment cream and deep blue colours, gold edging"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Atelier selfie",
+   "motif": "📸",
+   "note": "Selfie at my writing desk. Mott is in it. Mott is always in it. Mott insists. 📸",
+   "paint": "bowing with a flourish over a desk of scattered parchment maps and tile sketches, a small glowing ink moth fluttering beside, warm lamplight and shelves of scrolls in the workshop behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Chapter 1",
+   "motif": "📜",
+   "note": "The very first meadow you drew. I kept it. Every world starts small. Wish you were here, {you}. 📜",
+   "paint": "a charming tile-style meadow on a sheet of parchment that blends into a real landscape, a little cottage, a treasure chest by a pond, trees and a path, ink edges curling at the corners"
+  }
+ ]
 }

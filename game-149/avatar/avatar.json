@@ -121,5 +121,31 @@
   ],
   "frames": 3,
   "subject": "a cheerful teenage boy with spiky sandy-blond hair, a green headband, a navy school blazer with gold piping, a light green scarf, grey trousers and white and green sneakers"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lumina Roommate Pin",
+   "motif": "🌀",
+   "note": "Official Lumina Academy roommate pin. I made it in Enchanting class. It only spins a little. Wear it, roomie! 🌀",
+   "paint": "a round navy enamel pin with gold piping around the rim, a swirling green wind spiral in the center, a tiny broomstick beneath it and a small gold star at the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Broom race selfie",
+   "motif": "🧹",
+   "note": "Selfie at the broom race finish line. Hana says she won. Check the photo, {you}. Who's in front? Exactly. 🧹",
+   "paint": "grinning and flashing a victory sign while zooming on a broomstick above fluffy white clouds, the floating island academy with its spires and sky tower behind him, another rider far behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Lumina Academy",
+   "motif": "🏰",
+   "note": "Postcard of the island, taken from the Sky Tower. Pretty, right? Don't look too closely at the Principal's Tower. I mean it. 🏰",
+   "paint": "a floating island in a bright blue sky carrying a grand academy of white towers and gold rooftops, waterfalls spilling off its edges into the clouds, a tall sky tower and one dark spire off to the side"
+  }
+ ]
 }

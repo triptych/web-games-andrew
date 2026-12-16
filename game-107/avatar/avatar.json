@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute baby green dinosaur kaiju standing on its hind legs, tiny arms, big happy eyes and little spikes on its back"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Rolling Rubble Medal",
+   "motif": "🦖",
+   "note": "I rolled up a medal for you, {you}! It was stuck to me with a car and three trees. I peeled them off. Mostly. 🦖",
+   "paint": "a round bright green enamel medal with a curled-up baby dinosaur ball in the centre, tiny toy skyscrapers around the rim, little bricks and a toy car stuck to the edge, on a short orange ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Forty hats selfie",
+   "motif": "🎩",
+   "note": "Selfie wearing all 40 hats from the hat shop! I'm still rolling, so it's a bit blurry. 🎩",
+   "paint": "rolling happily with a tall wobbly stack of colourful hats on top, tiny arms waving, toy cars and trees stuck all over, a colourful toy city street and a skyscraper missing its top floors behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Toy City",
+   "motif": "🌆",
+   "note": "The city looked so tidy this morning. Then I rolled through it. Wish you were here! Mind the ducks. 🌆",
+   "paint": "a bright toy city of colourful block skyscrapers, little parks with duck ponds, tiny cars on winding streets, a helicopter overhead and a long trail of rubble rolling through the middle under a sunny sky"
+  }
+ ]
 }

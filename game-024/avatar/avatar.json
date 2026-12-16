@@ -86,5 +86,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Neon Vanguard Star",
+   "motif": "⭐",
+   "note": "Vanguard star, glow set to maximum. You fly with me now, {you}. First lesson: every swoop has a gap. ⭐",
+   "paint": "a five-pointed star badge in glowing magenta enamel with a cyan neon outline, a tiny sleek starfighter silhouette in the middle and two swept chrome wings behind it"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mid-waltz selfie",
+   "motif": "📸",
+   "note": "Selfie mid-Waltz. Worst pattern in the sky, and I'm dancing through it anyway. Starry eyes on. 📸",
+   "paint": "flashing a confident grin and a two-finger salute in a glowing starfighter cockpit, a swirling ribbon of enemy ships looping outside the canopy, bright neon bloom and a grid far below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Neon Frontier",
+   "motif": "🌠",
+   "note": "Off duty for once. This is the grid at night, everything glowing. Everything looks cooler at night. Told you. 🌠",
+   "paint": "an endless glowing cyan neon grid floor stretching to the horizon under a deep blue starry sky, a magenta shooting star, distant glowing pylons and a soft bloom haze"
+  }
+ ]
 }

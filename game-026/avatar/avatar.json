@@ -86,5 +86,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lamplighter's Pin",
+   "motif": "🕯️",
+   "note": "Every lamplighter carries one of these. Now you're one too, {you}. If it flickers three times, that's the crypt saying hello. 🕯️",
+   "paint": "a small round brass pin shaped like an old lantern, a warm amber glass window glowing in its centre with a tiny flame inside, and a grey enamel hood-shaped rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Lantern-lit selfie",
+   "motif": "📸",
+   "note": "Took a selfie by lantern light. It flickered just as I pressed the button. Don't look too closely behind me. 📸",
+   "paint": "smiling nervously with the glowing lantern held high in a narrow foggy crypt corridor, a skeleton peeking around a stone corner behind, and one slightly odd wall stone that hides a secret switch"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Fog",
+   "motif": "🌫️",
+   "note": "Postcard from the deepest floor I've mapped. The fog ate half of it. Wish you were here. With a second lantern. 🌫️",
+   "paint": "a misty blue-grey crypt hall with tall stone arches fading into fog, a single warm lantern glow on the floor, scattered bones, an old carved doorway and stairs leading down into darkness"
+  }
+ ]
 }

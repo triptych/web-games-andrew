@@ -11,7 +11,9 @@
  * how many are still the icon stand-in rather than a fal painting. And each
  * game's Lounge sprite: avatar/sprite.png is a 96×200 sheet (5 facings by 3
  * walk frames, dev/make-sprites.py), avatar.json says so, and the character is
- * in console/lounge-cast.json.
+ * in console/lounge-cast.json. And its gifts (a badge, a selfie and a postcard,
+ * console/js/gifts.js): each has a kind, a name, a motif, a note and a prompt
+ * to paint it, and one marked painted has its avatar/gifts/ picture.
  *
  *   node dev/check-avatars.mjs            # exits 1 on any error
  *   ONLY=game-001,garden node dev/check-avatars.mjs
@@ -32,6 +34,8 @@ let errors = 0;
 let warnings = 0;
 let painted = 0;
 let sprites = 0;
+let giftCount = 0;
+let giftsPainted = 0;
 const cast = JSON.parse(fs.readFileSync(path.join(ROOT, 'console/lounge-cast.json'), 'utf8'));
 /** A PNG's width and height, from its header. */
 function pngSize(file) {
@@ -66,7 +70,35 @@ function lines(a) {
         for (const o of q.a || []) out.push(['questions', o[1]]);
     }
     for (const v of Object.values(a.updates || {})) out.push(['updates', v]);
+    for (const g of a.gifts || []) if (typeof g?.note === 'string') out.push(['gifts', g.note]);
     return out;
+}
+
+const GIFT_KINDS = ['badge', 'selfie', 'postcard'];
+/** The gifts a character sends (console/js/gifts.js): a badge, a selfie and a postcard, each with a prompt to paint it. */
+function checkGifts(id, dir, a) {
+    const gifts = a.gifts;
+    if (!Array.isArray(gifts) || !gifts.length) return err(id, 'no "gifts": every character sends a badge, a selfie and a postcard (docs/generic/avatars.md)');
+    const ids = new Set();
+    for (const g of gifts) {
+        const at = `gift "${g?.id}"`;
+        if (!g?.id || ids.has(g.id)) err(id, `${at}: needs a unique id`);
+        ids.add(g?.id);
+        if (!GIFT_KINDS.includes(g?.kind)) err(id, `${at}: kind "${g?.kind}" is not one of ${GIFT_KINDS.join(', ')}`);
+        if (typeof g?.name !== 'string' || !g.name.trim()) err(id, `${at}: missing "name"`);
+        else if (g.name.length > 28) warn(id, `${at}: a long name (${g.name.length} chars) for its ribbon`);
+        if (/[[\]]/.test(g?.name || '')) err(id, `${at}: no square brackets in the name`);
+        if (typeof g?.motif !== 'string' || !g.motif.trim() || g.motif.length > 8) err(id, `${at}: "motif" should be one emoji`);
+        if (typeof g?.note !== 'string' || !g.note.trim()) err(id, `${at}: missing "note" (what they say when they send it)`);
+        if (typeof g?.paint !== 'string' || g.paint.split(/\s+/).length < 6) err(id, `${at}: "paint" should describe the picture (the ElevenLabs prompt)`);
+        if (g?.art) {
+            const p = path.join(dir, 'avatar', 'gifts', `${g.id}.webp`);
+            if (!fs.existsSync(p)) err(id, `${at} is marked "art": "${g.art}" but avatar/gifts/${g.id}.webp is missing (python3 dev/make-gifts.py)`);
+            else giftsPainted++;
+        }
+    }
+    for (const k of GIFT_KINDS) if (!gifts.some((g) => g?.kind === k)) warn(id, `no ${k} among its gifts`);
+    giftCount += gifts.length;
 }
 
 const targets = [...games.map((g) => ({ id: g.id, dir: path.join(ROOT, g.folder) })), { id: 'garden', dir: path.join(ROOT, 'garden') }];
@@ -94,6 +126,7 @@ for (const { id, dir } of targets) {
         if (!q.q || !Array.isArray(q.a) || q.a.length < 2 || q.a.some((o) => !Array.isArray(o) || o.length !== 2)) err(id, `question "${q.q}" needs 2+ answers as [label, reply]`);
     }
     if (id !== 'garden' && a.update && !a.update.includes('{version}')) err(id, 'the update line should name {version}');
+    checkGifts(id, dir, a);
     for (const [k, x] of lines(a)) {
         for (const m of x.matchAll(/\{([a-z]+)(\+\d+|\^)?\}/gi)) if (!KNOWN.has(m[1]) && !(a.save?.stats && m[1] in a.save.stats)) err(id, `${k}: unknown placeholder {${m[1]}} in "${x.slice(0, 50)}…"`);
         if (x.length > 260) warn(id, `${k}: a long line (${x.length} chars) for a chat bubble`);
@@ -128,5 +161,5 @@ for (const { id, dir } of targets) {
     }
 }
 
-console.log(`\n${checked} characters checked: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}; ${painted} painted with fal, ${checked - painted} still on their icon (python3 dev/make-avatars.py --pending); ${sprites} Lounge sprites.`);
+console.log(`\n${checked} characters checked: ${errors} error${errors === 1 ? '' : 's'}, ${warnings} warning${warnings === 1 ? '' : 's'}; ${painted} painted with fal, ${checked - painted} still on their icon (python3 dev/make-avatars.py --pending); ${sprites} Lounge sprites; ${giftCount} gifts, ${giftsPainted} painted with ElevenLabs (python3 dev/make-gifts.py --pending).`);
 process.exitCode = errors ? 1 : 0;

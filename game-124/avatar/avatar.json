@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ringed Glyph Seal",
+   "motif": "🔔",
+   "note": "Left this in the cupboard, behind the dried fish. The first glyph I ever got right. Yours now. Take good notes. 🔔",
+   "paint": "a round tarnished brass seal engraved with a ringed glyph of looping spirals, a tiny silver bell hanging from the bottom, sea-green verdigris in the grooves"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Orrery Selfie",
+   "motif": "🪐",
+   "note": "The only picture of me. Taken by lightning. Blurry. You'll have to take my word that I'm charming. 🪐",
+   "paint": "holding a small brass orrery up beside a bubbling glass alembic in a cluttered hut on a stormy bluff, lightning flashing through a salt-crusted window"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Humming Island",
+   "motif": "🐚",
+   "note": "The island from the far rocks at dawn, when the tide brings the reagents in. It hums. You'll get used to it. 🐚",
+   "paint": "a small rugged island at stormy dawn, a lone hut perched on a grassy bluff above crashing sea-green waves, tide pools glittering with strange shells and seaweed below"
+  }
+ ]
 }

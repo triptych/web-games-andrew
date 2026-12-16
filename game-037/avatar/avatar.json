@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lamplighter's Token",
+   "motif": "🏮",
+   "note": "Keepers give these to people who help relight the country. You've earned it twice over, {you}. 🏮",
+   "paint": "a small round brass medallion with a raised tall lantern on a pole at its centre, a warm amber glass flame inset, and a dark blue enamel ring dotted with tiny gold lights"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Relit village selfie",
+   "motif": "📸",
+   "note": "Took this the night the east village lamp came back on. Everyone came out to look. I'm the one squinting. 📸",
+   "paint": "smiling softly and raising the glowing lantern pole beside a freshly lit village street lamp at dusk, cottage windows glowing and villagers gathered on the lane behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Lanternwake at Dusk",
+   "motif": "🌄",
+   "note": "The valley from the ridge, with half the lamps lit again. The Hollows hum under it all. Wish you were here, {you}. 🌄",
+   "paint": "a wide dusky blue countryside of rolling valleys and small villages, tiny warm lanterns glowing along winding roads with a few still dark, and a shadowy cave mouth in a distant hillside"
+  }
+ ]
 }

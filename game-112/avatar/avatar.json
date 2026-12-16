@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Pike and Quill Medal",
+   "motif": "🪖",
+   "note": "Every pikeman in the stack gets one of these. You're the twenty-third, {you}. Fall in. Straight line, please. 🪖",
+   "paint": "a round cream paper-like medal outlined in black ink hatching, two crossed pikes behind a little pot helmet, a thin red watercolour ribbon and a quill nib at the bottom"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Whole stack selfie",
+   "motif": "📜",
+   "note": "Selfie with the whole stack. Twenty-two of us, all in ink. One of the lads drew a mustache on the map again. 📜",
+   "paint": "standing proudly at the front with pike raised and a stack of identical little ink pikemen lined up behind, a hex battlefield on cream paper with tiny watercolour trees and a dire wolf sketch in the distance"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Map",
+   "motif": "🧭",
+   "note": "The field from the edge of the map. We marched in a circle here once. Nobody noticed. Wish you were here, General. 🧭",
+   "paint": "a hand-inked fantasy landscape on cream paper in pen hatching and watercolour washes, a winding river, small castles, pine forests, faint hex grid lines across rolling hills and a compass rose in one corner"
+  }
+ ]
 }

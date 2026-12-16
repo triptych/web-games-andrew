@@ -92,5 +92,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Five Towers Medal",
+   "motif": "🏰",
+   "note": "You're officially on the road crew now, {you}! Five towers on one medal. The Tesla one wanted to be bigger. It always does. 🏰",
+   "paint": "a round brass medal with five tiny enamel towers in an arc, an archer post, a cannon, a mage spire, a tesla coil and a sniper tower, hanging from a teal and green striped ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Wave 7 selfie",
+   "motif": "📸",
+   "note": "Selfie from the top of the Archer post during wave 7. We have history. Today I won. Mustache intact. 📸",
+   "paint": "saluting proudly with a spyglass in one hand atop a wooden archer tower, a tesla tower crackling blue lightning along the winding dirt road behind, cannon smoke drifting over the green hill"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Winding Road",
+   "motif": "🏹",
+   "note": "Ten waves held! Here's the road at sunset, all quiet for once. The Cannon insisted on being in the picture. 🏹",
+   "paint": "a winding dirt road curling over rolling green hills under a teal sky at sunset, five different stone towers standing guard on its bends, a little castle gate at the far end"
+  }
+ ]
 }

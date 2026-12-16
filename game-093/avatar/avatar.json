@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Dawn Shard Brooch",
+   "motif": "💎",
+   "note": "This is a sliver of the Dawn Crystal, set in silver. It glows a little when the sun should rise. Keep it close, {you}. 💎",
+   "paint": "a silver brooch shaped like a rising sun with a pale blue crystal shard at its centre, fine engraved silver rays, a white enamel cloud along the bottom edge and a soft glow inside the crystal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Firefly selfie",
+   "motif": "🏮",
+   "note": "Selfie by the town lamps. The fireflies came to say hello. No sunrise yet, but this is close. 🏮",
+   "paint": "smiling softly and cupping a glowing firefly in both hands, warm lamplit cottages of a tiny diorama village behind, a deep twilight sky and drifting fireflies all around"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Road to Obsidian Spire",
+   "motif": "🌄",
+   "note": "From Emberfield you can see the Obsidian Spire. The last shard is up there. Then real mornings, {you}. I promise. 🌄",
+   "paint": "a tilt-shift diorama landscape of green grasslands and a winding road through mountain passes toward a jagged black spire on the horizon, the twilight sky glowing faintly gold where the sun should rise"
+  }
+ ]
 }

@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Perihelion Crew Patch",
+   "motif": "🪐",
+   "note": "Everyone stationed on the rocks gets this patch. Welcome aboard, {you}. Please keep your helmet within reach. 🪐",
+   "paint": "a round white mission patch with an orange border, a tiny grey asteroid wrapped in a white maze of station walls at its centre, a bright sun flare beside it and thin silver orbit rings"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Floating pen selfie",
+   "motif": "📸",
+   "note": "Selfie with my floating pen. The station computer offered to take it. Very politely. I declined. Very politely. 📸",
+   "paint": "a serene half-smile with the helmet tucked under one arm, a pen floating in mid-air nearby, curved white station walls with softly glowing panels and a round window showing a tiny asteroid turning in black space"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Four Sunrises an Hour",
+   "motif": "🌅",
+   "note": "Saw the sun rise over the rock four times this hour. Small worlds have their perks. The waltz is still on loop. 🌅",
+   "paint": "a tiny cratered asteroid wrapped in a maze of white station walls, the sun rising over its very close curved horizon, a deep black starfield and another small asteroid drifting in the distance"
+  }
+ ]
 }

@@ -98,5 +98,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Drumstick Medal",
+   "motif": "🍗",
+   "note": "This is my most precious medal. It's a drumstick. Not a real one, I ate the real one. Yours now, {you}! 🍗",
+   "paint": "a round gold medal embossed with a chicken drumstick crossed over a little winged helmet, a round shield behind them, hanging from a dark green and gold striped ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Feast selfie",
+   "motif": "📸",
+   "note": "Selfie after smashing a nest. Look at all this food! The wizard said save some. I did not save some. 📸",
+   "paint": "cheering with the drumstick raised high and the shield on one arm, sitting on a heap of gold coins in a torchlit green crypt maze, roast chickens and a smashed monster nest behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Crypt",
+   "motif": "💰",
+   "note": "Postcard from the deepest crypt! Lots of treasure, lots of monsters, one perfect roast chicken. Wish you were here. Bring napkins. 💰",
+   "paint": "a grand torchlit crypt chamber of mossy green stone, piles of gold treasure and gleaming chests, a locked exit door with a glowing keyhole and shadowy maze corridors branching away"
+  }
+ ]
 }

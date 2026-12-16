@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Popgun Pip Fan Club",
+   "motif": "🎈",
+   "note": "Grandma made this pin. It squeaks when you press it. Probably on purpose. Welcome to the fan club, {you}! 🎈",
+   "paint": "a round bright red enamel pin with a toy cork popgun firing a popping cork in the centre, a little golden bonus block above it and a sky blue rim with puffy white clouds"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Spring Boots selfie",
+   "motif": "📸",
+   "note": "Got Grandma's Spring Boots back! Took this at the top of my highest bounce. Grumblewort looked very small down there. 📸",
+   "paint": "mid-bounce high in the air with a big grin and the cork popgun raised, springy boots on the feet, puffy clouds all around and a grassy island of blocks and pipes far below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Isles",
+   "motif": "🌋",
+   "note": "Postcard from the lava island. Lovely views, terrible floors. Grandma says hi and asks if you've eaten. 🌋",
+   "paint": "a bright pixel-art island chain under blue sky, floating blocks and green pipes on grassy hills, springs and lifts, and a smoking red volcano island with a little castle in the distance"
+  }
+ ]
 }

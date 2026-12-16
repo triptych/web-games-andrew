@@ -95,5 +95,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Key to Tiny Town",
+   "motif": "🔑",
+   "note": "By order of the mayor (me), you get the Key to Tiny Town, {you}! I cut a ribbon for it. Of course I did. 🔑",
+   "paint": "a little shiny gold key badge with a tiny house shape in its handle, a red ribbon bow tied around the shaft and a small round sky blue enamel medallion behind it"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Ribbon cutting selfie",
+   "motif": "📸",
+   "note": "Ribbon cutting selfie! New park, new bench, new me. The fountain is still undecided. Round or square. Vote now. 📸",
+   "paint": "beaming and snipping a big red ribbon with oversized golden scissors in front of a tiny new park with a bench and a fountain, neat little houses along a road behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Tiny Town",
+   "motif": "🏡",
+   "note": "Tiny Town from the hill! Every road was placed with great care. Mostly by you. Wish you were here. You're the planner! 🏡",
+   "paint": "a cheerful miniature town laid out on a tidy grid seen from a gentle hill, grey roads, colourful little houses, leafy parks, small shops and a round fountain in the square under a soft blue sky"
+  }
+ ]
 }

@@ -102,5 +102,31 @@
   ],
   "frames": 3,
   "subject": "a cute little fire sprite with a round flame body, little arms and feet, rosy glowing cheeks and a happy face, carrying a small book"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hearthkeeper's Ember",
+   "motif": "🔥",
+   "note": "I made you a little ember to keep. It won't burn. It just stays warm. Like being friends! 🔥",
+   "paint": "a small round brass pin set with a glowing orange enamel flame, a tiny open book cradled beneath it, little ember sparks enamelled around a red rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Hearthside selfie",
+   "motif": "📸",
+   "note": "Selfie with the library cat! It's asleep. It's always asleep. I toasted a marshmallow too. 📸",
+   "paint": "beaming while toasting a marshmallow on a stick, a ginger library cat curled asleep nearby, a crackling hearth and tall bookshelves with a runaway grimoire flapping behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hello from Vellumvale",
+   "motif": "📚",
+   "note": "Vellumvale from the sky isles! You can see the lake with the sunken archive. Wish you were here. 📚",
+   "paint": "a storybook kingdom seen from above, patchwork farms and woods, a castle town, misty moors and snowy peaks, a lake with a ruined library beneath the water and little floating islands in a golden sky"
+  }
+ ]
 }

@@ -129,5 +129,31 @@
   "frames": 3,
   "subject": "Juno Arakawa, a young woman starfighter pilot with short spiky dark-blue hair, a white flight headset, amber eyes and a white and navy-blue pilot suit with red trim and white boots"
  },
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lance Crew Patch",
+   "motif": "⚡",
+   "note": "Lance crew patch. Only two people have one: me and you. MIRA asked for one, but she doesn't have a jacket. ⚡",
+   "paint": "a round embroidered flight patch in navy and white with red trim, a sleek white starfighter firing a bright cyan beam across it, a small ringed planet and three little stars"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Hangar selfie",
+   "motif": "📸",
+   "note": "Hangar selfie with the Lance. Yes, that paint job on it is mine. 3 a.m. was a creative time. Next stop: mothership. 📸",
+   "paint": "grinning with a thumbs up in a dim starship hangar, leaning against the glowing cyan barrel of an enormous beam cannon, a ringed planet visible through the huge hangar window behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Prism Cathedral",
+   "motif": "💎",
+   "note": "Greetings from the Prism Cathedral. Gorgeous, terrifying, and about to have a very large hole in it. Wish you were here, wingmate. 💎",
+   "paint": "a colossal crystalline alien mothership shaped like a cathedral of prisms floating in a violet nebula, rainbow light refracting through its spires, a swarm of tiny escort ships with glowing pink eyes around it"
+  }
+ ]
 }

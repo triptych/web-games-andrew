@@ -121,5 +121,31 @@
   ],
   "frames": 3,
   "subject": "UNTITLED, a small slim figure whose whole body is a grey and white checkerboard pattern like an empty image file, a smooth round white mask face with a simple smile, a long grey scarf with a few loose grey pixel squares at its end"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Placeholder Pin",
+   "motif": "🎮",
+   "note": "i made you a badge. it was going to be blank. it is still mostly blank. but it is yours, so it is something now. 🎮",
+   "paint": "a round pin with a grey and white checkerboard enamel face, a small white mask with big shiny eyes in the center and a tiny glowing pink bar beside it, the rim dissolving into little grey pixel squares"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Tag team selfie",
+   "motif": "📸",
+   "note": "Hikari said take a team photo. i am the final boss, Hikari. ...i stood in the middle anyway. 📸",
+   "paint": "shyly holding up a peace sign in the middle of a bright fighting arena, three silhouetted heroes striking poses around, giant floating pixel squares and a cheering crowd behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Index of Everything",
+   "motif": "📚",
+   "note": "greetings from the Index of Everything. the books applauded again. i think they like the fights. wish you were here.",
+   "paint": "an endless library arena with towering bookshelves curving up into a starry void, floating open books and glowing grey placeholder boxes drifting above a wide polished wooden floor"
+  }
+ ]
 }

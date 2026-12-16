@@ -135,5 +135,31 @@
  "updates": {
   "1.1.0": "The crate got jumpy! It rattles before it pops open, wobbles if you leave it alone, and won't open again until you keep or sell what's inside. And listen: we have real music now! 🎶👑",
   "1.1.1": "On big screens the crate is BIG now, right in the middle of the rug with me. Much easier to tap! 👑"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hoard Moot Spoon",
+   "motif": "🥄",
+   "note": "Official Hoard Moot pin! I made it from a spoon. Not one of the Queen's spoons. Probably. Wear it, {you}, you're my crew now! 🥄",
+   "paint": "a round mint-green enamel pin with a tiny gold crown made of little spoons at its center, red polka-dot enamel trim around the rim and a sparkling gem tucked between the spoons"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Crate selfie",
+   "motif": "✨",
+   "note": "Selfie with the crate! It just coughed up something Prismatic and I don't even know what it is. It's going in the scrapbook. ✨",
+   "paint": "squealing with delight and holding up a sparkling rainbow trinket beside a humming, glowing wooden crate, a scrapbook stuffed with pasted treasures at her feet in a candlelit attic full of junk"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Rafter Warren",
+   "motif": "👑",
+   "note": "Greetings from the warren! That's the Great Hoard Moot hall, way up top. Next time, my hoard is going in there. Mark my words. 👑",
+   "paint": "a cozy goblin warren built among the dusty wooden rafters of a giant attic, rope ladders and tiny lantern-lit huts made from teacups and boxes, and a great hall heaped with glittering treasure"
+  }
+ ]
 }

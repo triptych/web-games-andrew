@@ -96,5 +96,31 @@
   ],
   "frames": 3,
   "subject": "a cute chibi robot AI with a slot machine for a chest showing three cherries, a round helmet head with a friendly cyan visor face, little legs"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lucky Seven Chip",
+   "motif": "🎰",
+   "note": "Probability that you're my favourite pilot: 100 percent. I ran the numbers 4 million times, {you}. 🎰",
+   "paint": "a round casino-chip style badge in teal and gold enamel, three tiny red cherries in the centre, a ring of little blinking lights around the rim and a small mech helmet emblem on top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Jackpot selfie",
+   "motif": "📸",
+   "note": "Took this the moment five Cores landed. Jackpot! My chest lights still haven't stopped blinking. 📸",
+   "paint": "celebrating with both arms up as the chest reels flash a winning line, sparks and coins bursting all around in a teal sci-fi hangar, a battered training mech frame looming behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Halcyon Hangar Bay",
+   "motif": "🌠",
+   "note": "Postcard from the training hangar. Odds you visit soon: excellent. Odds I polish the reels first: also excellent. 🌠",
+   "paint": "a vast teal sci-fi hangar bay at a flight academy, rows of chunky training mechs on gantries, sparkling work lights, and a wide window looking out to stars and a distant planet"
+  }
+ ]
 }

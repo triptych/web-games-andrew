@@ -102,5 +102,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hot Stew Medal",
+   "motif": "🍲",
+   "note": "Every delver who comes back up gets a bowl and one of these. You always come back, {you}. That's an order. 🍲",
+   "paint": "a round copper medal shaped like a steaming stew bowl with a wooden spoon crossed behind it, a tiny pickaxe engraved in the steam, a dark green enamel rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mantel Mushroom Selfie",
+   "motif": "🍄",
+   "note": "Selfie with the glowing mushroom on my mantel. It glows brighter when the hole rumbles. Very handy. Bit worrying. 🍄",
+   "paint": "smiling warmly and pointing to a softly glowing blue mushroom on a stone mantelpiece, a crackling fireplace and a pot of bubbling stew in a timber-beamed mountain inn"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Bottomless Hollow",
+   "motif": "🌄",
+   "note": "Brindlemoor from the ridge road. That dark crack by the mountain is the Hollow. Pretty, from up here. 🌄",
+   "paint": "a small mountain town of stone houses and smoking chimneys at dawn, a vast dark chasm split open in the valley beside it, torch-lit stairs spiralling down its edge, snowy peaks above"
+  }
+ ]
 }

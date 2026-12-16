@@ -22,7 +22,7 @@ import { playerCounts, cachedCounts, playersLabel } from '../../lib/core/stats.j
 import { esc, excerpt, gameNo, thumbUrl, playUrl, sortKey, timeAgo, shuffled } from './util.js';
 
 /** Shown in About; bump it with any change to the console. */
-export const CONSOLE_VERSION = '1.9.0';
+export const CONSOLE_VERSION = '1.10.0';
 
 const $ = (id) => document.getElementById(id);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -243,6 +243,7 @@ class App {
             'js/pet.js',
             'js/pixel-dragonfly.js',
             'js/messages.js',
+            'js/gifts.js',
             'js/lounge.js',
             'js/lounge-data.js',
             'js/cloud.js',
@@ -265,19 +266,21 @@ class App {
             '../garden/js/genres.js',
             '../garden/js/dragonfly-talk.js',
             '../lib/pwa.js',
-            document.querySelector('link[href*="fonts.googleapis"]')?.href,
+            // the self-hosted fonts (lib/fonts/), loaded before the worker took over: their stylesheets and the files used so far
+            ...[...document.querySelectorAll('link[rel="stylesheet"][href*="lib/fonts/"]')].map((l) => l.href),
+            ...performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.includes('/lib/fonts/files/')),
         ].filter(Boolean);
     }
 
     /** Ask the service worker to keep the console's own files, so it opens offline. */
     precache() {
         if (!('serviceWorker' in navigator)) return;
-        const files = this.ownFiles();
         navigator.serviceWorker.addEventListener('message', (e) => {
             if (e.data?.type === 'precached') this.offlineReady = e.data.count;
         });
-        navigator.serviceWorker.ready
-            .then((reg) => reg.active?.postMessage({ type: 'precache', urls: files.map((f) => new URL(f, location.href).href) }))
+        // once the fonts are in, so the list has the font files this page uses
+        Promise.all([navigator.serviceWorker.ready, document.fonts?.ready])
+            .then(([reg]) => reg.active?.postMessage({ type: 'precache', urls: this.ownFiles().map((f) => new URL(f, location.href).href) }))
             .catch(() => {});
     }
 

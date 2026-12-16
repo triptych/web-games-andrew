@@ -91,5 +91,31 @@
   ],
   "frames": 3,
   "subject": "a cute young green dragon standing on its hind legs, with small bandaged wing stubs, glowing green vector-line highlights and determined friendly eyes"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Wyrm's Scale",
+   "motif": "🐉",
+   "note": "A scale from my own hide. Dragons give them to friends. I don't have many friends. You're one. 🐉",
+   "paint": "a pointed green enamel pin shaped like a single dragon scale, outlined in glowing green vector lines, a tiny bandaged wing etched in the centre, black enamel back"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mountain pass selfie",
+   "motif": "📸",
+   "note": "Selfie at the third mountain! Home is just past it. I hopped the whole way. 📸",
+   "paint": "grinning hopefully while standing on a green wireframe mountain pass, one claw pointing toward a smoking volcano in the distance, a radar sweep glowing in the black night sky"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Home",
+   "motif": "🌋",
+   "note": "This is home. The smoking volcano. I see it every night in green lines. Wish you were here. 🌋",
+   "paint": "a wide black landscape drawn in glowing green vector lines, jagged wireframe mountains, a smoking volcano on the horizon, a distant castle siege tower and scattered stars"
+  }
+ ]
 }

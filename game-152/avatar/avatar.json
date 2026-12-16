@@ -132,5 +132,31 @@
   "frames": 3,
   "subject": "an adult speedboat racing pilot with short spiky teal hair, orange goggles on her forehead, a white racing jacket with cyan panels and a red collar, navy trousers and white boots"
  },
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hayate Crew Pin",
+   "motif": "🚤",
+   "note": "Hayate crew pin! Tomo stamped it out of a spare hydrofoil bolt, so technically it's part of the boat. Welcome aboard, {you}! 🚤",
+   "paint": "a round turquoise enamel pin showing a white speedboat leaping on hydrofoils over a curling wave, a tiny pink cherry blossom on its bow and a bright orange enamel ring around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mid-jump selfie",
+   "motif": "📸",
+   "note": "Selfie mid-jump over a sandbar! Tomo says I shouldn't let go of the wheel for photos. I had one hand on it. Mostly. 📸",
+   "paint": "laughing and gripping the wheel with one hand while the speedboat flies through the air above a turquoise river, spray and cherry petals all around her, a waterfall and green valley cliffs behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Jade River",
+   "motif": "🌸",
+   "note": "Greetings from the jade river! Waterfalls everywhere and Tomo still won't let me jump one. The Iron Lotus fleet is downstream, so: soon. 🌸",
+   "paint": "a winding jade-green river through a steep misty valley, waterfalls tumbling from mossy cliffs, pink cherry trees along the banks and a red wooden bridge, a distant iron dam on the horizon"
+  }
+ ]
 }

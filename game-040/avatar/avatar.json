@@ -100,5 +100,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Tow Hook Wings",
+   "motif": "🪝",
+   "note": "The Academy gives these to cadets who rescue a classmate. I made my own for you, {you}. Hooky approves. 🪝",
+   "paint": "a pair of silver academy pilot wings with a small blue enamel shield in the centre bearing a golden tow hook, two tiny round escape pods hanging from the wing tips"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with Hooky",
+   "motif": "📸",
+   "note": "Me and Hooky after a rescue run. I'm smiling because I hit a target. The right one this time! 📸",
+   "paint": "giving a nervous thumbs up in the cockpit of a small academy trainer ship, a rescued escape pod dangling from the tow hook behind, bright bullets streaking across the blue sky"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Halcyon Flight Academy",
+   "motif": "🏫",
+   "note": "Postcard of the Academy from before the Chorus showed up. I'm going to make it look like this again. Promise. 🏫",
+   "paint": "a gleaming space flight academy floating above bright blue clouds, white towers and launch runways, small trainer ships circling and target drones drifting in the soft glow of a nearby planet"
+  }
+ ]
 }

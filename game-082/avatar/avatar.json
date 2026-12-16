@@ -103,5 +103,31 @@
   ],
   "frames": 3,
   "subject": "a super cute baby purple star-dragon standing on its hind legs, wearing a round glass fishbowl space helmet, with tiny wings"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Bubble Buddy",
+   "motif": "🫧",
+   "note": "Blew you a bubble badge! It won't pop. I asked it nicely. Best friends, {you}! 🫧",
+   "paint": "a round glossy enamel pin shaped like a shimmering pink bubble, a tiny gold star trapped inside it, little sparkles and smaller bubbles around a purple rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Bubble ride selfie",
+   "motif": "📸",
+   "note": "Selfie riding a bubble! The helmet fogged, so it's a bit blurry. I'm the purple bit. 📸",
+   "paint": "giggling while perched on top of a big floating bubble, a wind-up robot minion trapped inside another bubble nearby, neon space station platforms and a pink nebula behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Nebula",
+   "motif": "🌌",
+   "note": "The Bubble Nebula! Every star I free goes back up here. It's getting brighter! Wish you were here. 🌌",
+   "paint": "a swirling pink and purple nebula filled with floating bubbles each holding a glowing star, a round purple space station in the distance, sparkles and soft cosmic clouds"
+  }
+ ]
 }

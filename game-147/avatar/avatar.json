@@ -120,5 +120,31 @@
   ],
   "frames": 3,
   "subject": "a cheerful freckled teenage innkeeper girl with honey-blonde hair in a messy bun with a wooden spoon stuck through it, a cream puff-sleeved blouse and a strawberry-red apron, holding a big brass room key"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Honorary Innkeeper",
+   "motif": "🔑",
+   "note": "Every proper innkeeper gets a staff pin. Great-Aunt Marigold had one, and now you do too, {you}! Don't tell Madame Goldmaw it's real gold leaf. 🔑",
+   "paint": "a round strawberry-red enamel pin with a gold teacup emblem in the center, a tiny brass room key crossed behind it and a small teal dragonfly perched on the gold rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Kitchen selfie",
+   "motif": "📸",
+   "note": "Selfie from the Kitchen! Ember Stew, needle right in the gold. Ember set the toast on fire in the background, but we're ignoring that. 📸",
+   "paint": "beaming and holding up a steaming bowl of stew with a wooden spoon, a cozy inn kitchen behind her with copper pots, a crackling hearth and a curl of smoke rising from burnt toast on the counter"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Drowsy Dragonfly",
+   "motif": "🏡",
+   "note": "A postcard of the inn now that Room Two passed inspection! Bru said 'acceptable'. Fern's sapling has three new leaves. Wish you were here, {you}!",
+   "paint": "a cozy timber-framed country inn with a dragonfly-shaped hanging sign, warm lit windows and a little courtyard sapling, rolling green meadows behind and a distant dragon silhouette circling in a golden sunset sky"
+  }
+ ]
 }

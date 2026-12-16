@@ -99,5 +99,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Pixel Heart Pin",
+   "motif": "🎨",
+   "note": "I painted you a pin with exactly 49 pixels. Every one of them is for you, {you}. Don't count them. Okay, you can count them. 🎨",
+   "paint": "a small enamel pin shaped like a chunky pixel art heart in coral red with lighter pink highlight squares, a thin black pixel outline and a tiny paintbrush charm hanging from the side"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Paint-smudged selfie",
+   "motif": "📸",
+   "note": "Selfie after hiding today's picture. Paint on my cheeks, paint on my beret, paint on my phone. Worth it. 📸",
+   "paint": "grinning and holding up the tiny paintbrush in front of a giant easel covered in a square grid with a half-revealed pixel boat picture, paint pots scattered around a sunny coral studio"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Grid",
+   "motif": "🌈",
+   "note": "I painted you a postcard, one square at a time. It took 400 pixels. The little boat is hiding in it. Can you find it? 🌈",
+   "paint": "a pixel art seaside landscape made of chunky coloured squares, a coral sunset sky, a blocky rainbow, a tiny boat on a blue pixel sea and a small green island with a palm tree"
+  }
+ ]
 }

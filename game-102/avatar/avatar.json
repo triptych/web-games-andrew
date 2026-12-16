@@ -99,5 +99,31 @@
   ],
   "frames": 3,
   "subject": "a cute round grey rock asteroid character with craters, little arms and feet, big determined eyes and a tiny scarf"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Solid Rock Award",
+   "motif": "🪨",
+   "note": "This badge is made of rock. Solid rock. Like me. Like our friendship, {you}. Please don't fling it. 🪨",
+   "paint": "a round grey stone medal carved with little craters and a fiery orange streak across it, a tiny red scarf painted on, set in a neon purple enamel rim with a small gold star at the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mid-fling selfie",
+   "motif": "🔥",
+   "note": "Selfie mid-fling! That's a robot's face behind me. Well, it was. Nova says I photobombed her shot. 🔥",
+   "paint": "hurtling through the air with a blazing fiery trail and a determined grin, a floating space station of glass panels and toppling hull beams just ahead, robots ducking in panic, a synthwave sunset behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Black Hole Sunset",
+   "motif": "🌇",
+   "note": "Black holes make me dizzy, but they're very pretty at sunset. Wish you were here, {you}. Bring a sling. 🌇",
+   "paint": "a retro-futurist space sunset with a huge striped synthwave sun over a glowing neon grid, a swirling black hole bending the light nearby, floating space stations of glass and metal drifting in an orange and purple sky"
+  }
+ ]
 }

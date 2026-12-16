@@ -1,0 +1,19 @@
+{
+  "_about": "Shared style for the Pocket Garden gifts (a badge, a selfie and a postcard from every character), painted with ElevenLabs image generation (recraft-v4.1-flash, one generation each). Each gift's own picture is its `paint` line in the game's avatar/avatar.json `gifts`; a selfie also gets the character's portrait.subject. `python3 dev/make-gifts.py --pending` prints every full prompt (--jobs writes them as JSON), and `--src` turns the paintings into avatar/gifts/<id>.webp. See docs/generic/avatars.md.",
+  "provider": "ElevenLabs",
+  "model": "recraft-v4.1-flash",
+  "kinds": {
+    "badge": {
+      "aspect_ratio": "1:1",
+      "style": "A single collectible enamel pin badge, product shot, centered and filling most of the frame, glossy hard enamel with polished gold metal edges and a little sparkle, soft studio light. Cute painterly 3D-rendered cartoon style. Plain flat light grey background that reaches every edge. No text, no letters, no words, no numbers. The badge: {paint}."
+    },
+    "selfie": {
+      "aspect_ratio": "1:1",
+      "style": "A cute chibi character taking a selfie, seen from the camera at arm's length, looking into the lens with a warm happy expression and big shiny eyes. Polished painterly 3D-rendered cartoon style with soft rim light and glossy highlights, bright and friendly, full-bleed square photo. No phone visible, no text, no letters, no border, no frame. Character: {subject}. The selfie: {paint}."
+    },
+    "postcard": {
+      "aspect_ratio": "3:2",
+      "style": "A picture-postcard view of a place in a video game world, wide landscape, cosy painterly 3D-rendered cartoon style with soft warm light, gentle depth and an inviting sky. Full-bleed. No text, no letters, no words, no border, no stamp. The view: {paint}."
+    }
+  }
+}

@@ -87,5 +87,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Cryo Survivor Patch",
+   "motif": "🧊",
+   "note": "Crew patch from the ark HALCYON. Everyone awake gets one. That's just me. And now you, {you}. 🧊",
+   "paint": "an embroidered round mission patch in orange and navy, a little colony ark ship flying over a frosted blue star, ice crystals stitched along the rim and a thin silver border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cocoon rescue selfie",
+   "motif": "💪",
+   "note": "Selfie with my bunkmate, fresh out of a cocoon! She's still a bit sticky. She says hi, {you}. 💪",
+   "paint": "giving a thumbs up with a blaster resting on one shoulder, a split-open green cocoon dripping goo alongside, a dark ship corridor glowing with alien green light and frost on the walls"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "View from Hydroponics",
+   "motif": "🪴",
+   "note": "Hydroponics deck. Before the Hive, the colonists grew tomatoes here. They will again. So many stars outside. So far from home. 🪴",
+   "paint": "a vast hydroponics deck inside a spaceship, rows of glowing green plant beds under curved glass, a huge window onto a field of distant stars, and faint alien vines creeping along the ceiling"
+  }
+ ]
 }

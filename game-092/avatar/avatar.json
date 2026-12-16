@@ -90,5 +90,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Vine Swinger Patch",
+   "motif": "🌴",
+   "note": "Official jungle runner patch! I sewed mine on my vest. Now you sew yours on, {you}. Clock's ticking! 🌴",
+   "paint": "an embroidered circular patch with a neon pink and teal border, a stitched palm tree and a swinging vine in the middle, a tiny gold bar below and stitched synthwave sunset stripes"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Tar pit selfie",
+   "motif": "🐊",
+   "note": "Selfie over a tar pit, mid-swing! The croc below looked jealous. Only lost one shoe this time. 🐊",
+   "paint": "laughing while swinging one-handed on a glowing vine over a bubbling black tar pit, a crocodile with its jaws shut below, neon pink jungle leaves and a magenta night sky behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Neonfall",
+   "motif": "🌅",
+   "note": "96 screens of jungle and this one's my favourite. Wish you were here, {you}. Bring a spare shoe. 🌅",
+   "paint": "a neon synthwave jungle at dusk, glowing pink and teal palm trees, vines hanging over a shimmering tar pit, a ladder dropping into a dark tunnel and a striped retro sun setting behind purple hills"
+  }
+ ]
 }

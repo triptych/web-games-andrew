@@ -77,5 +77,31 @@
   "I'll be on the dock lamp!"
  ],
  "companion": true,
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Garden Explorer Pin",
+   "motif": "🌸",
+   "note": "Every explorer of the Garden of Games gets a pin! I flew all the way round the island to find yours. Whee! 🌸",
+   "paint": "a round teal and emerald enamel pin with a tiny island at its center topped by a great tree, a little dragonfly with glassy wings hovering above and a ring of tiny gold stars around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Dock lamp selfie",
+   "motif": "📸",
+   "note": "Selfie from my favourite spot, the dock lamp! A fish jumped right behind me. It was showing off. 📸",
+   "paint": "perched happily on top of an old wooden dock lamp with wings shimmering, a calm sparkling lake behind with a fish leaping out of the water and the green island shore at sunset"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Garden of Games",
+   "motif": "🏝️",
+   "note": "Greetings from the Garden! There's the Hub, the Great Tree and all the statues. Somebody left a new one. I think it's for you! 🏝️",
+   "paint": "a lush little island seen across the water, winding paths from a glowing central plaza to rows of stone game statues, a great tree and a lighthouse, a wooden dock with a lamp in the foreground"
+  }
+ ]
 }

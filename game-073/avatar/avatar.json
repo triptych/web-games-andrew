@@ -102,5 +102,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Delver's Rune",
+   "motif": "⛏️",
+   "note": "She gave me this rune to give to someone I trusted. Took me a while. It's you, {you}. ⛏️",
+   "paint": "a round brass badge with a tiny crossed pickaxe and auger, a glowing blue rune set into the centre with a fine golden crack mended across it, riveted rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Glimmerdeep selfie",
+   "motif": "📸",
+   "note": "Selfie in the Glimmerdeep. My lamps went a bit sparkly. So did the walls. Hum hum hum. 📸",
+   "paint": "lamp eyes beaming happily with the auger nose whirring, a chunk of glowing crystal ore held up on a tread, a sparkling cave of purple and blue crystals behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Emberwick",
+   "motif": "🏘️",
+   "note": "Emberwick from the hill. The bakery's the one with the butter. Oil. Butter. Wish you were here. 🏘️",
+   "paint": "a cosy hill-town with crooked stone houses and warm lights, a smoking forge chimney and a bakery, mine entrances glowing with blue runes cut into the hillside below, sunset sky"
+  }
+ ]
 }
