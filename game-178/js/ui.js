@@ -1,14 +1,15 @@
 import {tasks,supplies,icons,upgrades,VERSION} from './config.js';
 import {duration,changes,needs,buy} from './sim/game.js';
+import {openPuzzles} from './puzzles.js';
 export const $=s=>document.querySelector(s);
 const icon=i=>`<i class="item" data-icon="${i}" style="--x:${i%4*100/3}%;--y:${Math.floor(i/4)*100/3}%"></i>`;
-const tabs=[...document.querySelectorAll('#tabs button')];
+const tabs=[...document.querySelectorAll('#tabs button:not(#puzzles)')];
 let tab=0,timer,previous;
 export function toast(msg){
     $('#toast').textContent=msg;$('#toast').hidden=false;
     clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,2800);
 }
-export function init(g,select){
+export function init(g,select,reward){
     $('#journal').innerHTML=icon(7);
     tabs.forEach((b,i)=>b.onclick=()=>{tab=i;render(g);});
     $('#list').onclick=e=>{
@@ -25,6 +26,7 @@ export function init(g,select){
         ][i])).join('')+'<p>There’s no losing here. With Auto routine on, Mira looks after herself, too.</p>');
     $('#date').onclick=()=>guide();
     $('#journal').onclick=()=>journal(g);
+    $('#puzzles').onclick=()=>openPuzzles(show,icon,reward);
     $('#close').onclick=()=>$('dialog').close();
     $('dialog').onclick=e=>{if(e.target===$('dialog')) $('dialog').close();};
 }
@@ -33,7 +35,7 @@ export function render(g){
     $('#day').textContent='Day '+g.day;
     $('#time').textContent=(Math.floor(m/60)%12||12)+':'+String(m%60).padStart(2,'0')+(m<720?' AM':' PM');
     $('#progress').style.width=(t?Math.min(100,100*g.progress[id]/duration(g,id)):0)+'%';
-    const key=[g.day,id,tab,g.auto,g.completed,g.owned.length,g.rain,m<360||m>=1140].join();
+    const key=[g.day,id,tab,g.auto,g.completed,g.owned.length,g.rain,m<360||m>=1140,...g.stock].join();
     if(previous===key) return;
     previous=key;
     $('#sun').innerHTML=g.rain?'☂':m<360||m>=1140?'☾':icon(12);
@@ -57,9 +59,11 @@ export function render(g){
 }
 const row=(i,title,text,action='')=>`<div class="row">${icon(i)}<span><b>${title}</b><small>${text}</small></span>${action}</div>`;
 export function show(title,html){
-    $('h2').textContent=title;$('article').innerHTML=html;
-    $('article').scrollTop=0;
+    const article=$('article');
+    $('#dialog-title').textContent=title;article.innerHTML=html;
+    article.scrollTop=0;
     if(!$('dialog').open) $('dialog').showModal();
+    return article;
 }
 function guide(){
     show('Mossbell Cottage',`<p>Welcome to the clearing. I’m Mira, the witch who lives here with Maple. Pull up a chair!</p>
@@ -67,6 +71,7 @@ function guide(){
     ${row(4,'Fill the pantry','Gather carrots, berries and logs for the kitchen. Rain brings an extra carrot.')}
     ${row(14,'Make a home','Each activity earns starlight. Open the journal to buy upgrades and collect memories.')}
     ${row(8,'Slow days','Tap Maple for a cuddle. Auto routine continues for up to 8 hours away. Pause to stop time.')}
+    ${row(6,'Play at the cottage','Open Games in the Activities panel to sort pantry treasures or find matching pairs.')}
     <small>v${VERSION} · Original artwork made with OpenAI ImageGen · Synthesized sound</small>`);
 }
 function journal(g,memories=false){

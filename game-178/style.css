@@ -33,6 +33,7 @@ h1:after{transform:scaleX(-1)}
 #tabs{border-bottom:1px solid var(--line);margin:7px 0 14px}
 #tabs button{flex:1;color:#87684b;font-size:15px;border-bottom:3px solid transparent}
 #tabs [aria-pressed=true]{color:var(--green);border-color:#528056}
+#tabs #puzzles{color:var(--green);border-left:1px solid var(--line)}
 #list{display:grid;gap:9px}
 .task{width:100%;padding:6px 10px;gap:11px;text-align:left;min-height:clamp(62px,8.6vh,82px);background:#fff8e6;border:1px solid #d9ba82;border-radius:14px;box-shadow:0 2px #e3cc9d;--size:clamp(43px,3.5vw,55px)}
 .task:hover,.task.on{background:#eaf0ce;border-color:#829455;box-shadow:0 2px #aab67a}
@@ -74,6 +75,28 @@ article button{font-weight:900}
 .row button{padding:0 12px}
 article p{line-height:1.55}
 article .green{margin:3px}
+.puzzle-menu{display:grid;gap:9px}
+dialog:has(#puzzle-board){width:min(440px,96%);padding:8px}
+dialog:has(#puzzle-board) article{padding:0 4px 8px}
+.puzzle-rules,#puzzle-status{margin:4px 0 8px}
+.puzzle-controls{display:flex;flex-wrap:wrap}
+#puzzle-status{min-height:3.1em}
+#puzzle-board{display:grid;gap:3px;width:min(100%,360px);margin:0 auto;padding:3px}
+#puzzle-board.pantry{grid-template-columns:repeat(6,minmax(0,1fr))}
+#puzzle-board.memory{width:min(100%,300px);grid-template-columns:repeat(4,minmax(0,1fr))}
+.puzzle-tile{display:grid;place-items:center;min-height:0;aspect-ratio:1;border:1px solid #d9ba82;border-radius:8px;background:#fff8e6;--size:78%}
+.puzzle-tile:focus-visible{outline-offset:-3px}
+.puzzle-tile[aria-pressed=true]{background:#e5efcc;box-shadow:inset 0 0 0 2px var(--green)}
+.pantry .item{position:relative;z-index:1;pointer-events:none}
+.memory .puzzle-tile{background:none;border:0;perspective:400px}
+.card{display:grid;width:100%;height:100%;transform:rotateY(180deg);transform-style:preserve-3d;transition:transform .32s ease-in-out}
+.face-down .card{transform:rotateY(0deg)}
+.card-back,.card-front{grid-area:1/1;display:grid;place-items:center;border:1px solid #d9ba82;border-radius:8px;backface-visibility:hidden}
+.card-back{background:#52704b;border-color:#345c49;--size:48%}
+.card-front{background:#fff8e6;transform:rotateY(180deg)}
+.paired .card-front{background:#e5efcc;border-color:#829455}
+@media(prefers-reduced-motion:reduce){.card,.puzzle-tile{transition:none}.puzzle-tile:active{transform:none}}
+.puzzle-tile[aria-disabled=true]{cursor:default}
 #back-link{display:grid;place-items:center;background:#263a2dde;border:1px solid #fff4c990;box-shadow:0 2px 6px #44200844;color:#fff9e6;border-radius:28px;padding:0 14px;height:44px;text-decoration:none;font-size:14px}
 #journal{position:relative}
 #journal.ready:after{content:'';position:absolute;right:0;top:0;width:11px;height:11px;background:#de6647;border:2px solid #fff4cb;border-radius:50%}
@@ -98,7 +121,7 @@ article .green{margin:3px}
  nav{gap:4px;margin-left:auto}.circle{width:44px;height:44px}
  #stock{--size:22px;padding:4px;min-height:40px}#stock span{font-size:14px;gap:3px;padding:0 7px}
  aside{top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:none;left:8px;width:auto;padding:4px 11px 11px;border-radius:20px}
- h1{display:none}#tabs{width:68%;margin:0 0 6px}#tabs button{font-size:14px}
+ h1{display:none}#tabs{width:72%;margin:0 0 6px}#tabs button{font-size:14px}
  #auto{position:absolute;right:10px;top:4px;width:auto;font-size:0;margin:0;gap:2px}#auto svg{width:19px}
  #list{grid-template-columns:1fr 1fr;gap:6px}
  .task{min-height:53px;padding:4px;gap:4px;--size:32px}.task strong{font-size:13px}.task small{font-size:11px;margin:0}

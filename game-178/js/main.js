@@ -50,7 +50,12 @@ function sound(on){
     b.title=on?'Mute music and sound':'Play music and sound';
     b.setAttribute('aria-pressed',on);
 }
-init(g,select);
+init(g,select,delta=>{
+    g.stock=g.stock.map((n,i)=>n+delta[i]);
+    render(g);
+    sparkle();
+    persist();
+});
 bind(stop,assist,hit,select);
 $('#help').onclick=assist;
 $('#pause').onclick=stop;
