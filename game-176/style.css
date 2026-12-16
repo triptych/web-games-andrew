@@ -190,6 +190,18 @@ body.flicker .crt::after { animation: flick 0.12s infinite; }
     #reels { height: 60px; }
 }
 
+/* a short desktop window: the receiver column has room to spare */
+@media (min-width: 900px) and (min-height: 561px) and (max-height: 699px) {
+    #rx { justify-content: space-evenly; padding: 10px; }
+    #dial { height: 120px; }
+    #scope { width: 170px; height: 110px; }
+    .readout { font-size: 20px; }
+    .knob { width: 66px; height: 66px; } .knob.big { width: 80px; height: 80px; }
+    .sw.filter { min-width: 72px; min-height: 56px; }
+    .buttons .btn { min-height: 52px; font-size: 15px; }
+    #reels { height: 100px; }
+}
+
 /* ---------------------------------------------------------------- conversations */
 #talk { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; padding: 0 calc(8px + var(--safe-r)) calc(8px + var(--safe-b)) calc(8px + var(--safe-l)); display: flex; justify-content: center; pointer-events: none; }
 .talk-sheet { pointer-events: auto; width: min(640px, 100%); max-height: calc(100dvh - 70px); overflow-y: auto; background: rgba(18, 12, 8, 0.97); border: 1px solid var(--accent); border-radius: 12px; padding: 12px 14px; box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.7); }

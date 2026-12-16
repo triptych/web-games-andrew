@@ -2145,6 +2145,20 @@ h1 {
     box-shadow: 0 0 14px rgba(183, 255, 106, 0.45);
 }
 
+.game-preview.dead-air-89,
+.carousel-slide-bg.dead-air-89 {
+    background:
+        radial-gradient(ellipse at 50% 120%, rgba(255, 176, 0, 0.35), transparent 55%),
+        repeating-linear-gradient(90deg, transparent 0 22px, rgba(255, 210, 140, 0.18) 22px 23px) center 62% / 100% 18% no-repeat,
+        linear-gradient(180deg, #0b1430 0%, #1d2b4a 45%, #2a1606 46%, #1b110a 100%);
+}
+
+.game-card.dead-air-89 .play-button {
+    background: linear-gradient(135deg, #3a2618, #24170e 55%, #ffb000);
+    color: #fff2c8;
+    box-shadow: 0 0 14px rgba(255, 176, 0, 0.5);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
