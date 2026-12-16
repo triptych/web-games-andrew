@@ -12,6 +12,8 @@ A quiet, playable diorama. Mira is a woodland witch with a home, a garden, a cat
 
 ## File inventory
 
+- [walk.js](js/view/walk.js) and [walk.webp](art/walk.webp) — articulated walk cycle and its body, sleeve and boot layers.
+
 - [index.html](index.html), [style.css](style.css), [manifest.webmanifest](manifest.webmanifest) — responsive HUD and installable page.
 - [main.js](js/main.js), [config.js](js/config.js), [rng.js](js/rng.js), [save.js](js/save.js) — boot, activity data, seed and persistence.
 - [game.js](js/sim/game.js), [bot.js](js/sim/bot.js) — pure simulation and autonomous choices.
@@ -22,5 +24,7 @@ A quiet, playable diorama. Mira is a woodland witch with a home, a garden, a cat
 - [Test instructions](dev/README.md), [simtest.mjs](dev/simtest.mjs), [browsertest.mjs](dev/browsertest.mjs), [play.mjs](dev/play.mjs).
 
 ## Changelog
+
+**1.0.1 · 2026-12-16** — Both arms now counter-swing with alternating planted and lifted boots. The stride follows visible travel in either direction, including on cropped phone layouts.
 
 **1.0.0 · 2026-12-16** — First playable release. Physical device and long-term balance testing remain open.
