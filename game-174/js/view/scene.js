@@ -437,10 +437,15 @@ function drawProp(R, L, p, t, dark) {
 }
 
 // ------------------------------------------------------------------ the ground
+// rows of ground: close together near the car, wider apart further along the road either way
 const rowsFor = (s0, carS, s1) => {
     const rows = [];
     let s = Math.max(0, Math.floor(s0 / 4) * 4);
-    while (s <= s1) { rows.push(s); s += s < carS + 48 ? 4 : s < carS + 120 ? 8 : 16; }
+    while (s <= s1) {
+        rows.push(s);
+        const g = Math.abs(s - carS);
+        s += g < 48 ? 4 : g < 120 ? 8 : 16;
+    }
     return rows;
 };
 const Q = new Float32Array(COLS.length * 3), Q2 = new Float32Array(COLS.length * 3);
@@ -491,8 +496,8 @@ function colourFor(L, s, i, row) {
     return [c[0] + j, c[1] + j, c[2] + j];
 }
 
-export function drawGround(R, L, carS, far, t) {
-    const rows = rowsFor(carS - 16, carS, carS + far);
+export function drawGround(R, L, carS, s0, s1, t) {
+    const rows = rowsFor(Math.min(s0, carS - 16), carS, s1);
     groundRow(L, rows[0], Q);
     for (let r = 1; r < rows.length; r++) {
         const A = (r & 1) ? Q : Q2, B = (r & 1) ? Q2 : Q;
@@ -533,14 +538,14 @@ export function drawSkyline(R, kind, seed, ex, ey, ez, fog, t) {
         quad(R, x0, base, z0, x1, base, z1, x1, ey + h1, z1, x0, ey + h0, z0, c, EMIT | NOFOG);
         if (kind === 'spires' && (i % 3) === 0) {
             const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-            R.dot(xm, ey + h0 * 0.9, zm, 18, 60, 230, 255, 0.35 + 0.25 * Math.sin(t * 2 + i));
+            R.dot(xm, ey + h0 * 0.9, zm, 18, 60, 230, 255, 0.35 + 0.25 * Math.sin(t * 2 + i), false);
         }
-        if (kind === 'city' && hash3(seed, i, 9) > 0.93) R.dot((x0 + x1) / 2, ey + h0 * 0.6, (z0 + z1) / 2, 7, 255, 180, 100, 0.25);
+        if (kind === 'city' && hash3(seed, i, 9) > 0.93) R.dot((x0 + x1) / 2, ey + h0 * 0.6, (z0 + z1) / 2, 7, 255, 180, 100, 0.25, false);
     }
 }
 
 /** Props of the leg between s0 and s1. Returns how many were drawn. */
-export function drawProps(R, L, s0, s1, t, dark) {
+export function drawProps(R, L, s0, s1, t, dark, lod = s0 + 160) {
     const P = L.props;
     // binary search for the first prop at or past s0
     let lo = 0, hi = P.length;
@@ -549,7 +554,7 @@ export function drawProps(R, L, s0, s1, t, dark) {
     for (let i = lo; i < P.length && P[i].s <= s1; i++) {
         const p = P[i];
         // far props: only the big ones
-        if (p.s > s0 + 160 && (p.kind === 'pine' || p.kind === 'rock' || p.kind === 'cactus' || p.kind === 'shrub')) continue;
+        if (p.s > lod && (p.kind === 'pine' || p.kind === 'rock' || p.kind === 'cactus' || p.kind === 'shrub')) continue;
         drawProp(R, L, p, t, dark);
         n++;
     }

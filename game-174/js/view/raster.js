@@ -91,6 +91,9 @@ export class Raster {
             const c = 0xff000000 | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
             buf.fill(c, y * W, y * W + W);
         }
+        // fog above the horizon fades toward the sky behind, not the horizon's colour, so a tall thing far off
+        // melts into the sky instead of standing there as a flat silhouette that appears all at once
+        this.skyTop = top; this.skyHor = hor; this.skyHy = Math.max(1, hy);
         this.tris = 0;
     }
 
@@ -158,8 +161,18 @@ export class Raster {
                 let t = (vz - L.fogNear) / (L.fogFar - L.fogNear);
                 t = t < 0 ? 0 : t > 1 ? 1 : t;
                 t = t * (2 - t);
-                if (flags & EMIT) t *= 0.75;
-                r += (L.fog[0] - r) * t; g += (L.fog[1] - g) * t; b += (L.fog[2] - b) * t;
+                // lights cut through the fog a little, but are gone by its far edge (where they stop being drawn)
+                if (flags & EMIT) t *= 0.75 + 0.25 * t * t;
+                let fr = L.fog[0], fg = L.fog[1], fb = L.fog[2];
+                const top = this.skyTop;
+                if (top && vz > NEAR) {
+                    const sy = this.H / 2 - vy / vz * this.focal;
+                    if (sy < this.skyHy) {
+                        const hor = this.skyHor, q = sy > 0 ? sy / this.skyHy : 0, k = q * q;
+                        fr = top[0] + (hor[0] - top[0]) * k; fg = top[1] + (hor[1] - top[1]) * k; fb = top[2] + (hor[2] - top[2]) * k;
+                    }
+                }
+                r += (fr - r) * t; g += (fg - g) * t; b += (fb - b) * t;
             }
             const o = i * 6;
             tv[o] = vx; tv[o + 1] = vy; tv[o + 2] = vz;
@@ -267,9 +280,15 @@ export class Raster {
     }
 
     /** A soft dot (sparks, flashes, ash): world position, radius in px at 10 m. */
-    dot(x, y, z, size, r, g, b, a = 1) {
+    dot(x, y, z, size, r, g, b, a = 1, fog = true) {
         const p = this.project(x, y, z);
         if (!p) return;
+        if (fog) {
+            // a glow fades out with distance and is gone at the fog's far edge, never popping in
+            const L = this.L, t = (p[2] - L.fogNear) / (L.fogFar - L.fogNear);
+            if (t >= 1) return;
+            if (t > 0) a *= 1 - t * t;
+        }
         const rad = Math.max(0.5, size * 10 / p[2]);
         this.dot2(p[0], p[1], 1 / p[2], rad, r, g, b, a);
     }
