@@ -2805,6 +2805,23 @@ const games = [
             { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' },
             { emoji: '🎙️', label: 'ElevenLabs art & sound' }
         ]
+    },
+    {
+        id: 'game-176',
+        title: "DEAD AIR '89",
+        description: "Somewhere between the stations, there's a town that doesn't exist. October 1989: you've inherited your late Uncle Walt's amateur radio desk, a shortwave receiver with chunky knobs and a glowing dial, a loop antenna on a broom handle, two cassette decks, a green oscilloscope, an amber-screen computer, his pencil map of the valley and his chart of frequencies. Between the preachers, the numbers stations and the late-night call-in shows, a weather report comes in from Hollow Pine, a mountain town that was flooded under Clearwater Reservoir thirty years ago. It is expecting snow. Over five nights you tune by ear and by the scope, swing the antenna to null out the neighbours, take bearings and cross them with old Dale's across the valley to pin the signal on the map, record what you hear and play it backward and at half speed to find what was hidden in it, compare two forecasts from two different Octobers, talk to Dale on the night net and to Rosa at the diner, and at last find a message from your own future self, and a girl named June who needs to hear it before the snow comes. Now and then a voice from another game in the collection drifts in from somewhere far away. All drawn and voiced in code.",
+        icon: '📻',
+        folder: 'game-176',
+        version: '1.0.0',
+        cssClass: 'dead-air-89',
+        genre: 'story',
+        tags: [
+            { emoji: '👻', label: 'Supernatural mystery' },
+            { emoji: '🎛️', label: 'Shortwave radio sim' },
+            { emoji: '📼', label: 'Record, reverse, slow down' },
+            { emoji: '🗺️', label: 'Triangulate on a pencil map' },
+            { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
+        ]
     }
 ];
 

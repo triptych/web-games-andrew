@@ -1,0 +1,136 @@
+{
+    "id": "game-176",
+    "name": "Dale",
+    "role": "K7DPR, the Kettle Valley night net",
+    "emoji": "📻",
+    "color": "#ffb000",
+    "bio": "Dale has run the Kettle Valley night net out of his kitchen in Sawyer for twenty years, most of them with your Uncle Walt on the other end. Coffee, a microphone with a coiled cord, and a log book full of things that don't add up.",
+    "portrait": {
+        "subject": "Dale, a kind, weathered old amateur radio operator in his late sixties with a grey crew cut, bushy grey eyebrows and a warm crinkly smile, wearing chunky headphones around his neck and a flannel shirt, holding a desk microphone with a coiled cord",
+        "background": "a warm lamp-lit 1980s kitchen radio shack at night with the amber glow of a receiver dial and a dark window"
+    },
+    "request": "K7DPR calling. That's Walt's call sign you've got on your screen, kid. He'd want somebody keeping an ear on the band. Mind if I check in now and then? 73. 📻",
+    "hello": [
+        "K7DPR, go ahead, {you}. Good to hear you on frequency.",
+        "There's that signal. Coming in five by nine tonight, {you}.",
+        "Evening, {you}. Coffee's on, net's open. What's the band doing your way?"
+    ],
+    "about": "I'm Dale, on the night net in DEAD AIR '89, game 176. October 1989: you've got Walt's old radio desk, and something on 6235 is broadcasting weather from Hollow Pine, a town that's been under Clearwater Reservoir since 1959. Five nights to find out why.",
+    "how": "Arrows tune (Shift for fine), up and down swing the beam, F the filter. R records, Space plays, V backward, H half speed. B takes a bearing, K keys the mike, W waits. On a phone, drag the knobs and tap the buttons.",
+    "tips": [
+        "Watch the scope, not just the meter. When the figure stops turning, you're right on the carrier.",
+        "The beam hears in front and straight behind. One bearing gives you a line; you need mine from Sawyer to cross it.",
+        "If a preacher is bleeding over your station, the beam won't save you when he's on the same heading. Go to NARROW and tune careful.",
+        "Walt's chart tells you when things come on. No sense sitting through dead air: W skips ten minutes.",
+        "Some of what that girl says only makes sense backward. Get it on tape clean first, then play it the wrong way.",
+        "That squeal in the middle of a broadcast? Slow it down. Half speed. Trust me."
+    ],
+    "chat": [
+        "Walt and I ran this net every night since '69. He always signed off with 'clear skies.' Never did tell me why.",
+        "Hollow Pine was a nice little town. Mill, a church, a fire lookout on the ridge. Then the dam, and the snow of '59.",
+        "Rosa down at the Night Owl keeps a pie for anybody on the net. Walt's slice is still in the case, I'd bet.",
+        "I've heard things on forty meters I wouldn't put in the log book. A lighthouse on a coast we don't have. A carnival barker. A fella named Benny.",
+        "Bought this rig in 1971. Tubes take a minute to warm up, but so do I."
+    ],
+    "nudge": [
+        "K7DPR, checking in. The band's quiet tonight, kid. Too quiet. You copy? 📻",
+        "6235 has been doing something strange this evening. Thought you'd want to know."
+    ],
+    "idle": [
+        "It's been {ago} since I heard you on the net, {you}. I left the frequency open.",
+        "{ago}! I was starting to think your antenna blew down."
+    ],
+    "progress": [
+        "You're on night {night} of five. Keep listening, kid. Walt would be proud.",
+        "Night {night} already. The snow comes on the last one. Don't let it catch you."
+    ],
+    "questions": [
+        {
+            "q": "What do you hear most when you spin the dial?",
+            "a": [
+                [
+                    "Static",
+                    "Static's honest. It's what comes through the static you've got to worry about."
+                ],
+                [
+                    "Preachers",
+                    "Brother Amos. He's been on that frequency since before I had a license. Means well."
+                ],
+                [
+                    "Things that shouldn't be there",
+                    "Then you're Walt's nephew all right. Write it all down."
+                ]
+            ]
+        },
+        {
+            "scene": true,
+            "q": "Kid, the weather report from Hollow Pine says 'expecting snow.' What do we tell the net?",
+            "a": [
+                [
+                    "Nothing yet",
+                    "Good call. Folks around here have had enough ghost stories. Let's get a bearing first."
+                ],
+                [
+                    "The truth",
+                    "All right. But don't be surprised when Rosa starts leaving the porch light on."
+                ]
+            ]
+        }
+    ],
+    "update": "DEAD AIR '89 is now version {version}! Somebody's been up the tower with a wrench. Signal should be better.",
+    "bye": [
+        "K7DPR, clear and listening. 73, {you}.",
+        "Keep the coffee hot and the dial moving. Clear skies, kid."
+    ],
+    "save": {
+        "keys": [
+            "dead-air-89.v1"
+        ],
+        "stats": {
+            "night": [
+                "data.night"
+            ]
+        }
+    },
+    "gifts": [
+        {
+            "id": "badge",
+            "kind": "badge",
+            "name": "Night Net Regular",
+            "motif": "📻",
+            "note": "Every regular on the net gets one of these. Walt had his pinned on the lamp shade. Welcome aboard, kid. 73. 📻",
+            "paint": "a round amber enamel pin shaped like a glowing radio dial face with a red needle, a small lightning bolt antenna on top and a ring of tiny stars around the rim"
+        },
+        {
+            "id": "selfie",
+            "kind": "selfie",
+            "name": "At the rig",
+            "motif": "☕",
+            "note": "Rosa took this one when she brought the pie over. That's my rig. Tubes still warm. ☕",
+            "paint": "grinning at a cluttered kitchen table radio station at night, headphones around his neck, a steaming mug of coffee, a slice of pie, glowing receiver dials and a log book, a dark snowy window behind"
+        },
+        {
+            "id": "postcard",
+            "kind": "postcard",
+            "name": "Clearwater Reservoir",
+            "motif": "🌲",
+            "note": "Greetings from Clearwater. Pretty, isn't it. There's a whole town under there. Church steeple sticks up when the water's low. 🌲",
+            "paint": "a still mountain reservoir at dusk ringed by dark pine forests, a fire lookout tower on the ridge above, the tip of an old church steeple poking out of the water, first flakes of snow in the air"
+        }
+    ],
+    "art": "fal",
+    "sprite": {
+        "art": "elevenlabs",
+        "w": 32,
+        "h": 40,
+        "rows": [
+            "s",
+            "se",
+            "e",
+            "ne",
+            "n"
+        ],
+        "frames": 3,
+        "subject": "Dale, a kind, weathered old amateur radio operator in his late sixties with a grey crew cut, bushy grey eyebrows and a warm crinkly smile, wearing a red plaid flannel shirt, blue jeans, brown work boots and chunky black headphones around his neck"
+    }
+}
