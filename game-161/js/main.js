@@ -3,7 +3,8 @@
 //
 // ?debug=1 exposes window.__lc for the dev/ harnesses; &fast=N runs N× simulation per frame.
 
-import { STEP, MAX_FRAME, SIZES } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, META_KEY, VERSION, STEP, MAX_FRAME, SIZES } from './config.js';
 import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
@@ -68,6 +69,7 @@ $('title-menu').addEventListener('click', (e) => {
     if (!b) return;
     audio.ui('click');
     const act_ = b.dataset.act;
+    if (act_ === 'cloud') { cloudUI.open(); return; }
     if (act_ === 'new') startGame(newGame(seedNow(), { size: SIZES.medium }), true);
     else if (act_ === 'continue') {
         const g = loadGame();
@@ -81,7 +83,8 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'cloud') cloudUI.open();
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 $('sb-start').addEventListener('click', () => {
@@ -339,7 +342,7 @@ function frame(now) {
             n++;
         }
         saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
+        if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else acc = 0;
     flushEvents();
     if (mode === 'play') {
@@ -353,6 +356,12 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+const cloudUI = setupCloudSave({
+    game: 'game-161', keys: [SAVE_KEY, META_KEY], version: VERSION,
+    summary: (s) => `Day ${Math.max(1, s.data.day)}`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

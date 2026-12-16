@@ -1,5 +1,6 @@
 // PAGEFORGE — boot, mode machine, fixed-pacing loop, input routing and debug hooks.
-import { VERSION, MAX_FRAME } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION, MAX_FRAME } from './config.js';
 import { newGame, act, step, unlockedParts, pageAvailable, runToEnd } from './sim/game.js';
 import { PAGES, PARTS, STORY, DIRECTIONAL } from './sim/data.js';
 import { solvePage, buildSolution, playAll } from './sim/bot.js';
@@ -244,6 +245,7 @@ for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('cli
         else { eraseArmed = false; b.textContent = 'New Book'; startNew(); }
     }
     else if (a === 'howto') { if (overlay) ui.show(overlay, false); openSheet('howto'); }
+    else if (a === 'cloud') cloudUI.open();
     else if (a === 'settings') { if (overlay) ui.show(overlay, false); openSheet('settings'); }
     else if (a === 'resume') closeSheet();
     else if (a === 'contents') { act(G, { cmd: 'close' }); setMode('contents'); }
@@ -280,8 +282,16 @@ window.addEventListener('pointerdown', () => audio.init(), { capture: true });
 window.addEventListener('keydown', () => audio.init(), { capture: true });
 window.addEventListener('resize', layout);
 window.visualViewport?.addEventListener('resize', layout);
-document.addEventListener('visibilitychange', () => { if (document.hidden) { dirty = true; saveNow(); } });
-window.addEventListener('pagehide', () => { dirty = true; saveNow(); });
+// Don't turn the title's blank book into a save on this device or in the cloud.
+function saveOnHide() { if (mode !== 'title') { dirty = true; saveNow(); } }
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveOnHide(); });
+window.addEventListener('pagehide', saveOnHide);
+
+const cloudUI = setupCloudSave({
+    game: 'game-163', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${s.data.pages} pages · ${s.data.stars} stars`,
+    flush: saveNow,
+});
 
 // ---- loop ---------------------------------------------------------------------------
 
@@ -293,7 +303,7 @@ function frame(now) {
     if (mode === 'play' && G.run) step(G, {}, dt * FAST);
     drainEvents();
     if (resultPending && now >= resultPending) { resultPending = null; if (mode === 'play' && G.run?.status === 'won') showResult(); }
-    if (dirty && now - lastSave > 1500) saveNow();
+    if (dirty && now - lastSave > 1500) { saveNow(); cloudUI.autosave(); }
     try { view.frame(G, dt); } catch (err) { console.error(err); }
 }
 

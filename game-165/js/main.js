@@ -4,7 +4,8 @@
 // The game is turn-based, so there is no frame loop: each act() is followed by one drain of
 // G.events. ?debug=1 exposes window.__lx for the dev/ harnesses; &fast=N speeds the autoplay.
 
-import { VERSION } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY, VERSION } from './config.js';
 import { Audio } from './audio.js';
 import { Play } from './ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
@@ -48,7 +49,7 @@ function toast(text, kind = '', action = null, ms = 3800) {
 function act(cmd) {
     const res = simAct(G, cmd);
     drain();
-    if (cmd.t !== 'place' && cmd.t !== 'lift') save();
+    if (cmd.t !== 'place' && cmd.t !== 'lift') { save(); cloudUI.autosave(); }
     return res;
 }
 function drain() {
@@ -133,7 +134,8 @@ document.addEventListener('click', (e) => {
         case 'howto': open('howto'); break;
         case 'settings': fillSettings(); open('settings'); break;
         case 'resume': close(); break;
-        case 'quit': save(); showTitle(); break;
+        case 'cloud': cloudUI.open(); break;
+        case 'quit': save(); cloudUI.autosave({ force: true }); showTitle(); break;
         default: break;
     }
 });
@@ -196,6 +198,12 @@ window.visualViewport?.addEventListener('resize', relayout);
 // ------------------------------------------------------------------ background
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('pagehide', save);
+
+const cloudUI = setupCloudSave({
+    game: 'game-165', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `${s.turns} turns · ${s.score} points`,
+    flush: save,
+});
 
 // ------------------------------------------------------------------ autoplay (tests, attract)
 function autoplay(on, skill = 1) {

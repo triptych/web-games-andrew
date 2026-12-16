@@ -100,13 +100,32 @@ is ever renamed, keep sending the old id). Games with several save slots pass `s
 use the default `main`. Locally, each game's own save keys must be unique too: `node dev/check-save-keys.mjs` checks
 all 149 games and fails on a shared key.
 
-**Games with cloud saves:** game-130 to game-149, and SPIKEFALL (game-153, from v1.3.0). Inn Over My Head (game-147) draws the screen in its
-own sheet and loads in place; the other 19 use the shared dialog with snapshot and reload. Pinch & Place (game-136) and
-Kaboom Keep (game-142) keep data under a second prefix (`pinch-and-place.album.v1`, `kaboom-keep.progress.v1`), so
-they pass both: `snapshot([SAVE_KEY, 'pinch-and-place.album.v1'])`. Lanternhollow (game-138) has no menu, so its
-button is on the title only. `node dev/cloudtest.mjs` finds every game that imports `lib/core/cloud-ui.js` and tests them all.
+**Games with cloud saves:** game-130 through game-151, game-153, and game-156 through game-175.
+Inn Over My Head (game-147) draws the screen in its own sheet and loads in place. Lanternhollow (game-138)
+has no menu, so its button is on the title only. Run `node dev/cloudtest.mjs` to test every game importing
+`lib/core/cloud-ui.js` against mock Supabase.
 
-**The quickest way: snapshot and reload** (VACANCY, JINGLE POP, Glimmerglade, Echoheart). It needs no knowledge of the
+**Standard dialog with local saves** (game-156 and most later games). Add a
+`<button data-act="cloud" class="btn">☁️ Cloud Save</button>` beside Settings in both the title and pause menus.
+Route both actions to `cloudUI.open()`. At top level, after the game's local visibility and pagehide handlers:
+
+```js
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+
+const cloudUI = setupCloudSave({
+    game: 'game-156', keys: SAVE_KEY, version: VERSION,
+    summary: (s) => `Score ${s.data.score}`,
+    flush: () => { if (mode === 'play' && G) saveGame(G); },
+});
+```
+
+The helper boots the dialog, calls `flush` before opening it, and uploads on hide after local saves run.
+Call `cloudUI.autosave()` after periodic saves and `cloudUI.autosave({ force: true })` after saving on quit.
+The summary receives the parsed primary save. Pass all prefixes in `keys`, primary first: Neon Megapede
+(game-159) includes its separate scores key and Little Caldera (game-161) includes its achievements key.
+Settings stay local. Games that only persist progress (game-167) can omit `flush`.
+
+**Custom snapshot and reload** (VACANCY, JINGLE POP, Glimmerglade, Echoheart). It needs no knowledge of the
 game's save format. `snapshot(SAVE_KEY)` takes every `localStorage` key equal to SAVE_KEY or under `SAVE_KEY.` (the save,
 progress, records, …) except `….settings`. `restore()` writes them back and `cloudUI.reload()` restarts the game from
 them, as if they had always been local:
