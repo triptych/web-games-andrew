@@ -3,8 +3,8 @@
 // end. Everything is made from the leg's seed, so the same road always looks the same. Reads the sim; pure
 // apart from drawing.
 
-import { ROAD } from '../config.js';
-import { frameAt } from '../sim/track.js';
+import { ROAD, RAIL } from '../config.js';
+import { frameAt, curvAt } from '../sim/track.js';
 import { makeRng, mix, noise1, noise2, hash3 } from '../rng.js';
 import { box, cone, quad, panel, lbox, at, EMIT, NOFOG, NOLAMP, DOOR } from './models.js';
 
@@ -19,7 +19,21 @@ export const BIOME = {
 };
 const ASPHALT = [0.16, 0.16, 0.17], PAINT = [0.62, 0.56, 0.36], GRAVEL = [0.27, 0.25, 0.22], DITCH = [0.12, 0.12, 0.1];
 const WATER = [0.08, 0.15, 0.17];
-const COLS = [-90, -45, -24, -13, -10.5, -ROAD.shoulder, -ROAD.half, -2.5, -0.15, 0.15, 2.5, ROAD.half, ROAD.shoulder, 10.5, 13, 24, 45, 90];
+const DECK = ROAD.half + RAIL;             // a bridge's deck reaches its railings
+const COLS = [-90, -45, -24, -13, -10.5, -ROAD.shoulder, -DECK, -ROAD.half, -2.5, -0.15, 0.15, 2.5, ROAD.half, DECK, ROAD.shoulder, 10.5, 13, 24, 45, 90];
+const CURB = [0.34, 0.33, 0.31], PIER = [0.2, 0.2, 0.21], BRIDGE_ROAD = [0.2, 0.2, 0.21], PATCH = [0.11, 0.11, 0.115], PATCH2 = [0.23, 0.22, 0.21];
+const RIVER = -6;
+const SIGN = [0.72, 0.56, 0.1], RAILC = [0.36, 0.3, 0.24], CONC = [0.36, 0.35, 0.33];                          // how far below the deck the river runs
+
+/** How much river there is at s: 0 off a bridge, 1 under it, sloping banks at each end. */
+export function riverAt(L, s) {
+    for (const b of L.bridges || []) {
+        const inside = Math.min(s - b.s0, b.s1 - s);
+        if (inside > -6) return Math.max(0, Math.min(1, (inside + 6) / 12));
+    }
+    return 0;
+}
+const roughAt = (L, s) => (L.rough || []).some((r) => s >= r.s0 - 3 && s <= r.s1 + 3);
 
 /** Which side the sea is on for a coast road (+1 right, -1 left). */
 export const seaSide = (seed) => (seed & 1 ? 1 : -1);
@@ -27,6 +41,12 @@ export const seaSide = (seed) => (seed & 1 ? 1 : -1);
 /** Ground height beside the road at (s, d), relative to the road's own height there. */
 export function terrain(L, s, d) {
     const a = Math.abs(d);
+    const rv = L.bridges?.length ? riverAt(L, s) : 0;
+    if (rv > 0 && a > DECK) return land(L, s, d, a) * (1 - rv) + RIVER * rv;
+    return land(L, s, d, a);
+}
+
+function land(L, s, d, a) {
     if (a <= ROAD.shoulder) return 0;
     if (a <= 13) return -0.55 * Math.sin(((a - ROAD.shoulder) / (13 - ROAD.shoulder)) * Math.PI);
     if (L.biome === 'coast' && Math.sign(d) === L.sea && a > 15) return -1.6;
@@ -38,7 +58,7 @@ export function terrain(L, s, d) {
 /** Every prop of a leg, sorted by s. Made once per leg from its seed. */
 export function buildLeg(D, T, toKind, fromKind) {
     const rng = makeRng(mix(D.seed, 404));
-    const L = { seed: D.seed, biome: D.biome, len: D.len, sea: seaSide(D.seed), props: [], T, final: D.final };
+    const L = { seed: D.seed, biome: D.biome, len: D.len, sea: seaSide(D.seed), props: [], T, final: D.final, bridges: T.bridges, rough: D.rough || [] };
     const P = L.props;
     const add = (s, d, kind, o = {}) => P.push({ s, d, kind, a: o.a ?? 0, w: o.w ?? 1, h: o.h ?? 1, dp: o.dp ?? 1, c: o.c ?? 0, n: rng() * 1e6 | 0 });
     const len = D.len;
@@ -86,11 +106,48 @@ export function buildLeg(D, T, toKind, fromKind) {
             for (let s = 20; s < len; s += 36) add(s, (Math.floor(s / 36) & 1 ? 1 : -1) * 7.2, 'beacon');
             break;
     }
+    // ---- the road's own furniture: warnings before the bends, chevrons round them, bridges, overpasses
+    for (const g of T.segs) {
+        if (g.kind === 'esses' && T.segs.some((o) => o.kind === 'esses' && o.s1 === g.s0)) continue;   // one sign for a run of esses
+        const code = g.kind === 'hairpin' ? 2 : g.kind === 'esses' ? 3 : 0;
+        add(Math.max(30, g.s0 - 50), ROAD.shoulder - 1.2, 'warn', { c: code, a: g.sign });
+        if (g.kind !== 'esses') for (let s = g.s0 + 2; s < g.s1; s += 8) add(s, -g.sign * (ROAD.shoulder + 0.7), 'chev', { a: g.sign });
+    }
+    for (const r of L.rough) {
+        // a bumpy-road sign, and a few cones someone set out long ago, one knocked over
+        add(Math.max(30, r.s0 - 45), ROAD.shoulder - 1.2, 'warn', { c: 1, a: 1 });
+        for (let i = 0; i < 3; i++) add(r.s0 - 6 + i * 3.5, (i & 1 ? -1 : 1) * rng.range(7.4, 8.4), 'cone', { c: rng() < 0.3 ? 1 : 0, a: rng.range(0, 6.3) });
+    }
+    for (const b of T.bridges) {
+        for (let s = b.s0; s < b.s1 - 0.5; s += 6) add(s, 0, 'rail', { w: Math.min(6, b.s1 - s), c: Math.round((s - b.s0) / 6) });
+        add(b.s0 - 2, 0, 'abut', { c: 0 });
+        add(b.s1 + 2, 0, 'abut', { c: 1 });
+    }
+    const over = { ruins: 0.55, wastes: 0.35, desert: 0.2 }[D.biome] || 0;
+    if (rng() < over) {
+        for (let tries = 0; tries < 12; tries++) {
+            const s = rng.range(220, len - 220);
+            let ok = !T.bridges.some((b) => s > b.s0 - 40 && s < b.s1 + 40) && !(D.gates || []).some((g) => Math.abs(g.s - s) < 50);
+            for (let x = s - 20; ok && x <= s + 20; x += 5) if (Math.abs(curvAt(T, x)) > 1 / 120) ok = false;
+            if (ok) { add(s, 0, 'overpass', { c: rng() < 0.4 ? 1 : 0 }); break; }
+        }
+    }
     // gates at both ends
     add(4, 0, fromKind === 'haven' ? 'gate' : 'sign', { c: 0 });
     if (!D.final) add(len - 6, 0, toKind === 'haven' ? 'gate' : 'sign', { c: 1 });
     if (D.final) add(D.wall, 0, 'barrier');
-    P.sort((a, b) => a.s - b.s);
+    // nothing growing in the river, on the road round a hairpin's inside, or in a gate's fence line
+    const keep = new Set(['warn', 'cone', 'chev', 'rail', 'abut', 'overpass', 'gate', 'sign', 'barrier', 'lighthouse']);
+    L.props = P.filter((p) => {
+        if (keep.has(p.kind)) return true;
+        const a = Math.abs(p.d);
+        if (a > DECK && T.bridges.some((b) => p.s > b.s0 - 10 && p.s < b.s1 + 10)) return false;
+        if ((D.gates || []).some((g) => Math.abs(g.s - p.s) < 4 && a < 15)) return false;
+        let kk = 0;
+        for (let x = p.s - 30; x <= p.s + 30; x += 10) { const k = curvAt(T, x); if (Math.abs(k) > Math.abs(kk)) kk = k; }
+        return !(Math.sign(p.d) === Math.sign(kk) && a * Math.abs(kk) > 0.7);
+    });
+    L.props.sort((a, b) => a.s - b.s);
     return L;
 }
 
@@ -258,6 +315,90 @@ function drawProp(R, L, p, t, dark) {
             if (on) R.dot(bx2, by2, bz2, 2.2, 80, 255, 255, 0.35);
             break;
         }
+        case 'warn': {
+            // a yellow diamond on a post, its arrow saying which way and how hard
+            const Fs = { x, y, z, h: F.h };
+            lbox(R, Fs, 0, 1.1, 0, 0.05, 1.1, 0.05, [0.3, 0.3, 0.3]);
+            const [sx, sy, sz] = at(Fs, 0, 2.55, 0);
+            box(R, sx, sy, sz, 0.48, 0.48, 0.03, F.h, SIGN, EMIT, 0, Math.PI / 4);
+            const sg = p.a || 1;
+            const shapes = [
+                [[-0.1, -0.32, -0.1, 0.1], [-0.1, 0.1, 0.26, 0.1], [0.26, 0.1, 0.1, 0.24], [0.26, 0.1, 0.1, -0.04]],
+                [[-0.3, -0.18, -0.15, -0.18], [-0.15, -0.18, -0.08, -0.06], [-0.08, -0.06, 0, -0.18], [0, -0.18, 0.08, -0.06], [0.08, -0.06, 0.15, -0.18], [0.15, -0.18, 0.3, -0.18], [-0.06, 0.06, 0.06, 0.06], [0, 0.06, 0, 0.22]],
+                [[-0.16, -0.3, -0.16, 0.18], [-0.16, 0.18, 0.16, 0.18], [0.16, 0.18, 0.16, -0.18], [0.16, -0.22, 0.04, -0.06], [0.16, -0.22, 0.28, -0.06]],
+                [[-0.02, -0.32, 0.12, -0.12], [0.12, -0.12, -0.12, 0.08], [-0.12, 0.08, 0.04, 0.3], [0.04, 0.3, -0.1, 0.24], [0.04, 0.3, 0.1, 0.16]],
+            ];
+            for (const [x0, y0, x1, y1] of shapes[p.c] || shapes[0]) {
+                for (const o of [0, 0.025]) {
+                    const [ax, ay, az] = at(Fs, x0 * sg + o, 2.55 + y0, -0.06), [bx, by, bz] = at(Fs, x1 * sg + o, 2.55 + y1, -0.06);
+                    R.line(ax, ay, az, bx, by, bz, 25, 18, 6, 1);
+                }
+            }
+            break;
+        }
+        case 'cone': {
+            // an orange traffic cone, standing or on its side
+            const Fs = { x, y, z, h: F.h + p.a };
+            const C = [0.85, 0.36, 0.08], W = [0.85, 0.82, 0.75];
+            if (p.c) {
+                lbox(R, Fs, 0, 0.18, 0, 0.32, 0.16, 0.16, C);
+                lbox(R, Fs, 0.05, 0.18, 0, 0.06, 0.17, 0.17, W);
+            } else {
+                lbox(R, Fs, 0, 0.03, 0, 0.26, 0.03, 0.26, C);
+                lbox(R, Fs, 0, 0.22, 0, 0.16, 0.16, 0.16, C);
+                lbox(R, Fs, 0, 0.44, 0, 0.11, 0.07, 0.11, W);
+                lbox(R, Fs, 0, 0.6, 0, 0.07, 0.09, 0.07, C);
+            }
+            break;
+        }
+        case 'chev': {
+            const Fs = { x, y, z, h: F.h };
+            lbox(R, Fs, 0, 0.55, 0, 0.04, 0.55, 0.04, [0.28, 0.28, 0.28]);
+            const [cx, cy, cz] = at(Fs, 0, 1.3, 0);
+            panel(R, cx, cy, cz, 0.36, 0.26, F.h, SIGN, EMIT);
+            const sg = p.a || 1;
+            for (const o of [-0.1, 0.06]) {
+                const [ax, ay, az] = at(Fs, (o - 0.08) * sg, 1.48, -0.05), [bx, by, bz] = at(Fs, (o + 0.12) * sg, 1.3, -0.05), [ex, ey, ez] = at(Fs, (o - 0.08) * sg, 1.12, -0.05);
+                R.line(ax, ay, az, bx, by, bz, 20, 15, 5, 1);
+                R.line(bx, by, bz, ex, ey, ez, 20, 15, 5, 1);
+            }
+            break;
+        }
+        case 'rail': {
+            // a bridge, six metres at a time: posts and two rails a side, and a pier into the river now and then
+            const Fs = { x: F.x, y: F.y, z: F.z, h: F.h };
+            for (const sd of [-1, 1]) {
+                const dx = sd * (ROAD.half + RAIL);
+                lbox(R, Fs, dx, 0.55, 0, 0.08, 0.55, 0.08, RAILC);
+                lbox(R, Fs, dx, 1.08, p.w / 2, 0.05, 0.05, p.w / 2, RAILC);
+                lbox(R, Fs, dx, 0.55, p.w / 2, 0.04, 0.04, p.w / 2, RAILC);
+                if (p.c % 3 === 1) lbox(R, Fs, sd * 3.2, RIVER / 2 - 0.2, 0, 0.7, -RIVER / 2, 0.9, PIER);
+            }
+            break;
+        }
+        case 'abut': {
+            const Fs = { x: F.x, y: F.y, z: F.z, h: F.h };
+            for (const sd of [-1, 1]) lbox(R, Fs, sd * (ROAD.half + RAIL + 0.3), 0.6, 0, 0.35, 0.6, 0.6, CONC);
+            break;
+        }
+        case 'overpass': {
+            // an old flyover across the road; some of them have lost their middle
+            const Fs = { x: F.x, y: F.y, z: F.z, h: F.h };
+            for (const sd of [-1, 1]) lbox(R, Fs, sd * 11.5, 3.5, 0, 0.7, 3.5, 1.3, CONC);
+            if (p.c === 1) {
+                lbox(R, Fs, -10, 7.4, 0, 7.6, 0.5, 2.6, CONC);
+                lbox(R, Fs, 11.5, 7.4, 0, 5.6, 0.5, 2.6, CONC);
+                for (let k = 0; k < 5; k++) {
+                    const [ax, ay, az] = at(Fs, -2.4, 7.2, -2 + k), [bx, by, bz] = at(Fs, -1.2 + hash3(p.n, k) * 1.2, 4.6 + hash3(k, p.n) * 1.5, -2 + k);
+                    R.line(ax, ay, az, bx, by, bz, 70, 45, 30, 1);
+                }
+                lbox(R, Fs, 10.8, 0.5, 2, 1.6, 0.5, 1.2, CONC, 0, 0.4);
+            } else {
+                lbox(R, Fs, 0, 7.4, 0, 17, 0.5, 2.6, CONC);
+                for (const e of [-2.5, 2.5]) lbox(R, Fs, 0, 8.25, e, 17, 0.35, 0.1, CONC);
+            }
+            break;
+        }
         case 'gate': {
             const c = [0.3, 0.26, 0.2];
             for (const o of [-8, 8]) {
@@ -310,8 +451,13 @@ function groundRow(L, s, out) {
     // past the end of the road, the road carries on straight into the gate's yard
     const over = Math.max(0, s - L.len);
     const fx = F.x + Math.sin(F.h) * over, fz = F.z + Math.cos(F.h) * over;
+    // on the inside of a tight bend the far ground would fold back over the road: it is pulled in short
+    let kk = 0;
+    for (let x = s - 16; x <= s + 16; x += 8) { const k = curvAt(L.T, Math.min(L.len, Math.max(0, x))); if (Math.abs(k) > Math.abs(kk)) kk = k; }
+    const inner = kk ? 0.8 / Math.abs(kk) : Infinity, inSide = Math.sign(kk);
     for (let i = 0; i < COLS.length; i++) {
-        const d = COLS[i];
+        let d = COLS[i];
+        if (Math.sign(d) === inSide && Math.abs(d) > inner) d = inSide * Math.max(ROAD.edge + 1, inner);
         out[i * 3] = fx + ch * d;
         out[i * 3 + 1] = F.y + terrain(L, s, d);
         out[i * 3 + 2] = fz - sh * d;
@@ -322,8 +468,21 @@ function colourFor(L, s, i, row) {
     const d0 = COLS[i], d1 = COLS[i + 1], m = (d0 + d1) / 2, a = Math.abs(m);
     const j = (hash3(row, i, L.seed) - 0.5) * 0.04;
     let c;
-    if (a < 0.2) c = (Math.floor(s / 4) & 1) && !L.final ? PAINT : ASPHALT;
-    else if (a < ROAD.half) c = hash3(row * 3, i, L.seed) > 0.96 ? DITCH : ASPHALT;
+    const rv = L.bridges?.length ? riverAt(L, s + 2) : 0;
+    if (rv > 0.5) {
+        // the bridge: deck, curbs, the side of the deck, and the river under it
+        if (a < 0.2) c = (Math.floor(s / 4) & 1) ? PAINT : BRIDGE_ROAD;
+        else if (a < ROAD.half) c = BRIDGE_ROAD;
+        else if (a < DECK) c = CURB;
+        else if (a < ROAD.shoulder) c = PIER;
+        else return WATER;
+        return [c[0] + j, c[1] + j, c[2] + j];
+    }
+    if (a < 0.2) c = (Math.floor(s / 4) & 1) && !L.final && !roughAt(L, s) ? PAINT : ASPHALT;
+    else if (a < ROAD.half) {
+        const h = hash3(row * 3, i, L.seed);
+        c = roughAt(L, s) ? (h > 0.62 ? PATCH : h > 0.4 ? PATCH2 : ASPHALT) : h > 0.96 ? DITCH : ASPHALT;
+    }
     else if (a < ROAD.shoulder) c = GRAVEL;
     else if (a < 13) c = DITCH;
     else if (L.biome === 'coast' && Math.sign(m) === L.sea && a > 14) return WATER;

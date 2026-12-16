@@ -3,9 +3,9 @@
 // Everything lives in road coordinates: s metres along the leg, d metres to the right of the
 // centre line. The view turns (s, d) into world positions through track.js.
 
-import { ROAD, CAR, GUN, ENEMY, PICKUP, DANGER, FINAL, HOURS_PER_SECOND, PLOW_REDUCE, HEART } from '../config.js';
+import { ROAD, CAR, GUN, ENEMY, PICKUP, DANGER, FINAL, HOURS_PER_SECOND, PLOW_REDUCE, HEART, HOLE, GATE, RAIL } from '../config.js';
 import { mix } from '../rng.js';
-import { makeTrack, curvAt } from './track.js';
+import { makeTrack, curvAt, bridgeAt } from './track.js';
 import { maxFuel, maxHull, maxAmmo, vmax, accel, gunRate, gunTurn, armorMul, lvl, gunRange, phaseOf, darkness } from './car.js';
 import { CARGO } from './data/story.js';
 
@@ -37,7 +37,7 @@ export function startLeg(G, edge, from, to) {
         seed: mix(G.world.seed, edge.id, 31),
         car: { s: 6, d: 1.6, a: 0, v: 4, steer: 0, thr: 0 },
         tur: { ang: 0, cd: 0, tid: 0 },
-        ents: [], obs: [], picks: [], nextId: 1, t: 0,
+        ents: [], obs: [], picks: [], holes: [], rough: [], gates: [], nextId: 1, t: 0, skid: 0, skidCd: 0,
         runnerT: lerp(DANGER.runnerEvery[0], DANGER.runnerEvery[1], danger) * rng.range(0.6, 1.2),
         wraithT: rng.range(8, 20), droneT: rng.range(6, 14),
         flags: {}, scrapeCd: 0, dryCd: 0, hitCd: 0, final: edge.biome === 'choir',
@@ -62,7 +62,11 @@ function populate(G, D) {
     const rng = G.rng, L = D.len, dg = D.danger;
     const every = D.final ? FINAL.groupEvery / D.ease : lerp(DANGER.groupEvery[0], DANGER.groupEvery[1], dg);
     let hordeDone = false;
+    // the dead don't gather on the tight bends or the bridges: the road is trouble enough there
+    const T = trackOf(G);
+    const twisty = (s) => T.segs.some((g) => g.kind !== 'esses' && s > g.s0 - 40 && s < g.s1 + 25) || T.bridges.some((b) => s > b.s0 - 20 && s < b.s1 + 20);
     for (let s = 200 + rng() * every; s < L - 150; s += every * rng.range(0.6, 1.4)) {
+        if (!D.final && twisty(s)) continue;
         const size = Math.round(lerp(DANGER.groupSize[0], DANGER.groupSize[1], dg * rng.range(0.6, 1.2)));
         const roll = rng();
         if (D.final) {
@@ -93,11 +97,52 @@ function populate(G, D) {
         const kind = D.final ? (r < 0.2 ? 'fuel' : 'ammo') : r < 0.38 ? 'fuel' : r < 0.72 ? 'ammo' : 'scrap';
         D.picks.push({ s, d: rng.range(-4.2, 4.2), kind, taken: false });
     }
+    if (!D.final) placeRoad(G, D);
     if (D.final) {
         D.wall = L - HEART.wall;
         addEnt(D, 'heart', D.wall + HEART.gap, 0);
         D.heartT = 2;
     }
+}
+
+/** The road's own trouble: gates across it and broken stretches full of holes. Then nothing else
+ *  is left where it would make them unfair: no wreck on a bridge or by a gate, nothing in a gate's way. */
+function placeRoad(G, D) {
+    const rng = G.rng, L = D.len, T = trackOf(G);
+    const straightAt = (s) => {
+        for (let x = s - 30; x <= s + 30; x += 6) if (Math.abs(curvAt(T, x)) > 1 / 90) return false;
+        for (const b of T.bridges) if (s > b.s0 - 30 && s < b.s1 + 30) return false;
+        return true;
+    };
+    // gates: none on a short leg, one usually, now and then two
+    const gc = GATE.chance[D.biome] || 0;
+    const nGate = L < 1300 ? 0 : rng() < gc ? (rng() < gc * 0.35 ? 2 : 1) : 0;
+    const kind = { ruins: 'mesh', coast: 'mesh', forest: 'wood', wastes: 'wood', desert: 'tin' }[D.biome] || 'wood';
+    for (let i = 0, tries = 0; i < nGate && tries < 40; tries++) {
+        const s = rng.range(300, L - 260);
+        if (!straightAt(s) || D.gates.some((g) => Math.abs(g.s - s) < 320)) continue;
+        D.gates.push({ s, kind, open: 0, touch: false, burst: false });
+        i++;
+    }
+    D.gates.sort((a, b) => a.s - b.s);
+    // broken road: stretches of holes, and a few loose ones anywhere
+    const nRough = Math.round((HOLE.perKm[D.biome] || 0) * L / 1000 * rng.range(0.6, 1.3));
+    const hole = (s) => D.holes.push({ s, d: rng.range(-ROAD.half + 0.5, ROAD.half - 0.5), r: rng.range(0.45, 0.95) });
+    for (let i = 0; i < nRough; i++) {
+        const s0 = rng.range(180, L - 200), len = rng.range(40, 110);
+        if (D.rough.some((r) => s0 < r.s1 + 40 && s0 + len > r.s0 - 40)) continue;
+        D.rough.push({ s0, s1: s0 + len });
+        for (let j = 0, n = Math.round(len * HOLE.density * rng.range(0.7, 1.3)); j < n; j++) hole(s0 + rng() * len);
+    }
+    for (let i = 0, n = Math.round(HOLE.loose * L / 1000); i < n; i++) hole(rng.range(150, L - 150));
+    D.rough.sort((a, b) => a.s0 - b.s0);
+    // clear the way
+    const nearGate = (s, m) => D.gates.some((g) => Math.abs(g.s - s) < m);
+    D.holes = D.holes.filter((h) => !nearGate(h.s, 25) && !bridgeAt(T, h.s)).sort((a, b) => a.s - b.s);
+    D.obs = D.obs.filter((o) => !nearGate(o.s, 40) && !T.bridges.some((b) => o.s > b.s0 - 8 && o.s < b.s1 + 8));
+    D.picks = D.picks.filter((p) => !nearGate(p.s, 12));
+    D.ents = D.ents.filter((e) => !nearGate(e.s, 30));
+    for (const e of D.ents) if (bridgeAt(T, e.s)) e.d = clamp(e.d, -ROAD.half - 0.8, ROAD.half + 0.8);
 }
 
 function hurt(G, D, dmg, why) {
@@ -106,6 +151,14 @@ function hurt(G, D, dmg, why) {
     G.hull = Math.max(0, G.hull - amount);
     for (const c of G.cargo) if (CARGO[c.kind]?.fragile) c.cond = Math.max(0, c.cond - amount * 0.45);
     G.events.push({ type: 'hurt', dmg: amount, why });
+}
+
+/** A tip from Ivy the first time something new is on the road. Once a game; always played. */
+function tip(G, id) {
+    G.tips = G.tips || {};
+    if (G.tips[id]) return;
+    G.tips[id] = true;
+    G.events.push({ type: 'radio', id });
 }
 
 function bark(G, id, once = true) {
@@ -155,7 +208,7 @@ function spawnLive(G, D, dt) {
 }
 
 function moveEnemies(G, D, dt) {
-    const car = D.car;
+    const car = D.car, T = trackOf(G);
     for (const e of D.ents) {
         if (e.hp <= 0) continue;
         const def = ENEMY[e.type];
@@ -181,6 +234,7 @@ function moveEnemies(G, D, dt) {
         if (e.type === 'wraith') e.vd += Math.sin(e.ph * 2.3) * 2;
         e.s += e.vs * dt;
         e.d = clamp(e.d + e.vd * dt, -ROAD.edge - 4, ROAD.edge + 4);
+        if (T.bridges.length && bridgeAt(T, e.s)) e.d = clamp(e.d, -ROAD.half - RAIL + 0.4, ROAD.half + RAIL - 0.4);
         if (e.type === 'drone') e.alt = Math.max(1.2, Math.min(9, dist * 0.12));
     }
 }
@@ -311,6 +365,61 @@ function gun(G, D, dt) {
     if (hit && target.hp <= 0) kill(G, D, target, 'gun');
 }
 
+/** Holes under the wheels, gates in the way, and Ivy's first word on each. Runs after the car moves. */
+function road(G, D, ds, thr, dt) {
+    const car = D.car, T = trackOf(G);
+    // tips, as each new thing first comes into view
+    for (const g of T.segs) {
+        if (g.s0 - car.s > 0 && g.s0 - car.s < 90 && (g.kind === 'sharp' || g.kind === 'hairpin')) { tip(G, 'tip_bend'); break; }
+        if (g.s0 > car.s + 90) break;
+    }
+    for (const b of T.bridges) if (b.s0 - car.s > 0 && b.s0 - car.s < 110) tip(G, 'tip_bridge');
+    for (const r of D.rough || []) if (r.s0 - car.s > 0 && r.s0 - car.s < 70) tip(G, 'tip_rough');
+    // holes: each axle crosses them; a hole between the wheels misses
+    const holes = D.holes || [];
+    for (const h of holes) {
+        if (h.s < car.s - 3) continue;
+        if (h.s > car.s + 3) break;
+        for (const ax of [1.35, -1.35]) {
+            const now = car.s + ax, was = now - ds;
+            if (!(was < h.s && now >= h.s)) continue;
+            for (const w of [-0.85, 0.85]) {
+                if (Math.abs(h.d - (car.d + w)) > h.r) continue;
+                const hard = car.v > HOLE.safe;
+                if (hard) { hurt(G, D, car.v * HOLE.dmgPerV, 'hole'); car.v *= HOLE.slow; }
+                G.events.push({ type: 'hole', s: h.s, d: h.d, hard, v: car.v });
+            }
+        }
+    }
+    // gates: push them open slowly, or crash through and pay for it
+    for (const g of D.gates || []) {
+        const front = car.s + CAR.length / 2;
+        if (g.open >= GATE.pass) {
+            if (g.open < 1 && front > g.s - 6) g.open = Math.min(1, g.open + (1.4 + car.v * 0.5) * dt);
+            continue;
+        }
+        if (g.s - front > 70 && g.s - front < 110) tip(G, 'tip_gate');
+        // only a car that reaches it from this side (a tow or a load never lands you in it)
+        if (front < g.s || front - ds > g.s + 0.5) continue;
+        if (!g.touch) {
+            g.touch = true;
+            if (car.v > GATE.ram) {
+                hurt(G, D, (GATE.dmg + car.v * GATE.dmgPerV) * (1 - lvl(G, 'plow') * PLOW_REDUCE), 'gate');
+                g.open = Math.min(1, 0.45 + car.v * 0.02 + lvl(G, 'plow') * 0.12);
+                g.burst = true;
+                car.v *= 0.35;
+                G.events.push({ type: 'crash', s: g.s, d: car.d, what: 'gate' });
+                if (g.open >= GATE.pass) { G.events.push({ type: 'gateopen', s: g.s, burst: true }); continue; }
+            } else G.events.push({ type: 'gatepush', s: g.s });
+        }
+        // leaning on it
+        g.open = Math.min(1, g.open + thr * GATE.rate * (1 + lvl(G, 'plow') * 0.25) * dt);
+        car.s = Math.min(car.s, g.s - CAR.length / 2);
+        car.v = Math.min(car.v, 1);
+        if (g.open >= GATE.pass) G.events.push({ type: 'gateopen', s: g.s, burst: false });
+    }
+}
+
 /** Advance the leg by dt. Returns null, 'arrive', 'fuel' or 'hull' (stranded), or 'heart' (the end). */
 export function stepDrive(G, inp, dt) {
     const D = G.drive, car = D.car;
@@ -336,19 +445,40 @@ export function stepDrive(G, inp, dt) {
     car.v = Math.max(0, car.v + acc * dt);
     const yawCap = Math.min(CAR.maxYaw, car.v / CAR.turnRadius);
     let yaw = steer * yawCap;
+    // a bend taken too fast: the tyres can't turn the car harder than their grip (grip / v), so it is
+    // carried wide, scrubbing speed. Off a bend (k·v² under the grip) the car keeps its full agility.
+    const excess = Math.abs(k) * car.v * car.v - CAR.grip;
+    D.skid = excess > 0 && car.v > 6 ? excess : 0;
+    if (D.skid) {
+        const lim = CAR.grip / car.v;
+        if (Math.sign(k) * yaw > lim) yaw = Math.sign(k) * lim;
+        car.v = Math.max(0, car.v - excess * 0.22 * dt);
+        D.skidCd -= dt;
+        if (D.skidCd <= 0 && excess > 2) { D.skidCd = 0.45; G.events.push({ type: 'skid', s: car.s, d: car.d, k: excess }); }
+    }
     car.a += (yaw - k * car.v * Math.cos(car.a)) * dt;
     if (Math.abs(steer) < 0.08) car.a -= car.a * Math.min(1, CAR.assist * dt);
     car.a = clamp(car.a, -1.1, 1.1);
     const ds = car.v * Math.cos(car.a) * dt;
     car.s += ds;
     car.d += car.v * Math.sin(car.a) * dt;
+    road(G, D, ds, thr, dt);
     if (D.final && car.s > D.wall) {
         if (car.v > 4) { hurt(G, D, 3 + car.v * 0.5, 'barrier'); G.events.push({ type: 'crash', s: D.wall, d: car.d, what: 'barrier' }); }
         car.s = D.wall; car.v = 0;
     }
     D.scrapeCd = Math.max(0, D.scrapeCd - dt);
-    if (Math.abs(car.d) > ROAD.edge) {
-        car.d = Math.sign(car.d) * ROAD.edge;
+    const T = trackOf(G);
+    const br = bridgeAt(T, car.s);
+    const edge = br ? ROAD.half + RAIL - CAR.width / 2 : ROAD.edge;
+    if (br && Math.abs(car.d) > edge + 0.6 && car.s - ds < br.s0) {
+        // came at the bridge off the tarmac: into the end post
+        hurt(G, D, (3 + car.v * 0.5) * (1 - lvl(G, 'plow') * PLOW_REDUCE), 'rail');
+        G.events.push({ type: 'crash', s: car.s, d: car.d, what: 'rail' });
+        car.v *= 0.3;
+    }
+    if (Math.abs(car.d) > edge) {
+        car.d = Math.sign(car.d) * edge;
         car.a = -car.a * 0.3;
         car.v *= Math.pow(0.4, dt);
         if (D.scrapeCd <= 0 && car.v > 3) { D.scrapeCd = 0.6; hurt(G, D, 1 + car.v * 0.08, 'ditch'); G.events.push({ type: 'scrape' }); }

@@ -97,12 +97,12 @@ if (want('world')) {
             let bad = false;
             for (let s = 0; s <= E.len; s += 4) {
                 const p = Tk.toWorld(T, s, 0), k = Tk.curvAt(T, s);
-                if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !Number.isFinite(k) || Math.abs(k) > 0.05) { bad = true; break; }
+                if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !Number.isFinite(k) || Math.abs(k) > 1 / C.CAR.turnRadius) { bad = true; break; }
             }
             if (bad) badTrack++;
         }
     }
-    ok(badTrack === 0, `${legs} roads are finite with curvature under 0.05/m (${badTrack} bad)`);
+    ok(badTrack === 0, `${legs} roads are finite and never bend tighter than the car can turn (${badTrack} bad)`);
     ok(maxTries <= 20, `the generator needs at most 20 tries (most ${maxTries}, mean ${(tries / WORLDS).toFixed(2)})`);
     for (const b of ['ruins', 'coast', 'forest', 'desert', 'wastes', 'choir']) ok(biomes[b] > 0, `${b} roads exist somewhere`);
     console.log(`  ${WORLDS} worlds; roads by biome ${JSON.stringify(biomes)}`);
@@ -210,6 +210,120 @@ if (want('rules')) {
     for (const [k, i] of [['fuel', 0], ['ammo', 1], ['scrap', 2]]) G.drive.picks.push({ s: G.drive.car.s + 10 + i * 12, d: G.drive.car.d, kind: k, taken: false });
     run(G, GAS, 3);
     ok(G.fuel > 40 && G.ammo === 10 + C.PICKUP.ammo.amount && G.scrap === sc0 + C.PICKUP.scrap.amount, 'fuel, ammo and scrap pickups each add theirs');
+
+    // ---- the road itself: bends, holes, gates, bridges
+    {
+        // every kind of stretch turns up, where it should
+        const kinds = {}, per = {};
+        for (const b of ['ruins', 'coast', 'forest', 'desert', 'wastes', 'choir']) for (let i = 0; i < 40; i++) {
+            const T = Tk.makeTrack(i * 131 + 7, 1400 + i * 30, b);
+            for (const g of T.segs) { kinds[g.kind] = (kinds[g.kind] || 0) + 1; per[b + g.kind] = 1; }
+            kinds.bridge = (kinds.bridge || 0) + T.bridges.length;
+            if (b === 'choir') per.choirCalm = (per.choirCalm || 0) + T.segs.length + T.bridges.length;
+            if (Tk.selfNear(T)) kinds.near = (kinds.near || 0) + 1;
+            for (const br of T.bridges) {
+                const y0 = Tk.frameAt(T, br.s0).y, y1 = Tk.frameAt(T, br.s1).y, ym = Tk.frameAt(T, (br.s0 + br.s1) / 2).y;
+                if (Math.abs(ym - (y0 + y1) / 2) > 0.2) kinds.bentBridge = (kinds.bentBridge || 0) + 1;
+            }
+        }
+        ok(kinds.sharp > 0 && kinds.esses > 0 && kinds.hairpin > 0 && kinds.bridge > 0, `roads have sharp bends, esses, hairpins and bridges (${JSON.stringify(kinds)})`);
+        ok(per.foresthairpin && per.coasthairpin && !per.deserthairpin && !per.ruinshairpin, 'hairpins only in the hills (forest, coast)');
+        ok(!per.choirCalm, 'the road into the Choir stays straight and wide');
+        ok(!kinds.near, 'no road doubles back near itself');
+        ok(!kinds.bentBridge, 'bridges are level from bank to bank');
+    }
+    // a hairpin at full speed carries the car wide; braked, the car holds it
+    const hairpinTest = (speed) => {
+        for (let seed = 1; seed < 400; seed++) {
+            const G = onRoad(seed);
+            const T = Dv.trackOf(G), g = T.segs.find((x) => x.kind === 'hairpin' || x.kind === 'sharp');
+            if (!g || g.kind !== 'hairpin') continue;
+            G.drive.car.s = g.s0 - 30; G.drive.car.v = speed; G.drive.car.d = 0;
+            G.drive.holes = []; G.drive.gates = []; G.drive.obs = [];
+            let worst = 0;
+            const steerFor = (G) => {
+                const c = G.drive.car, k = Tk.curvAt(T, c.s + 6);
+                return { x: Math.max(-1, Math.min(1, (k * c.v - c.a * 3 - c.d * 0.25) / Math.max(0.05, Math.min(C.CAR.maxYaw, c.v / C.CAR.turnRadius)))), y: c.v > speed ? 0.3 : -0.4, a: false };
+            };
+            for (let t = 0; t < 5 && G.mode === 'drive'; t += DT) { Gm.step(G, steerFor(G), DT); worst = Math.max(worst, Math.abs(G.drive.car.d)); }
+            return { worst, skids: evs(G, 'skid').length };
+        }
+        return null;
+    };
+    const fast = hairpinTest(25), slow = hairpinTest(13);
+    ok(fast && fast.skids > 0 && fast.worst > C.ROAD.half, `a hairpin at 25 m/s slides the car off the tarmac (${fast?.worst.toFixed(1)} m, ${fast?.skids} skids)`);
+    ok(slow && slow.skids === 0 && slow.worst < C.ROAD.half, `at 13 m/s the same hairpin holds (${slow?.worst.toFixed(1)} m)`);
+    // potholes
+    G = onRoad(1);
+    G.drive.holes = []; G.drive.gates = [];
+    let hc = G.drive.car;
+    hc.v = 20; hc.d = 0;
+    G.drive.holes.push({ s: hc.s + 10, d: 0.85, r: 0.6 });
+    let hh0 = G.hull;
+    run(G, { x: 0, y: -0.3, a: false }, 1.5);
+    ok(evs(G, 'hole').filter((e) => e.hard).length === 2 && G.hull < hh0, 'a hole under the right wheels jolts both axles and dents the hull');
+    G = onRoad(1); G.drive.holes = []; G.drive.gates = [];
+    hc = G.drive.car; hc.v = 20; hc.d = 0;
+    G.drive.holes.push({ s: hc.s + 10, d: 0, r: 0.4 });
+    hh0 = G.hull;
+    run(G, { x: 0, y: -0.3, a: false }, 1.5);
+    ok(evs(G, 'hole').length === 0 && G.hull === hh0, 'a small hole between the wheels passes under the car');
+    G = onRoad(1); G.drive.holes = []; G.drive.gates = [];
+    hc = G.drive.car; hc.v = 4; hc.d = 0;
+    G.drive.holes.push({ s: hc.s + 4, d: 0.85, r: 0.6 });
+    hh0 = G.hull;
+    run(G, NONE, 2);
+    ok(evs(G, 'hole').length > 0 && evs(G, 'hole').every((e) => !e.hard) && G.hull === hh0, 'crawling over a hole is only a bump');
+    // gates
+    const gateRoad = (v) => {
+        const G = onRoad(1);
+        G.drive.holes = [];
+        G.drive.gates = [{ s: G.drive.car.s + 14, kind: 'wood', open: 0, touch: false, burst: false }];
+        G.drive.car.v = v; G.drive.car.d = 0;
+        return G;
+    };
+    G = gateRoad(5);
+    hh0 = G.hull;
+    let gt = 0;
+    const gs = G.drive.gates[0].s;
+    for (; gt < 20 && G.drive.car.s < gs + 5; gt += DT) Gm.step(G, { x: 0, y: G.drive.car.v < 4 || G.drive.gates[0].touch ? -1 : 0, a: false }, DT);
+    ok(evs(G, 'gatepush').length === 1 && evs(G, 'gateopen').length === 1 && G.hull === hh0, 'a gate met slowly is pushed open, no harm done');
+    ok(G.drive.car.s > gs && gt < 7, `and the car goes through it (${gt.toFixed(1)} s)`);
+    G = gateRoad(5);
+    for (let t = 0; t < 4; t += DT) Gm.step(G, NONE, DT);
+    ok(G.drive.car.s + C.CAR.length / 2 <= G.drive.gates[0].s + 1e-6 && G.drive.gates[0].open < C.GATE.pass, 'without the throttle the gate stays shut and the car stops at it');
+    G = gateRoad(22);
+    hh0 = G.hull;
+    run(G, GAS, 2.5);
+    ok(evs(G, 'crash').some((e) => e.what === 'gate') && G.hull < hh0 - 8 && G.drive.gates[0].burst, 'ramming a gate at speed bursts it and hurts');
+    ok(G.drive.car.s > G.drive.gates[0].s, 'but you are through');
+    // a bridge's railings
+    {
+        let done = false;
+        for (let seed = 1; seed < 200 && !done; seed++) {
+            const G = onRoad(seed);
+            const br = Dv.trackOf(G).bridges[0];
+            if (!br) continue;
+            done = true;
+            G.drive.holes = []; G.drive.gates = [];
+            Object.assign(G.drive.car, { s: br.s0 + 3, d: 0, v: 15, a: 0 });
+            const h1 = G.hull;
+            let worst = 0;
+            for (let t = 0; t < 2 && G.drive.car.s < br.s1 - 2; t += DT) { Gm.step(G, { x: 1, y: 0, a: false }, DT); worst = Math.max(worst, Math.abs(G.drive.car.d)); }
+            ok(worst <= C.ROAD.half + C.RAIL - C.CAR.width / 2 + 1e-6, `the railings keep the car on a bridge (${worst.toFixed(2)} m)`);
+            ok(evs(G, 'scrape').length > 0 && G.hull < h1, 'and scraping them hurts');
+        }
+        ok(done, 'a leg with a bridge was found');
+    }
+    // Ivy's tips: once a game
+    G = gateRoad(5);
+    G.drive.gates[0].s = G.drive.car.s + 100;
+    run(G, { x: 0, y: -0.3, a: false }, 3);
+    ok(evs(G, 'radio').filter((e) => e.id === 'tip_gate').length === 1 && G.tips.tip_gate, 'Ivy warns about the first gate');
+    G.events.length = 0;
+    G.drive.gates.push({ s: G.drive.car.s + 100, kind: 'wood', open: 0, touch: false, burst: false });
+    run(G, { x: 0, y: -0.3, a: false }, 3);
+    ok(!evs(G, 'radio').some((e) => e.id === 'tip_gate'), 'and only once');
 
     // ---- the town and the haven
     G = Gm.newGame(1);

@@ -148,6 +148,19 @@ async function desktop() {
     });
     await until(page, () => __lc.view.odd.flash > 0 || __lc.view.odd.boltLife > 0, 'lightning flashes');
     await page.waitForTimeout(500);
+    // the road's own trouble: a hole under a wheel, then a gate to push open with the gas held
+    await Q(page, () => {
+        const D = __lc.G.drive, c = D.car;
+        D.ents = []; c.v = 0; c.d = 0; c.yaw = 0;
+        D.holes.push({ s: c.s + 4, d: 0.85, r: 0.8 }); D.holes.sort((a, b) => a.s - b.s);
+        D.gates.push({ s: c.s + 9, kind: 'wood', open: 0, touch: false, burst: false }); D.gates.sort((a, b) => a.s - b.s);
+    });
+    await page.keyboard.down('ArrowUp');
+    await until(page, () => __lc.seen.hole >= 1, 'a wheel finds the pothole');
+    await until(page, () => __lc.seen.gatepush >= 1 && !__lc.G.drive.gates.some((g) => g.burst), 'the car meets the gate slowly and leans on it');
+    await shot(page, 'desktop-gate');
+    await until(page, () => __lc.seen.gateopen >= 1, 'holding the gas pushes the gate open', 30000);
+    await page.keyboard.up('ArrowUp');
 
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
