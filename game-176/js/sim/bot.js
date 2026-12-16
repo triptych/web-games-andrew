@@ -69,6 +69,8 @@ export function botCmds(G, bot, dt) {
         const p = P[id];
         if (!p) continue;
         if (p.after && p.after.some((a) => !goalOk(G, a))) continue;
+        // the clean tape was recorded over (a retake cut short): record it again
+        if (p.need && !cleanOn(G, recStation(P, p.need)) && goalOk(G, p.need)) bot.wantRerec[p.need] = true;
         if (p.need && !cleanOn(G, recStation(P, p.need)) && !bot.wantRerec[p.need]) continue;
         if (p.need && bot.wantRerec[p.need]) {
             // a decode failed: the clue words were lost to noise. Record it again.
@@ -89,7 +91,7 @@ export function botCmds(G, bot, dt) {
 }
 
 const recStation = (P, goalId) => P[goalId].want;
-const myBearing = (G) => G.bearings.find((b) => b.by === 'you')?.b;
+const myBearing = (G) => G.bearings.find((b) => b.by === 'you' && b.s === 'khpw')?.b;
 const goalOk = (G, id) => nightGoals(G).some((g) => g.id === id && g.done);
 
 function chooseLine(G) {
@@ -112,6 +114,7 @@ function run(G, bot, id, p) {
         case 'bearing': {
             const c = listen(G, bot, p, 0.8, true);
             if (c.length) return c;
+            if (G.lock.id !== p.want) return [];
             const err = (1 - bot.skill) * 12 * (bot.rng() * 2 - 1);
             return [{ t: 'ant', b: G.dial.ant + err }, { t: 'bearing' }];
         }
@@ -136,7 +139,7 @@ function run(G, bot, id, p) {
             return [{ t: 'rewind' }, { t: 'play', speed: p.speed, dir: p.dir }];
         }
         case 'pin': {
-            const you = G.bearings.find((b) => b.by === 'you'), dale = G.bearings.find((b) => b.by === 'dale');
+            const you = G.bearings.find((b) => b.by === 'you' && b.s === 'khpw'), dale = G.bearings.find((b) => b.by === 'dale');
             if (!you || !dale || bot.pinTried === you.b) return [];
             bot.pinTried = you.b;
             const x = intersect(G.map.home, you.b, G.map.dale, dale.b);
@@ -152,7 +155,7 @@ function fullCover(G, p) {
     const tape = G.tapes[G.deck.slot];
     const ok = new Set(tape.filter((t) => t.s === p.want && t.ok).map((t) => t.i));
     const len = new Set(tape.filter((t) => t.s === p.want).map((t) => t.i)).size;
-    return ok.size >= len && len > 10 && tape.some((t) => t.s === p.want && t.clue && t.ok);
+    return ok.size >= len && len > 10 && cleanOn(G, p.want) && tape.some((t) => t.s === p.want && t.clue && t.ok);
 }
 
 /** Lines through a and b at bearings ba and bb (degrees, north = +y, clockwise). */
@@ -179,9 +182,9 @@ function listen(G, bot, p, target, peakAnt = false, recording = false) {
         const mem = bot.found[want];
         S = bot.seek = mem
             ? { want, phase: 'track', f: mem.f, best: 0, i: 0 }
-            : { want, phase: 'sweepF', list: sweepList(e), i: 0, angles: [0, 45, 90, 135], ai: 0, best: 0, bestF: e.f, bestA: 0 };
+            : { want, phase: 'sweepF', list: sweepList(e), i: 0, angles: firstAngles(bot, want, e), ai: 0, best: 0, bestF: e.f, bestA: 0 };
         if (mem) return [{ t: 'tune', f: mem.f }, { t: 'ant', b: mem.ant }, { t: 'filter', w: mem.filter }];
-        return [{ t: 'filter', w: 'mid' }, { t: 'ant', b: 0 }, { t: 'tune', f: S.list[0] }];
+        return [{ t: 'filter', w: 'mid' }, { t: 'ant', b: S.angles[0] }, { t: 'tune', f: S.list[0] }];
     }
     const HOLD = [{ t: 'nudge', df: 0 }];   // busy, nothing to change this moment
     if (crash && S.phase !== 'track') return HOLD;
@@ -217,6 +220,7 @@ function listen(G, bot, p, target, peakAnt = false, recording = false) {
         if (S.i <= 8) return [...retune, { t: 'ant', b: S.base - 4 + S.i }];
         S.phase = 'track';
         bot.found[want] = { f: G.dial.f, ant: S.bestA, filter: G.dial.filter };
+        if (HP_FAMILY.includes(want)) bot.hpAnt = S.bestA % 180;
         return [...retune, { t: 'ant', b: S.bestA }];
     }
     if (S.phase === 'filter') {
@@ -246,6 +250,14 @@ function listen(G, bot, p, target, peakAnt = false, recording = false) {
     if (recording) return fix;
     if (S.good >= 3 || (peakAnt && S.good >= 3)) return [];
     return fix.length ? fix : [{ t: 'tune', f: G.dial.f }];
+}
+
+// Everything from Hollow Pine comes from the same place: once the loop has found it, start there. Before that, the
+// chart's own hint ("swing the loop NW-ish") says where to start.
+const HP_FAMILY = ['khpw', 'june', 'khpwA', 'khpwB', 'khpw5', 'june5'];
+function firstAngles(bot, want, e) {
+    const first = HP_FAMILY.includes(want) ? (bot.hpAnt ?? (/NW/.test(e.label) ? 135 : null)) : null;
+    return first == null ? [0, 45, 90, 135] : [0, 45, 90, 135].map((d) => (first + d) % 180);
 }
 
 function sweepList(e) {

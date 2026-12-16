@@ -2,8 +2,8 @@
  * play.mjs — open the real game, run a snippet, take a screenshot. For iterating on visuals.
  *
  *   node game-176/dev/play.mjs <name> "<js run after boot>" [waitMs] [w h] [touch]
- *   node game-176/dev/play.mjs start "__da.start(3); __da.ff(5); return __da.G.score" 800
- *   node game-176/dev/play.mjs phone "__da.start(3)" 800 390 844 touch
+ *   node game-176/dev/play.mjs night3 "__da.start(3); __da.night(3); __da.ui.closeTop(); __da.autoplay(true)" 4000
+ *   node game-176/dev/play.mjs phone "__da.start(3); __da.ui.closeTop()" 800 390 844 touch
  *
  * The snippet runs with ?debug=1, so window.__da is there (see dev/README.md). It is the body of
  * an async function: `return` a value to print it. Q='&fast=4' adds URL parameters.

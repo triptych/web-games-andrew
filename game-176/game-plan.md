@@ -45,7 +45,9 @@ Every so often you catch a transmission from inside another game in the collecti
   **windows** of clock minutes when it is on the air.
 - A station's received signal: `S = power · filterGain(df) · antennaGain(Δbearing)` while on the air, where
   `filterGain = exp(−(df/w)²)` with `w` = 4 (WIDE), 2 (MID) or 0.8 kHz (NARROW), and
-  `antennaGain = 0.03 + 0.97·cos²(Δ)` (a loop antenna: peaks both ways along its axis, deep nulls across it).
+  `antennaGain = 0.03 + 0.97·cos⁸(Δ)` (a directional beam that also hears straight behind it: a bearing has a
+  180° ambiguity, which the second line on the map settles). The tests found a plain loop (cos²) too blunt to pin a
+  source within 3 km at the bot's lower skills.
 - The **locked** station is the strongest, if its `S ≥ 0.08`. **Clarity** = `S / (S + noise + everything else)`.
   Noise is a floor (0.06, more on stormy nights) plus static crashes.
 - A word is **legible** when a fixed per-word hash `u < (clarity − 0.3)/0.5`: nothing at clarity 0.3, everything
@@ -71,7 +73,7 @@ Every so often you catch a transmission from inside another game in the collecti
 - **BEARING** logs the antenna's current bearing on the locked station, if its clarity is at least 0.5.
 - Dale, asked over the radio, gives his bearing on the same station from his house across the valley.
 - The map draws each logged bearing as a line through its station. Tap the map to place a **pin**: the goal is met
-  when the pin is within 2.5 km of the true source. The generator proves, for every seed, that the two lines cross
+  when the pin is within 3 km of the true source. The generator proves, for every seed, that the two lines cross
   at between 35° and 145° (a good fix) and that the source lies inside the map.
 
 ### Talking
@@ -89,8 +91,8 @@ Every so often you catch a transmission from inside another game in the collecti
 | 4 · Mon 16 Oct | Two Octobers | Record the snow forecast clean · Record the clear-sky forecast on 6440 clean · Compare them |
 | 5 · Tue 17 Oct | Dead Air | Record the message on the time station clean · Hear its backward part · Reach June between 03:00 and 03:20 and tell her the right thing |
 
-Night 2 puts the Gospel Hour 2.2 kHz from Hollow Pine: a WIDE filter lets it bleed over; a NARROW filter or an
-antenna null on the preacher clears it. Night 4 puts a numbers station 1.8 kHz from 6440. Nights 3–5 bring snow
+Night 2 puts the Gospel Hour 2.2 kHz from Hollow Pine and only 8–18° off its bearing, so the beam can't null it:
+a WIDE or MID filter lets it bleed over; only NARROW (and careful tuning) clears it. Night 4 puts a numbers station 1.8 kHz from 6440. Nights 3–5 bring snow
 static (a higher noise floor).
 
 ## State (`G`, all plain data)
@@ -130,11 +132,13 @@ as data and a restarted night is the same night.
 | Action | Keyboard | Touch / mouse |
 |---|---|---|
 | Tune | ← / → (Shift: fine) | drag the dial or the TUNE / FINE knobs |
-| Antenna | ↑ / ↓ | drag the ANT knob |
+| Beam | ↑ / ↓ (Shift: fine) | drag the BEAM knob |
 | Filter | F | the filter switch |
 | Record / Play / Rev / ½ / Stop | R / Space / V / H / S | the deck buttons |
 | Bearing · Key · Wait | B · K · W | the receiver buttons |
-| Computer tabs | 1–4 | the tabs |
+| Computer screens · panes | 1–4 · M map, T tape | the tabs |
+| Swap cassette · Compare | X · C | A/B, COMPARE |
+| Answer the phone · talk | A · 1–3 | ☎ Answer · tap a line |
 | Pause | P / Esc | ❚❚ |
 
 ## Look and sound
@@ -166,7 +170,11 @@ See [dev/README.md](dev/README.md).
 
 ## Balance notes
 
-See the changelog entry below for the bot's table.
+The bot plays from what a player sees (Walt's chart, the meters, the scope's offset, the map) and finishes all five
+nights on every seed at skill 1 and 0.6, and on most at 0.3 (a sloppy, slow player who sometimes lets a window
+pass). Its table, from `SEEDS=8 node dev/simtest.mjs`, is in the changelog entry below. Story windows are 22–28 clock
+minutes (44–56 s), long enough for two tries at a clean recording; WAIT skips 10 minutes so dead time between
+windows never has to be sat through.
 
 ## Open questions / next steps
 
