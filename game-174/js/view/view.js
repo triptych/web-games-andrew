@@ -46,6 +46,22 @@ const WEATHER = {
     ash: { far: 120, near: 18, tint: [92, 90, 90], k: 0.3 },
 };
 
+/** The stretch of road [sA, sB] worth drawing: everything along it that comes within the fog of the eye
+ *  (ex, ez) looking along (fx, fz). Straight on, that is the fog's own distance ahead; round a bend the road
+ *  comes back toward the eye, so it reaches further along, and after a hairpin the leg behind is in view. */
+export function reach(T, s, len, ex, ez, fx, fz, fogFar) {
+    const lim = fogFar + 60, lim2 = lim * lim;            // the widest scenery stands about 60 m off the road
+    const near = (x, back) => {
+        const F = frameAt(T, x), dx = F.x - ex, dz = F.z - ez;
+        return dx * dx + dz * dz < lim2 && (!back || dx * fx + dz * fz > -40);
+    };
+    let sB = s + fogFar + 10, sA = s - 25;
+    const end = Math.min(len, s + fogFar * 3);
+    for (let x = sB; x <= end; x += 8) if (near(x, false)) sB = Math.min(len + 120, x + 12);
+    for (let x = sA - 8, lo = Math.max(0, s - fogFar * 2.5); x >= lo; x -= 8) if (near(x, true)) sA = Math.max(0, x - 12);
+    return [sA, sB];
+}
+
 export class View {
     constructor(canvas) {
         this.canvas = canvas;
@@ -287,11 +303,14 @@ export class View {
         const horizonY = hz ? Math.max(4, Math.min(R.H, hz[1])) : R.H / 2;
         this.drawSky(G, sky, ex, ey, ez, horizonY, D.biome, D.seed, time);
         const far = R.L.fogFar + 10;
-        drawGround(R, L, car.s, far, time);
-        drawProps(R, L, car.s - 25, car.s + far, time, sky.dark);
+        // what can be seen: by distance from the eye, not along the road, so the far side of a bend or the
+        // other leg of a hairpin is drawn while it is still in the fog, not when it is suddenly near
+        const [sA, sB] = reach(T, car.s, D.len, ex, ez, sx, sz, R.L.fogFar);
+        drawGround(R, L, car.s, sA, sB, time);
+        drawProps(R, L, sA, sB, time, sky.dark, car.s + Math.max(120, R.L.fogFar * 0.75));
         // ---- wrecks, pickups, the dead
         for (const o of D.obs) {
-            if (o.s < car.s - 20 || o.s > car.s + far) continue;
+            if (o.s < sA || o.s > sB) continue;
             const P = toWorld(T, o.s, o.d);
             M.wreck(R, { x: P.x, y: P.y, z: P.z, h: P.h + o.rot }, o.kind, (o.s * 13) | 0);
         }
@@ -322,17 +341,17 @@ export class View {
             }
         }
         for (const g of D.gates || []) {
-            if (g.s < car.s - 25 || g.s > car.s + far) continue;
+            if (g.s < sA || g.s > sB) continue;
             const Fg = frameAt(T, g.s);
             M.roadGate(R, { x: Fg.x, y: Fg.y, z: Fg.z, h: Fg.h }, g.kind, g.open, g.burst, (g.s * 13) | 0);
         }
         for (const p of D.picks) {
-            if (p.taken || p.s < car.s - 10 || p.s > car.s + far) continue;
+            if (p.taken || p.s < sA || p.s > sB) continue;
             const P = toWorld(T, p.s, p.d);
             M.pickup(R, P.x, P.y, P.z, p.kind, time + p.s);
         }
         for (const e of D.ents) {
-            if (e.hp <= 0 || e.s < car.s - 25 || e.s > car.s + far) continue;
+            if (e.hp <= 0 || e.s < sA || e.s > sB) continue;
             const def = ENEMY[e.type];
             const last = this.hp.get(e.id);
             if (last != null && e.hp < last) this.hitT.set(e.id, 0.12);
