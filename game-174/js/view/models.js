@@ -130,6 +130,63 @@ export function car(R, F, tur, t, { flash = 0, lamps = true, brake = false, carg
     return G;
 }
 
+// ------------------------------------------------------------------ the cockpit (first-person camera)
+/** Where the driver's eyes are, in the car's frame: the left seat, under the roof. */
+export const EYE = { x: -0.36, y: 1.3, z: 0.12 };
+
+/**
+ * The inside of the car around the driver: the hood through the windscreen, the dashboard with its two
+ * gauges and Ivy's radio light, the pillars, the roof, the mirror and a steering wheel that turns with
+ * the steering. Drawn instead of the car body when the camera is in the driver's seat.
+ *
+ * The cabin is self-lit (EMIT) at a level that follows the light outside, `lit`, so it reads as a dark
+ * frame round the picture by day and night alike; only the hood outside the glass takes the world's light.
+ */
+export function cockpit(R, F, t, { steer = 0, speed = 0, fuel = 1, bob = 0, lit = 0.5, flash = 0, call = false } = {}) {
+    const E = EMIT | NOFOG;
+    const k = 0.35 + lit * 0.65 + flash * 0.5;
+    const c = (r, g, b) => [r * k, g * k, b * k];
+    const dash = c(0.1, 0.095, 0.09), trim = c(0.16, 0.15, 0.14), wheel = c(0.13, 0.12, 0.115), roof = c(0.075, 0.07, 0.068);
+    // the hood, seen over the dash, and a wiper resting on it
+    lbox(R, F, 0, 0.84 + bob, 1.7, 0.95, 0.08, 0.6, PAINT, NOLAMP);
+    lbox(R, F, -0.2, 0.93 + bob, 1.14, 0.5, 0.01, 0.015, DARK, NOLAMP, 0.1);
+    // the dashboard, its lip, and the door tops either side
+    lbox(R, F, 0, 0.92 + bob, 0.86, 0.9, 0.08, 0.2, dash, E);
+    lbox(R, F, 0, 1.0 + bob, 0.7, 0.9, 0.012, 0.04, trim, E);
+    lbox(R, F, -0.88, 1.02 + bob, 0.15, 0.06, 0.08, 0.8, trim, E);
+    lbox(R, F, 0.88, 1.02 + bob, 0.15, 0.06, 0.08, 0.8, trim, E);
+    // the A-pillars lean back to the roof; the roof itself, closed over the driver's head
+    lbox(R, F, -0.86, 1.25 + bob, 0.8, 0.06, 0.24, 0.05, roof, E, 0, 0.62);
+    lbox(R, F, 0.86, 1.25 + bob, 0.8, 0.06, 0.24, 0.05, roof, E, 0, 0.62);
+    lbox(R, F, 0, 1.8 + bob, 0.62, 1.0, 0.32, 0.1, roof, E);
+    lbox(R, F, 0, 1.49 + bob, 0.6, 0.9, 0.012, 0.1, trim, E);
+    // the mirror: a dark frame and a strip of grey glass
+    lbox(R, F, 0.06, 1.4 + bob, 0.66, 0.09, 0.026, 0.01, trim, E);
+    lbox(R, F, 0.06, 1.4 + bob, 0.648, 0.08, 0.018, 0.003, c(0.2, 0.23, 0.26), E);
+    // the gauges in their housing: speed and fuel, warm and dim, with needles
+    lbox(R, F, EYE.x, 1.06 + bob, 0.76, 0.14, 0.05, 0.06, dash, E);
+    const gy = 1.055 + bob, gz = 0.695;
+    for (const [gx, v, low] of [[-0.42, Math.min(1, speed / 40), false], [-0.3, fuel, fuel < 0.2]]) {
+        const warn = low && Math.sin(t * 7) > 0;
+        lbox(R, F, gx, gy, gz, 0.036, 0.026, 0.004, warn ? [0.7, 0.16, 0.08] : [0.34, 0.22, 0.08], E);
+        const a = Math.PI * (0.88 - v * 0.76);
+        const [x0, y0, z0] = at(F, gx, gy - 0.02, gz - 0.006);
+        const [x1, y1, z1] = at(F, gx + Math.cos(a) * 0.03, gy - 0.02 + Math.sin(a) * 0.038, gz - 0.006);
+        R.line(x0, y0, z0, x1, y1, z1, 255, 96, 64, 1);
+    }
+    // Ivy's radio in the middle of the dash: a slow teal pulse, or blinking amber while she waits on 104.1
+    const blink = call && Math.sin(t * 9) > 0;
+    lbox(R, F, 0.0, 0.975 + bob, 0.655, 0.05, 0.012, 0.004, blink ? [0.85, 0.5, 0.1] : [0.06, 0.3 + Math.sin(t * 2.2) * 0.1, 0.28], E);
+    // the wheel: a ring of eight short bars, a spoke and a column, all turned by the steering
+    const cx = EYE.x, cy = 0.97 + bob, cz = 0.58, r = 0.17, rot = -steer * 1.1;
+    for (let i = 0; i < 8; i++) {
+        const th = rot + (i / 8) * Math.PI * 2;
+        lbox(R, F, cx + Math.cos(th) * r, cy + Math.sin(th) * r, cz, 0.074, 0.016, 0.016, wheel, E, 0, 0, th + Math.PI / 2);
+    }
+    lbox(R, F, cx, cy, cz + 0.01, r, 0.018, 0.012, wheel, E, 0, 0, rot);
+    lbox(R, F, cx, cy, cz - 0.004, 0.035, 0.035, 0.01, trim, E, 0, 0, rot);
+}
+
 /** Where the muzzle is, for tracers. */
 export function muzzle(F, tur) {
     const G = { x: 0, y: 0, z: 0, h: F.h + tur };
@@ -267,3 +324,86 @@ export function wreck(R, F, kind, seed) {
 }
 
 export { EMIT, CULL, DOOR, NOFOG, NOLAMP };
+
+// ------------------------------------------------------------------ the road's own trouble
+const WOOD = [0.34, 0.25, 0.16], WOOD2 = [0.27, 0.2, 0.13], MESH = [0.42, 0.43, 0.44], TIN = [0.4, 0.26, 0.17];
+
+/**
+ * A gate across the road at frame F (its centre line), hinged at the tarmac's edges with a fence out to
+ * the ditch either side. open 0 (shut) .. 1 (swung right back, away from the car); burst: rammed, so the
+ * leaves hang crooked. kind: wood, mesh (chain-link) or tin.
+ */
+export function roadGate(R, F, kind, open, burst, n) {
+    const H = 5.5, half = 5.5;
+    const col = kind === 'wood' ? WOOD : kind === 'mesh' ? MESH : TIN;
+    // posts and fence out to the ditch
+    for (const sd of [-1, 1]) {
+        lbox(R, F, sd * H, 1.05, 0, 0.16, 1.05, 0.16, kind === 'wood' ? WOOD2 : STEEL);
+        for (let d = H + 2.7; d <= 13.6; d += 2.7) lbox(R, F, sd * d, 0.8, 0, 0.07, 0.8, 0.07, kind === 'wood' ? WOOD2 : STEEL);
+        for (const y of kind === 'mesh' ? [1.5, 0.2] : [1.35, 0.75, 0.2]) lbox(R, F, sd * (H + 4.05), y, 0, 4.05, 0.04, 0.04, kind === 'wood' ? WOOD : STEEL);
+        if (kind === 'mesh') for (let d = H + 0.5; d < 13.5; d += 0.9) {
+            const [ax, ay, az] = at(F, sd * d, 0.2, 0), [bx, by, bz] = at(F, sd * (d + 0.9), 1.5, 0);
+            R.line(ax, ay, az, bx, by, bz, 110, 112, 115, 0.8);
+        }
+    }
+    // the two leaves: the right one hinged at +H swinging its free end forward, the left one mirrored
+    const th = Math.min(1, open) * 1.45 + (burst ? 0.25 : 0);
+    for (const sd of [-1, 1]) {
+        const [hx, hy, hz] = at(F, sd * H, 0, 0);
+        const L = { x: hx, y: hy, z: hz, h: F.h + sd * th };
+        const mid = -sd * half / 2;
+        const droop = burst ? sd * 0.12 : 0;
+        if (kind === 'wood') {
+            for (const y of [0.35, 0.85, 1.35]) lbox(R, L, mid, y - Math.abs(droop) * 2, 0, half / 2, 0.09, 0.05, WOOD, 0, 0, 0, droop);
+            lbox(R, L, -sd * (half - 0.15), 0.85, 0, 0.08, 0.65, 0.06, WOOD2);
+            lbox(R, L, mid, 0.85, 0, half / 2 + 0.1, 0.06, 0.04, WOOD2, 0, 0, 0, sd * 0.2);
+        } else if (kind === 'mesh') {
+            lbox(R, L, mid, 1.55, 0, half / 2, 0.04, 0.04, MESH, 0, 0, 0, droop);
+            lbox(R, L, mid, 0.15, 0, half / 2, 0.04, 0.04, MESH, 0, 0, 0, droop);
+            lbox(R, L, -sd * (half - 0.05), 0.85, 0, 0.04, 0.7, 0.04, MESH);
+            for (let k = 0; k <= 10; k++) {
+                const x0 = -sd * k * half / 10, x1 = -sd * Math.min(half, (k + 1) * half / 10);
+                const [ax, ay, az] = at(L, x0, 0.15, 0), [bx, by, bz] = at(L, x1, 1.55, 0);
+                R.line(ax, ay, az, bx, by, bz, 120, 122, 126, 0.75);
+                const [cx, cy, cz] = at(L, x1, 0.15, 0), [dx, dy, dz] = at(L, x0, 1.55, 0);
+                R.line(cx, cy, cz, dx, dy, dz, 120, 122, 126, 0.75);
+            }
+            if (sd === 1) { const [sx, sy, sz] = at(L, -half * 0.5, 1.0, -0.05); panel(R, sx, sy, sz, 0.5, 0.22, L.h, [0.55, 0.12, 0.08]); }
+        } else {
+            lbox(R, L, mid, 0.85, 0, half / 2, 0.68, 0.03, TIN, 0, 0, 0, droop);
+            for (let k = 1; k < 8; k++) {
+                const [ax, ay, az] = at(L, -sd * k * half / 8, 0.2, -0.04), [bx, by, bz] = at(L, -sd * k * half / 8, 1.5, -0.04);
+                R.line(ax, ay, az, bx, by, bz, 70, 45, 30, 0.7);
+            }
+        }
+    }
+    // a chain and padlock while it is shut
+    if (open < 0.05) { const [cx, cy, cz] = at(F, 0, 0.9, -0.05); box(R, cx, cy, cz, 0.08, 0.1, 0.04, F.h, [0.55, 0.5, 0.3]); }
+}
+
+/** A pothole: a ragged dark hole in the tarmac with a lighter broken rim, a puddle in the rain. */
+export function hole(R, F, r, n, wet) {
+    // A pale broken lip, a dark pit (a sky-lit puddle in rain), and a few chunks of asphalt kicked up
+    // around it: flat on the road it would be a sliver from the chase camera, the chunks catch the light.
+    const N = 7, rim = [0.42, 0.4, 0.37], pit = wet ? [0.22, 0.27, 0.32] : [0.02, 0.02, 0.025];
+    const pts = [];
+    for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2, k = 0.75 + ((n >> (i * 2)) & 3) * 0.12;
+        pts.push([Math.cos(a) * r * k, Math.sin(a) * r * k * 1.25]);
+    }
+    const [cx, cy, cz] = at(F, 0, 0.03, 0);
+    for (const [col, sc, up, fl] of [[rim, 1.35, 0.03, 0], [pit, 1, 0.06, wet ? EMIT : 0]]) {
+        for (let i = 0; i < N; i++) {
+            const [ax, , az] = at(F, pts[i][0] * sc, 0, pts[i][1] * sc), [bx, , bz] = at(F, pts[(i + 1) % N][0] * sc, 0, pts[(i + 1) % N][1] * sc);
+            R.tri(cx, cy - 0.03 + up, cz, bx, cy - 0.03 + up, bz, ax, cy - 0.03 + up, az, col[0], col[1], col[2], fl);
+        }
+    }
+    for (let i = 0; i < N; i += 2) {
+        const [px, pz] = pts[i], k = 1.5 + ((n >> i) & 1) * 0.25, w = 0.22 * r;
+        const tx = -pz, tz = px, tl = Math.hypot(tx, tz) || 1;
+        const [ax, ay, az] = at(F, px * k + (tx / tl) * w, 0.02, pz * k + (tz / tl) * w);
+        const [bx, by, bz] = at(F, px * k - (tx / tl) * w, 0.02, pz * k - (tz / tl) * w);
+        const [hx, hy, hz] = at(F, px * (k - 0.2), 0.22, pz * (k - 0.2));
+        R.tri(ax, ay, az, bx, by, bz, hx, hy, hz, 0.3, 0.29, 0.27, 0);
+    }
+}

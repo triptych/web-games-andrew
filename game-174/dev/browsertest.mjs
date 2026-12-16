@@ -117,6 +117,50 @@ async function desktop() {
     await page.keyboard.press('KeyG');
     await until(page, () => __lc.G.drive.gun === 'guard' && __lc.seen.gunmode >= 1, 'G switches the gun to GUARD');
     check(await Q(page, () => document.querySelector('#btn-gun-desk b').textContent === 'GUARD'), 'the gun chip says GUARD');
+    await page.keyboard.press('KeyC');
+    await until(page, () => __lc.view.camMode === 'cockpit', 'C moves the camera inside the car');
+    check(await Q(page, () => JSON.parse(localStorage.getItem('lowlight-courier.v1.settings')).camera === 'cockpit'
+        && document.getElementById('set-camera').value === 'cockpit'), 'the camera choice is saved and shown in Settings');
+    await page.waitForTimeout(400);
+    await shot(page, 'desktop-cockpit');
+    await page.keyboard.press('KeyC');
+    await until(page, () => __lc.view.camMode === 'chase', 'C again goes back to the chase camera');
+
+    // the radio: R goes up the dial; Ivy is held off the Lighthouse, with an alert; R then goes straight back to her
+    check(await Q(page, () => !document.getElementById('tuner-wrap').hidden && document.getElementById('tuner-freq').textContent === '104.1'), 'the dial shows 104.1 on the road');
+    await page.keyboard.press('KeyR');
+    await until(page, () => __lc.tuner.st.id === 'choir' && document.getElementById('tuner-freq').textContent === '107.7', 'R tunes to the next station');
+    await Q(page, () => { __lc.tuner.held.length = 0; __lc.tuner.tune(3); });
+    await until(page, () => __lc.tuner.st.id === 'kdrp', 'on to the news');
+    await until(page, () => document.getElementById('radio').classList.contains('station') && /KDRP/.test(document.getElementById('radio-who').textContent), 'the news station talks, with subtitles', 20000);
+    await Q(page, () => __lc.ui.radio('c1_b'));
+    await until(page, () => __lc.tuner.calling && !document.getElementById('ivy-call').hidden, 'Ivy is held off 104.1, and the alert shows');
+    check(await Q(page, () => __lc.ui.radioOn?.id !== 'c1_b'), 'her line waits instead of playing');
+    await shot(page, 'desktop-radio-call');
+    await page.keyboard.press('KeyR');
+    await until(page, () => __lc.tuner.st.id === 'lighthouse' && document.getElementById('ivy-call').hidden, 'R while she calls goes straight to 104.1');
+    await until(page, () => __lc.ui.radioOn?.id === 'c1_b' || __lc.ui.radioQ.includes('c1_b'), 'and her held line plays');
+    // the roadside: one of everything, and lightning, must draw without an error
+    await Q(page, () => {
+        const o = __lc.view.odd, D = __lc.G.drive, c = { car: D.car, L: __lc.view.L, biome: D.biome };
+        for (const k of ['paper', 'crows', 'deer', 'moths', 'jelly', 'tortoise']) o.spawn(k, c);
+        o.boltT = 0;
+    });
+    await until(page, () => __lc.view.odd.flash > 0 || __lc.view.odd.boltLife > 0, 'lightning flashes');
+    await page.waitForTimeout(500);
+    // the road's own trouble: a hole under a wheel, then a gate to push open with the gas held
+    await Q(page, () => {
+        const D = __lc.G.drive, c = D.car;
+        D.ents = []; c.v = 0; c.d = 0; c.yaw = 0;
+        D.holes.push({ s: c.s + 4, d: 0.85, r: 0.8 }); D.holes.sort((a, b) => a.s - b.s);
+        D.gates.push({ s: c.s + 9, kind: 'wood', open: 0, touch: false, burst: false }); D.gates.sort((a, b) => a.s - b.s);
+    });
+    await page.keyboard.down('ArrowUp');
+    await until(page, () => __lc.seen.hole >= 1, 'a wheel finds the pothole');
+    await until(page, () => __lc.seen.gatepush >= 1 && !__lc.G.drive.gates.some((g) => g.burst), 'the car meets the gate slowly and leans on it');
+    await shot(page, 'desktop-gate');
+    await until(page, () => __lc.seen.gateopen >= 1, 'holding the gas pushes the gate open', 30000);
+    await page.keyboard.up('ArrowUp');
 
     await page.keyboard.press('Escape');
     await until(page, () => !document.getElementById('pause').hidden, 'Escape pauses');
@@ -180,11 +224,23 @@ async function phone(w, h) {
     const L = await layout(page);
     check(L.noHScroll, 'no sideways scroll');
     check(L.canvas, 'the canvas matches the visible viewport');
-    const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-pause'].map((s) => {
+    await until(page, () => !document.getElementById('tuner-wrap').hidden, 'the radio dial is up on the road');
+    const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-cam', '#btn-pause', '#tuner'].map((s) => {
         const r = document.querySelector(s).getBoundingClientRect();
-        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+        const el = document.querySelector(s), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            onTop: !!top && (top === el || el.contains(top)), over: top ? (top.id || top.className || top.tagName) : 'nothing' };
     }));
     for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    // nothing lies over a control: the stick's zone once took the dial's taps on shorter phones
+    for (const z of sizes) check(z.onTop, `${z.s} is on top where it is tapped${z.onTop ? '' : ` (under #${z.over})`}`);
+    check(await Q(page, () => {
+        const a = document.getElementById('hud-top').getBoundingClientRect();
+        return [...document.querySelectorAll('#hud-right > *')].every((el) => {
+            const b = el.getBoundingClientRect();
+            return b.right <= a.left || b.left >= a.right || b.bottom <= a.top || b.top >= a.bottom;
+        });
+    }), 'the clock and the corner buttons clear the gauges');
 
     // hold GAS with a real touch
     const gas = await centre('#btn-gas');
@@ -203,6 +259,29 @@ async function phone(w, h) {
     const modes = await Q(page, () => __lc.seen.gunmode || 0);
     await tapSel('#btn-gun');
     await until(page, (n) => (__lc.seen.gunmode || 0) > n, 'tapping the gun button cycles the gun', 30000, modes);
+    await tapSel('#tuner');
+    await until(page, () => __lc.tuner.st.id === 'choir', 'tapping the dial changes the station');
+    await Q(page, () => __lc.ui.radio('c1_b'));
+    await until(page, () => !document.getElementById('ivy-call').hidden, 'Ivy calling shows the alert on a phone too');
+    check(await Q(page, () => {
+        const el = document.getElementById('ivy-call'), r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!top && el.contains(top);
+    }), 'the alert is on top where it is tapped');
+    check(await Q(page, () => {
+        const r = document.getElementById('ivy-call').getBoundingClientRect();
+        return r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+    }), 'the alert is at least 44 px and on screen');
+    await page.waitForTimeout(450);           // let its slide-in finish before the picture
+    await shot(page, `phone-${w}x${h}-radio`);
+    await tapSel('#ivy-call');
+    await until(page, () => __lc.tuner.st.id === 'lighthouse' && document.getElementById('ivy-call').hidden, 'tapping the alert tunes back to Ivy');
+    await tapSel('#btn-cam');
+    await until(page, () => __lc.view.camMode === 'cockpit', 'tapping 🎥 moves the camera inside the car');
+    await page.waitForTimeout(400);
+    await shot(page, `phone-${w}x${h}-cockpit`);
+    await tapSel('#btn-cam');
+    await until(page, () => __lc.view.camMode === 'chase', 'tapping 🎥 again goes back to the chase camera');
     await shot(page, `phone-${w}x${h}`);
 
     await tapSel('#btn-pause');
@@ -232,7 +311,7 @@ async function nostorage() {
 
 try {
     if (want('desktop')) await desktop();
-    if (want('phones')) { await phone(390, 844); await phone(412, 740); await phone(844, 390); }
+    if (want('phones')) { await phone(390, 844); await phone(412, 740); await phone(375, 553); await phone(844, 390); }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;

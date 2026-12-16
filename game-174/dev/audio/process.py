@@ -6,6 +6,9 @@
   s-<id>.mp3       effects  -> audio/sfx/<id>.mp3     96 kbps mono, -17 LUFS, silence trimmed, 40 ms fade out
   s-rain, s-wind   beds     -> audio/sfx/<id>.mp3     64 kbps mono, -26 LUFS, untrimmed, 1 s fades (looped by crossfade)
   v<n>.mp3         voices   -> audio/voice/<line>.mp3 64 kbps mono, -18 LUFS, one file per line of js/sim/data/story.js
+  l-<id>.mp3       a line   -> audio/voice/<id>.mp3   as the voices, for a line read on its own (no batch to split)
+  r-<id>.mp3       radio    -> audio/radio/<id>.mp3   64 kbps mono, -19 LUFS, trimmed; one clip per line of js/stations.js
+                               (num_* get a far, echoing numbers-station voice; choir_* get CANTOR's machine filter)
 
 Each v<n>.mp3 is one take of several lines read with "[long pause]" between them; voice-batches.json says which
 lines, in order. Silence alone can't split them (Ivy pauses inside a line about as long as between lines), so
@@ -29,6 +32,9 @@ def run(src, dst, af, ch, kbps, extra=()):
                     '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', dst], check=True)
 
 TRIM = 'silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse'
+NUMBERS = 'asetrate=44100*0.94,aresample=44100,aecho=0.8:0.7:90|170:0.35|0.2,highpass=f=280,lowpass=f=3200'
+MAXLEN = {'s-tune.mp3': 1.8,             # the tuning sweep: only its first sweep through the static
+          's-skid.mp3': 1.4, 's-pothole.mp3': 1.2}   # a squeal and a thump, not the whole slide or the rattle after
 CANTOR = 'asetrate=44100*0.88,aresample=44100,atempo=1.06,aecho=0.8:0.6:14|22:0.45|0.3,acrusher=bits=10:mix=0.25,highpass=f=90'
 
 def silences(src):
@@ -60,7 +66,7 @@ def main():
     if len(sys.argv) < 2: sys.exit(__doc__)
     raw = sys.argv[1]
     wdir = sys.argv[2] if len(sys.argv) > 2 else None
-    for d in ('music', 'sfx', 'voice'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
+    for d in ('music', 'sfx', 'voice', 'radio'): os.makedirs(os.path.join(OUT, d), exist_ok=True)
     for f in sorted(os.listdir(raw)):
         src = os.path.join(raw, f)
         if f.startswith('m-') and f.endswith('.mp3'):
@@ -74,11 +80,32 @@ def main():
             print('  bed', f[2:-4], f'{t:.1f}s')
         elif f.startswith('s-') and f.endswith('.mp3'):
             tmp = os.path.join(OUT, 'sfx', '_tmp.wav')
-            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-af', f'{TRIM},loudnorm=I=-17:TP=-1:LRA=11', tmp], check=True)
+            cut = ['-t', str(MAXLEN[f])] if f in MAXLEN else []
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, *cut, '-af', f'{TRIM},loudnorm=I=-17:TP=-1:LRA=11', tmp], check=True)
             t = dur(tmp)
-            run(tmp, os.path.join(OUT, 'sfx', f[2:]), f'afade=t=out:st={max(0, t - 0.04):.3f}:d=0.04', 1, 96)
+            fo = 0.3 if f in MAXLEN else 0.04
+            run(tmp, os.path.join(OUT, 'sfx', f[2:]), f'afade=t=out:st={max(0, t - fo):.3f}:d={fo}', 1, 96)
             os.remove(tmp)
             print('  sfx', f[2:-4], f'{t:.2f}s')
+        elif f.startswith('r-') and f.endswith('.mp3'):
+            cid = f[2:-4]
+            af = TRIM + (',' + NUMBERS if cid.startswith('num_') else ',' + CANTOR if cid.startswith('choir_') else '')
+            tmp = os.path.join(OUT, 'radio', '_tmp.wav')
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-af', af + ',loudnorm=I=-19:TP=-1.5:LRA=11', tmp], check=True)
+            t = dur(tmp)
+            run(tmp, os.path.join(OUT, 'radio', cid + '.mp3'), f'afade=t=in:d=0.02,afade=t=out:st={max(0, t - 0.1):.3f}:d=0.1', 1, 64)
+            os.remove(tmp)
+            print('  radio', cid, f'{t:.1f}s')
+        elif f.startswith('l-') and f.endswith('.mp3'):
+            # one line read on its own (no batch to split): Ivy's voice, as the batches get it
+            lid = f[2:-4]
+            dst = os.path.join(OUT, 'voice', lid + '.mp3')
+            tmp = dst + '.wav'
+            subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', src, '-af', TRIM + ',loudnorm=I=-18:TP=-1.5:LRA=11', tmp], check=True)
+            d = dur(tmp)
+            run(tmp, dst, f'afade=t=in:d=0.02,afade=t=out:st={max(0, d - 0.08):.3f}:d=0.08', 1, 64)
+            os.remove(tmp)
+            print(f'  voice {lid:16s} {d:.1f}s (single)')
     if not wdir: return
     # ---- voices
     batches = json.load(open(os.path.join(HERE, 'voice-batches.json')))

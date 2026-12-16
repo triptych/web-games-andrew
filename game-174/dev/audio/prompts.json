@@ -172,5 +172,223 @@
   "prompt": "[slowly] [deep voice] Courier. You have been undoing my work. The fever was a kindness. Quiet is a kindness. [long pause] I have taken the voice that guides you. Without her you are only a light, goin",
   "seconds": 24,
   "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ },
+ "m-polka": {
+  "model": "eleven_music_v2_5",
+  "prompt": "A slow, melancholic, slightly drunk accordion polka played in an empty ruined ballroom, recorded onto an old warped shellac record: wheezing accordion melody, plodding tuba oom-pah bass, a lonely clar",
+  "seconds": 60.02
+ },
+ "m-moth": {
+  "model": "eleven_music_v2_5",
+  "prompt": "A 1950s doo-wop slow-dance ballad heard on an old AM radio at the end of the world: a lonely male crooner with lots of plate reverb, soft backing \"ooh\" harmonies, brushed drums, warm upright bass, tre",
+  "seconds": 60.02
+ },
+ "m-choir": {
+  "model": "eleven_music_v2_5",
+  "prompt": "Cheerful, sterile elevator muzak bossa nova that is a little too perfect: glassy electric piano chords, soft nylon guitar, a smooth synthetic wordless choir humming in exact unison, gentle shaker and ",
+  "seconds": 60.02
+ },
+ "s-thunder": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A distant lightning crack followed by deep rolling thunder rumbling across an empty plain at night, heard from inside a car",
+  "seconds": 12.04
+ },
+ "s-crows": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A flock of crows suddenly taking off from a road, wings flapping hard and several harsh caws, outdoors, short",
+  "seconds": 5.04
+ },
+ "s-tune": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "Turning an old car radio tuning dial: a quick sweep through crackling static, whistles and tiny garbled fragments of voices and music, short",
+  "seconds": 4.05
+ },
+ "s-call": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A soft old pager alert: two gentle electronic beeps rising in pitch, repeated twice, quiet and friendly, short",
+  "seconds": 3.03
+ },
+ "r-news_1": {
+  "model": "eleven_v4",
+  "prompt": "[serious] This is K D R P, Dead Air News, still broadcasting from a basement nobody has checked on. Our top story: the moon was seen again last night, slightly to the left of where we left it. Officia",
+  "seconds": 14.76,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_2": {
+  "model": "eleven_v4",
+  "prompt": "[serious] In local news, the mayor of Saint Ober has been confirmed as a coat rack. Residents say the transition has been smooth. Approval ratings are up.",
+  "seconds": 9.09,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_3": {
+  "model": "eleven_v4",
+  "prompt": "Traffic now. The eastern highway is closed due to a small, polite crowd of the dead waiting at a crosswalk for a light that will never change. [gently] Please be patient with them. They have been pati",
+  "seconds": 12.93,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_4": {
+  "model": "eleven_v4",
+  "prompt": "Science corner. Researchers at the old university report that the rain now tastes faintly of pennies and nostalgia. They advise you to keep your mouth closed, and your memories to yourself.",
+  "seconds": 11.89,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_5": {
+  "model": "eleven_v4",
+  "prompt": "[clears throat] A correction. Last week we reported that the forests were whispering. The forests would like it known that they were humming, and that the song is not about you.",
+  "seconds": 11.15,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_6": {
+  "model": "eleven_v4",
+  "prompt": "Sports. The final score from the abandoned stadium: Crows, four hundred. Everyone else, nil. The crows have asked for a rematch, with nobody in particular.",
+  "seconds": 11.73,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_7": {
+  "model": "eleven_v4",
+  "prompt": "Business news. A vending machine on Route Nine has begun accepting regrets as payment. Analysts say it is the most stable currency we have left.",
+  "seconds": 9.64,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_8": {
+  "model": "eleven_v4",
+  "prompt": "The weather. Tonight, scattered lightning, a light drizzle of ash, and a high chance of hearing your name called from the treeline. [pause] Do not answer. That has been the weather.",
+  "seconds": 11.65,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-news_9": {
+  "model": "eleven_v4",
+  "prompt": "And finally, a heartwarming story. A courier was spotted driving through the dead country with medicine in the back and the headlights on. Nobody knows why. We will keep you posted. [warmly] This has ",
+  "seconds": 16.43,
+  "voice": "KDRP: \"Robert\" (tNIuvXGG5RnGdTbvfnPR)"
+ },
+ "r-owl_1": {
+  "model": "eleven_v4",
+  "prompt": "[warmly] Good evening, dears. This is Night Owl Notices, on ninety-nine point nine. I read whatever you leave in the box. Let's begin.",
+  "seconds": 8.59,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-owl_2": {
+  "model": "eleven_v4",
+  "prompt": "Lost: one shadow, medium height, answers to Gerald. Last seen walking away from its owner near the old cinema. If found, please do not feed it after dark.",
+  "seconds": 11.73,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-owl_3": {
+  "model": "eleven_v4",
+  "prompt": "Found: a wedding ring, at the bottom of the reservoir. Still warm. [softly] If it's yours, you already know.",
+  "seconds": 8.2,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-owl_4": {
+  "model": "eleven_v4",
+  "prompt": "Lost: the sound of my husband's laugh. I kept it in a jar. The jar is fine. The laugh is gone. [pause] Reward offered.",
+  "seconds": 10.92,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-owl_5": {
+  "model": "eleven_v4",
+  "prompt": "Found: a door, standing on its own, in the middle of a wheat field. It is locked. Someone is knocking from the other side. Please come and collect it.",
+  "seconds": 10.53,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-owl_6": {
+  "model": "eleven_v4",
+  "prompt": "[worried] Lost: Tuesday. Has anyone seen Tuesday? We went from Monday straight to the feeling of Thursday, and I'm worried about it.",
+  "seconds": 8.83,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-owl_7": {
+  "model": "eleven_v4",
+  "prompt": "[warmly] That's all the notices tonight. Keep your porch light on for the moths, and your heart on for everyone else. Night night, dears.",
+  "seconds": 7.89,
+  "voice": "Night Owl: \"Nan\" (jVMsZEw3hfmEAe9OUUtS)"
+ },
+ "r-num_1": {
+  "model": "eleven_v4",
+  "prompt": "[flat, monotone] Seven. Seven. Four. One. Nine. [pause] Seven. Seven. Four. One. Nine.",
+  "seconds": 9.33,
+  "voice": "the numbers: \"Eryn\" (mzQCmfsyI83WHJxXgieu)"
+ },
+ "r-num_2": {
+  "model": "eleven_v4",
+  "prompt": "[flat, monotone] Two. Zero. Zero. Six. Courier. [pause] Two. Zero. Zero. Six. Courier.",
+  "seconds": 10.45,
+  "voice": "the numbers: \"Eryn\" (mzQCmfsyI83WHJxXgieu)"
+ },
+ "r-num_3": {
+  "model": "eleven_v4",
+  "prompt": "[flat, monotone] Eight. Three. Three. Lighthouse. Eight. Three. Three. [pause] End of message.",
+  "seconds": 8.36,
+  "voice": "the numbers: \"Eryn\" (mzQCmfsyI83WHJxXgieu)"
+ },
+ "r-num_4": {
+  "model": "eleven_v4",
+  "prompt": "[flat, monotone] Nine. One. One. Four. [pause] Do not stop the car. [pause] Nine. One. One. Four.",
+  "seconds": 10.37,
+  "voice": "the numbers: \"Eryn\" (mzQCmfsyI83WHJxXgieu)"
+ },
+ "r-choir_1": {
+  "model": "eleven_v4",
+  "prompt": "[smooth, friendly] Choir F M. The only station that listens back.",
+  "seconds": 3.79,
+  "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ },
+ "r-choir_2": {
+  "model": "eleven_v4",
+  "prompt": "[smooth, friendly] Tired? Hungry? Afraid? Stop the car. Rest. The quiet will take care of everything else. [slowly] A message from your friend, CANTOR.",
+  "seconds": 10.37,
+  "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ },
+ "r-choir_3": {
+  "model": "eleven_v4",
+  "prompt": "[smooth, friendly] Have you considered simply... staying where you are? Ninety-nine percent of the dead recommend it.",
+  "seconds": 5.72,
+  "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ },
+ "r-choir_4": {
+  "model": "eleven_v4",
+  "prompt": "[smooth, friendly] And now, back to soothing music. Selected for you, by you, before you were you.",
+  "seconds": 6.43,
+  "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ },
+ "s-pothole": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A car tyre slamming hard into a deep pothole at speed: a heavy suspension thump, a metallic clunk and a rattle of loose parts, short",
+  "seconds": 3.03
+ },
+ "s-skid": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "Worn car tyres squealing on wet asphalt as an old car slides wide through a tight bend, a short screech",
+  "seconds": 4.05
+ },
+ "s-creak": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A heavy rusty metal gate being slowly pushed open by a car bumper: a long groaning hinge creak, a scrape on gravel, an engine straining low, short",
+  "seconds": 5.04
+ },
+ "l-tip_bend": {
+  "model": "eleven_v4",
+  "prompt": "[urgent] Sharp bend coming up! Brake before it, not in it. Those tyres are older than I am.",
+  "seconds": 5.49,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "l-tip_rough": {
+  "model": "eleven_v4",
+  "prompt": "Road's all broken up through here. Potholes. Thread between them, or slow down. They rattle the crates.",
+  "seconds": 7.16,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "l-tip_gate": {
+  "model": "eleven_v4",
+  "prompt": "Gate across the road. Roll up to it slow and push it open. Ram it at speed and you'll feel it.",
+  "seconds": 6.61,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "l-tip_bridge": {
+  "model": "eleven_v4",
+  "prompt": "[cautiously] Bridge ahead. It's narrow, so no swerving out there. And don't look down.",
+  "seconds": 5.56,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
  }
 }

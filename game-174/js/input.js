@@ -8,7 +8,7 @@
 
 const ACTION_KEYS = ['Space', 'KeyG', 'KeyZ'];
 const NO_SCROLL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'];
-const PAD_KEYS = { 0: 'Enter', 1: 'Escape', 9: 'KeyP', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
+const PAD_KEYS = { 0: 'Enter', 1: 'Escape', 3: 'KeyC', 5: 'KeyR', 9: 'KeyP', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
 
 export class Input {
     constructor() {

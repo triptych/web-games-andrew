@@ -8,11 +8,12 @@
 import { ROAD, CAR, ENEMY, HEART } from '../config.js';
 import { toWorld, frameAt } from '../sim/track.js';
 import { trackOf } from '../sim/drive.js';
-import { darkness } from '../sim/car.js';
+import { darkness, maxFuel } from '../sim/car.js';
 import { Raster, EMIT, NOFOG, DOOR } from './raster.js';
 import * as M from './models.js';
 import { buildLeg, drawGround, drawProps, drawSkyline, BIOME, terrain } from './scene.js';
 import { hash3 } from '../rng.js';
+import { Oddities } from './oddities.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
@@ -45,6 +46,22 @@ const WEATHER = {
     ash: { far: 120, near: 18, tint: [92, 90, 90], k: 0.3 },
 };
 
+/** The stretch of road [sA, sB] worth drawing: everything along it that comes within the fog of the eye
+ *  (ex, ez) looking along (fx, fz). Straight on, that is the fog's own distance ahead; round a bend the road
+ *  comes back toward the eye, so it reaches further along, and after a hairpin the leg behind is in view. */
+export function reach(T, s, len, ex, ez, fx, fz, fogFar) {
+    const lim = fogFar + 60, lim2 = lim * lim;            // the widest scenery stands about 60 m off the road
+    const near = (x, back) => {
+        const F = frameAt(T, x), dx = F.x - ex, dz = F.z - ez;
+        return dx * dx + dz * dz < lim2 && (!back || dx * fx + dz * fz > -40);
+    };
+    let sB = s + fogFar + 10, sA = s - 25;
+    const end = Math.min(len, s + fogFar * 3);
+    for (let x = sB; x <= end; x += 8) if (near(x, false)) sB = Math.min(len + 120, x + 12);
+    for (let x = sA - 8, lo = Math.max(0, s - fogFar * 2.5); x >= lo; x -= 8) if (near(x, true)) sA = Math.max(0, x - 12);
+    return [sA, sB];
+}
+
 export class View {
     constructor(canvas) {
         this.canvas = canvas;
@@ -53,8 +70,9 @@ export class View {
         this.quality = 'medium';
         this.fx = [];
         this.legKey = null;
+        this.odd = new Oddities();        // paper, crows, a deer, moths, jellyfish, lightning
         this.L = null;
-        this.cam = { h: 0, x: 0, y: 0, z: 0, init: false };
+        this.cam = { h: 0, x: 0, y: 0, z: 0, init: false, fh: 0, finit: false };
         this.shake = 0;
         this.red = 0;
         this.white = 0;
@@ -86,6 +104,9 @@ export class View {
         this.R.resize(W, H);
         // vertical field of view about 62° on a wide screen; on a tall one the width keeps 74°
         this.focal = Math.min(H / 2 / Math.tan((31 * Math.PI) / 180), W / 2 / Math.tan((37 * Math.PI) / 180));
+        // inside the car the windscreen is the picture: a little wider than the chase camera on a wide screen,
+        // and narrower on a tall one, where a 74° width would leave a thin strip of glass between roof and dash
+        this.focalIn = Math.max(this.focal * 0.86, Math.min(H / 2 / Math.tan((35 * Math.PI) / 180), W / 2 / Math.tan((27 * Math.PI) / 180)));
     }
 
     /** CSS px → internal pixel (for the tests). */
@@ -118,6 +139,17 @@ export class View {
                 case 'splat': { const p = W(e.s, e.d, 0.8); if (p) this.burst(p, [80, 20, 18], 16, 7); this.shake = Math.max(this.shake, 0.25); break; }
                 case 'crash': { const p = W(e.s, e.d, 0.8); if (p) this.burst(p, [255, 200, 120], 14, 8); this.shake = Math.max(this.shake, 0.6); break; }
                 case 'boom': { const p = W(e.s, e.d, 1.5); if (p) { this.burst(p, [255, 150, 50], 24, 10); this.burst(p, [50, 50, 50], 10, 4); } this.shake = 0.7; break; }
+                case 'hole': {
+                    this.shake = Math.max(this.shake, e.hard ? 0.3 + Math.min(0.3, e.v / 60) : 0.08);
+                    const p = W(e.s, e.d, 0.2);
+                    if (p && e.hard) this.burst(p, [95, 88, 76], 7, 3);
+                    break;
+                }
+                case 'skid': {
+                    for (const w of [-0.85, 0.85]) { const p = W(D.car.s - 1.4, D.car.d + w, 0.15); if (p) this.burst(p, [150, 150, 152], 3, 1.5, -0.5); }
+                    break;
+                }
+                case 'gateopen': { const p = W(e.s, D.car.d, 0.4); if (p) this.burst(p, [110, 100, 85], 10, 2.5); break; }
                 case 'hurt': this.red = Math.min(0.5, this.red + e.dmg * 0.025); break;
                 case 'drain': { const p = W(e.s, e.d, 1.2); if (p) this.burst(p, [160, 200, 255], 20, 4, -2); break; }
                 case 'pickup': { const p = W(e.s, e.d, 0.8); if (p) this.burst(p, e.kind === 'fuel' ? [255, 140, 90] : e.kind === 'ammo' ? [200, 255, 120] : [255, 220, 140], 12, 4, -3); break; }
@@ -179,10 +211,13 @@ export class View {
         this.fade = Math.max(0, this.fade - dt * 0.7);
         R.grain = opts.grain ?? 12;
         R.levels = opts.levels ?? 22;
+        this.camMode = opts.cam || 'chase';
+        this.call = !!opts.call;          // Ivy is waiting on another frequency: the dash radio blinks
         if ((G.mode === 'drive' || G.won) && G.drive) this.drawDrive(G, dt, time);
         else this.drawYard(G, dt, time);
         if (this.red > 0) R.tint(160, 10, 8, this.red);
         if (this.white > 0) R.tint(220, 250, 255, this.white * 0.8);
+        if (this.odd.flash > 0) R.tint(205, 215, 245, this.odd.flash * 0.55);
         if (this.fade > 0) R.tint(0, 0, 0, this.fade);
         if (opts.dim) R.tint(0, 0, 0, opts.dim);
         R.post();
@@ -213,6 +248,7 @@ export class View {
         const key = D.seed + ':' + D.edge + ':' + D.from;
         if (key !== this.legKey) {
             this.legKey = key;
+            this.odd.reset();
             this.L = buildLeg(D, T, G.world.nodes[D.to].kind, G.world.nodes[D.from].kind);
             this.cam.init = false;
         }
@@ -227,13 +263,29 @@ export class View {
         let dh = want - C.h;
         while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
         C.h += dh * Math.min(1, dt * 4);
-        const back = 7.2 + car.v * 0.06, up = 3.0 + car.v * 0.03;
-        const sx = Math.sin(C.h), sz = Math.cos(C.h);
-        const shk = this.shake * 0.25;
+        const inside = this.camMode === 'cockpit';
+        const shk = this.shake * (inside ? 0.12 : 0.25);
         const jx = (Math.random() - 0.5) * shk, jy = (Math.random() - 0.5) * shk;
-        const ex = F.x - sx * back + jx, ez = F.z - sz * back, ey = F.y + up + jy;
-        const tx = F.x + sx * 10, tz = F.z + sz * 10, ty = F.y + 1.1;
-        R.camera(ex, ey, ez, tx, ty, tz, this.focal, -car.a * 0.06);
+        let ex, ey, ez, sx, sz;
+        const bob = inside ? Math.sin(time * 13) * 0.012 * Math.min(1, car.v / 8) : 0;
+        if (inside) {
+            // the driver's seat: look where the car points, a little into the bend, a little down at the road
+            let dc = F.h - C.fh;
+            while (dc > Math.PI) dc -= Math.PI * 2; while (dc < -Math.PI) dc += Math.PI * 2;
+            C.fh = C.finit ? C.fh + dc * Math.min(1, dt * 12) : F.h;
+            C.finit = true;
+            const look = C.fh + (want - car.a * 0.55 - F.h) * 0.25;
+            [ex, ey, ez] = M.at(F, M.EYE.x, M.EYE.y + bob, M.EYE.z);
+            ex += jx; ey += jy;
+            sx = Math.sin(look); sz = Math.cos(look);
+            R.camera(ex, ey, ez, ex + sx * 10, ey - 0.55, ez + sz * 10, this.focalIn, -car.steer * car.v * 0.0012);
+        } else {
+            C.finit = false;
+            const back = 7.2 + car.v * 0.06, up = 3.0 + car.v * 0.03;
+            sx = Math.sin(C.h); sz = Math.cos(C.h);
+            ex = F.x - sx * back + jx; ez = F.z - sz * back; ey = F.y + up + jy;
+            R.camera(ex, ey, ez, F.x + sx * 10, F.y + 1.1, F.z + sz * 10, this.focal, -car.a * 0.06);
+        }
         // headlights
         const lampsLvl = G.up?.lamps || 0;
         const [lx, ly, lz] = M.at(F, 0, 0.8, 2.2);
@@ -251,21 +303,55 @@ export class View {
         const horizonY = hz ? Math.max(4, Math.min(R.H, hz[1])) : R.H / 2;
         this.drawSky(G, sky, ex, ey, ez, horizonY, D.biome, D.seed, time);
         const far = R.L.fogFar + 10;
-        drawGround(R, L, car.s, far, time);
-        drawProps(R, L, car.s - 25, car.s + far, time, sky.dark);
+        // what can be seen: by distance from the eye, not along the road, so the far side of a bend or the
+        // other leg of a hairpin is drawn while it is still in the fog, not when it is suddenly near
+        const [sA, sB] = reach(T, car.s, D.len, ex, ez, sx, sz, R.L.fogFar);
+        drawGround(R, L, car.s, sA, sB, time);
+        drawProps(R, L, sA, sB, time, sky.dark, car.s + Math.max(120, R.L.fogFar * 0.75));
         // ---- wrecks, pickups, the dead
         for (const o of D.obs) {
-            if (o.s < car.s - 20 || o.s > car.s + far) continue;
+            if (o.s < sA || o.s > sB) continue;
             const P = toWorld(T, o.s, o.d);
             M.wreck(R, { x: P.x, y: P.y, z: P.z, h: P.h + o.rot }, o.kind, (o.s * 13) | 0);
         }
+        // ---- the road's own trouble: holes in it and gates across it
+        const wet = D.weather === 'rain';
+        for (const h of D.holes || []) {
+            if (h.s < car.s - 8) continue;
+            if (h.s > car.s + Math.min(far, 120)) break;
+            const P = toWorld(T, h.s, h.d);
+            M.hole(R, { x: P.x, y: P.y, z: P.z, h: P.h }, h.r, (h.s * 97) | 0, wet);
+        }
+        // cracks across the broken stretches: only paint, the holes are what bite
+        for (const r of D.rough || []) {
+            if (r.s1 < car.s - 8 || r.s0 > car.s + 45) continue;
+            for (let s = Math.max(r.s0, Math.ceil((car.s - 8) / 2.5) * 2.5); s < Math.min(r.s1, car.s + 45); s += 2.5) {
+                const fade = 0.6 * Math.min(1, (car.s + 45 - s) / 25);
+                const n = (s * 4) | 0, h = hash3(n, 77, D.seed);
+                if (h < 0.35) continue;
+                let ps = s, pd = (h - 0.5) * 2 * (ROAD.half - 0.6);
+                let A = toWorld(T, ps, pd, 0.04);
+                for (let k = 0; k < 4; k++) {
+                    ps += 0.5 + hash3(n, k, 3) * 0.9;
+                    pd += (hash3(n, k, 4) - 0.5) * 1.6;
+                    const B = toWorld(T, ps, pd, 0.04);
+                    R.line(A.x, A.y, A.z, B.x, B.y, B.z, 14, 13, 12, fade);
+                    A = B;
+                }
+            }
+        }
+        for (const g of D.gates || []) {
+            if (g.s < sA || g.s > sB) continue;
+            const Fg = frameAt(T, g.s);
+            M.roadGate(R, { x: Fg.x, y: Fg.y, z: Fg.z, h: Fg.h }, g.kind, g.open, g.burst, (g.s * 13) | 0);
+        }
         for (const p of D.picks) {
-            if (p.taken || p.s < car.s - 10 || p.s > car.s + far) continue;
+            if (p.taken || p.s < sA || p.s > sB) continue;
             const P = toWorld(T, p.s, p.d);
             M.pickup(R, P.x, P.y, P.z, p.kind, time + p.s);
         }
         for (const e of D.ents) {
-            if (e.hp <= 0 || e.s < car.s - 25 || e.s > car.s + far) continue;
+            if (e.hp <= 0 || e.s < sA || e.s > sB) continue;
             const def = ENEMY[e.type];
             const last = this.hp.get(e.id);
             if (last != null && e.hp < last) this.hitT.set(e.id, 0.12);
@@ -284,8 +370,11 @@ export class View {
                 case 'heart': M.heart(R, P.x, P.y + 6, P.z, time, e.hp / def.hp); break;
             }
         }
+        // ---- the things that are nobody's business: paper, birds, a deer, moths, jellyfish, lightning
+        this.odd.frame(R, { T, L, car, F, dt, time, dark: sky.dark, weather: D.weather, biome: D.biome, horizonY });
         // ---- the car
-        M.car(R, F, D.tur.ang, time, { flash: this.muzzle, lamps: true, brake: (car.thr === 0 && car.v > 2), cargo: G.cargo.length, steer: car.steer });
+        if (inside) M.cockpit(R, F, time, { steer: car.steer, speed: car.v, fuel: G.fuel / Math.max(1, maxFuel(G)), bob, lit: 1 - sky.dark, flash: this.muzzle + this.odd.flash, call: this.call });
+        else M.car(R, F, D.tur.ang, time, { flash: this.muzzle, lamps: true, brake: (car.thr === 0 && car.v > 2), cargo: G.cargo.length, steer: car.steer });
         // ---- effects
         this.drawFx(dt);
         this.drawWeather(G, D, dt, car, horizonY);

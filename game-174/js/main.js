@@ -9,6 +9,7 @@ import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
+import { Tuner } from './tuner.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
 import * as Gm from './sim/game.js';
 import { makeBot, botInput, botPlan } from './sim/bot.js';
@@ -37,6 +38,7 @@ const ui = new UI({
     onAct: (cmd) => doAct(cmd),
     onTravel: (to) => travel(to),
 });
+const tuner = ui.tuner = new Tuner({ audio, ui });
 
 let G = null;                 // the run being played
 let attractG = null;          // a bot's run behind the title, once the title has sat idle
@@ -86,6 +88,7 @@ $('pause-menu').addEventListener('click', (e) => {
     else ui.openScreen(a);
 });
 $('btn-pause').addEventListener('click', () => pause());
+$('btn-cam').addEventListener('click', (e) => { e.currentTarget.blur(); if (mode === 'drive') toggleCamera(); });
 $('stop-menu').addEventListener('click', () => pause());
 $('over-again').addEventListener('click', () => { audio.ui('click'); startGame(newGame((Date.now() % 1e9) | 0)); });
 $('over-title-btn').addEventListener('click', () => { audio.ui('click'); toTitle(); });
@@ -110,6 +113,7 @@ function startGame(g) {
     overT = -1;
     input.flush();
     $('title').classList.remove('attract');
+    tuner.reset();
     // a brand new run opens with Ivy's first call
     G.events.length = 0;
     if (G.chapter === 0 && G.legs === 0 && !G.talksDone.length) for (const id of Gm.chapterDef(G).brief) ui.radio(id);
@@ -228,6 +232,17 @@ function handlePresses() {
         return;
     }
     if (mode === 'drive' && (key === 'Escape' || key === 'KeyP')) pause();
+    else if (mode === 'drive' && key === 'KeyC') toggleCamera();
+    else if (mode === 'drive' && key === 'KeyR') tuner.next();
+}
+
+/** Chase camera or the driver's seat. Saved with the settings, so the next run starts where you left it. */
+function toggleCamera() {
+    settings.camera = settings.camera === 'cockpit' ? 'chase' : 'cockpit';
+    saveSettings(settings);
+    $('set-camera').value = settings.camera;
+    audio.ui('click');
+    ui.toast(settings.camera === 'cockpit' ? 'Camera: inside the car' : 'Camera: chase');
 }
 
 // ------------------------------------------------------------------ events
@@ -289,6 +304,9 @@ function frame(now) {
     } else acc = 0;
     if (mode === 'stop') for (let i = 0; i < FAST; i++) botAtStop();
     flushEvents();
+    // the dial only matters on the road: at a stop or the end, whatever Ivy was holding gets said
+    tuner.setActive(mode === 'drive' && !!G);
+    tuner.update(running);
 
     if (mode === 'over' && overT > 0) {
         overT -= dt * FAST;
@@ -302,9 +320,16 @@ function frame(now) {
         if (attractG && $('title').classList.contains('attract')) {
             runAttract(dt);
             view.frame(attractG, dt, time, { ...opts, dim: 0.15 });
+            view.odd.cues.length = 0;
         }
     } else if (G) {
-        view.frame(G, dt, time, opts);
+        view.frame(G, dt, time, { ...opts, cam: settings.camera, call: tuner.calling });
+        // the view's thunder and crows
+        for (const c of view.odd.cues.splice(0)) {
+            if (mode !== 'drive') continue;
+            const go = () => audio.sfx(c.k, { vol: c.vol, rate: c.rate, gap: 0.3, jitter: 0.03 });
+            if (c.delay > 0) setTimeout(go, c.delay * 1000); else go();
+        }
         if (mode === 'drive') {
             ui.hud(G);
             const car = G.drive?.car;
@@ -347,7 +372,7 @@ if (DEBUG) {
         get G() { return G; },
         get mode() { return mode; },
         get attract() { return attractG; },
-        seen, view, ui, audio, input, Gm,
+        seen, view, ui, audio, input, Gm, tuner,
         start(seed = 1) { startGame(newGame(seed)); return G; },
         autoplay(on = true, skill = 1) { bot = on ? makeBot({ skill }) : null; return !!bot; },
         act: (cmd) => doAct(cmd),
