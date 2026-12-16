@@ -100,8 +100,10 @@ html, body {
 .gunchip.off b, .tbtn.gun.off { color: var(--dim); }
 
 /* ---------------------------------------------------------------- the car radio's dial */
+/* above the touch deck (20): on a shorter phone the dial sits inside the stick's zone, which took its taps.
+   The wrap itself lets touches through, so the stick still gets every touch outside the two buttons. */
 #tuner-wrap {
-    position: fixed; z-index: 11; left: calc(14px + var(--safe-l)); bottom: calc(14px + var(--safe-b));
+    position: fixed; z-index: 21; left: calc(14px + var(--safe-l)); bottom: calc(14px + var(--safe-b));
     display: flex; gap: 8px; align-items: stretch; pointer-events: none;
 }
 #tuner-wrap button { pointer-events: auto; }
