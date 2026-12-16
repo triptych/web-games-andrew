@@ -1,0 +1,109 @@
+{
+ "id": "game-178",
+ "name": "Mira",
+ "role": "Witch of Mossbell Cottage",
+ "emoji": "🍎",
+ "color": "#8ccb96",
+ "bio": "A forest witch with a flourishing carrot patch, an orange cat and a kettle that sings in two keys.",
+ "portrait": {
+  "subject": "A smiling auburn witch with braids, a floppy teal hat and a sunflower, holding an apple",
+  "background": "A sunlit forest glade and red-roofed woodland cottage"
+ },
+ "request": "I’ve made too much pie again. Follow the little bridge to Mossbell Cottage? I’m Mira, and the orange one is Maple.",
+ "hello": [
+  "Hello, {you}! Mind the watering can, there’s a frog in it.",
+  "Tea? I saved the cup with the little green leaves for you."
+ ],
+ "about": "At Mossbell Cottage we tend the garden, cook what we gather and leave plenty of time to read by the fire.",
+ "how": "Choose a chore, a recipe or a little leisure. Tap Help to save three seconds. My journal has memories and upgrades.",
+ "tips": [
+  "Rain means an extra carrot every time you water.",
+  "Make stew with two carrots and a log.",
+  "Try tapping Maple in the clearing.",
+  "I keep busy for eight hours away if you leave Auto routine on."
+ ],
+ "chat": [
+  "I put a bell on Maple. Now I know exactly when she steals my chair.",
+  "Pine cones close up when it rains. Better than a weather spell.",
+  "I’ve been reading the same page all morning. The last line is lovely.",
+  "A robin has started leaving me twigs. I think we’re building a nest."
+ ],
+ "nudge": [
+  "The pie is cool enough to cut now!"
+ ],
+ "idle": [
+  "It’s been {ago}. The path is still here, under the daisies."
+ ],
+ "progress": [
+  "We’ve finished {chores} little things together!"
+ ],
+ "questions": [
+  {
+   "q": "What shall we put on the windowsill?",
+   "a": [
+    [
+     "Mint",
+     "Perfect. Just within reach of the kettle."
+    ],
+    [
+     "A cushion",
+     "Maple approves. She’s already on it."
+    ]
+   ]
+  }
+ ],
+ "update": "Mossbell Cottage {version} is ready! Come see what’s changed.",
+ "bye": [
+  "Safe walk home. I’ll leave the lantern lit."
+ ],
+ "save": {
+  "keys": [
+   "mossbell-cottage.v1"
+  ],
+  "stats": {
+   "chores": [
+    "completed"
+   ]
+  }
+ },
+ "art": "OpenAI ImageGen",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Mossbell Pin",
+   "motif": "🌻",
+   "note": "A sunflower like the one on my hat.",
+   "paint": "Gold sunflower pin with two teal leaves"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Apple season",
+   "motif": "🍎",
+   "note": "This one fell right into my basket.",
+   "paint": "Smiling with an apple in a sunny clearing"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "By the brook",
+   "motif": "🏡",
+   "note": "This is the view from the bridge.",
+   "paint": "A mossy red-roof cottage with roses and a brook in an ancient forest"
+  }
+ ],
+ "sprite": {
+  "art": "OpenAI ImageGen",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}

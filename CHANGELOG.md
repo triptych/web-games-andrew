@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+- **[Mossbell Cottage](game-178/)** (game-178) v1.0.0: an idle woodland life with Mira and Maple.
+  - [Routine](game-178/js/sim/game.js): twelve activities, pantry recipes, six upgrades, a memory journal and eight-hour catch-up.
+  - [Canvas scenes](game-178/js/view/view.js): illustrated cottage and clearing, rain, night lighting, walking poses and fireflies. [Audio](game-178/js/audio.js) uses synthesized bells.
+  - [Tests](game-178/dev/) cover the routine, saves and real browser controls. Added launcher, Pocket Garden character, PWA and preview.
+  - [Development notes](docs/generic/learnings.md) cover catch-up and task switches.
 - **WYRM ROM** (game-177) v1.0.0: a virtual pet, a first-person dungeon crawler and a fantasy computer (asked for by the owner: the WYRM ROM pitch in [future_games.md](future_games.md), "use elevenlabs for art, sound, etc"). A dragon lives inside a 1987 home computer and eats files. Vanilla HTML, CSS and JS on the sim/view layout with Canvas 2D; the design is in [game-plan.md](game-177/game-plan.md).
   - **The desktop** (real time, Windows 3.1 style): the dragon has hunger, mood and energy, naps in its folder when left alone, eats junk files when starving, and sneezes pixel flames across the windows. Apps you find in the dungeons open on it: LAIR, FILES, CONTROL, PAINT, CASTLE, INCUB and MERGE. Time away counts at a gentle rate (capped at three days), and with PAINT.EXE the dragon draws you while you're gone ([js/view/paint.js](game-177/js/view/paint.js)).
   - **The dungeons** ([js/sim/dungeon.js](game-177/js/sim/dungeon.js), [js/view/crawl.js](game-177/js/view/crawl.js)): five folders, 19 floors in all, seeded mazes with loops and rooms, seen in first person through a grid raycaster with each folder's wall texture, a minimap and a big map. Turn-based: bump to attack, breathe, cast five spells, open chests, free a Bitling from each floor's cage, climb out by the ladder, or crash with a General Protection Fault and keep half the bytes. Five bosses, ending with the Null Wyrm.
