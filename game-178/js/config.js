@@ -3,7 +3,7 @@ export const supplies=['Carrots','Berries','Firewood','Starlight'], icons=[10,11
 export const tasks=[
  // label, current activity, art, seconds, pose, location, indoors, stock, needs, memory
  ['Water garden','Watering the garden',0,24,3,28,79,false,[3,0,0,2],[-4,-7,3],'A frog moved into my watering can. I waited for him to finish his bath.'],
- ['Forage berries','Picking wild berries',1,20,7,59,83,false,[0,3,0,2],[-4,-6,4],'I tied a ribbon to the sweetest bramble. By dusk, the birds had untied it.'],
+ ['Forage mushrooms','Gathering mushrooms and berries',1,20,7,59,83,false,[0,3,0,2],[-4,-6,4],'I found a ring of mushrooms beside the sweetest bramble. The birds left me just enough berries for tea.'],
  ['Gather wood','Gathering firewood',2,28,6,35,78,false,[0,0,3,3],[-5,-9,1],'The wood smells of pine and yesterday’s rain. One log looks just like a rabbit.'],
  ['Sweep cottage','Sweeping the cottage',3,18,4,40,80,true,[0,0,0,4],[-3,-4,6],'Tiny floury paw prints! Maple has been baking again.'],
  ['Garden stew','Cooking garden stew',4,32,5,55,78,true,[-2,0,-1,5],[48,10,8],'The windows fogged over just as the carrots softened. I drew a little sun.'],
