@@ -1,0 +1,246 @@
+{
+ "music": {
+  "desktop": {
+   "model": "eleven_music_v2_5",
+   "duration_seconds": 64,
+   "instrumental": true,
+   "lyrics_type": "instrumental",
+   "prompt": "Cozy late-1980s PC game soundtrack on an FM sound card (AdLib style): a warm bell-like FM lead plays a slow, lilting, curious melody, soft square-wave bass, gentle FM electric-piano chords, a light ticking drum machine. Lo-fi, calm, homely, a little magical. 88 bpm. Instrumental, no vocals, steady from start to end so it loops."
+  },
+  "dungeon": {
+   "model": "eleven_music_v2_5",
+   "duration_seconds": 64,
+   "instrumental": true,
+   "lyrics_type": "instrumental",
+   "prompt": "Dark dungeon-crawler music in the style of a 1988 PC game on an FM sound card: brooding minor-key FM organ pads, a slow plucked FM bass ostinato, distant echoing chimes, a low drone, dripping-cave atmosphere. Mysterious and tense but quiet. 70 bpm. Instrumental, no vocals, steady from start to end so it loops."
+  },
+  "boss": {
+   "model": "eleven_music_v2_5",
+   "duration_seconds": 50,
+   "instrumental": true,
+   "lyrics_type": "instrumental",
+   "prompt": "Intense boss-battle music for a late-1980s fantasy computer game on an FM sound card: driving FM synth bass arpeggios, a sharp square-wave lead, pounding drum-machine toms and snare, dramatic minor key. 140 bpm. Instrumental, no vocals, full energy from start to end so it loops."
+  },
+  "deep": {
+   "model": "eleven_music_v2_5",
+   "duration_seconds": 56,
+   "instrumental": true,
+   "lyrics_type": "instrumental",
+   "prompt": "Eerie early CD-ROM-era ambient for the deepest level of a fantasy computer game: glassy digital pads, a warped wordless synth choir, slow sub-bass pulses, a crystalline arpeggio, occasional glitchy stutters. Dark, vast and strange. 60 bpm. Instrumental, no vocals, steady from start to end so it loops."
+  },
+  "ending": {
+   "model": "eleven_music_v2_5",
+   "duration_seconds": 56,
+   "instrumental": true,
+   "lyrics_type": "instrumental",
+   "prompt": "Triumphant and tender ending theme for a late-1980s fantasy computer game on an FM sound card: FM synth brass and bells play a warm, hopeful major-key melody over a soft string pad and a gentle drum machine, building to a happy swell. 96 bpm. Instrumental, no vocals."
+  }
+ },
+ "sfx": {
+  "boot": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 2.5,
+   "prompt_influence": 0.5,
+   "prompt": "An old 1987 beige personal computer powering on: a click of the power switch, the cooling fan spinning up into a soft hum, then a single short high square-wave PC speaker beep. Clean, close, no music."
+  },
+  "seek": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5,
+   "prompt": "A 3.5 inch floppy disk drive reading: a short mechanical grinding seek, the head stepping with a few quick buzzing clicks. Close up, dry, no music."
+  },
+  "hdd": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "prompt": "An old computer hard disk drive chattering: rapid soft ticking clicks of the read head, a little busy burst of activity. Close up, dry, no music."
+  },
+  "click": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "A single crisp click of an old plastic computer mouse button. Very short, dry, close."
+  },
+  "open": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.5,
+   "prompt": "A retro computer user interface sound for a window opening: a short soft rising two-note FM synth blip with a tiny airy whoosh. Friendly, 1980s, very short."
+  },
+  "close": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5,
+   "prompt": "A retro computer user interface sound for a window closing: a short soft falling two-note FM synth blip. Friendly, 1980s, very short."
+  },
+  "chirp": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.5,
+   "prompt": "A tiny cute baby dragon making a happy little chirp, like a bird crossed with a kitten, bright and curious. Short, close, no music."
+  },
+  "purr": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5,
+   "prompt": "A small contented dragon purring softly, a warm rumbling purr like a cat with a faint crackle of embers. Close, gentle, no music."
+  },
+  "sneeze": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.4,
+   "prompt_influence": 0.5,
+   "prompt": "A tiny cute dragon sneezing: a little high-pitched intake \"ah-ah\" then a squeaky \"choo!\" followed by a short puff of fire whooshing out. Comic and cute. No music."
+  },
+  "crunch": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.8,
+   "prompt_influence": 0.5,
+   "prompt": "A small creature eagerly munching something crunchy, two quick crisp bites with a tiny digital glitchy crackle. Cute, close, no music."
+  },
+  "step": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "A single footstep of a leather boot on a stone dungeon floor, with a slight cave echo. Short."
+  },
+  "turn": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "A quick soft swish of a heavy cloak as someone turns around in a stone corridor. Very short, close."
+  },
+  "bump": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "A dull soft thud of a person bumping into a solid stone wall, a muffled oof-like impact with no voice. Short."
+  },
+  "swing": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "A fast whoosh of a short sword swung through the air. Very short, crisp."
+  },
+  "hit": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.5,
+   "prompt_influence": 0.5,
+   "prompt": "A sword striking a monster: a meaty punchy impact with a little crunchy digital crackle, like a retro game hit. Very short."
+  },
+  "hurt": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.5,
+   "prompt": "The player getting hurt in a retro dungeon game: a heavy blunt hit followed by a short low descending synth buzz. No voice. Short."
+  },
+  "kill": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "prompt": "A monster defeated and dissolving into pixels: a short shrinking squeal then a sparkly digital crumble of bits scattering away, retro computer game style."
+  },
+  "fire": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5,
+   "prompt": "A small dragon breathing a burst of fire: a sharp inhale then a roaring whoosh of flame with crackling embers. Punchy, no music."
+  },
+  "frost": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5,
+   "prompt": "A blast of freezing breath: an icy hissing wind with crackling, tinkling ice crystals forming and shattering. No music."
+  },
+  "spark": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5,
+   "prompt": "A crackling bolt of electric lightning zapping forward: sharp buzzing electric arcs and a snapping crack. No music."
+  },
+  "moss": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.2,
+   "prompt_influence": 0.5,
+   "prompt": "A burst of magical thorny vines erupting: creaking wood, rustling leaves and a soft whip-crack of thorns lashing out. No music."
+  },
+  "void": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.5,
+   "prompt_influence": 0.5,
+   "prompt": "A dark void breath attack: a deep reversed whoosh sucking inward then a heavy bass pulse and a glitchy distorted digital tear. Ominous, no music."
+  },
+  "pickup": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.5,
+   "prompt": "Picking up a magical item in a retro computer game: a bright quick sparkly rising chime, two FM bell notes. Very short, cheerful."
+  },
+  "chest": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "prompt": "An old wooden treasure chest creaking open on rusty hinges, then a little jingle of coins inside. No music."
+  },
+  "rescue": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.3,
+   "prompt_influence": 0.5,
+   "prompt": "A small iron cage door unlocking with a click and swinging open, followed by a tiny creature's happy high-pitched squeaky cheer, cute and grateful. No music."
+  },
+  "levelup": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.6,
+   "prompt_influence": 0.5,
+   "prompt": "A short triumphant level-up jingle from a late-1980s PC game on an FM sound card: a quick rising arpeggio of bright bell and brass notes ending on a sparkling major chord."
+  },
+  "hatch": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.8,
+   "prompt_influence": 0.5,
+   "prompt": "A dragon egg hatching: a few delicate cracks of eggshell, a final pop as the shell breaks open, then a tiny newborn dragon's first squeaky chirp. No music."
+  },
+  "build": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.3,
+   "prompt_influence": 0.5,
+   "prompt": "Tiny builders constructing a little wooden house: quick small hammer taps, a saw stroke, a wooden thunk and a cheerful little ding at the end. Miniature and cute. No music."
+  },
+  "stairs": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1.3,
+   "prompt_influence": 0.5,
+   "prompt": "Descending into a deeper dungeon level: a magical teleport shimmer that falls in pitch with a deep echoing whoosh, like being pulled down through a computer directory. No music."
+  },
+  "error": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 0.6,
+   "prompt_influence": 0.6,
+   "prompt": "An old computer error sound: a short flat low double square-wave PC speaker beep, slightly grumpy. Very short."
+  },
+  "spell": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 1,
+   "prompt_influence": 0.5,
+   "prompt": "Casting a magic spell in a retro fantasy computer game: a shimmering rising sparkle with glassy chimes and a soft airy whoosh. No music."
+  },
+  "gpf": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 2.2,
+   "prompt_influence": 0.5,
+   "prompt": "A computer crashing: a harsh glitchy digital stutter and screech, a burst of static, then the power dying with a falling whine and the fan spinning down to silence."
+  },
+  "roar": {
+   "model": "eleven_text_to_sound_v3",
+   "duration_seconds": 2,
+   "prompt_influence": 0.5,
+   "prompt": "A huge monster boss roaring as it appears: a deep guttural roar layered with a distorted metallic digital screech, echoing in a stone hall. No music."
+  }
+ },
+ "voice": {
+  "model": "eleven_v4",
+  "voice": "Grimblewood Thornwhisker",
+  "voice_id": "ouL9IsyrSnUkCmfnD02u",
+  "file": "dot-all.mp3",
+  "text": "[warmly, delighted] Oh! A User! Thank you for opening that cage. I am Old Dot. We Bitlings live in the gaps between the files.\n[long pause]\n[kindly] More of us are trapped down in the folders. Every one you free will come up here to the desktop.\n[long pause]\n[excited] Castle Builder! With that program we can build real homes between your icons. If you can spare the bytes.\n[long pause]\n[relieved] The Shredder is gone! The papers are quiet. That disk it dropped... it is one of three.\n[long pause]\n[chuckles] The Lich has lost its high score. Your dragon looks very proud of itself.\n[long pause]\n[seriously] The Behemoth is down and the third disk is yours. Put all three in drive A. Carefully.\n[long pause]\n[quietly] Drive A is humming. Those barrows are old, User. Older than me, and I am very old.\n[long pause]\n[amazed] A shiny disc! It says WYRM ROM. That is where your dragon came from. You will need a CD drive to read it.\n[long pause]\n[worried, hushed] Something is eating the disc from the inside. Not your dragon. Something hungrier.\n[long pause]\n[tender, proud] The Null Wyrm is gone. The files are safe. And look how big your little dragon has grown.\n[long pause]\n[joyful] Good morning, User! Welcome to the Kingdom of the Desktop. We saved you the best seat.\n[long pause]\n[fussing] Your dragon is hungry again. If you do not feed it, it will start on your files."
+ }
+}

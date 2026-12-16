@@ -2822,6 +2822,23 @@ const games = [
             { emoji: '🗺️', label: 'Triangulate on a pencil map' },
             { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
         ]
+    },
+    {
+        id: 'game-177',
+        title: 'WYRM ROM',
+        description: "A baby dragon has hatched inside a 1987 home computer, and it eats files. Look after it on the teal desktop: feed it, pet it, let it nap in its folder, and watch its sneezes send pixel flames across the windows. Then take it down into the computer's folders, which are first-person dungeons: C:\\DOCS, C:\\GAMES, C:\\SYSTEM, a floppy and finally a CD-ROM called WYRM ROM. Fight corrupted data with your sword, its breath and the spells you find, and bring back data fragments: what it eats changes how it looks and what its breath does (fire, frost, spark, moss, void, and ten rare hybrids). Bytes buy hardware, and every upgrade opens a new drive or changes the picture, from a dithered EGA screen to full VGA. Breed dragons, hatch eggs, keep a sanctuary, rescue Bitlings who build a little kingdom between the icons, and find PAINT.EXE, where your dragon draws you while you're away. ElevenLabs art, music, sound and voice.",
+        icon: '🐉',
+        folder: 'game-177',
+        version: '1.0.0',
+        cssClass: 'wyrm-rom',
+        genre: 'dungeon',
+        tags: [
+            { emoji: '🐉', label: 'Virtual pet dragon' },
+            { emoji: '🗝️', label: 'First-person dungeon crawler' },
+            { emoji: '💾', label: 'A fantasy 1987 computer' },
+            { emoji: '🥚', label: 'Breed rare hybrids' },
+            { emoji: '🖼️', label: 'Canvas 2D, vanilla JS' }
+        ]
     }
 ];
 

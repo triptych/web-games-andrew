@@ -1,0 +1,148 @@
+{
+    "id": "game-177",
+    "name": "Kibi",
+    "role": "Your dragon, inside a 1987 PC",
+    "emoji": "🐉",
+    "color": "#8f9dff",
+    "bio": "A periwinkle baby dragon who hatched on the desktop of an old beige computer. Naps in a folder, eats stray files, sneezes fire across the windows. Learned to type from the keyboard buffer.",
+    "portrait": {
+        "subject": "Kibi, a tiny chubby periwinkle-blue baby dragon with a cream belly, big round shiny eyes, two little nub horns, small stubby wings and a curly tail, a wisp of smoke puffing from one nostril, grinning",
+        "background": "the glowing teal screen of an old 1980s computer desktop with a few chunky pixel folder icons and a grey window title bar"
+    },
+    "request": "HELLO? IS THIS ON? sorry caps lock. hi!! it's Kibi, from the computer. i found your number in a file. it was crunchy. can we be friends? 🐉",
+    "hello": [
+        "yay! friends! i will save you the best file, {you}.",
+        "hi {you}!! i am sitting on the keyboard buffer. it is warm.",
+        "{you}! you came back! i only ate a little of the clock."
+    ],
+    "about": "I'm Kibi, from WYRM ROM, game 177. I hatched inside a 1987 computer and I eat files. You feed me and pet me on the desktop, then we go down into the folders together: C:\\DOCS, C:\\GAMES, C:\\SYSTEM, a floppy, and a scary CD-ROM.",
+    "how": "Pet me and feed me on the desktop. In a folder: W/S walk, A/D sidestep, Q/E turn, Space attack, B my breath, 1-5 spells, M map, L to climb home. On a phone, the buttons.",
+    "tips": [
+        "What you feed me is what I breathe! Lots of EMBER.DAT and I breathe fire. Feed me two kinds the same and I turn into something rare.",
+        "Every monster hates one kind of breath and shrugs off another. Read its name card before you pick.",
+        "If my energy bar says ready, use my breath. It hits everything in the hallway.",
+        "Take the ladder home (L) when your HP is low. A crash only keeps half the bytes. A ladder keeps them all.",
+        "Spend bytes on memory first. More HP, and 1 MB opens C:\\GAMES.",
+        "Free the Bitling in the cage on every floor. They build houses for you, and the mill makes bytes while you sleep."
+    ],
+    "chat": [
+        "i sneezed on the clock again. it says 88:88 now. it looks nicer.",
+        "Old Dot says not to eat AUTOEXEC.BAT. i only licked it.",
+        "the paper moths in C:\\DOCS taste like homework.",
+        "i drew you in PAINT.EXE! you have a very round head. i think it is a good head.",
+        "i heard the hard drive go tick tick tick in the night. i growled at it. it stopped. i am very brave.",
+        "when you buy the VGA card everything goes from 16 colours to 256. i went pink for a second."
+    ],
+    "nudge": [
+        "{you}? my hunger bar is blinking. it blinks at me.",
+        "the folders are full of shiny data. let's go dig!"
+    ],
+    "idle": [
+        "it's been {ago}, {you}. i ate a README to pass the time. it said READ ME so i did. sort of.",
+        "{ago}!! i made you a drawing every night. come see!"
+    ],
+    "progress": [
+        "i am level {level} now!! level {level+1} next. my wings are getting bigger.",
+        "we have {kb} KB saved up! is that enough for a new processor?",
+        "{folk} Bitlings live on our desktop now. they made me a little hat."
+    ],
+    "questions": [
+        {
+            "q": "what should i eat next?",
+            "a": [
+                [
+                    "EMBER.DAT",
+                    "fire!! i will be the hottest dragon on the whole hard drive."
+                ],
+                [
+                    "FROST.DAT",
+                    "brr. i will freeze the bad sectors solid."
+                ],
+                [
+                    "A junk file",
+                    "okay but if it is your homework do not blame me."
+                ]
+            ]
+        },
+        {
+            "scene": true,
+            "q": "{you}, a big red CD came out of the floppy barrows. it hums. it says WYRM ROM. do we put it in the drive?",
+            "a": [
+                [
+                    "Not yet",
+                    "okay. i will sit on it to keep it warm. it is a little bit spooky."
+                ],
+                [
+                    "Yes, together",
+                    "together. you hold the sword, i will hold the fire. 🔥"
+                ]
+            ]
+        }
+    ],
+    "update": "the computer has a new version! WYRM ROM {version}. it smells like fresh files. come see!",
+    "bye": [
+        "goodnight {you}. i will guard the desktop. 🐉",
+        "bye! don't turn off the power. i am in here."
+    ],
+    "save": {
+        "keys": [
+            "wyrm-rom.v1",
+            "wyrm-rom.v1.paint"
+        ],
+        "stats": {
+            "level": [
+                "data.dragons.0.level"
+            ],
+            "kb": [
+                "data.bytes"
+            ],
+            "folk": [
+                "data.folk"
+            ]
+        }
+    },
+    "gifts": [
+        {
+            "id": "badge",
+            "kind": "badge",
+            "name": "Hoard Keeper",
+            "motif": "💾",
+            "note": "i made you a badge! it is a floppy disk with a dragon on it. that is me. i am on it. 💾",
+            "paint": "a chunky blue 3.5 inch floppy disk shape with a silver shutter, and a tiny periwinkle baby dragon curled asleep on top of it around a little pile of gold coins",
+            "art": "elevenlabs"
+        },
+        {
+            "id": "selfie",
+            "kind": "selfie",
+            "name": "On the desktop",
+            "motif": "🔥",
+            "note": "selfie!! that is me on top of the File Manager. i was going to sneeze. i did sneeze. 🔥",
+            "paint": "sitting on the grey title bar of a window on a glowing teal 1980s computer desktop, chunky pixel folder icons behind, a tiny puff of pixel flame from its snout",
+            "art": "elevenlabs"
+        },
+        {
+            "id": "postcard",
+            "kind": "postcard",
+            "name": "The Kingdom",
+            "motif": "🏰",
+            "note": "greetings from the Kingdom of the Desktop! the Bitlings built a castle next to the trash can. it is the best castle. 🏰",
+            "paint": "a tiny pixel-art village of little wooden huts, a mill and a small stone castle with flags along the bottom of a glowing teal 1980s computer desktop, big chunky folder icons standing like hills behind it and a grey taskbar",
+            "art": "elevenlabs"
+        }
+    ],
+    "sprite": {
+        "art": "elevenlabs",
+        "w": 32,
+        "h": 40,
+        "rows": [
+            "s",
+            "se",
+            "e",
+            "ne",
+            "n"
+        ],
+        "frames": 3,
+        "subject": "Kibi, a chubby periwinkle-blue baby dragon standing upright on two stubby legs, cream belly, big round eyes, two little nub horns, small stubby wings and a curly tail"
+    },
+    "art": "fal"
+}

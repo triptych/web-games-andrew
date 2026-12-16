@@ -1,0 +1,118 @@
+{
+ "model": "gemini-nano-banana-2.1",
+ "style": "Pixel art in the style of a late-1980s PC game from the EGA and early VGA era (think Dungeon Master, early Sierra and LucasArts games): chunky clearly visible square pixels, a limited palette with ordered dithering, crisp dark outlines, warm torchlit colours. A cozy fantasy-inside-an-old-computer theme. No text, no letters, no numbers, no UI, no watermark, no signature, no frame.",
+ "key": "on a plain flat solid bright green (#00ff00) background with nothing else in it, no shadow on the ground, no gradient",
+ "dragon": "Kibi, a tiny chubby baby dragon: a round body, a big head with huge shiny black eyes with white highlights, two little horn nubs, stubby bat wings, four short legs, a curly tail with a small spade tip, smooth periwinkle-blue scales with a pale cream belly. Cute, not scary. No other colours on the body.",
+ "images": {
+  "title": {
+   "ar": "16:9",
+   "res": "2K",
+   "prompt": "{style} A cozy bedroom desk at night, seen slightly from above: a beige 1987 home computer with a chunky CRT monitor, a keyboard, a stack of floppy disks and a mug. On the glowing blue-teal screen a tiny periwinkle-blue baby dragon is asleep on a desktop folder icon, curled around a little hoard of shiny gold file icons, and a few pixel flames are licking out over the edge of the screen glass onto the desk. Soft blue screen glow and a warm lamp. The top third of the picture is dark empty wall, kept clear."
+  },
+  "hatchling": {
+   "ar": "16:9",
+   "res": "1K",
+   "prompt": "{style} A sprite sheet of three poses of the same character, side by side in a row, evenly spaced, each one whole and not touching the others, all the same size, all facing left in three-quarter view: {dragon} Pose 1: standing happily. Pose 2: asleep, curled up in a ball with its tail around itself, eyes closed. Pose 3: mouth open puffing a tiny harmless flame, wings raised. {key}"
+  },
+  "enemies": {
+   "ar": "4:3",
+   "res": "2K",
+   "prompt": "{style} A sprite sheet of twelve different monsters in a grid of four columns and three rows, each monster alone in its cell, centred, whole, facing the viewer (seen from the front, as in a first-person dungeon game), no grid lines, no borders, no labels. They are corrupted computer data turned into dungeon creatures. Row 1: a bit mite (a glowing six-legged bug made of tiny square pixels), an ink slime (a blob of black printer ink with eyes), a paper moth (a moth with wings of torn paper), a pixel ghoul (a hunched blocky ghoul with pale violet skin and glowing white eyes). Row 2: a joystick imp (a grinning red imp holding a joystick like a club), a glitch bat (a bat whose body breaks into colour stripes), a kernel golem (a stocky golem of grey circuit-board slabs and chips), a stack serpent (a snake made of stacked glowing orange blocks). Row 3: a sector wraith (a ragged hooded wraith with a cracked floppy-disk face), a magnet shade (a dark ghost wrapped in brown magnetic tape), a null spider (a black spider with a hollow purple void for a body), a static knight (an armoured knight made of grey TV static). {key}"
+  },
+  "wall-docs": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A seamless tileable texture of a dungeon wall seen straight on, filling the whole image edge to edge: big rough sandstone blocks the colour of old paper, with faint printed lines of tiny unreadable script in the mortar, a few dog-eared paper scraps stuck in the cracks. Even lighting, no shadows at the edges, no torch, no door, flat front view."
+  },
+  "icons": {
+   "ar": "4:3",
+   "res": "2K",
+   "prompt": "{style} A sheet of twelve desktop icons for a fantasy 1987 computer, in a grid of four columns and three rows, each icon alone in its cell, centred, whole, chunky and readable at small size, no grid lines, no borders, no labels. Row 1: a yellow manila folder, a folder made of woven twigs like a cozy bird nest with a little gold coin in it, a control panel with brass gears and a computer chip, an artist palette with a brush. Row 2: two dragon eggs joined by a glowing heart (breeding), a speckled egg under a warm red heat lamp (incubator), a tiny stone castle with a flag, a grey metal filing cabinet. Row 3: a black floppy disk with a metal shutter, a shiny rainbow compact disc, a sheet of paper with a folded corner and lines of scribbles (a file), a metal trash can. {key}"
+  },
+  "wyrmling": {
+   "ar": "16:9",
+   "res": "1K",
+   "edit_of": "hatchling",
+   "prompt": "The same dragon character, same colours, same pixel art style, same three poses in the same order and layout, all facing left, on the same bright green background. Now it is a little older, a wyrmling: a longer neck and body, a longer tail, slightly bigger wings, small pointed horns. Still friendly. No text.",
+   "reroll": "The first wyrmling edit came back almost the same as the hatchling, so it was re-rolled (edit of the hatchling sheet, 305 credits) with: Redraw this sprite sheet with the dragon clearly GROWN UP into a lanky teenage wyrmling. Keep the same periwinkle-blue scales, cream belly, pixel art style, bright green background, and the same three poses in the same order (standing, asleep curled up, puffing a flame), all facing right. Change its body a lot: no longer chubby or round; a slim long body, a long curving neck, a long whip tail twice as long, smaller eyes relative to the head, a narrower snout, wings twice as big, a row of small back spikes and two short pointed horns. It should look obviously older than the baby but not yet adult. No text."
+  },
+  "drake": {
+   "ar": "16:9",
+   "res": "1K",
+   "edit_of": "hatchling",
+   "prompt": "The same dragon character, same colours, same pixel art style, same three poses in the same order and layout, all facing left, on the same bright green background. Now it is a grown drake: four sturdy legs, a long neck, big spread wings, a ridge of spikes, swept-back horns. Still friendly. No text."
+  },
+  "wyrm": {
+   "ar": "16:9",
+   "res": "1K",
+   "edit_of": "hatchling",
+   "prompt": "The same dragon character, same colours, same pixel art style, same three poses in the same order and layout, all facing left, on the same bright green background. Now it is a full-grown ancient wyrm: long and serpentine, huge wings, a crown of long horns, a mane of spines. Still friendly. No text."
+  },
+  "boss-shredder": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A single big boss monster for a first-person dungeon game, facing the viewer, whole, centred, filling most of the image: The Shredder, a hulking paper-shredder monster: a steel box body on clawed legs, a mouth of whirling silver blades spitting confetti strips of paper, glowing amber eyes above the slot, arms made of bundled filing folders. {key}"
+  },
+  "boss-lich": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A single big boss monster for a first-person dungeon game, facing the viewer, whole, centred, filling most of the image: The High Score Lich, a skeletal lich king in tattered purple robes made of arcade cabinet art, a crown of glowing joystick knobs, holding a staff topped with a glowing red arcade button, coins orbiting it, cold blue eyes. {key}"
+  },
+  "boss-behemoth": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A single big boss monster for a first-person dungeon game, facing the viewer, whole, centred, filling most of the image: The Blue Screen Behemoth, a huge horned beast whose whole body is a glowing royal-blue screen with lines of white garbled code, heavy stone fists, cracked monitor-glass armour, a single white cursor blinking where its eye should be. {key}"
+  },
+  "boss-sector": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A single big boss monster for a first-person dungeon game, facing the viewer, whole, centred, filling most of the image: The Bad Sector, a giant demon made of a cracked black floppy disk: the shutter is its jaw full of teeth, scraps of brown magnetic tape whip around it like tentacles, frost on its edges, glowing red cracks. {key}"
+  },
+  "boss-nullwyrm": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A single big boss monster for a first-person dungeon game, facing the viewer, whole, centred, filling most of the image: The Null Wyrm, a vast skeletal dragon made of black nothing and purple glitch static, its body unravelling into falling pixels, hollow white eyes, a halo of corrupted rainbow CD-ROM shards behind it. Scary but stylised. {key}"
+  },
+  "wall-games": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A seamless tileable texture of a dungeon wall seen straight on, filling the whole image edge to edge: dark purple stone blocks set with old arcade-cabinet panels, faded neon trim, a few coin slots and tiny buttons, a crypt feel. Even lighting, no shadows at the edges, no torch, no door, flat front view."
+  },
+  "wall-system": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A seamless tileable texture of a dungeon wall seen straight on, filling the whole image edge to edge: dark iron plates and green-gold circuit-board panels riveted together, glowing orange traces like hot forge lines, heat vents. Even lighting, no shadows at the edges, no torch, no door, flat front view."
+  },
+  "wall-floppy": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A seamless tileable texture of a dungeon wall seen straight on, filling the whole image edge to edge: cold blue-grey barrow stones with thin frost, streaks of brown magnetic tape running between them like roots, small black floppy-disk shapes set into the stone like old tablets. Even lighting, no shadows at the edges, no torch, no door, flat front view."
+  },
+  "wall-cdrom": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A seamless tileable texture of a dungeon wall seen straight on, filling the whole image edge to edge: smooth black obsidian blocks with an iridescent rainbow CD-like sheen, thin violet glitch lines and floating square pixels in the cracks. Even lighting, no shadows at the edges, no torch, no door, flat front view."
+  },
+  "items": {
+   "ar": "4:3",
+   "res": "2K",
+   "prompt": "{style} A sheet of twelve items for a dungeon game, in a grid of four columns and three rows, each item alone in its cell, centred, whole, chunky and readable at small size, no grid lines, no borders, no labels. Row 1: a glowing orange-red crystal shard with tiny fire inside (ember data), a glowing icy cyan crystal shard (frost data), a glowing yellow crystal shard crackling with lightning (spark data), a glowing leafy green crystal shard with a tiny sprout (moss data). Row 2: a glowing violet-black crystal shard swirling with stars (void data), a rolled parchment spell scroll tied with a ribbon and glowing runes, a speckled dragon egg, a little heap of gold coins stamped like computer chips. Row 3: a wooden treasure chest bound in iron, a small iron birdcage with a tiny glowing round creature inside, a dark blue floppy disk glowing with magic light, a glowing round blue-white teleport rune circle on the floor. {magenta}"
+  },
+  "kingdom": {
+   "ar": "16:9",
+   "res": "2K",
+   "prompt": "{style} A sheet of eight tiny buildings and characters for a little kingdom that lives on a computer desktop, in a grid of four columns and two rows, each one alone in its cell, centred, whole, seen from the front at a slight angle from above, no grid lines, no borders, no labels. Row 1: a small round thatched hut with a round door, a windmill whose sails are made of circuit boards (a data mill), a stone well with a glowing blue water surface (a cache well), a little library with a book sign and tall windows. Row 2: a wooden watchtower with a lantern on top, a striped market stall with goods, a small fairytale castle with towers and banners, a Bitling: a tiny round glowing yellow creature like a single pixel with stubby legs, big eyes and a pointy wizard hat. {magenta}"
+  },
+  "dot": {
+   "ar": "1:1",
+   "res": "1K",
+   "prompt": "{style} A portrait of Old Dot, the elder of the Bitlings: a tiny round glowing yellow creature like a single pixel, very old and kind, with big round spectacles, a long white wispy beard, a tall floppy blue wizard hat with tiny stars, leaning on a walking stick made from a paperclip, smiling warmly, head and body shown, facing the viewer slightly to the right. {magenta}"
+  },
+  "ending": {
+   "ar": "16:9",
+   "res": "1K",
+   "prompt": "{style} Morning light through a window onto an old beige computer on a desk. On its screen the desktop has become a tiny kingdom: little houses, a windmill and a small castle between the icons, tiny glowing yellow creatures waving, and a big friendly periwinkle-blue dragon asleep curled around the castle like a guardian. Peaceful and happy. The top third is a calm sky-blue wall, kept clear."
+  }
+ },
+ "magenta": "on a plain flat solid magenta (#ff00ff) background with nothing else in it, no shadow on the ground, no gradient"
+}
