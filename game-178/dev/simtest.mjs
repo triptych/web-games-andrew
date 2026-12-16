@@ -2,6 +2,24 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {newGame,choose,help,step,serialize,deserialize,buy,duration,changes} from '../js/sim/game.js';
 import {tasks,STEP,OFFLINE,upgrades} from '../js/config.js';
+import {gait,advanceWalk} from '../js/view/walk.js';
+
+// Each limb must exchange roles after a step, not just the visible hand.
+const contact=gait(0),next=gait(1),passing=gait(.5);
+assert.deepEqual(contact.near,next.far);
+assert.deepEqual(contact.far,next.near);
+assert(contact.near.x>contact.far.x && contact.near.arm>0 && contact.far.arm<0);
+assert.equal(passing.near.lift,0);
+assert(passing.far.lift>0 && gait(1.5).near.lift>0);
+for(const direction of [-1,1]){
+    const origin={x:0,y:0,phase:0},target={x:direction*100,y:0};
+    const moving=advanceWalk(origin,target,.2,117);
+    assert.equal(moving.left,direction<0);
+    const planted=moving.x+direction*gait(moving.phase).near.x/10;
+    assert(Math.abs(planted-direction*contact.near.x/10)<1e-6);
+    assert.deepEqual(advanceWalk(moving,target,0,117),moving);
+    assert.equal(advanceWalk(moving,target,2,117).walking,false);
+}
 
 for(const file of ['sim/game','sim/bot','rng','config']){
     assert.doesNotMatch(readFileSync(new URL('../js/'+file+'.js',import.meta.url),'utf8'),/Math\.random|Date\.now|document\.|window\.|localStorage/);

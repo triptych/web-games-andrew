@@ -1,11 +1,13 @@
 import {tasks} from '../config.js';
+import {advanceWalk,drawWalk} from './walk.js';
 const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
-const [forest,room,mira,items]=['forest','room','mira','items'].map(name=>{
+const [forest,room,mira,items,walk]=['forest','room','mira','items','walk'].map(name=>{
     const img=new Image();img.src='art/'+name+'.webp';return img;
 });
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
-let w,h,dpr,stacked,field,side,cat,hero,world,t=0,x=44,y=82,inside=false,burst=-2;
+let w,h,dpr,stacked,field,side,cat,hero,world,walker,t=0,inside=false,burst=-2;
 function resize(){
+    walker=null;
     w=Math.round(window.visualViewport?.width || innerWidth);
     h=Math.round(window.visualViewport?.height || innerHeight);
     dpr=Math.min(devicePixelRatio,2);
@@ -104,11 +106,8 @@ function air(g,night){
 export function draw(g,dt){
     if(!g.paused && !calm.matches) t+=dt;
     const job=tasks[g.active] || {...tasks[11],pose:8};
-    if(inside!==job.inside){inside=job.inside;x=44;y=72;}
-    const dx=job.x-x,dy=job.y-y,dist=Math.hypot(dx,dy);
-    const stride=calm.matches?1:g.paused?0:Math.min(1,dt*12/Math.max(dist,.01));
-    x+=dx*stride;y+=dy*stride;
-    const walking=dist>.5 && !calm.matches;
+    const entering=inside!==job.inside;
+    inside=job.inside;
     const phase=(g.clock*3+480)%1440;
     const night=clamp((Math.abs(phase-720)-295)/120,0,1);
     const bg=inside?room:forest;
@@ -125,8 +124,17 @@ export function draw(g,dt){
     air(g,night);
     c.restore();
     const S=Math.min(field*.325,(w-side)*.39);
-    const X=clamp(left+W*x/100,S*.51,w-side-S*.5);
-    const Y=clamp(top+H*y/100,field*.67,stacked?field*.95:Math.min(field*.85,field-80));
+    // Resolve clamping before measuring travel: a cropped phone scene shouldn't
+    // keep the feet marching after the character reaches the edge.
+    const point=(x,y)=>({
+        x:clamp(left+W*x/100,S*.51,w-side-S*.5),
+        y:clamp(top+H*y/100,field*.67,stacked?field*.95:Math.min(field*.85,field-80))
+    });
+    const target=point(job.x,job.y);
+    if(entering) walker={...point(44,72),phase:0};
+    if(!walker || calm.matches) walker={...target,phase:0,walking:false};
+    else if(!g.paused) walker=advanceWalk(walker,target,dt,S);
+    const {x:X,y:Y,walking}=walker;
     cat=null;
     if(job.pose!==11){
         const cx=clamp(left+W*(job.x>=49 ? .33 : .555),S*.26,w-side-S*.26);
@@ -136,12 +144,13 @@ export function draw(g,dt){
         icon(8,cat.x,cy+S*.04,S*.38);
     }
     hero={x:X,y:Y,s:S};
-    const pose=walking?1+Math.floor(t*6)%2:job.pose;
+    const pose=walking?1:job.pose;
     oval(X,Y-3,S*(pose>=7?.34:.23),S*.05,'#3b260c50');
-    c.save();c.translate(X,Y-(walking?Math.abs(Math.sin(t*19))*5:0));
-    if(walking && dx<0) c.scale(-1,1);
+    c.save();c.translate(X,Y);
     const size=S*(pose>=7?.83:1);
-    if(mira.naturalWidth){
+    if(walking && walk.naturalWidth) drawWalk(c,walk,walker,S);
+    else if(mira.naturalWidth){
+        if(walking && walker.left) c.scale(-1,1);
         const row=Math.floor(pose/4);
         c.drawImage(mira,pose%4*362+2,[0,364,730][row],358,[358,359,354][row],-size/2,-size,size,size);
     }

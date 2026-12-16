@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Mossbell Cottage** (game-178) v1.0.1: Mira now swings both arms opposite her steps. The two old poses held her legs in nearly the same position; the new walk cycle follows distance traveled instead.
+
 ### Added
 
 - **[Mossbell Cottage](game-178/)** (game-178) v1.0.0: an idle woodland life with Mira and Maple.
