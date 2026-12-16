@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Citizen of Glimmerglen",
+   "motif": "🌳",
+   "note": "Official citizenship pin! That makes two of us. Population doubled. Mayorally speaking, a historic day, {you}. 🌳",
+   "paint": "a round mossy-green enamel pin with a golden acorn at its centre, a tiny leafy tree sprouting from it, and a little golden mayoral chain looping around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Fairy ring selfie",
+   "motif": "📸",
+   "note": "Me, dancing in the new fairy ring. Mayorally. The chickens refused to join. 📸",
+   "paint": "dancing joyfully in a softly glowing ring of mushrooms in a twilight forest glade, fireflies swirling, curious chickens watching from the edge and a great glowing tree behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Heartwood",
+   "motif": "🍃",
+   "note": "The Heartwood grew three leaves this week! THREE. I've sent you its portrait. Frame it, {you}. 🍃",
+   "paint": "a magical forest glade at golden hour, a great split Heartwood tree glowing softly with a few fresh green leaves, little farm plots, cottages and chickens along a winding path"
+  }
+ ]
 }

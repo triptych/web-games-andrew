@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Pinball Wizard Pin",
+   "motif": "⚡",
+   "note": "My jacket is full of pins and this is the best one. Now it's yours, {you}. Wear it loud. ⚡",
+   "paint": "a neon pink and cyan enamel pin shaped like a chrome pinball with a lightning bolt across it, two tiny flippers below and a synthwave sunset stripe around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Multiball selfie",
+   "motif": "📸",
+   "note": "Mid five-ball multiball. Snapped this between flips. I don't remember the rest. Legend status. 📸",
+   "paint": "grinning and holding a shiny silver pinball up to the camera, a chaos of chrome balls, glowing bumpers and shattering neon bricks lighting up the pinball table behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Table",
+   "motif": "🌆",
+   "note": "Postcard from inside the cabinet. It's always 1986 and always sunset. Bring quarters. 🌆",
+   "paint": "a glowing synthwave pinball playfield seen from above, neon bumpers and chrome rails, rows of glowing coloured bricks across the upper half and a giant pink sunset grid on the backglass"
+  }
+ ]
 }

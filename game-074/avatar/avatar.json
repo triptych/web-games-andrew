@@ -88,5 +88,31 @@
   ],
   "frames": 3,
   "subject": "a cute young angel boy with small soft white feathered wings, a faint golden halo, silver hair and a hopeful brave expression, ash on his cheek"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Feather of Dawn",
+   "motif": "🪶",
+   "note": "I kept my first feather that grew back. It's for you. So you know I'm still climbing. 🪶",
+   "paint": "a gleaming white enamel feather pin with a soft golden halo ring behind it, a tiny morning star set at its tip, gold edging"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Halo selfie",
+   "motif": "📸",
+   "note": "Vesper says selfies are vanity. Took one anyway. The Halo's glowing gold for you. 📸",
+   "paint": "smiling bravely with the golden Halo glowing in front of him, wings half spread, embers rising past, a lava sea and black volcanic cliffs of the Pit behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Pit",
+   "motif": "🌋",
+   "note": "The first circle. A lava sea! It's not nice, but it's very orange. Wish you were here, {you}. 🌋",
+   "paint": "a vast glowing lava sea under a red and black sky, jagged obsidian spires, geysers of fire and drifting embers, a faint pale light shining far above through the smoke"
+  }
+ ]
 }

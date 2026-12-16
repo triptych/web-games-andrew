@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Unit-07 Squad Patch",
+   "motif": "⚡",
+   "note": "Unit-07 squad patch! Only Skylark crew get these. Wear it with a cool pose, okay? Speed lines optional. ⚡",
+   "paint": "a shield-shaped embroidered patch in sunset orange and white with a stylised mech head and a lightning bolt, a little winged carrier silhouette above it and a gold stitched border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cut-in Pose Selfie",
+   "motif": "📸",
+   "note": "Did my cut-in pose for the camera. The speed lines are real. I don't know where they come from either! 📸",
+   "paint": "striking a dramatic anime pose with a two-finger salute and a sparkle, speed lines bursting behind, in the hangar of a flying carrier with a sunset-orange mech towering overhead"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Glass Prairie",
+   "motif": "💠",
+   "note": "The Glass Prairie at sunset, after the sortie. Cubeborn shards everywhere, sparkling like candy. Sunny says hi! 💠",
+   "paint": "a wide voxel prairie of shimmering glass grass at sunset, scattered glowing cube shards, the silhouette of a giant flying carrier in an orange and pink sky, blocky hills in the distance"
+  }
+ ]
 }

@@ -91,5 +91,31 @@
   ],
   "frames": 3,
   "subject": "a cute chubby mole with a tiny mining helmet with a lamp, little round glasses and a shovel, with dirt on his nose, standing upright"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Burrowguard Shovel Pin",
+   "motif": "💎",
+   "note": "Every burrow guard gets a shovel pin. You've dug in deep with me, {you}. Keep the tunnels twisty! 💎",
+   "paint": "a brown enamel pin shaped like a little mound of earth with a tiny silver shovel and a glowing violet crystal on top, a winding gold tunnel line looping across it"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Heart tunnel selfie",
+   "motif": "📸",
+   "note": "Me in the heart-shaped tunnel. The monsters walked it three times trying to find the point. 📸",
+   "paint": "proudly leaning on a shovel inside a winding heart-shaped dirt tunnel lit by a helmet lamp, a puzzled grub monster peeking around the bend and a friendly worm waving nearby"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Crystal Core",
+   "motif": "🔮",
+   "note": "The crystal core lit up the whole cavern tonight. It hummed. I hummed back. Wish you could hear it! 🔮",
+   "paint": "a cutaway view of brown earth layers with long twisty tunnels, little towers set into the dirt beside them, a huge glowing violet crystal core in a cavern at the bottom and grassy surface above"
+  }
+ ]
 }

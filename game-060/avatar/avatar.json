@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Defector's Brick",
+   "motif": "🧱",
+   "note": "Every Armada deserter gets one brick of honour. This one used to be my elbow. Wear it proudly, {you}! 🧱",
+   "paint": "a chunky square enamel pin shaped like a glossy red toy brick with four round studs on top, a tiny gold paddle and silver laser bolt crossed on its face, outlined in bright blue"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mothership selfie",
+   "motif": "📸",
+   "note": "Snuck back onto the mothership for a selfie by the snack bar. Still bad snacks. Still marching. 📸",
+   "paint": "winking and waving a blocky hand at the camera, a counter of sad grey snacks beside, rows of brick invaders marching in formation through the neon-lit mothership corridor behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from 1983",
+   "motif": "👾",
+   "note": "Postcard from the front line! The formation's speeding up again. Wish you were here. With the paddle, ideally. 👾",
+   "paint": "a curved glowing arcade monitor view of rows of colourful brick-built invaders marching above crumbling shields, a glowing plasma ball bouncing between them, cubes of shattered bricks tumbling, black space with red and blue neon"
+  }
+ ]
 }

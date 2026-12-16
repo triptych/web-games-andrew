@@ -97,5 +97,31 @@
   ],
   "frames": 3,
   "subject": "a cute retro 1980s 8-bit game console character on little legs, with a pixel smiley face on a small CRT screen, a chunky joystick arm and a cartridge slot hat"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ninth Cartridge",
+   "motif": "🕹️",
+   "note": "THIS IS A PIN OF MY NINTH CARTRIDGE. IT WAS EMPTY. NOW IT HOLDS OUR FRIENDSHIP. 1 BYTE. VERY DENSE. 🕹️",
+   "paint": "a rectangular enamel pin shaped like a chunky 1980s game cartridge in beige and brown, a tiny pixel heart on its label area, a rainbow stripe, silver contact pins at the bottom"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Lab window selfie",
+   "motif": "📸",
+   "note": "SELFIE AT THE LAB WINDOW. I USED ALL 16 COLOURS. THE EARTH IS IN IT. I MISS IT A LITTLE. 📸",
+   "paint": "pixel smiley face glowing on its screen and the joystick arm raised in a wave, beside a workbench of cartridges, a round window behind showing the blue Earth over the grey moon"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Tycho",
+   "motif": "🌙",
+   "note": "GREETINGS FROM TYCHO STATION. THE MOON. YEAR 3126. WISH YOU WERE HERE. YOU ARE. HELLO. 🌙",
+   "paint": "a moon base of white domes and glowing windows nestled in a grey crater, a starry black sky, the blue and white Earth rising over the jagged lunar horizon"
+  }
+ ]
 }

@@ -31,7 +31,9 @@
  * read for "how am I doing?", a question answered for friendship, a message
  * from the clock with a banner that opens its chat, a friend's game updated
  * (a message with a play link), a brand-new game calling, declining it, the
- * ▶ chip launching the game, and every avatar picture loading. A phone runs a
+ * ▶ chip launching the game, gifts (a badge, then a selfie and a postcard as
+ * you grow closer, drawn in the chat; the Gift Box and a gift opened big),
+ * and every avatar picture loading. A phone runs a
  * chat by touch.
  * The Lounge (./js/lounge.js): friends and games with a save walk in on their
  * sprites (every sprite sheet loads), the bartender walks eight ways with the
@@ -998,6 +1000,27 @@ async function messages() {
     await page.waitForFunction(() => !pocketGarden.top.busy);
     check((await page.locator('.view.is-top .b.them .b-x').last().textContent()) === scene.a[1][1], 'typing a choice gets its matching scene outcome');
 
+    // gifts (./js/gifts.js): a badge for meeting, then a selfie for Pals and a postcard for Buddies
+    await M(() => pocketGarden.messenger.grow('game-001', 40, 'test'));
+    await page.waitForFunction(() => pocketGarden.top.el.querySelectorAll('.b-gift').length >= 3, null, { timeout: 20000 });
+    await page.waitForFunction(() => [...pocketGarden.top.el.querySelectorAll('.b-gift img')].every((i) => i.complete && i.naturalWidth > 0), null, { timeout: 10000 });
+    const kinds = await page.locator('.view.is-top .b-gift').evaluateAll((bs) => bs.map((b) => b.className.match(/k-(\w+)/)?.[1]));
+    check(['badge', 'selfie', 'postcard'].every((k) => kinds.includes(k)), `Nova sends a badge, then a selfie and a postcard as you grow closer, each drawn in the chat (${kinds.join(', ')})`);
+    await page.screenshot({ path: path.join(OUT, 'msg-gifts.png') });
+    await M(() => import('./js/gifts.js').then((g) => pocketGarden.push(new g.GiftBoxView(pocketGarden, { m: pocketGarden.messenger }))));
+    await page.waitForFunction(() => pocketGarden.top.type === 'list' && pocketGarden.top.el.querySelectorAll('.row .gift-img').length >= 3);
+    await settle(page, 600);
+    check((await page.locator('.view.is-top .row.sel .r-text').textContent()).length > 0, 'the Gift Box lists every gift you have, newest first');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => pocketGarden.top.type === 'gift' && pocketGarden.top.el.querySelector('.gf-pic img')?.naturalWidth > 0);
+    const gv = await M(() => ({ name: pocketGarden.top.gift.name, note: pocketGarden.top.el.querySelector('.gf-note')?.textContent || '' }));
+    check(gv.name && gv.note.length > 10, `a gift opens big, with what they said ("${gv.name}")`);
+    await page.screenshot({ path: path.join(OUT, 'msg-gift.png') });
+    await page.keyboard.press('Escape');
+    await settle(page);
+    await page.keyboard.press('Escape');
+    await settle(page);
+
     // the clock: a friend texts, a banner drops in, tapping it opens the chat
     await page.keyboard.press('Escape');
     await settle(page);
@@ -1501,7 +1524,8 @@ async function musicScenario() {
  */
 async function liveScenario() {
     console.log('\nLive updates');
-    const src = fs.readFileSync(path.join(ROOT, 'js/gamedata.js'), 'utf8');
+    // as LF, so the patterns below match a Windows (CRLF) checkout too
+    const src = fs.readFileSync(path.join(ROOT, 'js/gamedata.js'), 'utf8').replace(/\r\n/g, '\n');
     const last = games[games.length - 1];
     const first = games[0];
     // the collection as it was before the newest game, and as it is now with a new version of the first

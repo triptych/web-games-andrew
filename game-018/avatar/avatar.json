@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Village Crest",
+   "motif": "🛡️",
+   "note": "Made a crest for our village. Everyone who helps build it gets one. You're on the wall now, {you}! 🛡️",
+   "paint": "a small wooden shield crest painted green and gold, a sword crossed over a little cottage roof, a wheat sprig on either side and iron studs around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Slime hat selfie",
+   "motif": "📸",
+   "note": "Selfie with a slime on my head. It bounced up there and stayed. I think we're friends now. Don't tell the blacksmith. 📸",
+   "paint": "laughing with a wobbly blue slime sitting on his head like a hat, standing on a sunny green hillside path, the little village with a watchtower and blacksmith smoke in the distance"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Our Little Village",
+   "motif": "🌄",
+   "note": "The view from our new watchtower. Three hills! Look, there's the troll. Still napping. Tomorrow's problem. 🌄",
+   "paint": "a peaceful village among green rolling hills under a sunny sky, a wooden watchtower, a smoking blacksmith forge, a market stall and a tavern, with a big troll asleep on a far hill"
+  }
+ ]
 }

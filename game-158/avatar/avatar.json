@@ -136,5 +136,31 @@
  },
  "updates": {
   "1.1.0": "CRYPTDOOR v1.1.0! Finish your first quest and I'll fit a graphics card: Options > Display switches to Hercules graphics. (Already done one? It's waiting.) Press G to Gear up the party. 📟"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "CRYPTDOOR Member",
+   "motif": "💾",
+   "note": "CONNECT! You're now an official CRYPTDOOR member, {you}. Badge number one. Well, number two. The Sysop had number one. 💾",
+   "paint": "a square enamel pin shaped like a floppy disk in dark blue and glowing phosphor green, a tiny black keyhole door on its label and a curly telephone cord looping around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Screen capture",
+   "motif": "📟",
+   "note": "I took a screen capture of myself! It took eleven minutes to download at 14400 baud. Worth every second. 📟",
+   "paint": "beaming a pixel smile and holding up a floppy disk in a dark computer room, rows of glowing green monitors and blinking modem lights behind, an empty cracked swivel chair to one side"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Beyond the Door",
+   "motif": "🕯️",
+   "note": "Wish you were here! A postcard from the dead realms behind the Door. The party says it's lovely. The party says that about everything. 🕯️",
+   "paint": "a glowing green doorway standing alone on a misty ashen plain, crumbling towers and dead trees beyond, a cracked crown-shaped moon in a dark green sky and tiny candle lights along a path"
+  }
+ ]
 }

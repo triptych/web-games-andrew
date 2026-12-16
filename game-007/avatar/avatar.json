@@ -92,5 +92,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Jade Leaf Seal",
+   "motif": "🍃",
+   "note": "For a thousand years I gave this to no one. The statues voted. You win, {you}. Keep it close and the temple will remember you. 🍃",
+   "paint": "a round carved jade medallion engraved with a golden leaf crown, a tiny glowing crystal set in its centre, edged with ancient gold spiral patterns"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with the statues",
+   "motif": "📸",
+   "note": "I asked the statues to smile for a selfie. They did not. They never do. I smiled enough for all of us. 📸",
+   "paint": "beaming and hovering beside a row of mossy ancient stone guardian statues in a vine-covered temple hall, the glowing crystal held up like a little lamp, golden light streaming through cracks"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Forgotten Temple",
+   "motif": "🌿",
+   "note": "This is the entrance, with its new vine mustache. Riddle: what's old, green and waiting for you? (It's the temple.) 🌿",
+   "paint": "a crumbling golden stone temple rising out of a dense green jungle, thick vines draped over its entrance like a mustache, mist in the trees and a faint glow deep inside the doorway"
+  }
+ ]
 }

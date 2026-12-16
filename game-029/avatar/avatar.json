@@ -82,5 +82,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Wayfarer's Boot Pin",
+   "motif": "🥾",
+   "note": "I give these to everyone I walk with. You're walking with me now, {you}. The road never ends. Neither does this friendship. 🥾",
+   "paint": "a little brown leather boot-shaped enamel pin, well worn with tiny stitched patches, a gold buckle and a small green sprout growing from the heel, edged in brass"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Roadside selfie",
+   "motif": "📸",
+   "note": "Selfie at mile who-knows-what. The view is road. Behind me is also road. I love it. 📸",
+   "paint": "grinning and leaning on the sword like a walking stick at the side of an endless dirt road, pots swinging from the backpack, a little goblin waving from a bush and rolling hills behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Endless Road",
+   "motif": "🌄",
+   "note": "Postcard from the road! A town's coming up. Maybe they'll have a festival. Maybe it'll be for me this time. 🌄",
+   "paint": "an endless dirt road winding over golden hills into a warm sunset, a cosy little town with glowing windows nestled in a valley ahead and wildflowers along the verge"
+  }
+ ]
 }

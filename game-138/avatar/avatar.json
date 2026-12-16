@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute drowsy purple dragon standing on its hind legs, with half-closed eyes, a tiny nightcap, holding a gold coin and a little glowing lantern"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hoard Coin Pin",
+   "motif": "🪙",
+   "note": "*yawn* Took a coin off my hoard for you. Don't tell me which one. I'll know. Then I'll forget. Zzz. 🪙",
+   "paint": "a thick gold coin pin stamped with a tiny curled sleeping dragon wearing a nightcap, a little lantern glowing beside it, a ring of moss-green enamel around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Nap-Off Selfie",
+   "motif": "💤",
+   "note": "Selfie from the nap-off. The slimes are asleep, the moss golem is my pillow, and I am the champion. Zzz. 💤",
+   "paint": "curled up snoozing with a lazy grin on a heap of gold coins, head resting on a mossy stone golem, sleepy slimes dozing nearby under a glowing lantern in a cosy cavern"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Crystal Grotto",
+   "motif": "💎",
+   "note": "The crystal grotto level you made, glowing at night. I'd sleep here if I wasn't already sleeping somewhere. 💎",
+   "paint": "a cosy underground crystal grotto with glowing pink and blue crystals, a still pool reflecting them, a little waterfall, glowcap mushrooms and warm braziers lighting mossy stone tunnels"
+  }
+ ]
 }

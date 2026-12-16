@@ -101,5 +101,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Steady Feet Medal",
+   "motif": "🏹",
+   "note": "The spire gives this to archers who learn to stand still. You've got the steadiest feet I know, {you}. 🏹",
+   "paint": "a teal enamel medal shaped like a tall stone spire, a glowing silver arrow pointing up through its centre, a small golden target at the top and a teal ribbon below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Above the clouds",
+   "motif": "📸",
+   "note": "Chapter nine, standing very still on a ledge above the clouds. Perfect posture for a selfie. 📸",
+   "paint": "standing perfectly still on a high stone ledge with a bow drawn and a glowing arrow nocked, a calm smile, clouds spread far below under a teal twilight sky"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Spire",
+   "motif": "🌌",
+   "note": "View from the top of Quiverspire. A hundred and twenty rooms of stairs and that bat from chapter 7, but worth it. 🌌",
+   "paint": "a towering stone spire rising above a sea of clouds at teal twilight, glowing windows spiralling up its sides, rope bridges and lava-lit ledges, the first stars appearing above"
+  }
+ ]
 }

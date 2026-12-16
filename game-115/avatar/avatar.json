@@ -95,5 +95,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hearthwick Founder Pin",
+   "motif": "🏡",
+   "note": "Every founder of Hearthwick gets a pin. That's you and me, {you}. I'm writing it in the Town Journal right now! 🏡",
+   "paint": "a round wooden pin with a warm orange enamel hearth flame in the centre, a tiny cottage roof above it, two crossed axes below and a carved border of leaves"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Town Journal selfie",
+   "motif": "📖",
+   "note": "Selfie by the new well! I'm holding up the Journal so you can see I wrote about you. Three pages. The squirrel's in there too. 📖",
+   "paint": "waving with an open leather journal held up proudly, a small stone well with a bucket alongside, cosy huts, a woodshed and tall trees in a sunny village clearing behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hearthwick at Harvest",
+   "motif": "🍎",
+   "note": "Look how big Hearthwick's grown! One hut, then a Woodshed, now an orchard and a river dock. Wish you were here for pie, {you}. 🍎",
+   "paint": "a cosy cartoon village in autumn, cottages with smoking chimneys, an apple orchard, a mill wheel turning beside a river dock, golden farm fields and tall trees all around under a warm evening sky"
+  }
+ ]
 }

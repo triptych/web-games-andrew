@@ -1,5 +1,110 @@
 # Future Games — Rounding Out the Collection
 
+## Five retro pitches after game-175
+
+These are proposed cartridge numbers, not reserved slots. **EXIT: 000001** would be my first pick: it gives the Garden's longest-running mechanical joke a happy ending. **WYRM ROM** has the most room for a companion to grow over many visits, and **The Last Palette** has a puzzle mechanic worth trying in a single room.
+
+### 176. DEAD AIR '89
+
+*Supernatural mystery · Radio simulation · Exploration*
+
+**Somewhere between the stations, there's a town that doesn't exist.**
+
+October 1989. You've inherited your uncle's amateur radio equipment, a box of unmarked cassettes and a handwritten frequency chart. One night you pick up the weather report from a mountain town that disappeared thirty years ago. They're expecting snow.
+
+- Work the chunky switches and tuning knobs on a desk crowded with glowing tubes, an oscilloscope and a flickering monochrome computer.
+- Pick voices out of procedurally generated broadcasts. Record a transmission, slow it down or play it backward, then triangulate its source on a hand-drawn map.
+- Talk to people in town as they begin to notice something is wrong. Compare broadcasts from alternate timelines, including a message from your future self.
+
+Every so often, you catch a transmission from inside another game in the collection.
+
+**Retro inspiration:** *Myst*, late-night AM radio, vintage shortwave equipment and 1980s paranormal television.
+
+### 177. WYRM ROM
+
+*Virtual pet · First-person dungeon crawler · Fantasy computer simulation*
+
+**There's a dragon living inside your computer, and it's eating your files.**
+
+Boot up a fictional 1987 home computer. A tiny dragon is asleep in a folder, curled around a hoard of shiny icons. When it sneezes, little pixel flames lick across your windows. Follow it into a directory and the desktop gives way to a torchlit corridor.
+
+- Explore procedurally generated dungeons inside the filesystem. Recover corrupted spells, forgotten applications and mysterious floppy disks.
+- Feed your dragon magical data fragments that change its appearance and abilities. Upgrade the computer to reach new regions, breed rare dragons and build a sanctuary on the hard drive.
+- Open the paint program after a few days away. Your dragon may have drawn a picture of you.
+
+Over time, tiny inhabitants build settlements between the icons. One morning you boot up and realize your desktop has become a kingdom.
+
+**Retro inspiration:** Windows 3.1, DOS shareware, *Dungeon Master*, Tamagotchi and early desktop pets.
+
+### 178. STAR TOW '84
+
+*Physics arcade · Space salvage · Roguelite*
+
+**Saving the galaxy is somebody else's job. You're here to haul away the wreckage.**
+
+Run an interstellar towing company out of a rusty orbital scrapyard. Your tug fits through the gap between two asteroids. The luxury liner swinging on the end of your cable most certainly does not.
+
+- Use cable tension and momentum to swing derelicts through asteroid fields. Slingshot heavy cargo around planets and line it up for a gentle docking.
+- Salvage alien machinery, luxury yachts and abandoned generation ships. Spend the proceeds on magnetic grapples, stronger engines, extra cables and a bigger yard.
+- Rescue eccentric stowaways who move into the station, open shops and offer increasingly ridiculous contracts.
+
+Glowing vector outlines leave phosphor trails as the wreck swings past your cockpit. A needle on the dash tells you just how close that cable is to snapping.
+
+**Retro inspiration:** *Asteroids*, *Gravitar*, *Lunar Lander* and the trading freedom of *Elite*.
+
+### 179. The Last Palette
+
+*Puzzle adventure · Metroidvania · Pixel-art fantasy*
+
+**The world has lost its color. Fortunately, you've found the original graphics editor.**
+
+In a kingdom reduced to four shades of gray, you find a magical palette in a ruined artist's tower. Each recovered color restores a rule of the world, but the hardware can display only **four active colors at once**. Swap one out and the whole kingdom changes immediately.
+
+| Color | What it does while active |
+|---|---|
+| Crimson | Ignites objects and wakes dormant creatures |
+| Azure | Fills lakes and restores dried rivers |
+| Emerald | Grows vines, trees and living bridges |
+| Gold | Powers machinery and ancient devices |
+| Violet | Reveals ghosts and forgotten architecture |
+| White | Illuminates hidden passages and secret writing |
+
+Drop Azure to drain a lake. Switch on Emerald to grow a bridge across the exposed bed, cross it, then bring Azure back to float a stranded boat. Which color can you afford to lose now?
+
+Every village you restore adds an instrument to the score. By the time you return to the tower, the lonely single-channel opening tune has become a full chiptune orchestra.
+
+**Retro inspiration:** Game Boy adventures, EGA graphics, *The Legend of Zelda*, *Lemmings* and vintage pixel-art editors.
+
+### 180. EXIT: 000001
+
+*Clockwork puzzle · Automation · Philosophical adventure*
+
+**After millions of unsuccessful attempts, one little robot decides to take a different step.**
+
+Beneath the Garden's Clock Tower, every robot marches toward the same exit and falls through the same broken walkway into the lava. You play the first one to look down.
+
+- Start with a single screen of chunky Amiga-style machinery. Rearrange conveyors, mechanical arms and switches to get the next robot off the line safely.
+- Record movements for other robots to repeat. A rescued unit can hold a switch for you, then teach the next arrival how to do it.
+- Find robots with peculiar talents, build a hidden community from salvaged parts and explore abandoned factory levels. A cheerfully malfunctioning announcer supplies clues about who built the place and what became of the invasion.
+
+Finishing the game permanently changes the Garden of Games. The walkway is repaired, rescued robots begin exploring the island, and the Foundry counter finally ticks over:
+
+```text
+SURFACE INVASION STATUS
+
+UNITS MANUFACTURED:  8,472,391
+UNITS REACHED EXIT:          1
+
+PLEASE STAND BY...
+
+NEW DIRECTIVE:
+EXPLORE.
+```
+
+**Retro inspiration:** *The Incredible Machine*, *Lemmings*, *Oddworld* and *The Lost Vikings*.
+
+## Original collection survey (games 001–033)
+
 A thematic look at the 33 games in this collection (`game-001` through `game-033`) and ideas for what to build next to fill the gaps. Unlike [docs/generic/suggestions.md](docs/generic/suggestions.md), which tracks missing **mechanics/genres** (solitaire, daily word puzzle, idle clicker, etc.), this doc looks at the **themes, settings, and subject matter** already established across the collection and proposes new games that either round out an underused theme cluster or remix a proven mechanic into a fresh setting.
 
 ## Theme clusters already well-covered

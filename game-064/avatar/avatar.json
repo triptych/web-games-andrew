@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Seahorse Knight Pin",
+   "motif": "🐴",
+   "note": "Every proper buccaneer gets a seahorse. It moves in an L. So do I, after rum. Welcome aboard, {you}! ⚓",
+   "paint": "an enamel pin of a carved seahorse chess knight in black and gold, a small skull on its chest, crossed cutlasses behind it, on a round teal wave-patterned shield"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Quarterdeck selfie",
+   "motif": "📸",
+   "note": "Selfie on the Flagship! Me parrot photobombed. Said 'checkmate' right after. Insufferable bird. 📸",
+   "paint": "laughing heartily on the deck of a pirate flagship, holding a seahorse chess piece aloft, a green parrot on his shoulder squawking, chequered sea and a stormy sky behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Deep",
+   "motif": "🐙",
+   "note": "The Kraken's waters. Pretty, eh? Don't park yer Flagship here. Trust me. Wish ye were here. 🐙",
+   "paint": "a wide teal sea laid out in a faint chequered pattern, little lighthouses on rocky islets, a swirling whirlpool and giant tentacles rising from the waves under a stormy golden sunset"
+  }
+ ]
 }

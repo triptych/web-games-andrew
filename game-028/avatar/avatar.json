@@ -135,5 +135,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Aethermoor Star",
+   "motif": "🌟",
+   "note": "This was my Academy pin. I saved it from the fire. I want you to have it, {you}. Whatever the prophecy says, you're in my story now. 🌟",
+   "paint": "a small silver star-shaped academy pin with a glowing violet crystal at its heart, delicate engraved constellation lines across its points and a thin deep violet enamel border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Party selfie",
+   "motif": "📸",
+   "note": "Made everyone pose for a selfie. Thane almost smiled. Sera marked the camera. Orin was fishing. The fish won again. 📸",
+   "paint": "smiling softly with the glowing staff over one shoulder at a twilight campfire, a knight in armour, an elf archer and a hooded warlock gathered around, a fishing rod propped by a riverbank behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Aethermoor Ruins",
+   "motif": "🏛️",
+   "note": "The Academy ruins from the forest edge. They still glow at night. I'm going back, {you}. Wish you were here. Well, you will be. 🏛️",
+   "paint": "a violet twilight forest opening onto the broken towers of a ruined academy, glowing cyan crystal light spilling from shattered arches, a misty lake below and faint stars above"
+  }
+ ]
 }

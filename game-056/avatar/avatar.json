@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Emberhold Garrison Pin",
+   "motif": "🏰",
+   "note": "Welcome to the garrison! You're the second one to get this pin. The cat was first. 🏰",
+   "paint": "a red enamel shield-shaped pin with a golden flame emblem over a small squat stone tower, a tiny longbow crossed behind it and a polished bronze rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Tower top selfie",
+   "motif": "📸",
+   "note": "Me on the tower at sunset with our best scout. She's not looking at the camera. She's looking at goblins. 📸",
+   "paint": "posing proudly with a longbow on the stone battlements at sunset, a ginger cat sitting on the wall beside, banners flapping and a goblin far below waving politely"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Emberhold",
+   "motif": "🔥",
+   "note": "Emberhold today: walls, a ballista and a mage who still has his hat. Mostly. It started as one tower and me! 🔥",
+   "paint": "a sturdy fantasy castle keep at golden sunset, stone walls and towers with flame banners, five dirt lanes stretching away across green fields, a ballista on the ramparts and smoke in the distance"
+  }
+ ]
 }

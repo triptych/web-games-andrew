@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Galactic Card Shark",
+   "motif": "👽",
+   "note": "EARTHLING {you}. YOU ARE NOW AN HONORARY CITIZEN OF MY PLANET. THIS BADGE PERMITS YOU TO SIT AT ANY CARD TABLE. 👽",
+   "paint": "a round chrome badge shaped like a flying saucer, a fan of three playing cards with red heart pips rising from its dome, a little green antenna on top and a ring of tiny blinking lights around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Milkshake selfie",
+   "motif": "🥤",
+   "note": "THIS IS ME WITH YOUR 'MILKSHAKE'. I HAVE HAD ELEVEN. THE COWBOY'S HAT IS ALSO PICTURED. IT IS MINE NOW. 🥤",
+   "paint": "sipping a tall milkshake through a straw, a cowboy hat perched on top of the helmet, a fan of cards in the other hand, a 1950s roadside diner counter in black and white behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings, Gila Flats",
+   "motif": "🛸",
+   "note": "GREETINGS FROM GILA FLATS, NEVADA. THE SKY IS ACCEPTABLE. MY SAUCER IS VISIBLE. THE DENT IS NOT. DO NOT ASK. 🛸",
+   "paint": "a black and white 1950s desert night, a flying saucer hovering above a lonely highway diner, saguaro cacti, rocky mesas and a big bright moon over the flat Nevada desert"
+  }
+ ]
 }

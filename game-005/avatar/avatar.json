@@ -88,5 +88,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Spark Sigil",
+   "motif": "🔥",
+   "note": "Made you a sigil from my brightest spark. It orbits a bit. That's normal. Welcome to the party, {you}. 🔥",
+   "paint": "a round dark violet enamel pin with a glowing orange flame sigil in the centre, three tiny golden sparks orbiting it on a thin silver ring, and a deep purple hood-shaped rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mid-swarm selfie",
+   "motif": "📸",
+   "note": "Selfie at minute 14. Yes, those are all monsters. No, I can't stop moving for a photo. Standing still is how heroes become puddles. 📸",
+   "paint": "winking with the staff raised high and orbiting sparks blasting outward, an endless swarm of little monsters circling in the violet night behind, glowing green experience gems scattered everywhere"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Swarm",
+   "motif": "🌌",
+   "note": "The battlefield after the wave ends. So quiet. So many XP gems. Wish you were here to help me pick them up. 🌌",
+   "paint": "a vast dark violet plain at night scattered with thousands of glowing blue and green gems, faint colourful spark trails fading in the sky and a few broken stone ruins on the horizon"
+  }
+ ]
 }

@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Mythic Friend Sigil",
+   "motif": "✨",
+   "note": "A Mythic-rank friendship sigil. Odds of one: astronomical. Like me. And now you, {you}. ✨",
+   "paint": "a golden star-shaped medal with a glowing blue sigil at its centre, five small gems in red, blue, green, white and violet on its points, and white enamel wings at the sides"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Summoning circle selfie",
+   "motif": "📸",
+   "note": "Me, the moment I was summoned. I came out of the circle already posing. Rarity has its perks. 📸",
+   "paint": "striking a confident heroic pose with a sparkly wink, stepping out of a blazing golden summoning circle, rings of light and sparks swirling up in a royal blue throne hall"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Sigil Throne",
+   "motif": "👑",
+   "note": "The Sigil Throne, mostly glued back together. Our Overlord sat in it for a picture and changed outfits twice. 👑",
+   "paint": "a vast royal blue throne hall with a cracked golden throne on a high dais, glowing summoning circles on the floor, hanging banners and toon-shaded pillars lit by shafts of golden light"
+  }
+ ]
 }

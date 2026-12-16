@@ -127,5 +127,31 @@
   ],
   "frames": 3,
   "subject": "a small young fairy girl with rosy cheeks, short wavy silver-lavender hair with tiny white star flowers, pointed ears, iridescent dragonfly wings, a pale pink rose-petal dress, holding a tiny glowing lantern"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Glimmerglade Lantern",
+   "motif": "🏮",
+   "note": "Every friend of the glade gets a lantern pin. It glows a tiny bit whenever a wisp is near. Pin it on, {you}! ✨",
+   "paint": "a round pastel lavender enamel pin shaped like a glass bell-flower with a tiny glowing gold lantern inside, little silver star flowers and four colourful wisp dots around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Tulip nap selfie",
+   "motif": "🌷",
+   "note": "The Moonmoth dusted me again! Took a selfie in my tulip before I dozed off. Bramble photobombed. Of course he did. 🌷",
+   "paint": "sleepily smiling and curled inside an open pink tulip with a little lantern in her lap, a round spiny hedgehog with blackberries on its spines peeking in beside her, glowing glass bell-flowers in the twilight glade behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Grandmother Willow",
+   "motif": "🌳",
+   "note": "Greetings from the heart of the glade! Every bell-flower here is lit again, thanks to you. Grandmother Willow says hello. Very slowly. 🌳",
+   "paint": "an enormous ancient willow tree in a twilight meadow, its drooping branches hung with glowing glass bell-flowers, colourful wisps of light drifting between them, fireflies and a soft pink and lavender sky"
+  }
+ ]
 }

@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Free Roost Crest",
+   "motif": "🐲",
+   "note": "Every rider of the last free roost wears this crest. Now you do too, {you}. No Chain will ever touch it. 🐲",
+   "paint": "a round sky-blue enamel crest with a white dragon spreading its wings over a floating island, a broken black chain beneath its claws and a polished gold rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Feeding time selfie",
+   "motif": "🐟",
+   "note": "Selfie at feeding time! My dragon sneezed sparkles right as I took it. Also there is fish everywhere. EVERYWHERE. 🐟",
+   "paint": "laughing while holding a big fish up high as a hungry young dragon stretches for it, sparkles in the air, a roost of wooden nests on a floating sky island and bright blue clouds behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Skyreach",
+   "motif": "🌈",
+   "note": "The Skyreach Isles from dragonback. Emberfall is the little village with the red roofs. Wish you could fly with us, {you}. 🌈",
+   "paint": "floating sky islands drifting above a sea of clouds in bright painterly blue, waterfalls spilling off their edges, a small hill village with red roofs on one, and distant dragons wheeling in the sunshine"
+  }
+ ]
 }

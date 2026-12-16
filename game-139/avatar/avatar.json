@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Clean Slate Token",
+   "motif": "🃏",
+   "note": "My old guild token. I scratched off the dagger and carved a teacup. Fresh start, {you}. Pairs to thirteen, always. 🃏",
+   "paint": "a round blackened silver token with a teacup engraved over a scratched-away dagger, a tiny king playing card inlaid in ivory enamel, a crescent moon and stars around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Inn Cat Selfie",
+   "motif": "🐈",
+   "note": "The inn cat insisted on being in the picture. It sat on the deck. Again. Some rivals can't be beaten. 🐈",
+   "paint": "smiling softly while holding a teacup, a fluffy cat sitting squarely on a fanned deck of cards on the table, in a warm candlelit inn at night"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Inn at Night",
+   "motif": "🌙",
+   "note": "The inn from the road at night. Warm windows, cold tea, one rival a night. Retirement suits me. Come by sometime. 🌙",
+   "paint": "a cosy timber inn on a quiet cobbled street at night, warm candlelit windows, a lantern swinging by the door, a cat on the doorstep and the rooftops of a sleeping city beyond under the moon"
+  }
+ ]
 }

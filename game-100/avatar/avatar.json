@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Mirrorball Medallion",
+   "motif": "🪩",
+   "note": "You're on the guest list forever now, baby! Wear it under the lights and watch it sparkle. 🪩",
+   "paint": "a round gold medallion covered in tiny mirror tiles like a disco ball, a glossy pink enamel star at the centre, rainbow rhinestones around the rim, hanging from a sequinned purple ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Dancefloor selfie",
+   "motif": "💃",
+   "note": "Selfie mid-hustle! There are 400 of me in the mirrorball and every single one looks fabulous. 💃",
+   "paint": "striking a pointing-to-the-sky disco pose with one hip out, holding a sparkly microphone, a glowing grid of lit dancefloor tiles, a giant spinning mirrorball and sweeping rainbow spotlights behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Saturday Night Forever",
+   "motif": "🌟",
+   "note": "Wish you were here, {you}. The floor runs right to the horizon and it's always Saturday night. Get your boots on, baby. 🌟",
+   "paint": "a glowing 70s disco floor of coloured glass tiles stretching off to the horizon, a giant mirrorball hanging in a starry purple sky, a sunburst wall of orange and pink rays and sweeping rainbow spotlight beams"
+  }
+ ]
 }

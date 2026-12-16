@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Crow Feather Charm",
+   "motif": "🪶",
+   "note": "A hedge witch charm, tied with rue and rosemary. Marga says friends get one. Keep it near, {you}. The crows will know you. 🪶",
+   "paint": "a round black and white enamel pin of a crow feather crossed with a sprig of rosemary, a thin silver crescent moon above, tiny twine knots wrapped around, drawn in fine ink linework"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Old mill selfie",
+   "motif": "📷",
+   "note": "Selfie by the old mill. I look brave. I was not brave. A crow sneezed. 📷",
+   "paint": "holding a lit lantern high with a nervous but determined smile, a crow perched on her shoulder, the dark silhouette of an old watermill and misty ink-drawn trees behind, in black and white"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hemlock Hollow by Night",
+   "motif": "🌙",
+   "note": "Hemlock Hollow from the hill. The town looks so peaceful. It isn't. Keep an eye on the Governor's house, {you}. 🌙",
+   "paint": "a misty gothic village in a hollow, crooked rooftops and a tall church spire, a watermill by a stream, crows on bare branches and a thin crescent moon over black and white ink-drawn hills"
+  }
+ ]
 }

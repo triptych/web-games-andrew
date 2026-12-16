@@ -102,5 +102,31 @@
   ],
   "frames": 3,
   "subject": "a cute chibi old merchant grandmother with a big sun hat, round glasses, a coin pouch belt and a ledger book"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Merchant's Guild Coin",
+   "motif": "🪙",
+   "note": "My old guild coin, dearie. Forty years on the road and I never once spent it. Show it in any of the thirteen towns and they'll know you're mine. 🪙",
+   "paint": "a thick round brass guild medallion stamped with a tiny wooden handcart and a pair of balance scales, a ring of wheat ears around the edge, worn shiny at the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Hearthmere Market Selfie",
+   "motif": "📸",
+   "note": "Took this at the Hearthmere market. The cheese man insisted on being in it. Cheese is still up two coins, by the way. Scandal! 📸",
+   "paint": "chuckling with a ledger open in one hand and a wedge of cheese in the other, beside a busy cheese stall at a village market, golden farm fields beyond"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Road from Hearthmere",
+   "motif": "🌾",
+   "note": "Here's the road out of Hearthmere, where you started. Every merchant walks it once with big dreams and a creaky cart. 🌾",
+   "paint": "a winding dirt road leaving a sunlit farming village of thatched cottages and windmills, golden wheat fields and hedgerows on either side, distant blue hills and a market town on the horizon"
+  }
+ ]
 }

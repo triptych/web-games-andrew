@@ -141,5 +141,31 @@
   ],
   "frames": 3,
   "subject": "Pip Quillfeather, a small round brown owl standing upright, big amber eyes, a cream speckled chest, a little green explorer's cap with a white quill feather, carrying a rolled parchment map"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Beacon Lantern Pin",
+   "motif": "🏮",
+   "note": "Every friend of the map tent gets one. It's a little Beacon Lantern, so you'll never get lost. Twice, maybe. 🏮",
+   "paint": "a round forest-green enamel pin with a tiny glowing golden lantern at its center, a curling white quill feather behind it and a ring of rolled parchment edges around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Map tent selfie",
+   "motif": "🗺️",
+   "note": "Selfie in the map tent! The mist on my map is thinner since you lit that beacon. I had to buy more ink for the edges. 🗺️",
+   "paint": "proudly holding up a half-drawn parchment map with one wing inside a cosy canvas map tent, an inkpot and quills on a crate, hanging lanterns and a misty forest glimpsed through the flap"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Oakhaven Outpost",
+   "motif": "🌲",
+   "note": "Greetings from Oakhaven Outpost, at the top of the Deepwood. Wick's lantern is the little light going down the path. 🌲",
+   "paint": "a cosy woodland outpost of tents and treehouses among giant mossy oaks, glowing lanterns strung between branches, a winding path descending into a deep misty forest with a distant beacon lighting the fog"
+  }
+ ]
 }

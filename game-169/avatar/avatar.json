@@ -125,5 +125,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Squadron Patch",
+   "motif": "☀️",
+   "note": "Official Supernova Squadron patch! I've got the same one on my jacket, so now we match, {you}. You've got this! ☀️",
+   "paint": "a round embroidered space squadron patch in orange and navy, a smiling golden sun at its center with a tiny white starfighter streaking across it, little gold stars around the border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mission Control selfie",
+   "motif": "📸",
+   "note": "Selfie at the console! See all the gold star stickers? One for every boss. Crabbo-Tron's is a crab. Obviously. 📸",
+   "paint": "giving a big thumbs up at a busy mission control console covered in glowing screens and gold star stickers, a crab-shaped sticker in pride of place, a huge window full of stars behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Big Sunny",
+   "motif": "🌞",
+   "note": "Greetings from Big Sunny! She did a little twinkle when the shuttle flew past. Told you! Vorgoth can't have her. 🌞",
+   "paint": "a huge friendly golden sun glowing in a colourful space sector, rainbow nebula clouds, little ringed planets and asteroid fields around it and a sparkling starbase orbiting in the foreground"
+  }
+ ]
 }

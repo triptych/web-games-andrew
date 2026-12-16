@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Scrapper's Cog",
+   "motif": "⚙️",
+   "note": "Welded this cog myself. It's a friendship cog. Very official. Don't spin it too fast. 🔩",
+   "paint": "a chunky brass gear-shaped badge with riveted copper edges, a little round glass eye set in the middle, a tiny wrench and bolt crossed beneath, rusty orange patina"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Junk heap selfie",
+   "motif": "📸",
+   "note": "Selfie on top of the biggest junk heap on Midden! Took my toaster eye. Everything looks a bit golden. 📸",
+   "paint": "waving a little scrap arm from the top of a towering heap of rusted machinery and starship parts, holding up a shiny bolt, a smoking crashed starship and orange sunset behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hello from Cinderwick",
+   "motif": "🏭",
+   "note": "Cinderwick at sunset! Best scrap in the galaxy. Smells like oil and dreams. Wish you were here. 🏭",
+   "paint": "a steampunk shanty town built from starship hulls and smokestacks on a junk planet, chimneys puffing, hills of scrap and a huge rusted starship wreck under a hazy orange sunset"
+  }
+ ]
 }

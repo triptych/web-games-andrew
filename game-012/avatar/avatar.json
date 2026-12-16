@@ -105,5 +105,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Card Zero Pin",
+   "motif": "🃏",
+   "note": "Every journey starts with card zero, and so does every friendship! This pin is for you, {you}. My little dog licked it. Sorry. 🃏",
+   "paint": "a small rectangular tarot-card-shaped enamel pin in midnight indigo with a gold border, a white rose and a tiny white dog in the centre, and golden star sparkles in each corner"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cliff edge selfie",
+   "motif": "📸",
+   "note": "Selfie right at the edge of the cliff! What's down there? No idea. Let's find out. My dog says no. My dog is usually right. 📸",
+   "paint": "grinning with one foot stepping off a sunny cliff edge, the bindle swinging over a shoulder and the white rose held aloft, the little dog tugging back, a glowing golden wishing well far behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from The World",
+   "motif": "🌟",
+   "note": "Postcard from past the last Threshold. The World is real and it's beautiful. Wish you were here. Draw me again soon! 🌟",
+   "paint": "a winding path of glowing stepping stones across a starry midnight indigo plain, passing through ten floating golden archways toward a radiant wreathed globe shining in the sky"
+  }
+ ]
 }

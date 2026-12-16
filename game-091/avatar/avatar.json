@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lucky Seven Star",
+   "motif": "🎰",
+   "note": "A gift for my new favourite gambler, {you}. Lucky seven, solid gold. Odds of us being friends? One hundred percent, darling. 🎰",
+   "paint": "a gold star-shaped medal with a chrome rim and a glossy red enamel lucky seven at its centre, tiny rhinestones on each star point and a little cherry charm dangling below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Fortune Engine selfie",
+   "motif": "✨",
+   "note": "Selfie on the payline, darling. Three cherries behind me. You know what that means: fire! ✨",
+   "paint": "winking and blowing a kiss while leaning on the chrome lever of a giant slot machine, three glowing reels of cherries and stars behind, a comet streaking past a round porthole"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the House",
+   "motif": "🌌",
+   "note": "The House stole every star but this one. Pretty, for a cheat's casino. Let's go win the rest back. 🌌",
+   "paint": "a glittering casino space station shaped like a giant roulette wheel floating at the edge of dark space, neon lights in gold and magenta, empty star sockets in the sky and one lone shining star nearby"
+  }
+ ]
 }

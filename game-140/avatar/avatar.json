@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute ghostly old sorcerer made of grey ink lines, a long wispy beard, a tall hat with stars, faint and translucent, holding an open book"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Rose Ward Seal",
+   "motif": "🌹",
+   "note": "The seal of the Rose Ward, the first one you broke. Crimson suits you. I'd forgotten how much I missed it. 🌹",
+   "paint": "a round grey wax seal with a single vivid crimson rose at its centre, the colour rippling out into the ash-grey wax around it, tiny stars pressed around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Margin Selfie",
+   "motif": "📖",
+   "note": "Drew you a selfie in the margins. The handwriting's wobbly but the beard is magnificent. I'd offer tea, but ink can't pour. 📖",
+   "paint": "waving cheerfully while leaning out of the margin of an open spellbook, a quill tucked behind one ear, in a grey castle library with a single crimson rose in a vase"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Velmaris in Colour",
+   "motif": "🎨",
+   "note": "Velmaris, as it was before the Order greyed it. We'll see it this way again, apprentice. One ward at a time. 🎨",
+   "paint": "a sweeping gothic landscape of castles, forests and a winding river, the left side drained to ash grey while the right blooms with crimson, amber, sapphire and gold under a dawn sky"
+  }
+ ]
 }

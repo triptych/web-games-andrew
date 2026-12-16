@@ -97,5 +97,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "On Target Badge",
+   "motif": "📦",
+   "note": "This badge goes on you like a crate goes on a target. Perfect fit. Welcome to the crew, {you}. 📦",
+   "paint": "a square wooden crate-shaped badge with dark plank lines and metal corner brackets, a red and white target ring painted on its front, edged in yellow and black hazard stripes"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with a crate",
+   "motif": "📸",
+   "note": "Me and my favourite crate. We just finished a level. Zero pulls. I'm so proud of us. 📸",
+   "paint": "giving a big thumbs up and leaning proudly on a wooden crate sitting perfectly on a glowing target square, a tidy warehouse floor grid and more crates stacked behind under warm hanging lamps"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Big Warehouse",
+   "motif": "🏭",
+   "note": "The warehouse at closing time. Every crate on its target. Zero corners. Okay, some corners. It's still beautiful. 🏭",
+   "paint": "a cosy wooden warehouse interior in golden evening light, neat rows of crates sitting on glowing target tiles across a checkered floor, tall shelves and warm sunbeams through high windows"
+  }
+ ]
 }

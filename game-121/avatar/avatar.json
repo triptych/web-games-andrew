@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Crystal Ball Brooch",
+   "motif": "🔮",
+   "note": "The cards said I'd give you this. Wear it over your heart, my dear, and the crystal ball might start liking you better than me. 🔮",
+   "paint": "an oval plum velvet brooch with a tiny glass crystal ball set in twisted gold, a crescent moon and three little stars engraved around the rim, small gold coins dangling beneath"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Moon Card Selfie",
+   "motif": "🌙",
+   "note": "Took this with the Moon card. It winked again, I swear it. The baker says hello. He still has flour on his nose. 🌙",
+   "paint": "winking playfully while holding up a single tarot card beside a glowing crystal ball, at a round table under a plum velvet canopy lit by flickering candles"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hollowmere by Moonlight",
+   "motif": "🌕",
+   "note": "From Hollowmere, where the wagon first stopped. I read my very first fortune by that lantern. It was about a goat. 🌕",
+   "paint": "a little plum-coloured caravan wagon with a glowing lantern parked at the edge of a sleepy cobbled village at night, crooked cottages, a raven on a fence and a big full moon over misty hills"
+  }
+ ]
 }

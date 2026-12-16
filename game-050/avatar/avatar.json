@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute small green book dragon standing upright on its hind legs, wearing round reading glasses, hugging an open glowing book, with a quill tucked behind its horn"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Friend of Lumenhall",
+   "motif": "📚",
+   "note": "Honorary Friend of the Library! Lifetime borrowing rights. Late fees waived. Fire breath still forbidden, {you}. 📚",
+   "paint": "a round bronze pin shaped like an open book with glowing pages, a tiny green coiled wyrm resting on top, and small red, blue, green and yellow gems set around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Reading nook selfie",
+   "motif": "📸",
+   "note": "Me in my favourite chapter. You can see the ink smudge footprint, top left. I'm still cross. 📸",
+   "paint": "peering over its reading glasses with a cross little frown, pointing at a dark ink footprint smudged across a glowing open book, tall library shelves and floating candles behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Great Library",
+   "motif": "💎",
+   "note": "The Great Library of Lumenhall with eight of thirteen books home again. The shelves look happier already. 💎",
+   "paint": "a grand magical library hall with towering curved shelves, floating glowing books, sparkling coloured gems drifting in the air and warm golden light pouring through tall arched windows"
+  }
+ ]
 }

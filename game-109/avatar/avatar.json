@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Aurora Squadron Wings",
+   "motif": "⭐",
+   "note": "Rookie, you're on my squadron roster for good now. Wear these with pride, {you}. And please land straight. ⭐",
+   "paint": "a pair of chrome pilot wings in 8-bit pixel style with a teal enamel star at the centre, a ribbon of green and purple aurora stripes across the middle and tiny pixel sparkles on the wing tips"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Bridge selfie",
+   "motif": "🎧",
+   "note": "Selfie on the bridge. The captain spilled coffee on the radar again, you can see it there. Don't tell him I sent this. 🎧",
+   "paint": "winking and pointing a pencil at the camera with a clipboard under one arm, a glowing green radar screen with a coffee stain on it behind, blinking retro computer panels across the carrier bridge"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "View from the Aurora",
+   "motif": "🚀",
+   "note": "View from the flight deck. Calm skies tonight, for once. Enjoy it, rookie. Next wave launches at dawn. 🚀",
+   "paint": "the long flight deck of a huge space carrier stretching into starry space, rows of glowing landing lights, a swirling green and purple nebula ahead and a planet on the horizon, in bright 8-bit arcade colours"
+  }
+ ]
 }

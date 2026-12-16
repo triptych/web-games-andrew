@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Clay Spoon Medal",
+   "motif": "🥄",
+   "note": "I pinched you a medal! It's a wooden spoon. Well, a clay spoon. It squished a bit. Still beautiful! 🥄",
+   "paint": "a round plasticine medal with visible thumbprints, a little cream clay spoon pressed into a terracotta disc, a border of tiny blue clay polka dots and a red clay ribbon loop"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Kitchen Selfie",
+   "motif": "📸",
+   "note": "Selfie in my new kitchen! The stove, the table, the pots. You made it all. Come, sit, there's clay pasta! 📸",
+   "paint": "laughing and stirring a big pot of plasticine pasta on a little clay stove, a pastel claymation kitchen with a checked tablecloth and hanging pots behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Clay House",
+   "motif": "🏡",
+   "note": "Here's the whole house, open like a doll's house. Pip, the twins, Mr. Biscuit, all cosy thanks to you. 🏡",
+   "paint": "a cut-away claymation doll's house diorama with cosy rooms stacked together, a kitchen, an attic studio, a greenhouse parlour and a playroom full of plasticine furniture and warm lamps, soft pastel light"
+  }
+ ]
 }

@@ -102,5 +102,31 @@
   ],
   "frames": 3,
   "subject": "a super cute round raindrop character with little arms and feet, big glossy eyes and a sleepy happy smile"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Little Droplet Pin",
+   "motif": "💧",
+   "note": "A pin shaped like me! Plip plop. Now you can carry a little bit of rain everywhere you go. 💧",
+   "paint": "a glossy round enamel pin shaped like a plump blue raindrop with a tiny white highlight, set in a silver rim with little beads of clear glass dotted around it"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Station Window Selfie",
+   "motif": "📸",
+   "note": "Selfie on the window at the lighthouse stop! I'm the shiny one. The lighthouse is the tall one. 📸",
+   "paint": "smiling sleepily while rolling across a half-wiped misty train window, a clear streak in the glass showing a lighthouse on a rocky shore at night"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Night Train",
+   "motif": "🚃",
+   "note": "Here's the train I live on. It hums all night and never minds the rain. Wish you were on board with us. 🚃",
+   "paint": "a softly lit night train winding along a rainy coastline, warm amber windows glowing, wet hills, a distant lighthouse beam and blurry town lights reflected in puddles"
+  }
+ ]
 }

@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lattice Apprentice Pin",
+   "motif": "🧪",
+   "note": "Every apprentice gets a pin when they find a lab partner. I found you, {you}! It only smells a little like smoke. 🧪",
+   "paint": "a square purple enamel pin with a tiny three by three gold lattice, a little cracked cauldron bubbling green in the centre square and tiny glass flask charms at each corner"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cauldron selfie",
+   "motif": "📸",
+   "note": "Selfie with my cauldron! It hissed during the photo. That's its happy hiss. I think. Also I cleared two lines at once! 📸",
+   "paint": "grinning with a thumbs up beside the bubbling cracked cauldron, a glowing nine by nine workbench lattice of coloured tiles behind her and shelves of potion bottles"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Master's Workshop",
+   "motif": "🔮",
+   "note": "The workshop at midnight, all the potions glowing. The master's asleep. I'm brewing something that tastes like Tuesdays. 🔮",
+   "paint": "a cosy alchemy workshop at night glowing purple and green, shelves of bubbling potion bottles, brass scales, a big lattice workbench with glowing tiles, hanging herbs and a round window full of stars"
+  }
+ ]
 }

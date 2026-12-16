@@ -102,5 +102,31 @@
   ],
   "frames": 3,
   "subject": "a cute cheerful grandpa mechanic with a grey mustache, a backwards trucker cap, oil-stained overalls and a wrench"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Bucket Brigade",
+   "motif": "🏁",
+   "note": "Had this patch made for the Bucket's pit crew. Crew of two. You and me, kid. Sew it on. 🏁",
+   "paint": "an embroidered oval racing patch with a tiny primer-grey off-road buggy kicking up dust, a chequered flag behind it, a crossed wrench and spark plug, stitched in red and gold thread"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Pit lane selfie",
+   "motif": "📸",
+   "note": "Selfie in the pits. Had to change the oil first. Then again. Then the selfie. Priorities. 📸",
+   "paint": "giving a big oily thumbs up while leaning on a scrappy little off-road racer with a fresh hood scoop, a wrench in hand, dusty pit garage and dirt track at sunset behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Dirt",
+   "motif": "🏜️",
+   "note": "The old dirt oval. Fifty years I raced here. Now it's your turn to eat the dust. Wish you were here. 🏜️",
+   "paint": "a sweeping dusty dirt race track winding through red desert hills, wooden grandstands and a chequered finish banner, plumes of dust rising and a glowing orange sunset sky"
+  }
+ ]
 }

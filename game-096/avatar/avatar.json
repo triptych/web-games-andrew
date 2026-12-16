@@ -103,5 +103,31 @@
   ],
   "frames": 3,
   "subject": "a super cute small orange hermit crab with big eyes, wearing tiny goggles, in a swirly seashell with little gadgets stuck on it, walking on its little legs"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Shell Swap Medal",
+   "motif": "🐚",
+   "note": "Made you a medal in my workshop, {you}! It only exploded twice. Pin it on your shell. Or your shirt. Whatever you've got! 🐚",
+   "paint": "a round brass medal shaped like a swirly orange seashell with tiny gears and a little pair of goggles on it, a turquoise enamel wave around the rim and a short coral-pink ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Coconut Cove selfie",
+   "motif": "🥥",
+   "note": "Selfie at Coconut Cove! A monkey threw a coconut right as I snapped it. Ducked just in time. Mostly. 🥥",
+   "paint": "hopping mid-air and waving a claw, a cheeky monkey in a palm tree throwing a coconut behind, sunny golden sand, leaning palm trees and turquoise water"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Sandcastle Kingdom",
+   "motif": "🏰",
+   "note": "Sandcastle Kingdom! The sand knights are grumpy but the towers are AMAZING. Home is getting close now, {you}. 🏰",
+   "paint": "a towering kingdom of sandcastles on a sunny beach, turrets with seashell windows and little pennants, a moat of turquoise seawater, gulls overhead and gentle waves rolling in under a bright blue sky"
+  }
+ ]
 }

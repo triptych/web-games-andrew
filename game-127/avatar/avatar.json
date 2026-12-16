@@ -100,5 +100,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Little Ember Crest",
+   "motif": "🐉",
+   "note": "I made you a crest! It's half dragon, half crown, like me. I only burned the corner a bit. 🐉",
+   "paint": "a shield-shaped royal blue enamel crest with a tiny golden crown and a small orange dragon curled around it, one corner slightly scorched, a gold scale pattern around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Accidental Flame Selfie",
+   "motif": "🔥",
+   "note": "I tried to take a selfie and sneezed a tiny flame. The curtains are FINE. Mostly. Don't tell the fencing master. 🔥",
+   "paint": "grinning sheepishly with a puff of smoke and a tiny flame escaping his mouth, a slightly singed velvet curtain behind him in a sunny palace chamber"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Aurelmere at Golden Hour",
+   "motif": "🌇",
+   "note": "This is Aurelmere from the castle wall. Someday I'll fly over it. With real wings! Or a very good jump. 🌇",
+   "paint": "a painted royal city of white towers and red rooftops at golden hour, a grand castle on a hill, banners fluttering, distant mountains glowing orange beyond a winding river"
+  }
+ ]
 }

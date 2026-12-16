@@ -96,5 +96,31 @@
   ],
   "frames": 3,
   "subject": "a cute chibi cannoneer kid with a big round helmet, a toy-soldier jacket with brass buttons, sooty cheeks and a little match, carrying a small bronze cannonball"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Cannoneer's Star",
+   "motif": "💥",
+   "note": "Every cannoneer gets a star when their first castle comes down. Here's yours! Bessie says congratulations. BOOM. 💥",
+   "paint": "a five-pointed brass star medal with a tiny chunky bronze cannon at its centre, a puff of red and yellow enamel smoke from the barrel and a blue ribbon tail"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Bessie Selfie",
+   "motif": "📸",
+   "note": "Me and Bessie after a big one! A flag landed on my head again. I'm keeping it. 📸",
+   "paint": "grinning with a tiny castle flag stuck on top of the helmet and one arm around a chunky bronze cannon on a grassy hill, a toppled toy-block castle in the background"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Moonbeam Marsh",
+   "motif": "✨",
+   "note": "Moonbeam Marsh at night, before the cannon gets going. Then everything glows when it falls down. So pretty! ✨",
+   "paint": "a moonlit misty marsh with glowing fireflies and silvery reeds, a little toy-block castle with cone roofs on an island in the water, lily pads and a big pale moon above"
+  }
+ ]
 }

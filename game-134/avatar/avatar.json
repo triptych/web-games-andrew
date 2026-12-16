@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute little one-eyed green alien with a bent antenna and a big goofy grin, wearing a small dented flying saucer like a hoop around its waist with a duct-tape patch"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "First Contact Badge",
+   "motif": "🛸",
+   "note": "Official First Contact badge! You're my first contact. Well, second. The cow was first. 🛸",
+   "paint": "a round lime-green enamel pin of a little dented flying saucer with a silver duct-tape patch and a bent antenna, beaming a tiny white cow up in a yellow cone of light"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Scarecrow Selfie",
+   "motif": "👽",
+   "note": "Me and my best friend, the scarecrow! Mother says I can't keep him. Mother says that about everything. 👽",
+   "paint": "grinning goofily from the saucer hatch with an arm around a straw scarecrow in a patched hat, a moonlit cornfield and a red barn far below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Cornfields by Moonlight",
+   "motif": "🌽",
+   "note": "Wish you were here! The cornfield looks lovely from up high. The farmers do not. Stay high, {you}. 🌽",
+   "paint": "a moonlit farm valley seen from above, golden cornfields with a crop circle, a red barn and silo, a sleepy small town with lit windows and a huge glowing mother ship in the starry sky"
+  }
+ ]
 }

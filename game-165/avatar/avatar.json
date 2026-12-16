@@ -123,5 +123,31 @@
   ],
   "frames": 3,
   "subject": "Inkwell, a sleek black cat standing upright on its hind legs like a little person, white paws and a white bib, big round amber-gold eyes, a red leather collar with a small round gold charm, a long curling tail"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Gold Collar Charm",
+   "motif": "🐟",
+   "note": "A copy of my collar charm. The Professor only ever made one. Now there are two. Mrrp. Don't make it weird. 🐟",
+   "paint": "a small round gold charm pin engraved with a tiny curled black cat and a little fish, hanging from a short loop of red leather like a collar tag"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "On the key case",
+   "motif": "😼",
+   "note": "I took a selfie. I was asleep for it. The glass is warm. That's the only reason I'm on the key case. 😼",
+   "paint": "curled up smugly on a warm glass display case with a brass key inside, one eye half open, a museum hall behind with a dinosaur skeleton in a bow tie and gilt-framed portraits"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Lexington Museum",
+   "motif": "🦖",
+   "note": "Greetings from the museum, by moonlight. Someone put a bow tie on the Tyrannosaurus. It wasn't me. Probably. 🦖",
+   "paint": "a grand moonlit museum hall with marble columns and a towering tyrannosaurus skeleton wearing a red bow tie, glass display cases, gilt portraits on the walls and a dark staircase leading down"
+  }
+ ]
 }

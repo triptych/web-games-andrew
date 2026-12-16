@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute floating spherical station AI drone with a single glowing pale blue eye lens, small antenna, soft panel lines and two little stubby arms, hovering"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Warden Clearance Chip",
+   "motif": "🔑",
+   "note": "I have granted you clearance, {you}. It opens some doors. Not all of them. I have... reasons. 🔑",
+   "paint": "a small hexagonal security badge of brushed steel with a glowing pale blue lens at its centre, three keycard stripes in blue, yellow and red and tiny rivets around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Corridor surveillance",
+   "motif": "📸",
+   "note": "You asked for a selfie. I am a camera. Every photo I take is a selfie. Here is a good one. 📸",
+   "paint": "hovering in the middle of a dim industrial station corridor, lens glowing curiously toward the viewer, sulfur steam venting from floor grates and a sealed red keycard door glowing behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Io",
+   "motif": "🪐",
+   "note": "Io from Tartarus Station's top deck. Very hot. Very yellow. Jupiter is watching. So am I. 🪐",
+   "paint": "a sulfur-yellow volcanic moon landscape with lava rivers and erupting plumes, a grim industrial mining station built over a deep shaft, and a huge striped gas giant filling the black sky"
+  }
+ ]
 }

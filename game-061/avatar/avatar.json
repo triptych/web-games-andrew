@@ -101,5 +101,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Fair Trader's Seal",
+   "motif": "⚖️",
+   "note": "This seal says you trade fair. Eight species will respect it. Seven will. The eighth respects nothing. ⚖️",
+   "paint": "a round brass trader's medallion with a tiny balance scale holding a star on one pan and a seed on the other, ringed by eight little coloured gems, purple enamel background"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Docking bay selfie",
+   "motif": "📸",
+   "note": "Selfie at a station I just sold a moon rock to. They were very pleased. I was more pleased. 📸",
+   "paint": "grinning with all four eyes and holding up a glittering moon rock in one hand and a fat pouch of credits in the other, alien market stalls and a docked skiff glowing behind in a busy space station bay"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Hearth",
+   "motif": "🛰️",
+   "note": "Your outpost Hearth from the outside. It's growing! Like a seed. Everything here is a seed. Even me, probably. 🛰️",
+   "paint": "a small cosy space station with glowing modules, a refinery and shipyard arms, drifting beside a ringed gas giant, a bright purple nebula and a scatter of distant stars across wide space"
+  }
+ ]
 }

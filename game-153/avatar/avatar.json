@@ -140,5 +140,31 @@
   "1.2.0": "New firmware: you can see my bolts when you tap now. And if I break, I smoke a little before my time rewind circuit kicks in. Please don't let that happen too often. 💠",
   "1.3.0": "Upgrade: I can sync to the cloud now, so you can play me on your phone and your computer. And I name every new creature with its numbers. If I break at a wave, I learn from it. 💠",
   "1.4.0": "Not sure what a button does? Hover over it, or hold a finger on it, and I'll explain. Stuck at two drones? Swarm Doctrine in my Command skills lets me build more. 💠"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Seed Core Emblem",
+   "motif": "💠",
+   "note": "Status: friendship confirmed. Issuing you one Seed Core emblem. The nanites in it hum when you are near. I checked. 💠",
+   "paint": "a round silver and teal metal badge with a glowing cyan eye-shaped gem at its center, four thin antenna fins radiating outward and tiny sparkling cyan nanite dots around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Defender line selfie",
+   "motif": "📸",
+   "note": "Selfie captured between waves. My assimilated defenders insisted on posing. The Frost Knight is standing in front again. 📸",
+   "paint": "hovering happily in the middle of a rusty red alien plain, flanked by a loyal row of defenders: a huge tortoise with lava on its shell, a lantern-carrying fen witch and an icy armoured knight"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Landing Site Sunrise",
+   "motif": "🪐",
+   "note": "Greetings from my landing site. Four thousand and twelve pebbles. The comet came back tonight. I did not tap it. I wish you could see. 🪐",
+   "paint": "a rusty red alien plain scattered with pebbles and strange glowing plants under a deep purple starry sky, a tiny ringed planet low on the horizon and a bright comet streaking overhead"
+  }
+ ]
 }

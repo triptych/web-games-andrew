@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Grid Defender Pin",
+   "motif": "👾",
+   "note": "Every grid defender gets a pin. Mine's shaped like an invader. Don't tell command. Yours is too, {you}. 👾",
+   "paint": "a little pixel invader shaped enamel pin in neon pink with cyan eyes, set over a tiny chrome sunset semicircle with horizontal stripes and a glowing magenta outline"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Sunset selfie",
+   "motif": "📸",
+   "note": "Selfie between waves. The invaders waved. I waved back. Then I shot them. It's a complicated relationship. 📸",
+   "paint": "smiling and waving with the invader plushie held up, standing on a glowing magenta perspective grid, a giant striped retro sun setting behind and a neat formation of pixel invaders hovering in the purple sky"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Best Sunset",
+   "motif": "🌇",
+   "note": "This is what I'm protecting: the most beautiful sunset in the galaxy. Worth every wave. Wish you were here. 🌇",
+   "paint": "a huge glowing striped retrowave sun setting over an endless neon pink perspective grid, purple wireframe mountains on the horizon, a magenta and orange sky with twinkling stars"
+  }
+ ]
 }

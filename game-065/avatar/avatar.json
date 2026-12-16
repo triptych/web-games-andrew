@@ -100,5 +100,31 @@
   ],
   "frames": 3,
   "subject": "a cute glowing forest seedling spirit child with a little sprout growing on its head, leafy hair and soft green glowing skin"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Seed of Light Pin",
+   "motif": "🌱",
+   "note": "I grew this pin from a mote! It's a tiny me. Now we're friends forever, {you}. Forever is a tree word. 🌱",
+   "paint": "a round enamel pin with a glowing golden seed at its centre sprouting two bright green leaves, a ring of tiny sparkling motes around it, a polished bark-brown rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Firefly selfie",
+   "motif": "📸",
+   "note": "Selfie with the fireflies! They wouldn't stay still. Neither would I. We're very glowy. 📸",
+   "paint": "giggling with arms flung wide as a swirling swarm of fireflies circles overhead, a curled-up fox spirit with a glowing tail beside, a moonlit clearing with glowcap mushrooms behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Grove",
+   "motif": "🌳",
+   "note": "This is what we're growing into. The World Tree! Okay, it's a picture of the future. Wish you were here. 🌳",
+   "paint": "a colossal glowing World Tree with light-veined bark and a vast canopy rising over a moonlit forest clearing, a ring of standing runestones, an aurora across the sky and drifting golden motes"
+  }
+ ]
 }

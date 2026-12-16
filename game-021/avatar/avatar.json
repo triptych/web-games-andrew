@@ -90,5 +90,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hug Club Badge",
+   "motif": "💚",
+   "note": "Bloop made you a badge! It's for the Hug Club. Members: Bloop and you, {you}. It's a little sticky. Sorry. 💚",
+   "paint": "a round glossy translucent green jelly badge shaped like a smiling slime blob, a tiny brown adventurer hat on top and a little pink heart glowing in its middle"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Sock selfie",
+   "motif": "📸",
+   "note": "Selfie with my new sock! I still don't have feet, so it's on my head. The skeletons said nothing. Bones of few words. 📸",
+   "paint": "bouncing happily with a striped sock draped beside the tiny hat, in a dark blue stone dungeon corridor, a silent skeleton standing in the background and glowing crystals on the walls"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Deepest Floor",
+   "motif": "🔮",
+   "note": "This is the bottom of the dungeon, floor 5! It's spooky but the crystals are pretty. Bloop wishes you were here. Bring snacks. 🔮",
+   "paint": "a deep dungeon cavern of dark blue stone lit by glowing purple and cyan crystals, a narrow stone staircase spiralling down, a treasure chest in an alcove and soft mist over the floor"
+  }
+ ]
 }

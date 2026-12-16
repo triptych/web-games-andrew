@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a super cute round floating helper robot with one big friendly blue eye, little propeller ears, two little arms and a tiny star sticker, hovering"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Junior Station Keeper",
+   "motif": "⭐",
+   "note": "Beep! Your very own Junior Station Keeper badge! Kit has one, and now you do too. Shiny! ⭐",
+   "paint": "a round silver star badge with a tiny ringed planet and a rocket in bright blue and yellow enamel, little rivets around the edge and a gold star sticker in one corner"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Floating Pancake Selfie",
+   "motif": "🥞",
+   "note": "Selfie with a space pancake! It floated away right after. Beep! Did you know there's no up or down in space? Pancakes know. 🥞",
+   "paint": "bobbing happily next to a pancake drifting through the air of a cosy space station kitchen, a big round window full of planets and stars behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Starbase Nine",
+   "motif": "🚀",
+   "note": "Postcard of Starbase Nine from outside! I went on a space walk. Well, a space float. Captain Comet says hi from Moon Base! 🚀",
+   "paint": "a cheerful little ring-shaped space station with glowing windows and docking arms floating above a cratered grey moon, a ringed planet and colourful stars in the deep blue distance"
+  }
+ ]
 }

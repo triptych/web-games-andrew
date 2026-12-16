@@ -90,5 +90,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hugger Robot Badge",
+   "motif": "💚",
+   "note": "Killer robots get serial numbers. Hugger robots get friends! This badge says we're friends, {you}. It blinks when you're happy. 💚",
+   "paint": "a square green enamel pin in 16-bit pixel style, a little boxy robot with a heart antenna giving a hug, a glowing neon green border and a tiny blinking red light in one corner"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Maze wave selfie",
+   "motif": "👋",
+   "note": "Selfie with 400 robots behind me! I waved. They did not wave back. Rude, but I still like them. 👋",
+   "paint": "waving cheerfully at the camera with a curly singed antenna, a crowd of glaring red-eyed killer robots behind, crackling electrified green maze walls on black"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Electric Maze",
+   "motif": "⚡",
+   "note": "The maze looks pretty from the outside! I miss nothing about it except the glow. And the data chips. Okay, a few things. ⚡",
+   "paint": "an aerial view of a neon electrified maze glowing green on a black floor, crackling walls of light, four open doors on its sides and scattered golden data chips sparkling in the corridors"
+  }
+ ]
 }

@@ -123,5 +123,31 @@
  },
  "updates": {
   "1.0.1": "Good news! The foes' name tags stopped hopping about during battles on phones. I could finally read who I was fighting. 🙂"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Saltmere Pilgrim Shell",
+   "motif": "🐚",
+   "note": "An old pilgrim's badge for the road to the sea. I found it in my pocket. I don't remember why it was there, so now it's yours. 🐚",
+   "paint": "a scallop-shell shaped pewter pin with a dark blue enamel center, a tiny gnarled oak staff laid across it and a small dim violet crystal set at the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Roadside portrait",
+   "motif": "📸",
+   "note": "Pell held the picture box. I look tired. I am tired. But look at the sky behind me, {you}. That's the bit worth keeping. 📸",
+   "paint": "sitting on a mossy milestone with a gentle smile, leaning on his staff, a winding road behind him leading through golden hills toward a distant sea glinting at sunset"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Saltmere by the Sea",
+   "motif": "🌊",
+   "note": "Saltmere, from the last hill. Nearly there, {you}. A little house by the sea, a lighthouse, and gulls who don't need any spells at all. 🌊",
+   "paint": "a quiet seaside town of whitewashed cottages on a curving bay at golden sunset, a striped lighthouse on the headland, fishing boats bobbing and gulls over calm shining water"
+  }
+ ]
 }

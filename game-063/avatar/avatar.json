@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute anthropomorphic golf club character standing on little legs, with a shiny silver wedge head that has a face with big eyes and a mustache, wearing a tiny golf cap"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Tee Shard Pin",
+   "motif": "⛳",
+   "note": "A pin made from a chip of Tee Shard. Only true caddies get one. Polish it. Daily. Like me. ⛳",
+   "paint": "a golden enamel pin shaped like a golf tee with a sparkling crystal shard set in its cup, a tiny red flag rising behind it, a silver rim of little stars"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Bunker selfie",
+   "motif": "📸",
+   "note": "Selfie in the bunker. I'm a sand wedge, so it's technically my office. Still hate the sand. 📸",
+   "paint": "grimacing comically while poking out of a golden sand bunker, sand spraying in the air from a big swing, a green fairway and fantasy castle on the hill behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Sky",
+   "motif": "🏰",
+   "note": "The Sky Citadel! Floating greens over the void. Lord Bogey putts here. Badly. Wish you were here. ⛳",
+   "paint": "floating grassy islands with golf greens and little red flags drifting over a misty void, a shining white citadel with spires above, waterfalls spilling off the edges into the clouds"
+  }
+ ]
 }

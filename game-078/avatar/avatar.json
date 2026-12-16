@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Merge Master",
+   "motif": "🍬",
+   "note": "You're a Merge Master now! I squealed making this badge. Santa heard. Again. 🍬",
+   "paint": "a round red and white swirl enamel pin like a peppermint candy, a tiny gingerbread man in the centre with a little gold bell on top, a ring of sparkly sugar crystals"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Candy jar selfie",
+   "motif": "📸",
+   "note": "Selfie next to the jar after a HUGE cascade! My hat bell won't stop jingling. 📸",
+   "paint": "squealing with delight and hugging a giant glass candy jar overflowing with peppermints, gumdrops, lollipops and gingerbread men, fresh snow on the lid, a snowy starry night behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Jar",
+   "motif": "🫙",
+   "note": "The candy jar on a snowy night. Six inches of snow on the lid. Prettiest jar in the North. 🎄",
+   "paint": "a large glowing glass candy jar full of colourful sweets sitting on a snowy windowsill, a quiet village of lit cottages and pine trees beyond, gentle snowfall under a starry night sky"
+  }
+ ]
 }

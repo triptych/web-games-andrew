@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute young fantasy stone-whisperer with short teal hair, a robe embroidered with gem symbols and a glowing coloured stone held in her hands"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Oath of Kinship",
+   "motif": "💠",
+   "note": "I asked the stones what we are, {you}. They swore an oath of Kinship. They don't do that lightly. 💠",
+   "paint": "a round silver medal set with five small polished stones in different colours arranged in a ring, each engraved with a tiny glowing rune, and a teal enamel spiral in the centre"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Stone circle selfie",
+   "motif": "🔮",
+   "note": "Selfie in the stone circle! The Motley stones photobombed. They think it's funny. I still don't get the joke. 🔮",
+   "paint": "smiling with glowing coloured stones orbiting both raised hands, a ring of ancient standing stones with glowing runes behind, a violet dusk sky and drifting sparks"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Old Stone Circle",
+   "motif": "🌠",
+   "note": "The old circle at dusk. Every stone here has sworn something. The quiet ones swore the biggest oaths. 🌠",
+   "paint": "an ancient circle of tall standing stones on a grassy hill at dusk, runes glowing in teal, gold and violet on each stone, a misty valley below and the first stars appearing in a deep purple sky"
+  }
+ ]
 }

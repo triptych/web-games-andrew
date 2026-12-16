@@ -4740,7 +4740,8 @@ built but never listed; game-038 shipped without its card style).
    python3 dev/make-sprites.py --cast                                  # console/lounge-cast.json
    ONLY=GAME_FOLDER node dev/check-avatars.mjs                          # checks the sprite too
    ```
-   Nothing else is needed: the next time a player opens Pocket Garden it notices the new game and its character **calls** with a friend request (the handheld shakes), once they play it the character texts them, and they start dropping by the Lounge. Commit the `avatar/` folder (and `console/lounge-cast.json`) with the game.
+   And write the character's three **gifts** (`gifts` in avatar.json, required; see "Gifts" in [docs/generic/avatars.md](../../docs/generic/avatars.md)): a `badge` (sent when you become friends), a `selfie` (at Pal) and a `postcard` (at Buddy), each with an in-world `name` (24 characters at most), one emoji `motif`, the `note` they text with it, and a `paint` prompt (the badge's design; the selfie's pose and setting, not the character's looks; a view of a place in the game, no text in any of them). The console draws them until they are painted. To paint them with ElevenLabs, run `ONLY=GAME_FOLDER python3 dev/make-gifts.py --pending` for the full prompts, save the paintings as `GAME_FOLDER-badge.png` and so on, and run `ONLY=GAME_FOLDER python3 dev/make-gifts.py --src that-folder`.
+   Nothing else is needed: the next time a player opens Pocket Garden it notices the new game and its character **calls** with a friend request (the handheld shakes), once they play it the character texts them (and sends its badge), and they start dropping by the Lounge. Commit the `avatar/` folder (and `console/lounge-cast.json`) with the game.
 
 ---
 

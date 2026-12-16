@@ -5,7 +5,9 @@ Every game has a character, and the Pocket Garden handheld (`console/`) has a
 character joins your address book; from then on they send chatter in their own
 voice, tips, nudges to come back, notes about your save ("you're on level 3 in
 Tomebound, let's go!") and, for idle games, word that something has piled up
-while you were away. A new game in the collection **rings** the handheld with a
+while you were away. They send **gifts** too: a badge when you meet, a selfie
+when you're Pals and a postcard from their game when you're Buddies, kept in
+the **Gift Box**. A new game in the collection **rings** the handheld with a
 friend request (the device shakes like a phone), and when a friend's game is
 updated they send the news with a link to play it. You can write back with
 quick replies (wheel or tap) or by typing, and friendship grows from New friend
@@ -20,6 +22,7 @@ game-NNN/avatar/
     avatar.webp        256 px: address book, chat header, friend request card, Lounge dialog boxes
     avatar-tiny.webp    64 px: chat bubbles, inbox rows, notification banners
     sprite.png         96×200: its walking sprite in the Lounge (see below)
+    gifts/             its gifts once ElevenLabs has painted them (badge.webp, selfie.webp, postcard.webp)
 garden/avatar/          the Garden's dragonfly (drawn as your own 8-bit dragonfly once you've met it)
 ```
 
@@ -50,7 +53,12 @@ garden/avatar/          the Garden's dragonfly (drawn as your own 8-bit dragonfl
  "save": { "keys": ["my-game.v1", "my-game.slot.*"], "stats": { "gold": ["coins", "player.purse"] }, "root": "best" },
  "art": "fal",                         // written by dev/make-avatars.py: "fal" or "icon" (stand-in)
  "sprite": { "art": "elevenlabs", "w": 32, "h": 40, "rows": ["s","se","e","ne","n"], "frames": 3,
-             "subject": "optional: a full-body description for the sprite, when the portrait's doesn't suit" }
+             "subject": "optional: a full-body description for the sprite, when the portrait's doesn't suit" },
+ "gifts": [                            // see Gifts below: a badge, a selfie and a postcard, in that order
+   { "id": "badge", "kind": "badge", "name": "Wingmate Wings", "motif": "🚀",
+     "note": "What they text with it ({you} and {game} work).", "paint": "the ElevenLabs prompt for the picture",
+     "art": "elevenlabs" }             // written by dev/make-gifts.py once it is painted
+ ]
 }
 ```
 
@@ -116,7 +124,9 @@ Without a painting, `make-avatars.py` writes the game's icon as a stand-in
 3. Paint it with fal and run `make-avatars.py`, then `check-avatars.mjs`.
 4. Paint its Lounge sprite with ElevenLabs and run `make-sprites.py` and
    `make-sprites.py --cast` (see **The Lounge sprite** below).
-5. Done: the next time a player opens Pocket Garden, the console notices a
+5. Write its three `gifts` (see **Gifts** below); paint them with ElevenLabs
+   when you can, and the console draws them until then.
+6. Done: the next time a player opens Pocket Garden, the console notices a
    game it hasn't seen and the character **calls** with a friend request.
 
 When a game is **updated** (its version in `js/gamedata.js` changes), every
@@ -177,3 +187,60 @@ them walking in to order exactly that. **🍹 Come to the Lounge!** is a quick
 reply too. These lines are shared by every character
 ([console/js/lounge-data.js](../../console/js/lounge-data.js)); while they hang
 out, the characters chat with their own `chat` lines.
+
+## Gifts
+
+Every character sends the player three keepsakes
+([console/js/gifts.js](../../console/js/gifts.js)), listed in avatar.json
+`gifts` in this order:
+
+| id / kind  | sent when                         | what it is |
+|------------|-----------------------------------|------------|
+| `badge`    | you become friends (after hello)  | a pin, medal or patch from their world |
+| `selfie`   | you reach **Pal**                 | the character in a photo, somewhere in their game |
+| `postcard` | you reach **Buddy**               | a view of a place in their game |
+
+Gift *n* is due once the friendship level is *n* or more, so a friend from
+before gifts existed (or a level reached in another tab) sends what it owes
+the next time it texts. A gift arrives as a chat bubble with its picture; tap
+it to open it big, with **Save the picture**, **Thank them** and **All gifts
+from them**. The **Gift Box** in Messages keeps every gift, newest first, and
+each friend's profile has **Gifts from …** with a count. What you've been
+given is `gifts` in `console.messages` (`{ "game-001": { "badge": t } }`), so
+it is in the cloud backup too.
+
+Each gift has a `name` (24 characters at most: the badge draws it on a
+ribbon), one emoji `motif`, the `note` the character texts with it (in their
+voice; `{you}` and `{game}` work) and a `paint` line, the picture for
+ElevenLabs. Write the badge's design, the selfie's pose and setting (not the
+character's looks: the prompt adds `portrait.subject`), and the postcard's
+view. Put no words in any of them: image models garble text.
+
+**Until a gift is painted, the console draws it** on a canvas: the badge as a
+gold-rimmed enamel pin in the character's colour with the motif, and the name
+on a ribbon; the selfie as a polaroid of the character's own portrait with a
+camera date stamp and a sticker; the postcard as "Greetings from" the game
+over hills in its colour, with the portrait as the stamp. So every game has
+its gifts from the start.
+
+### Painting them (ElevenLabs)
+
+The shared prompts are in [dev/gift-style.json](../../dev/gift-style.json)
+(`recraft-v4.1-flash`; badge and selfie 1:1, postcard 3:2). With the
+ElevenLabs connector or API:
+
+```bash
+python3 dev/make-gifts.py --pending                # every gift still to paint, with its full prompt
+python3 dev/make-gifts.py --jobs gift-jobs.json    # the same as JSON (id, gift, file, model, aspect_ratio, prompt)
+python3 dev/make-gifts.py --src path/to/folder     # game-NNN-badge.png … -> avatar/gifts/*.webp, marks "art"
+node dev/check-avatars.mjs                         # every character has its gifts, and each painted one its file
+```
+
+Save each painting as `game-NNN-<gift id>.png` (`garden-badge.png` for the
+dragonfly). `make-gifts.py` clears a badge's flat background to transparent,
+puts a selfie in a white polaroid border and a postcard in a white card
+border, and marks the gift `"art": "elevenlabs"`. The console then shows the
+painting, and falls back to its own drawing if the file is missing. There are
+528 gifts (176 characters × 3); at about 48 credits each that is roughly
+25,000 credits, so paint them in batches with `ONLY=`.
+

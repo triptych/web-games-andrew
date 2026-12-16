@@ -96,5 +96,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lanternbearer",
+   "motif": "🏮",
+   "note": "Every caravan member wears the lantern. You've always been one, dear. Now it's official. 🏮",
+   "paint": "a round enamel badge with a little glowing brass lantern in the centre, a wooden wagon wheel behind it, red and gold patchwork colours and a stitched-look rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Wagon seat selfie",
+   "motif": "📸",
+   "note": "Selfie from the wagon seat, dear. The horse wanted in. The horse also ate my hat. Again. 📸",
+   "paint": "laughing on a wooden wagon seat holding a glowing lantern high, a brown horse nibbling a straw hat beside, a curving storybook road and sunflower fields behind at dusk"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Road",
+   "motif": "🛤️",
+   "note": "The road climbed into the clouds today. And look, a Waystone lit again! Wish you were here, love. 🌻",
+   "paint": "a winding storybook road curving up over rolling hills into golden clouds, a glowing standing waystone beside it, sunflower fields and a little village with smoking chimneys in the valley"
+  }
+ ]
 }

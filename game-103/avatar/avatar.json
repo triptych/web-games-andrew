@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Thistlewick Crest",
+   "motif": "🏅",
+   "note": "Our Academy gives this to true friends. I polished it myself! I dropped it twice. It's fine, it's a very sturdy crest. 🏅",
+   "paint": "a shield-shaped gold and pink enamel crest with a purple thistle flower crossed by a small sword and a crumpet, a tiny crooked tiara on top and a frilly white ribbon below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Tea party selfie",
+   "motif": "🫖",
+   "note": "Selfie at tea! Right after this I tripped into the crumpets. Still delicious. Still a princess. 🫖",
+   "paint": "mid-stumble with a delighted, surprised face, a teacup flying from one hand, a long tea table piled with crumpets and bunting in a cosy isometric castle courtyard behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Thistlewick Academy",
+   "motif": "🏫",
+   "note": "Thistlewick Academy of Magic and Marching! I fell down those front steps on my very first day. Wish you were here, {you}. 🏫",
+   "paint": "an isometric storybook castle academy with pink and gold towers, a marching courtyard strung with tea party bunting, a little fountain and rose gardens, rolling green hills and a soft afternoon sky"
+  }
+ ]
 }

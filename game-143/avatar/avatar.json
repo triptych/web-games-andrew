@@ -97,5 +97,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Sorry Cookie Medal",
+   "motif": "🍪",
+   "note": "I baked you an apology medal. It is NOT me-shaped this time. Please don't eat it. Or do. I'm not your king. 🍪",
+   "paint": "a round gingerbread cookie medal with white icing swirls, a tiny candy crown piped in the middle, gumdrop studs around the edge and a lace doily ribbon threaded through the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Horde Nap Selfie",
+   "motif": "😴",
+   "note": "Selfie with my horde, napping in the meadow. Shh. They worked very hard at being beaten. Bless them. 😴",
+   "paint": "smiling sheepishly with a finger to his lips beside a heap of napping gingerbread soldiers in a flowery meadow, a cosy-spooky village with lit windows at dusk behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Thistlegloom at Dusk",
+   "motif": "🦇",
+   "note": "Thistlegloom, from the hill I used to invade from. Much nicer when I'm not invading it. Wish I'd visited sooner. 🦇",
+   "paint": "a cosy-spooky village green at dusk, crooked cottages with glowing windows, a windmill and a bakery, a stone wall with watchtowers, bats fluttering and a big orange moon over misty hills"
+  }
+ ]
 }

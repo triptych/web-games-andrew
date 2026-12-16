@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute small round repair robot on little legs with a single big lens eye, a little umbrella antenna and a soldering iron arm"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Shop Regular Badge",
+   "motif": "🔧",
+   "note": "*beep* Teodor gave this badge to every regular. You are a regular now, {you}. Regulars get tea. Two cups.",
+   "paint": "a round brass badge shaped like a gear, with a crossed wrench and soldering iron in neon teal enamel, a tiny umbrella above them and rain droplets stamped into the metal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Two cups selfie",
+   "motif": "☕",
+   "note": "*beep* Selfie at the bench. Two cups of tea poured, as always. One is for you this time. Rain: 4 mm per hour. ☕",
+   "paint": "lens eye glowing happily beside two steaming cups of tea on a cluttered repair bench, a half-opened blaster with a flower stuck in its barrel, a rain-streaked window and neon lights outside"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Perihelion Reach",
+   "motif": "☔",
+   "note": "*beep* Postcard from Perihelion Reach. Eleven years of rain. The neon makes the puddles pretty. ☔",
+   "paint": "a rain-soaked neon city inside a vast space station, towering stacks of shops with glowing pink and blue lights, puddles reflecting the glow, rusted climate machines venting steam high overhead"
+  }
+ ]
 }

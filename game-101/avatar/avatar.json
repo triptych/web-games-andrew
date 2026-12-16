@@ -102,5 +102,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Gorm's Axe Badge",
+   "motif": "🪓",
+   "note": "Gorm gives badge. Badge means friend. Badge also means you stand behind Gorm. Gorm front. 🪓",
+   "paint": "a chunky square iron badge in sixteen-colour pixel art, a crossed axe and horned helmet in orange and grey, magenta and teal enamel corners and a heavy riveted border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Gorm dungeon selfie",
+   "motif": "📸",
+   "note": "Gorm holds magic picture box. Gorm smiles. Wizard says Gorm blinked. Gorm did not blink. 📸",
+   "paint": "grinning proudly with the axe raised over one shoulder, a smashed smoking door nearby, torchlight falling in dithered checkerboard patterns along a teal and magenta stone corridor"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Way Down",
+   "motif": "🪜",
+   "note": "Gorm went down many stairs. Found pretty room. Sending picture. Dungeon has no bottom. Gorm checked. 🪜",
+   "paint": "a vast EGA pixel-art dungeon hall in sixteen colours, a stone staircase spiralling down into darkness, teal pillars, magenta torch flames and checkerboard dithered light spilling across the flagstones"
+  }
+ ]
 }

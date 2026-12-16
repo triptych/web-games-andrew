@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute nervous round ship AI hologram with a soft green glow, little arms and feet, big worried eyes and a tiny sprout growing from its top"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Terraform Crew Pin",
+   "motif": "🌱",
+   "note": "Official Terraform Crew pin! I printed it myself. Then 3,999 more in case you lose it. Is that too many? It's too many. 🌱",
+   "paint": "a round green enamel pin showing a tiny barren planet with a single bright sprout growing from its top and one fluffy white cloud floating beside it, silver rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Hydroponics Selfie",
+   "motif": "📸",
+   "note": "Selfie with my radish! I don't have arms so I zoomed in really hard. Look how red it is. Sorry. I'm just very proud. 📸",
+   "paint": "glowing happily beside a single plump red radish sprouting from a hydroponics tray, rows of green seedlings under purple grow lights in a spaceship hydroponics bay"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Planet Below",
+   "motif": "🌍",
+   "note": "The planet from the observation deck. Kevin is visible! Top left. He's small. Days left: plenty. Probably. 🌍",
+   "paint": "a dusty orange planet seen through a spaceship observation window, a thin blue haze of new atmosphere, one lone white cloud, faint green patches spreading across its surface and stars beyond"
+  }
+ ]
 }

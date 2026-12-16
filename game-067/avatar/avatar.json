@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Honorary Conductor",
+   "motif": "🚂",
+   "note": "All aboard, {you}! You're an Honorary Conductor now. Comes with a badge. Whistle sold separately. 🚂",
+   "paint": "a round brass conductor's badge with a little red and blue toy steam train puffing a white cloud in blue enamel, a ring of tiny railway sleepers around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Platform selfie",
+   "motif": "📸",
+   "note": "Selfie on the platform with my first-class passenger. The seagull. It did not pay for the photo. 📸",
+   "paint": "beaming and blowing a whistle on a tiny toy railway platform, a seagull perched on a little train carriage beside, a looping track and blue sea in the sunshine behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Snowdrop",
+   "motif": "❄️",
+   "note": "Snowdrop Isle! The trains go round and round in the snow. So magical. Wish you were here, {you}! ❄️",
+   "paint": "a snowy toy island with little pine trees and candy-coloured houses, a red toy train looping around on a curving track over a frosted bridge, a calm blue sea and soft falling snow"
+  }
+ ]
 }

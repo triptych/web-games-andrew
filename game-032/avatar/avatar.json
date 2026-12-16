@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Order of the Hollow",
+   "motif": "👑",
+   "note": "By the power of my tiny sword, I dub thee Sir {you}! Wear this crest with honour. Sir Goo has one too. 👑",
+   "paint": "a chunky 8-bit pixel-art shield-shaped badge in blue and silver enamel, a small golden crown in the centre, a blue plume ribbon across the top and four pixel hearts on the border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with Sir Goo",
+   "motif": "📸",
+   "note": "Sir Goo and I posed for a portrait after his knighting. He wobbled the whole time. Very regal of him. 📸",
+   "paint": "raising a tiny sword in salute beside a smiling green slime wearing a little paper crown, in a torch-lit orange brick dungeon room with a pile of gold glittering in the corner"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Floor Ten",
+   "motif": "💎",
+   "note": "Ten floors down at last! The view of the Hollow Crown is stunning. The skeletons are less stunning. Wish you were here! 💎",
+   "paint": "a vast torch-lit brick throne hall at the bottom of a pixel-art dungeon, a glowing golden crown resting on a stone pedestal, piles of gold coins and flickering wall torches all around"
+  }
+ ]
 }

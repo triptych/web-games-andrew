@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Perfect Pitch Medal",
+   "motif": "🎵",
+   "note": "A medal for my favourite passenger after Princess Lyra. Tied, actually. It hums a perfect A when you tap it, {you}. 🎵",
+   "paint": "a round polished brass medal shaped like a gear with a musical note engraved in the centre, small crystal shards set around the rim and a short ribbon striped in sea-blue and gold"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Sunrise beach selfie",
+   "motif": "🎶",
+   "note": "Lyra taught me selfies. I am in focus. The sunrise is in focus. The drowned bells are slightly out of tune. 🎶",
+   "paint": "porthole eyes beaming with little music notes puffing from the antennae, standing on wet sand with splashed brass legs, sparkling crystal spires of a drowned city rising from the sea at sunrise behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Drowned City",
+   "motif": "🔔",
+   "note": "The drowned city at high tide. I waited on this beach for 1,142 years. The view never got old. The bells ring in C. 🔔",
+   "paint": "a sunken city of crystal towers and stone domes half under a calm turquoise sea at sunrise, bell towers rising from the water, sparkling crystal shards scattered on a sandy beach in the foreground"
+  }
+ ]
 }

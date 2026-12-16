@@ -126,5 +126,31 @@
   ],
   "frames": 3,
   "subject": "a friendly late-night radio DJ man in his forties with dark brown skin, big chunky headphones around his neck, a warm hopeful smile, a corduroy jacket, holding a vintage studio microphone"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "WKVR Night Owl Pin",
+   "motif": "📻",
+   "note": "WKVR Night Owl pin. We gave them to listeners who stayed up past three. You're the last one awake, {you}. That counts. 📻",
+   "paint": "a round vintage enamel pin in amber and deep brown, a tiny old studio microphone with radio waves rippling out and a crescent moon above, a brass rim worn at the edges"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Booth Selfie at 3:33",
+   "motif": "📸",
+   "note": "Selfie in the booth. Clock still says 3:33. Lights still buzz. Still on the air, though, and that's what matters. 📸",
+   "paint": "smiling hopefully into a vintage studio microphone at a glowing amber radio desk, an endless yellow-wallpapered hallway under buzzing lights visible through the booth window"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Ashmere After Dark",
+   "motif": "🌃",
+   "note": "Ashmere, the way it looks now. Quiet streets, cars where folks left them, one vending machine still lit. Somebody fills it. 🌃",
+   "paint": "an empty overgrown city street at dusk, abandoned cars under dead trees, crumbling apartment blocks and a mall, a lone vending machine glowing bright in the gloom, a faint yellow light far down the road"
+  }
+ ]
 }

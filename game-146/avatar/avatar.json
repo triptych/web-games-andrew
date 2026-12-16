@@ -125,5 +125,31 @@
   ],
   "frames": 3,
   "subject": "a cheerful young Christmas elf girl with freckles, rosy cheeks, two copper-red braids, pointed ears, a red-and-white striped scarf and a floppy green pointed hat with a little gold jingle bell, holding a shiny red Christmas ornament"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ornament Rescuer Pin",
+   "motif": "🎄",
+   "note": "Mrs. Claus gives these to elves who bring the ornaments home. I asked her for a second one, just for you, {you}! 🎄",
+   "paint": "a round shiny red enamel pin shaped like a glass Christmas ornament with a gold cap, a tiny candy-cane stripe across the middle and a little gold jingle bell dangling below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Twinkle Pond Selfie",
+   "motif": "📸",
+   "note": "Selfie at Twinkle Pond! I slipped right after this. The ornament survived. My dignity did not. 📸",
+   "paint": "laughing while wobbling on ice skates and holding up a gold-dotted glass ornament, a frozen pond ringed with twinkling lights and snowy pines at night behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Santa's Workshop",
+   "motif": "🎁",
+   "note": "Santa's workshop on a snowy night, every window full of ornaments again. Well, almost. Grimwick still has a few. 🎁",
+   "paint": "a cosy timber workshop in a snowy village at twilight, warm glowing windows hung with colourful glass ornaments, candy-cane lamp posts, a gingerbread lane and reindeer resting on a snowy ridge"
+  }
+ ]
 }

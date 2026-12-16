@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute glowing yellow neon square character with little legs, simple big eyes and a happy smile, holding a tiny chrome chalice, synthwave glow"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Knight of the Grid",
+   "motif": "🏆",
+   "note": "Every square who helps carry the Chalice gets a medal. You are now an honorary square, {you}! 🏆",
+   "paint": "a glowing square neon enamel pin in yellow and magenta, a tiny chrome chalice in the centre, a perspective grid pattern behind it fading to a sunset horizon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Castle gate selfie",
+   "motif": "📸",
+   "note": "Selfie at the castle gate with the Chalice! BYTE tried to swap it for a key mid-photo. Nope. 📸",
+   "paint": "smiling triumphantly beside a floating chrome chalice at a glowing castle gate, a mischievous neon bat swooping at the edge, dark synthwave maze walls behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Grid",
+   "motif": "🌅",
+   "note": "Sunrise over the Grid! This is what the Chalice is for. Totally worth it. Wish you were here. 🌅",
+   "paint": "a glowing magenta and cyan perspective grid stretching to the horizon, a huge striped synthwave sun rising, a neon castle silhouette and a long chrome dragon curled on distant hills"
+  }
+ ]
 }

@@ -123,5 +123,31 @@
    ]
   }
  },
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Forgekeeper's Ember",
+   "motif": "🔥",
+   "note": "Forged it myself on floor nine. It's still warm. It'll stay warm. Don't put it in your pocket. Or do, it's fine. 🔥",
+   "paint": "a round blackened iron medal with a glowing orange ember gem in the center, a tiny anvil and hammer engraved beneath it, a rim of red enamel flames and a single snapped chain link hanging below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Anvil selfie",
+   "motif": "📸",
+   "note": "Bryony said take a nice photo. This is my nice face. The fangs are part of the nice face. 📸",
+   "paint": "flashing a cocky grin and a thumbs up while resting a huge smoking hammer on her shoulder, a roaring furnace and glowing anvil behind her, sparks flying through the dark forge"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Athanor",
+   "motif": "🌋",
+   "note": "Greetings from the Athanor, floor nine! Hot, loud, smells like chili. Best floor in the tower. Fight me. 🌋",
+   "paint": "a vast circular forge chamber deep inside a stone tower, a giant glowing furnace at its heart, molten metal running through channels in the floor, hanging chains and big copper drums in a warm red haze"
+  }
+ ]
 }

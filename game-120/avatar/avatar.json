@@ -92,5 +92,31 @@
   ],
   "frames": 3,
   "subject": "a cute small six-legged robot walker mech with a round orange cockpit dome face with big friendly eyes, a little cannon and dusty legs"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Six-Leg Survey Patch",
+   "motif": "🦿",
+   "note": "Survey Corps patch! Six legs, one heart. Now you're officially part of the walk, {you}. Legs: wiggling. 🦿",
+   "paint": "an embroidered hexagonal cloth patch in orange and dusty grey, showing a tiny six-legged walker with a round orange dome stepping over a red alien dune, stitched silver border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Teddy Bear Selfie",
+   "motif": "🧸",
+   "note": "Selfie with the colonist's teddy! Holding it very gently, not in the cannon arm. We are going to find its kid. 🧸",
+   "paint": "proudly balancing on five legs while cradling a small scruffy teddy bear in the sixth, a cratered red alien desert and a smoking Skarn wreck behind under a red sky"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Haven's Rest Colony",
+   "motif": "🌅",
+   "note": "Postcard from Haven's Rest. It's quiet now. When we bring everyone home it will be loud again. Loud is good. 🌅",
+   "paint": "a small frontier colony of domed white habitats and solar masts on a red alien plain at sunset, tall rock spires and a twin moon rising in a dusty orange sky"
+  }
+ ]
 }

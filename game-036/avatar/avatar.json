@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Island Naturalist Pin",
+   "motif": "🌴",
+   "note": "Every walker who sketches a whole island gets one. Mine has a tiny pencil smudge. So will yours, {you}! 🌴",
+   "paint": "an oval enamel pin shaped like a little green island with one palm tree, a brass pencil crossing behind it and a wavy blue sea border with a tiny white bird"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Waterfall selfie",
+   "motif": "📸",
+   "note": "Me and my bird at that waterfall I told you about. I stayed for an hour. The bird stayed for the snacks. 📸",
+   "paint": "smiling and holding up an open sketchbook beside a mossy waterfall in a low-poly island forest, a stream tumbling down from green hills and sunlight through the pines behind her"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Lighthouse Point",
+   "motif": "🌊",
+   "note": "From Lighthouse Point. Tomorrow's seed might move it, so I'm sending you today's island while it lasts. 🌊",
+   "paint": "a low-poly island headland at sunset, a white lighthouse on the cliffs above a sea cave, rolling green hills with pine trees and ancient ruins, flat-shaded clouds drifting over a calm sea"
+  }
+ ]
 }

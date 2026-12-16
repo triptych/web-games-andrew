@@ -123,5 +123,31 @@
    ]
   }
  },
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lighthouse Callsign",
+   "motif": "📻",
+   "note": "Every courier on my channel gets one. It means somebody's keeping a light on for you. That's me. 📻",
+   "paint": "a round dark green enamel pin with a small white lighthouse beaming warm yellow light across it, tiny radio waves curling from the lamp and a brass ring around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie with Gerald",
+   "motif": "🍅",
+   "note": "Selfie with Gerald! Gerald grew a tomato. One. Look how small it is, {you}. I'm so proud I could cry. 🍅",
+   "paint": "smiling shyly and holding up a small potted tomato plant with one tiny red tomato, a cluttered radio tower room behind her with maps pinned to the walls, old radio sets and a window at night"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Haven Fires",
+   "motif": "🔥",
+   "note": "The view from the tower tonight. Count the haven fires: there are more than last month. I think that's you, {you}. 🔥",
+   "paint": "a wide night view from a high radio tower over a dark empty countryside, a winding road through fog, and dozens of small warm fires glowing at scattered havens out to the horizon under stars"
+  }
+ ]
 }

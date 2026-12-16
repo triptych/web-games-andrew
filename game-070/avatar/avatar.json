@@ -91,5 +91,31 @@
   ],
   "frames": 3,
   "subject": "a cute grateful space colonist girl in a green glowing vector-style spacesuit with a bubble helmet, drawn with bright phosphor green outlines"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Hero of Lumen",
+   "motif": "🛡️",
+   "note": "The colony voted. You're the Hero of Lumen! Here's your medal. It glows. Everything here glows. 💚",
+   "paint": "a round medal drawn in glowing phosphor green lines on black enamel, a tiny defender ship arcing over a little colonist figure, a ring of small vector stars around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Rescue selfie",
+   "motif": "📸",
+   "note": "Selfie right after you caught me! Again. My heart's still racing. Thanks for the lift! 📸",
+   "paint": "waving happily on a green glowing mountain ridge right after landing, a sleek vector spaceship swooping overhead, a fleeing snatcher ship zigzagging in the black sky behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Lumen",
+   "motif": "🪐",
+   "note": "Lumen at night! The mountains glow green. Well, always. Wish you were here. You sort of always are. 🪐",
+   "paint": "a wide black vector landscape of jagged glowing green wireframe mountains, a small crater, scattered meteors streaking down and a bright planet rising over the horizon in phosphor lines"
+  }
+ ]
 }

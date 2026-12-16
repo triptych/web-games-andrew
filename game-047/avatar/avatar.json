@@ -99,5 +99,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ace of Ashes",
+   "motif": "🃏",
+   "note": "Every player who sits at my table long enough earns an Ace. You never folded, {you}. Keep it close. 🃏",
+   "paint": "a dark iron pin shaped like a small playing card, a glowing ember-red spade at its centre, flecks of grey ash in black enamel and a thin crown of tiny cards along the top"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Selfie at the table",
+   "motif": "📸",
+   "note": "They say never photograph the house. I am the house. Here is the house, just for you. 📸",
+   "paint": "smiling knowingly and fanning a hand of cards over a smoky five-by-five card table, embers drifting from scorched cards and a folded knight's sword left lying on the felt"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Ashen Lands",
+   "motif": "🌑",
+   "note": "Postcard from the road to the next table. The ashes whisper. Tonight they whispered your name. 🌑",
+   "paint": "a dark high-fantasy wasteland under a red smoky sky, ash drifting over branching stone roads, a ruined castle on a crag and glowing card-shaped standing stones marking a crossroads"
+  }
+ ]
 }

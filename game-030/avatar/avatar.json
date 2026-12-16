@@ -105,5 +105,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Brass Cog Badge",
+   "motif": "⚙️",
+   "note": "Made you a cog badge on my workbench! It's not the Golden Gear, but it's yours, {you}. It only exploded once while I was making it. ⚙️",
+   "paint": "a round polished brass cog badge with a tiny copper heart in the centre, little rivets on every tooth and a small coiled spring curled around the hub"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Workshop selfie",
+   "motif": "📸",
+   "note": "Selfie with my newest clockwork bird! It's sitting still for once. Grease on my nose? Don't answer. 📸",
+   "paint": "grinning with a clockwork brass bird perched on one finger in a steamy copper workshop full of gears, springs, half-built critters and pipes puffing little clouds of steam"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Coppergate Lane",
+   "motif": "☕",
+   "note": "Coppergate Lane at teatime! Mabel's kettle is whistling and every clockwork critter is fixed. For now. Wish you were here. ☕",
+   "paint": "a cosy cobbled street of crooked copper-roofed shops at dusk, steam rising from chimneys and pipes, warm glowing lamps, little clockwork critters on windowsills and a clock tower topped with a gear"
+  }
+ ]
 }

@@ -93,5 +93,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Keeper of Tales Brooch",
+   "motif": "📖",
+   "note": "My own Gran gave me this brooch. I remembered that today! I want you to have it, dear {you}. 📖",
+   "paint": "an antique silver brooch shaped like a small open book, lavender enamel pages with a tiny embossed star, a pearl drop hanging below and delicate filigree around the edges"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Fireside selfie",
+   "motif": "📸",
+   "note": "Somebody showed me how to take these. I think it was you, dear. Here's me by the fire with the Book. 📸",
+   "paint": "smiling warmly and holding the storybook up beside her face in a candlelit cottage, a crackling fire, a half-knitted scarf on the chair and snow falling past the window"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Brackenford by Night",
+   "motif": "🌙",
+   "note": "Brackenford on the longest night. That light in the Warlock's tower is still burning. Do be careful, dear. 🌙",
+   "paint": "a snowy storybook village on the longest winter night, crooked cottages with glowing windows, a stone bridge over a frozen stream and a tall dark tower on a hill with one lit window"
+  }
+ ]
 }

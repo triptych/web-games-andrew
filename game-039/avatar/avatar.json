@@ -93,5 +93,31 @@
   ],
   "frames": 3,
   "subject": "a cute small round glowing probe robot with one big eye and a half blue, half red polarity glow, hovering on a little thruster"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Polarity Pin",
+   "motif": "🧲",
+   "note": "A pin that's half positive, half negative. Like me! Stick it on, {you}. It might stick to you on its own. 🧲",
+   "paint": "a round enamel pin split down the middle into glowing blue and red halves, a small white one-eyed probe at the centre and a ring of tiny orbiting dots around the edge"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Echo team photo",
+   "motif": "📸",
+   "note": "Group selfie with 400 of me. Everyone blinked except me. Wait, they're all me. 📸",
+   "paint": "glowing cheerfully at the front of a long curving trail of faint frozen copies of itself, bright motes caught orbiting in a knot between them against dark navy space"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Core",
+   "motif": "💫",
+   "note": "The reactor core at night, with a whole cluster of motes orbiting it. I drew that machine with my own flight path. 💫",
+   "paint": "a glowing reactor core in deep navy space, swirling clusters of bright blue and red motes orbiting it, faint rows of translucent probe silhouettes forming curved walls and funnels around it"
+  }
+ ]
 }

@@ -97,5 +97,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Valued Customer Coin",
+   "motif": "🪙",
+   "note": "Grub gives this to best customers only. Also only customer. Pin it on, {you}. Ten percent off potions. Maybe. 🪙",
+   "paint": "a round bronze coin badge stamped with a big goblin ear and a little potion bottle in the centre, a green enamel rim and a tiny brass lantern charm dangling from the bottom"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Shop counter selfie",
+   "motif": "📸",
+   "note": "Grub took selfie at shop. New neighbour dragon photobombed. Grub charged dragon for photo. Business is business. 📸",
+   "paint": "grinning with a thumbs up behind a wobbly wooden shop counter piled with bubbling potion bottles, a sleepy red dragon's snout poking in from the dark stone doorway behind, torchlight flickering"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Floor 3",
+   "motif": "🧪",
+   "note": "Postcard from floor 3! Floor moved twice while Grub wrote this. Grub stays. Shop stays. Come buy potions. 🧪",
+   "paint": "a winding torchlit dungeon corridor of grey stone opening into a cavern, a tiny cosy potion shop stall glowing warmly in an alcove, scattered gold coins and a distant staircase leading down"
+  }
+ ]
 }

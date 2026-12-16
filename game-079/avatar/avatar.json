@@ -91,5 +91,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Ironjaw's Dogtag",
+   "motif": "🎖️",
+   "note": "Dad's spare dogtag. He'd want you to have it. You've got my back. Don't lose it. 🎖️",
+   "paint": "a battered silver military dogtag on a ball chain, embossed with a tiny shotgun crossed over a lightning bolt, a strip of red bandana cloth tied through the hole"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Strip selfie",
+   "motif": "📸",
+   "note": "Selfie on the Strip. Dad's sunglasses on, mixtape playing. Aliens running. Good day. 📸",
+   "paint": "smirking in dark aviator sunglasses with the shotgun over one shoulder, pointing at the camera, burning neon signs and the wreck of an alien saucer on the Sunset Strip at night behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Neo LA",
+   "motif": "🌇",
+   "note": "Neo Angeles at sunset. Still beautiful, even burning. I'll make it pretty again. Wish you were here. 🌇",
+   "paint": "a sweeping synthwave view of a neon city at sunset, palm-lined boulevards and glowing billboards, smoke rising, a huge alien mothership hovering over the skyline against a pink and purple sky"
+  }
+ ]
 }

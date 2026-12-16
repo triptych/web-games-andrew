@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Curator's Ammonite",
+   "motif": "🐚",
+   "note": "Every curator of Puffin Isle Museum gets the Ammonite. I wore mine on four continents. Your turn, dear. 🐚",
+   "paint": "a round bronze museum pin with a spiralling ammonite fossil in the centre, a tiny puffin perched on top, sea-blue enamel rim and a little gold coin set below"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Expedition selfie",
+   "motif": "📸",
+   "note": "Selfie from Peru! The llama in the corner? Sandwich thief. Caught red-handed. Or red-mouthed. 📸",
+   "paint": "laughing and pointing at a sly llama chewing a sandwich, binoculars raised in the other hand, misty green Andes mountain terraces and ancient stone ruins behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Puffin Isle, With Love",
+   "motif": "🏛️",
+   "note": "Puffin Isle, where you are now! My little museum on the cliff. The puffins say hello. Wish I were there. 🏛️",
+   "paint": "rugged green sea cliffs with dozens of puffins on the rocks, a small charming stone museum with a flag on the clifftop, a dig site on the hill and a sparkling blue sea"
+  }
+ ]
 }

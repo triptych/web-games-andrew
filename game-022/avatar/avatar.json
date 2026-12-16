@@ -101,5 +101,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Diamond Drill Badge",
+   "motif": "💎",
+   "note": "BEEP. Friendship protocol complete. Issuing badge to {you}. Material: diamond. Reason: you are my favourite. (Not a lie.) 💎",
+   "paint": "a round riveted steel badge with a little orange drill bit crossed over a pickaxe in the centre and a sparkling cut diamond set at the drill's tip, a copper rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Headlamp selfie",
+   "motif": "📸",
+   "note": "Image captured at great depth. Subject: me. Background: lava. Hull temperature: fine. Mostly fine. 📸",
+   "paint": "screen eyes curved into a happy look, headlamp beaming, drilling into a tunnel wall packed with sparkling blue, green and gold ore veins, a pocket of lava glowing orange below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Void Layer",
+   "motif": "🌌",
+   "note": "Postcard from the Void Layer. The strange signal is louder here. Still ignoring it. Wish you were here. To ignore it with me. 🌌",
+   "paint": "a vast underground cavern at the deepest layer, floating dark rocks, veins of glowing violet ore pulsing in the walls, an eerie light far below and ruined metal colony domes half buried in stone"
+  }
+ ]
 }

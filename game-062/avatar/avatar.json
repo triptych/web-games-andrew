@@ -95,5 +95,31 @@
   ],
   "frames": 3,
   "subject": "a cute round watermelon knight character with green striped skin and little legs, a tiny steel helmet with a red plume, holding a butter knife like a sword, big brave eyes"
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Order of the Rind",
+   "motif": "🍉",
+   "note": "By the power of my butter knife, I dub thee Knight of the Rind, {you}! Arise! Mind the juice. 🍉",
+   "paint": "a round enamel knight's medal shaped like a watermelon slice, green striped rind, pink centre with black seeds, a tiny silver butter knife laid across it like a sword, hanging from a red ribbon"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Cellar stairs selfie",
+   "motif": "📸",
+   "note": "Selfie on the cellar stairs before going down. I am not scared. My helmet is shaking on its own. 📸",
+   "paint": "striking a heroic pose with the butter knife raised high on dim stone cellar stairs, a squashed rotten tomato splatted beside, sticky jam dripping from the walls of the catacombs below"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Core",
+   "motif": "🍹",
+   "note": "Postcard from the Rotten Core! Rivers of boiling fruit punch. Smells lovely, kills you. Wish you were here. 🍹",
+   "paint": "a vast underground cavern of mouldy fruit rock with glowing red rivers of bubbling fruit punch, jam-covered pillars, steam curling up, and a dark spiky durian throne far in the distance"
+  }
+ ]
 }

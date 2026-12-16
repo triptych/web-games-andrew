@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Petal & Purse Pin",
+   "motif": "🌷",
+   "note": "Every regular at Petal & Purse gets a pin! You're my favourite regular, {you}. Gerald the tulip agrees. 🌷",
+   "paint": "a round mint green enamel pin with a pink tulip in a little terracotta pot, a tiny gold coin purse beside it, and scalloped petal-shaped edges in soft pink"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Shop counter selfie",
+   "motif": "📸",
+   "note": "Selfie with today's blooms! The cactus refused to be in it. It's still mad about the watering. 📸",
+   "paint": "laughing and holding up a pink tulip in a terracotta pot behind a wooden shop counter crowded with blooming pots, a grumpy little cactus in the corner and sunlight through the shop window"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Petal & Purse in Bloom",
+   "motif": "🌸",
+   "note": "This is the shop in full bloom, right before a rare rose sold for SO much gold. Come visit! Mind the bees. 🌸",
+   "paint": "a cosy little flower shop front in soft mint and pink, overflowing with blooming pots of tulips, roses and daisies on wooden shelves, hanging baskets, a cobbled street and a sunny morning sky"
+  }
+ ]
 }

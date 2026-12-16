@@ -96,5 +96,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Party Shareholder Coin",
+   "motif": "💰",
+   "note": "Official party shareholder token. We earn the gold, you spend it. Teamwork, {you}! Our cleric polished it. 💰",
+   "paint": "a thick round gold coin badge stamped with a feathered cap over two crossed little swords, a red enamel ribbon loop at the top and tiny gems set around the rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Floor Fifty selfie",
+   "motif": "📸",
+   "note": "Party photo at floor fifty! The rat we healed is front row. He insisted. Our warrior is still sulking about his raise. 📸",
+   "paint": "grinning and holding up a fistful of gold coins beside an open treasure chest in a torchlit dungeon room, a cheerful party of tiny heroes and a small rat waving in the background"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Town",
+   "motif": "⛲",
+   "note": "Postcard from Town, where your gold goes on holiday. The trainers say hi. The recruiter says please hire more. ⛲",
+   "paint": "a cosy little fantasy market town at dusk, a stone fountain in the square, a training yard and a lantern-lit recruiting hall, and a dark dungeon entrance glowing in the hillside beyond"
+  }
+ ]
 }

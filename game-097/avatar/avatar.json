@@ -94,5 +94,31 @@
    "n"
   ],
   "frames": 3
- }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Grasshopper Gambit Pin",
+   "motif": "🦗",
+   "note": "A pin for my new ally. It leaps over the other pins on your jacket. Elegantly. Gothically. Welcome to the board, {you}. 🦗",
+   "paint": "a dark violet enamel shield-shaped pin with a silver chess piece topped by a grasshopper's head and antennae, a tiny gold crown above it and a checkered black and white border"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Mid-vault selfie",
+   "motif": "⛪",
+   "note": "Selfie mid-vault over a bishop. He still isn't amused. The candles lit me beautifully though. ⛪",
+   "paint": "caught mid-leap over a stern bishop chess piece, cape flaring, one hand making a peace sign, tall candlelit cathedral arches and a giant black and violet chessboard floor behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from the Board",
+   "motif": "🌙",
+   "note": "The great board by moonlight. Sixty-four squares and not one of them is boring. The bells are in E minor tonight. Of course. 🌙",
+   "paint": "a vast gothic cathedral nave whose floor is an enormous chessboard of black and violet tiles, tall stained glass windows lit by moonlight, rows of candles and towering stone chess pieces casting long shadows"
+  }
+ ]
 }

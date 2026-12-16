@@ -126,5 +126,31 @@
   "frames": 3,
   "subject": "a small walking talking book: a thick oxblood-red leather tome standing upright on two tiny legs in little brown boots, with gold corners, a brass clasp and a friendly face on its cover made of round brass spectacle lenses and a stitched smile, little gold-edged pages at its sides like wings"
  },
- "art": "fal"
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Keeper's Bookplate",
+   "motif": "📚",
+   "note": "Ahem. Every friend of Folio & Fable receives a keeper's pin. Elowen designed it herself. Do wear it straight, {you}. 📚",
+   "paint": "an oval oxblood-red enamel pin shaped like an open book with gold-edged pages, a tiny brass oil lamp glowing above it and a small curled sleeping cat resting on the pages"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Reading-chair portrait",
+   "motif": "📖",
+   "note": "Tam took my portrait in the reading chair. I insisted on my good side. All my sides are leather, but still. 📖",
+   "paint": "propped proudly open on a plump green velvet armchair beside a glowing brass lamp, a sleepy shop cat curled against his spine, tall shelves of colourful books and a potted fern behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Greetings from Larkspur",
+   "motif": "🏠",
+   "note": "Our street in Larkspur, just after the rain. The whole lane smells of the baker's cinnamon now. Our shop is the one with the warm window. 🏠",
+   "paint": "a cobbled village lane at dusk after rain, a small crooked bookshop with a glowing bay window full of books, a bakery next door, wet stones reflecting lamplight under a soft purple sky"
+  }
+ ]
 }
