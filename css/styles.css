@@ -2183,6 +2183,21 @@ h1 {
     box-shadow: 0 0 14px #ffbf5780;
 }
 
+.game-preview.lanternfall,
+.carousel-slide-bg.lanternfall {
+    background:
+        radial-gradient(circle at 72% 30%, rgba(255, 179, 71, 0.55), transparent 9%),
+        radial-gradient(ellipse at 40% 115%, rgba(60, 140, 150, 0.9), rgba(30, 50, 70, 0.6) 45%, transparent 62%),
+        radial-gradient(ellipse at 50% 112%, rgba(255, 110, 40, 0.35), transparent 50%),
+        linear-gradient(180deg, #05070d 0%, #111a2a 60%, #1d2c3a 100%);
+}
+
+.game-card.lanternfall .play-button {
+    background: linear-gradient(135deg, #1f3a4a, #2f6f78 55%, #ffb347);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(255, 179, 71, 0.45);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

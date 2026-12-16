@@ -53,3 +53,9 @@ game-160/dev/audio/raw/
 game-160/dev/audio/urls.txt
 # StoryCrafter: raw fal sheets and scenes (~110 MB) stay out of git; see game-164/dev/art/README.md
 game-164/dev/art/raw/
+
+# LANTERNFALL: raw fal pictures, ElevenLabs downloads and Meshy GLBs (~120 MB), rebuilt by the scripts in game-179/dev
+game-179/dev/art/raw/
+game-179/dev/art/urls.json
+game-179/dev/audio/raw/
+game-179/dev/meshy/raw/
