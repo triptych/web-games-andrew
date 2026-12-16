@@ -1,6 +1,6 @@
 // Lowlight Courier — tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.3.0';
 export const SAVE_KEY = 'lowlight-courier.v1';
 
 export const STEP = 1 / 120;              // fixed simulation step (s)
@@ -38,6 +38,7 @@ export const CAR = {
     turnRadius: 13,                       // minimum turning radius (m)
     maxYaw: 1.5,                          // rad/s
     assist: 1.4,                          // the car settles into the road's direction when you let go
+    grip: 15,                             // m/s²: a bend asking more than this (k·v²) slides the car wide
     length: 4.4, width: 2.0,
     hull: 100, hullPerLevel: 25,
     tank: 100, tankPerLevel: 30,          // litres
@@ -74,6 +75,24 @@ export const FINAL = { groupEvery: 125, sentinel: 0.2, droneEvery: 11, pickupEve
 export const HEART = { gap: 34, wall: 70, droneEvery: 3.2 };   // the Choir's heart sits gap m past the barrier at L - wall
 export const PLOW_REDUCE = 0.22;          // contact damage cut per plow level
 export const ARMOR_REDUCE = 0.1;          // all damage cut per armour level
+
+// ------------------------------------------------------------------ the road itself
+export const HOLE = {
+    perKm: { ruins: 1.7, wastes: 1.4, coast: 0.8, forest: 0.8, desert: 0.6, choir: 0 },   // broken stretches per km
+    density: 0.05,                        // holes per metre of a broken stretch
+    loose: 2,                             // single holes per km anywhere
+    dmgPerV: 0.06,                        // hull per m/s, per wheel that drops in
+    safe: 6,                              // m/s: slower than this a hole is just a bump
+    slow: 0.94,
+};
+export const GATE = {
+    chance: { ruins: 0.7, wastes: 0.6, forest: 0.5, coast: 0.4, desert: 0.35, choir: 0 },
+    ram: 9,                               // m/s: faster than this and you crash through instead of pushing
+    rate: 0.55,                           // how fast full throttle swings it (open per second)
+    pass: 0.7,                            // open enough to squeeze through
+    dmg: 4, dmgPerV: 0.55,
+};
+export const RAIL = 1.4;                  // a bridge's railings stand this far past the tarmac
 
 export const PICKUP = {
     fuel: { amount: 14, r: 2.2 },

@@ -7,7 +7,7 @@
 // Effects, beds and voices are decoded buffers; voices load on first use.
 
 export const MUSIC = ['title', 'road', 'haven', 'dread', 'cantor', 'dawn', 'polka', 'moth', 'choir'];
-export const SFX = ['gun', 'hit', 'crash', 'groan', 'wraith', 'drone', 'fuel', 'ammo', 'scrap', 'radio', 'deliver', 'gate', 'wrench', 'alarm', 'cantor', 'stall', 'thunder', 'crows', 'tune', 'call'];
+export const SFX = ['gun', 'hit', 'crash', 'groan', 'wraith', 'drone', 'fuel', 'ammo', 'scrap', 'radio', 'deliver', 'gate', 'wrench', 'alarm', 'cantor', 'stall', 'thunder', 'crows', 'tune', 'call', 'pothole', 'skid', 'creak'];
 const BEDS = ['rain', 'wind'];
 
 const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
@@ -246,6 +246,9 @@ export class Audio {
             case 'thunder': this._noise(2.5, 0.5 * vol, 90, 0.4); this._noise(0.4, 0.3 * vol, 400, 0.5); break;
             case 'crows': for (let i = 0; i < 4; i++) this._noise(0.12, 0.15 * vol, 1500, 3, this.sfxBus, i * 0.22); break;
             case 'tune': this._noise(0.6, 0.12 * vol, 2600, 0.8); this._tone('sine', 1800, t, 0.5, 0.02 * vol, this.sfxBus, 600); break;
+            case 'pothole': this._noise(0.18, 0.4 * vol, 140, 0.6); this._tone('square', 70, t, 0.12, 0.08 * vol, this.sfxBus, 40); break;
+            case 'skid': this._tone('sawtooth', 1400, t, 0.6, 0.025 * vol, this.sfxBus, 1100); this._noise(0.6, 0.06 * vol, 2600, 2); break;
+            case 'creak': this._tone('sawtooth', 150, t, 1.6, 0.05 * vol, this.sfxBus, 95); this._tone('sawtooth', 230, t + 0.3, 1.1, 0.03 * vol, this.sfxBus, 170); break;
             case 'call': [0, 0.5].forEach((d) => { this._tone('sine', 880, t + d, 0.12, 0.06 * vol); this._tone('sine', 1175, t + d + 0.15, 0.14, 0.06 * vol); }); break;
         }
     }
@@ -417,6 +420,10 @@ export class Audio {
                 case 'crash': this.sfx('crash', { vol: e.what === 'barrier' ? 1 : 0.8, gap: 0.2 }); break;
                 case 'boom': this.sfx('crash', { vol: 0.7, rate: 0.7, gap: 0.2 }); break;
                 case 'drain': this.sfx('wraith', { vol: 0.35, gap: 1.2, rate: 0.8 }); break;
+                case 'hole': this.sfx('pothole', { vol: e.hard ? 0.55 + Math.min(0.45, e.v / 50) : 0.3, rate: e.hard ? 1 : 1.2, gap: 0.07 }); break;
+                case 'skid': this.sfx('skid', { vol: Math.min(0.8, 0.3 + e.k / 25), gap: 0.5 }); break;
+                case 'gatepush': this.sfx('creak', { vol: 0.8 }); break;
+                case 'gateopen': if (!e.burst) this.sfx('gate', { vol: 0.35, rate: 1.2 }); break;
                 case 'scrape': if (this.ok) this._noise(0.25, 0.12, 700, 0.7); break;
                 case 'dry': this.ui('no'); break;
                 case 'pickup': this.sfx(e.kind === 'fuel' ? 'fuel' : e.kind === 'ammo' ? 'ammo' : 'scrap', { vol: 0.8, gap: 0.1 }); break;

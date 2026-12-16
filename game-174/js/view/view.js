@@ -123,6 +123,17 @@ export class View {
                 case 'splat': { const p = W(e.s, e.d, 0.8); if (p) this.burst(p, [80, 20, 18], 16, 7); this.shake = Math.max(this.shake, 0.25); break; }
                 case 'crash': { const p = W(e.s, e.d, 0.8); if (p) this.burst(p, [255, 200, 120], 14, 8); this.shake = Math.max(this.shake, 0.6); break; }
                 case 'boom': { const p = W(e.s, e.d, 1.5); if (p) { this.burst(p, [255, 150, 50], 24, 10); this.burst(p, [50, 50, 50], 10, 4); } this.shake = 0.7; break; }
+                case 'hole': {
+                    this.shake = Math.max(this.shake, e.hard ? 0.3 + Math.min(0.3, e.v / 60) : 0.08);
+                    const p = W(e.s, e.d, 0.2);
+                    if (p && e.hard) this.burst(p, [95, 88, 76], 7, 3);
+                    break;
+                }
+                case 'skid': {
+                    for (const w of [-0.85, 0.85]) { const p = W(D.car.s - 1.4, D.car.d + w, 0.15); if (p) this.burst(p, [150, 150, 152], 3, 1.5, -0.5); }
+                    break;
+                }
+                case 'gateopen': { const p = W(e.s, D.car.d, 0.4); if (p) this.burst(p, [110, 100, 85], 10, 2.5); break; }
                 case 'hurt': this.red = Math.min(0.5, this.red + e.dmg * 0.025); break;
                 case 'drain': { const p = W(e.s, e.d, 1.2); if (p) this.burst(p, [160, 200, 255], 20, 4, -2); break; }
                 case 'pickup': { const p = W(e.s, e.d, 0.8); if (p) this.burst(p, e.kind === 'fuel' ? [255, 140, 90] : e.kind === 'ammo' ? [200, 255, 120] : [255, 220, 140], 12, 4, -3); break; }
@@ -283,6 +294,37 @@ export class View {
             if (o.s < car.s - 20 || o.s > car.s + far) continue;
             const P = toWorld(T, o.s, o.d);
             M.wreck(R, { x: P.x, y: P.y, z: P.z, h: P.h + o.rot }, o.kind, (o.s * 13) | 0);
+        }
+        // ---- the road's own trouble: holes in it and gates across it
+        const wet = D.weather === 'rain';
+        for (const h of D.holes || []) {
+            if (h.s < car.s - 8) continue;
+            if (h.s > car.s + Math.min(far, 120)) break;
+            const P = toWorld(T, h.s, h.d);
+            M.hole(R, { x: P.x, y: P.y, z: P.z, h: P.h }, h.r, (h.s * 97) | 0, wet);
+        }
+        // cracks across the broken stretches: only paint, the holes are what bite
+        for (const r of D.rough || []) {
+            if (r.s1 < car.s - 8 || r.s0 > car.s + 45) continue;
+            for (let s = Math.max(r.s0, Math.ceil((car.s - 8) / 2.5) * 2.5); s < Math.min(r.s1, car.s + 45); s += 2.5) {
+                const fade = 0.6 * Math.min(1, (car.s + 45 - s) / 25);
+                const n = (s * 4) | 0, h = hash3(n, 77, D.seed);
+                if (h < 0.35) continue;
+                let ps = s, pd = (h - 0.5) * 2 * (ROAD.half - 0.6);
+                let A = toWorld(T, ps, pd, 0.04);
+                for (let k = 0; k < 4; k++) {
+                    ps += 0.5 + hash3(n, k, 3) * 0.9;
+                    pd += (hash3(n, k, 4) - 0.5) * 1.6;
+                    const B = toWorld(T, ps, pd, 0.04);
+                    R.line(A.x, A.y, A.z, B.x, B.y, B.z, 14, 13, 12, fade);
+                    A = B;
+                }
+            }
+        }
+        for (const g of D.gates || []) {
+            if (g.s < car.s - 25 || g.s > car.s + far) continue;
+            const Fg = frameAt(T, g.s);
+            M.roadGate(R, { x: Fg.x, y: Fg.y, z: Fg.z, h: Fg.h }, g.kind, g.open, g.burst, (g.s * 13) | 0);
         }
         for (const p of D.picks) {
             if (p.taken || p.s < car.s - 10 || p.s > car.s + far) continue;

@@ -351,5 +351,44 @@
   "prompt": "[smooth, friendly] And now, back to soothing music. Selected for you, by you, before you were you.",
   "seconds": 6.43,
   "voice": "CANTOR: \"Alibi\" (OcT47ZoX9C29UpaYZ3EQ)"
+ },
+ "s-pothole": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A car tyre slamming hard into a deep pothole at speed: a heavy suspension thump, a metallic clunk and a rattle of loose parts, short",
+  "seconds": 3.03
+ },
+ "s-skid": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "Worn car tyres squealing on wet asphalt as an old car slides wide through a tight bend, a short screech",
+  "seconds": 4.05
+ },
+ "s-creak": {
+  "model": "eleven_text_to_sound_v3",
+  "prompt": "A heavy rusty metal gate being slowly pushed open by a car bumper: a long groaning hinge creak, a scrape on gravel, an engine straining low, short",
+  "seconds": 5.04
+ },
+ "l-tip_bend": {
+  "model": "eleven_v4",
+  "prompt": "[urgent] Sharp bend coming up! Brake before it, not in it. Those tyres are older than I am.",
+  "seconds": 5.49,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "l-tip_rough": {
+  "model": "eleven_v4",
+  "prompt": "Road's all broken up through here. Potholes. Thread between them, or slow down. They rattle the crates.",
+  "seconds": 7.16,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "l-tip_gate": {
+  "model": "eleven_v4",
+  "prompt": "Gate across the road. Roll up to it slow and push it open. Ram it at speed and you'll feel it.",
+  "seconds": 6.61,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
+ },
+ "l-tip_bridge": {
+  "model": "eleven_v4",
+  "prompt": "[cautiously] Bridge ahead. It's narrow, so no swerving out there. And don't look down.",
+  "seconds": 5.56,
+  "voice": "Ivy: \"Boo - Warm & Expressive\" (Y0G5nEDw2qHnUHGmtoM9)"
  }
 }

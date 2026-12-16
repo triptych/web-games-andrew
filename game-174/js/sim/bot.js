@@ -7,9 +7,10 @@
 // skill 1 notices everything and steers clean; lower skill notices hazards less often and later,
 // steers with a wobble, and plans fuel with less margin. Pure, like the rest of js/sim.
 
-import { ROAD, CAR, ENEMY, UPGRADES, PICKUP } from '../config.js';
+import { ROAD, CAR, ENEMY, UPGRADES, PICKUP, GATE, RAIL } from '../config.js';
 import { roadsFrom, pathTo, goal, isHaven, buyable, node, maxFuel, maxAmmo, maxHull, capacity, upgradeCost } from './game.js';
-import { curvAt } from './track.js';
+import { curvAt, bridgeAt } from './track.js';
+import { CARGO } from './data/story.js';
 import { trackOf } from './drive.js';
 import { distances } from './world.js';
 import { vmax } from './car.js';
@@ -106,8 +107,19 @@ export function botInput(G, bot) {
     const look = 30 + car.v * 1.6;
     const lanes = [-4.4, -3.2, -1.6, 0, 1.6, 3.2, 4.4];
     let best = bot.lane, bestScore = -Infinity;
+    // a bridge ahead: only the lanes between its railings
+    const narrow = T.bridges.some((b) => b.s1 > car.s - 4 && b.s0 < car.s + look);
+    const fragile = G.cargo.some((c) => CARGO[c.kind]?.fragile);
     for (const lane of lanes) {
         let score = -Math.abs(lane - bot.lane) * 0.4 - Math.abs(lane - 1.6) * 0.15;
+        if (narrow && Math.abs(lane) > ROAD.half + RAIL - CAR.width / 2 - 0.3) score -= 60;
+        for (const h of D.holes || []) {
+            const ds = h.s - car.s;
+            if (ds < 0) continue;
+            if (ds > look) break;
+            if (!notice(bot, 'h' + Math.round(h.s * 10), sk)) continue;
+            if (Math.abs(h.d - (lane - 0.85)) < h.r + 0.2 || Math.abs(h.d - (lane + 0.85)) < h.r + 0.2) score -= (fragile ? 5 : 3) * (1 - ds / look / 2);
+        }
         for (const o of D.obs) {
             const ds = o.s - car.s;
             if (ds < -2 || ds > look) continue;
@@ -144,8 +156,18 @@ export function botInput(G, bot) {
     // speed: slow for bends, for sturdy things, and at the Choir's barrier
     let vt = vmax(G) * (0.85 + sk * 0.1);
     const kAhead = Math.max(Math.abs(curvAt(T, car.s + 20)), Math.abs(curvAt(T, car.s + 40)));
-    if (kAhead > 0) vt = Math.min(vt, Math.sqrt(7 / kAhead));
+    if (kAhead > 0) vt = Math.min(vt, Math.sqrt(CAR.grip * (0.5 + sk * 0.35) / kAhead));
+    const k60 = Math.abs(curvAt(T, car.s + 60));
+    if (k60 > 0) vt = Math.min(vt, Math.max(Math.sqrt(CAR.grip * (0.5 + sk * 0.35) / k60) + 4, 10 + (1 - sk) * 4));
     if (Math.abs(car.d) > ROAD.half) vt = Math.min(vt, 12);
+    // a gate: roll up to it and lean on it
+    const g = (D.gates || []).find((x) => x.open < GATE.pass && x.s > car.s);
+    if (g) {
+        const gap = g.s - (car.s + CAR.length / 2);
+        if (gap < 70) vt = Math.min(vt, gap < 0.5 ? vmax(G) : 4 + gap * 0.3 + (1 - sk) * 1.5);
+    }
+    // broken road: ease off, more with something fragile aboard
+    if ((D.rough || []).some((r) => r.s1 > car.s && r.s0 < car.s + 30)) vt = Math.min(vt, (fragile ? 14 : 19) + (1 - sk) * 8);
     if (D.final && D.wall) {
         const left = D.wall - 3 - car.s;
         vt = Math.min(vt, Math.max(0, left * 0.45));
