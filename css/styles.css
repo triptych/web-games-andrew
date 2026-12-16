@@ -2159,6 +2159,20 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 176, 0, 0.5);
 }
 
+.game-preview.wyrm-rom,
+.carousel-slide-bg.wyrm-rom {
+    background:
+        radial-gradient(ellipse at 30% 70%, rgba(140, 160, 255, 0.45), transparent 40%),
+        repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.18) 0 2px, transparent 2px 4px),
+        linear-gradient(180deg, #c0c0c0 0 8%, #000080 8% 14%, #008080 14% 100%);
+}
+
+.game-card.wyrm-rom .play-button {
+    background: linear-gradient(135deg, #000080, #3a4fd8 55%, #ff7a2a);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(120, 140, 255, 0.5);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
