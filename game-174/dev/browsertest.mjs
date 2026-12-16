@@ -227,9 +227,13 @@ async function phone(w, h) {
     await until(page, () => !document.getElementById('tuner-wrap').hidden, 'the radio dial is up on the road');
     const sizes = await Q(page, () => ['#btn-gas', '#btn-brake', '#btn-gun', '#btn-cam', '#btn-pause', '#tuner'].map((s) => {
         const r = document.querySelector(s).getBoundingClientRect();
-        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight };
+        const el = document.querySelector(s), top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { s, ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight,
+            onTop: !!top && (top === el || el.contains(top)), over: top ? (top.id || top.className || top.tagName) : 'nothing' };
     }));
     for (const z of sizes) check(z.ok, `${z.s} is at least 44 px and on screen`);
+    // nothing lies over a control: the stick's zone once took the dial's taps on shorter phones
+    for (const z of sizes) check(z.onTop, `${z.s} is on top where it is tapped${z.onTop ? '' : ` (under #${z.over})`}`);
     check(await Q(page, () => {
         const a = document.getElementById('hud-top').getBoundingClientRect();
         return [...document.querySelectorAll('#hud-right > *')].every((el) => {
@@ -259,6 +263,11 @@ async function phone(w, h) {
     await until(page, () => __lc.tuner.st.id === 'choir', 'tapping the dial changes the station');
     await Q(page, () => __lc.ui.radio('c1_b'));
     await until(page, () => !document.getElementById('ivy-call').hidden, 'Ivy calling shows the alert on a phone too');
+    check(await Q(page, () => {
+        const el = document.getElementById('ivy-call'), r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !!top && el.contains(top);
+    }), 'the alert is on top where it is tapped');
     check(await Q(page, () => {
         const r = document.getElementById('ivy-call').getBoundingClientRect();
         return r.height >= 44 && r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
@@ -302,7 +311,7 @@ async function nostorage() {
 
 try {
     if (want('desktop')) await desktop();
-    if (want('phones')) { await phone(390, 844); await phone(412, 740); await phone(844, 390); }
+    if (want('phones')) { await phone(390, 844); await phone(412, 740); await phone(375, 553); await phone(844, 390); }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;

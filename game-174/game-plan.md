@@ -78,7 +78,7 @@ triangles in view; a frame takes about 2 ms in Chromium.
 ## Testing
 
 `dev/simtest.mjs` (398 checks: purity, 60 worlds, rules, story, determinism, bots at three skills with a balance
-table), `dev/browsertest.mjs` (desktop, two touch-only phones, blocked storage, a full bot run to the end card) and the
+table), `dev/browsertest.mjs` (desktop, four touch-only phones, blocked storage, a full bot run to the end card) and the
 repo's `dev/smoketest.mjs`. See [dev/README.md](dev/README.md).
 
 Balance (10 seeds each, from simtest):
@@ -91,6 +91,7 @@ Balance (10 seeds each, from simtest):
 
 ## Changelog
 
+- **1.3.2** — on shorter phones the radio dial sat inside the steering stick's zone, which took its taps; the dial and the Ivy alert now sit above the touch deck.
 - **1.3.1** — no more pop-in. Far scenery fogs toward the sky behind it, not the horizon's colour, so tall buildings fade in instead of appearing as flat slabs at dusk and in fog; lights fade out at the fog's edge. What gets drawn is chosen by distance from the eye, not along the road, so the far side of a bend and the other leg of a hairpin are there before you see them.
 - **1.3.0** — more road: sharp bends, esses and hairpins (by biome) with warning signs and chevrons, and old tyres that slide wide through a bend taken too fast; broken stretches full of potholes that dent the hull and rattle fragile cargo, with cracks and cones; gates across the road to push open slowly (or ram, and pay for it); narrow bridges over rivers with railings; broken overpasses. Ivy warns you the first time of each. New effects: pothole, skid, gate creak.
 - **1.2.0** — a radio dial: seven stations (Ivy on 104.1; Dead Air News; Night Owl's lost and found; a numbers station; a ghost polka, a doo-wop hour and CHOIR FM's too-calm muzak with CANTOR's ads). R, gamepad RB or a tap on the dial. Ivy's lines wait while you listen elsewhere, with an "Ivy is calling" note and a blinking dash light; R goes straight back. Roadside oddities: paper, crows, pale deer, giant moths, sky jellyfish over the sea, a tortoise with a candle, and lightning with thunder. View and audio only.
