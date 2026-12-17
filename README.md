@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-178 games, `game-001` through `game-178`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+179 games, `game-001` through `game-179`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -219,6 +219,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 176 | [DEAD AIR '89](game-176/) | A shortwave radio mystery: on your late uncle's 1989 radio desk, tune, null, record, reverse and slow down broadcasts from a mountain town flooded thirty years ago, cross bearings on a pencil map, and get a warning through to a girl before the snow comes | Canvas 2D |
 | 177 | [WYRM ROM](game-177/) | A virtual pet that is also a first-person dungeon crawler: a baby dragon lives on the desktop of a 1987 computer and eats files; take it down into the folders to find the data fragments that change its looks and its breath, buy hardware that opens new drives, breed rare hybrids and let rescued Bitlings build a kingdom between the icons. ElevenLabs art, music, sound and voice | Canvas 2D |
 | 178 | [Mossbell Cottage](game-178/) | Help Mira tend a woodland home, cook, and curl up with Maple in a gentle idle life sim. | Canvas 2D |
+| 179 | [LANTERNFALL](game-179/) | Command a lone rescue ship above a storm world: crew stations, a med bay with beds, quarantine and holding, a spreading illness and its cure, and a company that wants its prototype weapon back. Then drop to the surface as a fast Quake-style first-person shooter to pull survivors out of storms, lava and pirate fire. fal art, ElevenLabs music, sound and voices, Meshy models | three.js |
 
 ### Highlights
 

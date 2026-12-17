@@ -2854,6 +2854,23 @@ const games = [
             { emoji: '🥧', label: 'Cooking & chores' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-179',
+        title: 'LANTERNFALL',
+        description: "The luxury liner Aurelian Grace has broken apart above the storm world Kessra, and her escape pods are scattered across cyclones, ash, lava and glowing fungal marsh. Command the Lantern, a small rescue ship: put six specialists on stations, triage survivors into beds, quarantine and holding, research a cure for the Glassbloom illness before it spreads, and weigh every drop against fuel, med supplies and a tired crew. Then go down yourself, as a fast Quake-style first-person shooter: strafe-jump through canyons, read the telegraphs of creatures, storms and Corsair raiders, stabilise the pods and hold the landing zone until the dropship lifts. Your company wants its prototype weapon, TEMPEST, and Captain Sable's pirates want it more. Twelve days, five endings.",
+        icon: '🏮',
+        folder: 'game-179',
+        version: '1.0.0',
+        cssClass: 'lanternfall',
+        genre: 'strategy',
+        tags: [
+            { emoji: '🚑', label: 'Run a rescue ship and its med bay' },
+            { emoji: '🔫', label: 'Quake-style first-person drops' },
+            { emoji: '🦠', label: 'Research a cure before it spreads' },
+            { emoji: '⚖️', label: 'Survivors or the weapon: five endings' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 
