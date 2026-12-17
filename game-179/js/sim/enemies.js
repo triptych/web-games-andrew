@@ -40,7 +40,7 @@ export function stepEnemies(E, dt) {
     refreshFlow(E, dt);
     const p = E.player;
     for (const e of E.enemies) {
-        if (e.dead) { e.deadT += dt; continue; }
+        if (e.dead) { e.deadT += dt; fallDead(E, e, dt); continue; }
         const D = ENEMIES[e.type];
         e.hitT = Math.max(0, e.hitT - dt);
         e.cd -= dt;
@@ -97,6 +97,16 @@ function steer(E, e, tx, tz, speed, direct = false) {
     }
     const l = Math.hypot(dx, dz) || 1;
     return [dx / l * speed, dz / l * speed];
+}
+
+/** A body drops to the floor when it dies: a Stormray shot out of the air, a Skitterling killed mid-leap. */
+function fallDead(E, e, dt) {
+    const c = cellAt(E.L, e.x, e.z);
+    const sup = supportAt(E, e.x, e.z, e.r);
+    const floor = sup.floor > -1e8 ? sup.floor : c >= 0 ? E.L.floor[c] : e.y;
+    if (e.y <= floor) { e.y = floor; e.vy = 0; return; }
+    e.vy = Math.max(-30, (e.vy || 0) - 20 * dt);
+    e.y = Math.max(floor, e.y + e.vy * dt);
 }
 
 function physics(E, e, wx, wz, dt, accel = 14) {

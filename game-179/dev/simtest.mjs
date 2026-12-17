@@ -43,6 +43,8 @@ const Cp = await import('../js/sim/campaign.js');
 const Pl = await import('../js/sim/player.js');
 const D = await import('../js/sim/data.js');
 const Wd = await import('../js/sim/world.js');
+const En = await import('../js/sim/enemies.js');
+const Cb = await import('../js/sim/combat.js');
 
 let fails = 0, checks = 0;
 const ok = (cond, msg) => {
@@ -237,6 +239,20 @@ if (want('rules')) {
         run(E, inp(), 0.5);
         ok(E.phase === 'done' && E.outcome === 'aborted', 'emergency extraction ends the drop');
         ok(Fp.result(E).rescued.length === 0, 'and the pod is left behind');
+    }
+    // a flier shot out of the air falls to the floor (it used to hang where it died)
+    {
+        const E = quiet();
+        flatten(E);
+        const p = E.player;
+        const ray = En.spawnEnemy(E, 'ray', p.x + 6, p.z);
+        run(E, inp(), 0.5);
+        const floorY = () => Wd.supportAt(E, ray.x, ray.z, ray.r).floor;
+        ok(!ray.dead && ray.y > floorY() + 2, `a Stormray flies above the floor (${(ray.y - floorY()).toFixed(1)} m up)`);
+        Cb.damageEnemy(E, ray, 1e4);
+        ok(ray.dead, 'and dies to a big enough hit');
+        run(E, inp(), 1.5);
+        ok(Math.abs(ray.y - floorY()) < 0.01, `and its body falls to the floor within 1.5 s (${(ray.y - floorY()).toFixed(2)} m up)`);
     }
     // guns
     {

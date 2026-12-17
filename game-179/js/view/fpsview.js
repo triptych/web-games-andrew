@@ -413,11 +413,14 @@ export class FpsView {
         const sp = Math.hypot(e.vx, e.vz);
         r.walk += dt * (2 + sp * 1.6);
         if (e.dead) {
-            r.deadT = Math.min(2, (r.deadT || 0) + dt);
+            // topple, settle (the sim drops the body to the floor), then sink and fade out for good
+            r.deadT = Math.min(3, (r.deadT || 0) + dt);
             const k = Math.min(1, r.deadT / 0.4);
             root.rotation.z = k * 1.4;
-            root.position.y = e.y - Math.max(0, r.deadT - 1) * 0.6;
-            r.prop.fade(Math.max(0, 1 - Math.max(0, r.deadT - 1.2)));
+            root.position.y = e.y - Math.max(0, r.deadT - 1.4) * 0.6;
+            const a = Math.max(0, 1 - Math.max(0, r.deadT - 1.6) / 0.8);
+            r.prop.fade(a);
+            root.visible = a > 0;
             r.prop.glow(0x000000, 0);
             return;
         }
