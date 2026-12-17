@@ -419,4 +419,5 @@ Some balance notes:
 
 ## Changelog
 
+- **1.0.1**: dead fliers fall to the ground instead of hanging in the air; corpses fade out completely.
 - **1.0.0**: first release.

@@ -140,5 +140,8 @@
             "art": "elevenlabs"
         }
     ],
-    "art": "fal"
+    "art": "fal",
+    "updates": {
+        "1.0.1": "LANTERNFALL 1.0.1 is out! Stormrays you shoot down now actually fall out of the sky. Asante says it's much less creepy. 📡"
+    }
 }

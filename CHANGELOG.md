@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **LANTERNFALL** (game-179) v1.0.1: flying enemies no longer stay hanging in the air when they die. A Stormray shot down now falls to the floor ([js/sim/enemies.js](game-179/js/sim/enemies.js)), and every corpse fades out completely ([js/view/fpsview.js](game-179/js/view/fpsview.js)); before, the fade stopped at 20% and a body was only removed once a drop had more than 60 enemies. [dev/simtest.mjs](game-179/dev/simtest.mjs) checks that a Stormray killed in the air lands within 1.5 s.
 - **Mossbell Cottage** (game-178) v1.0.1: Mira now swings both arms opposite her steps. The two old poses held her legs in nearly the same position; the new walk cycle follows distance traveled instead.
 
 ### Added
