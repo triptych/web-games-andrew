@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = ['data.js', 'sim.js'].map((f) => fs.readFileSync(path.join(HERE, 'src', f), 'utf8')).join('\n');
-const api = new Function(SRC + '\nreturn { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, FESTIVAL_AT, DUNGEON_FLOORS, LOOK_OPTS };')();
-const { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, DUNGEON_FLOORS } = api;
+const api = new Function(SRC + '\nreturn { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, FESTIVAL_AT, DUNGEON_FLOORS, LOOK_OPTS, HOME_LEVELS };')();
+const { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, DUNGEON_FLOORS, HOME_LEVELS } = api;
 
 let fails = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.log('  FAIL', msg); } };
@@ -194,6 +194,62 @@ section('requests');
         for (const q of G.requests) ok(Sim.obtainable(G, q.item), `seed ${s}: ${q.item} obtainable on day 1`);
         ok(G.requests.every((q) => G.residents.includes(q.who)), 'only residents ask');
     }
+}
+
+// ---------------------------------------------------------------- the cottage chest
+section('cottage chest');
+{
+    const G = Sim.newGame(9);
+    Sim.act(G, { t: 'create' });
+    G.requests = [];
+    G.inv = { wooden_spoon: 1, berry_jam: 2, twig: 5, amber: 1, acorn_buckler: 1 };
+    G.equip = { weapon: 'wooden_spoon', shield: 'acorn_buckler' };
+    ok(G.home && Sim.homeCount(G) === 0 && Sim.homeCap(G) === HOME_LEVELS[0].cap, 'a new game has an empty chest');
+    ok(Sim.act(G, { t: 'stash', id: 'twig', n: 3 }) && G.inv.twig === 2 && G.home.store.twig === 3, 'store 3 twigs');
+    ok(Sim.bagCount(G) === 1 + 2 + 2 + 1 + 1, 'stored things leave the bag');
+    ok(!Sim.act(G, { t: 'stash', id: 'wooden_spoon' }) && G.inv.wooden_spoon === 1, 'the last copy of worn gear stays in the bag');
+    ok(!Sim.act(G, { t: 'stash', id: 'pearl' }), 'cannot store what you do not have');
+    ok(Sim.act(G, { t: 'fetch', id: 'twig', n: 99 }) && G.inv.twig === 5 && !G.home.store.twig, 'take everything back');
+    ok(!Sim.act(G, { t: 'fetch', id: 'twig' }), 'cannot take what the chest does not hold');
+    ok(Sim.act(G, { t: 'stashAll' }) && !G.inv.twig && !G.inv.amber && G.inv.berry_jam === 2 && G.inv.acorn_buckler === 1, 'put away all finds keeps treats and gear');
+    ok(!Sim.act(G, { t: 'stashAll' }), 'nothing left to put away');
+    ok(G.events.some((e) => e.type === 'stash'), 'stash event');
+    // a full chest refuses; a full bag refuses to take
+    G.home.store = { twig: Sim.homeCap(G) };
+    G.inv.shell = 1;
+    G.events.length = 0;
+    ok(!Sim.act(G, { t: 'stash', id: 'shell' }) && G.events.some((e) => e.type === 'homeFull'), 'a full chest says so');
+    G.inv = { twig: G.invCap };
+    G.events.length = 0;
+    ok(!Sim.act(G, { t: 'fetch', id: 'twig' }) && G.events.some((e) => e.type === 'bagFull'), 'a full bag cannot take more out');
+    // upgrades
+    G.acorns = HOME_LEVELS[1].cost - 1;
+    ok(!Sim.act(G, { t: 'upgradeHome' }), 'an upgrade costs acorns');
+    G.acorns = HOME_LEVELS[1].cost;
+    ok(Sim.act(G, { t: 'upgradeHome' }) && G.home.lvl === 1 && G.acorns === 0 && Sim.homeCap(G) === HOME_LEVELS[1].cap, 'upgrade the chest');
+    G.home.lvl = HOME_LEVELS.length - 1; G.acorns = 1e6;
+    ok(!Sim.act(G, { t: 'upgradeHome' }), 'no upgrade past the last level');
+    ok(HOME_LEVELS.every((l, i) => !i || (l.cap > HOME_LEVELS[i - 1].cap && l.cost > (HOME_LEVELS[i - 1].cost || 0))), 'each level holds more and costs more');
+    // a request can be met from the bag and the chest together
+    G.inv = { twig: 1 }; G.home.store = { twig: 2 };
+    G.requests = [{ id: 900, who: G.residents[0], item: 'twig', n: 3, happy: 3, acorns: 10, line: 0, day: G.day }];
+    ok(Sim.owned(G, 'twig') === 3, 'owned counts bag and chest');
+    ok(Sim.act(G, { t: 'give', id: 900 }) && !G.inv.twig && !G.home.store.twig, 'give takes from the bag first, then the chest');
+    // only at home
+    G.inv = { twig: 2 }; G.home.store = {};
+    Sim.act(G, { t: 'setOut' });
+    ok(!Sim.act(G, { t: 'stash', id: 'twig' }) && !Sim.act(G, { t: 'stashAll' }) && !Sim.act(G, { t: 'upgradeHome' }), 'the chest is at home, not on the road');
+    // old saves get a chest
+    const old = Sim.serialize(G);
+    delete old.home;
+    const G2 = Sim.deserialize(JSON.parse(JSON.stringify(old)));
+    ok(G2.home && G2.home.lvl === 0 && Sim.homeCount(G2) === 0, 'a save from before the chest loads with an empty one');
+    const bad = Sim.serialize(G); bad.home = { store: null, lvl: 99 };
+    const G3 = Sim.deserialize(bad);
+    ok(G3.home.lvl === HOME_LEVELS.length - 1 && Sim.homeCount(G3) === 0, 'a damaged chest is repaired');
+    // the bot uses it: over a long game it stores things and buys upgrades, and sells less than it keeps
+    const r = play(1004, 30);
+    ok(r.counts.stash > 0 && r.G.home.lvl > 0, `the bot stores finds (${r.counts.stash}×) and upgrades the chest (level ${r.G.home.lvl})`);
 }
 
 // ---------------------------------------------------------------- determinism and save

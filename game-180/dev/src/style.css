@@ -179,7 +179,7 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
 .detail canvas { width: 72px; height: 72px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; }
 .detail h3 { margin: 0 0 2px; font-size: 17px; }
 .sell-confirm h3 { margin: 0; font-size: 18px; }
-.sell-confirm .warn { margin: 6px 0; padding: 6px 10px; border: 2px solid #e0a040; border-radius: 8px; background: #fff3d0; font-weight: 700; }
+.sell-confirm .warn, #sheet .warn { margin: 6px 0; padding: 6px 10px; border: 2px solid #e0a040; border-radius: 8px; background: #fff3d0; font-weight: 700; }
 .sc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .sc-btns .btn { flex: 1 1 140px; }
 .rar { font-size: 12px; font-weight: 700; }
@@ -264,3 +264,14 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
     .bar { width: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { #daycard, #daycard .sun, .toast { animation-duration: 0.01s; } }
+
+/* the cottage chest */
+.cot-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cot-m .meter { margin: 2px 0 8px; }
+.btn.wide { width: 100%; text-align: left; }
+.btn.wide small { font-weight: 400; color: var(--dim); }
+.cot-up { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.cot-sel { display: flex; align-items: center; gap: 6px; margin-right: auto; min-width: 0; }
+.cot-sel canvas { width: 32px; height: 32px; flex: none; }
+.cot-sel > span { display: flex; flex-direction: column; font-weight: 700; font-size: 14px; line-height: 1.15; }
+.cot-sel small { font-weight: 400; color: var(--dim); }

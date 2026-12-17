@@ -189,6 +189,18 @@ const MILESTONES = [
 ];
 const FESTIVAL_AT = 100;
 
+// ------------------------------------------------------------------ your cottage
+// A chest at home that is not the bag: room for finds you want to keep but not carry. Each level costs acorns.
+const HOME_LEVELS = [
+    { cap: 40, name: 'Cosy cupboard' },
+    { cap: 70, cost: 120, name: 'Pantry shelves' },
+    { cap: 110, cost: 300, name: 'Attic nook' },
+    { cap: 160, cost: 650, name: 'Root cellar' },
+    { cap: 240, cost: 1200, name: 'Treasure room' },
+];
+// Put away all finds stores these categories; treats and gear stay in the bag for the road.
+const HOME_STASH_CATS = ['mat', 'treasure'];
+
 // ------------------------------------------------------------------ character generator
 const LOOK_OPTS = {
     skin: ['Peach', 'Rose', 'Honey', 'Caramel', 'Cocoa', 'Umber'],

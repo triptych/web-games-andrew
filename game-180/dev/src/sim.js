@@ -46,7 +46,7 @@ const Sim = (() => {
             v: SAVE_V, seed: seed >>> 0, rs: hash(seed, 77),
             mode: 'create', phase: 'morning', day: 0,
             hp: 20, maxHp: 20, energy: 10, maxEnergy: 10, acorns: 20, happiness: 0,
-            invCap: 30, inv: {}, codex: {}, found: 0,
+            invCap: 30, inv: {}, codex: {}, found: 0, home: { store: {}, lvl: 0 },
             mons: {}, friends: {}, residents: VILLAGER_IDS.filter((v) => VILLAGERS[v].start),
             decor: [], unlocked: ['forest'], milestone: 0, festival: false,
             requests: [], nextReq: 1,
@@ -85,6 +85,31 @@ const Sim = (() => {
         if (G.equip.weapon === id && !G.inv[id]) G.equip.weapon = 'wooden_spoon' in G.inv ? 'wooden_spoon' : null;
         if (G.equip.shield === id && !G.inv[id]) G.equip.shield = null;
         return true;
+    }
+    // the cottage chest: what you own is the bag plus the chest, but only the bag goes out the door
+    const homeCount = (G) => Object.values(G.home.store).reduce((a, b) => a + b, 0);
+    const homeCap = (G) => HOME_LEVELS[G.home.lvl].cap;
+    const owned = (G, id) => (G.inv[id] || 0) + (G.home.store[id] || 0);
+    // how many of id may leave the bag: never the last copy of something you are wearing
+    function movable(G, id) {
+        const n = G.inv[id] || 0;
+        return (G.equip.weapon === id || G.equip.shield === id) ? Math.max(0, n - 1) : n;
+    }
+    function stash(G, id, n) {
+        const k = Math.min(n, movable(G, id), homeCap(G) - homeCount(G));
+        if (k <= 0) return 0;
+        G.inv[id] -= k;
+        if (G.inv[id] <= 0) delete G.inv[id];
+        G.home.store[id] = (G.home.store[id] || 0) + k;
+        return k;
+    }
+    function fetchHome(G, id, n) {
+        const k = Math.min(n, G.home.store[id] || 0, G.invCap - bagCount(G));
+        if (k <= 0) return 0;
+        G.home.store[id] -= k;
+        if (G.home.store[id] <= 0) delete G.home.store[id];
+        G.inv[id] = (G.inv[id] || 0) + k;
+        return k;
     }
     const atk = (G) => (G.equip.weapon ? ITEMS[G.equip.weapon].atk : 0);
     const def = (G) => (G.equip.shield ? ITEMS[G.equip.shield].def : 0);
@@ -130,8 +155,10 @@ const Sim = (() => {
         let cands = VILLAGERS[who].likes.filter((id) => obtainable(G, id) && !busy.has(id));
         if (!cands.length) cands = ['berry_jam', 'honey_tea', 'sea_salt_cookie'].filter((id) => !busy.has(id));
         if (!cands.length) return null;
-        // prefer things from the newest place a little, so a fresh unlock is felt
-        const item = pick(G, cands);
+        // neighbours mostly ask for things you would have to go and find: a hoard in the cottage chest
+        // should not answer every request before you leave the house
+        const fresh = cands.filter((id) => (G.inv[id] || 0) + (G.home.store[id] || 0) < 2);
+        const item = pick(G, fresh.length && rand(G) < 0.85 ? fresh : cands);
         const r = ITEMS[item].rarity;
         const n = r === 0 ? rint(G, 2, 3) : r === 1 ? rint(G, 1, 2) : 1;
         const happy = RARITY_HAPPY[r] + (n >= 2 ? 1 : 0);
@@ -672,8 +699,10 @@ const Sim = (() => {
             case 'give': {
                 if (G.mode !== 'village') return false;
                 const r = G.requests.find((q) => q.id === cmd.id);
-                if (!r || !has(G, r.item, r.n)) return false;
-                takeItem(G, r.item, r.n);
+                if (!r || owned(G, r.item) < r.n) return false;
+                const fromBag = Math.min(r.n, G.inv[r.item] || 0);
+                if (fromBag) takeItem(G, r.item, fromBag);
+                if (r.n > fromBag) { G.home.store[r.item] -= r.n - fromBag; if (G.home.store[r.item] <= 0) delete G.home.store[r.item]; }
                 G.requests = G.requests.filter((q) => q !== r);
                 G.acorns += r.acorns;
                 G.happiness += r.happy;
@@ -709,6 +738,39 @@ const Sim = (() => {
                 const a = RARITY_VALUE[it.rarity];
                 G.acorns += a;
                 ev(G, 'sell', { item: cmd.id, acorns: a });
+                return true;
+            }
+            case 'stash': {
+                if (G.mode !== 'village' || !ITEMS[cmd.id]) return false;
+                if (homeCount(G) >= homeCap(G)) { ev(G, 'homeFull'); return false; }
+                const k = stash(G, cmd.id, Math.max(1, cmd.n | 0));
+                if (!k) return false;
+                ev(G, 'stash', { item: cmd.id, n: k });
+                return true;
+            }
+            case 'fetch': {
+                if (G.mode !== 'village' || !ITEMS[cmd.id] || !G.home.store[cmd.id]) return false;
+                if (bagCount(G) >= G.invCap) { ev(G, 'bagFull', { item: cmd.id }); return false; }
+                const k = fetchHome(G, cmd.id, Math.max(1, cmd.n | 0));
+                if (!k) return false;
+                ev(G, 'fetch', { item: cmd.id, n: k });
+                return true;
+            }
+            case 'stashAll': {
+                // put away every material and treasure; treats and gear stay packed
+                if (G.mode !== 'village') return false;
+                let moved = 0;
+                for (const id of Object.keys(G.inv)) if (HOME_STASH_CATS.includes(ITEMS[id].cat)) moved += stash(G, id, G.inv[id]);
+                if (!moved) { if (homeCount(G) >= homeCap(G)) ev(G, 'homeFull'); return false; }
+                ev(G, 'stash', { n: moved, all: true });
+                return true;
+            }
+            case 'upgradeHome': {
+                const nx = HOME_LEVELS[G.home.lvl + 1];
+                if (G.mode !== 'village' || !nx || G.acorns < nx.cost) return false;
+                G.acorns -= nx.cost;
+                G.home.lvl++;
+                ev(G, 'homeUp', { lvl: G.home.lvl, cap: nx.cap });
                 return true;
             }
             case 'equip': {
@@ -821,6 +883,10 @@ const Sim = (() => {
         const G = JSON.parse(JSON.stringify(d));
         G.events = [];
         for (const v of VILLAGER_IDS) if (typeof G.friends[v] !== 'number') G.friends[v] = 0;
+        // saves from before the cottage chest get an empty one
+        if (!G.home || typeof G.home !== 'object') G.home = { store: {}, lvl: 0 };
+        if (!G.home.store || typeof G.home.store !== 'object') G.home.store = {};
+        G.home.lvl = clamp(G.home.lvl | 0, 0, HOME_LEVELS.length - 1);
         return G;
     }
 
@@ -862,15 +928,18 @@ const Sim = (() => {
             return { t: 'bonk' };
         }
         if (G.mode === 'village') {
-            const r = G.requests.find((q) => has(G, q.item, q.n));
+            const r = G.requests.find((q) => owned(G, q.item) >= q.n);
             if (r) return { t: 'give', id: r.id };
+            const up = HOME_LEVELS[G.home.lvl + 1];
+            if (up && G.acorns >= up.cost + 40) return { t: 'upgradeHome' };
             for (const id of Object.keys(G.inv)) {
                 const it = ITEMS[id];
                 if (it.cat === 'gear' && (G.equip[it.slot] ? (it.atk || it.def || 0) > (ITEMS[G.equip[it.slot]].atk || ITEMS[G.equip[it.slot]].def || 0) : true)) return { t: 'equip', id };
             }
             const treats = Object.keys(G.inv).filter((id) => ITEMS[id].cat === 'treat').reduce((a, id) => a + G.inv[id], 0);
             if (treats < 3 && G.acorns >= 12 && bagCount(G) < G.invCap) return { t: 'buy', id: 'honey_tea' };
-            // sell what nobody wants when the bag is nearly full
+            // when the bag is nearly full, put finds away at home; sell only once the chest is full too
+            if (bagCount(G) >= G.invCap - 3 && homeCount(G) < homeCap(G) && Object.keys(G.inv).some((id) => HOME_STASH_CATS.includes(ITEMS[id].cat))) return { t: 'stashAll' };
             if (bagCount(G) >= G.invCap - 3) {
                 const wanted = new Set(G.requests.map((q) => q.item));
                 const spare = Object.keys(G.inv).find((id) => ITEMS[id].cat !== 'gear' && ITEMS[id].cat !== 'treat' && !wanted.has(id) && !G.residents.some((v) => VILLAGERS[v].likes.includes(id)));
@@ -922,7 +991,7 @@ const Sim = (() => {
     return {
         SAVE_V, OW, OH, DN, DIRS,
         newGame, act, serialize, deserialize,
-        bagCount, has, atk, def, codexPct, obtainable,
+        bagCount, has, owned, homeCount, homeCap, atk, def, codexPct, obtainable,
         outdoorPath, dunMap, dunCell, dunGather, blockedTile,
         makeBot, botCmd, hash, rollItem, pool,
     };

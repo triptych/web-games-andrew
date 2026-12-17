@@ -2,7 +2,7 @@
 // Every change to the game goes through act(); the view, the sound and the panels answer its events.
 
 const MEDIA = (() => { try { return JSON.parse(document.getElementById('media').textContent || '{}'); } catch { return {}; } })();
-const VERSION = '1.0.1';
+const VERSION = '1.1.0';
 const SAVE_KEY = 'hearthbloom.v1';
 const SET_KEY = 'hearthbloom.v1.settings';
 const params = new URLSearchParams(location.search);
@@ -79,6 +79,9 @@ function soundFor(evs) {
             case 'festival': setTimeout(() => Sound.play('fanfare'), 1200); break;
             case 'nap': Sound.play('nap'); break;
             case 'buy': case 'sell': Sound.play('coin'); break;
+            case 'stash': case 'fetch': Sound.play('chest', 0.5, 1.2); break;
+            case 'homeUp': Sound.play('bloom'); break;
+            case 'homeFull': Sound.play('bump'); break;
             case 'equip': case 'look': Sound.play('blip'); break;
             case 'secret': Sound.play('secret'); break;
             case 'floor': Sound.play('stairs'); break;
@@ -164,17 +167,17 @@ const UI = (() => {
         if (G.festival) h += `<div class="card" style="background:#fff0c0">🎉 <b>The Hearthbloom Festival!</b> The whole village is in bloom. Keep exploring: the Codex still has secrets.</div>`;
         if (!G.requests.length) h += `<p class="hint">No one needs anything right now. New visitors come every morning.</p>`;
         for (const r of G.requests) {
-            const v = VILLAGERS[r.who], have = G.inv[r.item] || 0, ok = have >= r.n;
+            const v = VILLAGERS[r.who], have = Sim.owned(G, r.item), ok = have >= r.n;
             h += `<div class="card req" data-act="req" data-id="${r.id}" role="button" tabindex="0" aria-label="${esc(v.name)} wants ${r.n} ${esc(ITEMS[r.item].name)}">
                 <img class="por px" src="${por(r.who)}" alt="">
                 <div><div class="who">${esc(v.name)} <small>${esc(v.title)}</small></div>
                 <div class="need">${iconHTML(r.item)} ${r.n}× ${esc(ITEMS[r.item].name)}</div>
-                <div class="have ${ok ? 'ok' : ''}">${ok ? '✔ Ready to give!' : `You have ${have}/${r.n}`} · 🌸+${r.happy} 🌰+${r.acorns}</div></div></div>`;
+                <div class="have ${ok ? 'ok' : ''}">${ok ? '✔ Ready to give!' : `You have ${have}/${r.n}`}${G.home.store[r.item] ? ' (🏡 ' + G.home.store[r.item] + ')' : ''} · 🌸+${r.happy} 🌰+${r.acorns}</div></div></div>`;
         }
         h += `<div class="row-btns">${eve ? '<button class="btn primary" data-act="sleep">🌙 Sleep <kbd>Space</kbd></button>' : '<button class="btn primary" data-act="setOut">🗺️ Set out <kbd>Space</kbd></button>'}</div>`;
         h += `<div class="grid-btns">
             <button class="btn" data-act="bag">🎒 Bag</button><button class="btn" data-act="codex">📖 Codex</button><button class="btn" data-act="market">🧺 Market</button>
-            <button class="btn" data-act="friends">💞 Villagers</button><button class="btn" data-act="wardrobe">👗 Wardrobe</button><button class="btn" data-act="menu">☰ Menu</button></div>`;
+            <button class="btn" data-act="friends">💞 Villagers</button><button class="btn" data-act="wardrobe">👗 Wardrobe</button><button class="btn" data-act="cottage">🏡 Cottage</button></div>`;
         const nm = nextMilestone();
         if (nm) {
             const prev = G.milestone ? MILESTONES[G.milestone - 1].at : 0;
@@ -287,6 +290,7 @@ const UI = (() => {
             case 'friends': openSheet('friends'); break;
             case 'wardrobe': Creator.open('edit'); break;
             case 'menu': openSheet('menu'); break;
+            case 'cottage': openSheet('cottage'); break;
             case 'travel': sub = null; act({ t: 'travel', zone: id }); break;
             case 'floors': sub = sub === 'floors' ? null : 'floors'; render(); break;
             case 'floor': sub = null; act({ t: 'travel', zone: 'dungeon', floor: +id }); break;
@@ -347,9 +351,9 @@ const UI = (() => {
                 h = `<div class="talk"><img class="px" src="${por(s.who)}" alt=""><div class="speech">${esc(v.thanks)}<div class="need">🌸 +${s.happy} happiness · 🌰 +${s.acorns}</div><p class="hearts">${hearts(G.friends[s.who])}</p></div></div>`;
                 f = `<button class="btn primary" data-sa="close">Yay! 💛</button>`;
             } else if (r) {
-                const have = G.inv[r.item] || 0, ok = have >= r.n;
+                const have = Sim.owned(G, r.item), ok = have >= r.n, atHome = G.home.store[r.item] || 0;
                 h = `<div class="talk"><img class="px" src="${por(r.who)}" alt="${esc(v.name)}"><div class="speech">${esc(v.ask[r.line])} <b>${r.n}× ${esc(ITEMS[r.item].name)}</b>?
-                    <div class="need">${iconHTML(r.item)} You have ${have}/${r.n}</div>
+                    <div class="need">${iconHTML(r.item)} You have ${have}/${r.n}${atHome ? ` <small>(${atHome} in your cottage)</small>` : ''}</div>
                     <p class="hint">Found in: ${esc(zoneWhere(r.item))}.<br>Reward: 🌸 +${r.happy} happiness, 🌰 +${r.acorns}, and ${esc(v.name)}'s friendship.</p></div></div>`;
                 f = `<button class="btn" data-sa="decline">Sorry, not this time</button><button class="btn" data-sa="close">Later</button>${ok ? '<button class="btn primary" data-sa="give">🎁 Give</button>' : ''}`;
             }
@@ -370,6 +374,7 @@ const UI = (() => {
                 if (it.cat === 'gear') f += G.equip[it.slot] === sel ? (it.slot === 'shield' ? `<button class="btn" data-sa="unequip">Take off</button>` : '<span class="hint">Equipped</span>') : `<button class="btn primary" data-sa="equip" data-id="${sel}">Equip</button>`;
                 if (it.cat === 'treat' && G.mode !== 'battle') f += `<button class="btn primary" data-sa="use" data-id="${sel}">Eat</button>`;
             }
+            if (G.mode === 'village') f += `<button class="btn" data-sa="open" data-id="cottage">🏡 Cottage</button>`;
             f += `<button class="btn" data-sa="close">Close</button>`;
             sheetState.sel = sel;
         } else if (k === 'codex') {
@@ -421,6 +426,38 @@ const UI = (() => {
                 if (!pid && !ids.length) h += '<p class="hint">Nothing to sell.</p>';
             }
             f = `<button class="btn primary" data-sa="close">Done</button>`;
+        } else if (k === 'cottage') {
+            const L = HOME_LEVELS[G.home.lvl], nx = HOME_LEVELS[G.home.lvl + 1];
+            const bagN = Sim.bagCount(G), homeN = Sim.homeCount(G), cap = Sim.homeCap(G);
+            head = `🏡 ${G.player.name}'s Cottage`;
+            const order = (a, b) => Object.keys(CATS).indexOf(ITEMS[a].cat) - Object.keys(CATS).indexOf(ITEMS[b].cat) || ITEMS[a].rarity - ITEMS[b].rarity || (a < b ? -1 : 1);
+            const bagIds = Object.keys(G.inv).sort(order), homeIds = Object.keys(G.home.store).sort(order);
+            // the selection is a side and an item; once that side runs out of it, it follows the item across
+            const onSide = (side) => (side === 'home' ? G.home.store[s.sel] : G.inv[s.sel]);
+            if (s.sel && !onSide(s.side)) { s.side = s.side === 'home' ? 'bag' : 'home'; if (!onSide(s.side)) s.sel = null; }
+            const atHome = G.mode === 'village';
+            const cslot = (id, side) => {
+                const n = side === 'home' ? G.home.store[id] : G.inv[id], eq = side === 'bag' && (G.equip.weapon === id || G.equip.shield === id);
+                return `<button class="islot r${ITEMS[id].rarity} ${s.sel === id && s.side === side ? 'sel' : ''}" data-sa="cpick" data-id="${id}" data-side="${side}" aria-label="${esc(ITEMS[id].name)}, ${n} ${side === 'home' ? 'in the chest' : 'in your bag'}">${iconHTML(id)}<span class="n">${n}</span>${eq ? '<span class="eq">✋</span>' : ''}</button>`;
+            };
+            const meter = (label, n, c) => `<div class="cot-m"><div>${label} <b>${n} / ${c}</b></div><div class="meter"><i style="width:${Math.min(100, Math.round((n / c) * 100))}%"></i></div></div>`;
+            h = `<p class="hint">${esc(L.name)}. Things in the chest stay home safe; only your bag comes along on adventures. Requests can be filled from either.</p>
+                <div class="cot-meters">${meter('🎒 Bag', bagN, G.invCap)}${meter('📦 Chest', homeN, cap)}</div>`;
+            if (!atHome) h += `<p class="warn">You're out exploring. The chest is at home: open it in the village.</p>`;
+            else h += `<button class="btn wide" data-sa="stashAll" ${bagIds.some((id) => HOME_STASH_CATS.includes(ITEMS[id].cat)) && homeN < cap ? '' : 'disabled'}>📦 Put away all finds <small>(materials and treasures; treats and gear stay packed)</small></button>`;
+            h += `<div class="cat-h">🎒 In your bag</div>${bagIds.length ? `<div class="igrid">${bagIds.map((id) => cslot(id, 'bag')).join('')}</div>` : '<p class="hint">Your bag is empty.</p>'}`;
+            h += `<div class="cat-h">📦 In the chest</div>${homeIds.length ? `<div class="igrid">${homeIds.map((id) => cslot(id, 'home')).join('')}</div>` : '<p class="hint">The chest is empty. Tap something in your bag to store it.</p>'}`;
+            h += nx ? `<div class="card cot-up"><div><b>Make room: ${esc(nx.name)}</b><br><small>The chest holds ${nx.cap} instead of ${cap}.</small></div><button class="btn" data-sa="homeUp" ${atHome && G.acorns >= nx.cost ? '' : 'disabled'}>Build for 🌰 ${nx.cost}</button></div>`
+                : `<div class="card cot-up"><div><b>${esc(L.name)}</b><br><small>Your chest is as roomy as it gets.</small></div></div>`;
+            if (s.sel) {
+                const side = s.side, n = side === 'home' ? G.home.store[s.sel] : G.inv[s.sel];
+                const eq = side === 'bag' && (G.equip.weapon === s.sel || G.equip.shield === s.sel);
+                const mov = eq ? n - 1 : n;
+                f += `<span class="cot-sel">${iconHTML(s.sel)} <span>${esc(ITEMS[s.sel].name)} ×${n}<small>${side === 'home' ? 'in the chest' : eq ? 'in your bag (wearing one)' : 'in your bag'}</small></span></span>`;
+                if (atHome && side === 'bag' && mov > 0) f += `<button class="btn primary" data-sa="cstash" data-n="1">Store 1</button>${mov > 1 ? `<button class="btn" data-sa="cstash" data-n="${mov}">Store all ${mov}</button>` : ''}`;
+                if (atHome && side === 'home') f += `<button class="btn primary" data-sa="cfetch" data-n="1">Take 1</button>${n > 1 ? `<button class="btn" data-sa="cfetch" data-n="${n}">Take all ${n}</button>` : ''}`;
+            }
+            f += `<button class="btn ${s.sel ? '' : 'primary'}" data-sa="close">Close</button>`;
         } else if (k === 'friends') {
             head = '💞 Villagers';
             h = `<div class="vgrid">${VILLAGER_IDS.map((v) => {
@@ -443,13 +480,15 @@ const UI = (() => {
             f = `<button class="btn primary" data-sa="close">Done</button>`;
         } else if (k === 'help') {
             head = '❓ How to Play';
-            h = `<p><b>Every day</b>: visitors bring requests in the morning. Set out, gather what they need, come home, hand it over, then sleep. Happy neighbours make the village bloom: new places open, new friends move in, your bag and stamina grow.</p>
+            h = `<p><b>Your cottage</b> has a chest for things you want to keep but not carry: tap 🏡 Cottage, or your house at the top of the lane. Requests can be filled from the chest too, and acorns build it bigger.</p>
+                <p><b>Every day</b>: visitors bring requests in the morning. Set out, gather what they need, come home, hand it over, then sleep. Happy neighbours make the village bloom: new places open, new friends move in, your bag and stamina grow.</p>
                 <table style="width:100%;font-size:14px">
                 <tr><td><kbd>WASD</kbd> / arrows</td><td>Walk; in the dungeon <kbd>W</kbd>/<kbd>S</kbd> step, <kbd>A</kbd>/<kbd>D</kbd> turn</td></tr>
                 <tr><td><kbd>Z</kbd> / <kbd>X</kbd></td><td>Sidestep (dungeon)</td></tr>
                 <tr><td><kbd>E</kbd> / <kbd>Space</kbd></td><td>Use stairs · continue · set out or sleep</td></tr>
                 <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Bonk, Item, Befriend, Flee (battle) · pick a place (map)</td></tr>
-                <tr><td><kbd>B</kbd> <kbd>C</kbd> <kbd>M</kbd></td><td>Bag · Codex · dungeon map</td></tr>
+                <tr><td><kbd>B</kbd> <kbd>C</kbd> <kbd>M</kbd></td><td>Bag · Codex · market (village) or dungeon map</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Your cottage (village) · go home (map)</td></tr>
                 <tr><td><kbd>N</kbd> · <kbd>Esc</kbd></td><td>Mute · menu or close</td></tr></table>
                 <p>Mouse and touch: tap anything. Outdoors, tap a spot to walk there. The D-pad appears when you play by touch.</p>
                 <p><b>Gathering</b> costs 1 ⚡; chests are free. <b>Battles</b> are gentle: <i>Bonk</i>, have a snack, or <i>Befriend</i> with any treat for a rare gift. Run out of HP and you just nap; a neighbour brings you home with tea, and you keep everything.</p>`;
@@ -471,7 +510,7 @@ const UI = (() => {
             const counts = {};
             for (const id of s.found) counts[id] = (counts[id] || 0) + 1;
             const ids = Object.keys(counts);
-            const ready = G.requests.filter((r) => Sim.has(G, r.item, r.n));
+            const ready = G.requests.filter((r) => Sim.owned(G, r.item) >= r.n);
             h = ids.length ? `<p>Today you found:</p><div class="igrid">${ids.map((id) => slot(id, counts[id], false, false)).join('')}</div>` : '<p>A quiet day of wandering.</p>';
             if (ready.length) h += `<p><b>✔ You can help ${ready.map((r) => esc(VILLAGERS[r.who].name)).join(', ')}!</b> Tap them in the square.</p>`;
             f = `<button class="btn primary" data-sa="close">Lovely</button>`;
@@ -539,6 +578,17 @@ const UI = (() => {
             b2 && b2.focus({ preventScroll: true });
             return;
         }
+        if (a === 'cpick') { sheetState.sel = id; sheetState.side = b.dataset.side; Sound.play('click'); fillSheet(); const f2 = SH.querySelector('#sheet-foot .primary'); f2 && f2.focus({ preventScroll: true }); return; }
+        if (a === 'cstash' || a === 'cfetch') {
+            const sid = sheetState.sel, n = +b.dataset.n || 1;
+            if (sid) act({ t: a === 'cstash' ? 'stash' : 'fetch', id: sid, n });
+            fillSheet();
+            const f2 = SH.querySelector('#sheet-foot .primary') || SH.querySelector(`[data-sa="cpick"]`) || SH.querySelector('#sheet-foot .btn');
+            f2 && f2.focus({ preventScroll: true });
+            return;
+        }
+        if (a === 'stashAll') { act({ t: 'stashAll' }); sheetState.sel = null; fillSheet(); const f2 = SH.querySelector('#sheet-foot .primary'); f2 && f2.focus({ preventScroll: true }); return; }
+        if (a === 'homeUp') { act({ t: 'upgradeHome' }); fillSheet(); return; }
         if (a === 'open') { openSheet(id); return; }
         if (a === 'title') { save(); closeSheet(); toTitle(); return; }
         if (a === 'reset') { openSheet('confirm', { title: 'Reset everything?', text: 'This deletes your village, your Codex and your friends. It cannot be undone.', yes: 'Reset', onYes: 'reset' }); return; }
@@ -570,7 +620,11 @@ const UI = (() => {
             else if (e.type === 'acorns') toast(`🌰 +${e.n}`);
             else if (e.type === 'rest') toast('You feel rested. ⚡ and ❤️ restored!');
             else if (e.type === 'tired') toast('😴 Too sleepy to gather. Chests still open!');
-            else if (e.type === 'bagFull') toast(`🎒 Your bag is full! Sell or give something to make room.`);
+            else if (e.type === 'bagFull') toast(G.mode === 'village' ? '🎒 Your bag is full! Store things in your 🏡 cottage, or sell or give some.' : '🎒 Your bag is full! Back home, your 🏡 cottage chest can keep things for you.');
+            else if (e.type === 'homeFull') toast('📦 The chest is full! Build more room in your cottage, or sell something.');
+            else if (e.type === 'stash') toast(e.all ? `📦 Put away ${e.n} thing${e.n > 1 ? 's' : ''}.` : `📦 Stored ${ITEMS[e.item].name}${e.n > 1 ? ' ×' + e.n : ''}.`, e.item || null);
+            else if (e.type === 'fetch') toast(`🎒 Packed ${ITEMS[e.item].name}${e.n > 1 ? ' ×' + e.n : ''}.`, e.item);
+            else if (e.type === 'homeUp') toast(`🏡 Your cottage now has a ${HOME_LEVELS[e.lvl].name.toLowerCase()}: the chest holds ${e.cap}!`, null, true);
             else if (e.type === 'note') toast(e.text);
             else if (e.type === 'secret') toast('A hidden passage! ✨');
             else if (e.type === 'floor') toast(`Twinkle Hollow B${e.floor}F`);
@@ -784,6 +838,7 @@ window.addEventListener('keydown', (e) => {
         else if ((e.code === 'Space' || e.code === 'Enter') && !onButton) UI.doAct(G.phase === 'morning' ? 'setOut' : 'sleep');
         else if (e.code === 'KeyE' && G.requests.length) UI.openRequest(G.requests[0].id);
         else if (e.code === 'KeyM') UI.doAct('market');
+        else if (e.code === 'KeyH') UI.doAct('cottage');
     } else if (m === 'map') {
         const n = { Digit1: 'forest', Digit2: 'beach', Digit3: 'castle', Digit4: 'dungeon' }[e.code];
         if (n) UI.doAct(G.unlocked.includes(n) ? 'travel' : 'locked', n);
@@ -834,7 +889,8 @@ $('view').addEventListener('click', (e) => {
     const x = ((e.clientX - r.left) / r.width) * View.W, y = ((e.clientY - r.top) / r.height) * View.H;
     if (G.mode === 'village') {
         const p = View.hitVillage(G, x, y);
-        if (p && p.req) UI.openRequest(p.req.id);
+        if (p && p.home) UI.openSheet('cottage');
+        else if (p && p.req) UI.openRequest(p.req.id);
         else if (p) { UI.openSheet('villager', { who: p.who }); Sound.voice(p.who, 'hello'); }
     } else if (G.mode === 'outdoor') {
         const t = View.tileAt(x, y);
@@ -908,7 +964,7 @@ UI.render = () => { const was = $('topbar').hidden; _render(); if (was !== $('to
 
 if (DEBUG) {
     window.__hb = {
-        get G() { return G; }, seen, Sim, View, Sound, UI, MEDIA, settings,
+        get G() { return G; }, seen, Sim, View, Sound, UI, MEDIA, settings, ITEMS,
         act, busy: () => View.busy() || (G && G.events.length > 0),
         start(seed = 1, look) { G = Sim.newGame(seed); $('title').hidden = true; $('creator').hidden = true; act({ t: 'create', name: 'Tester', look }); UI.hideDayCard(); return G; },
         load(data) { G = Sim.deserialize(data); $('title').hidden = true; UI.render(); return G; },

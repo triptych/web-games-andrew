@@ -2878,7 +2878,7 @@ const games = [
         description: "Every morning in Hearthbloom, chibi neighbours bring little picture requests to the village square: two mint sprigs for Lumi's potion, a golden acorn for Toby's archive, a lucky clover for Mochi's bouquet. Set out across a painted world map to gather them. Walk the Whispering Forest, Sunbeam Beach and the Ivy-Covered Castle, tapping sparkles, opening chests and stumbling onto picnics and fairy rings, or crawl Twinkle Hollow in first person, Etrian Odyssey style, with an auto-drawn map, secret walls and stairs ever deeper. Battles are gentle: bonk a Pudding Slime, or share a treat and make a friend who leaves a rare gift. Run out of hearts and you just nap; someone brings you home with tea. Fill a 56-item codex, make yourself in a character creator, and watch the village bloom with flower beds, lanterns, a windmill, new neighbours and a festival. One self-contained file, with ElevenLabs portraits, music, effects and voices.",
         icon: '🌸',
         folder: 'game-180',
-        version: '1.0.1',
+        version: '1.1.0',
         cssClass: 'hearthbloom',
         genre: 'cozy',
         tags: [

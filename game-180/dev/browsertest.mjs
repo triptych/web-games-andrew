@@ -123,6 +123,45 @@ if (!ONLY || ONLY === 'desktop') {
     ok(!(await page.evaluate(() => !!document.querySelector('#sheet .sell-confirm'))), 'back to the list after selling');
     await page.keyboard.press('Escape');
     ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the market');
+    // cottage: a chest at home apart from the bag. Store one, store all, take back, put away all finds
+    await page.evaluate(() => { const H = window.__hb; H.G.inv.twig = 4; H.G.inv.amber = 2; H.UI.render(); });
+    await page.click('#panel [data-act="cottage"]');
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage'), 'the Cottage button opens the cottage');
+    const bag = (id) => page.evaluate((i) => ({ bag: window.__hb.G.inv[i] || 0, home: window.__hb.G.home.store[i] || 0 }), id);
+    await page.click('#sheet [data-sa="cpick"][data-side="bag"][data-id="twig"]');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.sa === 'cstash'), 'picking a bag item focuses "Store 1"');
+    await page.keyboard.press('Enter');
+    let t = await bag('twig');
+    ok(t.bag === 3 && t.home === 1, `Store 1 moves one twig to the chest (${t.bag} in the bag, ${t.home} at home)`);
+    await page.click('#sheet [data-sa="cstash"][data-n="3"]');
+    t = await bag('twig');
+    ok(t.bag === 0 && t.home === 4, 'Store all moves the rest');
+    await page.click('#sheet [data-sa="cfetch"][data-n="1"]');
+    t = await bag('twig');
+    ok(t.bag === 1 && t.home === 3, 'once the bag has none the selection follows the twig to the chest, and Take 1 packs one again');
+    await page.click('#sheet [data-sa="stashAll"]');
+    const all = await page.evaluate(() => ({ twig: window.__hb.G.inv.twig || 0, amber: window.__hb.G.inv.amber || 0, treat: Object.keys(window.__hb.G.inv).some((id) => window.__hb.ITEMS[id].cat === 'treat'), worn: !!window.__hb.G.inv[window.__hb.G.equip.weapon] }));
+    ok(!all.twig && !all.amber && all.treat && all.worn, 'Put away all finds stores materials and treasures, and keeps treats and worn gear');
+    // a request counts what is in the chest, and can be given from it
+    const rq = await page.evaluate(() => { const G = window.__hb.G, r = G.requests[0]; G.home.store[r.item] = r.n; delete G.inv[r.item]; window.__hb.UI.render(); return r.id; });
+    ok(await page.evaluate(() => document.querySelector('#panel [data-act="req"] .have').textContent.includes('Ready')), 'a request card counts the chest');
+    await page.keyboard.press('Escape');
+    await page.evaluate((id) => window.__hb.UI.openRequest(id), rq);
+    await page.click('#sheet [data-sa="give"]');
+    ok(await page.evaluate((id) => !window.__hb.G.requests.some((r) => r.id === id), rq), 'a request is given straight from the chest');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'the sheet closes');
+    // the cottage on the village picture opens it too, and so does H
+    const hp = await page.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(), V = window.__hb.View, M = V.MY_HOUSE; return { x: r.left + ((M.x + M.w / 2) / V.W) * r.width, y: r.top + ((M.y + M.h / 2) / V.H) * r.height }; });
+    await page.mouse.click(hp.x, hp.y);
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage'), 'clicking your cottage in the village opens it');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('KeyH');
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage'), 'H opens the cottage');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the cottage');
+
     await page.locator('#view').hover();
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Space');

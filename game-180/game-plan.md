@@ -36,7 +36,7 @@ and every one has a code-made stand-in.
    - *Battles* happen as you walk (fewer right after one). Bonk, Item (eat a treat), Befriend (give any treat: the
      fight ends peacefully and the monster gives its rare gift; its favourite treat doubles the gift and adds acorns) and Flee. At 0 HP you nap,
      wake in your own bed the next morning with everything you carried, and a villager leaves honey tea.
-4. **Home.** Hand requests over for acorns and village happiness. Market (buy treats, sell spares; each sale asks "Sell this?" first and warns about a last one, a rare one or one a neighbour asked for), Bag (equip
+4. **Home.** Hand requests over for acorns and village happiness. Market (buy treats, sell spares; each sale asks "Sell this?" first and warns about a last one, a rare one or one a neighbour asked for), Cottage (your own house at the top of the lane: a chest apart from the bag), Bag (equip
    gear, eat), Villagers (friendship hearts; gifts at 3, 6 and 10), Wardrobe (the character creator again).
    Sleep to start the next day.
 
@@ -46,6 +46,18 @@ Village happiness unlocks 15 milestones ([data.js](dev/src/data.js) `MILESTONES`
 lanterns (10), Juniper moves in (14), the castle (18), a windmill (22), Pebble moves in (27), the dungeon (32), market
 stalls (38), Sable moves in (45), a fountain (52), an orchard (60), starlights (70), a bandstand (82) and the
 festival (100). Milestones also raise the bag size and maximum energy and HP.
+
+## Your cottage
+
+The bag (30, up to 70 with milestones) is what you carry; the cottage chest ([data.js](dev/src/data.js) `HOME_LEVELS`)
+is what you keep. Store one, store all of a kind, take things back, or "Put away all finds" (materials and treasures;
+treats and gear stay packed). The last copy of worn gear never leaves the bag. Requests count the bag and the chest
+together and are given from the bag first. The chest holds 40 and grows with acorns: 70 (🌰 120), 110 (300),
+160 (650), 240 (1200), a long-term use for acorns, which used to pile up. A crate appears by your door for each
+upgrade. Only at home: on the map or out exploring the chest is shut.
+
+Because a chest of hoarded finds would answer most requests before you set out, a neighbour asks 85% of the time
+for something you hold fewer than two of (`makeRequest`), so there is still a reason to go looking.
 
 ## The collection
 
@@ -82,13 +94,15 @@ and can't save. Reset is in Settings.
 
 ## Testing
 
-[dev/simtest.mjs](dev/simtest.mjs) (451 checks and a bot balance table) and
-[dev/browsertest.mjs](dev/browsertest.mjs) (118 checks: desktop flow, both phone orientations by touch only,
+[dev/simtest.mjs](dev/simtest.mjs) (473 checks and a bot balance table) and
+[dev/browsertest.mjs](dev/browsertest.mjs) (130 checks: desktop flow, the cottage, both phone orientations by touch only,
 blocked storage), plus the repo's smoke test. See [dev/README.md](dev/README.md).
 
-Balance was tuned with the bot: over 45 days on six seeds it finds 92–96% of the codex, reaches the dungeon's
-fourth or fifth floor, befriends all eight villagers and reaches the festival on about half the seeds (the rest
-are within 15–35 happiness of it). A person who plans requests will be faster.
+Balance was tuned with the bot: over 45 days on six seeds it finds 96% of the codex, reaches the dungeon's fifth
+floor and befriends all eight villagers. With the cottage chest (1.1.0) it reaches the festival on day 17–59 over
+twelve seeds (median about 24), and buys every chest upgrade along the way. Before the chest it reached the festival
+on about half the seeds by day 45, held back mostly by a full bag. The bot makes three perfect trips a day; a person
+will likely take 30–45 days.
 
 ## Open
 
@@ -100,3 +114,4 @@ are within 15–35 happiness of it). A person who plans requests will be faster.
 
 - **1.0.0**: first release.
 - **1.0.1**: the market asks "Sell this?" before it sells anything. Tapping an item in the Sell tab used to sell it at once, so one stray click lost it; now it shows the item with "Keep it" (focused) and "Sell for 🌰 N", and warns when it is your last one, a Rare or Mythic last one, or something a neighbour has asked for. A second tap within 0.4 s of the first is ignored so a double-tap can't sell.
+- **1.1.0**: your own cottage. A house at the top of the lane with a chest that is not the bag (40 places, five sizes up to 240 bought with acorns), for the bag that fills up and leaves no room to gather. Requests can be filled from it; neighbours mostly ask for things you don't already have. The bot now reaches the festival around day 24 instead of on about half the seeds by day 45: its old pace was set by a full bag.
