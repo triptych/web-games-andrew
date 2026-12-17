@@ -54,7 +54,13 @@ function source(dir) {
             if (['dev', 'node_modules', 'avatar', 'icons', 'audio', 'art'].includes(f.name)) continue;
             const p = path.join(d, f.name);
             if (f.isDirectory()) walk(p);
-            else if (/\.(js|html)$/.test(f.name) && fs.statSync(p).size < 4e6) out += fs.readFileSync(p, 'utf8');
+            else if (/\.(js|html)$/.test(f.name)) {
+                // a single-file game (game-180) embeds its media as data: URLs: read it without them
+                const big = fs.statSync(p).size >= 4e6;
+                if (big && !f.name.endsWith('.html')) continue;
+                const text = fs.readFileSync(p, 'utf8');
+                out += big ? text.replace(/data:[\w.+-]+\/[\w.+-]+;base64,[A-Za-z0-9+/=]+/g, '') : text;
+            }
         }
     };
     walk(dir);

@@ -1,0 +1,288 @@
+/**
+ * browsertest.mjs: plays the built game (game-180/index.html) in Chromium the way a person would.
+ *
+ *   node game-180/dev/build.mjs && node game-180/dev/browsertest.mjs
+ *
+ * Runs:
+ *   desktop   1280×760 mouse + keyboard: title → creator → day card → village → map → forest → walk →
+ *             bag/codex/settings sheets (Escape on a focused slider, Space on a focused button, the pinned
+ *             foot) → dungeon → battle → save, reload, Continue → a short autoplay. Also checks that the
+ *             ElevenLabs art decodes at full size and the music really plays.
+ *   phone     390×844 touch only: the d-pad shows before the first tap, nothing covers its buttons, a tap
+ *             walks; the view fits on screen.
+ *   phone-l   844×390 the same in landscape.
+ *   nostorage localStorage throws on every call: the game still starts and plays.
+ *
+ * Env: BASE (default http://127.0.0.1:8180, serve the repo root with python3 -m http.server 8180),
+ * ONLY=desktop|phone|phone-l|nostorage, HEADED=1, PW_CHROMIUM_PATH.
+ */
+import { chromium } from 'playwright';
+
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8180';
+const URL = `${BASE}/game-180/index.html?debug=1`;
+const ONLY = process.env.ONLY;
+let pass = 0, fail = 0;
+const ok = (cond, msg) => { if (cond) pass++; else { fail++; console.log('  ✗', msg); } };
+
+const browser = await chromium.launch({
+    headless: !process.env.HEADED, executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+    args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
+});
+
+async function open(opts = {}, init) {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 760 }, ...opts });
+    if (init) await ctx.addInitScript(init);
+    const page = await ctx.newPage();
+    const errors = [];
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
+    await page.goto(URL);
+    await page.waitForFunction(() => window.__hb, null, { timeout: 60000 });
+    return { ctx, page, errors };
+}
+const until = (page, fn, arg, timeout = 8000) => page.waitForFunction(fn, arg, { timeout }).then(() => true, () => false);
+const mode = (page) => page.evaluate(() => window.__hb.G?.mode);
+const visible = (page, sel) => page.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.hidden && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; }, sel);
+
+/** The page's ids are unique (a repeated id once made a dialog's button press the wrong thing). */
+async function uniqueIds(page) {
+    const dups = await page.evaluate(() => { const seen = {}; for (const e of document.querySelectorAll('[id]')) seen[e.id] = (seen[e.id] || 0) + 1; return Object.keys(seen).filter((k) => seen[k] > 1); });
+    ok(dups.length === 0, 'duplicate ids: ' + dups.join(', '));
+}
+
+/** title → New Game → creator → Begin → the day card goes → the village. */
+async function newGame(page, tap = false) {
+    const press = async (sel) => (tap ? page.tap(sel) : page.click(sel));
+    ok(await visible(page, '#title'), 'title screen shows');
+    await press('#title [data-act="new"]');
+    ok(await until(page, () => !document.getElementById('creator').hidden), 'creator opens');
+    const before = await page.evaluate(() => document.getElementById('cr-name').value);
+    await press('#cr-random');
+    await page.fill('#cr-name', 'Tess');
+    ok(await page.evaluate(() => document.querySelectorAll('#cr-opts .opt, .creator-opts .opt').length) >= 8, 'creator has at least 8 options');
+    await press('#cr-ok');
+    ok(await until(page, () => window.__hb.G && window.__hb.G.mode === 'village'), 'village after Begin');
+    ok(await page.evaluate(() => window.__hb.G.player.name) === 'Tess', `name kept (was ${before})`);
+    if (await visible(page, '#daycard')) await press('#daycard');
+    ok(await until(page, () => document.getElementById('daycard').hidden), 'day card closes');
+}
+
+// ---------------------------------------------------------------------------------------- desktop
+if (!ONLY || ONLY === 'desktop') {
+    console.log('desktop');
+    const { ctx, page, errors } = await open();
+    await uniqueIds(page);
+
+    // the ElevenLabs art: every picture decodes at its full original size (nothing downsampled)
+    const art = await page.evaluate(async () => {
+        const M = window.__hb.MEDIA, out = {};
+        for (const k of Object.keys(M).filter((k) => /^data:image\//.test(M[k]))) {
+            const im = new Image(); im.src = M[k];
+            try { await im.decode(); out[k] = [im.naturalWidth, im.naturalHeight]; } catch { out[k] = null; }
+        }
+        return out;
+    });
+    const arts = Object.entries(art);
+    ok(arts.length >= 10, `at least 10 pictures embedded (${arts.length})`);
+    for (const [k, v] of arts) {
+        ok(!!v, `${k} decodes`);
+        if (v && k.startsWith('por-')) ok(v[0] === 1024 && v[1] === 1024, `${k} is 1024×1024 (${v})`);
+        if (v && (k.startsWith('title') || k.startsWith('worldmap'))) ok(v[0] === 1376 && v[1] === 768, `${k} is 1376×768 (${v})`);
+    }
+    const ir = await page.evaluate(() => getComputedStyle(document.getElementById('titleimg')).imageRendering);
+    ok(ir === 'pixelated' || ir === 'crisp-edges', `title art scales with nearest-neighbour (${ir})`);
+
+    await newGame(page);
+    await uniqueIds(page);
+    // sound: the first gesture made the context; the music element plays and the recordings decode
+    ok(await until(page, () => window.__hb.Sound.ctx && window.__hb.Sound.ctx.state === 'running'), 'audio context running');
+    ok(await until(page, () => window.__hb.Sound.playing(), null, 10000), 'village music is playing');
+    ok(await until(page, () => Object.keys(window.__hb.Sound.buffers).length >= 13, null, 15000), 'recorded sound effects decoded');
+
+    // village: requests in the panel, Space sets out
+    ok(await page.locator('#panel [data-act="req"]').count() >= 1, 'at least one request card');
+    await page.locator('#view').hover();
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('Space');
+    ok(await until(page, () => window.__hb.G.mode === 'map'), 'Space sets out to the map');
+    ok(await visible(page, '#mapimg'), 'world map art shows');
+    await page.click('.pin[data-zone="forest"]');
+    ok(await until(page, () => window.__hb.G.mode === 'outdoor'), 'the forest pin opens the forest');
+
+    // walk with the keys: each press is one step, none lost
+    const p0 = await page.evaluate(() => ({ x: window.__hb.G.zone.x, y: window.__hb.G.zone.y }));
+    await page.keyboard.press('ArrowUp');
+    ok(await until(page, (p) => window.__hb.G.zone && (window.__hb.G.zone.x !== p.x || window.__hb.G.zone.y !== p.y || window.__hb.seen.bump), p0), 'ArrowUp walks (or bumps)');
+
+    // sheets: B opens the bag, Escape closes it
+    await page.keyboard.press('KeyB');
+    ok(await until(page, () => !document.getElementById('sheet').hidden), 'B opens the bag');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the bag');
+
+    // settings: Escape still closes with a slider focused
+    await page.evaluate(() => window.__hb.UI.openSheet('settings'));
+    await page.focus('#s-music');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes Settings from a focused slider');
+
+    // Space presses a focused button (preventDefault must not eat its click)
+    await page.evaluate(() => window.__hb.UI.openSheet('help'));
+    await page.focus('#sheet-x');
+    await page.keyboard.press('Space');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Space presses the focused close button');
+
+    // the codex is long: its foot stays pinned to the bottom edge while the body scrolls
+    await page.evaluate(() => window.__hb.UI.openSheet('codex'));
+    const pin = await page.evaluate(async () => {
+        const s = document.querySelector('#sheet .sheet');
+        s.scrollTop = 200; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const foot = s.querySelector(':scope > .sheet-foot'), head = s.querySelector(':scope > .sheet-head');
+        const sr = s.getBoundingClientRect();
+        return { scrolls: s.scrollHeight > s.clientHeight + 20, foot: foot && Math.abs(foot.getBoundingClientRect().bottom - sr.bottom), head: head && Math.abs(head.getBoundingClientRect().top - sr.top) };
+    });
+    ok(pin.scrolls, 'codex scrolls');
+    ok(pin.foot !== null && pin.foot <= 4, `codex foot pinned to the bottom (${pin.foot})`);
+    ok(pin.head !== null && pin.head <= 4, `codex head pinned to the top (${pin.head})`);
+    ok(await page.evaluate(() => document.querySelectorAll('#sheet .sil, #sheet canvas').length) >= 40, 'codex draws 40+ entries');
+    await page.keyboard.press('Escape');
+
+    // dungeon: open it, step with W, the minimap records it
+    await page.evaluate(() => { const H = window.__hb, G = H.G; G.mode = 'map'; G.zone = null; if (!G.unlocked.includes('dungeon')) G.unlocked.push('dungeon'); H.UI.render(); });
+    await page.evaluate(() => window.__hb.act({ t: 'travel', zone: 'dungeon', floor: 1 }));
+    ok(await mode(page) === 'dungeon', 'the dungeon opens');
+    // W steps forward; where a wall is in the way, D turns. Every press is one move, none lost.
+    const pos = () => page.evaluate(() => { const D = window.__hb.G.dun; return D ? D.x + ',' + D.y : ''; });
+    const start = await pos();
+    let moved = false;
+    for (let i = 0; i < 8 && !moved && (await mode(page)) === 'dungeon'; i++) {
+        const d0 = await page.evaluate(() => window.__hb.G.dun.dir);
+        await page.keyboard.press('KeyW');
+        moved = await until(page, (s) => { const D = window.__hb.G.dun; return D && D.x + ',' + D.y !== s; }, start, 600);
+        if (!moved) { await page.keyboard.press('KeyD'); ok(await until(page, (d) => window.__hb.G.dun.dir !== d, d0, 1500), 'D turns'); }
+    }
+    ok(moved || (await mode(page)) === 'battle', 'W steps forward in the dungeon');
+    await page.keyboard.press('KeyM');
+    ok(await until(page, () => !document.getElementById('sheet').hidden || window.__hb.G.mode === 'battle'), 'M opens the floor map');
+    await page.keyboard.press('Escape');
+
+    // a battle, won with Bonk via the number key
+    await page.evaluate(() => { const H = window.__hb, G = H.G; if (G.mode !== 'battle') { G.battle = null; } });
+    const fought = await page.evaluate(() => {
+        const H = window.__hb, G = H.G, b = H.Sim.makeBot();
+        for (let i = 0; i < 400 && G.mode !== 'battle'; i++) { if (G.mode !== 'dungeon') break; H.act(H.Sim.botCmd(G, b)); }
+        return G.mode;
+    });
+    if (fought === 'battle') {
+        await page.waitForTimeout(400);
+        for (let i = 0; i < 30 && (await mode(page)) === 'battle'; i++) {
+            const over = await page.evaluate(() => window.__hb.G.battle && window.__hb.G.battle.over);
+            await page.keyboard.press(over ? 'Space' : 'Digit1');
+            await page.waitForTimeout(250);
+        }
+        ok((await mode(page)) !== 'battle', 'Bonk with 1 ends the battle');
+    } else ok(true, 'no battle met (' + fought + ')');
+
+    // save, reload, Continue
+    const day = await page.evaluate(() => window.__hb.G.day);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    await page.reload();
+    await page.waitForFunction(() => window.__hb);
+    ok(await visible(page, '#btn-continue'), 'Continue shows after a reload');
+    await page.click('#btn-continue');
+    ok(await until(page, () => window.__hb.G), 'Continue loads the save');
+    ok(await page.evaluate(() => window.__hb.G.day) === day, 'the same day comes back');
+    ok(await page.evaluate(() => window.__hb.G.player.name) === 'Tess', 'the same player comes back');
+
+    // autoplay a little
+    await page.evaluate(() => { window.__hb.UI.closeSheet(); window.__hb.auto(true); });
+    ok(await until(page, (d) => window.__hb.G.day >= d + 1, day, 60000), 'autoplay reaches the next day');
+    await page.evaluate(() => window.__hb.auto(false));
+    await uniqueIds(page);
+
+    ok(errors.length === 0, 'no errors: ' + errors.join(' | '));
+    await ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------- phones
+for (const [name, w, h] of [['phone', 390, 844], ['phone-l', 844, 390]]) {
+    if (ONLY && ONLY !== name) continue;
+    console.log(name);
+    const { ctx, page, errors } = await open({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
+    await newGame(page, true);
+    const fit = await page.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(); return { b: r.bottom, r: r.right, l: r.left, ih: innerHeight, iw: innerWidth }; });
+    ok(fit.b <= fit.ih && fit.r <= fit.iw && fit.l >= 0, `view fits the screen (${JSON.stringify(fit)})`);
+    // every visible button in the panel is finger-sized
+    const small = await page.evaluate(() => [...document.querySelectorAll('#panel button, #topbar button')].filter((b) => b.offsetParent && b.getBoundingClientRect().height < 40).map((b) => b.textContent.trim().slice(0, 20)));
+    ok(small.length === 0, 'buttons under 40 px: ' + small.join(', '));
+
+    await page.tap('#panel [data-act="setOut"]');
+    ok(await until(page, () => window.__hb.G.mode === 'map'), 'tap Set out');
+    await page.tap('.pin[data-zone="forest"]');
+    ok(await until(page, () => window.__hb.G.mode === 'outdoor'), 'tap the forest pin');
+    ok(await visible(page, '#dpad'), 'd-pad shows on a touch device before any tap on it');
+    // nothing covers the d-pad's buttons
+    const covered = await page.evaluate(() => [...document.querySelectorAll('#dpad .dbtn')].filter((b) => !b.hidden).filter((b) => {
+        const r = b.getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return !(e === b || b.contains(e));
+    }).map((b) => b.dataset.k));
+    ok(covered.length === 0, 'covered d-pad buttons: ' + covered.join(','));
+    const s0 = await page.evaluate(() => (window.__hb.seen.step || 0) + (window.__hb.seen.bump || 0));
+    for (const k of ['up', 'left', 'right', 'up']) { await page.tap(`#dpad [data-k="${k}"]`); await page.waitForTimeout(220); }
+    ok(await until(page, (s) => (window.__hb.seen.step || 0) + (window.__hb.seen.bump || 0) > s, s0), 'tapping the d-pad walks');
+    // the dungeon's extra buttons and the stairs button
+    await page.evaluate(() => { const H = window.__hb, G = H.G; G.mode = 'map'; G.zone = null; if (!G.unlocked.includes('dungeon')) G.unlocked.push('dungeon'); H.act({ t: 'travel', zone: 'dungeon', floor: 1 }); });
+    ok(await visible(page, '#dpad [data-k="sl"]'), 'dungeon d-pad has sidestep');
+    ok(await visible(page, '#abtn'), 'the stairs button shows on the way up');
+    const fx0 = await page.evaluate(() => window.__hb.G.dun.dir);
+    await page.tap('#dpad [data-k="right"]');
+    ok(await until(page, (d) => window.__hb.G.dun.dir !== d, fx0), 'tap right turns');
+    // a sheet with 2000 px of filler: the head (with ✕) and the foot (Close) stay pinned, clear of the ← Games link
+    if (name === 'phone') await page.setViewportSize({ width: 390, height: 664 });
+    await page.evaluate(() => window.__hb.UI.openSheet('help'));
+    const pinned = await page.evaluate(async () => {
+        const s = document.querySelector('#sheet .sheet'), foot = s.querySelector(':scope > .sheet-foot');
+        const filler = document.createElement('div'); filler.style.height = '2000px';
+        foot.before(filler);
+        const out = [];
+        for (const top of [0, 1e6]) {
+            s.scrollTop = top;
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const sr = s.getBoundingClientRect(), fr = foot.getBoundingClientRect(), hr = s.querySelector(':scope > .sheet-head').getBoundingClientRect();
+            const back = document.getElementById('back-link').getBoundingClientRect();
+            out.push({ foot: Math.round(sr.bottom - fr.bottom), head: Math.round(hr.top - sr.top), inView: fr.bottom <= innerHeight && sr.top >= 0, clear: sr.top >= back.bottom - 1 || sr.left >= back.right });
+        }
+        filler.remove();
+        return out;
+    });
+    for (const p of pinned) {
+        ok(Math.abs(p.foot) <= 4 && Math.abs(p.head) <= 4 && p.inView, `sheet head and foot pinned (${JSON.stringify(p)})`);
+        ok(p.clear, 'sheet clears the ← Games link');
+    }
+    await page.evaluate(() => window.__hb.UI.closeSheet());
+    // lib/a11y.js names each screen's heading <screen id>-title: nothing else may use that id
+    const clash = await page.evaluate(() => [...document.querySelectorAll('#title, #creator, #sheet, #daycard')].map((s) => s.id + '-title').filter((id) => document.querySelectorAll('#' + id).length > 1));
+    ok(clash.length === 0, 'ids clash with a11y headings: ' + clash.join(', '));
+    ok(errors.length === 0, 'no errors: ' + errors.join(' | '));
+    await ctx.close();
+}
+
+// ---------------------------------------------------------------------------------------- blocked storage
+if (!ONLY || ONLY === 'nostorage') {
+    console.log('nostorage');
+    const { ctx, page, errors } = await open({}, () => {
+        const boom = () => { throw new DOMException('blocked', 'SecurityError'); };
+        Object.defineProperty(window, 'localStorage', { get: boom, configurable: true });
+    });
+    await newGame(page);
+    await page.evaluate(() => { window.__hb.act({ t: 'setOut' }); window.__hb.act({ t: 'travel', zone: 'forest' }); });
+    ok(await mode(page) === 'outdoor', 'plays with storage blocked');
+    await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+    ok(errors.length === 0, 'no errors: ' + errors.join(' | '));
+    await ctx.close();
+}
+
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

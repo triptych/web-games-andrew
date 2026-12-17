@@ -1,0 +1,149 @@
+{
+ "id": "game-180",
+ "name": "Pip",
+ "role": "Baker of Hearthbloom",
+ "emoji": "🥐",
+ "color": "#f2c66d",
+ "bio": "Hearthbloom's baker: strawberry-blonde curls, a tall white toque and flour on one cheek. The ovens are always warm, and the requests are always for something you have to go and find.",
+ "portrait": {
+  "subject": "A cheerful young baker with strawberry-blonde curly hair, a tall white chef's toque, a dusting of flour on one cheek, a cream apron over a peach shirt, holding a small round loaf of bread",
+  "background": "A sunny cozy village square with a little fountain and flower beds"
+ },
+ "request": "Good morning, sunshine! I'm Pip, the baker in Hearthbloom. Our little village needs a forager, and I've saved you the warmest bun. Come by the square?",
+ "hello": [
+  "Good morning, {you}! The ovens are warm!",
+  "Oh, {you}! Perfect timing. I need a forager and a taste-tester.",
+  "Hello hello! Mind the flour, it gets everywhere."
+ ],
+ "about": "Hearthbloom is a tiny village that grows when its neighbours are happy. Every morning we bring our requests to the square, you go gathering in the forest, on the beach, in the old castle or down in Twinkle Hollow, and the village blooms a little more.",
+ "how": "Tap a request at the square, then Set out (Space) and pick a place. Walk with WASD, the arrows, the d-pad or a tap; step on sparkles to gather. In a battle: 1 Bonk, 2 Item, 3 Befriend, 4 Flee. Then come home, hand things over and sleep.",
+ "tips": [
+  "Gathering costs one energy, but chests are free. Open every chest you see!",
+  "Any treat makes a monster a friend, and a friend leaves a rare gift. Its favourite treat gets you two.",
+  "Your first trip each day is free. After that every new place costs a bit of energy.",
+  "In Twinkle Hollow, bump a cracked wall. Some of them are secret doors.",
+  "Check 'You have' on each request before you set out, so you know what to look for.",
+  "If you run out of hearts you just nap. You keep everything, and someone brings you tea."
+ ],
+ "chat": [
+  "I tried a sunberry tart with a pinch of sea salt. Bramble ate four. I'm calling it a success.",
+  "Toby says the castle used to have a royal bakery. I would give anything for its recipe book.",
+  "Mochi put daisies in my bread basket again. I'm not complaining; it looks lovely.",
+  "The Pudding Slimes are very polite if you bring them jam. Very wobbly, but polite.",
+  "Lumi asked to borrow my rolling pin 'for science'. I haven't seen it since."
+ ],
+ "nudge": [
+  "The morning buns are out of the oven! Someone at the square is waiting for you.",
+  "I've got a new request on the board. Won't take you long, I promise!"
+ ],
+ "idle": [
+  "It's been {ago}! I kept a bun warm for you. Well, I kept making new ones.",
+  "{ago} without you, and the square feels a bit quiet. Come say hello?"
+ ],
+ "progress": [
+  "Day {day} in Hearthbloom! Look how much the village has grown.",
+  "The village is {happiness} happy now. Something new blooms at every milestone!",
+  "You've found {found} treasures already. Toby is running out of shelves!",
+  "You've been down to floor {deepest} of Twinkle Hollow. Bring me back a glowing crystal next time?",
+  "{gold} acorns in your purse! The market has fresh mooncakes, just saying."
+ ],
+ "questions": [
+  {
+   "q": "What should I bake for tomorrow's festival practice?",
+   "a": [
+    [
+     "Sunberry tart",
+     "Sweet and bright. The bats will want some too, so I'll make extra."
+    ],
+    [
+     "Clover muffins",
+     "Lucky ones! I'll hide a real clover in one for whoever finds it."
+    ]
+   ]
+  },
+  {
+   "q": "Forest, beach or castle today?",
+   "a": [
+    [
+     "Forest",
+     "Bring me mint if you see any. And watch out for the Acorn Sprites; they're napping."
+    ],
+    [
+     "The castle",
+     "Ooh, mysterious! If you find a dusty recipe book, it's mine."
+    ]
+   ]
+  }
+ ],
+ "update": "Hearthbloom {version} is out of the oven! Come see what's new in the village.",
+ "updates": {},
+ "bye": [
+  "Off you go! Come home before supper.",
+  "Bye for now! Don't forget your snack."
+ ],
+ "save": {
+  "keys": [
+   "hearthbloom.v1"
+  ],
+  "stats": {
+   "day": [
+    "data.day"
+   ],
+   "happiness": [
+    "data.happiness"
+   ],
+   "found": [
+    "data.found"
+   ],
+   "deepest": [
+    "data.dun.maxFloor"
+   ],
+   "gold": [
+    "data.acorns"
+   ]
+  }
+ },
+ "art": "fal",
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Golden Loaf Pin",
+   "motif": "🍞",
+   "note": "Friends of the bakery get first pick of the morning buns. That's you now!",
+   "paint": "A round enamel pin shaped like a golden-brown loaf of bread with a little pink flower and a tiny wheat sprig",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Fresh out the oven",
+   "motif": "🥐",
+   "note": "First batch of the day! I saved the flakiest one for you.",
+   "paint": "Smiling proudly beside a warm brick oven, holding up a tray of golden croissants and round buns, flour in the air",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Hearthbloom morning",
+   "motif": "🏡",
+   "note": "This is the square from my bakery window. The lanterns stay up all spring.",
+   "paint": "A tiny cozy village square at sunrise with round-roofed cottages, a little fountain, flower beds, paper lanterns on strings and a windmill beyond",
+   "art": "elevenlabs"
+  }
+ ],
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3
+ }
+}

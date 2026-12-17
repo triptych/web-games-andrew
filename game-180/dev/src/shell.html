@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#3d5a7a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="Hearthbloom: a cozy pixel-art adventure. Forage forests and beaches, crawl a first-person dungeon, befriend cute monsters with treats, fill a 56-item Codex and help a little village bloom.">
+    <title>Hearthbloom</title>
+    <!-- Built by dev/build.mjs from dev/src/. Edit those files, not this one. -->
+<!--@LIBS-->
+    <style>
+/*@CSS*/
+    </style>
+</head>
+<body>
+    <a id="back-link" href="../index.html">← Games</a>
+
+    <div id="app">
+        <header id="topbar" hidden>
+            <span class="stat" id="st-day" title="Day">☀️ <b>Day 1</b></span>
+            <span class="stat" id="st-energy" title="Energy"><span class="bar"><i></i></span><b>10</b>⚡</span>
+            <span class="stat" id="st-hp" title="HP"><span class="bar hp"><i></i></span><b>20</b>❤️</span>
+            <span class="stat" id="st-acorns" title="Acorns">🌰 <b>20</b></span>
+            <span class="stat" id="st-codex" title="Codex progress">📖 <b>0%</b></span>
+            <span class="stat" id="st-happy" title="Village happiness">🌸 <b>0</b></span>
+            <span class="spacer"></span>
+            <button class="ibtn" id="btn-mute" aria-label="Mute sound" title="Mute (N)">🔊</button>
+            <button class="ibtn" id="btn-menu" aria-label="Menu" title="Menu (Esc)">☰</button>
+        </header>
+        <main id="main">
+            <div id="stage">
+                <canvas id="view" aria-label="Hearthbloom game view"></canvas>
+                <div id="maplayer" hidden>
+                    <div id="mapframe">
+                        <img id="mapimg" alt="A map of the lands around Hearthbloom">
+                        <button class="pin" data-zone="village" style="left:47%;top:48%">🏡 <span>Home</span></button>
+                        <button class="pin" data-zone="forest" style="left:22%;top:25%">🌳 <span>Whispering Forest</span></button>
+                        <button class="pin" data-zone="beach" style="left:13%;top:82%">🐚 <span>Sunbeam Beach</span></button>
+                        <button class="pin" data-zone="castle" style="left:80%;top:20%">🏰 <span>Ivy-Covered Castle</span></button>
+                        <button class="pin" data-zone="dungeon" style="left:83%;top:72%">✨ <span>Twinkle Hollow</span></button>
+                    </div>
+                </div>
+                <div id="dpad" hidden>
+                    <button class="dbtn" data-k="up" style="grid-area:u" aria-label="Up">▲</button>
+                    <button class="dbtn" data-k="left" style="grid-area:l" aria-label="Left">◀</button>
+                    <button class="dbtn" data-k="right" style="grid-area:r" aria-label="Right">▶</button>
+                    <button class="dbtn" data-k="down" style="grid-area:d" aria-label="Down">▼</button>
+                    <button class="dbtn dq" data-k="sl" style="grid-area:q" aria-label="Step left" hidden>⇤</button>
+                    <button class="dbtn dq" data-k="sr" style="grid-area:e" aria-label="Step right" hidden>⇥</button>
+                </div>
+                <button id="abtn" class="dbtn" hidden aria-label="Use stairs">E</button>
+            </div>
+            <aside id="panel" aria-live="polite"></aside>
+        </main>
+    </div>
+
+    <!-- title -->
+    <div id="title" class="screen title-screen">
+        <img id="titleimg" alt="">
+        <div class="title-card">
+            <h1 class="logo">Hearthbloom</h1>
+            <p class="tag">a cozy pixel adventure</p>
+            <nav class="menu" id="title-menu">
+                <button data-act="continue" id="btn-continue" class="btn primary" hidden>Continue</button>
+                <button data-act="new" class="btn primary">New Game</button>
+                <button data-act="help" class="btn">How to Play</button>
+                <button data-act="settings" class="btn">Settings</button>
+            </nav>
+            <div class="version" id="version"></div>
+        </div>
+    </div>
+
+    <!-- character creator / wardrobe -->
+    <div id="creator" class="screen" hidden>
+        <div class="sheet wide">
+            <h2 id="creator-h">Who are you?</h2>
+            <div class="creator-body">
+                <div class="creator-preview">
+                    <canvas id="cr-big" width="32" height="32"></canvas>
+                    <div class="cr-row"><canvas id="cr-walk" width="16" height="16"></canvas><canvas id="cr-pet" width="12" height="12"></canvas><canvas id="cr-side" width="16" height="16"></canvas></div>
+                    <label class="namefield">Name <input id="cr-name" maxlength="14" autocomplete="off" spellcheck="false"></label>
+                    <button class="btn" id="cr-random">🎲 Randomize</button>
+                </div>
+                <div class="creator-opts" id="cr-opts"></div>
+            </div>
+            <div class="sheet-foot"><button class="btn" id="cr-cancel">Cancel</button><button class="btn primary" id="cr-ok">Begin!</button></div>
+        </div>
+    </div>
+
+    <!-- one reusable sheet for bag, codex, market, villagers, settings, help, requests -->
+    <div id="sheet" class="screen" hidden>
+        <div class="sheet" id="sheet-box">
+            <div class="sheet-head"><h2 id="sheet-h">Sheet</h2><button class="ibtn x" id="sheet-x" aria-label="Close">✕</button></div>
+            <div class="tabs" id="sheet-tabs" role="tablist" hidden></div>
+            <div id="sheet-body"></div>
+            <div class="sheet-foot" id="sheet-foot"></div>
+        </div>
+    </div>
+
+    <div id="daycard" hidden><div class="sun"></div><div class="daytext"><b id="daycard-n">Day 1</b><span id="daycard-s">Good morning!</span></div></div>
+    <div id="toasts"></div>
+    <noscript><p class="noscript">Hearthbloom needs JavaScript.</p></noscript>
+
+    <script id="media" type="application/json">/*@MEDIA*/</script>
+    <script>
+/*@JS*/
+    </script>
+</body>
+</html>

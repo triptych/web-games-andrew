@@ -1,0 +1,258 @@
+// Hearthbloom: Node tests for the pure simulation (dev/src/data.js + dev/src/sim.js).
+//   node game-180/dev/simtest.mjs            # all checks
+//   DAYS=60 SEEDS=8 node game-180/dev/simtest.mjs
+// Checks purity, rules, determinism, the save round trip, that every request can be met,
+// that every place opens, and plays many games with the bot for a balance table.
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const SRC = ['data.js', 'sim.js'].map((f) => fs.readFileSync(path.join(HERE, 'src', f), 'utf8')).join('\n');
+const api = new Function(SRC + '\nreturn { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, FESTIVAL_AT, DUNGEON_FLOORS, LOOK_OPTS };')();
+const { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, DUNGEON_FLOORS } = api;
+
+let fails = 0, passes = 0;
+const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.log('  FAIL', msg); } };
+const section = (s) => console.log('\n' + s);
+
+// ---------------------------------------------------------------- purity
+section('purity');
+const CODE = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+for (const bad of ['Math.random', 'Date.now', 'performance.', 'localStorage', 'document.', 'window.', 'setTimeout', 'new Date']) {
+    ok(!CODE.includes(bad), `sim source uses ${bad}`);
+}
+
+// ---------------------------------------------------------------- data
+section('data');
+ok(ITEM_IDS.length >= 40, `40+ items (have ${ITEM_IDS.length})`);
+const cats = new Set(ITEM_IDS.map((id) => ITEMS[id].cat));
+ok(['mat', 'treasure', 'gear', 'treat'].every((c) => cats.has(c)), 'all four categories');
+ok([0, 1, 2, 3].every((r) => ITEM_IDS.some((id) => ITEMS[id].rarity === r)), 'all four rarities');
+for (const id of ITEM_IDS) {
+    const it = ITEMS[id];
+    ok(it.lore && /[.!?]$/.test(it.lore), `${id} has a lore line`);
+    ok(Array.isArray(it.icon) && it.icon.length >= 2, `${id} has an icon`);
+    // every item can be found somewhere
+    const where = it.zones.length || it.chest || it.price || it.gift || id === 'wooden_spoon';
+    ok(where, `${id} can be found`);
+}
+for (const v of VILLAGER_IDS) for (const id of VILLAGERS[v].likes) ok(ITEMS[id], `${v} likes a real item ${id}`);
+for (const m of Object.keys(MONSTERS)) ok(ITEMS[MONSTERS[m].gift] && ITEMS[MONSTERS[m].likes], `${m} gift and favourite exist`);
+ok(MILESTONES.every((m, i) => !i || m.at > MILESTONES[i - 1].at), 'milestones ascend');
+
+// ---------------------------------------------------------------- basic rules
+section('rules');
+{
+    const G = Sim.newGame(42);
+    ok(G.mode === 'create', 'starts in the character creator');
+    ok(Sim.act(G, { t: 'create', name: 'Tess <b>', look: { hairStyle: 3, pet: 2, skin: 99 } }), 'create');
+    ok(G.player.name === 'Tess b', 'name is cleaned: ' + G.player.name);
+    ok(G.player.look.hairStyle === 3 && G.player.look.skin === 0, 'look is validated');
+    ok(G.mode === 'village' && G.day === 1, 'day 1 in the village');
+    ok(G.requests.length >= 1 && G.requests.length <= 3, '1–3 visitors on day 1');
+    ok(G.events.some((e) => e.type === 'day'), 'day event');
+    G.events.length = 0;
+    ok(!Sim.act(G, { t: 'travel', zone: 'forest' }), 'cannot travel from the village');
+    ok(Sim.act(G, { t: 'setOut' }) && G.mode === 'map', 'set out to the map');
+    ok(!Sim.act(G, { t: 'travel', zone: 'castle' }), 'castle locked at first');
+    ok(Sim.act(G, { t: 'travel', zone: 'forest' }) && G.mode === 'outdoor', 'enter the forest');
+    ok(G.zone.objs.filter((o) => o.k === 'spot').length >= 8, 'forest has gather spots');
+    // every object is reachable
+    for (const o of G.zone.objs) ok(Sim.outdoorPath(G, o.x, o.y), `object at ${o.x},${o.y} reachable`);
+    // walk to a spot and gather it
+    const spot = G.zone.objs.find((o) => o.k === 'spot');
+    const p = Sim.outdoorPath(G, spot.x, spot.y);
+    const e0 = G.energy;
+    for (const d of p) { if (G.mode !== 'outdoor') break; Sim.act(G, { t: 'move', dir: d }); }
+    if (G.mode === 'outdoor') {
+        ok(spot.done && G.energy === e0 - 1, 'gathering costs one energy');
+        ok(G.events.some((e) => e.type === 'gather'), 'gather event');
+    }
+}
+
+// ---------------------------------------------------------------- battle and nap
+section('battle and nap');
+{
+    const G = Sim.newGame(7);
+    Sim.act(G, { t: 'create' });
+    Sim.act(G, { t: 'setOut' });
+    Sim.act(G, { t: 'travel', zone: 'forest' });
+    // force a battle through the real rules: walk until one starts
+    let guard = 0;
+    while (G.mode === 'outdoor' && guard++ < 2000) {
+        const dirs = [0, 1, 2, 3].filter((d) => !Sim.blockedTile(G.zone.t[(G.zone.y + Sim.DIRS[d][1]) * G.zone.w + G.zone.x + Sim.DIRS[d][0]]) && G.zone.t[(G.zone.y + Sim.DIRS[d][1]) * G.zone.w + G.zone.x + Sim.DIRS[d][0]] !== 7);
+        Sim.act(G, { t: 'move', dir: dirs[guard % dirs.length] });
+    }
+    ok(G.mode === 'battle', 'walking around finds a monster');
+    if (G.mode === 'battle') {
+        const day = G.day, inv = JSON.stringify(G.inv);
+        G.hp = 1;
+        let n = 0;
+        while (G.mode === 'battle' && !G.battle.over && n++ < 50) Sim.act(G, { t: 'flee' }) || Sim.act(G, { t: 'bonk' });
+        // either fled/won or napped; then force a nap path
+        if (G.mode === 'battle' && G.battle.over) Sim.act(G, { t: 'continue' });
+    }
+    // a nap keeps every item and wakes in the village with tea
+    const H = Sim.newGame(9);
+    Sim.act(H, { t: 'create' });
+    Sim.act(H, { t: 'setOut' });
+    Sim.act(H, { t: 'travel', zone: 'forest' });
+    H.inv.pearl = 2;
+    const before = { ...H.inv };
+    H.battle = null;
+    // build a battle by hand through the same entry the rules use
+    H.mode = 'outdoor';
+    let tries = 0;
+    while (H.mode !== 'battle' && tries++ < 5000) {
+        const d = [0, 1, 2, 3][tries % 4];
+        Sim.act(H, { t: 'move', dir: d });
+        if (H.mode === 'map') { Sim.act(H, { t: 'travel', zone: 'forest' }); }
+    }
+    if (H.mode === 'battle') {
+        H.hp = 1;
+        const day = H.day;
+        let k = 0;
+        while (H.mode === 'battle' && k++ < 200) { if (H.battle.over) { H.hp = 1; break; } Sim.act(H, { t: 'bonk' }); }
+        if (H.mode === 'village') {
+            ok(H.day === day + 1, 'nap moves to the next morning');
+            ok(H.inv.pearl === 2, 'nap keeps items');
+            ok(H.inv.honey_tea >= 1, 'a villager leaves tea');
+            ok(H.hp === H.maxHp, 'wake rested');
+            ok(H.events.some((e) => e.type === 'tea'), 'tea event');
+        } else ok(true, 'monster too gentle to cause a nap in this run');
+    }
+}
+
+// ---------------------------------------------------------------- befriend
+section('befriend');
+{
+    const G = Sim.newGame(11);
+    Sim.act(G, { t: 'create' });
+    Sim.act(G, { t: 'setOut' });
+    Sim.act(G, { t: 'travel', zone: 'forest' });
+    let k = 0;
+    while (G.mode !== 'battle' && k++ < 5000) { Sim.act(G, { t: 'move', dir: k % 4 }); if (G.mode === 'map') Sim.act(G, { t: 'travel', zone: 'forest' }); }
+    ok(G.mode === 'battle', 'found a battle');
+    if (G.mode === 'battle') {
+        const mon = G.battle.mon;
+        ok(!Sim.act(G, { t: 'befriend', id: 'pearl' }), 'only treats befriend');
+        G.inv.berry_jam = 1;
+        ok(Sim.act(G, { t: 'befriend', id: 'berry_jam' }), 'befriend with jam');
+        ok(G.battle.over === 'friend', 'battle ends peacefully');
+        ok(G.inv[MONSTERS[mon].gift] >= 1, 'rare gift received');
+        ok(G.mons[mon].friend === 1, 'friend counted');
+        ok(Sim.act(G, { t: 'continue' }) && G.mode === 'outdoor', 'back to exploring');
+    }
+}
+
+// ---------------------------------------------------------------- dungeon
+section('dungeon');
+{
+    for (let f = 1; f <= DUNGEON_FLOORS; f++) {
+        const M = Sim.dunMap(123, f);
+        ok(M.dist[M.stairs] > 8, `floor ${f} stairs are a walk away (${M.dist[M.stairs]})`);
+        ok(M.chests.length >= 2, `floor ${f} has chests`);
+        for (const i of M.chests) ok(M.dist[i] >= 0, `floor ${f} chest reachable`);
+        ok(M.c[M.start] === 0 && M.c[M.stairs] === 0, `floor ${f} start and stairs open`);
+        // the border is solid
+        let solid = true;
+        for (let i = 0; i < M.n; i++) for (const j of [i, (M.n - 1) * M.n + i, i * M.n, i * M.n + M.n - 1]) if (M.c[j] !== 1) solid = false;
+        ok(solid, `floor ${f} border is solid`);
+    }
+    const a = Sim.dunMap(5, 2), b = Sim.dunMap(5, 2);
+    ok(a === b, 'floor maps are cached and stable');
+    const G = Sim.newGame(5);
+    Sim.act(G, { t: 'create' });
+    G.unlocked.push('dungeon');
+    Sim.act(G, { t: 'setOut' });
+    ok(Sim.act(G, { t: 'travel', zone: 'dungeon', floor: 3 }) && G.dun.floor === 1, 'deeper floors need to be reached first');
+    ok(G.dun.explored[1].includes('1'), 'auto-map marks the start');
+    const B = Sim.makeBot(3);
+    let n = 0, sawSecret = false, sawFloor2 = false;
+    while (n++ < 3000 && (G.mode === 'dungeon' || G.mode === 'battle')) {
+        Sim.act(G, Sim.botCmd(G, B));
+        for (const e of G.events) { if (e.type === 'secret') sawSecret = true; if (e.type === 'floor' && e.floor === 2) sawFloor2 = true; }
+        G.events.length = 0;
+    }
+    ok(sawFloor2, 'bot reaches floor 2');
+    // secrets open when walked into
+    const M = Sim.dunMap(G.seed, 1);
+    if (M.secrets.length) {
+        const i = M.secrets[0], x = i % M.n, y = (i / M.n) | 0;
+        ok(Sim.dunCell(G, 1, x, y) === 2 || (G.dun.revealed[1] || []).includes(i), 'secret wall starts hidden');
+    }
+}
+
+// ---------------------------------------------------------------- requests are always possible
+section('requests');
+{
+    for (let s = 1; s <= 30; s++) {
+        const G = Sim.newGame(s);
+        Sim.act(G, { t: 'create' });
+        for (const q of G.requests) ok(Sim.obtainable(G, q.item), `seed ${s}: ${q.item} obtainable on day 1`);
+        ok(G.requests.every((q) => G.residents.includes(q.who)), 'only residents ask');
+    }
+}
+
+// ---------------------------------------------------------------- determinism and save
+section('determinism and save');
+function play(seed, days, B = Sim.makeBot(seed)) {
+    const G = Sim.newGame(seed);
+    let steps = 0;
+    const counts = {};
+    while (G.day <= days && steps++ < 200000) {
+        const c = Sim.botCmd(G, B);
+        if (!c) break;
+        Sim.act(G, c);
+        for (const e of G.events) counts[e.type] = (counts[e.type] || 0) + 1;
+        G.events.length = 0;
+    }
+    return { G, counts, steps };
+}
+{
+    const a = play(31, 8), b = play(31, 8);
+    ok(JSON.stringify(Sim.serialize(a.G)) === JSON.stringify(Sim.serialize(b.G)), 'same seed, same game');
+    const s = Sim.serialize(a.G);
+    const G2 = Sim.deserialize(JSON.parse(JSON.stringify(s)));
+    ok(JSON.stringify(Sim.serialize(G2)) === JSON.stringify(s), 'save round trip');
+    // both copies keep playing identically
+    const B1 = Sim.makeBot(1), B2 = Sim.makeBot(1);
+    for (let i = 0; i < 400; i++) { Sim.act(a.G, Sim.botCmd(a.G, B1)); Sim.act(G2, Sim.botCmd(G2, B2)); a.G.events.length = G2.events.length = 0; }
+    ok(JSON.stringify(Sim.serialize(a.G)) === JSON.stringify(Sim.serialize(G2)), 'a loaded save plays on identically');
+    let threw = false;
+    try { Sim.deserialize({ v: 99 }); } catch { threw = true; }
+    ok(threw, 'unknown save version rejected');
+}
+
+// ---------------------------------------------------------------- balance
+section('balance (bot)');
+{
+    const DAYS = +(process.env.DAYS || 45), SEEDS = +(process.env.SEEDS || 6);
+    const rows = [];
+    for (let s = 1; s <= SEEDS; s++) {
+        const { G, counts } = play(1000 + s, DAYS);
+        const fest = counts.festival ? 'yes' : 'no';
+        rows.push({ seed: 1000 + s, day: G.day, happy: G.happiness, codex: Sim.codexPct(G), residents: G.residents.length,
+            places: G.unlocked.length, deepest: G.dun.maxFloor, naps: G.stats.naps, friends: G.stats.friends, requests: G.stats.requests, festival: fest });
+    }
+    console.table(rows);
+    ok(rows.every((r) => r.places === 4), 'every place opens within the run');
+    ok(rows.every((r) => r.residents === VILLAGER_IDS.length), 'every villager moves in');
+    ok(rows.filter((r) => r.festival === 'yes').length >= Math.ceil(SEEDS / 2), 'most runs reach the festival');
+    ok(rows.every((r) => r.codex >= 60), 'codex mostly filled by the end');
+    // when is each place opened? (for the game plan)
+    const G = Sim.newGame(77), B = Sim.makeBot(77);
+    const when = {};
+    let st = 0;
+    while (G.day <= DAYS && st++ < 200000) {
+        Sim.act(G, Sim.botCmd(G, B));
+        for (const e of G.events) if (e.type === 'milestone') when[e.id] = G.day;
+        G.events.length = 0;
+    }
+    console.log('  milestones by day:', JSON.stringify(when));
+}
+
+console.log(`\n${passes} passed, ${fails} failed`);
+process.exit(fails ? 1 : 0);

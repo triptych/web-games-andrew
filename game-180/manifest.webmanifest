@@ -1,0 +1,39 @@
+{
+  "name": "Hearthbloom",
+  "short_name": "Hearthbloom",
+  "description": "Hearthbloom: a cozy pixel-art adventure. Forage forests and beaches, crawl a first-person dungeon, befriend cute monsters with treats, fill a 56-item Codex and help a little village bloom.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#3d5a7a",
+  "theme_color": "#3d5a7a",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
