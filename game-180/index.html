@@ -571,6 +571,10 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
 .detail { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; margin-top: 10px; }
 .detail canvas { width: 72px; height: 72px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; }
 .detail h3 { margin: 0 0 2px; font-size: 17px; }
+.sell-confirm h3 { margin: 0; font-size: 18px; }
+.sell-confirm .warn { margin: 6px 0; padding: 6px 10px; border: 2px solid #e0a040; border-radius: 8px; background: #fff3d0; font-weight: 700; }
+.sc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.sc-btns .btn { flex: 1 1 140px; }
 .rar { font-size: 12px; font-weight: 700; }
 .lore { font-style: italic; margin: 4px 0; font-size: 14px; }
 .meter { height: 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); overflow: hidden; margin: 4px 0 10px; }
@@ -3237,7 +3241,7 @@ const View = (() => {
 // Every change to the game goes through act(); the view, the sound and the panels answer its events.
 
 const MEDIA = (() => { try { return JSON.parse(document.getElementById('media').textContent || '{}'); } catch { return {}; } })();
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const SAVE_KEY = 'hearthbloom.v1';
 const SET_KEY = 'hearthbloom.v1.settings';
 const params = new URLSearchParams(location.search);
@@ -3631,15 +3635,29 @@ const UI = (() => {
         } else if (k === 'market') {
             const tab = s.tab || 'buy';
             head = `🧺 Market · 🌰 ${G.acorns}`;
-            tabs([['buy', 'Buy treats'], ['sell', 'Sell']], tab, (t) => { sheetState.tab = t; fillSheet(); });
+            tabs([['buy', 'Buy treats'], ['sell', 'Sell']], tab, (t) => { sheetState.tab = t; sheetState.pending = null; fillSheet(); });
             if (tab === 'buy') {
                 const list = ITEM_IDS.filter((id) => ITEMS[id].price);
                 h = `<p class="hint">Pip's bakery and Lumi's potion cart. Treats heal, give energy, and make monster friends.</p><div class="zone-list">${list.map((id) => `<button class="btn zone-btn" data-sa="buy" data-id="${id}" ${G.acorns < ITEMS[id].price ? 'disabled' : ''}>${iconHTML(id)}<span>${esc(ITEMS[id].name)} · 🌰 ${ITEMS[id].price} <small>${ITEMS[id].heal ? `+${ITEMS[id].heal} HP ` : ''}${ITEMS[id].energy ? `+${ITEMS[id].energy} ⚡ ` : ''}· you have ${G.inv[id] || 0}</small></span></button>`).join('')}</div>`;
             } else {
                 const wanted = new Set(G.requests.map((q) => q.item));
                 const ids = Object.keys(G.inv).filter((id) => !((G.equip.weapon === id || G.equip.shield === id) && G.inv[id] <= 1));
-                h = `<p class="hint">Tap to sell one. 💌 marks something a neighbour asked for.</p><div class="igrid">${ids.map((id) => `<button class="islot r${ITEMS[id].rarity}" data-sa="sell" data-id="${id}" aria-label="Sell ${esc(ITEMS[id].name)} for ${RARITY_VALUE[ITEMS[id].rarity]} acorns">${iconHTML(id)}<span class="n">${G.inv[id]}</span><span class="eq">${wanted.has(id) ? '💌' : '🌰' + RARITY_VALUE[ITEMS[id].rarity]}</span></button>`).join('')}</div>`;
-                if (!ids.length) h += '<p class="hint">Nothing to sell.</p>';
+                // a tap only picks the item: selling asks first, so nothing is lost to a stray click
+                const pid = s.pending && ids.includes(s.pending) ? s.pending : null;
+                if (pid) {
+                    const it = ITEMS[pid], n = G.inv[pid], price = RARITY_VALUE[it.rarity];
+                    const asks = G.requests.filter((q) => q.item === pid).map((q) => esc(VILLAGERS[q.who].name));
+                    const notes = [
+                        asks.length ? `💌 ${asks.join(' and ')} asked for this!` : '',
+                        n <= 1 ? 'This is your last one.' : '',
+                        n <= 1 && it.rarity >= 2 ? `${RARITY[it.rarity]} things are hard to find again.` : '',
+                    ].filter(Boolean);
+                    h = `<div class="sell-confirm" role="group" aria-label="Sell ${esc(it.name)}?"><h3>Sell this?</h3>${detail(pid, true)}
+                        <p>You have <b>${n}</b>. Sell <b>1</b> for <b>🌰 ${price}</b>?</p>
+                        ${notes.map((t) => `<p class="warn">${t}</p>`).join('')}
+                        <div class="sc-btns"><button class="btn primary" data-sa="sellNo">Keep it</button><button class="btn danger" data-sa="sellYes" data-id="${pid}">Sell for 🌰 ${price}</button></div></div>`;
+                } else h = `<p class="hint">Tap something to sell it; you'll be asked first. 💌 marks something a neighbour asked for.</p><div class="igrid">${ids.map((id) => `<button class="islot r${ITEMS[id].rarity}" data-sa="sell" data-id="${id}" aria-label="Sell ${esc(ITEMS[id].name)} for ${RARITY_VALUE[ITEMS[id].rarity]} acorns">${iconHTML(id)}<span class="n">${G.inv[id]}</span><span class="eq">${wanted.has(id) ? '💌' : '🌰' + RARITY_VALUE[ITEMS[id].rarity]}</span></button>`).join('')}</div>`;
+                if (!pid && !ids.length) h += '<p class="hint">Nothing to sell.</p>';
             }
             f = `<button class="btn primary" data-sa="close">Done</button>`;
         } else if (k === 'friends') {
@@ -3749,7 +3767,17 @@ const UI = (() => {
         if (a === 'unequip') { act({ t: 'unequip', slot: 'shield' }); fillSheet(); return; }
         if (a === 'use') { if (!act({ t: 'use', id })) toast('You feel just fine already!'); fillSheet(); return; }
         if (a === 'buy') { if (act({ t: 'buy', id })) toast(`Bought ${ITEMS[id].name}.`, id); fillSheet(); return; }
-        if (a === 'sell') { if (act({ t: 'sell', id })) toast(`Sold ${ITEMS[id].name}.`, id); fillSheet(); return; }
+        if (a === 'sell') { sheetState.pending = id; sheetState.pendingAt = performance.now(); fillSheet(); const k = SH.querySelector('[data-sa="sellNo"]'); k && k.focus({ preventScroll: true }); $('sheet-box').scrollTop = 0; return; }
+        if (a === 'sellNo' || a === 'sellYes') {
+            const pid = sheetState.pending;
+            // the second tap of a double-tap on an item must not land on Sell
+            if (a === 'sellYes' && performance.now() - (sheetState.pendingAt || 0) < 400) return;
+            if (a === 'sellYes' && pid && act({ t: 'sell', id: pid })) toast(`Sold ${ITEMS[pid].name} for 🌰 ${RARITY_VALUE[ITEMS[pid].rarity]}.`, pid);
+            sheetState.pending = null; fillSheet();
+            const b2 = (pid && SH.querySelector(`[data-sa="sell"][data-id="${pid}"]`)) || SH.querySelector('[data-sa="sell"]') || SH.querySelector('#sheet-foot .primary');
+            b2 && b2.focus({ preventScroll: true });
+            return;
+        }
         if (a === 'open') { openSheet(id); return; }
         if (a === 'title') { save(); closeSheet(); toTitle(); return; }
         if (a === 'reset') { openSheet('confirm', { title: 'Reset everything?', text: 'This deletes your village, your Codex and your friends. It cannot be undone.', yes: 'Reset', onYes: 'reset' }); return; }

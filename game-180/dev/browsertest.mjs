@@ -101,6 +101,28 @@ if (!ONLY || ONLY === 'desktop') {
 
     // village: requests in the panel, Space sets out
     ok(await page.locator('#panel [data-act="req"]').count() >= 1, 'at least one request card');
+
+    // market: tapping an item to sell asks first; Keep it keeps it; a double-tap can't sell; Sell sells one
+    await page.evaluate(() => { const H = window.__hb; H.G.inv.sunberry = (H.G.inv.sunberry || 0) + 2; H.UI.openSheet('market', { tab: 'sell' }); });
+    const inv = () => page.evaluate(() => ({ n: window.__hb.G.inv.sunberry || 0, a: window.__hb.G.acorns }));
+    const s0 = await inv();
+    await page.click('#sheet [data-sa="sell"][data-id="sunberry"]');
+    ok(await visible(page, '#sheet .sell-confirm'), 'tapping an item to sell asks first');
+    ok((await inv()).n === s0.n, 'nothing is sold by the first tap');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.sa === 'sellNo'), '"Keep it" has the focus');
+    await page.keyboard.press('Enter');
+    ok(await until(page, () => !document.querySelector('#sheet .sell-confirm')), 'Enter on Keep it goes back to the list');
+    ok((await inv()).n === s0.n, 'Keep it keeps the item');
+    await page.click('#sheet [data-sa="sell"][data-id="sunberry"]');
+    await page.evaluate(() => document.querySelector('#sheet [data-sa="sellYes"]').click());
+    ok((await inv()).n === s0.n, 'a Sell tap right after opening the question is ignored (double-tap)');
+    await page.waitForTimeout(450);
+    await page.click('#sheet [data-sa="sellYes"]');
+    const s1 = await inv();
+    ok(s1.n === s0.n - 1 && s1.a > s0.a, `Sell sells exactly one (${s0.n} → ${s1.n}, acorns ${s0.a} → ${s1.a})`);
+    ok(!(await page.evaluate(() => !!document.querySelector('#sheet .sell-confirm'))), 'back to the list after selling');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the market');
     await page.locator('#view').hover();
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Space');

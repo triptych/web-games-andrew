@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Hearthbloom** (game-180) v1.0.1: selling in the market now asks first. One tap on an item in the Sell tab sold it, so a stray click could lose a request item or the only Mythic you had. Now the tap opens a "Sell this?" card with the item, the price and "Keep it" (focused, so Enter and Escape keep it) or "Sell for 🌰 N", and it warns when it is your last one, a rare last one, or something a villager has asked for. A second tap within 0.4 s is ignored so a double-tap can't sell ([dev/src/app.js](game-180/dev/src/app.js)). [dev/browsertest.mjs](game-180/dev/browsertest.mjs) checks the first tap sells nothing, Keep it sells nothing, an instant second tap is ignored and Sell sells exactly one.
 - **LANTERNFALL** (game-179) v1.0.1: flying enemies no longer stay hanging in the air when they die. A Stormray shot down now falls to the floor ([js/sim/enemies.js](game-179/js/sim/enemies.js)), and every corpse fades out completely ([js/view/fpsview.js](game-179/js/view/fpsview.js)); before, the fade stopped at 20% and a body was only removed once a drop had more than 60 enemies. [dev/simtest.mjs](game-179/dev/simtest.mjs) checks that a Stormray killed in the air lands within 1.5 s.
 - **Mossbell Cottage** (game-178) v1.0.1: Mira now swings both arms opposite her steps. The two old poses held her legs in nearly the same position; the new walk cycle follows distance traveled instead.
 

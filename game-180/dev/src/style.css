@@ -178,6 +178,10 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
 .detail { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; margin-top: 10px; }
 .detail canvas { width: 72px; height: 72px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; }
 .detail h3 { margin: 0 0 2px; font-size: 17px; }
+.sell-confirm h3 { margin: 0; font-size: 18px; }
+.sell-confirm .warn { margin: 6px 0; padding: 6px 10px; border: 2px solid #e0a040; border-radius: 8px; background: #fff3d0; font-weight: 700; }
+.sc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.sc-btns .btn { flex: 1 1 140px; }
 .rar { font-size: 12px; font-weight: 700; }
 .lore { font-style: italic; margin: 4px 0; font-size: 14px; }
 .meter { height: 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); overflow: hidden; margin: 4px 0 10px; }

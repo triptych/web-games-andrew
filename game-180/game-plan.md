@@ -36,7 +36,7 @@ and every one has a code-made stand-in.
    - *Battles* happen as you walk (fewer right after one). Bonk, Item (eat a treat), Befriend (give any treat: the
      fight ends peacefully and the monster gives its rare gift; its favourite treat doubles the gift and adds acorns) and Flee. At 0 HP you nap,
      wake in your own bed the next morning with everything you carried, and a villager leaves honey tea.
-4. **Home.** Hand requests over for acorns and village happiness. Market (buy treats, sell spares), Bag (equip
+4. **Home.** Hand requests over for acorns and village happiness. Market (buy treats, sell spares; each sale asks "Sell this?" first and warns about a last one, a rare one or one a neighbour asked for), Bag (equip
    gear, eat), Villagers (friendship hearts; gifts at 3, 6 and 10), Wardrobe (the character creator again).
    Sleep to start the next day.
 
@@ -83,7 +83,7 @@ and can't save. Reset is in Settings.
 ## Testing
 
 [dev/simtest.mjs](dev/simtest.mjs) (451 checks and a bot balance table) and
-[dev/browsertest.mjs](dev/browsertest.mjs) (109 checks: desktop flow, both phone orientations by touch only,
+[dev/browsertest.mjs](dev/browsertest.mjs) (118 checks: desktop flow, both phone orientations by touch only,
 blocked storage), plus the repo's smoke test. See [dev/README.md](dev/README.md).
 
 Balance was tuned with the bot: over 45 days on six seeds it finds 92–96% of the codex, reaches the dungeon's
@@ -99,3 +99,4 @@ are within 15–35 happiness of it). A person who plans requests will be faster.
 ## Changelog
 
 - **1.0.0**: first release.
+- **1.0.1**: the market asks "Sell this?" before it sells anything. Tapping an item in the Sell tab used to sell it at once, so one stray click lost it; now it shows the item with "Keep it" (focused) and "Sell for 🌰 N", and warns when it is your last one, a Rare or Mythic last one, or something a neighbour has asked for. A second tap within 0.4 s of the first is ignored so a double-tap can't sell.
