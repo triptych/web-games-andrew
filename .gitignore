@@ -59,3 +59,6 @@ game-179/dev/art/raw/
 game-179/dev/art/urls.json
 game-179/dev/audio/raw/
 game-179/dev/meshy/raw/
+
+# Hearthbloom: the media is stored once, inside game-180/index.html (see game-180/dev/README.md)
+game-180/dev/media/

@@ -2198,6 +2198,22 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 179, 71, 0.45);
 }
 
+.game-preview.hearthbloom,
+.carousel-slide-bg.hearthbloom {
+    background:
+        radial-gradient(circle at 50% 18%, rgba(255, 236, 170, 0.85), transparent 16%),
+        radial-gradient(ellipse at 22% 30%, rgba(255, 190, 200, 0.75), transparent 30%),
+        radial-gradient(ellipse at 80% 26%, rgba(255, 214, 180, 0.7), transparent 28%),
+        radial-gradient(ellipse at 50% 120%, #6fae4c, #8cc463 40%, transparent 62%),
+        linear-gradient(180deg, #9fd3e8 0%, #f6d9c4 55%, #b9d98a 100%);
+}
+
+.game-card.hearthbloom .play-button {
+    background: linear-gradient(135deg, #f4a3c0, #f2c66d 55%, #8cc463);
+    color: #4a3440;
+    box-shadow: 0 0 14px rgba(244, 163, 192, 0.55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
