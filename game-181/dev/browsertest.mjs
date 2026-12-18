@@ -143,6 +143,28 @@ async function desktop() {
     await page.keyboard.up('ArrowRight');
     await page.waitForTimeout(800);
     check(await Q(page, () => __tl.view.prints.mesh.count > 0), 'footprints in the sand');
+    // the walk cycle, measured on the ground: the lower foot stays nearly planted and the knee bends on the foot that
+    // swings forward (v1.0.1: the knee bent on the backward stroke, so the planted foot slid at twice the walking speed)
+    const gait = await Q(page, () => {
+        const W = __tl.view.walker, P = { x: 50, y: -8, face: 0, kneel: 0, depth: 0 }, G = { player: P }, v = 1.2;
+        W.lastX = null;
+        let prev = null, slide = 0, n = 0, fwd = 0, back = 0;
+        for (let i = 0; i < 240; i++) {
+            P.x += v / 60;
+            W.frame(G, 1 / 60, i / 60);
+            W.root.updateMatrixWorld(true);
+            const feet = W.legs.map((L) => { const e = L.ankle.children[0].matrixWorld.elements; return { x: e[12], y: e[13], bent: L.knee.rotation.x }; });
+            if (prev && i > 30) {
+                const lo = feet[0].y < feet[1].y ? 0 : 1;
+                slide += Math.abs(feet[lo].x - prev[lo].x) * 60; n++;
+                feet.forEach((f, k) => { if (f.bent > 0.2) ((f.x - prev[k].x) * 60 > v ? fwd++ : back++); });
+            }
+            prev = feet;
+        }
+        W.lastX = null;
+        return { slide: slide / n, fwd, back };
+    });
+    check(gait.slide < 0.6 && gait.fwd > gait.back * 4, `the walk cycle: the planted foot holds (${gait.slide.toFixed(2)} m/s at 1.2 m/s) and the bent leg swings forward (${gait.fwd}/${gait.fwd + gait.back})`);
     await shot(page, 'desktop-walk');
 
     // pick something up

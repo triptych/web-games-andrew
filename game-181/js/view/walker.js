@@ -149,9 +149,11 @@ export class Walker {
         const lift = wading ? 1.4 : 1;
         this.legs.forEach((L, i) => {
             const s = i ? 1 : -1;
+            // the foot sits sin(φ) ahead of the hip, so it travels forward while cos(φ) > 0: that is the swing, when the
+            // knee bends to lift it; while cos(φ) < 0 it is planted and the leg straightens and pushes back
             const a = Math.sin(ph + (i ? Math.PI : 0));
             const swing = a * 0.48 * walk;
-            const bend = Math.max(0, -Math.cos(ph + (i ? Math.PI : 0))) * 0.75 * walk * lift;
+            const bend = Math.max(0, Math.cos(ph + (i ? Math.PI : 0))) * 0.75 * walk * lift;
             // kneel: one knee down, one foot planted
             const kHip = i ? -1.55 : -0.25, kKnee = i ? 1.45 : 2.0;
             L.hip.rotation.x = -swing * (1 - K) + kHip * K;

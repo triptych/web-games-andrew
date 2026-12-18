@@ -3,7 +3,7 @@
 // World axes (sim): x runs along the shore (0 at the workshop end, BEACH.len at the rocky point),
 // y runs from the dunes (negative) out to sea (positive). Height is metres above mean sea level.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const SAVE_KEY = 'tideline.v1';
 
 export const STEP = 1 / 120;              // fixed simulation step (s)
