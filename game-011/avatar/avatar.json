@@ -74,6 +74,10 @@
   "Admiral out. 🛸",
   "Fair winds and good clues!"
  ],
+ "save": {
+  "keys": [],
+  "none": "only a music on/off switch (nonogram_music), no progress"
+ },
  "art": "fal",
  "sprite": {
   "art": "elevenlabs",

@@ -11,6 +11,8 @@ import { UI } from './ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, step, act, startNight } from './sim/game.js';
 import { makeBot, botCmds } from './sim/bot.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -75,7 +77,7 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 $('btn-pause').addEventListener('click', () => pause());
@@ -230,7 +232,7 @@ function frame(now) {
             if (G.events.some((e) => e.type === 'night' || e.type === 'nightDone' || e.type === 'over')) { acc = 0; break; }
         }
         saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
+        if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else acc = 0;
     flushEvents();
     const playing = mode === 'play';
@@ -241,6 +243,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-176'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-176', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play') saveGame(G); } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

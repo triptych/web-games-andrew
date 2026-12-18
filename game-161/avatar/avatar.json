@@ -127,7 +127,8 @@
    "name": "Sky Friend Charm",
    "motif": "🌈",
    "note": "A sky friend badge! I wove it from the rainbow I saved you. It's a teeny bit damp. Rainbows are like that. 🌈",
-   "paint": "a round pastel blue enamel pin with a fluffy white cloud wearing a little rainbow scarf at its center, a tiny smoking green volcano below it and gold raindrops around the rim"
+   "paint": "a round pastel blue enamel pin with a fluffy white cloud wearing a little rainbow scarf at its center, a tiny smoking green volcano below it and gold raindrops around the rim",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -135,7 +136,8 @@
    "name": "Cloud selfie",
    "motif": "☁️",
    "note": "Selfie over your crater! I'm resting my edges, not tired. Ashmaw sulked when I made it rain, which is the best part. ☁️",
-   "paint": "giggling and drizzling a few happy raindrops over a small smoking volcano island, a little rainbow arching behind her, thatched huts and a stone shrine on the green slopes below"
+   "paint": "giggling and drizzling a few happy raindrops over a small smoking volcano island, a little rainbow arching behind her, thatched huts and a stone shrine on the green slopes below",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -143,7 +145,8 @@
    "name": "Your Little Island",
    "motif": "🌋",
    "note": "Greetings from your island, seen from way up high! The huts, the shrines, the totems. It all looks so cosy from here. 🌋",
-   "paint": "a tiny tropical volcano island in a sparkling turquoise sea seen from above the clouds, a gently smoking crater, thatched huts, stone totems and little shrines on green slopes and a sandy shore"
+   "paint": "a tiny tropical volcano island in a sparkling turquoise sea seen from above the clouds, a gently smoking crater, thatched huts, stone totems and little shrines on green slopes and a sandy shore",
+   "art": "elevenlabs"
   }
  ]
 }

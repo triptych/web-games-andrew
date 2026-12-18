@@ -12,6 +12,8 @@ import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave, loa
 import { newGame, step } from './sim/game.js';
 import { makeBot, botInput } from './sim/bot.js';
 import { PLAYER } from './config.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -74,7 +76,7 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const act = b.dataset.act;
     if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { saveGame(G); toTitle(); }
+    else if (act === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(act);
 });
 document.getElementById('btn-pause').addEventListener('click', () => pause());
@@ -185,7 +187,7 @@ function frame(now) {
             n++;
         }
         saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
+        if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else if (mode === 'title') {
         // the demo: the bot plays a real game, silently, while the camera circles the rock
         acc += dt;
@@ -201,6 +203,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-117'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-117', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play') saveGame(G); } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

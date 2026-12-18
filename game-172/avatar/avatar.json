@@ -130,7 +130,8 @@
    "name": "Hoard Scale",
    "motif": "🐉",
    "note": "A scale from my own hide, polished to a mirror and pinned. Dragons don't give scales to just anyone, {you}. Shine it often. 🐉",
-   "paint": "a teardrop-shaped mirror-polished chrome dragon scale pin airbrushed with hot pink and electric cyan reflections, a tiny glossy red die set in the center and a thin gold rim"
+   "paint": "a teardrop-shaped mirror-polished chrome dragon scale pin airbrushed with hot pink and electric cyan reflections, a tiny glossy red die set in the center and a thin gold rim",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -138,7 +139,8 @@
    "name": "Lair selfie",
    "motif": "🎲",
    "note": "Selfie on the hoard after a five of a kind! I heard it before it landed. Clack, clack, clack. Purrrr. 🎲",
-   "paint": "lounging smugly on a glittering heap of gold coins and colourful dice, holding up a glossy red die in one claw, mirrors and airbrushed chrome walls glowing pink and cyan in the lair behind him"
+   "paint": "lounging smugly on a glittering heap of gold coins and colourful dice, holding up a glossy red die in one claw, mirrors and airbrushed chrome walls glowing pink and cyan in the lair behind him",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -146,7 +148,8 @@
    "name": "The Starfall Void",
    "motif": "🌌",
    "note": "Greetings from the Starfall Void. Low gravity, so the dice float like snowflakes. I come here to think. 🌌",
-   "paint": "a dreamy deep-space void with glossy dice drifting like snowflakes among sparkling stars, a glowing violet nebula and a chrome dice tray hovering in the distance"
+   "paint": "a dreamy deep-space void with glossy dice drifting like snowflakes among sparkling stars, a glowing violet nebula and a chrome dice tray hovering in the distance",
+   "art": "elevenlabs"
   }
  ]
 }

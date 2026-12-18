@@ -32,15 +32,20 @@ const SB = 'https://zhjcfwrgvwfmjhfibkjc.supabase.co';
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 
 // the games: every one whose code imports the shared cloud screen
+// (or, for a single-file game such as game-180, whose page has it inlined)
 const games = fs.readdirSync(ROOT).filter((d) => /^game-\d+$/.test(d)).sort().filter((g) => {
+    if (ONLY.length && !ONLY.includes(g)) return false;
     const dir = path.join(ROOT, g, 'js');
-    if (!fs.existsSync(dir) || (ONLY.length && !ONLY.includes(g))) return false;
+    if (!fs.existsSync(dir)) return fs.readFileSync(path.join(ROOT, g, 'index.html'), 'utf8').includes('../lib/core/cloud-ui.js, inlined');
     return fs.readdirSync(dir).some((f) => f.endsWith('.js') && fs.readFileSync(path.join(dir, f), 'utf8').includes('lib/core/cloud-ui.js'));
 });
 // games that draw the screen inside their own sheet (cloudUI.mount) and load in place have their own full cloud test
 // (game-147's dev/browsertest.mjs ONLY=cloud); here they only show that the one sign-in reaches them
-const mounted = (g) => fs.readdirSync(path.join(ROOT, g, 'js')).some((f) => f.endsWith('.js') && fs.readFileSync(path.join(ROOT, g, 'js', f), 'utf8').includes('cloudUI.mount('));
-const saveKey = (g) => fs.readFileSync(path.join(ROOT, g, 'js/config.js'), 'utf8').match(/export const SAVE_KEY = ['"]([^'"]+)/)?.[1];
+const mounted = (g) => fs.existsSync(path.join(ROOT, g, 'js')) && fs.readdirSync(path.join(ROOT, g, 'js')).some((f) => f.endsWith('.js') && fs.readFileSync(path.join(ROOT, g, 'js', f), 'utf8').includes('cloudUI.mount('));
+// SAVE_KEY from js/config.js (`export const SAVE_KEY = '…'`, or one of several in a list), else from a single-file
+// game's own source (game-180's dev/src/app.js)
+const saveKey = (g) => ['js/config.js', 'dev/src/app.js'].map((f) => path.join(ROOT, g, f)).filter((f) => fs.existsSync(f))
+    .map((f) => fs.readFileSync(f, 'utf8').match(/\bSAVE_KEY\s*=\s*['"]([^'"]+)/)?.[1]).find(Boolean);
 
 let fails = 0;
 const check = (c, m) => { if (!c) { fails++; console.log('  FAIL', m); } else console.log('  ok', m); return c; };

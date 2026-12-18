@@ -175,6 +175,8 @@ export class CampUI {
         const m = el('div.menu');
         m.append(this._btn('Settings', 'volume, picture, battle speed', () => this.onSystem('settings')));
         m.append(this._btn('How to Play', null, () => this.onSystem('howto')));
+        // ☁️ Cloud Save: the click is caught by main.js (data-act), and the button is left out where cloud saves can't sign in
+        if (this.cloudAvailable) { const c = this._btn('☁️ Cloud Save', 'save online, carry on on another device', () => {}); c.dataset.act = 'cloud'; m.append(c); }
         m.append(this._btn('Save & Quit to Title', G.mode === 'town' ? 'your game is saved' : 'you will continue from this spot', () => this.onSystem('quit'), { cls: 'danger' }));
         body.append(m);
     }

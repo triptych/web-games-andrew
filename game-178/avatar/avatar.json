@@ -66,7 +66,7 @@
    ]
   }
  },
- "art": "OpenAI ImageGen",
+ "art": "fal",
  "gifts": [
   {
    "id": "badge",
@@ -74,7 +74,8 @@
    "name": "Mossbell Pin",
    "motif": "🌻",
    "note": "A sunflower like the one on my hat.",
-   "paint": "Gold sunflower pin with two teal leaves"
+   "paint": "Gold sunflower pin with two teal leaves",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -82,7 +83,8 @@
    "name": "Apple season",
    "motif": "🍎",
    "note": "This one fell right into my basket.",
-   "paint": "Smiling with an apple in a sunny clearing"
+   "paint": "Smiling with an apple in a sunny clearing",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -90,7 +92,8 @@
    "name": "By the brook",
    "motif": "🏡",
    "note": "This is the view from the bridge.",
-   "paint": "A mossy red-roof cottage with roses and a brook in an ancient forest"
+   "paint": "A mossy red-roof cottage with roses and a brook in an ancient forest",
+   "art": "elevenlabs"
   }
  ],
  "sprite": {

@@ -1,4 +1,4 @@
-export const VERSION='1.0.1', SAVE_KEY='mossbell-cottage.v1', STEP=.25, OFFLINE=28800;
+export const VERSION='1.1.0', SAVE_KEY='mossbell-cottage.v1', STEP=.25, OFFLINE=28800;
 export const supplies=['Carrots','Berries','Firewood','Starlight'], icons=[10,11,2,14];
 export const tasks=[
  // label, current activity, art, seconds, pose, location, indoors, stock, needs, memory

@@ -140,7 +140,8 @@ for (const { id, dir } of targets) {
     if (id !== 'garden') {
         const keys = a.save?.keys || [];
         const src = source(dir);
-        if (!keys.length && /localStorage/.test(src)) warn(id, 'the game saves, but avatar.json lists no save keys: its character can not talk about your progress');
+        // "none": the game stores only preferences, nothing a character could talk about (game-011's music switch)
+        if (!keys.length && !a.save?.none && /localStorage/.test(src)) warn(id, 'the game saves, but avatar.json lists no save keys: its character can not talk about your progress');
         if (keys.length) {
             for (const k of keys) {
                 const bare = k.replace(/\*$/, '');

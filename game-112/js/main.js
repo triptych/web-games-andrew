@@ -16,6 +16,8 @@ import { makeBot, botCommand } from './sim/bot.js';
 import { glyphURL, INTENT_GLYPH } from './glyphs.js';
 import { CREATURES, RELICS } from './sim/data.js';
 import { hexPos } from './view/stage.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -215,7 +217,7 @@ menu('pause-menu', {
     resume: () => ui.closeScreen('pause'),
     howto: () => ui.openScreen('howto'),
     settings: () => ui.openScreen('settings'),
-    quit: () => { saveGame(G); goTitle(); },
+    quit: () => { saveGame(G); cloudUI.autosave({ force: true }); goTitle(); },
     abandon: () => { clearSave(); goTitle(); },
 });
 
@@ -449,6 +451,15 @@ function runBot() {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'run') { if (G) saveGame(G); if (G?.screen === 'battle') pause(); } });
 window.addEventListener('pagehide', () => { if (mode === 'run' && G) saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-112'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-112', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'run' && G) saveGame(G); }, poll: true });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 goTitle();
 requestAnimationFrame((t) => { last = t; frame(t); });

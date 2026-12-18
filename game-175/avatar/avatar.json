@@ -134,7 +134,8 @@
    "name": "Lantern Bearer",
    "motif": "🔮",
    "note": "For the brave one who carries the lantern back through the gates. I read it in your palm, dear. I'm always right. Mostly. 🔮",
-   "paint": "a round deep purple enamel pin with a small glowing pale blue crystal ball at its center, a ring of little gold coins around the rim and a tiny golden lantern hanging beneath"
+   "paint": "a round deep purple enamel pin with a small glowing pale blue crystal ball at its center, a ring of little gold coins around the rim and a tiny golden lantern hanging beneath",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -142,7 +143,8 @@
    "name": "Tent selfie",
    "motif": "☕",
    "note": "A picture from my tent. All those teacups are for souls you've set free. It's getting rather crowded in here, dear. ☕",
-   "paint": "smiling warmly over a glowing crystal ball at a small round table inside a cosy purple fortune teller's tent, crowded with teacups and candles, fringed velvet drapes behind her"
+   "paint": "smiling warmly over a glowing crystal ball at a small round table inside a cosy purple fortune teller's tent, crowded with teacups and candles, fringed velvet drapes behind her",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -150,7 +152,8 @@
    "name": "The Moonlit Midway",
    "motif": "🎠",
    "note": "Greetings from the Moonlit Midway. The carousel horses hum at midnight, and the cotton candy machine is still spinning. Since 1931. 🎠",
-   "paint": "a spooky moonlit carnival midway with a glowing carousel, striped tents, a Ferris wheel silhouette, strings of pale lanterns and a cotton candy cart, mist drifting under a big full moon"
+   "paint": "a spooky moonlit carnival midway with a glowing carousel, striped tents, a Ferris wheel silhouette, strings of pale lanterns and a cotton candy cart, mist drifting under a big full moon",
+   "art": "elevenlabs"
   }
  ]
 }

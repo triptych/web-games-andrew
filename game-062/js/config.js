@@ -1,6 +1,6 @@
 // ROTTEN TO THE CORE — shared constants. Data tables live in js/sim/data/.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.4';
 export const SIM_DT = 1 / 60;          // fixed simulation step
 export const SAVE_KEY = 'rttc.v1';      // localStorage prefix
 

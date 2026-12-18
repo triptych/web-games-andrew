@@ -126,7 +126,8 @@
    "name": "Moss & Marigold Pin",
    "motif": "🌼",
    "note": "Marigold gave these to her favourite customers. She left me in charge of who's next. Don't let it go to your head. 🌼",
-   "paint": "a round sage-green enamel pin with a bright orange marigold flower at its center, a tiny curl of moss and a little copper watering can tucked beside it, a gold rim"
+   "paint": "a round sage-green enamel pin with a bright orange marigold flower at its center, a tiny curl of moss and a little copper watering can tucked beside it, a gold rim",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -134,7 +135,8 @@
    "name": "Sunbeam selfie",
    "motif": "📸",
    "note": "Me, in my sunbeam on the counter. I did not ask Pip to take this. Pip insisted. I allowed it. Briefly. 📸",
-   "paint": "stretched out smugly in a warm sunbeam on a wooden shop counter, surrounded by buckets of colourful flowers, seed packets and a brass till, a sunny flower-shop window behind"
+   "paint": "stretched out smugly in a warm sunbeam on a wooden shop counter, surrounded by buckets of colourful flowers, seed packets and a brass till, a sunny flower-shop window behind",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -142,7 +144,8 @@
    "name": "The Back Garden",
    "motif": "🌻",
    "note": "Greetings from the back garden. Sunflowers, fire lilies, moonbells, every bed watered. Marigold would be pleased. So am I. Slightly. 🌻",
-   "paint": "a lush cottage back garden in morning sun, neat raised beds of sunflowers, glowing red fire lilies and pale blue moonbells, a little greenhouse and a winding path toward a village strung with festival bunting"
+   "paint": "a lush cottage back garden in morning sun, neat raised beds of sunflowers, glowing red fire lilies and pale blue moonbells, a little greenhouse and a winding path toward a village strung with festival bunting",
+   "art": "elevenlabs"
   }
  ]
 }

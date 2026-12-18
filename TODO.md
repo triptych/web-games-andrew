@@ -1,5 +1,27 @@
 # TODO
 
+## After the best-practices sweep (cloud saves for 102–180, gifts for 161–178)
+
+The 20 newest games were compared with the older ones, and what they share was carried back: ☁️ Cloud Save to games
+102–129, 152, 154, 155, 176, 178, 179 and 180, painted Pocket Garden gifts for 161–178, share cards fixed in 33 games
+and the version numbers synced (see `CHANGELOG.md`). Left for later:
+
+- [ ] **Cloud saves for games 001–101.** They rely on the Pocket Garden's Saved Games backup. Games 100 and 101 draw
+  their menus in their own code, and 001–099 use Kaplay, Phaser, single files or early sim/view layouts, so each needs
+  its own hook-up ([docs/generic/cloud-saves.md](docs/generic/cloud-saves.md) § "Adding cloud saves to another game").
+- [ ] **Paint the remaining Pocket Garden gifts.** Games 001–160 (except the few already painted) still have the
+  canvas-drawn badge, selfie and postcard: 483 pictures, roughly $4.50 with ElevenLabs `recraft-v4.1-flash`
+  (`python3 dev/make-gifts.py --pending` lists the prompts).
+- [ ] **Title menus on a landscape phone.** At 844 × 390 the title card of 25 games (102, 103, 105–113, 115, 117, 119,
+  121–124, 126, 128, 129, 154, 155, 176, 179) needs a scroll to reach the last buttons; several did before the cloud
+  button was added. Every button is reachable, but a two-column menu or a smaller title in landscape would fit them.
+- [ ] **Core simtest.** `node dev/core/simtest.mjs` fails one check ("every makeRng from game-058 on is reproduced by
+  one variant: not game-153 game-158"); it failed before this sweep too. Add their RNG variant or exempt them.
+- [ ] **Re-export the itch.io builds** of any game above that has one: the cloud button hides itself off the site, but
+  the share-card fix and the version numbers only reach an itch upload when it is rebuilt.
+- [ ] **Per-game deep links.** Only the launcher has them (`#game-NNN`). A game could open straight to a level, a daily
+  puzzle or a shared seed from `?seed=` or a hash; decide which games would benefit before adding any.
+
 ## After merging PR #369: dialog buttons and tabs no longer scroll away
 
 PR #369 pinned the Done / OK / Close button and the tab bar of every dialog in 71 games (see `CHANGELOG.md` and
