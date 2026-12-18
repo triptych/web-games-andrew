@@ -1189,7 +1189,7 @@ const games = [
         description: "An 80s action-movie revenge first-person shooter in the 90s arcade-FPS style, in three.js with no asset files. Neo Angeles, 1987: the Xerxid Hegemony burned the Sunset Strip, and Colonel Jack \"Ironjaw\" Kane died holding it. His daughter Roxy picks up his shotgun and goes through every alien between her and the mothership to find out who killed him. Five procedurally generated levels (neon city streets, a dead shopping mall, hive sewers, the mothership and the brain core) with keycard doors, ambushes and three bosses. Every gun is rolled from a seed: seven archetypes from hand cannons to disc slingers and tesla coils, five makers, rarities from Common to Legendary, parts and fire, shock, cryo and acid elements, with a stat card to compare and a loot beam on the floor. Kick, pipe bombs, a jetpack, combos and one-liners, and a Fury bar for OVERDRIVE: eight seconds of slow motion in which every kill heals you. Fifteen VHS tapes tell the story of what really happened to Jack. Procedural GLSL textures, baked neon lighting, bloom and a VHS filter, gibs that bounce, and a synthwave score; mouse and keyboard, gamepad or touch.",
         icon: '\uD83D\uDCA5',
         folder: 'game-079',
-        version: '1.0.4',
+        version: '1.1.2',
         cssClass: 'vendetta-overdrive',
         genre: 'arcade',
         tags: [
@@ -1349,7 +1349,7 @@ const games = [
         description: "A 3D board game RPG in three.js with no asset files: a property-trading board game meets a turn-based party RPG. Pyrrhax the Ember Wyrm sleeps in the crater of Mount Ember, and when the laps run out he wakes. Pick a Knight, a Ranger or a Mage, then roll the dice round Emberwyld Isle, a cel-shaded island board of forty tiles across sunny Meadowvale, mushroom-lit Whisperwood, the white sands of Glimmer Coast and snowy Frostfang Peaks. Encounters and wandering monsters swirl into turn-based battles in the party-based RPG style, with a turn-order bar, skills, items, elemental weaknesses and a Valor gauge for big Bursts. Stop at towns to shop, rest, forge gear from monster materials and hire companions (Pip the halfling cleric, Sylva the elven archer, Captain Bram the pirate and Grumli the dwarf rune-smith); raid four dungeons whose bosses guard the Dragonbane Shards; buy and upgrade deeds so the rival adventurers Baron Goldbuckle and Mirabel Moonshade pay you tolls; draw Fate cards, open chests (mind the mimics), and use the Shrine, the Fountain of Fortune and the Wyrm Portal. Twenty monsters, four bosses, thirteen forge recipes, a two-phase dragon fight in his crater, toon outlines, bloom, a battle swirl, and seven original tunes. Three game lengths, Auto battle, saves as you go.",
         icon: '🐉',
         folder: 'game-089',
-        version: '1.0.2',
+        version: '1.0.4',
         cssClass: 'dragonroll',
         genre: 'rpg',
         tags: [
@@ -1557,7 +1557,7 @@ const games = [
         description: 'slingshot puzzle games in a retro-futurist space sunset. Pull the sling back and fling asteroids at floating space stations to scrap every robot aboard. Rock, Iron, Ice and Nova asteroids each have a tap-in-flight special; glass shatters, hull topples, fuel cells blow, and black holes bend your shots. Six sectors with stars, rigid-body physics with sleeping, a synthwave sun on a neon grid, and a bot that proves every sector can be cleared.',
         icon: '\uD83E\uDE90',
         folder: 'game-102',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'starsling',
         genre: 'arcade',
         tags: [
@@ -1572,7 +1572,7 @@ const games = [
         description: 'A cosy isometric tactics adventure in vanilla Canvas 2D. Princess Pip is training to become the next queen at Thistlewick Academy of Magic & Marching, and she is brave, determined and very clumsy: now and then she trips, and now and then she stumbles into a lucky double hit. Lead a party of friends you rescue along the way (a shy knight, a footnote-loving mage, a calm herbalist, a prickly rooftop archer and a hungry clay golem) through six isometric battles with height, cover, speed-based turns, skills and a picnic basket. The enemy is a reluctant Dread Lord who, in the end, just wants to be a chef; the last scene is the opening day of their cooking school. Every picture, tune and word is made in code.',
         icon: '\uD83D\uDC51',
         folder: 'game-103',
-        version: '1.3.2',
+        version: '1.4.0',
         cssClass: 'crown-and-crumpet',
         genre: 'cozy',
         tags: [
@@ -1587,7 +1587,7 @@ const games = [
         description: 'An intense, suspenseful gothic mystery in black and white, as a gothic parser-based text adventure. You are Elspeth, a hedge witch\'s apprentice, and your mentor Marga has been kidnapped. With a second apprentice, Bryony, you learn herbs, healing and a handful of spells, and uncover a plot by the town\'s Governor to seize every hedge witch and healer so that the farmers and townsfolk must pay ruinous fees to his hospital and his shop. Type commands to a real parser (or tap shortcuts on a phone), brew cures with the kettle, hide when you hear boots, and gather proof before midnight on the Hollow Moon. Twenty-six rooms in six chapters, one-bit dithered pictures, a typewriter transcript in blackletter and candlelight, sixteen characters, five spells, three endings and a great many absurd deaths. A bot plays the whole story in Node and proves it can be won. Every picture, tune and word is made in code.',
         icon: '\uD83C\uDF3F',
         folder: 'game-104',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'hemlock-hollow',
         genre: 'story',
         tags: [
@@ -1602,7 +1602,7 @@ const games = [
         description: 'A repair shop in the rain, as a sci-fi repair-shop adventure set in a rain-soaked neon city. Your father Teodor has vanished and left you his neon-lit workshop on Perihelion Reach, a space station where the climate machines broke eleven years ago and it has rained ever since. Customers bring blasters, hover-coils, drones, cyborg arms, an ocular implant and, in the end, your own bench-bot. Open each one at the bench: hold a driver on a screw until it spins out into the dish, lift the covers (nothing comes out while it is screwed down, plugged in or covered), follow the colour-coded cables, read parts with the meter, scrub corrosion, oil stiff gears, solder with the heat in the green, swap a burnt capacitor for the right one from a drawer of near-misses, then close it all up and run the power test. Every device is generated from a seed: ten kinds, five difficulties, slots, layers, cables and faults, and a bot proves each one can be fixed. Six days, fourteen clues on a case board, a governor chip you may pull or leave, and three endings. Mouse, touch and keyboard. Every picture, tune and word is made in code.',
         icon: '\uD83D\uDD27',
         folder: 'game-105',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'solder-and-rain',
         genre: 'story',
         tags: [
@@ -1617,7 +1617,7 @@ const games = [
         description: 'A neon, 16-bit robot-maze shooter reimagined as a bullet-heaven survivor. You only move: your laser fires on its own at the nearest robot while killer robots pour into an electrified maze through its four doors. Drones, hunters, gunners that keep their distance and fire bolts, and hulking brutes; the dumbest of them walk into the walls and fry. Wrecks drop gold data chips; collect them to level up and pick one of three upgrades: Rapid Fire, Split Beam, Piercer, Overcharge, orbiting Neon Discs, a Shock Pulse and more. Every minute the sector is purged, every robot blows and the maze is rebuilt, and late in each sector the Grinner bounces in, a smiling face that cannot be destroyed, only knocked back. Survive five sectors to escape. Pixel sprites in a 512×288 buffer with bloom and scanlines, a synthwave soundtrack that builds with each sector, and robots that shout "Intruder alert!". Keyboard, gamepad and touch, with a camera that follows you on a portrait phone. Every picture and sound is made in code.',
         icon: '\uD83E\uDD16',
         folder: 'game-106',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'intruder-alert',
         genre: 'arcade',
         tags: [
@@ -1632,7 +1632,7 @@ const games = [
         description: 'A rolling-growth arcade destruction game set in a toy city. You are a kaiju curled into a ball (a reptile, a monkey or a robot, your pick) that never stops rolling: steer to curve your path and bounce off buildings with constant rolling momentum, and every skyscraper is a stack of floors that fall off one at a time. Swallow people, cars, trees and rubble and they stick to you, so you grow, hit harder and finally roll straight over houses; pounce to hop and slam, swat helicopters out of the sky and jump over shells. Five procedurally built cities (Pastel Bay, Harbor Town, Neon Heights, Frostport, Fort Fortissimo) with bridges, a river, a ferris wheel, whimsical rooftops (teapots, donuts, balloons) and tanks, helicopters and bombers that fight back. Power-ups drop from fallen towers (atomic breath, snack magnet, jelly shield, mega meal), chains multiply your score, and each flattened city lets you pick a gift. Keyboard, gamepad or touch. Drawn as a cartoon with cel shading and ink outlines, with a TV news reporter narrating the rampage and a gruff military commander shouting orders whenever tanks roll in (spoken with the built-in browser voices, and captioned). Every model, texture, sound effect and the per-city music is made in code.',
         icon: '\uD83E\uDD96',
         folder: 'game-107',
-        version: '1.3.2',
+        version: '1.4.0',
         cssClass: 'kaiju-roll',
         genre: 'arcade',
         tags: [
@@ -1647,7 +1647,7 @@ const games = [
         description: "A fantasy match-3 RPG in three.js where every token on the board keeps its own oath, its own rule for being matched. Most stones swear Kinship and match their colour, but Form stones match by shape in any colours, Prism stones only in a line of one shape where every colour differs, Motley ones in one colour with every shape different, Twinned ones need both, Host ones a line of four; a Cascade hero only leaves in a cascade, a Crossroads hero where a row and a column cross, a Ring hero when every neighbour shares a colour, a Vigil hero sleeps until matches wake it, and Fool stones fit anything. A line clears only when every token in it is content. Heroes are the gacha: summon at the Calling Stone (with pity) and they don't simply join you, they appear on your next battle board, and when they land they bind the stones around them to their oath, so the board changes under you. Fulfil a hero's oath and they are bound to your roster for good; a duplicate raises their rank. Twenty-one heroes in ten classes, each with an arrival and a party skill charged by their colour; eighteen stages across five regions to the Oathbreaker on the Hollow Throne, with monsters that petrify, freeze, hex and scramble the board. Real cut-gem geometry with a jewel shader, a shader sky over a floating island, bloom, procedural chibi heroes and monsters, and generated music. Mouse, touch, keyboard or gamepad.",
         icon: '\uD83D\uDC8E',
         folder: 'game-108',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'oathstones',
         genre: 'rpg',
         tags: [
@@ -1662,7 +1662,7 @@ const games = [
         description: "An 8-bit arcade space shooter mixing diving formation waves and vertical-scrolling action, built like a cabinet from 1986. You are a rookie pilot on the carrier Aurora, and Mira, the witty flight controller in your headset, briefs every wave and sends you off with cutscenes at the big moments. Hold fire and sweep the sky clear as the waves keep evolving: swooping lines of drones, diving formations that fly in, sway and dive at you, marching formations, saucers, homing darts, cruisers, carriers that launch drones and mines that burst into rings of bullets. Every wave unlocks something new; every fourth wave is a bonus stage where nothing shoots (hit them all for 10,000 points and a bomb) and every fifth is a boss: a Mothership, a Crab Warden whose spirals and curtains of bullets fill the screen, and the Overlord with its telegraphed death-ray, each tougher the second time round. After each boss your ship flies back to the mothership and docks in its hangar, where the credits you earned buy permanent upgrades (engines, cannons, rapid fire, a bigger bomb bay, a capsule magnet, a shield core) and supplies. Grab capsules for a five-level gun, speed, bombs and shields, chain kills for a score multiplier, collect medals that are worth more with each one, and set off a rainbow bomb when it all goes wrong. Pixel sprites in a 224×288 buffer with bloom, scanlines and four sector colour schemes, and explosions as the main event: palette-cycling fireballs, shockwave rings and debris, and boss deaths that come apart in rainbow chains. A chiptune soundtrack of pulse waves, triangle bass and noise drums, with a new key for each sector and its own tunes for bosses and bonus stages. An attract-mode demo behind the title, a high-score table with initials, saves. Keyboard, gamepad and touch (auto-fire on phones), and a calm mode for flashes and shake. Every picture and sound is made in code.",
         icon: '\uD83D\uDE80',
         folder: 'game-109',
-        version: '1.3.3',
+        version: '1.4.0',
         cssClass: 'starblazer',
         genre: 'arcade',
         tags: [
@@ -1677,7 +1677,7 @@ const games = [
         description: "An HD-2D idle game in three.js about the Dread Lady Noxia, a cute evil overlord who would much rather be baking, sewing, decorating and throwing parties, if only the kingdom didn't expect her to be terrifying. Pixel-art sprites stand in a lit 3D castle cut open like a dollhouse, seen through a tilt-shift lens: a Kitchen, a Sewing Loft, a Great Hall and a Ballroom. Click the castle to craft charm (quick clicks build flow), hire twelve minions who fill their rooms as you buy them (imp sous-chefs, bubbling cauldrons, gingerbread golems, spider seamstresses, haunted looms, a bat-wing atelier, gargoyle florists, candle wraiths, living portraits, a skeleton quartet, mimic buffets and a lich party planner) and buy 147 upgrades, from doublings and room synergies to the Ladle of the Abyss. The catch is Dread, your reputation: it fades, faster the cosier the castle gets, so you Cackle to keep it up. Feared and Dreaded overlords make more charm and collect gold in tribute, the sky in the windows turns from stormy night to rainbows as it slips, and a Suspected overlord gets heroes at the gate who must be frightened off before they see the doilies. Kittens, food critics and bards drop by with frenzies; Taste Test, Thunderstorm and Grand Soir\u00e9e are abilities to unlock. Gold buys twelve pieces of d\u00e9cor that appear in the castle and henchmen who run schemes: evil ones for dread and gold, secret commissions for the Overlord's anonymous craft shop that bring charm and twelve family heirlooms. Each room has a mastery level and a centrepiece that grows with it. Out past the Ballroom lies a moonlit cemetery whose gravestones are mini-games: Skull Swap, a match-three of cute skulls, cupcakes, candles and teacups with line-clearers, jack-o'-lantern bombs and endless levels, opens once you employ 25 minions and pays charm and gold into the castle, and more graves are still being dug. When the heroes get close, relocate to one of five lairs (a volcano, an ice spire, a swamp manor, a floating citadel) for legend to spend in the Grimoire. Eighty-nine trophies, a gossip ticker, minions that keep working while you're away, a music-box waltz that turns to a minor key when you're feared, and every sprite and sound made in code. Mouse, keyboard, gamepad or touch.",
         icon: '\uD83E\uDDC1',
         folder: 'game-110',
-        version: '1.5.2',
+        version: '1.6.0',
         cssClass: 'doom-doilies',
         genre: 'cozy',
         tags: [
@@ -1692,7 +1692,7 @@ const games = [
         description: "A high-tech, dark-magic block-placement puzzle in three.js. The magic has gone out of the world, and the twenty-two Major Arcana hang dark in the sky. Drag glyphs from your hand of three onto a glowing 8×8 lattice; fill a whole row or column and it bursts into light, with beams, shattering glass, shock rings, a lens ripple and bloom. Light fills the arcanum you are working on, and enough of it rekindles the card: it flips out of the board in a burst of god rays, flies home to its place in the wheel of cards around the lattice, and the nebula behind regains a little more of its colour. Each card brings a harder omen: golden sigils to clear through for bonus light (the Magician), bigger glyphs (the Empress), blight stones that crack instead of clearing (the Emperor), harmony for rows and columns together (the Lovers), heavy slabs and blocks (the Chariot), slanted glyphs (Justice) and, from Death on, a Void that creeps across the lattice when you go too long without a clear. Clear in a row to build Resonance and multiply your light. Five arcana grant powers paid for with sparks: Transmute your hand, light a single Lantern anywhere, Turn a glyph with the Wheel of Fortune, call the Tower to shatter a 3×3, or let Starfall wash the blight away. A reading ends when nothing in your hand fits, but the light you gathered is never lost: its embers carry into the next reading, and every card you rekindle stays lit. Rekindle The World to restore magic to everything, then play on in the afterglow or try a Free Reading for score. Every card is painted in code, the music is a synth score that brightens as the world comes back, and it plays by mouse, touch, keyboard or gamepad.",
         icon: '\uD83D\uDD2E',
         folder: 'game-111',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'neon-arcana',
         genre: 'puzzle',
         tags: [
@@ -1707,7 +1707,7 @@ const games = [
         description: "A hand-inked fantasy tactics roguelike in three.js, drawn like a 1970s adventure module: pen hatching, a boiling ink outline and thin watercolour washes on cream paper. You are the General of one legion of creature stacks, with creature stacks: twenty-two pikemen are one stack and five dire wolves another, a stack hits harder the more of them there are, and the dead stay dead. Deploy them on a hex field, and then every order is a card, with a tactical card deck: draw five, spend three ink. Every stack moves once a turn for free, but attacks, spells, wards and tactics come from your deck, and the foe shows its intent above each of its stacks before you commit. Walkers march up to strike, archers shoot from anywhere (at half with a foe beside them), a stack struck in melee strikes back once a round, every other stack touching a foe adds 20% to the blows, and Ward soaks damage until your next turn. Twelve creatures to recruit at dwellings (pikemen, longbowmen, dire wolves, dwarves, hedge mages, griffins that answer every blow, knights whose lance grows with the gallop, ogres, elder oaks, moonhorns, copper drakes and a golden wyrm), each bringing its own signature card; 52 cards in all, 21 relics, General levels with boons, and three books of branching roads through skirmishes, lairs, dwellings, a scriptorium that sells and erases orders, campfires to rest or inscribe, hoards and twelve strange encounters, against 25 foes and three bosses: Grubnak the Goblin King, Mother Murkwater the Fen Hag and Ashmaw the Red. Thirty-seven miniatures built in code on painted pewter bases, with portraits drawn by the same ink pipeline; a lute-and-drone score in a different mode for map, battle and boss. Mouse, touch, keyboard or gamepad.",
         icon: '\uD83D\uDCDC',
         folder: 'game-112',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'quill-legion',
         genre: 'strategy',
         tags: [
@@ -1722,7 +1722,7 @@ const games = [
         description: "An HD-2D rhythm RPG in three.js where every battle is a song. Princess Lyra, who always believed she was helpless, is freed from a crystal by a knight who doesn't make it, falls into an underground river and wakes on the beach of a drowned city, where a brass walking carriage called O.T.T.O. has waited 1,142 years for a passenger. Together they cross the realm recruiting three princesses whose princes the dragon Vorthrax has taken, and each one adds a layer to the music: Lyra keeps the beat, Seraphine plays the melody (and heals), Marigold sings the lyrics (and weaves a ward) and Ingrid holds the harmony (long notes that hit hard). Duels are call and response: play your notes in up to four lanes to strike, then block the foe's spiky riff. Pixel-art characters stand in lit 3D dioramas with tilt-shift and bloom, the field music grows fuller as the band does, and when the Hush silences the band in the final battle, Otto goes home to wake a colossus. No asset files: every sprite, tile and note is made in code.",
         icon: '\uD83D\uDC8E',
         folder: 'game-113',
-        version: '1.1.2',
+        version: '1.2.0',
         cssClass: 'crystal-crescendo',
         genre: 'rpg',
         tags: [
@@ -1738,7 +1738,7 @@ const games = [
         description: "A run-and-gun shooter in three.js with 2D pixel-art sprites lit like a 3D scene. The colony ark HALCYON has drifted for three hundred years, and your cryo pod opens early: the Hive came aboard while you slept and has been carrying the other colonists home in cocoons to feed its young. You are the last colonist awake. Run, jump, aim eight ways and hold fire through four decks of the derelict ark (the Cryo Deck, Hydroponics, the Reactor Ring and the Command Spine), steal a shuttle after the Hive ship, and fight across four sectors of its homeworld to the Queen's Larder. Shoot open cocoon pods to free colonists (each one patches you up), grab Spread, Lance and Rocket capsules, and throw flares that light up the room, then explode and wipe out enemy fire. Skitters, wisps, acid-spitting plants, hijacked turrets, charging brutes and hatching nests stand in the way, steam vents and acid troughs line the floors, and every second sector ends in a locked-room boss: the Brood Mother, the security mech WARDEN-9, the burrowing Gravemaw and the Hive Queen herself. Every sprite is painted in code with a normal map made from its own shape, so muzzle flashes, rockets, flares, wall lamps and glowing acid shade the flat characters from the side the light comes from, under bloom, chromatic aberration and a pool of point lights. Eight seeded sectors, three endings depending on how many colonists you saved, a synthwave score, Normal and Hard, and keyboard, gamepad or touch.",
         icon: '\uD83D\uDE80',
         folder: 'game-114',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'last-colonist',
         genre: 'arcade',
         tags: [
@@ -1754,7 +1754,7 @@ const games = [
         description: "A cozy, idle-friendly town builder in three.js. You start with one small hut, one neighbour and a lot of trees: tap them for wood and stone, build a Woodshed, give villagers jobs, and follow the Town Journal chapter by chapter, because every finished entry pays out and, with enough Renown, lets you upgrade the Hall (Hearth Hut → Cottage → Lodge → Manor → Town Hall → Grand Hearthhall), which opens more of the 32 buildings and more land: farms, an orchard, a river dock, a Carpenter, Mill, Weaver, Smithy and Alchemist, a Tavern, an Inn, an Item Shop, a Market, a Chapel, a Library and fountains. Villagers arrive at the gate with skills (woodcraft, mining, farming, fishing, foraging, smithing, cooking and more) and traits, and six special folk move in with town-wide perks. Build the Adventurers' Lodge and hire heroes (warriors, archers, mages, rogues, clerics) who go on quests for you in seven regions, come home hungry, tired and a little hurt, eat at your Tavern, sleep at your Inn and spend their gold at your Item Shop, which you stock with gear you crafted, from wooden swords to dragon mail. Cook 13 dishes, brew potions, set stock targets and prices, research 34 upgrades, and hold off raiders at dusk. There is no combat on screen. Everything keeps working while you are away: reopen the game and a welcome-back sheet tells you what the town got up to. Hand-painted buildings (every one of the 95 upgrade stages), trees in four seasons and a painted cast of heroes, villagers and special folk stand in a lit 3D diorama with seasons, weather, a day and night cycle where windows and forges glow, tilt-shift and bloom; a music-box day theme, a lullaby at night and a fiddle jig on festival days play over birdsong, crickets and rain. The whole campaign ends with the Dragon's Roost, then the town is yours to keep cozy.",
         icon: '\uD83D\uDED6',
         folder: 'game-115',
-        version: '1.1.1',
+        version: '1.2.0',
         cssClass: 'hearthwick',
         genre: 'cozy',
         tags: [
@@ -1770,7 +1770,7 @@ const games = [
         description: "A TriPeaks solitaire roguelike deckbuilder told as a 1950s B-movie in three reels, in vanilla JavaScript and Canvas 2D with no asset files. Something fell out of the sky over Gila Flats, Nevada, and the visitors have one law: a planet is won or lost at the card table. Every creature deals its own table of cards in a TriPeaks layout (twin peaks, a saucer, a rocket, three towers, a diamond, a great pyramid for the bosses), and your deck is the stock. Play face-up cards one rank above or below the card on the beam (K and A wrap round) to chain them, and every card does what its suit does: Rays blast, Rockets punch through shields, Shields block and Atoms charge your gadgets, all of it bigger the longer this turn's chain. Clear the whole table for a Clean Sweep. Each turn starts with a free card from your stock on the beam, then two draws; your own cards fire when they land (a Death Ray zaps, a Force Field shields, a Wild Card takes anything, Jet Boots and Rocket Fuel are Quick and give the draw back), and the creature telegraphs its next move: attacks, shields, growing, jamming Martian Static and Space Slime into your stock, or freezing your cards. Spend charge on gadgets (a Ray Pistol, a Wild Beam, a Disintegrator, a Jetpack, a Freeze Ray, an Atomic Bomb and more). Pick your road up a branching map through Gila Flats in 1957, a Moon base in 1959 and the Mothership in 1961: fights, elites, a roadside diner to rest or tinker, the Army Surplus store, strange broadcasts (a mad scientist, a drive-in double feature, a crashed saucer, the Fortune Machine) and treasure, against 21 creatures from giant ants, tin troopers and a little blob to the Colossal Gila, the Brain from Planet X and the Overlord. Seventeen souvenirs, upgrades at the diner, every creature, card and backdrop drawn in code with googly eyes and a fat ink outline under film grain, and a theremin score with an organ, a walking bass and bongos. Mouse, touch, keyboard or gamepad; a bot plays whole runs in the tests to balance it.",
         icon: '\uD83D\uDEF8',
         folder: 'game-116',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'solitaire-from-outer-space',
         genre: 'strategy',
         tags: [
@@ -1786,7 +1786,7 @@ const games = [
         description: "A twin-stick shooter on tiny turning asteroids, in three.js with no asset files, styled after the grand space films of the late sixties. You stand in the middle of the screen and the rock rolls beneath your feet as you walk: each asteroid is a sphere wrapped in a maze of white station walls, carved on a cube-sphere grid, and its surface curves away to a horizon so close you can walk round it in half a minute. Silence every beacon (red-eyed turrets that track you, fire bursts and rings of bolts, and launch pods, darts and black slab-shards from their hangars when they see you) and a black monolith gate rises from the rock on a column of light; step into it and a slit-scan star gate carries you to the next asteroid. Eight of them, among the moons of a ringed gas giant, toward the sun, ending at the Monolith itself behind its pylons' shield. Bolts fly great circles, so a shot can come round the rock behind you; dash through fire, grab repairs and weapon crystals, follow the edge arrows the shortest way round. A calm mission computer talks you through it. Hard sunlight and black shadows, a regolith of craters baked on the GPU per asteroid, a shader sky with three layers of stars, a galactic band and the gas giant traced as a lit sphere with its storm and ring, bloom and a 70 mm film grade; a drifting cluster score, a waltz on the title, and your own breathing in the helmet. Mouse and WASD, arrows, gamepad twin sticks or two touch sticks; Cadet and Commander difficulty; a bot plays whole campaigns in the tests to balance it.",
         icon: '\uD83C\uDF11',
         folder: 'game-117',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'perihelion',
         genre: 'arcade',
         tags: [
@@ -1802,7 +1802,7 @@ const games = [
         description: "A Thanksgiving merge game in three.js with no asset files, drawn in a warm autumn dining room seen from above. You are at the kids' table and Grandma says the big table is full this year, so you merge your way to a seat at it. Tap the Pumpkin Patch, the Craft Box and, as your table grows, the Turkey Coop and the Wheat Barrel to put items on a small 6 x 7 board, and drag two of the same together to make the next tier: a seed becomes a sprout, a mini pumpkin, a pumpkin, a pie and a blue-ribbon pie; an egg a chick, a poult, a gobbler with a full tail fan, a roast turkey and a feast platter; wheat a flour sack, dough, rolls, a bread basket and a cornucopia; a crayon a paper leaf, a place card, a handprint turkey, a pilgrim hat and a thankful tree. Guests with drawn faces sit down with orders (Grandma Rose, Pilgrim Pete, Tess the Turkey and five more), and you serve them by tapping their card or dragging a dish onto it for coins and stars. Stars buy a bigger table (the Card Table, the Dining Table, the Head of the Table) that uncovers more of the board and brings a new generator, and five courses of the Dinner Plan give you longer goals and an ending: finish them all and the kids are invited to the big table. It follows the merge-game rules the way a primer lays them out: generators are pieces you can move (generator zoning), a full board with nothing to merge is a board lock with a compost bin as the way out, top-tier items are orphans if you push past what anyone wants, and generators earn their charges back while you are away. Mouse, touch (the dish rides above your finger), keyboard or gamepad, a calm-motion setting, a warm procedural score, and a bot that plays whole dinners in the tests to balance it.",
         icon: '\uD83E\uDD83',
         folder: 'game-118',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'the-kids-table',
         genre: 'puzzle',
         tags: [
@@ -1818,7 +1818,7 @@ const games = [
         description: "A travelling-merchant trading game in a painterly chibi HD-2D realm, in three.js with no asset files. You inherit your grandmother's handcart in the farming village of Hearthmere and set out across thirteen towns in five regions, buying where a thing is made and selling where it is wanted: every town has its own shops (a general store, a smithy, an apothecary, an outfitter, a jeweler, a trade exchange), each with its own prices that drift, react to festivals, blights, wars and fevers, and move when you trade. Your wagon is a grid inventory in the spirit of Resident Evil's attach\u00e9 case: items take rectangles you drag and turn, small goods stack, weight slows the road, you can favourite and junk-mark things, sort with one tap, and keep a vault at Guild Houses. Craft ten kinds of gear at ten levels in forges, tanneries, alchemists, jewelers and kitchens, sell to visiting heroes who pay a premium, and work through fifty-eight quests from notice boards, townsfolk and couriers. Merchant level opens new regions, better wagons and better recipes; the Hero, Kaelen Dawnward, turns up chapter by chapter, and at the end asks for the Ultimate Kit: a weapon, armor, helm, shield, boots, amulet, healing draught, elixir, rations and a camp kit. Offer him what you can make and be rated on the levels of the ten pieces, from Peddler to the Hero's Merchant. Painted chibi people with smooth ink outlines and dry-brush colour stand in lit 3D dioramas under a tilt-shift camera, with bloom, a day-and-night cycle and a world map you pan and pinch. Mouse, touch, keyboard or gamepad; a planning bot plays whole campaigns in the tests to balance the economy.",
         icon: '\uD83D\uDED2',
         folder: 'game-119',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'heros-merchant',
         genre: 'strategy',
         tags: [
@@ -1834,7 +1834,7 @@ const games = [
         description: "A third-person mech shooter in three.js with no asset files. You pilot MITE, a puny six-legged survey walker, across six battle-scarred alien landscapes toward the Skarn main camp, to rescue the colonists they captured from the colony of Haven's Rest. The legs are a real inverse-kinematics rig: every foot plants on the terrain, steps in a tripod gait, and the hull tilts to the ground under it. The fields are generated, proved crossable for the weakest walker and shaped by craters, wrecks, spires, boulders and hazard pools of fire, acid, quicksand, black ice, lava and hive goo; rubble shorter than your legs' clearance is simply stepped over. Fight Skarn troopers, rocketeers, wasp drones, stalker walkers, bulwark tanks and turrets in camps and drop-pod ambushes, shoot open the orange pods to free their colonists, and jump the shockwaves. Five bosses with two to four phases each close five of the missions: the Gatekeeper tank, the artillery Siege Strider whose shell opens to expose its core, the burrowing Glacier Leviathan that erupts under you, the Cinder Titan fed by shield pylons while the arena floor turns to lava, and the four-phase Warlord with orbital strikes. After every mission the field hangar sells five upgrade tracks of six tiers (guns, missiles, armour, fuel, legs) and every upgrade makes the walker physically bigger, from a puny survey spider to a giant war machine. Explosions throw bouncing debris, fireballs, shockwave rings and scorch marks under bloom; the story runs by radio. Keyboard and mouse, touch twin-stick or gamepad, and a bot that plays the whole campaign in the tests to balance it.",
         icon: '\uD83D\uDD77\uFE0F',
         folder: 'game-120',
-        version: '1.0.5',
+        version: '1.1.0',
         cssClass: 'hexapod-rising',
         genre: 'arcade',
         tags: [
@@ -1850,7 +1850,7 @@ const games = [
         description: "A first-person fortune-teller adventure in three.js, with 3D characters made with Meshy and painted art made with fal. You have inherited Madame Orla's plum-coloured wagon: sit at the round table under a velvet canopy as the people of Hollowmere come to your door, and read their fortunes. The crystal ball shows three visions (what was, what is, what comes) as a symbol in a colour; the symbol names the matter and the colour its tone. Some visions are clouded, so you must read the omens in the room (petals, a raven at the window, thunder, a gust through the journal), trust the client's own worry, or spend a Focus. Then lay three of twenty-two hand-drawn tarot cards, upright for a boon and reversed for a bane, and tell it plainly, gently or as a grand show to suit the guest. Every reading teaches you the language of the universe, written into a Codex, and raises you from Fledgling Seer to Arcanist Royal. Over seven days, the Second Prince comes to your wagon in secret: his father the King is wasting, and his brother Prince Aldric smiles too kindly. Gather five clues from a nervous cupbearer, a courier, a captain, an apothecary and a veiled lady, and give the Prince the grand reading on the eve of the Harvest Moon Fair. Four endings. Between readings you can study, or spend your evenings with one of three villagers: Elias the blacksmith-poet, Mirabel the sceptical apothecary or Wren the wandering minstrel, each with four evening scenes and a festival night. Keyboard, mouse, touch or gamepad, and a bot that plays the whole story in the tests.",
         icon: '\uD83D\uDD2E',
         folder: 'game-121',
-        version: '1.1.2',
+        version: '1.2.0',
         cssClass: 'arcana-wagon',
         genre: 'story',
         tags: [
@@ -1867,7 +1867,7 @@ const games = [
         description: "A cozy lo-fi game on a rainy night train, made for flow, focus and the small joy of finishing things. At every station the window is misted over: guide a single drop of rain across the glass to wipe it clear and see what is out there. Wiping fresh mist spends the drop's water, so roll over the rain beads that land on the glass to drink them up, or tap the glass to roll the near ones in; take on too much and the drop grows heavy, slides, and runs off the sill in a clean streak, and a fresh one beads at the top. Keep wiping and the music fills in around you: every patch of glass you clear plays a note on the beat, in key, over a swung lo-fi loop of soft electric piano, brushed drums, bass, tape wobble, vinyl crackle and rain. Each view hides three curios (a heron in the pond, a cat in a lit window, an owl in the pines, a whale's tail) written on the glass in handwriting as you uncover them. Clear most of the pane and the rest melts away, and the view becomes a postcard on the sill, with a gold seal if you spotted everything yourself. Eight stations from Willow Halt at dusk to Dawn Terminus at sunrise, then the train runs back round through the small hours with a rarer curio at each, until the album holds all thirty-two. No timer, nothing to lose. Every scene, drop and note is made in code.",
         icon: '\uD83C\uDF27\uFE0F',
         folder: 'game-122',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'rainglass',
         genre: 'cozy',
         tags: [
@@ -1883,7 +1883,7 @@ const games = [
         description: "A cartographer's commission game in Canvas 2D with no asset files. You are a mapmaker in a fantasy kingdom with a scrying quill, and the island is hidden: you chart it a disc at a time. Hold the scry key to focus and release to cast: standing still builds focus, moving bleeds it, and a steady cast is wide and true while a rushed one is small, smudged and blind to anything small (a town, an ore vein, a reef). Six clients hire you in a season, and each uses your map for real. Farmer Hobb ploughs where you say there are plains; the dwarf Brunna Deepdelve wants every ore vein found; Sir Kael follows the road your chart shows, swamps, fords and mountain passes included; Captain Mara steers by your sea lane and a reef you missed breaks her keel; Sister Ione wants every shrine; King Aldric wants his whole borderlands drawn true. Their journeys play out on your parchment (a walker or a ship tracing your route, a red X where the map lied) and you earn up to three stars and points for each, with ranks from Apprentice Scribe to Royal Cartographer. Every world is built from a seed (rivers, lakes, biomes, harbours, ruins, lane reefs) and every commission is proved solvable. Watercolour washes with hand-drawn mountains, trees, waves and inked coastlines; faded ink where you were unsure; a feather quill with a shaking spell edge; a title screen that charts a map by itself; a hum that rises with your focus and a quiet music box; keyboard, gamepad or touch.",
         icon: '\uD83D\uDDFA\uFE0F',
         folder: 'game-123',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'atlas-of-ink',
         genre: 'rpg',
         tags: [
@@ -1899,7 +1899,7 @@ const games = [
         description: "A first-person survival and research adventure in three.js with no asset files. You wash up on a small island that hums, and you are about to become the first person in the world to learn magic, with nobody to teach you. In a hut on the bluff you find a stranger's home-made instruments: an alembic that boils a reagent down to what it carries, bells that ring sour between things that hate each other, and an orrery that knows the hour each power waxes. A spell is a line of glyphs (a ringed shape and one or two bare words, each fed a reagent), but which glyph means what, which end the shape goes on, what every reagent carries, which words are opposed and when each is strongest are all generated from the seed, so what you learned last life is only the method. Your notebook keeps nothing but evidence, with a logic grid for your own guesses. Survive cold nights and hunger, rescue Nib the goblin from cursed thorns, wake three standing stones in Whisperwood, Ember Fen and the Highmoor, then unweave the thornwall, walk across the black moat on frost and climb the keep on an updraft to free Elowen, the girl who built the hut and has hung inside one stopped moment for a year. She can feel you learning. Find her echoes by lantern-light at night, and the ending may be more than gratitude. Keyboard, mouse, touch or gamepad, and a bot that researches from its own notebook to finish the game in the tests.",
         icon: '\uD83E\uDE84',
         folder: 'game-124',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'wrack-and-wonder',
         genre: 'rpg',
         tags: [
@@ -1916,7 +1916,7 @@ const games = [
         description: "A narrative first-person sci-fi adventure with idle terraforming, in HD-2D three.js. You wake alone on the colony ship Ark Meridian: a coolant failure is spreading through the cryo-lattice, and in 365 days forty thousand sleepers wake whether the planet below is ready or not. TILLY, the ship's anxious, funny mind, teaches you the ropes. You can't go down yourself, so you drive bots through their own eyes: gather metal, crystal, plants and animals, fight what fights back, find the black boxes of VESPER, the terraform mind that went quiet before you arrived, and walk home to the beacon before the battery dies. Sequence the genomes you bring back and blend two in the Gene Lab: each strain scrubs toxins, calms the fauna or greens the soil of one zone, and the ground itself changes the next time you land. Research three skill trees on game days while you're away, build six generations of bot from the bucket-armed Sprout to the Gardener, drop harvesters, found bot colonies, unlock six zones from Landfall Meadow to the Heartroot, and face the Rootmother, where you decide what happens to VESPER. Four endings, from the Chorus Garden to Reveille. Walk the station in first person; pixel sprites lit in 3D under bloom and tilt-shift; painted key art, portraits of TILLY in five moods and VESPER, zone cards and ending illustrations generated with fal; a planet in the window that turns green as you work; generative music; keyboard and mouse, touch or gamepad.",
         icon: '\uD83C\uDF31',
         folder: 'game-125',
-        version: '1.0.3',
+        version: '1.1.0',
         cssClass: 'seedfall',
         genre: 'story',
         tags: [
@@ -1933,7 +1933,7 @@ const games = [
         description: "A 16-bit endless tower RPG with painted pixel art generated with fal and music, sound and voices generated with ElevenLabs. A black tower rose over the town of Hearthmere thirty years ago and nobody has seen its top. Climb it a floor at a time in side-view turn-based battles (charge-time turns, elements and weaknesses, poison, stun, haste and barriers, auto battle and auto-climb) against seventy kinds of monster across ten strata, from the Mossy Undercroft to the Skyreach Summit, with a mini boss every 5th floor and a true boss every 10th; past floor 100 the strata return Ascended and the climb never ends. Between climbs: recruit nine heroes at the tavern, evolve each into one of two advanced classes and ascend them, learn 108 skills, upgrade and reforge your gear and hunt sixteen uniques, take daily bounties at the guild, spend each evening with a companion in forty bond scenes (some of them romances) and claim a daily bonus and the town's idle tithe while you're away. Keyboard, gamepad or touch.",
         icon: '🗼',
         folder: 'game-126',
-        version: '1.1.0',
+        version: '1.2.0',
         cssClass: 'emberspire',
         genre: 'rpg',
         tags: [
@@ -1950,7 +1950,7 @@ const games = [
         description: "A raising sim with visual novel scenes, painted with fal and fully voiced with ElevenLabs. Three hundred years of war between Aurelmere and the dragons ended with a prince and the Ember Queen in love, and an egg that hatched ten years after they were gone. The old King gives the half-dragon boy to you to raise; on his eighteenth hatch-day the court will judge what he has become. Each month spend a Free Day in the city (visit friends with gifts, talk with him, shop, take quests from the Guild Hall, pray, see a play), then plan three periods of lessons, jobs, rest, quests and expeditions into six regions, where 36 painted creatures and their masters take the stage, and watch his Stress and his dragon blood. Six childhood friends grow up beside him, each with four heart scenes and a Starfall Night, and any of them can become his partner. Fifteen story scenes with choices, a Harvest Festival, eighteen endings from Dragon Overlord to the First Dragon King and his royal wedding, 68 illustrations, 501 voiced lines and an album that replays every cutscene. Mouse, keyboard, gamepad or touch.",
         icon: '🐉',
         folder: 'game-127',
-        version: '1.1.3',
+        version: '1.2.0',
         cssClass: 'dragonprince',
         genre: 'story',
         tags: [
@@ -1967,7 +1967,7 @@ const games = [
         description: "A match-3 fantasy RPG in 32-bit pixel art painted with fal, with music, sound and voices generated with ElevenLabs. Something in the east is drinking the light of the Vale. Choose one of four heroes (an exiled knight, a tide mage, a half-elf ranger or a lantern monk) and each walks the Vale in a different order, meets different people and hunts a different nemesis across ten chapters to the Gloam Sovereign. Battles are real time and fluid: swap gems while others are still falling, chain cascades, make line, bomb and prism gems, fill four colours of mana for your skills, and break the stone, chains and doom gems your foes throw onto the board. Between quests, grow a three-branch skill tree, buy and upgrade gear, and build up Briarwick: an inn, a market, a temple, an armory, a farm, a lumber mill, a mine, a mage tower and the town hall that gates them, which keep producing gold and materials while you're away, plus a daily gift with a streak and a harvest festival. Mouse, keyboard, gamepad or touch.",
         icon: '💎',
         folder: 'game-128',
-        version: '1.4.2',
+        version: '1.5.0',
         cssClass: 'gemheart',
         genre: 'rpg',
         tags: [
@@ -1984,7 +1984,7 @@ const games = [
         description: "A first-person dungeon crawler in the tradition of Wizardry and Etrian Odyssey, with PlayStation 2-era looks: painted walls under torchlight in three.js, fog closing the corridor, and big painted monsters standing in front of you, art generated with fal and music, sound and every voice generated with ElevenLabs. Forty years ago the ground under the mountain town of Brindlemoor split open, and the hole has no bottom anyone has found. Hire up to five delvers at the Adventurers' Guild from six classes (Fighter, Knight, Thief, Mage, Priest, Ranger; 33 skills), three in the front row and two shooting and casting from the back; gear them at Odo's, rest them at Marta's inn (or the stables when you're broke), raise the fallen at the Temple of the Dawn, and take work from the voiced townsfolk and the tavern's bounty board: slay the guardians, find a lost locket or a moonpetal, rescue delvers who then join you. Then walk through Old Ansel's gate one grid square at a time, filling in the automap, opening chests, drinking from fountains and dodging the Lantern Reaper that hunts you on deeper floors. Battles are turn-based Wizardry rounds against 48 monsters across eight strata (catacombs, a glowing grotto, drowned halls, a dwarven foundry, a frozen ossuary, a thornwood, a clockwork vault, a starsunk sanctum), with rows, weaknesses, statuses and spells. Every fifth floor a guardian stands in the only way down; beat it and the warp stones send you straight past it next time. Past floor 40 the strata return as Echoes, stronger and stranger: the dungeon never ends. Narrated, voiced heroes, nine music tracks; keyboard, gamepad or touch.",
         icon: '🏰',
         folder: 'game-129',
-        version: '1.2.2',
+        version: '1.3.0',
         cssClass: 'hollowdeep',
         genre: 'dungeon',
         tags: [
@@ -2374,7 +2374,7 @@ const games = [
         description: "A 3D top-down arcade river shooter in three.js with a 1990s anime look. Commodore Kurogane's Iron Lotus fleet has dammed the rivers of the valley, and Rin Kazamatsuri takes the armed assault boat Hayate downriver to break it, with her mechanic Tomo on the radio. Steer, throttle and brake down a procedurally generated canyon of bends, chokepoints, sandbar islands and road bridges; rake everything with twin cannons and homing missiles; and JUMP: the boat vaults into the air with its shadow shrinking on the water, clearing mines, booms, sandbars, bullets and laser beams, and lands with a shockwave or a shell barrage once you upgrade it. River Raid-style fuel drains as you go: sail over FUEL depots (and don't shoot them), grab energy cells or sink a fuel barge. Patrol boats, gunboats, speed raiders that ram, fuel barges, mines, booms, tanks that paint a laser sight before they fire and cliff turrets; three mid-bosses (the KABUTO dreadnought barge, the fortified TORII river gate, the ZERO hydrofoil gunship) and three multi-phase bosses: the twin-hull fortress SOUEN, the storm hydrofoil RAIJIN and Kurogane's flagship TETSUREN, each breaking its outer guns, exposing its core and going into overdrive with laser lanes, rings and missile volleys. Overdrive, Spread, Plasma and Rapid fire, Barrier, Magnet, Jump cells and repairs with timers on the HUD; combos and multipliers; screen shake, hit-stop and floating scores. Cores from every kill feed a three-branch, fifteen-skill tree (Hull & Jump, Weapons & Ordnance, Systems & Boosts) with ranks, previews and a respec, at the dock between sectors or the title. Every boat and boss is a Meshy model in cel shading with ink outlines; the art, music, effects and voices are by ElevenLabs. Keyboard, gamepad or touch.",
         icon: '\uD83D\uDEA4',
         folder: 'game-152',
-        version: '1.0.2',
+        version: '1.1.0',
         cssClass: 'hayate-river-strike',
         genre: 'arcade',
         tags: [
@@ -2407,7 +2407,7 @@ const games = [
         description: "A cozy treasure-collecting game starring Bixie, a little goblin girl who wants to be the next Goblin Queen. Old Queen Grizzlewort will hand her crown of spoons to whoever brings the finest hoard to the Great Hoard Moot, and Bixie has found a humming crate that opens onto other worlds. Tap it over and over and keep or sell whatever pops out: 334 trinkets in six finishes (Natural, Ruby, Jade, Sapphire and the rare Gilded and Prismatic) for 2,004 finds, and 286 of them are souvenirs harvested from 16 other games in this collection. Paste them into an extensive scrapbook of 448 sets, complete and partial: every item of a kind, a size or a use, every finish of one item, a whole kind in one finish, and a souvenir set for every world. A twelve-chapter story with Opaline the magpie curator and Vex, a grabby rival, follows your collecting, from the crate in the rafters to the coronation. Every 25th open is Lucky. Upgrade to six chests that bring rarer items, buy a Lucky Lock and a Seeker's Lens, trade spares up, and sell to a store with a wanted list. Bixie, her cast, the chests, 48 trinkets and the music are by ElevenLabs. Mouse, keyboard, gamepad or touch.",
         icon: '\uD83D\uDC51',
         folder: 'game-154',
-        version: '1.1.1',
+        version: '1.2.0',
         cssClass: 'trinket-trove',
         genre: 'cozy',
         tags: [
@@ -2425,7 +2425,7 @@ const games = [
         description: "You wake chained to a wooden desk in a plain stone room with no idea who you are. In front of you is a magical portal. Every so often something steps out of it: a farmer, a cybernetic mercenary, an undead elven prince, a plague doctor, a demon lawyer, a scarecrow, an owl with spectacles. Behind you, out of reach of your chain, is a staircase. You are the desk. Read each soul's Writ against the Registry's ever-changing Edicts, spend the wicks of a dwindling candle on questions (name, purpose, the glowing Mark on their wrist, what is in the satchel) and decide: admit them up the stairs, or turn them back through the portal. 42 souls over nine shifts, each with quotas to meet (the granaries want a farmer, the infirmary a healer), Writs that lie, tells that give them away, and red herrings that don't. Wrong calls raise Unrest, and at eight the shift is over. Along the way you learn that if you ask a soul for a coin it gives you strength, and that strength can break the chain, one link and one memory at a time. Who you are, why you are here and what became of the person who sat here before you are the real puzzle; everyone you let through will matter in the end. A cel-shaded, moody storybook with all of its art, music and sound effects by ElevenLabs. Mouse, keyboard, gamepad or touch.",
         icon: '\uD83D\uDD6F\uFE0F',
         folder: 'game-155',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'threshold',
         genre: 'story',
         tags: [
@@ -2812,7 +2812,7 @@ const games = [
         description: "Somewhere between the stations, there's a town that doesn't exist. October 1989: you've inherited your late Uncle Walt's amateur radio desk, a shortwave receiver with chunky knobs and a glowing dial, a loop antenna on a broom handle, two cassette decks, a green oscilloscope, an amber-screen computer, his pencil map of the valley and his chart of frequencies. Between the preachers, the numbers stations and the late-night call-in shows, a weather report comes in from Hollow Pine, a mountain town that was flooded under Clearwater Reservoir thirty years ago. It is expecting snow. Over five nights you tune by ear and by the scope, swing the antenna to null out the neighbours, take bearings and cross them with old Dale's across the valley to pin the signal on the map, record what you hear and play it backward and at half speed to find what was hidden in it, compare two forecasts from two different Octobers, talk to Dale on the night net and to Rosa at the diner, and at last find a message from your own future self, and a girl named June who needs to hear it before the snow comes. Now and then a voice from another game in the collection drifts in from somewhere far away. All drawn and voiced in code.",
         icon: '📻',
         folder: 'game-176',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'dead-air-89',
         genre: 'story',
         tags: [
@@ -2846,13 +2846,64 @@ const games = [
         description: 'Tend a forest cottage with Mira, a young woodland witch, and Maple, her sleepy orange cat. Pick berries, cook by the fire and collect little memories. Lend a hand or watch Mira go about her day, even while you are away.',
         icon: '🏡',
         folder: 'game-178',
-        version: '1.0.1',
+        version: '1.1.0',
         cssClass: 'mossbell-cottage',
         genre: 'cozy',
         tags: [
             { emoji: '🌿', label: 'Idle life sim' },
             { emoji: '🥧', label: 'Cooking & chores' },
             { emoji: '🎨', label: 'Canvas 2D' }
+        ]
+    },
+    {
+        id: 'game-179',
+        title: 'LANTERNFALL',
+        description: "The luxury liner Aurelian Grace has broken apart above the storm world Kessra, and her escape pods are scattered across cyclones, ash, lava and glowing fungal marsh. Command the Lantern, a small rescue ship: put six specialists on stations, triage survivors into beds, quarantine and holding, research a cure for the Glassbloom illness before it spreads, and weigh every drop against fuel, med supplies and a tired crew. Then go down yourself, as a fast Quake-style first-person shooter: strafe-jump through canyons, read the telegraphs of creatures, storms and Corsair raiders, stabilise the pods and hold the landing zone until the dropship lifts. Your company wants its prototype weapon, TEMPEST, and Captain Sable's pirates want it more. Twelve days, five endings.",
+        icon: '🏮',
+        folder: 'game-179',
+        version: '1.1.0',
+        cssClass: 'lanternfall',
+        genre: 'strategy',
+        tags: [
+            { emoji: '🚑', label: 'Run a rescue ship and its med bay' },
+            { emoji: '🔫', label: 'Quake-style first-person drops' },
+            { emoji: '🦠', label: 'Research a cure before it spreads' },
+            { emoji: '⚖️', label: 'Survivors or the weapon: five endings' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
+    },
+    {
+        id: 'game-180',
+        title: 'Hearthbloom',
+        description: "Every morning in Hearthbloom, chibi neighbours bring little picture requests to the village square: two mint sprigs for Lumi's potion, a golden acorn for Toby's archive, a lucky clover for Mochi's bouquet. Set out across a painted world map to gather them. Walk the Whispering Forest, Sunbeam Beach and the Ivy-Covered Castle, tapping sparkles, opening chests and stumbling onto picnics and fairy rings, or crawl Twinkle Hollow in first person, Etrian Odyssey style, with an auto-drawn map, secret walls and stairs ever deeper. Battles are gentle: bonk a Pudding Slime, or share a treat and make a friend who leaves a rare gift. Run out of hearts and you just nap; someone brings you home with tea. Pack parcels for your sweetheart, an archaeologist on the far side of the world, and her letters come back with artifacts, feathers and gems for your workshop. Fill a 77-item codex, keep your finds in your own cottage, make yourself in a character creator, and watch the village bloom with flower beds, lanterns, a windmill, new neighbours and a festival. One self-contained file, with ElevenLabs portraits, music, effects and voices.",
+        icon: '🌸',
+        folder: 'game-180',
+        version: '1.2.0',
+        cssClass: 'hearthbloom',
+        genre: 'cozy',
+        tags: [
+            { emoji: '🏡', label: 'Grow a cozy village' },
+            { emoji: '🧭', label: 'First-person grid dungeon' },
+            { emoji: '📖', label: '56-item collection codex' },
+            { emoji: '👗', label: 'Character creator' },
+            { emoji: '🎨', label: 'Canvas 2D' }
+        ]
+    },
+    {
+        id: 'game-181',
+        title: 'Tideline',
+        description: "Walk a long quiet beach from morning to sunset. The sea is never still: crests break in sections and spread lacy foam up the sand, the backwash slides away and leaves the sand glossy for a moment, the tide turns through the day and footprints fill in behind you. Kneel for whatever glints: shells and sea glass, banded agate, driftwood, a cork float, and things lost to time like a clay pipe, an old key or a silver locket. Sketch the sandpipers chasing the waves, the crabs, the hermit crab in its rock pool and the seal asleep on the far rocks; storms wash up rarer things, and sometimes a bottle with a letter in it. At dusk, walk home to a cozy workshop on the dune: lay out the day's finds on the shelf, make little art pieces on a plank, driftwood board, slate tile or rope wreath and hang them on the wall, and look out of the window at the sunset. ElevenLabs paintings, music and sound.",
+        icon: '🐚',
+        folder: 'game-181',
+        version: '1.0.1',
+        cssClass: 'tideline',
+        genre: 'cozy',
+        tags: [
+            { emoji: '🌊', label: 'Realistic waves, swash and tide' },
+            { emoji: '🐚', label: 'Beachcombing: 48-entry journal' },
+            { emoji: '🎨', label: 'Make little art pieces' },
+            { emoji: '🌅', label: 'Cozy workshop at sunset' },
+            { emoji: '🧊', label: 'three.js' }
         ]
     },
     {

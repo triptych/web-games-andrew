@@ -1,6 +1,6 @@
 // THRESHOLD: tuning and constants. Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'threshold.v1';
 
 /** Questions the desk can ask. Each costs one wick of the candle. */

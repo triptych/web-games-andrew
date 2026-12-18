@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-179 games, including game-182, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+182 games, `game-001` through `game-182`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -219,6 +219,9 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 176 | [DEAD AIR '89](game-176/) | A shortwave radio mystery: on your late uncle's 1989 radio desk, tune, null, record, reverse and slow down broadcasts from a mountain town flooded thirty years ago, cross bearings on a pencil map, and get a warning through to a girl before the snow comes | Canvas 2D |
 | 177 | [WYRM ROM](game-177/) | A virtual pet that is also a first-person dungeon crawler: a baby dragon lives on the desktop of a 1987 computer and eats files; take it down into the folders to find the data fragments that change its looks and its breath, buy hardware that opens new drives, breed rare hybrids and let rescued Bitlings build a kingdom between the icons. ElevenLabs art, music, sound and voice | Canvas 2D |
 | 178 | [Mossbell Cottage](game-178/) | Help Mira tend a woodland home, cook, and curl up with Maple in a gentle idle life sim. | Canvas 2D |
+| 179 | [LANTERNFALL](game-179/) | Command a lone rescue ship above a storm world: crew stations, a med bay with beds, quarantine and holding, a spreading illness and its cure, and a company that wants its prototype weapon back. Then drop to the surface as a fast Quake-style first-person shooter to pull survivors out of storms, lava and pirate fire. fal art, ElevenLabs music, sound and voices, Meshy models | three.js |
+| 180 | [Hearthbloom](game-180/) | A cozy fantasy adventure and collection game in one file: chibi villagers bring picture requests each morning; gather in a forest, on a beach and in a castle, crawl a first-person grid dungeon with an auto-map, befriend monsters with treats, fill a 56-item codex and watch the village bloom. Character creator; ElevenLabs portraits, music, effects and voices | Canvas 2D |
+| 181 | [Tideline](game-181/) | Walk a long beach from morning to sunset beside a realistic sea (breaking crests, swash and backwash, the tide turning through the day), pick up shells, sea glass, pretty stones and small treasures lost to time, sketch the shore animals, then make little art pieces in a cozy workshop and watch the sunset from its window. ElevenLabs paintings, music and sound | three.js |
 | 182 | [DOTWAVE](game-182/) | Build an idle neon factory that fuses streams of colored pixels. | three.js |
 
 ### Highlights
@@ -419,6 +422,8 @@ Refer to the GemCore documentation for build instructions.
 
 ## Developer Documentation
 
+**[navigator.html](navigator.html)** is the developer's map of the whole collection: an app-style resource explorer (vanilla HTML, CSS and JS, in [navigator/](navigator/)) to search and view every game and its assets. Sections for **Games** (cards or a sortable table with file, art, audio, model and doc counts, sizes, versions and status), each game's own page (overview, art, audio, models, docs, code, release notes, files, its Pocket Garden character), **Art** (thumbnails filtered by portraits, sprites, textures, icons, avatars, screenshots), **Audio** (music, effects and voice, played in the list or with a waveform), **3D Models** (a three.js turntable with mesh, triangle and animation counts), **Docs** (READMEs, design plans, guides and API notes, changelogs, the blog, rendered from Markdown with repo links that open in place), **Releases** (every CHANGELOG.md entry, filterable by type and game), **Status** (status.md as a table), **Builds**, **Code & data** and a **File tree**. One search box filters the current view, or on the overview searches everything. A preview panel shows any file, with ← → to step through the list, and every view is a link (`navigator.html#/art?game=game-160&tag=portrait`). It reads [navigator/files.json](navigator/files.json), written by `node dev/make-navigator.mjs` and refreshed by the Pages deploy; files the deploy leaves out (`dev/` folders) are loaded from GitHub.
+
 The [docs/](docs/) directory contains reference material for AI-assisted development:
 
 - **[docs/kaplay/](docs/kaplay/)** — Kaplay v4000 API reference and patterns
@@ -438,6 +443,7 @@ When building or modifying games, consult these docs for framework APIs, confirm
 web-games-andrew/
 ├── index.html              # 3D garden launcher (three.js)
 ├── classic.html            # The original card-grid launcher
+├── navigator.html          # Navigator: developer's explorer for every game, asset, doc and release (navigator/)
 ├── console/                # Pocket Garden: the handheld launcher (js/, css/, dev/ browser test)
 ├── garden/                 # Garden launcher code (js/, css/, img/, dev/ browser tests)
 ├── css/                    # Shared stylesheets

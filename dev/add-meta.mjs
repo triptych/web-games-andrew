@@ -43,8 +43,9 @@ for (const game of games) {
 
     // drop a previous run's block, then see what the page already says for itself
     html = html.replace(new RegExp(`[ \\t]*${START.replace(/[()/.]/g, '\\$&')}[\\s\\S]*?${END}\\n?`), '');
-    const existing = html.match(/<meta\s+name=["']description["']\s+content=["']([^"']*)["']/i);
-    const blurb = excerpt(existing ? unesc(existing[1]) : game.description, 200);
+    // match the opening quote's own kind, so an apostrophe inside "…" (DEAD AIR '89) doesn't end the text
+    const existing = html.match(/<meta\s+name=["']description["']\s+content=(?:"([^"]*)"|'([^']*)')/i);
+    const blurb = excerpt(existing ? unesc(existing[1] ?? existing[2]) : game.description, 200);
 
     const url = `${SITE}/${game.folder}/`;
     const image = `${SITE}/garden/img/games/${game.id}.jpg`;

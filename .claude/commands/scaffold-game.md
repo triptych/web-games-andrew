@@ -4758,6 +4758,8 @@ After creating all files, report:
    python3 -m http.server 8000 &             # not npx serve, see below
    ONLY=GAME_FOLDER node dev/smoketest.mjs
    NOSTORAGE=1 ONLY=GAME_FOLDER node dev/smoketest.mjs
+   node dev/check-versions.mjs               # VERSION in the code matches js/gamedata.js
+   node dev/cloudtest.mjs                    # if the game has ☁️ Cloud Save (ONLY=GAME_FOLDER to test just it)
    ```
    For Section 2S also run the game's own harnesses (see `GAME_DIR/dev/README.md` for the Playwright link and the offline three.js package):
    ```bash
@@ -4869,6 +4871,10 @@ applies. Details and code are in [docs/generic/learnings.md](../../docs/generic/
 **Ids and screens**
 - [ ] No element has an id of the form `<screen id>-title`: `lib/a11y.js` gives a screen's heading exactly that id, and a button with the same id (`over-title`) silently lost every `getElementById` to the heading (game-109). Check `document.querySelectorAll('#over-title').length` in the browser test if you name a button like that.
 
+**Saves and sharing**
+- [ ] A game with a save has ☁️ Cloud Save: a `data-act="cloud"` button beside Settings on the title and pause menus, and `setupCloudSave({ game, keys: SAVE_KEY, version: VERSION, flush })` from `lib/core/cloud-ui.js` with `cloudUI.autosave()` after periodic saves and `autosave({ force: true })` on save-and-quit; `poll: true` if it saves on moves rather than on a timer ([docs/generic/cloud-saves.md](../../docs/generic/cloud-saves.md)). `node dev/cloudtest.mjs` tests it.
+- [ ] The share card reads right: `ONLY=GAME_FOLDER node dev/add-meta.mjs` writes it from the page's `<meta name="description">`, so check that description is the one you want shared.
+
 **Collection**
 - [ ] All six files of Step 3 are updated, and `dev/smoketest.mjs` passes with and without storage.
 
@@ -4876,7 +4882,7 @@ applies. Details and code are in [docs/generic/learnings.md](../../docs/generic/
 
 ## Step 6: Changing a game later
 
-- Bump `version` in `js/gamedata.js` (and `VERSION` in the game's `config.js`, if it has one): the minor for new features, the patch for fixes.
+- Bump `version` in `js/gamedata.js` (and `VERSION` in the game's `config.js`, if it has one): the minor for new features, the patch for fixes; `node dev/check-versions.mjs` checks the two agree.
 - Add the version to the game's `game-plan.md` changelog and a `### Fixed` or `### Added` entry to the root `CHANGELOG.md` that leads with the symptom a player saw ("cars sit flat on banked turns"), then the cause.
 - Add a test that fails without the fix, in `simtest.mjs` or `browsertest.mjs`.
 - The version bump makes the game's Messages character text every friend the news with a ▶ link (the `update` line in `avatar/avatar.json`). To say what changed in the character's own voice, add `"updates": { "1.3.0": "..." }`. If the game gains new mechanics, give the character new `tips`, `chat` or `progress` lines (and new `save.keys` if the save changed), then run `ONLY=GAME_FOLDER node dev/check-avatars.mjs`.

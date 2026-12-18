@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0f141c">
+    <meta name="robots" content="noindex">
+    <title>Navigator — Web Games resource explorer</title>
+    <meta name="description" content="A developer's view of every game in the collection and all of its art, sound, 3D models, docs, READMEs, guides and releases.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%230f141c' stroke='%2346c2b0' stroke-width='3'/%3E%3Cpath d='M16 6l4 10-4 10-4-10z' fill='%23f2b84b'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="navigator/css/navigator.css">
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+        }
+    }
+    </script>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Show sections" aria-expanded="false" aria-controls="sidebar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <a class="brand" href="#/" title="Overview">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13" class="brand-ring"/><path d="M16 6l4 10-4 10-4-10z" class="brand-needle"/></svg>
+            <span>Navigator</span>
+        </a>
+        <div class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+            <input id="search" type="search" placeholder="Search everything" autocomplete="off" spellcheck="false" aria-label="Search">
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+        </div>
+        <div class="topbar-right">
+            <span class="build" id="build" title=""></span>
+            <a class="icon-btn" href="./" title="The Garden (game launcher)" aria-label="Open the game launcher">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>
+            </a>
+            <a class="icon-btn gh" href="https://github.com/triptych/web-games-andrew" target="_blank" rel="noopener" title="Repository on GitHub" aria-label="Repository on GitHub">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-4 1.5-4-2-6-2.5m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12.3 12.3 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21"/></svg>
+            </a>
+            <button class="icon-btn" id="theme-btn" title="Light or dark" aria-label="Switch light or dark theme">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <div class="shell">
+        <nav class="sidebar" id="sidebar" aria-label="Sections">
+            <ul class="nav" id="nav"></ul>
+            <div class="sidebar-foot" id="sidebar-foot"></div>
+        </nav>
+        <div class="scrim" id="scrim" hidden></div>
+
+        <main id="main" class="main" tabindex="-1">
+            <div class="loading" id="loading">
+                <div class="spinner" aria-hidden="true"></div>
+                <p>Reading the collection…</p>
+            </div>
+        </main>
+
+        <aside class="preview" id="preview" aria-label="Preview" hidden>
+            <div class="preview-resize" id="preview-resize" title="Drag to resize" aria-hidden="true"></div>
+            <div class="preview-bar">
+                <button class="icon-btn" id="pv-prev" title="Previous (←)" aria-label="Previous file">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+                </button>
+                <button class="icon-btn" id="pv-next" title="Next (→)" aria-label="Next file">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+                </button>
+                <div class="preview-title" id="pv-title"></div>
+                <button class="icon-btn" id="pv-wide" title="Widen" aria-label="Widen the preview">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg>
+                </button>
+                <button class="icon-btn" id="pv-close" title="Close (Esc)" aria-label="Close the preview">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+                </button>
+            </div>
+            <div class="preview-body" id="pv-body"></div>
+        </aside>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module" src="navigator/js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+{
+    "id": "game-179",
+    "name": "Yuki Brandt",
+    "role": "Sensors & comms, the Lantern",
+    "emoji": "📡",
+    "color": "#ffb347",
+    "bio": "Yuki Brandt runs sensors and comms on the rescue ship Lantern above the storm world Kessra. She reads cyclones the way other people read faces, and she is the voice in your ear on every drop.",
+    "portrait": {
+        "subject": "Yuki Brandt, a calm Japanese-German woman in her forties with a sleek black bob and a slim comms headset with a small microphone, wearing a slate-grey ship uniform jacket with amber trim, a gentle focused smile",
+        "background": "the dim bridge of a small rescue spaceship lit by soft green radar screens and warm amber running lights, a stormy teal planet in the window behind"
+    },
+    "request": "Lantern comms to unknown contact. This is Brandt, sensors and comms. Sixteen people in pods down there and I could use another pair of ears. Add me? 📡",
+    "hello": [
+        "Signal's clean, {you}. Good to have you on the channel.",
+        "Brandt here. Storm's loud tonight, but I can hear you fine.",
+        "Comms check, {you}. Five by five. Welcome aboard the Lantern."
+    ],
+    "about": "I'm Yuki Brandt, sensors and comms on the Lantern in LANTERNFALL, game 179. The liner Aurelian Grace broke up over Kessra. We have twelve days to bring her passengers home, while the company wants its weapon back and Sable's Corsairs want it more.",
+    "how": "Ship: crew to stations, patients to beds, then Brief & launch. Surface: WASD and mouse, click fires, Space jumps, hold E to use, Q and F for the away team, 1–4 for guns. Phones get a stick and buttons.",
+    "tips": [
+        "Holding isn't a ward, it's a waiting room. One fever in there and everyone catches it. Build beds early.",
+        "Strafe and jump at the same time and you'll out-run anything on the steppe. Air control is your friend.",
+        "Every ring on the ground is a warning: lightning, a spit, a grenade, a rock. Step out of it and keep shooting.",
+        "Put me on Sensors and you'll see pods a day sooner, and the Corsairs will search slower.",
+        "Rest is a station too. A crew past 80 fatigue makes mistakes.",
+        "The cure needs a catalyst. There's a crystal deep in the rift, or there's TEMPEST itself. Think about that one."
+    ],
+    "chat": [
+        "Okafor hasn't slept in two days. She says she will when the beds are empty.",
+        "Kessra's cyclones have a rhythm, if you listen long enough. Like breathing.",
+        "Varga's messages come in on a priority channel I can't mute. I've tried.",
+        "Sable keeps hailing us. She's funny, which is the worst part.",
+        "Lottie drew me a picture of the Lantern. I've taped it over the radar."
+    ],
+    "nudge": [
+        "Lantern comms, {you}. A pod beacon just came back on. Are you suiting up? 📡",
+        "The storm's quiet over the steppe for an hour. Good window for a drop."
+    ],
+    "idle": [
+        "It's been {ago} since your last drop, {you}. The beacons are still pulsing.",
+        "{ago} off the channel. I kept your frequency open."
+    ],
+    "progress": [
+        "Day {day} of twelve. Every one we bring up counts, {you}.",
+        "We're on day {day}. Check the beds before you launch."
+    ],
+    "questions": [
+        {
+            "q": "Who do you put on the away team first?",
+            "a": [
+                [
+                    "Okafor",
+                    "Good call. Her stim has saved more drops than the guns have."
+                ],
+                [
+                    "Grieve",
+                    "Barrage. Sable will hate you for it, and I'll love you for it."
+                ],
+                [
+                    "Asante",
+                    "Sonar through rock. Nothing jumps you when he's down there."
+                ]
+            ]
+        },
+        {
+            "scene": true,
+            "q": "{you}, the core is in the hold. Varga is on the priority channel. What do I tell her?",
+            "a": [
+                [
+                    "It goes to HTD",
+                    "Copy. She'll send a bonus. I'll send it to the crew, and they won't look at it."
+                ],
+                [
+                    "It makes the cure",
+                    "Then Nandakumar gets her catalyst and Varga gets nothing. I'll enjoy the silence."
+                ],
+                [
+                    "It gets destroyed",
+                    "Grieve's already holding the cutter. Nobody turns a sky to glass today."
+                ]
+            ]
+        }
+    ],
+    "update": "LANTERNFALL is now version {version}! Reyes has been through the comms array with the Choir. Signal's cleaner.",
+    "bye": [
+        "Lantern comms, clear. Keep your lights on, {you}.",
+        "Brandt out. I'll be listening."
+    ],
+    "save": {
+        "keys": [
+            "lanternfall.v1"
+        ],
+        "stats": {
+            "day": [
+                "day",
+                "data.C.day"
+            ]
+        }
+    },
+    "sprite": {
+        "art": "elevenlabs",
+        "w": 32,
+        "h": 40,
+        "rows": [
+            "s",
+            "se",
+            "e",
+            "ne",
+            "n"
+        ],
+        "frames": 3,
+        "subject": "Yuki Brandt, a calm woman with a sleek black bob and a slim comms headset, wearing a slate-grey ship uniform jacket with amber trim, dark trousers and black boots"
+    },
+    "gifts": [
+        {
+            "id": "badge",
+            "kind": "badge",
+            "name": "Lantern Crew",
+            "motif": "🏮",
+            "note": "Everyone who flies with the Lantern gets one. Reyes made them from hull scrap. Welcome to the crew, {you}. 🏮",
+            "paint": "a round slate-blue enamel pin showing a small glowing amber lantern hanging over a stormy teal planet, with a thin ring of tiny stars around the rim",
+            "art": "elevenlabs"
+        },
+        {
+            "id": "selfie",
+            "kind": "selfie",
+            "name": "On the bridge",
+            "motif": "📡",
+            "note": "Okafor made me take a break. This is me taking a break. Still listening, though. 📡",
+            "paint": "smiling on the dim bridge of a small rescue ship, green radar screens glowing behind her, a mug of tea in her other hand, a child's crayon drawing of a little spaceship taped to the console",
+            "art": "elevenlabs"
+        },
+        {
+            "id": "postcard",
+            "kind": "postcard",
+            "name": "Kessra from orbit",
+            "motif": "🌩️",
+            "note": "Greetings from orbit. That's the storm we drop into every morning. From up here it almost looks peaceful. 🌩️",
+            "paint": "a vast stormy planet seen from orbit, swirling teal and slate cyclones with glowing orange volcanic seams, a tiny rescue ship with warm amber lights in the foreground and a faint scatter of escape pods falling like embers",
+            "art": "elevenlabs"
+        }
+    ],
+    "art": "fal",
+    "updates": {
+        "1.0.1": "LANTERNFALL 1.0.1 is out! Stormrays you shoot down now actually fall out of the sky. Asante says it's much less creepy. 📡"
+    }
+}

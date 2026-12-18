@@ -154,7 +154,8 @@
    "name": "Kettle & Candle Pin",
    "motif": "🕯️",
    "note": "Every hero who sleeps under my roof gets one of these, love. Wear it and Bertha will give you seconds. 🕯️",
-   "paint": "a round brass pin with green enamel, a little copper kettle and a lit candle in a holder side by side at its center, six tiny colourful gems set around the rim"
+   "paint": "a round brass pin with green enamel, a little copper kettle and a lit candle in a holder side by side at its center, six tiny colourful gems set around the rim",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -162,7 +163,8 @@
    "name": "Behind the bar",
    "motif": "📸",
    "note": "Jory made a picture box in the workshop. First photo! Me behind the bar. I didn't know where to look. 📸",
-   "paint": "smiling warmly behind a wooden inn counter and pouring tea from a copper kettle, a crackling hearth, bundles of hanging herbs and a cosy dining room behind her"
+   "paint": "smiling warmly behind a wooden inn counter and pouring tea from a copper kettle, a crackling hearth, bundles of hanging herbs and a cosy dining room behind her",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -170,7 +172,8 @@
    "name": "Hearthmere at Dusk",
    "motif": "🏡",
    "note": "Hearthmere at dusk. The colour's coming back to the hills, love, a little more with every sage you free. The kettle's on. 🏡",
-   "paint": "a cosy village in a green valley at dusk, a timber inn with glowing windows and a smoking chimney, a fishing pond and turnip fields, the distant hills fading to grey at the edges"
+   "paint": "a cosy village in a green valley at dusk, a timber inn with glowing windows and a smoking chimney, a fishing pond and turnip fields, the distant hills fading to grey at the edges",
+   "art": "elevenlabs"
   }
  ]
 }

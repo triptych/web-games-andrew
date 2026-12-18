@@ -127,7 +127,8 @@
    "name": "Calliope Compass",
    "motif": "🧭",
    "note": "This was the Calliope's once. It came out of her timbers with me. Wear it, {you}, and you'll always find your way home. 🧭",
-   "paint": "a round tarnished brass compass rose medal with a pale teal enamel face, a tiny three-masted sailing ship at its center and a twist of green seaweed curled around its rim"
+   "paint": "a round tarnished brass compass rose medal with a pale teal enamel face, a tiny three-masted sailing ship at its center and a twist of green seaweed curled around its rim",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -135,7 +136,8 @@
    "name": "End of the pier",
    "motif": "🏮",
    "note": "Me at the end of the pier, on a night I wasn't alone. You were spinning. I could feel it in the reels. 🏮",
-   "paint": "smiling softly and holding up a glowing ship's lantern at the end of an old wooden pier at night, a misty moonlit sea behind and a distant lighthouse shining again on the rocky headland"
+   "paint": "smiling softly and holding up a glowing ship's lantern at the end of an old wooden pier at night, a misty moonlit sea behind and a distant lighthouse shining again on the rocky headland",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -143,7 +145,8 @@
    "name": "Gull Point",
    "motif": "🌕",
    "note": "Greetings from Gull Point. That's where the Calliope broke. It's prettier from up here than from down there, I promise. 🌕",
-   "paint": "a rocky headland at night under a full moon, a tall lighthouse above jagged rocks, white waves crashing, the faint ghostly hull of a sunken sailing ship glowing teal beneath the water"
+   "paint": "a rocky headland at night under a full moon, a tall lighthouse above jagged rocks, white waves crashing, the faint ghostly hull of a sunken sailing ship glowing teal beneath the water",
+   "art": "elevenlabs"
   }
  ]
 }

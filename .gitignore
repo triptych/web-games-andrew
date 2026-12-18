@@ -53,3 +53,19 @@ game-160/dev/audio/raw/
 game-160/dev/audio/urls.txt
 # StoryCrafter: raw fal sheets and scenes (~110 MB) stay out of git; see game-164/dev/art/README.md
 game-164/dev/art/raw/
+
+# LANTERNFALL: raw fal pictures, ElevenLabs downloads and Meshy GLBs (~120 MB), rebuilt by the scripts in game-179/dev
+game-179/dev/art/raw/
+game-179/dev/art/urls.json
+game-179/dev/audio/raw/
+game-179/dev/meshy/raw/
+
+# Hearthbloom: the media is stored once, inside game-180/index.html (see game-180/dev/README.md)
+game-180/dev/media/
+
+# Tideline: raw ElevenLabs pictures and sounds (~30 MB) stay out of git; the signed links expire anyway.
+# See game-181/dev/art/README.md and game-181/dev/audio/README.md
+game-181/dev/art/raw/
+game-181/dev/art/urls.txt
+game-181/dev/audio/raw/
+game-181/dev/audio/urls.txt

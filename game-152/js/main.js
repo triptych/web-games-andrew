@@ -12,6 +12,8 @@ import { loadSettings, saveSettings, loadMeta, saveMeta, hasSave, saveGame, load
 import { newGame, step, nextSector, bank } from './sim/game.js';
 import { makeBot, botInput } from './sim/bot.js';
 import { SECTOR_DATA, BOSSES } from './sim/data.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -72,7 +74,7 @@ menu('title-menu', (act) => {
 });
 menu('pause-menu', (act) => {
     if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { bankCores(); saveGame(G); toTitle(); }
+    else if (act === 'quit') { bankCores(); saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else { ui.inRun = true; ui.openScreen(act); }
 });
 menu('dock-menu', (act) => {
@@ -301,7 +303,7 @@ function frame(now) {
             if (G.events.some((e) => e.type === 'hitstop' || e.type === 'dock' || e.type === 'over' || e.type === 'victory')) break;
         }
         if (mode === 'title' && G.over) { demo = newDemo(); G = demo.G; view.clearAll(); view.terrain.reset(); view.camInit = false; }
-        if (mode === 'play') { saveT += dt; if (saveT > 15) { saveT = 0; bankCores(); saveGame(G); } }
+        if (mode === 'play') { saveT += dt; if (saveT > 15) { saveT = 0; bankCores(); saveGame(G); cloudUI.autosave(); } }
     } else acc = 0;
     flushEvents();
     watchGauges();
@@ -317,6 +319,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 window.addEventListener('pagehide', () => { if (mode === 'play') { bankCores(); saveGame(G); } });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-152'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-152', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play') { bankCores(); saveGame(G); } } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

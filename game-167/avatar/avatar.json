@@ -129,7 +129,8 @@
    "name": "Placeholder Pin",
    "motif": "🎮",
    "note": "i made you a badge. it was going to be blank. it is still mostly blank. but it is yours, so it is something now. 🎮",
-   "paint": "a round pin with a grey and white checkerboard enamel face, a small white mask with big shiny eyes in the center and a tiny glowing pink bar beside it, the rim dissolving into little grey pixel squares"
+   "paint": "a round pin with a grey and white checkerboard enamel face, a small white mask with big shiny eyes in the center and a tiny glowing pink bar beside it, the rim dissolving into little grey pixel squares",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -137,7 +138,8 @@
    "name": "Tag team selfie",
    "motif": "📸",
    "note": "Hikari said take a team photo. i am the final boss, Hikari. ...i stood in the middle anyway. 📸",
-   "paint": "shyly holding up a peace sign in the middle of a bright fighting arena, three silhouetted heroes striking poses around, giant floating pixel squares and a cheering crowd behind"
+   "paint": "shyly holding up a peace sign in the middle of a bright fighting arena, three silhouetted heroes striking poses around, giant floating pixel squares and a cheering crowd behind",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -145,7 +147,8 @@
    "name": "Index of Everything",
    "motif": "📚",
    "note": "greetings from the Index of Everything. the books applauded again. i think they like the fights. wish you were here.",
-   "paint": "an endless library arena with towering bookshelves curving up into a starry void, floating open books and glowing grey placeholder boxes drifting above a wide polished wooden floor"
+   "paint": "an endless library arena with towering bookshelves curving up into a starry void, floating open books and glowing grey placeholder boxes drifting above a wide polished wooden floor",
+   "art": "elevenlabs"
   }
  ]
 }

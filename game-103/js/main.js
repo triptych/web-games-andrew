@@ -15,6 +15,8 @@ import { botCommand, makeBot } from './sim/bot.js';
 import { act } from './sim/game.js';
 import { CHAPTERS, ENDING, CLASSES } from './sim/data.js';
 import { makeRng } from './rng.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -174,7 +176,7 @@ $('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 $('btn-pause').addEventListener('click', () => pause());
@@ -257,12 +259,21 @@ function frame(now) {
     view.frame(G, dt, view.time, view.ov);
     if (scene === 'game' && G.phase === 'battle') {
         saveT += dt;
-        if (saveT > 15) { saveT = 0; saveGame(G); }
+        if (saveT > 15) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     }
 }
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (scene === 'game') saveGame(G); } });
 window.addEventListener('pagehide', () => { if (scene === 'game') saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-103'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-103', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (scene === 'game') saveGame(G); } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 toTitle();
 requestAnimationFrame((t) => { last = t; frame(t); });
