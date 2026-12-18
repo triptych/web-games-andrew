@@ -2888,6 +2888,23 @@ const games = [
             { emoji: '👗', label: 'Character creator' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-181',
+        title: 'Tideline',
+        description: "Walk a long quiet beach from morning to sunset. The sea is never still: crests break in sections and spread lacy foam up the sand, the backwash slides away and leaves the sand glossy for a moment, the tide turns through the day and footprints fill in behind you. Kneel for whatever glints: shells and sea glass, banded agate, driftwood, a cork float, and things lost to time like a clay pipe, an old key or a silver locket. Sketch the sandpipers chasing the waves, the crabs, the hermit crab in its rock pool and the seal asleep on the far rocks; storms wash up rarer things, and sometimes a bottle with a letter in it. At dusk, walk home to a cozy workshop on the dune: lay out the day's finds on the shelf, make little art pieces on a plank, driftwood board, slate tile or rope wreath and hang them on the wall, and look out of the window at the sunset. ElevenLabs paintings, music and sound.",
+        icon: '🐚',
+        folder: 'game-181',
+        version: '1.0.0',
+        cssClass: 'tideline',
+        genre: 'cozy',
+        tags: [
+            { emoji: '🌊', label: 'Realistic waves, swash and tide' },
+            { emoji: '🐚', label: 'Beachcombing: 48-entry journal' },
+            { emoji: '🎨', label: 'Make little art pieces' },
+            { emoji: '🌅', label: 'Cozy workshop at sunset' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 
