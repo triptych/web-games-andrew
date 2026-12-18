@@ -2854,6 +2854,21 @@ const games = [
             { emoji: '🥧', label: 'Cooking & chores' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-182',
+        title: 'DOTWAVE',
+        description: 'Grow one white DOT into a synthwave pixel factory. Aim streams, fuse colors, fill orders and reboot for permanent power while the night shift keeps earning.',
+        icon: '🌆',
+        folder: 'game-182',
+        version: '1.0.0',
+        cssClass: 'dotwave',
+        genre: 'strategy',
+        tags: [
+            { emoji: '⚙️', label: 'Idle factory' },
+            { emoji: '🌈', label: 'Color mixing' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 

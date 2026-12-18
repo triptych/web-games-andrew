@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **DOTWAVE** (game-182) v1.0.0: [idle pixel factory](game-182/).
+  - [Simulation](game-182/js/sim.js): route and mix colors, upgrade 15 DOT types, ship orders and reboot.
+  - [Three.js glow trails](game-182/js/view.js), synthwave skyline and [optional synth tones](game-182/js/main.js).
+  - [Simulation and Chromium checks](game-182/dev/), launcher entry, Bit in Pocket Garden and [game notes](game-182/game-plan.md).
+
 ### Fixed
 
 - **Mossbell Cottage** (game-178) v1.0.1: Mira now swings both arms opposite her steps. The two old poses held her legs in nearly the same position; the new walk cycle follows distance traveled instead.

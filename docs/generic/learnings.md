@@ -8306,3 +8306,7 @@ A turn-based tilt-shift RPG (three.js, sim/view) where the hero's level only fal
 ## Mossbell Cottage (game-178)
 
 For idle catch-up, feed elapsed time through the same fixed steps as foreground play, cap the interval and summarize completion events once. Fast-forwarding only the active timer misses the next recipe, its ingredients and every later decision. For interruptible chores, store progress by activity but spend ingredients only at completion. Check the pantry again on each switch back so a half-finished pie cannot spend berries already eaten. Test one long absence against many short intervals, including after a JSON round trip.
+
+### Idle factory feedback (game-182)
+
+Carry visited cells on each packet and union both histories at a merge. A time limit alone lets a short amplifier loop multiply repeatedly before expiry. Bound branching separately, and simulate the end of temporary boosts before sampling offline income.

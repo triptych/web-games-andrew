@@ -1,0 +1,62 @@
+*{box-sizing:border-box}
+:root{--c:#54faff;--p:#ff56bf;--line:#433568;--dark:#0d0a23;--display:900 13px Orbitron,sans-serif}
+body{margin:0;background:#08051b url(art/horizon.png) center/cover fixed;color:#f7f5ff;font:600 18px Rajdhani,sans-serif;min-height:100dvh}
+header,nav,.stat,.switch,#tools,.row{display:flex;align-items:center}
+header{height:85px;gap:clamp(10px,2vw,36px);padding:0 4%;background:#09061bf5;border-bottom:1px solid #49366c}
+a{color:#ccc5ec;text-decoration:none;font-size:16px}
+h1{font:900 italic clamp(24px,3vw,48px) Orbitron;letter-spacing:-2px;transform:skew(-10deg);text-shadow:0 3px #7b65af,0 0 24px #997cff75;margin:0 auto 0 0}
+h1 span,.pink{color:var(--p)}h1 span{text-shadow:0 3px #9c226e,0 0 22px #ff169983}
+.stat{gap:13px;font:12px 'Share Tech Mono',monospace;letter-spacing:2px;color:#c3b7dd;border-left:1px solid var(--line);padding-left:2vw;min-width:10vw}
+.stat b{display:block;font:800 21px Orbitron;letter-spacing:0;color:white;margin-top:3px}
+i{font:normal 28px Arial;filter:drop-shadow(0 0 7px currentColor)}
+.pixel{width:14px;height:14px;background:white;box-shadow:0 0 12px white}
+.cyan i,.cyan b,.cyan{color:var(--c)}.pink i,.pink b{color:var(--p)}
+button{cursor:pointer;background:#16102e;color:#cfc6ed;border:1px solid var(--line);border-radius:6px;font:var(--display);letter-spacing:1px;padding:12px}
+button:hover:not(:disabled),button:focus-visible,a:hover{color:white;border-color:var(--c);filter:brightness(1.2)}
+button:disabled{cursor:default}
+header button,#close{width:41px;height:41px;padding:0;font-size:18px}
+#help{margin-left:-1vw}
+main{width:min(1340px,94%);margin:clamp(16px,3.7vh,48px) auto;display:grid;grid-template-columns:minmax(0,1fr) clamp(320px,28vw,395px);gap:3vw}
+section{min-width:0;display:flex;align-items:center;flex-direction:column}
+section nav,#board{width:min(100%,91vh)}
+nav{justify-content:space-between}
+.switch{border:1px solid #594480;background:var(--dark);padding:4px;border-radius:8px}
+.switch button,#tabs button{border:0;background:none;padding:12px 22px}
+#run.active{background:var(--c);color:#080a20;box-shadow:0 0 16px #00eaff55}
+#place.active{background:var(--p);color:#160724}
+#boost{position:relative;color:#ffce72;overflow:hidden;border-color:#856049;background:#1d1126}
+#boost:after{content:'';position:absolute;left:0;bottom:0;height:3px;background:#ffcd62;width:var(--charge)}
+#boost.ready{box-shadow:0 0 20px #ffaf4480}
+#board{position:relative;aspect-ratio:11/7;margin:20px 0 14px;background:#090824a8;border:1px solid #7561c8;box-shadow:inset 0 0 50px #130937,0 0 24px #250f5b;border-radius:4px}
+#board:after{content:'';position:absolute;inset:-2px;pointer-events:none;background:linear-gradient(var(--c),var(--c)) left top,linear-gradient(var(--c),var(--c)) right bottom,linear-gradient(var(--p),var(--p)) left bottom,linear-gradient(var(--p),var(--p)) right top;background-size:28px 4px;background-repeat:no-repeat}
+canvas{width:100%;height:100%;position:absolute;inset:0}
+#grid{cursor:crosshair;touch-action:manipulation}
+#tools,#hint{background:#0d0824ed;border-radius:6px;justify-content:center;flex-wrap:wrap;gap:7px;text-align:center}
+#tools:not(:empty),#hint{padding:8px 16px;border:1px solid #574077}
+#tools button{font-size:11px;padding:9px}#hint{margin-top:7px;font-size:17px;color:#ece7ff}
+aside,dialog{background:#0e0923f7;border:1px solid #594287;box-shadow:0 15px 50px #05011799;border-radius:12px;overflow:hidden}
+aside{height:calc(100dvh - 85px - 7.4vh);display:flex;flex-direction:column}
+#tabs{padding:0 12px;border-bottom:1px solid var(--line);background:#16102e}
+#tabs button{flex:1;padding:20px 0;border-radius:0;font-size:12px}
+#tabs .active{color:var(--c);box-shadow:inset 0 -3px var(--c)}
+#list{overflow:auto;padding:16px;scrollbar-color:#644d99 transparent;scrollbar-width:thin}
+h2{font:800 17px Orbitron;margin:4px 0 15px}
+h3{font:14px 'Share Tech Mono';letter-spacing:2px;color:#c8b8ff;margin:5px 0 14px;text-transform:uppercase}
+.row{width:100%;text-align:left;gap:13px;padding:14px 11px;margin-bottom:9px;background:linear-gradient(110deg,#20183f,#16112f);border:1px solid #392e5d;letter-spacing:0;font:700 19px Rajdhani}
+.row i{width:39px;height:39px;display:grid;place-items:center;background:#0e0926;border-radius:50%;border:1px solid currentColor;font-size:24px;flex:none;filter:drop-shadow(0 0 5px color-mix(in srgb,currentColor 40%,transparent))}
+.row strong{color:white;display:block}
+small{display:block;font:500 15px/1.2 Rajdhani;color:#bfb5dd}
+em{margin-left:auto;font:16px 'Share Tech Mono';color:#b4aace;white-space:nowrap}
+.buy em{color:var(--c)}.buy{border-color:#436181}
+.row.selected{border-color:var(--p);background:#351637}
+dialog{color:white;width:min(450px,95vw);padding:24px;overflow:auto}dialog::backdrop{background:#040212bc}#close{float:right}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#190f35;border:1px solid var(--c);padding:10px 18px;border-radius:6px;z-index:3;text-align:center}
+progress{width:100%;accent-color:var(--p)}
+@media(max-width:900px){
+ body{background-position:32% center}
+ main{grid-template-columns:1fr;max-width:680px;gap:16px}aside{height:480px}
+ header{height:auto;padding:10px 3%;display:grid;grid-template-columns:auto 1fr auto auto;gap:8px}
+ h1{margin:auto;font-size:25px}.stat{grid-row:2;padding:0;border:0;justify-content:center;gap:7px;font-size:10px}.stat:nth-of-type(3){grid-column:3/5}.stat b{font-size:15px}.stat i{font-size:20px}
+ header button{width:34px;height:34px}main{margin:14px auto}
+ .switch button,#boost{font-size:10px;padding:10px 8px}#board{margin:12px 0 4px}#hint{font-size:15px}
+}
