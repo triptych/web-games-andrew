@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-181 games, `game-001` through `game-181`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+182 games, `game-001` through `game-182`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -222,6 +222,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 179 | [LANTERNFALL](game-179/) | Command a lone rescue ship above a storm world: crew stations, a med bay with beds, quarantine and holding, a spreading illness and its cure, and a company that wants its prototype weapon back. Then drop to the surface as a fast Quake-style first-person shooter to pull survivors out of storms, lava and pirate fire. fal art, ElevenLabs music, sound and voices, Meshy models | three.js |
 | 180 | [Hearthbloom](game-180/) | A cozy fantasy adventure and collection game in one file: chibi villagers bring picture requests each morning; gather in a forest, on a beach and in a castle, crawl a first-person grid dungeon with an auto-map, befriend monsters with treats, fill a 56-item codex and watch the village bloom. Character creator; ElevenLabs portraits, music, effects and voices | Canvas 2D |
 | 181 | [Tideline](game-181/) | Walk a long beach from morning to sunset beside a realistic sea (breaking crests, swash and backwash, the tide turning through the day), pick up shells, sea glass, pretty stones and small treasures lost to time, sketch the shore animals, then make little art pieces in a cozy workshop and watch the sunset from its window. ElevenLabs paintings, music and sound | three.js |
+| 182 | [DOTWAVE](game-182/) | Build an idle neon factory that fuses streams of colored pixels. | three.js |
 
 ### Highlights
 

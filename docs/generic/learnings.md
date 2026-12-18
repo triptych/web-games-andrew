@@ -8338,3 +8338,7 @@ For idle catch-up, feed elapsed time through the same fixed steps as foreground 
 - **An unfound-find boost instead of luck.** One seed never produced the hag stone in 30 days. Weighting any not-yet-journaled find ×3 once it has been possible for two days made every seed finish the journal by day 9–12 without making common finds rarer.
 - **A landscape phone needs its own bench layout.** A 4:3 board, tools, a tray and a footer don't stack in 390 px. Under `(max-height: 520px) and (min-width: 600px)` the sheet becomes a two-column grid: the board on the left at the viewport's height, everything else beside it.
 - **A test harness that clears storage on every load breaks reload tests.** The init script ran again on `page.reload()` and wiped the save it was meant to find; clear once per tab with a `sessionStorage` flag.
+
+### Idle factory feedback (game-182)
+
+Carry visited cells on each packet and union both histories at a merge. A time limit alone lets a short amplifier loop multiply repeatedly before expiry. Bound branching separately, and simulate the end of temporary boosts before sampling offline income.

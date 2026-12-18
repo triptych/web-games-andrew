@@ -2228,6 +2228,17 @@ h1 {
     box-shadow: 0 0 14px rgba(63, 154, 160, 0.5);
 }
 
+.game-preview.dotwave,
+.carousel-slide-bg.dotwave {
+    background: #100628 url('../game-182/art/horizon.png') center / cover;
+}
+
+.game-card.dotwave .play-button {
+    background: linear-gradient(125deg, #54faff, #ff56bf);
+    color: #0b0520;
+    box-shadow: 0 0 14px #ff56bf77;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
