@@ -98,12 +98,16 @@ signing out signs out everywhere.
 (`makeCloud({ game: 'game-031' })`), so one player has a separate row per game. Never change a game's id (if a folder
 is ever renamed, keep sending the old id). Games with several save slots pass `slot: 'slot-1'`, `'slot-2'`, …; others
 use the default `main`. Locally, each game's own save keys must be unique too: `node dev/check-save-keys.mjs` checks
-all 149 games and fails on a shared key.
+every game and fails on a shared key.
 
-**Games with cloud saves:** game-130 through game-151, game-153, and game-156 through game-175.
+**Games with cloud saves:** game-102 through game-180 (all of them). Games 001–101 (Kaplay, Phaser, single-file
+and the first sim/view games, whose menus are drawn in their own canvas or code) don't have the button; their saves
+are still backed up by the Pocket Garden's Saved Games (below).
 Inn Over My Head (game-147) draws the screen in its own sheet and loads in place. Lanternhollow (game-138)
-has no menu, so its button is on the title only. Run `node dev/cloudtest.mjs` to test every game importing
-`lib/core/cloud-ui.js` against mock Supabase.
+has no menu, so its button is on the title only. EMBERSPIRE (game-126) puts it on the title and in its Settings sheet,
+HOLLOWDEEP (game-129) in the camp's system menu, Mossbell Cottage (game-178) as a round HUD button beside pause, and
+Hearthbloom (game-180), a single file, inlines the two modules (below). Run `node dev/cloudtest.mjs` to test every
+game importing `lib/core/cloud-ui.js` against mock Supabase.
 
 **Standard dialog with local saves** (game-156 and most later games). Add a
 `<button data-act="cloud" class="btn">☁️ Cloud Save</button>` beside Settings in both the title and pause menus.
@@ -124,6 +128,32 @@ Call `cloudUI.autosave()` after periodic saves and `cloudUI.autosave({ force: tr
 The summary receives the parsed primary save. Pass all prefixes in `keys`, primary first: Neon Megapede
 (game-159) includes its separate scores key and Little Caldera (game-161) includes its achievements key.
 Settings stay local. Games that only persist progress (game-167) can omit `flush`.
+
+**Games that save on events, not on a timer** (a turn-based or puzzle game that saves after each move) have no
+periodic save to hang `cloudUI.autosave()` on. Pass `poll: true`: every 2½ minutes, while the page is visible, the
+helper compares a snapshot of `keys` with the last one and calls `autosave()` if it changed (`poll: 60000` sets
+another interval in ms). Games 104, 108, 111, 112, 116, 121, 127–129, 154, 155, 178, 179 and 180 use it.
+
+**Menus routed through one handler.** In games 102–129 every menu button is `data-act="…"` and goes to one
+`ui.openScreen(act)`-style handler, which would treat `cloud` as a screen name. Rather than add a case to each, they
+catch the button in the capture phase, before the menus see it:
+
+```js
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
+```
+
+A menu drawn from code (game-129's camp) adds the button only when `cloudUI.available` is true, since `boot()` can't
+hide a button that doesn't exist yet.
+
+**A single-file game** (game-180). [`dev/build.mjs`](../../game-180/dev/build.mjs) inlines `lib/core/cloud.js` and
+`lib/core/cloud-ui.js` with their `import` lines and `export ` keywords removed (the two files share no top-level
+names), plus the game's own `dev/src/cloud.js`, as one `<script type="module">`. The game's classic scripts hand it
+what it needs on `window.hbCloud` (`flush`, `version`, `key`), and it sets `hbCloud.ui` and `hbCloud.available` back.
+`dev/cloudtest.mjs` finds such a game by the `'../lib/core/cloud-ui.js, inlined'` comment in its `index.html`.
 
 **Custom snapshot and reload** (VACANCY, JINGLE POP, Glimmerglade, Echoheart). It needs no knowledge of the
 game's save format. `snapshot(SAVE_KEY)` takes every `localStorage` key equal to SAVE_KEY or under `SAVE_KEY.` (the save,

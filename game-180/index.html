@@ -785,6 +785,7 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
                 <button data-act="new" class="btn primary">New Game</button>
                 <button data-act="help" class="btn">How to Play</button>
                 <button data-act="settings" class="btn">Settings</button>
+                <button data-act="cloud" class="btn">☁️ Cloud Save</button>
             </nav>
             <div class="version" id="version"></div>
         </div>
@@ -4313,7 +4314,7 @@ const UI = (() => {
             f = `<button class="btn primary" data-sa="close">Got it</button>`;
         } else if (k === 'menu') {
             head = '☰ Menu';
-            h = `<div class="menu"><button class="btn primary" data-sa="close">Resume</button><button class="btn" data-sa="open" data-id="help">How to Play</button><button class="btn" data-sa="open" data-id="settings">Settings</button><button class="btn" data-sa="open" data-id="codex">Codex</button><button class="btn" data-sa="open" data-id="friends">Villagers</button><button class="btn" data-sa="title">Save &amp; back to title</button></div>`;
+            h = `<div class="menu"><button class="btn primary" data-sa="close">Resume</button><button class="btn" data-sa="open" data-id="help">How to Play</button><button class="btn" data-sa="open" data-id="settings">Settings</button>${window.hbCloud.available ? '<button class="btn" data-act="cloud">☁️ Cloud Save</button>' : ''}<button class="btn" data-sa="open" data-id="codex">Codex</button><button class="btn" data-sa="open" data-id="friends">Villagers</button><button class="btn" data-sa="title">Save &amp; back to title</button></div>`;
         } else if (k === 'dunmap') {
             head = `🗺️ B${G.dun.floor}F map`;
             h = `<canvas id="bigmap" width="128" height="128" style="width:100%;max-width:384px;display:block;margin:auto;aspect-ratio:1"></canvas><p class="hint">▲ you · 🟩 way up · 🟥 way down · 🟧 chest · 🟦 glowing crystal · 🟨 secret passage</p>`;
@@ -4432,7 +4433,7 @@ const UI = (() => {
         if (a === 'reclaim') { act({ t: 'readMail', id: sheetState.id }); fillSheet(); return; }
         if (a === 'toPost') { openSheet('cottage', { tab: 'post' }); return; }
         if (a === 'open') { openSheet(id); return; }
-        if (a === 'title') { save(); closeSheet(); toTitle(); return; }
+        if (a === 'title') { save(); window.hbCloud.ui?.autosave({ force: true }); closeSheet(); toTitle(); return; }
         if (a === 'reset') { openSheet('confirm', { title: 'Reset everything?', text: 'This deletes your village, your Codex and your friends. It cannot be undone.', yes: 'Reset', onYes: 'reset' }); return; }
         if (a === 'yes') { if (sheetState.onYes === 'reset') { store.del(SAVE_KEY); G = null; closeSheet(); toTitle(); toast('Saved game deleted. A fresh start awaits!'); } else if (sheetState.onYes === 'newgame') { closeSheet(); Creator.open('new'); } return; }
     });
@@ -4879,6 +4880,9 @@ toTitle();
 $('btn-continue').hidden = !store.read(SAVE_KEY);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('pagehide', save);
+// ☁️ Cloud Save is set up by dev/src/cloud.js (a module, so it runs after this script): it needs these, and fills in .ui and
+// .available (false on hosts where sign-in can't come back, such as an itch.io build)
+window.hbCloud = { flush: save, version: VERSION, key: SAVE_KEY, ui: null, available: false };
 requestAnimationFrame(tick);
 new ResizeObserver(layout).observe(document.body);
 const _render = UI.render;
@@ -4897,6 +4901,724 @@ if (DEBUG) {
 }
 
 })();
+    </script>
+    <script type="module">
+// ---- ../lib/core/cloud.js, inlined
+// lib/core/cloud.js — cloud saves for every game, with one sign-in for all of them (Supabase, plain fetch).
+//
+//   import { makeCloud } from '../lib/core/cloud.js';
+//   const cloud = makeCloud({ game: 'game-031' });          // the game's folder id: its rows in the shared table
+//   cloud.consumeRedirect();                                 // once at boot: back from an emailed sign-in link?
+//   await cloud.signIn('player@example.com');                // emails a link that opens this page signed in
+//   await cloud.upload(save, { version, summary });          // the game's own save, any JSON
+//   const row = await cloud.download();                      // { data, version, summary, updated_at } or null
+//
+// Saves can't collide: each row is (player, game, slot), and each game sends its own folder id. The sign-in is
+// shared: every game on the site (one origin, one localStorage) reads the same session from `web-games.cloud`, so
+// signing in on one game signs you in on all of them, and signing out signs out everywhere.
+// Supabase rotates the refresh token on every refresh, so with several games open in tabs, a refresh holds a
+// browser lock and re-reads the stored session first: whichever tab refreshes, the others pick up its tokens.
+//
+// The backend (project web-games, table game_saves with row-level security) and the dashboard setup are described in
+// docs/generic/cloud-saves.md. The publishable key below is meant to be public; RLS decides what each player sees.
+// Nothing here throws at import, and with storage blocked the cloud simply stays signed out.
+
+const SUPABASE_URL = 'https://zhjcfwrgvwfmjhfibkjc.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_6ayGkiwjNSgNbIL_gFoCcw_dgw_Dl3r';
+const SESSION_KEY = 'web-games.cloud';
+const LEGACY_KEYS = ['inn-over-my-head.v1.cloud'];      // game-147's own session before the shared sign-in
+const KEEPALIVE_MAX = 60000;
+// Which cloud version this device last matched, per game and slot: { user, at: { 'game|slot': updated_at } }. An upload
+// only replaces the cloud save if it is still that version, so a device with an older game (a desktop after playing on
+// a phone) can't overwrite a newer save made elsewhere.
+const SYNC_KEY = 'web-games.cloud.sync';
+// Where a sign-in link can come back to: the site, and local testing. These match the project's Auth Redirect URLs;
+// anywhere else (an itch.io build, another host) the Cloud Save buttons hide themselves (cloud-ui.js boot()).
+const CLOUD_HOSTS = ['triptych.github.io', 'localhost', '127.0.0.1'];                            // a keepalive fetch (sent as a page closes) carries ≤ 64 KB
+
+function read(key) { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch { return null; } }
+function write(key, val) { try { if (val == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(val)); } catch { /* blocked */ } }
+
+/** The claims inside a Supabase access token (a JWT): sub (the user id), email, exp. */
+function claims(jwt) {
+    try { return JSON.parse(atob(String(jwt).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); } catch { return {}; }
+}
+
+async function failure(res, fallback) {
+    let msg = fallback, code = '';
+    try { const j = await res.json(); code = j.error_code || j.code || ''; msg = j.msg || j.message || j.error_description || j.error || fallback; } catch { /* not JSON */ }
+    // Supabase's built-in email only sends to the project's own team until a custom SMTP sender is set up
+    if (code === 'email_address_not_authorized') msg = 'Cloud saves are invite-only for now: this email address isn\'t on the list yet.';
+    else if (code === 'over_email_send_rate_limit') msg = 'Too many sign-in emails were sent this hour: try again a little later.';
+    else if (res.status === 429) msg = 'Too many tries: wait a minute and try again.';
+    const e = new Error(msg); e.code = code; e.status = res.status;
+    return e;
+}
+
+/** Run fn holding a cross-tab lock when the browser has the Web Locks API (else just run it). */
+function withLock(name, fn) {
+    return navigator.locks?.request ? navigator.locks.request(name, fn) : fn();
+}
+
+function getSynced(game, slot) {
+    const s = read(SYNC_KEY), u = getSession()?.user;
+    return s && s.user === u ? s.at?.[`${game}|${slot}`] || null : null;
+}
+function setSynced(game, slot, at) {
+    const u = getSession()?.user, k = `${game}|${slot}`;
+    let s = read(SYNC_KEY);
+    if (!s || s.user !== u) s = { user: u, at: {} };
+    if (at) s.at[k] = at; else delete s.at[k];
+    if (s.sent) delete s.sent[k];               // in step (or knowingly not): no upload is waiting for its answer
+    write(SYNC_KEY, s);
+}
+// An upload whose answer never arrives (the autosave sent as a tab closes, a connection lost on the way back) still
+// changes the cloud's version, and this device wouldn't know it was its own. So each upload first notes a fingerprint
+// of what it sends; finding exactly that in the cloud later means the cloud holds this device's game, not another's.
+function setSent(game, slot, fp) {
+    const u = getSession()?.user;
+    let s = read(SYNC_KEY);
+    if (!s || s.user !== u) s = { user: u, at: {} };
+    (s.sent ||= {})[`${game}|${slot}`] = fp;
+    write(SYNC_KEY, s);
+}
+function getSent(game, slot) {
+    const s = read(SYNC_KEY), u = getSession()?.user;
+    return s && s.user === u ? s.sent?.[`${game}|${slot}`] || null : null;
+}
+/** A short fingerprint of a save as the database will give it back (jsonb reorders keys, so they're sorted first). */
+function fingerprint(save) {
+    const canon = (v) => (Array.isArray(v) ? v.map(canon) : v && typeof v === 'object'
+        ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canon(v[k])])) : v);
+    let str;
+    try { str = JSON.stringify(canon(JSON.parse(JSON.stringify(save ?? null)))); } catch { return null; }
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;        // cyrb53
+    for (let i = 0; i < str.length; i++) {
+        const c = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return `${str.length}:${(4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36)}`;
+}
+
+/** The shared session: { access_token, refresh_token, expires_at (s), email, user } or null. */
+function getSession() {
+    let s = read(SESSION_KEY);
+    if (!s) for (const k of LEGACY_KEYS) { const old = read(k); if (old?.access_token) { s = old; write(SESSION_KEY, s); write(k, null); break; } }
+    return s?.access_token ? s : null;
+}
+function setSession(s) { write(SESSION_KEY, s); }
+
+/**
+ * Everything a game keeps under its save key (or several keys, as an array): the key itself and every `key.…` below it
+ * (progress, records, …), except
+ * settings (volume and the like belong to the device). { [key]: raw string } or null when there's nothing. The usual
+ * `getSave` for a game, since it carries whatever the game stores without the game listing it.
+ */
+function snapshot(prefix, { exclude = ['.settings'] } = {}) {
+    // one prefix, or several for a game whose keys don't all sit under its save key (e.g. 'x.v1' and 'x.album.v1')
+    const prefixes = Array.isArray(prefix) ? prefix : [prefix];
+    const out = {};
+    try {
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!prefixes.some((p) => k === p || k.startsWith(p + '.'))) continue;
+            if (exclude.some((x) => k.endsWith(x))) continue;
+            out[k] = localStorage.getItem(k);
+        }
+    } catch { return null; }
+    return Object.keys(out).length ? out : null;
+}
+
+/**
+ * Write a snapshot back (the usual `applySave`, followed by a reload). Keys under the prefix not in it are left alone.
+ * Until the page goes away, later writes to those keys are ignored: the reload fires the game's own pagehide /
+ * visibilitychange saves, which would otherwise put the game that was on screen straight back over the one just
+ * restored (found on Lanternhollow, which saves its dungeon on every pagehide). Pass { freeze: false } to skip that.
+ */
+function restore(snap, { freeze = true } = {}) {
+    const keys = Object.keys(snap || {});
+    try { for (const k of keys) if (typeof snap[k] === 'string') localStorage.setItem(k, snap[k]); }
+    catch { return false; }
+    if (freeze && keys.length) {
+        const kept = new Set(keys), proto = Storage.prototype, set = proto.setItem, del = proto.removeItem;
+        proto.setItem = function (k, v) { if (this === localStorage && kept.has(String(k))) return; return set.call(this, k, v); };
+        proto.removeItem = function (k) { if (this === localStorage && kept.has(String(k))) return; return del.call(this, k); };
+    }
+    return true;
+}
+
+/** A key's JSON from a snapshot (for a summary line), or null. */
+function snapValue(snap, key) { try { return JSON.parse(snap?.[key]); } catch { return null; } }
+
+/** Read a sign-in (or its error) from the address, keep it and tidy the address bar. */
+function takeRedirect() {
+    const hash = location.hash.slice(1);
+    if (!hash) return null;
+    const p = new URLSearchParams(hash);
+    const clean = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch { /* sandboxed */ } };
+    if (p.get('error') || p.get('error_description')) { clean(); return (p.get('error_description') || p.get('error')).replace(/\+/g, ' '); }
+    const access = p.get('access_token');
+    if (!access) return null;
+    const c = claims(access);
+    setSession({
+        access_token: access, refresh_token: p.get('refresh_token'),
+        expires_at: Number(p.get('expires_at')) || c.exp || Date.now() / 1000 + Number(p.get('expires_in') || 3600),
+        email: c.email || '', user: c.sub,
+    });
+    clean();
+    return 'signed-in';
+}
+// taken at import, before any game code can read or rewrite the #fragment; consumeRedirect() reports it once
+let early = typeof location === 'undefined' ? null : takeRedirect();
+
+/**
+ * A cloud client for one game. `game` is the game's folder id; `slot` defaults to 'main' (games with several save
+ * slots pass 'slot-1', 'slot-2', …).
+ */
+function makeCloud({ game, slot = 'main' } = {}) {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(game || '')) throw new Error(`makeCloud: bad game id "${game}"`);
+
+    const api = {
+        game, slot,
+        get session() { return getSession(); },
+        get signedIn() { return !!getSession(); },
+        get email() { return getSession()?.email || ''; },
+        /** Can this page sign in? (Is it served from a host on the redirect list?) */
+        get available() { return CLOUD_HOSTS.includes(location.hostname); },
+
+        /** Where the emailed link brings the player back to: this page (the game that asked). */
+        redirectTo() { return location.origin + location.pathname; },
+
+        /**
+         * Back from an emailed link, the page opens with the session in the address (#access_token=…). Keep it (for
+         * every game) and tidy the address bar. Returns 'signed-in', an error message, or null if there was nothing.
+         * The address is read as soon as this module is imported, before the game's own code runs (some games read
+         * the #fragment themselves: Lanternhollow decodes it as a shared dungeon and rewrites it); this reports that.
+         */
+        consumeRedirect() {
+            if (early !== undefined) { const r = early; early = undefined; return r; }
+            return takeRedirect();
+        },
+
+        /** Email a sign-in link (signing up on first use). */
+        async signIn(email) {
+            const res = await fetch(`${SUPABASE_URL}/auth/v1/otp?redirect_to=${encodeURIComponent(api.redirectTo())}`, {
+                method: 'POST',
+                headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, create_user: true }),
+            });
+            if (!res.ok) throw await failure(res, 'The sign-in link could not be sent.');
+        },
+
+        /** Sign out of every game (the session is shared). */
+        async signOut() {
+            const s = getSession();
+            setSession(null);
+            if (s) try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${s.access_token}` } }); } catch { /* offline: signed out here anyway */ }
+        },
+
+        /** A fresh access token, refreshed a minute before it runs out (once across all open tabs). */
+        async token() {
+            const fresh = (s) => s && s.expires_at - 60 > Date.now() / 1000;
+            let s = getSession();
+            if (!s) throw new Error('Not signed in.');
+            if (fresh(s)) return s.access_token;
+            return withLock('web-games.cloud.refresh', async () => {
+                s = getSession();                      // another tab may have refreshed while we waited
+                if (!s) throw new Error('Not signed in.');
+                if (fresh(s)) return s.access_token;
+                const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=refresh_token`, {
+                    method: 'POST',
+                    headers: { apikey: SUPABASE_KEY, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ refresh_token: s.refresh_token }),
+                });
+                if (res.status === 400 || res.status === 401) {
+                    // a refresh token another tab already used (without the lock API) is refused: take its result
+                    const now = getSession();
+                    if (now && now.refresh_token !== s.refresh_token && fresh(now)) return now.access_token;
+                    setSession(null);
+                    throw new Error('Your sign-in has expired: please sign in again.');
+                }
+                if (!res.ok) throw await failure(res, 'Could not reach the cloud.');
+                const j = await res.json();
+                const next = { ...s, access_token: j.access_token, refresh_token: j.refresh_token || s.refresh_token, expires_at: j.expires_at || Date.now() / 1000 + (j.expires_in || 3600), email: j.user?.email || s.email };
+                setSession(next);
+                return next.access_token;
+            });
+        },
+
+        async headers() {
+            return { apikey: SUPABASE_KEY, Authorization: `Bearer ${await api.token()}`, 'Content-Type': 'application/json' };
+        },
+
+        /** The cloud version (updated_at) this device last uploaded or loaded, or null if it never has. */
+        get synced() { return getSynced(game, slot); },
+        /** Remember that this device now matches the cloud version `at` (after loading it). */
+        markSynced(at) { setSynced(game, slot, at); },
+
+        /**
+         * Put this game's save online. `save` is any JSON. It only replaces the cloud save if that is still the version
+         * this device last matched (or there is none yet); if another device has saved since, nothing is written and
+         * it throws an error with code 'cloud_newer'. The database checks this (an update filtered on updated_at, an
+         * insert that ignores an existing row), so two devices can't race past it. `force: true` replaces whatever is
+         * there: only when the player has chosen to. Returns the new cloud version.
+         */
+        async upload(save, { version = '', summary = '', keepalive = false, force = false } = {}) {
+            const headers = await api.headers();
+            const s = getSession();
+            const fields = { data: save, version: String(version).slice(0, 32), summary: String(summary).slice(0, 200) };
+            const row = JSON.stringify({ user_id: s?.user || claims(s?.access_token).sub, game, slot, ...fields });
+            const q = `game=eq.${encodeURIComponent(game)}&slot=eq.${encodeURIComponent(slot)}`;
+            const send = (url, method, body, prefer) => fetch(`${SUPABASE_URL}/rest/v1/game_saves?${url}`, {
+                method, body, keepalive: keepalive && body.length < KEEPALIVE_MAX,
+                headers: { ...headers, Prefer: `${prefer},return=representation` },
+            });
+            const expected = getSynced(game, slot);
+            setSent(game, slot, fingerprint(save));
+            let res;
+            if (force) res = await send('on_conflict=user_id,game,slot&select=updated_at', 'POST', row, 'resolution=merge-duplicates');
+            else if (expected) res = await send(`${q}&updated_at=eq.${encodeURIComponent(expected)}&select=updated_at`, 'PATCH', JSON.stringify(fields), 'count=none');
+            else res = await send('on_conflict=user_id,game,slot&select=updated_at', 'POST', row, 'resolution=ignore-duplicates');
+            if (!res.ok) throw await failure(res, 'The cloud save failed.');
+            let rows = [];
+            try { rows = await res.json(); } catch { /* a keepalive answer can arrive after the page is gone */ }
+            if (!rows.length && expected && !keepalive) {
+                // the version we matched is gone: deleted (then this is a first save) or replaced (then it's newer)
+                const now = await api.download();
+                if (!now) { setSynced(game, slot, null); return api.upload(save, { version, summary }); }
+            }
+            if (!rows.length) {
+                const e = new Error('There is a newer cloud save of this game from another device: nothing was overwritten.');
+                e.code = 'cloud_newer';
+                throw e;
+            }
+            setSynced(game, slot, rows[0].updated_at);
+            return rows[0].updated_at;
+        },
+
+        /** This game's online save in this slot: { data, version, summary, updated_at }, or null. */
+        async download() {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/game_saves?select=data,version,summary,updated_at&game=eq.${encodeURIComponent(game)}&slot=eq.${encodeURIComponent(slot)}`, { headers: await api.headers() });
+            if (!res.ok) throw await failure(res, 'Could not read the cloud save.');
+            const row = (await res.json())[0] || null;
+            // a version this device hasn't matched, holding exactly what it last sent: its own upload, whose answer
+            // never came back (the autosave as the tab closed). Then the device is in step, not behind
+            const sent = getSent(game, slot);
+            if (row && sent && row.updated_at !== getSynced(game, slot) && fingerprint(row.data) === sent) setSynced(game, slot, row.updated_at);
+            return row;
+        },
+
+        /** Delete this game's online save in this slot. */
+        async remove() {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/game_saves?game=eq.${encodeURIComponent(game)}&slot=eq.${encodeURIComponent(slot)}`, { method: 'DELETE', headers: await api.headers() });
+            if (!res.ok) throw await failure(res, 'Could not delete the cloud save.');
+        },
+
+        /** Every cloud save the player has, across all games (no save data): [{ game, slot, summary, version, updated_at }]. */
+        async listAll() {
+            const res = await fetch(`${SUPABASE_URL}/rest/v1/game_saves?select=game,slot,summary,version,updated_at&order=updated_at.desc`, { headers: await api.headers() });
+            if (!res.ok) throw await failure(res, 'Could not list the cloud saves.');
+            return res.json();
+        },
+
+        /** Call fn whenever the sign-in changes in another tab or game (the shared session key). Returns an unsubscribe. */
+        onChange(fn) {
+            const h = (e) => { if (e.key === SESSION_KEY) fn(api.signedIn); };
+            window.addEventListener('storage', h);
+            return () => window.removeEventListener('storage', h);
+        },
+    };
+    return api;
+}
+
+// ---- ../lib/core/cloud-ui.js, inlined
+// lib/core/cloud-ui.js — the Cloud Save screen for any game, on top of lib/core/cloud.js.
+//
+//   import { makeCloud } from '../lib/core/cloud.js';
+//   import { makeCloudUI } from '../lib/core/cloud-ui.js';
+//   const cloud = makeCloud({ game: 'game-031' });
+//   const cloudUI = makeCloudUI(cloud, {
+//       getSave: () => readMySave(),                    // the game's save as stored locally (any JSON), or null
+//       applySave: (data) => { writeMySave(data); continueGame(); },
+//       summary: (data) => `Floor ${data.floor} · ${data.gold} G`,
+//       hasGame: () => playing || !!readMySave(),        // loading would replace something: ask for a second tap
+//       version: VERSION, onOpen: pause, onClose: resume,
+//   });
+//   cloudUI.boot();                                     // at startup: back from the emailed link → opens itself
+//   button.onclick = () => cloudUI.open();               // a modal <dialog>; or cloudUI.mount(el) inside your own screen
+//   // the simplest applySave: (save) => { writeMySave(save); cloudUI.reload(); }  (the game restarts from it)
+//   // while playing: cloudUI.autosave() every so often, cloudUI.autosave({ keepalive: true }) on pagehide
+//
+// Signed out it asks for an email and sends a sign-in link (one sign-in for every game on the site). Signed in it shows
+// the cloud save (summary, when), Save to cloud, Load from cloud (a second tap if it would replace a game here), a
+// switch for saving by itself (shared by all games) and Sign out (of every game). Plain DOM, styles injected once
+// under .wg-cloud; a game can pass its own button classes to blend in.
+
+
+/** Standard title/menu dialog for games that resume from local storage on reload.
+ * Register after the game's hide handlers so they finish writing before the upload. */
+function setupCloudSave({ game, keys, version, flush, summary, poll }) {
+    const cloud = makeCloud({ game });
+    const ui = makeCloudUI(cloud, {
+        version,
+        summary(data) {
+            const save = snapValue(data, Array.isArray(keys) ? keys[0] : keys);
+            return save ? summary?.(save) : 'Records and progress';
+        },
+        getSave: () => snapshot(keys),
+        applySave(data) {
+            if (!restore(data)) throw new Error('Could not write the save on this device.');
+            ui.reload();
+        },
+    });
+    ui.boot();
+    const leaving = () => ui.autosave({ keepalive: true });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) leaving(); });
+    window.addEventListener('pagehide', leaving);
+    // games that save on events (a turn, a room, a menu) rather than on a timer pass `poll: true` (or a period in ms):
+    // now and then, a save that has changed since the last look is uploaded, so there's no autosave call to place
+    if (poll) {
+        const look = () => { try { return JSON.stringify(snapshot(keys)); } catch { return ''; } };
+        let last = look();
+        setInterval(() => {
+            if (document.hidden) return;
+            const now = look();
+            if (now !== last) { last = now; ui.autosave(); }
+        }, poll === true ? 150000 : poll);
+    }
+    return {
+        available: cloud.available,
+        open() { flush?.(); ui.open(); },
+        autosave: ui.autosave,
+    };
+}
+
+const AUTO_KEY = 'web-games.cloud.auto';
+const NOTICE_KEY = 'web-games.cloud.notice';      // sessionStorage: a message to show after reload()
+const AUTO_EVERY = 120000;          // quiet uploads at most every 2 minutes
+
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ago = (iso) => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    return s < 90 ? 'just now' : s < 5400 ? `${Math.round(s / 60)} min ago` : s < 129600 ? `${Math.round(s / 3600)} h ago` : `${Math.round(s / 86400)} days ago`;
+};
+function autoOn() { try { return localStorage.getItem(AUTO_KEY) !== '0'; } catch { return false; } }
+function setAuto(on) { try { localStorage.setItem(AUTO_KEY, on ? '1' : '0'); } catch { /* blocked */ } }
+
+const CSS = `
+dialog.wg-cloud { border: 0; padding: 0; background: transparent; max-width: none; max-height: none; color: inherit; font: inherit; }
+dialog.wg-cloud::backdrop { background: rgba(20, 16, 28, 0.55); }
+.wg-cloud .wg-sheet { box-sizing: border-box; width: min(440px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+    background: var(--wg-cloud-bg, #fffaf2); color: var(--wg-cloud-ink, #3b2f36); border: 2px solid var(--wg-cloud-edge, #8d5d35);
+    border-radius: 18px; padding: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); font-family: var(--wg-cloud-font, inherit); }
+.wg-cloud .wg-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.wg-cloud .wg-head h2 { margin: 0; font-size: 22px; }
+.wg-cloud p { margin: 6px 0; line-height: 1.4; }
+.wg-cloud .wg-note { font-size: 14px; opacity: 0.85; }
+.wg-cloud .wg-msg { font-size: 14px; font-weight: 700; min-height: 1em; }
+.wg-cloud .wg-msg:empty { display: none; }
+.wg-cloud .wg-warn { padding: 8px 10px; border-radius: 10px; background: #fff1d6; border: 2px solid #e0a43a; color: #5a3b00; font-weight: 700; font-size: 14px; }
+.wg-cloud .wg-msg.bad { color: #b0303f; } .wg-cloud .wg-msg.good { color: #2f7d52; }
+.wg-cloud input[type=email] { box-sizing: border-box; width: 100%; min-height: 44px; padding: 6px 12px; margin: 8px 0; border-radius: 12px;
+    border: 2px solid var(--wg-cloud-edge, #8d5d35); font-family: inherit; font-size: 16px; font-weight: 600; color: inherit; background: #fff; }
+.wg-cloud .wg-save { display: flex; gap: 10px; align-items: center; margin: 10px 0; padding: 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.05); }
+.wg-cloud .wg-save b { display: block; } .wg-cloud .wg-save small { opacity: 0.8; }
+.wg-cloud .wg-acts { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+.wg-cloud .wg-acts > * { flex: 1 1 140px; }
+.wg-cloud .wg-check { display: flex; gap: 8px; align-items: center; font-weight: 700; min-height: 44px; }
+.wg-cloud .wg-check input { width: 22px; height: 22px; }
+.wg-cloud .wg-btn { min-height: 44px; padding: 8px 14px; border-radius: 12px; border: 2px solid var(--wg-cloud-edge, #8d5d35); cursor: pointer;
+    background: #fff; color: inherit; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.2; }
+.wg-cloud .wg-btn.primary { background: var(--wg-cloud-accent, #e8546a); border-color: var(--wg-cloud-accent-edge, #a8344a); color: #fff; }
+.wg-cloud .wg-btn:disabled { opacity: 0.5; cursor: default; }
+.wg-cloud .wg-btn:focus-visible, .wg-cloud input:focus-visible { outline: 3px solid #ffc94d; outline-offset: 2px; }
+.wg-cloud .wg-x { min-width: 44px; }
+.wg-cloud-toast { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 2147483000;
+    max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 12px; background: #fffaf2; color: #3b2f36; border: 2px solid #3c8f63;
+    font: 700 15px/1.3 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); pointer-events: none; animation: wg-toast 4.2s forwards; }
+.wg-cloud-toast.bad { border-color: #c0394f; }
+@keyframes wg-toast { 0% { opacity: 0; transform: translate(-50%, 10px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }`;
+
+/** A small notice at the bottom of the screen, for games without their own toasts. */
+function builtinToast(text, kind = '') {
+    injectCSS();
+    const el = document.createElement('div');
+    el.className = 'wg-cloud-toast ' + kind;
+    el.setAttribute('role', 'status');
+    el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4200);
+}
+
+function injectCSS() {
+    if (document.getElementById('wg-cloud-style')) return;
+    const st = document.createElement('style');
+    st.id = 'wg-cloud-style';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+}
+
+function makeCloudUI(cloud, {
+    getSave, applySave, summary = () => '', hasGame = () => !!getSave(), version = '', title = 'Cloud Save',
+    onOpen = () => {}, onClose = () => {}, toast = builtinToast, classes = {},
+} = {}) {
+    const cls = { btn: 'wg-btn', primary: 'wg-btn primary', ...classes };
+    let info;                 // the online save row, null if none, undefined if not known yet
+    // busy: a tap is being handled (a second tap meanwhile is ignored). autoP: an automatic upload in flight; a tap
+    // waits for it rather than being dropped (Giant's Vault ticks its autosave even on the title screen, and a tap on
+    // Save to cloud during it used to do nothing at all)
+    let busy = false, autoP = null, armed = 0, armedUp = 0, lastAuto = 0, noticed = false;
+    // the cloud holds a version this device hasn't matched: saved since on another device (or never synced here). Then
+    // nothing uploads by itself, and the player chooses: load it, or keep this device's game (a second tap)
+    const newer = () => !!info && info.updated_at !== cloud.synced;
+    const notice = () => {
+        if (noticed) return;
+        noticed = true;
+        toast?.(hasGame()
+            ? '☁️ There is a newer save of this game in the cloud, from another device. Cloud saving is paused here: open ☁️ Cloud Save to load it or keep this one.'
+            : '☁️ You have a save of this game in the cloud: open ☁️ Cloud Save to load it.', hasGame() ? 'bad' : 'good');
+    };
+    let host = null;          // the element we render into
+    let dialog = null;
+
+    const msg = (text, kind = '') => { const m = host?.querySelector('.wg-msg'); if (m) { m.textContent = text; m.className = 'wg-msg ' + kind; } };
+    const sum = (data) => { try { return String(summary(data) || ''); } catch { return ''; } };
+
+    function render() {
+        if (!host) return;
+        const body = host.querySelector('.wg-body');
+        if (!cloud.signedIn) {
+            const v = body.querySelector('input[type=email]')?.value || '';
+            body.innerHTML = `<p class="wg-note">Sign in to keep a copy of your game online and carry on from another device or browser. You'll get an email with a sign-in link: no password. One sign-in works for every game here.</p>
+                <form class="wg-form"><input type="email" autofocus required autocomplete="email" placeholder="you@example.com" aria-label="Email" value="${esc(v)}"></form>
+                <div class="wg-acts"><button type="button" class="${cls.primary}" data-wgc="signin">✉️ Email me a sign-in link</button></div>`;
+            return;
+        }
+        const has = !!info, local = !!hasGame(), clash = newer() && local;
+        // a button waiting for its second tap keeps saying so, even if the screen is redrawn meanwhile (the cloud
+        // save arriving a moment after the first tap redrew it and hid the warning, while the second tap stayed armed)
+        const live = (t) => Date.now() - t <= 5000;
+        const upLabel = live(armedUp) ? '⚠️ Tap again to replace the cloud save' : clash ? '⬆️ Keep this device\'s game' : '⬆️ Save to cloud';
+        const downLabel = live(armed) ? '⚠️ Tap again to replace this game' : clash ? '⬇️ Load the newer cloud save' : '⬇️ Load from cloud';
+        body.innerHTML = `<p>Signed in as <b>${esc(cloud.email || 'you')}</b></p>
+            ${clash ? '<p class="wg-warn">⚠️ The cloud has a newer save of this game, from another device. Cloud saving is paused here until you choose: load it, or keep this device\'s game instead.</p>' : ''}
+            <div class="wg-save"><span style="font-size:28px" aria-hidden="true">☁️</span><div>${info === undefined ? '<b>Checking the cloud…</b>'
+                : has ? `<b>${esc(info.summary || 'A saved game')}</b><small>Saved ${ago(info.updated_at)}${info.version ? ` · v${esc(info.version)}` : ''}</small>` : '<b>No cloud save yet</b>'}</div></div>
+            <div class="wg-acts">
+                <button type="button" class="${clash ? cls.btn : cls.primary}" data-wgc="up" ${local ? '' : 'disabled'}>${upLabel}</button>
+                <button type="button" class="${clash ? cls.primary : cls.btn}" data-wgc="down" ${has ? '' : 'disabled'}>${downLabel}</button>
+            </div>
+            <label class="wg-check"><input type="checkbox" data-wgc="auto" ${autoOn() ? 'checked' : ''}> Save to the cloud by itself while I play</label>
+            <button type="button" class="${cls.btn}" data-wgc="signout">Sign out (of every game)</button>`;
+    }
+
+    async function fetchInfo() {
+        if (!cloud.signedIn) { info = undefined; return; }
+        try { info = await cloud.download(); }
+        catch (e) { msg(e.message, 'bad'); if (!cloud.signedIn) info = undefined; }
+        render();
+        ui.onInfo?.(info);
+        if (newer()) notice();
+    }
+
+    async function action(what, el) {
+        if (what === 'auto') { setAuto(el.checked); return; }
+        if (busy && what !== 'signout') return;
+        busy = true;
+        try {
+            if (autoP) { if (what === 'up') msg('Saving…'); await autoP; }
+            if (what === 'signin') {
+                const email = host.querySelector('input[type=email]').value.trim();
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg('Type your email address first.', 'bad'); return; }
+                msg('Sending…');
+                await cloud.signIn(email);
+                msg(`Check your inbox at ${email} and tap the link: it brings you back here, signed in. (It can take a minute; look in spam too.)`, 'good');
+            } else if (what === 'up') {
+                const save = getSave();
+                if (!save) { msg('There is no game to save yet.', 'bad'); return; }
+                // the cloud has a newer save from elsewhere: replacing it is the player's choice, made with a second tap
+                const force = newer();
+                if (force && Date.now() - armedUp > 5000) {
+                    armedUp = Date.now();
+                    el.textContent = '⚠️ Tap again to replace the cloud save';
+                    msg(`The cloud save (${info.summary || 'saved ' + ago(info.updated_at)}) is newer than this device's game. Tap again to replace it with this one.`);
+                    return;
+                }
+                armedUp = 0;
+                msg('Saving…');
+                const s = sum(save);
+                try {
+                    const at = await cloud.upload(save, { version, summary: s, force });
+                    lastAuto = Date.now();
+                    info = { data: save, version: String(version), summary: s, updated_at: at };
+                    render(); ui.onInfo?.(info);
+                    msg('Saved to the cloud. ☁️', 'good');
+                } catch (e) {
+                    if (e.code !== 'cloud_newer') throw e;
+                    await fetchInfo();
+                    msg('Another device saved this game to the cloud in the meantime: nothing was overwritten. Load it, or tap Keep this device\'s game.', 'bad');
+                }
+            } else if (what === 'down') {
+                if (info?.data == null) return;
+                if (hasGame() && Date.now() - armed > 5000) {
+                    armed = Date.now();
+                    el.textContent = '⚠️ Tap again to replace this game';
+                    msg(`This replaces your game on this device with the cloud save (${info.summary || 'saved ' + ago(info.updated_at)}).`);
+                    return;
+                }
+                armed = 0;
+                const data = info.data;
+                cloud.markSynced(info.updated_at);           // this device now matches the cloud: autosave may follow it
+                ui.close();
+                await applySave(data);
+                toast?.('☁️ Loaded your cloud save', 'good');
+            } else if (what === 'signout') {
+                await cloud.signOut();
+                info = undefined;
+                render(); ui.onInfo?.(info);
+                msg('Signed out of every game. Your game on this device is still here.');
+            }
+        } catch (e) {
+            msg(e.message || 'Something went wrong.', 'bad');
+            if (!cloud.signedIn) { info = undefined; render(); }
+        } finally { busy = false; }
+    }
+
+    function wire(el) {
+        el.addEventListener('click', (e) => { const b = e.target.closest('button[data-wgc]'); if (b && !b.disabled) action(b.dataset.wgc, b); });
+        el.addEventListener('change', (e) => { if (e.target.dataset?.wgc === 'auto') action('auto', e.target); });
+        el.addEventListener('submit', (e) => { e.preventDefault(); action('signin'); });
+    }
+
+    const ui = {
+        get info() { return info; },
+        get autoOn() { return autoOn(); },
+        onInfo: null,             // (info) => {} when the online save is learned or changes (e.g. a title-screen label)
+
+        /** Render inside an element the game owns (its own screen); adds a message line under it. */
+        mount(el) {
+            injectCSS();
+            el.classList.add('wg-cloud');
+            el.innerHTML = '<div class="wg-body"></div><p class="wg-msg" aria-live="polite"></p>';
+            if (!el.__wgWired) { wire(el); el.__wgWired = true; }
+            host = el;
+            armed = 0;
+            render();
+            if (cloud.signedIn) fetchInfo();
+        },
+
+        /** A modal dialog of its own. */
+        open() {
+            injectCSS();
+            if (!dialog) {
+                dialog = document.createElement('dialog');
+                dialog.className = 'wg-cloud';
+                dialog.setAttribute('aria-label', title);
+                dialog.innerHTML = `<div class="wg-sheet"><div class="wg-head"><h2>☁️ ${esc(title)}</h2><button type="button" class="${cls.btn} wg-x" data-wgclose aria-label="Close">✕</button></div>
+                    <div class="wg-body"></div><p class="wg-msg" aria-live="polite"></p>
+                    <div class="wg-acts"><button type="button" class="${cls.btn}" data-wgclose>Done</button></div></div>`;
+                wire(dialog);
+                dialog.addEventListener('click', (e) => { if (e.target.closest('[data-wgclose]') || e.target === dialog) ui.close(); });
+                // keep the game's own key handling out of the dialog (Escape still closes it)
+                dialog.addEventListener('keydown', (e) => e.stopPropagation());
+                // the close event comes a moment later: if the dialog was opened again meanwhile it is not a close any more
+                dialog.addEventListener('close', () => { if (dialog.open) return; host = null; onClose(); });
+                document.body.appendChild(dialog);
+            }
+            host = dialog;
+            armed = 0;
+            msg('');
+            render();
+            if (!dialog.open) {
+                dialog.showModal();
+                onOpen();
+                // start in the email box when signed out, else on the first action (not the ✕)
+                (dialog.querySelector('.wg-body input[type=email]') || dialog.querySelector('.wg-body button:not([disabled])'))?.focus();
+            }
+            if (cloud.signedIn) fetchInfo();
+        },
+
+        close() { if (dialog?.open) dialog.close(); },
+
+        /** Re-render (after the game's state changed under an open screen). */
+        refresh() { render(); },
+
+        /** Learn the online save without showing anything (e.g. for a title-screen label). */
+        check() { return cloud.signedIn ? fetchInfo() : Promise.resolve(); },
+
+        /**
+         * At startup: if the page was opened from the emailed link, keep the sign-in and open the dialog (or call
+         * onSignedIn to show your own screen). Returns what cloud.consumeRedirect() returned.
+         */
+        boot({ onSignedIn = () => ui.open() } = {}) {
+            // off the site (an itch.io build, say) the emailed link couldn't come back here: no Cloud Save buttons
+            if (!cloud.available) { for (const b of document.querySelectorAll('[data-act="cloud"]')) b.hidden = true; return null; }
+            // a message left by reload() (e.g. "Loaded your cloud save")
+            try { const n = sessionStorage.getItem(NOTICE_KEY); if (n) { sessionStorage.removeItem(NOTICE_KEY); setTimeout(() => toast?.(n, 'good'), 300); } } catch { /* blocked */ }
+            const r = cloud.consumeRedirect();
+            if (r === 'signed-in') { toast?.(`☁️ Signed in as ${cloud.email || 'you'}`, 'good'); setTimeout(onSignedIn); }
+            else if (r) toast?.(`Sign-in didn't work: ${r}`, 'bad');
+            else if (cloud.signedIn) setTimeout(() => ui.check());
+            return r;
+        },
+
+        /**
+         * Reload the page, showing `message` once it's back (boot() shows it). The simplest applySave for most games:
+         * write the cloud save where the game keeps its own, then reload, so the game starts from it as from a local save.
+         */
+        reload(message = '☁️ Loaded your cloud save') {
+            try { sessionStorage.setItem(NOTICE_KEY, message); } catch { /* blocked */ }
+            location.reload();
+        },
+
+        /**
+         * Quietly upload the current save if signed in and the switch is on, at most every 2 minutes (keepalive, for
+         * pagehide, ignores the timer). Never over a newer cloud save from another device: then it holds off and tells
+         * the player once (the database refuses such an upload too). Other errors are logged, never shown.
+         */
+        autosave({ keepalive = false, force = false } = {}) {
+            if (!cloud.signedIn || !autoOn() || busy || autoP) return;
+            if (newer()) { notice(); return; }               // a newer cloud save from elsewhere: never overwrite it
+            if (!keepalive && !force && Date.now() - lastAuto < AUTO_EVERY) return;
+            const save = getSave();
+            if (!save) return;
+            lastAuto = Date.now();
+            const s = sum(save);
+            autoP = cloud.upload(save, { version, summary: s, keepalive })
+                .then((at) => { info = { data: save, version: String(version), summary: s, updated_at: at }; ui.onInfo?.(info); })
+                .catch((e) => {
+                    // refused by the database because another device saved since: learn what's there and say so once
+                    if (e.code === 'cloud_newer') { if (!keepalive) fetchInfo(); return; }
+                    console.warn('[cloud]', e.message);
+                })
+                .finally(() => { autoP = null; });
+        },
+    };
+    cloud.onChange(() => { info = undefined; render(); if (cloud.signedIn) fetchInfo(); else ui.onInfo?.(info); });
+    return ui;
+}
+
+// ---- cloud.js
+// Hearthbloom: ☁️ Cloud Save (the shared lib/core/cloud-ui.js dialog; one sign-in for every game on the site, and
+// this game's rows are 'game-180'). dev/build.mjs inlines this after the two lib files, in a module script, so it runs
+// once the game script has left window.hbCloud. The save changes on actions rather than on a timer, so `poll` uploads
+// it now and then when it has changed (and the dialog's own hooks upload it as the tab is hidden or closed).
+const hb = window.hbCloud;
+const cloudUI = setupCloudSave({
+    game: 'game-180', keys: hb.key, version: hb.version, flush: hb.flush, poll: true,
+    summary: (s) => (s && s.data && s.data.day ? `Day ${s.data.day}` : 'A cozy village'),
+});
+hb.ui = cloudUI;
+hb.available = cloudUI.available;
+// the title's and the pause sheet's ☁️ Cloud Save buttons, caught before the game's own menu handlers
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
+
     </script>
 </body>
 </html>

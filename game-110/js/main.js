@@ -16,6 +16,8 @@ import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } fr
 import { newGame, step, act, rates, roomOpen } from './sim/game.js';
 import { makeBot, botCommands, botShop } from './sim/bot.js';
 import { HOBBIES, ABILITIES, MINIONS, DECOR, GRAVE } from './sim/data.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -106,7 +108,7 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(a);
 });
 document.getElementById('btn-menu').addEventListener('click', () => openMenu());
@@ -291,7 +293,7 @@ function frame(now) {
         clockT += dt;
         if (clockT >= 1) { clockT = 0; act(G, { t: 'clock', wall: Date.now() }); }
         saveT += dt;
-        if (saveT > 15) { saveT = 0; saveGame(G); }
+        if (saveT > 15) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else {
         // the title screen's castle keeps busy on its own
         for (const c of botCommands(G, demoBot, dt)) if (c.t !== 'room') act(G, c);
@@ -311,6 +313,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') { act(G, { t: 'clock', wall: Date.now() }); saveGame(G); } });
 window.addEventListener('pagehide', () => { if (mode === 'play') { act(G, { t: 'clock', wall: Date.now() }); saveGame(G); } });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-110'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-110', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play') { act(G, { t: 'clock', wall: Date.now() }); saveGame(G); } } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 window.addEventListener('resize', () => { layoutT = 0; });
 
 requestAnimationFrame((t) => { last = t; frame(t); });

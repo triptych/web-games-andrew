@@ -15,6 +15,8 @@ import { makeBot, botTick } from './sim/bot.js';
 import { nearFire } from './sim/magic.js';
 import { hashStr } from './rng.js';
 import { ITEMS } from './sim/data/reagents.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -99,7 +101,7 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else if (a === 'book') { ui.closeScreen('pause'); book.open(G); }
     else ui.openScreen(a);
 });
@@ -276,7 +278,7 @@ function frame(now) {
             if (G.dialog) break;
         }
         saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
+        if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
         footsteps(dt);
     } else acc = 0;
     if (mode === 'title') {
@@ -298,6 +300,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play' && !ui.anyScreen() && !G.dialog) pause(); else if (mode === 'play') saveGame(G); } });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-124'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-124', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play') saveGame(G); } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

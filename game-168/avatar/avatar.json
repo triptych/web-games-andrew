@@ -132,7 +132,8 @@
    "name": "Lookout's Doubloon",
    "motif": "⚓",
    "note": "AHOY! Official Broadside Bay crew doubloon. I counted it twice. It's one. You're crew now, {you}. BOOM! ⚓",
-   "paint": "a round gold doubloon medal with a tiny red macaw in a black tricorn at its center, two crossed cannons behind it and a little anchor at the bottom, hung on a blue ribbon"
+   "paint": "a round gold doubloon medal with a tiny red macaw in a black tricorn at its center, two crossed cannons behind it and a little anchor at the bottom, hung on a blue ribbon",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -140,7 +141,8 @@
    "name": "Crow's nest selfie",
    "motif": "🔭",
    "note": "Selfie from the crow's nest! Sail spotted, nobody else saw it. The spyglass is for looking, not posing. Look how good I look though. Squawk! 🔭",
-   "paint": "perched in a wooden crow's nest high on a mast, holding a brass spyglass to one eye with a cheeky grin, a sunny turquoise bay far below with pirate ships and a sandy island beach"
+   "paint": "perched in a wooden crow's nest high on a mast, holding a brass spyglass to one eye with a cheeky grin, a sunny turquoise bay far below with pirate ships and a sandy island beach",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -148,7 +150,8 @@
    "name": "Broadside Bay",
    "motif": "🏝️",
    "note": "Greetings from Broadside Bay! Calm today. No Kraken sneezes, no ghost ships. Just me, the sand and a jellyfish. Two jellyfish. Four. 🏝️",
-   "paint": "a sunny tropical bay with a palm-fringed island fort, a gold treasure hoard glinting on the beach, sailing ships at anchor in turquoise water and a giant tentacle curling up far out at sea"
+   "paint": "a sunny tropical bay with a palm-fringed island fort, a gold treasure hoard glinting on the beach, sailing ships at anchor in turquoise water and a giant tentacle curling up far out at sea",
+   "art": "elevenlabs"
   }
  ]
 }

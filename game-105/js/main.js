@@ -14,6 +14,8 @@ import { newGame, act, step } from './sim/game.js';
 import { describe, parseRef } from './sim/rules.js';
 import { nextGoal } from './sim/plan.js';
 import { repairJob, playCampaign } from './sim/bot.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -92,7 +94,7 @@ document.getElementById('pause-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'resume') ui.closeScreen('pause');
-    else if (a === 'quit') { saveGame(G); toTitle(); }
+    else if (a === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else if (a === 'board') { ui.closeScreen('pause'); ui.openBoard(G); }
     else ui.openScreen(a);
 });
@@ -324,7 +326,7 @@ function frame(now) {
             acc -= STEP; n++;
         }
         saveT += dt;
-        if (saveT > 20) { saveT = 0; saveGame(G); }
+        if (saveT > 20) { saveT = 0; saveGame(G); cloudUI.autosave(); }
     } else {
         acc = 0;
         if (bot && G.phase !== 'bench' && G.phase !== 'title') { const r = bot.next(); if (r.done) bot = null; }
@@ -345,6 +347,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && G.phase !== 'title') { saveGame(G); if (G.phase === 'bench') pause(); } });
 window.addEventListener('pagehide', () => { if (G.phase !== 'title') saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-105'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-105', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (G.phase !== 'title') saveGame(G); } });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

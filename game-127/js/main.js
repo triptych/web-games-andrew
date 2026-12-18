@@ -21,6 +21,8 @@ import { CAST } from './sim/data/cast.js';
 import { ENDING, ENDINGS } from './sim/data/endings.js';
 import { PLACE } from './sim/data/places.js';
 import { REGION } from './sim/data/adventures.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -116,7 +118,7 @@ $('menu-menu').addEventListener('click', (e) => {
     else if (a === 'save') ui.openSlots('save', listSlots());
     else if (a === 'load') ui.openSlots('load', listSlots());
     else if (a === 'album') ui.openAlbum(album);
-    else if (a === 'quit') { save(); ui.closeScreen('menu'); toTitle(); }
+    else if (a === 'quit') { save(); cloudUI.autosave({ force: true }); ui.closeScreen('menu'); toTitle(); }
     else ui.openScreen(a);
 });
 $('set-delete').addEventListener('click', () => {
@@ -415,6 +417,15 @@ function botStep() {
 function save() { if (G && mode !== 'replay') saveSlot(0, G); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('pagehide', save);
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-127'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-127', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: save, poll: true });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 

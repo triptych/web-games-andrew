@@ -20,6 +20,8 @@ import { makeFpsBot, fpsBotInput, shipBotDay } from './sim/bot.js';
 import { NO_INPUT } from './sim/player.js';
 import { epilogue } from './sim/campaign.js';
 import { ENDINGS, SURVIVORS, MISSION_TYPES } from './sim/data.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -245,7 +247,7 @@ $('pause-menu').addEventListener('click', (e) => {
             resume();
         });
     } else if (a === 'quit') {
-        save();
+        save(); cloudUI.autosave({ force: true });
         if (ui === 'expedition') endExpedition();
         G = null;
         toTitle();
@@ -458,6 +460,15 @@ document.addEventListener('visibilitychange', () => {
     save();
 });
 window.addEventListener('pagehide', () => save());
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-179'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-179', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => save(), poll: true });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
