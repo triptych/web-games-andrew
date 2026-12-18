@@ -2912,7 +2912,7 @@ const games = [
         description: 'Grow one white DOT into a synthwave pixel factory. Aim streams, fuse colors, fill orders and reboot for permanent power while the night shift keeps earning.',
         icon: '🌆',
         folder: 'game-182',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'dotwave',
         genre: 'strategy',
         tags: [

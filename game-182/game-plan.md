@@ -1,4 +1,4 @@
-# DOTWAVE · 1.0.0
+# DOTWAVE · 1.1.0
 
 A white emitter starts the night shift. Each cell takes 125 ms to cross. The edges and collectors bank pixels; spending PX does not remove colors from inventory. RUN runs the line. PLACE freezes it, including in-flight packets, while the player builds, moves, rotates or sells DOTs. Click or tap, or use arrows and Enter, Space to toggle and R to rotate. A selected shop item costs nothing until placed.
 
@@ -17,8 +17,12 @@ Place a red dye one cell right of the starter. Aim a mixer two more cells right.
 
 Serve the repository root on port 8000. Run `node game-182/dev/simtest.mjs` for the economy, `node game-182/dev/browsertest.mjs` for mouse/touch and persistence, and `node game-182/dev/preview.mjs` for the launcher image. The latter two use Playwright. [Three.js](js/three.LICENSE) r165 renders instanced additive particles behind the canvas controls, with a 2D fallback.
 
+[Music and sound effects](dev/audio/README.md): ElevenLabs. Two synthwave loops (the line and overdrive, muffled in PLACE) and 16 effects, with deliveries pitched by color. ♫ cycles music and effects, effects only, off.
+
 [Skyline](art/horizon.png): OpenAI ImageGen, not fal. [Optional fal generator](dev/fal.mjs) uses FAL_KEY and replaces the skyline with one billed generation. [Pixel art generator](dev/art.mjs) exports Bit and the app icons.
 
 ## Changelog
+
+1.1.0 — ElevenLabs music and sound effects replace the single synth tone. Sound now starts on by default after the first tap.
 
 1.0.0 — Initial release with 15 modules, 8 colors, 5 research tracks, orders, discovery bonuses, offline income, reboot and Bit's Pocket Garden integration.
