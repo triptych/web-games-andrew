@@ -1,11 +1,12 @@
 # Hearthbloom: art
 
-Ten pictures, made with the ElevenLabs connector (flow "Hearthbloom game assets"), image model
+Eleven pictures, made with the ElevenLabs connector (flow "Hearthbloom game assets"), image model
 `gemini-nano-banana-2.1`, one generation each, about 200 credits apiece at 1K.
 
 | File | Size | Where it shows |
 |---|---|---|
 | `por-pip.webp` … `por-sable.webp` (8) | 1024 × 1024 | villager cards, the Villagers sheet, requests, the codex journal |
+| `por-elodie.webp` | 1024 × 1024 | your sweetheart: the Post tab, her letters, the panel's letter card, the Villagers sheet |
 | `title.webp` | 1376 × 768 | behind the title menu |
 | `worldmap.webp` | 1376 × 768 | the world map, with the destination pins laid over it |
 
@@ -15,7 +16,7 @@ decoded sizes), and the page shows them in `<img>` elements with `image-renderin
 nearest-neighbour and done by the browser at the screen's own resolution. Nothing is drawn into the 320 × 192
 game canvas.
 
-Everything else you see (item icons, chibis in four facings, the player's creator options, pets, monsters,
+Everything else you see (the six postcard scenes from her dig sites, item icons, chibis in four facings, the player's creator options, pets, monsters,
 tiles, dungeon textures, effects) is drawn in code by [`../src/art.js`](../src/art.js), as the brief asked.
 
 ## Prompts
@@ -34,6 +35,7 @@ Every portrait starts with the same style block, then one `Character:` line writ
 | `por-toby` | Toby the Historian, a kindly elderly scholar with fluffy white hair and a small white moustache, round gold spectacles, a tweed vest with a bow tie, holding an old leather-bound book with a ribbon bookmark. |
 | `por-juniper` | Juniper the Bard, a playful young travelling musician with wavy auburn hair, a red beret with a small feather, a teal cape, holding a little wooden lute. |
 | `por-pebble` | Pebble the Postmaster, an energetic young mail carrier with short black hair, lots of freckles, a sky-blue postal cap, a navy jacket with brass buttons and a leather satchel strap, holding up a sealed envelope with a red heart seal. |
+| `por-elodie` | Elodie the Archaeologist, an adventurous young woman with sun-kissed tan skin, freckles, and wavy chestnut hair in a loose braid tucked under a wide-brimmed khaki explorer's hat with a red ribbon, a dusty sage field jacket with many little pockets over a cream blouse, a small brass compass on a cord around her neck, a smudge of sand on her cheek, holding up a tiny golden scarab artifact and a small soft brush. (v1.2.0; `aspect_ratio: 1:1`, `resolution: 1K`.) |
 | `por-sable` | Sable the Tailor, a calm elegant young tailor with long dark hair tied with a plum ribbon, a yellow measuring tape draped around her neck, a plum dress with a white lace collar, holding a pincushion shaped like a tomato. |
 
 **title** (`aspect_ratio: 16:9`, `resolution: 1K`)

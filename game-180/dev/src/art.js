@@ -156,6 +156,21 @@ const Art = (() => {
         bell(s, a, b) { s.poly([[4, 12], [5, 5], [8, 3], [11, 5], [12, 12]], a); s.rect(3, 12, 10, 1, shade(a, 0.8)); s.ell(8, 13.5, 1.4, 1.4, b); s.ell(8, 2.5, 3, 1.4, b, (x, y) => y < 3); },
         pebble(s, a, b) { s.ell(8, 9, 6, 4.5, a); s.ell(6, 7.5, 2, 1.2, b); s.set(10, 11, shade(a, 0.8)); },
         saucer(s, a, b) { s.ell(8, 10, 7, 3, a); s.ell(8, 9.5, 4, 1.6, shade(a, 0.9)); s.set(3, 10, b); s.set(13, 10, b); s.set(8, 12, b); s.set(6, 9, INK); s.set(10, 9, INK); },
+        // her finds and your workshop
+        scarab(s, a, b) { s.ell(8, 9.5, 4.5, 5, a); s.ell(8, 4.5, 2.6, 2, shade(a, 0.85)); s.line(8, 6, 8, 14, shade(a, 0.7)); s.line(3, 7, 1, 5, INK); s.line(13, 7, 15, 5, INK); s.line(3, 11, 1, 13, INK); s.line(13, 11, 15, 13, INK); s.set(6, 8, b); s.set(10, 8, b); s.set(7, 3, '#fff8d0'); },
+        tablet(s, a, b) { s.poly([[3, 2], [13, 3], [12, 14], [3, 13]], a); for (let y = 5; y < 12; y += 2) for (let x = 5; x < 11; x += 2) if ((x + y) % 3) s.set(x, y, b); s.line(12, 4, 11, 8, shade(a, 0.8)); },
+        tile(s, a, b) { s.rect(2, 2, 12, 12, a); s.rect(2, 2, 6, 6, b); s.rect(8, 8, 6, 6, b); s.rect(5, 5, 6, 6, '#fff3d6'); s.ell(8, 8, 2, 2, shade(a, 0.8)); },
+        astrolabe(s, a, b) { s.ell(8, 9, 6, 6, a); s.ell(8, 9, 4, 4, shade(b, 0.9)); s.line(8, 4, 8, 14, a); s.line(3, 9, 13, 9, a); s.line(5, 12, 11, 6, '#7a4a2a'); s.rect(7, 1, 2, 2, a); },
+        scroll(s, a, b) { s.rect(3, 3, 10, 10, a); s.rect(2, 2, 12, 2, shade(a, 0.85)); s.rect(2, 12, 12, 2, shade(a, 0.85)); for (const [x, y] of [[5, 6], [8, 5], [10, 8], [6, 10], [9, 10]]) s.set(x, y, b); s.line(5, 6, 8, 5, b); s.line(8, 5, 10, 8, b); s.set(11, 6, '#e05a5a'); },
+        fossil(s, a, b) { s.ell(8, 8.5, 6.5, 6, a); s.line(5, 13, 11, 4, b); for (let i = 0; i < 4; i++) { s.line(6 + i * 1.5, 11 - i * 2, 4 + i * 1.5, 9 - i * 2, b); s.line(7 + i * 1.5, 11 - i * 2, 10 + i * 1.5, 11 - i * 2, b); } },
+        mask(s, a, b) { s.ell(8, 8, 6, 6.5, a); s.ell(5.5, 7, 1.6, 1.2, INK); s.ell(10.5, 7, 1.6, 1.2, INK); s.line(5, 11, 8, 12, INK); s.line(8, 12, 11, 11, INK); s.rect(3, 3, 10, 1, b); s.set(8, 2, b); s.set(3, 9, b); s.set(12, 9, b); },
+        owl(s, a, b) { s.ell(8, 9, 5, 5.5, a); s.poly([[3, 5], [5, 2], [7, 5]], a); s.poly([[9, 5], [11, 2], [13, 5]], a); s.ell(6, 7, 1.8, 1.8, b); s.ell(10, 7, 1.8, 1.8, b); s.set(6, 7, INK); s.set(10, 7, INK); s.set(8, 9, '#e08a4a'); s.rect(4, 14, 8, 1, shade(a, 0.7)); },
+        compass(s, a, b) { s.ell(8, 9, 6, 6, a); s.ell(8, 9, 4.6, 4.6, '#fff8e8'); s.poly([[8, 5], [9, 9], [8, 13], [7, 9]], '#5a6a8a'); s.poly([[8, 5], [9, 9], [7, 9]], b); s.rect(7, 1, 2, 3, a); },
+        quill(s, a, b) { s.poly([[14, 1], [12, 8], [6, 12], [8, 6]], a); s.line(13, 2, 5, 13, shade(a, 0.75)); s.line(5, 13, 3, 15, b); s.set(4, 14, b); },
+        chime(s, a, b) { s.rect(2, 2, 12, 2, b); for (const [x, l] of [[4, 8], [7, 11], [10, 9], [12, 7]]) { s.line(x, 4, x, 4 + l - 3, '#8a7a6a'); s.rect(x - 1, 4 + l - 3, 2, 3, a); } },
+        brooch(s, a, b) { s.ell(8, 8, 6, 6, b); s.ell(8, 8, 4, 4, a); s.set(6, 6, '#fff'); s.set(9, 9, shade(b, 1.2)); s.set(10, 7, '#fff8c0'); },
+        locket(s, a, b) { s.line(3, 1, 8, 6, a); s.line(13, 1, 8, 6, a); s.poly([[8, 15], [3, 10], [3, 7], [5, 6], [8, 8], [11, 6], [13, 7], [13, 10]], a); s.ell(8, 10, 2, 2, b); s.set(5, 8, '#fff8d0'); },
+        staff(s, a, b) { s.line(3, 15, 11, 5, a); s.line(4, 15, 12, 5, a); s.ell(12, 4, 2.6, 2.6, b); s.set(11, 3, '#fff8d0'); s.set(14, 2, '#fff8d0'); s.set(10, 6, shade(a, 0.7)); },
         fluff(s, a, b) { for (let k = 0; k < 9; k++) { const t = (k / 9) * Math.PI * 2; s.ell(8 + Math.cos(t) * 4, 8.5 + Math.sin(t) * 4, 2.4, 2.4, a); } s.ell(8, 8.5, 4, 4, a); s.set(6, 7, b); s.set(10, 10, b); s.set(9, 6, '#fff'); },
     };
     function iconSpr(id, sil) {
@@ -543,8 +558,71 @@ const Art = (() => {
         return S;
     }
 
+    // ---------------------------------------------------------------- postcards from her digs (96 x 60)
+    const PC = { w: 96, h: 60 };
+    function postcardSpr(kind) {
+        const S = new Spr(PC.w, PC.h), W = PC.w, H = PC.h;
+        const sky = (cols, h = H) => { const n = cols.length; for (let y = 0; y < h; y++) S.rect(0, y, W, 1, cols[Math.min(n - 1, Math.floor((y / h) * n))]); };
+        const stars = (n, h) => { for (let k = 0; k < n; k++) S.set(Math.floor(nz(k, 1, 9) * W), Math.floor(nz(k, 2, 9) * h), k % 3 ? '#fff8d0' : '#ffffff'); };
+        if (kind === 'dunes') {
+            sky(['#ffd9a0', '#ffc890', '#ffb880', '#f8a878'], 40);
+            S.ell(70, 16, 7, 7, '#fff3c0');
+            S.poly([[30, 40], [46, 14], [62, 40]], '#e8b060'); S.poly([[46, 14], [62, 40], [52, 40]], '#c88a48');
+            S.poly([[54, 40], [64, 26], [74, 40]], '#e0a858'); S.poly([[64, 26], [74, 40], [69, 40]], '#b87a40');
+            for (let x = 0; x < W; x++) { const y = 40 + Math.round(Math.sin(x * 0.09) * 3 + Math.sin(x * 0.23) * 1.5); S.rect(x, y, 1, H - y, x % 7 ? '#f2c478' : '#e8b468'); }
+            S.rect(12, 30, 2, 14, '#8a5a34'); S.ell(13, 29, 6, 2.5, '#5fa04a'); S.ell(9, 31, 3, 1.5, '#5fa04a'); S.ell(17, 31, 3, 1.5, '#5fa04a');
+            S.ell(84, 48, 4, 2, '#c8905a'); S.rect(81, 49, 1, 4, '#8a5a34'); S.rect(87, 49, 1, 4, '#8a5a34'); S.ell(89, 45, 1.6, 1.6, '#c8905a');
+        } else if (kind === 'ruins') {
+            sky(['#a8e0f8', '#c0ecff', '#d8f4ff'], 22);
+            for (let y = 22; y < H; y++) S.rect(0, y, W, 1, y < 26 ? '#7fd0e8' : mixc('#4ab0d0', '#2a6a9a', (y - 22) / (H - 22)));
+            for (const x of [18, 34, 62, 78]) { S.rect(x, 26, 6, 26, '#e8e0d0'); S.rect(x - 1, 25, 8, 2, '#f8f0e0'); for (let y = 28; y < 52; y += 4) S.set(x + 2, y, '#c8c0b0'); }
+            S.rect(16, 52, 70, 3, '#d8d0c0'); S.rect(40, 30, 16, 2, '#f8f0e0');
+            S.ell(10, 54, 4, 3, '#ff7d8a'); S.ell(88, 55, 3, 3, '#ffb070');
+            for (const [x, y] of [[48, 40], [27, 44], [70, 36]]) { S.ell(x, y, 2.5, 1.5, '#ffd84a'); S.set(x + 3, y, '#ffd84a'); }
+            for (let k = 0; k < 6; k++) S.set(20 + k * 12, 23 + (k % 2), '#ffffff');
+        } else if (kind === 'stones') {
+            sky(['#3a3a6a', '#5a4a8a', '#c87aa0', '#ffb890'], 38);
+            stars(18, 20);
+            S.ell(16, 12, 3, 3, '#fff8e0');
+            for (let x = 0; x < W; x++) { const y = 38 + Math.round(Math.sin(x * 0.05) * 2); S.rect(x, y, 1, H - y, '#6a9a5a'); }
+            for (let k = 0; k < 40; k++) { const x = Math.floor(nz(k, 3, 4) * W), y = 42 + Math.floor(nz(k, 4, 4) * 16); S.set(x, y, '#8aba6a'); S.set(x, y - 1, '#8aba6a'); }
+            for (const [x, h] of [[26, 16], [38, 20], [52, 22], [66, 18], [78, 14]]) { S.rect(x, 40 - h, 6, h, '#a8a0b8'); S.rect(x, 40 - h, 2, h, '#c8c0d8'); }
+            S.rect(36, 18, 24, 3, '#a8a0b8');
+        } else if (kind === 'terraces') {
+            sky(['#c8e8d8', '#e0f4e8', '#f4fbf0'], 30);
+            for (let k = 0; k < 6; k++) { const y = 18 + k * 7, x0 = 30 - k * 6; S.rect(x0, y, W - x0 * 2 + 30, 7, k % 2 ? '#5aa86a' : '#6ab87a'); S.rect(x0, y, W - x0 * 2 + 30, 1, '#8ad08a'); }
+            S.poly([[52, 6], [60, 12], [44, 12]], '#c8504a'); S.rect(46, 12, 12, 8, '#e8d8b0'); S.rect(50, 15, 4, 5, '#7a4a3a'); S.poly([[52, 2], [57, 6], [47, 6]], '#c8504a');
+            for (let k = 0; k < 3; k++) S.rect(8 + k * 30, 10 + k * 3, 18, 2, '#ffffff');
+            S.ell(86, 14, 5, 6, '#3a8a4a'); S.rect(85, 18, 2, 8, '#6a4a3a');
+        } else if (kind === 'temple') {
+            sky(['#141a3a', '#1e2a50', '#2a3a68'], H);
+            stars(30, 30);
+            S.ell(76, 13, 7, 7, '#f4f0d8'); S.ell(73, 11, 2, 2, '#e0dcc0');
+            S.rect(0, 44, W, H - 44, '#2a3048');
+            S.poly([[20, 20], [48, 8], [76, 20]], '#5a5a7a'); S.rect(24, 20, 48, 24, '#6a6a8a');
+            for (const x of [28, 40, 52, 64]) S.rect(x, 22, 4, 22, '#8a8aa8');
+            S.ell(48, 50, 9, 3, '#8a8aa8'); S.ell(48, 50, 6, 1.8, '#c8e0ff'); S.ell(48, 50, 2, 1, '#ffffff');
+            for (let k = 0; k < 5; k++) S.set(44 + k * 2, 46 - k % 2, '#fff8c0');
+        } else { // glacier
+            sky(['#1a3050', '#2a5a6a', '#3a8a7a'], 30);
+            for (let x = 0; x < W; x++) { const y = 6 + Math.round(Math.sin(x * 0.08) * 4); S.set(x, y, '#6aff9a'); S.set(x, y + 1, '#4ac0a0'); if (x % 3 === 0) S.set(x, y + 3, '#c87ad0'); }
+            stars(14, 28);
+            S.poly([[0, 60], [0, 30], [18, 20], [34, 32], [52, 18], [70, 30], [96, 22], [96, 60]], '#d8f0ff');
+            S.poly([[18, 20], [34, 32], [28, 34]], '#a8d0f0'); S.poly([[52, 18], [70, 30], [62, 32]], '#a8d0f0');
+            S.ell(48, 46, 12, 9, '#4a90c8', (x, y) => y < 52); S.ell(48, 47, 9, 7, '#7ac8f0', (x, y) => y < 52);
+            S.rect(0, 52, W, 8, '#eaf6ff');
+        }
+        // a deckled white border and a stamp
+        for (let x = 0; x < W; x++) { S.set(x, 0, '#fff8ec'); S.set(x, H - 1, '#fff8ec'); }
+        for (let y = 0; y < H; y++) { S.set(0, y, '#fff8ec'); S.set(W - 1, y, '#fff8ec'); }
+        S.rect(W - 16, 3, 13, 15, '#fff8ec'); S.rect(W - 14, 5, 9, 11, '#e88a6a'); S.ell(W - 9.5, 10.5, 2.6, 2.6, '#fff3c0'); S.set(W - 10, 10, '#e05a5a');
+        return S;
+    }
+    const pcCache = {};
+    function postcard(kind) { return pcCache[kind] || (pcCache[kind] = postcardSpr(kind).canvas()); }
+
     return {
-        INK, Spr, shade, mixc, hexRgb, nz,
+        INK, Spr, shade, mixc, hexRgb, nz, postcard, PC,
         icon, chibi, chibiSpr, pet, monster, tile, obj, THEME, SKIN, HAIR, OUTFIT,
         wallTex: () => wallSpr(false).words(), secretTex: () => wallSpr(true).words(),
         floorTex: (k) => floorSpr(k).words(),

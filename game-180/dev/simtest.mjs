@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = ['data.js', 'sim.js'].map((f) => fs.readFileSync(path.join(HERE, 'src', f), 'utf8')).join('\n');
-const api = new Function(SRC + '\nreturn { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, FESTIVAL_AT, DUNGEON_FLOORS, LOOK_OPTS, HOME_LEVELS };')();
-const { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, DUNGEON_FLOORS, HOME_LEVELS } = api;
+const api = new Function(SRC + '\nreturn { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, FESTIVAL_AT, DUNGEON_FLOORS, LOOK_OPTS, HOME_LEVELS, SWEETHEART, POSTAGE, PARCEL_MAX, DIG_SITES, LETTER_KINDS, RECIPES };')();
+const { Sim, ITEMS, ITEM_IDS, MONSTERS, VILLAGERS, VILLAGER_IDS, ZONES, MILESTONES, DUNGEON_FLOORS, HOME_LEVELS, SWEETHEART, POSTAGE, PARCEL_MAX, DIG_SITES, LETTER_KINDS, RECIPES } = api;
 
 let fails = 0, passes = 0;
 const ok = (cond, msg) => { if (cond) passes++; else { fails++; console.log('  FAIL', msg); } };
@@ -35,7 +35,7 @@ for (const id of ITEM_IDS) {
     ok(it.lore && /[.!?]$/.test(it.lore), `${id} has a lore line`);
     ok(Array.isArray(it.icon) && it.icon.length >= 2, `${id} has an icon`);
     // every item can be found somewhere
-    const where = it.zones.length || it.chest || it.price || it.gift || id === 'wooden_spoon';
+    const where = it.zones.length || it.chest || it.price || it.gift || it.from || it.craft || id === 'wooden_spoon';
     ok(where, `${id} can be found`);
 }
 for (const v of VILLAGER_IDS) for (const id of VILLAGERS[v].likes) ok(ITEMS[id], `${v} likes a real item ${id}`);
@@ -250,6 +250,128 @@ section('cottage chest');
     // the bot uses it: over a long game it stores things and buys upgrades, and sells less than it keeps
     const r = play(1004, 30);
     ok(r.counts.stash > 0 && r.G.home.lvl > 0, `the bot stores finds (${r.counts.stash}×) and upgrades the chest (level ${r.G.home.lvl})`);
+}
+
+// ---------------------------------------------------------------- letters and the workshop
+section('letters and the workshop');
+{
+    // data
+    ok(DIG_SITES.every((d) => d.artifacts.every((id) => ITEMS[id] && ITEMS[id].from === 'elodie') && d.smalls.every((id) => ITEMS[id] && ITEMS[id].from === 'elodie')), 'every dig site sends real items');
+    ok(ITEM_IDS.filter((id) => ITEMS[id].from === 'elodie' && id !== 'brass_compass').every((id) => DIG_SITES.some((d) => d.artifacts.includes(id) || d.smalls.includes(id))), 'every artifact and small find comes from some dig');
+    ok(RECIPES.every((r) => ITEMS[r.out] && ITEMS[r.out].craft && Object.keys(r.use).every((id) => ITEMS[id] && ITEMS[id].cat !== 'gear')), 'every recipe makes a workshop item from real ingredients');
+    ok(ITEM_IDS.filter((id) => ITEMS[id].craft).every((id) => RECIPES.some((r) => r.out === id)), 'every workshop item has a recipe');
+    ok(RECIPES.some((r) => Object.keys(r.use).some((id) => ITEMS[id].from === 'elodie')), 'her small finds feed the workshop');
+    ok([...SWEETHEART.loves, ...SWEETHEART.likes].every((id) => ITEMS[id]), 'what she loves and likes exists');
+
+    const G = Sim.newGame(12);
+    Sim.act(G, { t: 'create', love: '  Juniper<b>  ' });
+    ok(G.love.name === 'Juniperb' || G.love.name === 'Juniper', `the sweetheart's name is sanitized (${G.love.name})`);
+    Sim.act(G, { t: 'setLook', love: '' });
+    ok(G.love.name, 'an empty name falls back to a default');
+    G.requests = [];
+    ok(Sim.unread(G) === 0 && !G.love.parcel, 'a new game starts with an empty mailbox');
+    // her first postcard comes on day 2
+    G.events.length = 0;
+    Sim.act(G, { t: 'sleep' });
+    ok(G.day === 2 && G.love.mail.length === 1 && G.love.mail[0].kind === 'card' && Sim.unread(G) === 1, 'the first postcard comes on day 2');
+    ok(G.events.some((e) => e.type === 'mail'), 'mail event');
+    const card = G.love.mail[0];
+    ok(Object.keys(card.items).length === 1 && DIG_SITES.some((d) => d.smalls.includes(Object.keys(card.items)[0])), 'a postcard encloses a small find');
+    // reading it puts the find in the bag
+    const small = Object.keys(card.items)[0], before = G.inv[small] || 0;
+    ok(Sim.act(G, { t: 'readMail', id: card.id }) && card.read && G.inv[small] === before + 1 && G.codex[small], 'reading a letter takes out what is inside');
+    ok(!Sim.act(G, { t: 'readMail', id: card.id }), 'reading it again changes nothing');
+    ok(!Sim.act(G, { t: 'readMail', id: 999 }), 'no such letter');
+    // a full bag leaves things in the envelope, and the chest takes the rest
+    {
+        const H = Sim.deserialize(JSON.parse(JSON.stringify(Sim.serialize(G))));
+        H.inv = { twig: H.invCap }; H.home.store = { shell: Sim.homeCap(H) };
+        H.love.mail.push({ id: 77, day: H.day, kind: 'reply', site: 0, lines: ['x'], items: { sun_scarab: 1 }, encl: { sun_scarab: 1 }, read: false });
+        Sim.act(H, { t: 'readMail', id: 77 });
+        ok(H.love.mail.find((m) => m.id === 77).items.sun_scarab === 1 && H.events.some((e) => e.type === 'bagFull'), 'a full bag and chest leave the find in the envelope');
+        H.home.store = {};
+        ok(Sim.act(H, { t: 'readMail', id: 77 }) && H.home.store.sun_scarab === 1 && !Object.keys(H.love.mail.find((m) => m.id === 77).items).length, 'then the chest takes it');
+    }
+    // sending a parcel
+    G.inv.moonbloom = 1; G.inv.berry_jam = 1; G.home.store.shell = 2; G.acorns = 100;
+    ok(!Sim.act(G, { t: 'send', items: ['pearl'], letter: 'news' }), 'cannot send what you do not have');
+    ok(!Sim.act(G, { t: 'send', items: ['shell', 'shell', 'shell'], letter: 'news' }), 'cannot send more than you have');
+    ok(!Sim.act(G, { t: 'send', items: ['shell', 'shell', 'moonbloom', 'berry_jam'], letter: 'news' }), `at most ${PARCEL_MAX} gifts`);
+    ok(!Sim.act(G, { t: 'send', items: [], letter: 'poem' }), 'a poem needs a Feather Quill');
+    ok(!Sim.act(G, { t: 'send', items: [], letter: 'nope' }), 'an unknown letter is refused');
+    { const H = Sim.deserialize(Sim.serialize(G)); H.acorns = POSTAGE - 1; ok(!Sim.act(H, { t: 'send', items: [], letter: 'news' }), 'postage costs acorns'); }
+    { const H = Sim.deserialize(Sim.serialize(G)); Sim.act(H, { t: 'setOut' }); ok(!Sim.act(H, { t: 'send', items: [], letter: 'news' }), 'the post is at home'); }
+    const ac = G.acorns;
+    ok(Sim.act(G, { t: 'send', items: ['moonbloom', 'shell'], letter: 'miss' }) && !G.inv.moonbloom && G.home.store.shell === 1 && G.acorns === ac - POSTAGE, 'send a parcel from the bag and the chest');
+    ok(G.love.parcel && G.love.sent === 1, 'the parcel is on its way');
+    ok(!Sim.act(G, { t: 'send', items: [], letter: 'news' }), 'one parcel at a time');
+    // it arrives after one leg, she writes back one leg later
+    const sentDay = G.day;
+    let gotDay = 0, replyDay = 0;
+    for (let i = 0; i < 8 && !replyDay; i++) {
+        G.events.length = 0;
+        Sim.act(G, { t: 'sleep' });
+        if (G.events.some((e) => e.type === 'parcelGot')) gotDay = G.day;
+        if (G.love.mail.some((m) => m.kind === 'reply')) replyDay = G.day;
+    }
+    ok(gotDay === sentDay + 2 && replyDay === sentDay + 4, `the parcel arrives in 2 days and her reply 2 days later (${gotDay - sentDay}, ${replyDay - sentDay})`);
+    const reply = G.love.mail.find((m) => m.kind === 'reply');
+    ok(reply && reply.lines.length >= 3 && reply.lines.some((l) => l.includes('Moonbloom')), 'her reply mentions the gift');
+    ok(Object.keys(reply.encl).some((id) => DIG_SITES.some((d) => d.artifacts.includes(id))), 'a reply encloses an artifact');
+    ok(G.love.hearts > 0 && G.love.replies === 1 && !G.love.parcel, 'hearts grow and the parcel is done');
+    // a loved gift scores more than a plain one
+    ok(Sim.giftScore('moonbloom') > Sim.giftScore('twig'), 'she prefers what she loves');
+    // Pebble the courier makes the post faster
+    {
+        const H = Sim.deserialize(Sim.serialize(G));
+        if (!H.residents.includes('pebble')) H.residents.push('pebble');
+        H.acorns = 50;
+        Sim.act(H, { t: 'send', items: [], letter: 'news' });
+        const d0 = H.day;
+        let r = 0;
+        for (let i = 0; i < 6 && !r; i++) { Sim.act(H, { t: 'sleep' }); if (H.love.mail.filter((m) => m.kind === 'reply').length > 1) r = H.day; }
+        ok(r === d0 + 2, `with Pebble in the village a reply takes 2 days (${r - d0})`);
+    }
+    // the workshop
+    {
+        const H = Sim.deserialize(Sim.serialize(G));
+        H.inv = { ibis_feather: 1, twig: 1 }; H.home.store = {};
+        const r = RECIPES.find((x) => x.out === 'feather_quill');
+        ok(Sim.canCraft(H, r) && Sim.act(H, { t: 'craft', id: 'feather_quill' }) && H.inv.feather_quill === 1 && !H.inv.ibis_feather && !H.inv.twig, 'make a Feather Quill');
+        ok(!Sim.act(H, { t: 'craft', id: 'feather_quill' }), 'cannot make it without the ingredients');
+        ok(!Sim.act(H, { t: 'craft', id: 'nope' }), 'no such recipe');
+        ok(Sim.canWrite(H, 'poem'), 'the quill lets you write a poem');
+        H.acorns = 50;
+        ok(Sim.act(H, { t: 'send', items: [], letter: 'poem' }) && H.inv.feather_quill === 1, 'a poem does not use up the quill');
+        // ingredients from the chest too
+        H.inv = { sunberry: 1 }; H.home.store = { sunberry: 1, mint: 1 };
+        ok(Sim.act(H, { t: 'craft', id: 'trail_biscuit' }) && H.inv.trail_biscuit === 2 && !H.home.store.sunberry && !H.home.store.mint, 'the workshop uses the chest');
+        // crafting counts the room its ingredients leave behind; with no room at all it is refused
+        H.inv = { sea_glass: 2, twig: H.invCap - 2 }; H.home.store = { driftwood: 1, shell: Sim.homeCap(H) - 1 };
+        ok(Sim.act(H, { t: 'craft', id: 'sea_chime' }) && H.inv.sea_chime === 1, 'crafting frees the room its ingredients took');
+        H.inv = { twig: H.invCap }; H.home.store = { sunberry: 2, mint: 1, shell: Sim.homeCap(H) - 3 };
+        H.events.length = 0;
+        ok(!Sim.act(H, { t: 'craft', id: 'trail_biscuit' }) && H.events.some((e) => e.type === 'bagFull'), 'no room for two biscuits: refused, nothing used');
+        ok(H.home.store.sunberry === 2 && H.home.store.mint === 1, 'a refused craft keeps its ingredients');
+        H.inv = { ibis_feather: 1, twig: 1 }; H.home.store = {};
+        Sim.act(H, { t: 'setOut' });
+        ok(!Sim.act(H, { t: 'craft', id: 'feather_quill' }), 'the workshop is at home');
+    }
+    // old saves get a sweetheart
+    const old = Sim.serialize(G);
+    delete old.love;
+    const G2 = Sim.deserialize(JSON.parse(JSON.stringify(old)));
+    ok(G2.love && G2.love.mail.length === 0 && G2.love.nextCard === G2.day + 1, 'a save from before the letters loads with a postcard due tomorrow');
+    const part = Sim.serialize(G); part.love = { name: 'Rowan', hearts: 30 };
+    const G3 = Sim.deserialize(part);
+    ok(G3.love.name === 'Rowan' && G3.love.hearts === 30 && Array.isArray(G3.love.mail) && G3.love.given, 'missing parts of the letters are filled in');
+    // the bot uses the post and the workshop over a long game
+    const r = play(1003, 40);
+    const L = r.G.love;
+    ok(L.sent >= 10 && L.replies >= 8 && L.mail.every((m) => m.read || m.day === r.G.day), `the bot sends parcels (${L.sent}) and reads every letter (${L.replies} replies)`);
+    ok((r.counts.craft || 0) >= 3, `the bot uses the workshop (${r.counts.craft || 0}×)`);
+    ok(new Set(L.mail.map((m) => m.site)).size >= 4, 'her letters come from several dig sites');
+    ok(L.compass === (L.hearts >= SWEETHEART.compassAt), 'her compass comes once she is fond enough');
 }
 
 // ---------------------------------------------------------------- determinism and save

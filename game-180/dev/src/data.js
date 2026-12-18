@@ -73,6 +73,29 @@ const ITEM_ROWS = [
     ['ghost_lace', 'Ghostly Lace', 'mat', 2, '', ['cloth', '#eef0ff', '#b8c0f0'], 'Light as a sigh, and somehow always freshly ironed.', { gift: 'ghost' }],
     ['bunny_fluff', 'Dust Bunny Fluff', 'mat', 1, '', ['fluff', '#e8e0f0', '#b0a0c8'], 'Extremely soft. Do not sneeze near it.', { gift: 'bunny' }],
     ['moth_glow', 'Lantern Moth Glow', 'mat', 2, '', ['dust', '#ffcf5a', '#fff8d0'], 'A jar of the gentle light a Lantern Moth left behind as thanks.', { gift: 'moth' }],
+    // Sent by Elodie from her digs: artifacts, and small things for the workshop
+    ['sun_scarab', 'Sun Scarab', 'treasure', 2, '', ['scarab', '#f2b83a', '#3a8a7a'], 'A golden beetle that rolled the sun across the sky, or so the old stories say.', { from: 'elodie' }],
+    ['clay_tablet', 'Clay Tablet', 'treasure', 1, '', ['tablet', '#c8946a', '#8a5a3a'], 'A shopping list four thousand years old: figs, oil, and "something nice".', { from: 'elodie' }],
+    ['mosaic_tile', 'Mosaic Tile', 'treasure', 1, '', ['tile', '#5ab0d0', '#f2c46b'], 'One blue tile of a sunken floor where people once danced.', { from: 'elodie' }],
+    ['astrolabe', 'Bronze Astrolabe', 'treasure', 2, '', ['astrolabe', '#c8904a', '#f2d08a'], 'A sailor\'s star-wheel from a shipwreck. It still knows the way home.', { from: 'elodie' }],
+    ['star_chart', 'Star Chart Scroll', 'treasure', 2, '', ['scroll', '#f2e2b8', '#3a5aa0'], 'Someone mapped every star above the steppe and drew a little heart by one.', { from: 'elodie' }],
+    ['fossil_fern', 'Fossil Fern', 'treasure', 1, '', ['fossil', '#b8b0a0', '#7a7060'], 'A fern pressed into stone long before anyone could press flowers.', { from: 'elodie' }],
+    ['jade_mask', 'Jade Mask', 'treasure', 3, '', ['mask', '#5ac08a', '#f2d06a'], 'A smiling mask from the terraces. It seems to smile back when you smile.', { from: 'elodie' }],
+    ['obsidian_owl', 'Obsidian Owl', 'treasure', 3, '', ['owl', '#4a4058', '#f2c46b'], 'A temple guardian no bigger than a thumb, keeping watch with golden eyes.', { from: 'elodie' }],
+    ['brass_compass', 'Elodie\'s Compass', 'treasure', 3, '', ['compass', '#d8a84a', '#e05a5a'], 'Her own field compass. The needle has always pointed to you.', { from: 'elodie' }],
+    ['ibis_feather', 'Ibis Feather', 'mat', 1, '', ['feather', '#ffb0a8', '#c8605a'], 'A pink feather from the river birds of the dunes. Perfect for a quill.', { from: 'elodie' }],
+    ['condor_feather', 'Condor Feather', 'mat', 2, '', ['feather', '#4a4048', '#e8e0d8'], 'As long as your arm, and it has seen the tops of mountains.', { from: 'elodie' }],
+    ['desert_garnet', 'Desert Garnet', 'mat', 1, '', ['gem', '#c83a4a', '#ff9aa0'], 'A drop of red the sand gave up after a very long think.', { from: 'elodie' }],
+    ['lapis_chip', 'Lapis Chip', 'mat', 1, '', ['gem', '#3a5ac8', '#f2d06a'], 'Night-blue with flecks of gold, like a pocket of evening sky.', { from: 'elodie' }],
+    ['sunstone', 'Sunstone', 'mat', 2, '', ['crystal', '#ff9a4a', '#ffe0a0'], 'Warm in the hand, and it glitters even on cloudy days.', { from: 'elodie' }],
+    // Made in your workshop
+    ['feather_quill', 'Feather Quill', 'treasure', 1, '', ['quill', '#ffb0a8', '#3a3040'], 'Write with it and your letters come out a little more poetic.', { craft: true }],
+    ['sea_chime', 'Sea Glass Chime', 'treasure', 1, '', ['chime', '#7fd8c4', '#c4a07a'], 'It plays the sound of the beach whenever the wind visits.', { craft: true }],
+    ['lapis_brooch', 'Lapis Brooch', 'treasure', 1, '', ['brooch', '#3a5ac8', '#f2c46b'], 'A little night sky to pin over your heart.', { craft: true }],
+    ['garnet_locket', 'Garnet Locket', 'treasure', 2, '', ['locket', '#f2c46b', '#c83a4a'], 'Open it and there is room for one small picture and a lot of missing someone.', { craft: true }],
+    ['trail_biscuit', 'Trail Biscuit', 'treat', 1, '', ['cookie', '#d8a060', '#e8553e'], 'Sunberries and mint baked hard enough for any expedition.', { heal: 8, energy: 3, craft: true }],
+    ['sunstone_staff', 'Sunstone Staff', 'gear', 2, '', ['staff', '#c4a07a', '#ff9a4a'], 'Driftwood, pixie dust and a sunstone: bonks with the warmth of noon.', { slot: 'weapon', atk: 5, craft: true }],
+    ['plume_buckler', 'Plume Buckler', 'gear', 2, '', ['shield', '#ffd9b8', '#4a4048'], 'Shells stitched with silk and a condor feather. Very hard to bonk.', { slot: 'shield', def: 4, craft: true }],
 ];
 
 const ITEMS = {};
@@ -188,6 +211,77 @@ const MILESTONES = [
     { at: 100, id: 'festival', text: 'The Hearthbloom Festival! The whole village is in bloom.' },
 ];
 const FESTIVAL_AT = 100;
+
+// ------------------------------------------------------------------ your sweetheart, far away
+// She writes from one dig site at a time and moves on every two replies. Each site has its own artifacts,
+// small finds for the workshop, news for postcards and answers for "Ask about the dig".
+const SWEETHEART = {
+    name: 'Elodie', title: 'the Archaeologist',
+    bio: 'Your sweetheart, digging up the past on the other side of the world. She writes whenever the post cart can find her.',
+    loves: ['garnet_locket', 'feather_quill', 'lapis_brooch', 'sea_chime', 'pocket_watch', 'moonbloom', 'clover_muffin'],
+    likes: ['dawn_petal', 'berry_jam', 'honey_tea', 'sunberry', 'dusty_book', 'bottle', 'pearl', 'golden_acorn', 'clover', 'owl_feather', 'shell', 'mooncake'],
+    heartPts: 12,           // love points per heart shown (ten hearts at most)
+    compassAt: 110,         // love points before she sends her own compass
+};
+const POSTAGE = 5;          // acorns to send a parcel
+const PARCEL_MAX = 3;       // gifts in one parcel
+const DIG_SITES = [
+    { name: 'the Saffron Dunes', art: 'dunes', artifacts: ['sun_scarab', 'clay_tablet'], smalls: ['desert_garnet', 'ibis_feather'],
+        news: ['The wind moved a whole dune overnight and uncovered a doorway. We spent the day sweeping sand off steps that nobody has climbed in a thousand years.',
+            'The camels have decided I am their favourite. One follows me to the trench every morning and watches me dig, very seriously.',
+            'At night the sand cools and sings a little. The others say it is the wind. I think it is the dunes humming.'],
+        dig: ['You asked about the dig! We found a scribe\'s room full of tablets. Most are lists. One is a love letter. I am not translating it in front of the others.',
+            'We are digging out a garden that was buried by the desert. The flower beds are still there, in neat little rows, like someone just stepped away.'] },
+    { name: 'the Sunken Courts of Ilu', art: 'ruins', artifacts: ['mosaic_tile', 'astrolabe'], smalls: ['lapis_chip', 'ibis_feather'],
+        news: ['I am learning to dive! The old courtyards are just under the water, and the fish treat me like a slow, clumsy visitor.',
+            'A storm kept us ashore for three days, so I drew maps of the ruins until my pencil was a stub.',
+            'There is an octopus living in the old fountain. We have named her Duchess and we ask her permission before we dig.'],
+        dig: ['You asked about the dig! The floor of the great hall is one huge mosaic of a ship. We are raising it tile by tile, and I numbered every one.',
+            'We found a shipwreck at the edge of the courts. Everything was packed in straw, as if the sailors meant to come back for it.'] },
+    { name: 'the Whispering Steppe', art: 'stones', artifacts: ['star_chart'], smalls: ['condor_feather', 'desert_garnet'],
+        news: ['The grass here is taller than me. When the wind blows across it, the whole plain looks like a green sea.',
+            'The herders taught me to make tea with butter in it. I have decided I like it, which surprised everybody, especially me.',
+            'A condor circled our camp all afternoon and then dropped a feather right on my notebook. I am keeping it as a good sign.'],
+        dig: ['You asked about the dig! The standing stones line up with the midsummer sunrise. We stayed up all night to check, and they were right to the minute.',
+            'Under the biggest stone we found a buried box of star maps. Whoever drew them loved the sky as much as I love your letters.'] },
+    { name: 'the Jade Terraces', art: 'terraces', artifacts: ['jade_mask'], smalls: ['lapis_chip', 'sunstone'],
+        news: ['It rains every afternoon at four o\'clock exactly. Everybody stops, drinks tea, and waits. I love it.',
+            'The terraces climb the mountain like stairs for a giant. We go up and down them so often my legs have forgotten how to be tired.',
+            'Monkeys stole my hat on Tuesday. They returned it on Thursday with a flower in the band. I think we are friends now.'],
+        dig: ['You asked about the dig! We found a temple wrapped in vines, with green stone faces carved over every door. They are all smiling.',
+            'The old farmers here grew rice on the terraces and kept careful records on carved jade. Their harvests were bigger than ours!'] },
+    { name: 'the Moonwell Temple', art: 'temple', artifacts: ['obsidian_owl'], smalls: ['sunstone', 'condor_feather'],
+        news: ['We work at night here, when it is cool. The moon is so bright I can read your letters without a lantern.',
+            'The well in the middle of the temple holds the moon in it every night. I looked in and made a wish. You can guess what it was.',
+            'Owls nest in every archway. They hoot when we laugh too loudly, like very small librarians.'],
+        dig: ['You asked about the dig! The temple was built around one deep well, and every carving points to it. We think people came to wish there.',
+            'We found little black stone owls hidden in the walls, dozens of them, each one guarding a different doorway.'] },
+    { name: 'the Frostfern Glacier', art: 'glacier', artifacts: ['fossil_fern'], smalls: ['lapis_chip', 'ibis_feather'],
+        news: ['The glacier is blue inside, bluer than anything. When the sun comes through it the whole cave glows.',
+            'Last night the sky filled with green and pink lights. Everyone came out in their blankets and nobody said a word.',
+            'I am wearing four jumpers. I have never been so cold or so happy. Mostly happy because your parcel was in my pocket.'],
+        dig: ['You asked about the dig! The ice is melting back from a valley that was a warm fern forest long ago. The ferns are still there, in the stone.',
+            'We found a camp of ancient explorers frozen in the ice: a pot, a mitten, a carved bone spoon. They made soup, just like us.'] },
+];
+// Letter kinds you can write. poem needs a Feather Quill (it is not used up).
+const LETTER_KINDS = {
+    news: { label: '🏡 Village news', hint: 'Tell her what everyone in Hearthbloom has been up to.' },
+    dig: { label: '🔍 Ask about the dig', hint: 'She loves to talk about her work.' },
+    miss: { label: '💛 I miss you', hint: 'Just tell her.' },
+    poem: { label: '🪶 A little poem', hint: 'Written with your Feather Quill. She will treasure it.', needs: 'feather_quill' },
+};
+
+// ------------------------------------------------------------------ the workshop
+// Recipes: what goes in (from the bag and the chest) and what comes out.
+const RECIPES = [
+    { out: 'trail_biscuit', n: 2, use: { sunberry: 2, mint: 1 } },
+    { out: 'sea_chime', use: { sea_glass: 2, driftwood: 1 } },
+    { out: 'feather_quill', use: { ibis_feather: 1, twig: 1 } },
+    { out: 'lapis_brooch', use: { lapis_chip: 1, gold_button: 1 } },
+    { out: 'garnet_locket', use: { desert_garnet: 1, silk: 1, amber: 1 } },
+    { out: 'sunstone_staff', use: { sunstone: 1, driftwood: 1, pixie_dust: 1 } },
+    { out: 'plume_buckler', use: { condor_feather: 1, shell: 2, silk: 1 } },
+];
 
 // ------------------------------------------------------------------ your cottage
 // A chest at home that is not the bag: room for finds you want to keep but not carry. Each level costs acorns.
