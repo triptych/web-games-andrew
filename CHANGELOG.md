@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Tideline** (game-181) v1.0.1: the walker no longer moonwalks. The knee bent while the foot travelled backward under the body, so the foot on the sand slid backward at about twice the walking speed; it now bends on the forward swing, and the planted foot holds ([js/view/walker.js](game-181/js/view/walker.js)). [dev/browsertest.mjs](game-181/dev/browsertest.mjs) measures the planted foot's speed over the ground and which way the bent leg moves.
+
 ### Added
 
 - **Navigator** ([navigator.html](navigator.html)): a developer's resource explorer for the whole collection, next to the launchers. An app-style page (top search bar, section sidebar, a list or grid, a preview panel) in vanilla HTML, CSS and JS ([navigator/js/](navigator/js/main.js)).
