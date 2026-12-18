@@ -1,0 +1,39 @@
+{
+  "name": "Tideline",
+  "short_name": "Tideline",
+  "description": "Tideline — a slow walk along a beach. Wade in the swash, pick up sea glass, shells, pretty stones and things lost to time, sketch the sandpipers, and in the evening make little art pieces in your workshop while the sun sets over the sea.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#20343f",
+  "theme_color": "#20343f",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
