@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Navigator** ([navigator.html](navigator.html)): a developer's resource explorer for the whole collection, next to the launchers. An app-style page (top search bar, section sidebar, a list or grid, a preview panel) in vanilla HTML, CSS and JS ([navigator/js/](navigator/js/main.js)).
+  - **Views**: an overview (totals, recently updated games, the latest release notes, storage by kind, heaviest games, completion and genre counts, the key docs); **Games** as cards or a sortable table; a page per game with tabs for its art, audio, models, docs, code, release notes and files, its status notes and its Pocket Garden character; **Art**, **Audio**, **3D Models**, **Docs** (READMEs, design plans, guides and API, changelogs, blog), **Builds** and **Code & data**, each filterable by kind of asset and by game; **Releases** (each CHANGELOG.md bullet as an entry, by type and game); **Status** (status.md); and a **File tree** with sizes per folder.
+  - **Search**: one box filters the current view; on the overview it searches games, every file path and doc title, and the release notes at once.
+  - **Preview**: pictures (fit or 1:1, crisp pixels, three backdrops, dimensions), sounds (waveform to seek, length), glTF/GLB models in three.js (orbit, turntable, wireframe, first animation, mesh and triangle counts), Markdown rendered with repo links opening in place ([md.js](navigator/js/md.js), raw HTML shown as text), line-numbered code and pretty JSON, font specimens; ← → step through the list; every file links to its raw copy and GitHub.
+  - **Index**: [dev/make-navigator.mjs](dev/make-navigator.mjs) writes [navigator/files.json](navigator/files.json) (every tracked file with its size, each picture's pixel size read from its header and each Markdown file's first heading; 0.5 MB, 150 KB gzipped). The Pages deploy regenerates it; without it the page uses GitHub's tree API. Files the deploy leaves out (`dev/`, `tests/`) load from raw GitHub.
+
 ### Fixed
 
 - **LANTERNFALL** (game-179) v1.0.1: flying enemies no longer stay hanging in the air when they die. A Stormray shot down now falls to the floor ([js/sim/enemies.js](game-179/js/sim/enemies.js)), and every corpse fades out completely ([js/view/fpsview.js](game-179/js/view/fpsview.js)); before, the fade stopped at 20% and a body was only removed once a drop had more than 60 enemies. [dev/simtest.mjs](game-179/dev/simtest.mjs) checks that a Stormray killed in the air lands within 1.5 s.

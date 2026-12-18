@@ -421,6 +421,8 @@ Refer to the GemCore documentation for build instructions.
 
 ## Developer Documentation
 
+**[navigator.html](navigator.html)** is the developer's map of the whole collection: an app-style resource explorer (vanilla HTML, CSS and JS, in [navigator/](navigator/)) to search and view every game and its assets. Sections for **Games** (cards or a sortable table with file, art, audio, model and doc counts, sizes, versions and status), each game's own page (overview, art, audio, models, docs, code, release notes, files, its Pocket Garden character), **Art** (thumbnails filtered by portraits, sprites, textures, icons, avatars, screenshots), **Audio** (music, effects and voice, played in the list or with a waveform), **3D Models** (a three.js turntable with mesh, triangle and animation counts), **Docs** (READMEs, design plans, guides and API notes, changelogs, the blog, rendered from Markdown with repo links that open in place), **Releases** (every CHANGELOG.md entry, filterable by type and game), **Status** (status.md as a table), **Builds**, **Code & data** and a **File tree**. One search box filters the current view, or on the overview searches everything. A preview panel shows any file, with ← → to step through the list, and every view is a link (`navigator.html#/art?game=game-160&tag=portrait`). It reads [navigator/files.json](navigator/files.json), written by `node dev/make-navigator.mjs` and refreshed by the Pages deploy; files the deploy leaves out (`dev/` folders) are loaded from GitHub.
+
 The [docs/](docs/) directory contains reference material for AI-assisted development:
 
 - **[docs/kaplay/](docs/kaplay/)** — Kaplay v4000 API reference and patterns
@@ -440,6 +442,7 @@ When building or modifying games, consult these docs for framework APIs, confirm
 web-games-andrew/
 ├── index.html              # 3D garden launcher (three.js)
 ├── classic.html            # The original card-grid launcher
+├── navigator.html          # Navigator: developer's explorer for every game, asset, doc and release (navigator/)
 ├── console/                # Pocket Garden: the handheld launcher (js/, css/, dev/ browser test)
 ├── garden/                 # Garden launcher code (js/, css/, img/, dev/ browser tests)
 ├── css/                    # Shared stylesheets
