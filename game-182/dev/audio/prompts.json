@@ -1,0 +1,112 @@
+{
+ "music": {
+  "main": {
+   "model": "eleven_music_v2_5",
+   "seconds": 120,
+   "prompt": "Instrumental retro synthwave loop for a relaxing idle factory game at night. Warm analog pads, a pulsing sidechained arpeggiated bassline, gated reverb drums at a steady mid tempo, a dreamy lead synth melody with gentle chorus, shimmering bell arpeggios. Neon, nostalgic, hypnotic and calm but driving, good for long play sessions without fatigue. Even energy from start to end so it loops smoothly. 100 bpm, minor key. No vocals."
+  },
+  "overdrive": {
+   "model": "eleven_music_v2_5",
+   "seconds": 48,
+   "prompt": "Instrumental high-energy outrun synthwave loop. Driving sixteenth-note octave bass, punchy four-on-the-floor gated drums with big snares, soaring sawtooth lead, fast arpeggios and rising risers, electric and euphoric. Constant intensity from start to end so it loops smoothly. 128 bpm, minor key. No vocals."
+  }
+ },
+ "sfx": {
+  "click": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "Soft clean digital UI tick, a tiny short synth blip, retro computer interface click, dry"
+  },
+  "select": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "Bright two-note rising analog synth chirp, short retro UI select sound, clean and friendly"
+  },
+  "build": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.8,
+   "prompt_influence": 0.6,
+   "prompt": "Placing an electronic module: a soft bassy synth thunk that snaps into place, followed by a short sparkling digital shimmer"
+  },
+  "rotate": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "Quick short swivel click, a small servo turn with a filtered synth swish, retro electronic"
+  },
+  "upgrade": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 1,
+   "prompt_influence": 0.6,
+   "prompt": "Fast rising arpeggio power-up, bright analog synthesizer, short and satisfying level up sound, synthwave"
+  },
+  "research": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 1.3,
+   "prompt_influence": 0.6,
+   "prompt": "Retro computer processing: quick burbling data chirps resolving into a bright clean confirmation chime"
+  },
+  "sell": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.9,
+   "prompt_influence": 0.6,
+   "prompt": "Short descending synth sweep as a module powers down, ending in a quick cascade of digital coin blips"
+  },
+  "deny": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "Short soft low buzzy error bloop, two quick descending notes, retro synth UI denied sound, not harsh"
+  },
+  "bank": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.5,
+   "prompt_influence": 0.6,
+   "prompt": "Tiny crystalline synth pluck, a single very short soft bell-like blip with a hint of glassy shimmer, gentle"
+  },
+  "fuse": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.7,
+   "prompt_influence": 0.6,
+   "prompt": "Two small electric energy sparks merging into one, a short bright sparkly zap with a soft synth chord bloom"
+  },
+  "discover": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 2,
+   "prompt_influence": 0.6,
+   "prompt": "Magical shimmering synth swell with sparkling chimes rising into a warm major chord, a short discovery fanfare, synthwave"
+  },
+  "overdrive": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 2,
+   "prompt_influence": 0.6,
+   "prompt": "Turbo boost engage: a deep fast rising synth whoosh with crackling electric zaps, ending in a punchy bass impact"
+  },
+  "charged": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 1,
+   "prompt_influence": 0.6,
+   "prompt": "Energy fully charged: a bright rising synth ping with a short crackle of static electricity, ready signal"
+  },
+  "order": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 1.6,
+   "prompt_influence": 0.6,
+   "prompt": "Delivery complete: a short triumphant analog synth fanfare of three rising notes with a jingle of digital coins"
+  },
+  "reboot": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 3,
+   "prompt_influence": 0.6,
+   "prompt": "Retro computer powering down with a descending synth sweep, a brief hush, then a warm swelling startup chord as it reboots"
+  },
+  "mode": {
+   "model": "eleven_text_to_sound_v3",
+   "seconds": 0.6,
+   "prompt_influence": 0.6,
+   "prompt": "Soft synth toggle switch: a short filtered whoosh ending in a muted click, retro electronic"
+  }
+ }
+}

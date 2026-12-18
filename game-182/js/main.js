@@ -1,21 +1,17 @@
 import {W,H,modules,tech,colors,names,at,price,cost,research,cores,order,act,fresh,tick,away,palette,spectrumBonus} from './sim.js'
 import {view} from './view.js'
+import {sfx,deliver,setMusic,cycleSound,soundMode} from './audio.js'
 const $=id=>document.getElementById(id), grid=$('grid'),list=$('list'),dialog=document.querySelector('dialog')
 const draw=view(grid,$('fx')),key='dotwave.v1'
 const fmt=n=>n<1000?String(Math.floor(n*10)/10):Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(n)
-let g=fresh(),tab=0,audio,sound=false,timer,then=performance.now(),partial=0,lastSave=0
+let g=fresh(),tab=0,timer,wasCharged=false,then=performance.now(),partial=0,lastSave=0
 const ui={place:false,index:-1,build:null,d:0,cursor:{x:-1,y:-1}}
 function toast(s){
  $('toast').hidden=false;$('toast').textContent=s
  clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,2800)
 }
-function tone(freq=660){
- if(!sound||!window.AudioContext)return
- audio??=new AudioContext()
- const a=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime
- a.type='triangle';a.frequency.value=freq;v.gain.setValueAtTime(.07,t);v.gain.exponentialRampToValueAtTime(.0001,t+.22)
- a.connect(v).connect(audio.destination);a.start();a.stop(t+.23)
-}
+// A refusal: the message plus a soft error bloop.
+function deny(s){sfx('deny');toast(s)}
 function save(){
  try{localStorage.setItem(key,JSON.stringify({time:Date.now(),g}))}catch{}
 }
@@ -82,53 +78,62 @@ function update(force=false){
  $('hint').textContent=hint
 }
 function modal(html){dialog.querySelector('article').innerHTML=html;dialog.showModal()}
-$('help').onclick=()=>modal(`<h2>Signal guide</h2>
+$('help').onclick=()=>{sfx('click');modal(`<h2>Signal guide</h2>
 <p><b class="cyan">RUN</b> · Watch white pixels fly. The edges collect them for you. Tap a DOT to level it up. PX/sec averages four seconds.</p>
 <p><b class="pink">PLACE</b> · Production pauses. Pick a shop DOT and tap an empty square. Select a placed DOT to move or turn it. Aim its arrow at the next DOT. Press R to rotate, Space to switch modes.</p>
 <p>Try a red dye to the right of your starter. Add a mixer beyond it. Aim a second emitter and blue dye down into that mixer for purple. A mixer holds one input; unmatched pairs bank the older pixel.</p>
 <p>Splitters copy sideways. Packets bank on revisiting a processor and can split four times. Sources and resonators let signals pass.</p>
-<p>Every 50 deliveries charge a 3× overdrive. Ship colors in Orders, research in Lab and reboot for permanent bonuses. Auto-saves locally; starts with four hours of offline production.</p>`)
+<p>Every 50 deliveries charge a 3× overdrive. Ship colors in Orders, research in Lab and reboot for permanent bonuses. Auto-saves locally; starts with four hours of offline production.</p>
+<p>♫ cycles sound: music and effects, effects only, or off.</p>`)}
 $('close').onclick=()=>dialog.close()
-$('sound').onclick=()=>{sound=!sound;$('sound').textContent=sound?'♫':'♪̸';tone()}
-$('sound').textContent='♪̸'
-$('run').onclick=()=>mode(false);$('place').onclick=()=>mode(true)
-$('boost').onclick=()=>{if(!act(g,'boost'))toast('Deliver 50 pixels to charge a 3× boost.');else{mode(false);tone(990)}}
-;[...$('tabs').children].forEach((b,i)=>b.onclick=()=>{tab=i;update(true);list.scrollTop=0})
+const soundLabel={all:['♫','Sound: music and effects'],sfx:['♪','Sound: effects only'],off:['♪̸','Sound off']}
+function showSound(){const [icon,label]=soundLabel[soundMode()];$('sound').textContent=icon;$('sound').title=label;$('sound').setAttribute('aria-label',label)}
+$('sound').onclick=()=>{cycleSound();showSound();toast(soundLabel[soundMode()][1]);sfx('click')}
+showSound()
+function toggle(place){if(place!==ui.place)sfx('mode');mode(place)}
+$('run').onclick=()=>toggle(false);$('place').onclick=()=>toggle(true)
+$('boost').onclick=()=>{if(!act(g,'boost'))deny('Deliver 50 pixels to charge a 3× boost.');else{mode(false);sfx('overdrive')}}
+;[...$('tabs').children].forEach((b,i)=>b.onclick=()=>{if(tab!==i)sfx('click');tab=i;update(true);list.scrollTop=0})
 list.onclick=e=>{
  const b=e.target.closest('.row')
  if(!b)return
  const i=+b.dataset.i
  if(tab===1){
-  if(!act(g,'tech',i))return toast(g.tech[i]>=tech[i][3]?'Fully researched':'Need '+fmt(research(g,i))+' PX')
+  if(!act(g,'tech',i))return deny(g.tech[i]>=tech[i][3]?'Fully researched':'Need '+fmt(research(g,i))+' PX')
+  sfx('research')
  }else{
-  if(g.cash<price(g,i))return toast('Need '+fmt(price(g,i)-g.cash)+' more PX · '+modules[i][1])
-  mode(true);ui.build=i
+  if(g.cash<price(g,i))return deny('Need '+fmt(price(g,i)-g.cash)+' more PX · '+modules[i][1])
+  mode(true);ui.build=i;sfx('select')
  }
- tone();update(true);save()
+ update(true);save()
 }
 document.addEventListener('click',e=>{
  const k=e.target.dataset.action,a=g.dots[ui.index]
  if(!k)return
  if(k==='reset'){
-  if(!cores(g))return toast('Earn 1M PX this run to reboot.')
+  if(!cores(g))return deny('Earn 1M PX this run to reboot.')
+  sfx('click')
   return modal('<h2>Reboot?</h2>Erase the grid, upgrades, orders and balance for '+cores(g)+' additional permanent cores?<p>'+btn('confirm','REBOOT')+'</p>')
  }
- if(k==='confirm'){g=fresh(g.cores+cores(g));dialog.close();mode(false)}
- else if(k==='edit'){const i=ui.index;mode(true);ui.index=i}
- else if(k==='cancel')mode(ui.place)
- else if(k==='turn')ui.d=(ui.d+1)%4
- else if(k==='move'){ui.moving=true;ui.d=a.d}
- else if(!act(g,k,ui.index))return toast(k==='claim'?'Collect more of the requested color.':k==='sell'?'Keep one white emitter.':'Not enough pixels.')
- else if(k==='sell')mode(true)
- tone();update(true);save()
+ if(k==='confirm'){g=fresh(g.cores+cores(g));wasCharged=false;dialog.close();mode(false);sfx('reboot')}
+ else if(k==='edit'){const i=ui.index;mode(true);ui.index=i;sfx('mode')}
+ else if(k==='cancel'){mode(ui.place);sfx('click')}
+ else if(k==='turn'){ui.d=(ui.d+1)%4;sfx('rotate')}
+ else if(k==='move'){ui.moving=true;ui.d=a.d;sfx('select')}
+ else if(!act(g,k,ui.index))return deny(k==='claim'?'Collect more of the requested color.':k==='sell'?'Keep one white emitter.':'Not enough pixels.')
+ else{
+  sfx({claim:'order',upgrade:'upgrade',sell:'sell',rotate:'rotate',color:'select'}[k]??'click')
+  if(k==='sell')mode(true)
+ }
+ update(true);save()
 })
 function select({x,y}){
  const a=at(g,x,y)
  if(ui.build!=null||ui.moving){
-  if(!act(g,ui.moving?'move':'build',ui.build??ui.index,x,y,ui.d))return toast('Choose an empty cell.')
-  mode(true);ui.index=g.dots.indexOf(at(g,x,y));save()
- }else ui.index=g.dots.indexOf(a)
- tone(440);update(true)
+  if(!act(g,ui.moving?'move':'build',ui.build??ui.index,x,y,ui.d))return deny('Choose an empty cell.')
+  mode(true);ui.index=g.dots.indexOf(at(g,x,y));save();sfx('build')
+ }else{ui.index=g.dots.indexOf(a);sfx('click')}
+ update(true)
 }
 function pointer(e){
  const r=grid.getBoundingClientRect()
@@ -139,8 +144,8 @@ grid.onpointerleave=()=>ui.cursor={x:-1,y:-1}
 grid.onclick=e=>select(pointer(e))
 document.onkeydown=e=>{
  if(dialog.open||e.target.tagName==='BUTTON'&&['Enter',' '].includes(e.key))return
- if(e.key===' ') {e.preventDefault();mode(!ui.place)}
- if(e.key==='Escape')mode(false)
+ if(e.key===' ') {e.preventDefault();toggle(!ui.place)}
+ if(e.key==='Escape')toggle(false)
  if(e.key.toLowerCase()==='r')$('tools').querySelector('[data-action=turn],[data-action=rotate]')?.click()
  if(e.key.startsWith('Arrow')){
   e.preventDefault()
@@ -160,9 +165,13 @@ function frame(t){
    while(partial>=1){tick(g);partial--}
   }
  }
- if(g.events.length&&g.ticks%4===0)tone(330+55*g.events[0].c)
+ if(g.events.length&&g.ticks%4===0)deliver(g.events[0].c)
  const found=g.events.find(p=>p.discovery)
- if(found)toast(names[found.c]+' discovered · '+palette(g)+'/8 colors · ×'+spectrumBonus(g)+' income')
+ if(found){toast(names[found.c]+' discovered · '+palette(g)+'/8 colors · ×'+spectrumBonus(g)+' income');sfx('discover')}
+ const charged=g.charge===100&&!g.boost
+ if(charged&&!wasCharged)sfx('charged')
+ wasCharged=charged
+ setMusic(g.boost?'overdrive':'main',ui.place)
  draw(g,ui,partial,t/1000,fmt)
  if(t-lastSave>2000){save();lastSave=t}
  requestAnimationFrame(frame)

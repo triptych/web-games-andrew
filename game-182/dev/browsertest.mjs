@@ -30,4 +30,32 @@ try{
   await tap('#help');await tap('#close')
   await page.close()
  }
+ // Sound: ElevenLabs files load after the first tap, music follows RUN / PLACE / overdrive, the button cycles modes.
+ const page=await browser.newPage({viewport:{width:1366,height:810}})
+ page.on('pageerror',e=>{throw e})
+ const bad=[];page.on('response',r=>{if(r.url().includes('/audio/')&&!r.ok())bad.push(r.url())})
+ await page.goto('http://127.0.0.1:8000/game-182/')
+ const audio=()=>page.evaluate(()=>import('./js/audio.js').then(m=>m.audioState()))
+ assert.equal((await audio()).ctx,null,'no AudioContext before a gesture')
+ await page.click('#tabs button:nth-child(2)')
+ let a
+ for(let i=0;i<80&&!(a=await audio()).loaded;i++)await page.waitForTimeout(250)
+ assert.deepEqual([a.ctx,a.sfx,a.music,a.mode,a.playing],['running',16,2,'all',['main']])
+ assert.deepEqual(bad,[])
+ await page.click('#place');await page.waitForTimeout(900)
+ assert((await audio()).filter<1500,'PLACE muffles the music')
+ await page.click('#run');await page.waitForTimeout(1500)
+ assert((await audio()).filter>10000,'RUN opens it again')
+ await page.click('#sound');a=await audio()
+ assert.equal(a.mode,'sfx');assert.equal(await page.getAttribute('#sound','aria-label'),'Sound: effects only')
+ await page.waitForTimeout(1500);assert.deepEqual((await audio()).playing,[],'effects only stops the music')
+ await page.click('#sound');assert.equal((await audio()).mode,'off')
+ await page.reload();assert.equal(await page.textContent('#sound'),'♪̸','mode is remembered')
+ await page.click('#sound');assert.equal((await audio()).mode,'all')
+ // Overdrive crossfades to its own loop.
+ await page.addInitScript(()=>{const s=JSON.parse(localStorage.getItem('dotwave.v1'));s.g.charge=100;localStorage.setItem('dotwave.v1',JSON.stringify(s))})
+ await page.reload();await page.click('#boost')
+ for(let i=0;i<80&&!(await audio()).playing.includes('overdrive');i++)await page.waitForTimeout(250)
+ await page.waitForTimeout(1500);assert.deepEqual((await audio()).playing,['overdrive'])
+ await page.close()
 }finally{await browser.close()}
