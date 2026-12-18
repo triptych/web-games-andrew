@@ -1,0 +1,149 @@
+{
+ "id": "game-181",
+ "name": "Clem",
+ "role": "Hermit crab, the workshop shelf",
+ "emoji": "🦀",
+ "color": "#3f8f8a",
+ "bio": "A small hermit crab who moved into a blue-and-white teacup on Ada's shelf years ago and never moved out. Watches the beach through the workshop window and keeps count of every lovely thing you bring home.",
+ "portrait": {
+  "subject": "Clem, a tiny cute hermit crab with big shiny black eyes on little stalks and peachy-orange claws, peeking happily out of a chipped blue-and-white willow-pattern china teacup that it uses as its shell, a speck of sea glass beside it",
+  "background": "a cozy wooden beach-hut workshop shelf by a window, soft golden sunset light and a blurred turquoise sea behind"
+ },
+ "request": "Oh! Hello. I'm Clem. I live in the teacup on the shelf of the little hut on the dune. Ada used to walk the beach every morning and bring things home. The shelf's been empty a long time. Would you walk it with me? 🦀",
+ "hello": [
+  "Morning! The tide's going out. That's the best time. Things wait on the wet sand.",
+  "You're here! Bring me something pretty, I'll make room on the shelf. 🐚"
+ ],
+ "about": "I'm Clem, a hermit crab in a teacup. In Tideline you walk a long quiet beach from morning to sunset, kneel for anything that glints, sketch the little animals, and in the evening come home to the workshop to make small things from what you found.",
+ "how": "WASD or the arrows walk you along the shore, Q and E turn the view, and Space kneels to pick something up or sketch an animal. Esc pauses. On a phone, drag the left side to walk and tap the ✋. At dusk you walk home; or tap the ⌂ to go early.",
+ "tips": [
+  "The swash leaves things behind on its way back. Watch where each wave stops and look there.",
+  "Something half buried is still worth kneeling for. It might be a key, or a coin, or nothing at all.",
+  "The rock pools at the far end only open when the tide is low enough. The HUD says 'pools open' when they are.",
+  "Sandpipers and gulls don't like you close. Kneel a few steps away and sketch them from there.",
+  "After a storm the sea empties its pockets. That's when the rare things wash up, and maybe a bottle.",
+  "Things you haven't found yet turn up more often the longer you wait. The beach is fair like that.",
+  "A driftwood board needs two pieces of driftwood. A slate tile needs a slate. A wreath needs some rope."
+ ],
+ "chat": [
+  "A sandpiper ran right up to the window today and ran away again. I think it was looking at me.",
+  "Ada kept her letters on the board by the door. She wrote to someone called Tom. I never met him.",
+  "My cup is a willow pattern. There's a little bridge on it and two birds. I like to think they're us.",
+  "The seal on the big rock at the end of the beach sleeps all morning. Living the dream.",
+  "Green sea glass used to be a bottle. Blue was probably medicine. Red is very rare. Just so you know. 🔴",
+  "There's a hermit crab in the rock pools who has a much smaller shell than me. I try not to brag.",
+  "I counted the waves once. I got to four hundred and fell asleep."
+ ],
+ "nudge": [
+  "Low tide this morning. The wet sand's shining and there's sea glass by the wrack line. Coming? 🌊",
+  "The kettle's on in the workshop and the shelf has a gap in it. Just saying.",
+  "The light on the water's lovely right now. Walk with me?"
+ ],
+ "idle": [
+  "It's been {ago}. The tide's been in and out a lot of times. There's probably a whole beach of treasures by now. 🐚",
+  "{ago}, and the window's got salt on it again. Come back and look at the sunset with me?"
+ ],
+ "progress": [
+  "Day {day} on the beach already! The shelf looks so much fuller.",
+  "{letters} of Ada's letters found. There are five, I think. Maybe the sea has the rest. ✉",
+  "{pieces} little pieces made and hanging on the wall. The workshop looks lived in again."
+ ],
+ "questions": [
+  {
+   "q": "Which do you like best: shells, sea glass or pretty stones?",
+   "a": [
+    [
+     "Sea glass",
+     "Me too. The frosted kind, like breath on a window. I keep one under my cup."
+    ],
+    [
+     "Shells",
+     "Well, I'm biased. But a ribbed scallop at sunrise is hard to beat."
+    ],
+    [
+     "Stones",
+     "Banded agate, wet from the sea. You can see the years in it."
+    ]
+   ]
+  },
+  {
+   "q": "If you found Ada's locket, would you keep it?",
+   "scene": true,
+   "a": [
+    [
+     "On the shelf",
+     "By the window, where she said. The light is gold there in the evenings. 🌅"
+    ],
+    [
+     "Back to the sea",
+     "That's what she did, once. Maybe it likes to travel."
+    ]
+   ]
+  }
+ ],
+ "update": "Tideline {version} washed up! Something's different on the beach. Come and look? 🌊",
+ "bye": [
+  "Night night. The waves will keep going, they always do.",
+  "See you at low tide. 🦀"
+ ],
+ "save": {
+  "keys": [
+   "tideline.v1"
+  ],
+  "stats": {
+   "day": [
+    "data.day"
+   ],
+   "letters": [
+    "data.letters"
+   ],
+   "pieces": [
+    "data.pieces.length"
+   ]
+  }
+ },
+ "art": "fal",
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Clem, a tiny cute hermit crab with big shiny black eyes on stalks and peachy-orange claws and legs, wearing a blue-and-white willow-pattern china teacup on its back as its shell, standing on its little legs"
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Tideline Comber",
+   "motif": "🐚",
+   "note": "For walking the beach with me, {you}. Real beachcombers wear one. (I made it up. Now it's real.)",
+   "paint": "A round enamel pin shaped like a little pale-pink scallop shell with a frosted piece of aqua sea glass and a tiny turquoise curling wave",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Low tide selfie",
+   "motif": "📸",
+   "note": "I went out on the wet sand all by myself! Well, a wave helped.",
+   "paint": "On shining wet sand at low tide, a curl of white foam and a sandpiper behind, a piece of green sea glass held up proudly in one claw",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Sunset from the window",
+   "motif": "🌅",
+   "note": "The view from my shelf. Ada said it never looks the same twice. She was right.",
+   "paint": "Looking out of a small wooden beach hut window at sunset over a calm turquoise sea, a glowing sun path on the water, lacy foam on the sand, a sea-glass mobile hanging in the window and a mug on the sill",
+   "art": "elevenlabs"
+  }
+ ]
+}
