@@ -41,6 +41,10 @@ jobs:
         # js/updates.json feeds Pocket Garden's Recently Updated menu. If this
         # fails, the copy committed in the repo ships instead.
         run: node dev/make-updates.mjs || echo "::warning::make-updates failed; deploying the committed js/updates.json"
+      - name: Index the files for the Navigator
+        # navigator/files.json lists every tracked file for navigator.html. If
+        # this fails, the copy committed in the repo ships instead.
+        run: node dev/make-navigator.mjs || echo "::warning::make-navigator failed; deploying the committed navigator/files.json"
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Prepare Pages artifact
