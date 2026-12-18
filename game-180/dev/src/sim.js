@@ -46,7 +46,8 @@ const Sim = (() => {
             v: SAVE_V, seed: seed >>> 0, rs: hash(seed, 77),
             mode: 'create', phase: 'morning', day: 0,
             hp: 20, maxHp: 20, energy: 10, maxEnergy: 10, acorns: 20, happiness: 0,
-            invCap: 30, inv: {}, codex: {}, found: 0,
+            invCap: 30, inv: {}, codex: {}, found: 0, home: { store: {}, lvl: 0 },
+            love: newLove(),
             mons: {}, friends: {}, residents: VILLAGER_IDS.filter((v) => VILLAGERS[v].start),
             decor: [], unlocked: ['forest'], milestone: 0, festival: false,
             requests: [], nextReq: 1,
@@ -67,6 +68,11 @@ const Sim = (() => {
         return G;
     }
 
+    // your sweetheart's side of things: hearts, where she is, the parcel on its way, and every letter she sent
+    function newLove() {
+        return { name: SWEETHEART.name, hearts: 0, replies: 0, sent: 0, parcel: null, nextCard: 2, mail: [], nextMail: 1, compass: false, given: {} };
+    }
+
     // ---------------------------------------------------------------- inventory
     const bagCount = (G) => Object.values(G.inv).reduce((a, b) => a + b, 0);
     const has = (G, id, n = 1) => (G.inv[id] || 0) >= n;
@@ -85,6 +91,50 @@ const Sim = (() => {
         if (G.equip.weapon === id && !G.inv[id]) G.equip.weapon = 'wooden_spoon' in G.inv ? 'wooden_spoon' : null;
         if (G.equip.shield === id && !G.inv[id]) G.equip.shield = null;
         return true;
+    }
+    // the cottage chest: what you own is the bag plus the chest, but only the bag goes out the door
+    const homeCount = (G) => Object.values(G.home.store).reduce((a, b) => a + b, 0);
+    const homeCap = (G) => HOME_LEVELS[G.home.lvl].cap;
+    const owned = (G, id) => (G.inv[id] || 0) + (G.home.store[id] || 0);
+    // how many of id may leave the bag: never the last copy of something you are wearing
+    function movable(G, id) {
+        const n = G.inv[id] || 0;
+        return (G.equip.weapon === id || G.equip.shield === id) ? Math.max(0, n - 1) : n;
+    }
+    function stash(G, id, n) {
+        const k = Math.min(n, movable(G, id), homeCap(G) - homeCount(G));
+        if (k <= 0) return 0;
+        G.inv[id] -= k;
+        if (G.inv[id] <= 0) delete G.inv[id];
+        G.home.store[id] = (G.home.store[id] || 0) + k;
+        return k;
+    }
+    // what you can hand over or use up: the bag (keeping the last worn copy) and the chest
+    const spare = (G, id) => movable(G, id) + (G.home.store[id] || 0);
+    function takeOwned(G, id, n) {
+        const fromBag = Math.min(n, movable(G, id));
+        if (fromBag) takeItem(G, id, fromBag);
+        const rest = n - fromBag;
+        if (rest > 0) { G.home.store[id] -= rest; if (G.home.store[id] <= 0) delete G.home.store[id]; }
+    }
+    // put n of id into the bag, then the chest; returns how many did not fit
+    function giveHome(G, id, n) {
+        const isNew = !G.codex[id];
+        G.codex[id] = 1;
+        const a = Math.max(0, Math.min(n, G.invCap - bagCount(G)));
+        if (a) G.inv[id] = (G.inv[id] || 0) + a;
+        const b = Math.max(0, Math.min(n - a, homeCap(G) - homeCount(G)));
+        if (b) G.home.store[id] = (G.home.store[id] || 0) + b;
+        G.found += a + b;
+        return { left: n - a - b, isNew, toChest: b };
+    }
+    function fetchHome(G, id, n) {
+        const k = Math.min(n, G.home.store[id] || 0, G.invCap - bagCount(G));
+        if (k <= 0) return 0;
+        G.home.store[id] -= k;
+        if (G.home.store[id] <= 0) delete G.home.store[id];
+        G.inv[id] = (G.inv[id] || 0) + k;
+        return k;
     }
     const atk = (G) => (G.equip.weapon ? ITEMS[G.equip.weapon].atk : 0);
     const def = (G) => (G.equip.shield ? ITEMS[G.equip.shield].def : 0);
@@ -130,8 +180,10 @@ const Sim = (() => {
         let cands = VILLAGERS[who].likes.filter((id) => obtainable(G, id) && !busy.has(id));
         if (!cands.length) cands = ['berry_jam', 'honey_tea', 'sea_salt_cookie'].filter((id) => !busy.has(id));
         if (!cands.length) return null;
-        // prefer things from the newest place a little, so a fresh unlock is felt
-        const item = pick(G, cands);
+        // neighbours mostly ask for things you would have to go and find: a hoard in the cottage chest
+        // should not answer every request before you leave the house
+        const fresh = cands.filter((id) => (G.inv[id] || 0) + (G.home.store[id] || 0) < 2);
+        const item = pick(G, fresh.length && rand(G) < 0.85 ? fresh : cands);
         const r = ITEMS[item].rarity;
         const n = r === 0 ? rint(G, 2, 3) : r === 1 ? rint(G, 1, 2) : 1;
         const happy = RARITY_HAPPY[r] + (n >= 2 ? 1 : 0);
@@ -140,6 +192,115 @@ const Sim = (() => {
         G.requests.push(req);
         return req;
     }
+    // ---------------------------------------------------------------- letters from far away
+    const siteOf = (G) => DIG_SITES[Math.floor(G.love.replies / 2) % DIG_SITES.length];
+    const siteIdx = (G) => Math.floor(G.love.replies / 2) % DIG_SITES.length;
+    const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    const aName = (id) => { const n = ITEMS[id].name; return (/^[AEIOU]/.test(n) ? 'an ' : 'a ') + n; };
+    function giftScore(id) {
+        const it = ITEMS[id];
+        return (SWEETHEART.loves.includes(id) ? 3 : SWEETHEART.likes.includes(id) ? 2 : it.craft ? 2 : 1) + (it.rarity >= 2 ? 1 : 0);
+    }
+    function greeting(G) {
+        const h = G.love.hearts, P = G.player.name;
+        return h < 24 ? `Dear ${P},` : h < 72 ? `My dearest ${P},` : `${P}, my love,`;
+    }
+    function signoff(G) {
+        return pick(G, ['Yours, under the same stars,', 'With all my love, and a little sand,', 'Missing you from the far side of the map,', 'Love, from a tent full of maps,']) + '\n' + G.love.name;
+    }
+    function postMail(G, kind, lines, items, site = siteIdx(G)) {
+        const L = G.love;
+        const m = { id: L.nextMail++, day: G.day, kind, site, lines, items, encl: { ...items }, read: false };
+        L.mail.push(m);
+        // keep the post box tidy: the oldest letters that are read and empty go first
+        while (L.mail.length > 60) { const i = L.mail.findIndex((x) => x.read && !Object.keys(x.items).length); if (i < 0) break; L.mail.splice(i, 1); }
+        ev(G, 'mail', { id: m.id, kind });
+        return m;
+    }
+    function writeCard(G) {
+        const L = G.love, S = siteOf(G), small = pick(G, S.smalls);
+        const first = !L.mail.length;
+        const lines = [greeting(G)];
+        if (first) {
+            lines.push(`I have arrived at ${S.name}! The journey took forever, and I thought about you the whole way.`);
+            lines.push('Will you write to me? Pack a parcel at the post desk in your cottage, and the post cart will find me wherever I am digging. I will send back whatever treasures I can.');
+        } else lines.push(pick(G, S.news));
+        lines.push(`Here is ${aName(small)} I found on my walk. For your workshop!`);
+        lines.push(signoff(G));
+        postMail(G, 'card', lines, { [small]: 1 });
+    }
+    function writeReply(G, P) {
+        const L = G.love, S = siteOf(G), here = siteIdx(G);
+        const score = P.items.reduce((a, id) => a + giftScore(id), 0);
+        L.given = L.given || {};
+        L.hearts += 1 + score + (P.letter === 'poem' ? 2 : P.letter === 'miss' ? 1 : 0);
+        const lines = [greeting(G)];
+        if (!P.items.length) lines.push('No parcel this time, but a letter from you is the best thing the post cart brings.');
+        else {
+            const best = P.items.slice().sort((a, b) => giftScore(b) - giftScore(a))[0], nm = ITEMS[best].name;
+            const again = L.given[best] || 0;
+            if (again >= 2) lines.push(pick(G, [`Another ${nm}! I am starting a collection. The others call it my Hearthbloom shelf.`, `One more ${nm}! I have lined them up along the tent pole, and they catch the morning light.`, `You know me too well: another ${nm}. I never get tired of them.`]));
+            else if (again === 1) lines.push(pick(G, [`A second ${nm}! Now I have a matching pair, one for each pocket.`, `Another ${nm}! I gave the first one pride of place, and now this one gets the other side of the desk.`]));
+            else if (SWEETHEART.loves.includes(best)) lines.push(pick(G, [`The ${nm}! How did you know? It is on my field desk right now, and everyone who walks past asks about it.`, `Oh, the ${nm}. I opened the parcel and had to sit down for a minute. It is perfect.`, `I have wanted ${aName(best)} for so long and never told anyone. You just knew.`]));
+            else if (ITEMS[best].craft) lines.push(pick(G, [`You made the ${nm} yourself? I can tell, and I love it. I keep turning it over in my hands.`, `The ${nm} is so neatly made. I showed the whole team and said "my sweetheart made this" about nine times.`]));
+            else if (SWEETHEART.likes.includes(best)) lines.push(pick(G, [`Thank you for the ${nm}! It made the whole tent feel like Hearthbloom.`, `The ${nm} smells like home. I keep it by my pillow.`, `A ${nm}! A little piece of Hearthbloom, all the way out here.`]));
+            else lines.push(pick(G, [`The ${nm} arrived safe in your neat brown paper. Thank you, love.`, `Thank you for the ${nm}. The post cart driver said it was the best-wrapped parcel on the whole route.`]));
+            for (const id of new Set(P.items)) L.given[id] = (L.given[id] || 0) + 1;
+            const others = [...new Set(P.items.filter((id) => id !== best))].map((id) => ITEMS[id].name);
+            if (others.length) lines.push(`And the ${andList(others)}, too! You spoil me.`);
+        }
+        const vn = VILLAGERS[pick(G, G.residents)].name;
+        if (P.letter === 'news') lines.push(pick(G, [`I laughed at your news from home. Tell ${vn} I said hello!`, `Your news made me so homesick, in the nicest way. Is ${vn} still doing that thing they always do? Of course they are.`, `I read your news out loud at supper. Everyone wants to visit Hearthbloom now, especially to meet ${vn}.`]));
+        else if (P.letter === 'miss') lines.push(pick(G, ['I miss you too. I keep your letters tucked in my hat band, so they come everywhere with me.', 'I miss you too, every day. When I look up at night I remember we see the same moon.', 'I miss you too. I counted: it is exactly halfway around the world, and I would walk it.']));
+        else if (P.letter === 'poem') lines.push(pick(G, ['Your poem! I read it aloud to the whole camp, then sent everyone away so I could read it again by myself.', 'I have learned your poem by heart. I say it to myself while I sift the sand.', 'Another poem! I pressed it inside my field journal, between a map and a dried flower.']));
+        if (P.letter === 'dig') lines.push(pick(G, S.dig)); else lines.push(pick(G, S.news));
+        // the enclosure: one artifact from this dig (the rare ones only for a lovely parcel), and small finds
+        const items = {};
+        const arts = S.artifacts.filter((id) => ITEMS[id].rarity < 3 || score >= 5);
+        const fresh = arts.filter((id) => !G.codex[id]);
+        const art = arts.length ? pick(G, fresh.length ? fresh : arts) : null;
+        if (art) items[art] = 1;
+        const nSmall = 1 + (score >= 3 ? 1 : 0) + (score >= 6 ? 1 : 0) + (art ? 0 : 1);
+        for (let i = 0; i < nSmall; i++) { const sm = pick(G, S.smalls); items[sm] = (items[sm] || 0) + 1; }
+        const smallNames = andList(Object.keys(items).filter((id) => id !== art).map((id) => (items[id] > 1 ? `${items[id]} ${ITEMS[id].name}s` : aName(id))));
+        lines.push(art ? `I have tucked in ${aName(art)} from the dig (the team said I could keep this one), and ${smallNames} for your workshop.`
+            : `Nothing from the dig this time; I am saving something special for a very special parcel. Here are ${smallNames} for your workshop.`);
+        if (!L.compass && L.hearts >= SWEETHEART.compassAt) {
+            L.compass = true;
+            items.brass_compass = 1;
+            lines.push('I am also sending my compass. I have carried it on every dig, and the needle has always pointed to you. Keep it safe until I come home.');
+        }
+        lines.push(signoff(G));
+        L.replies++;
+        const m = postMail(G, 'reply', lines, items, here);
+        m.hearts = L.hearts;
+        // two replies from each place, then she packs up for the next dig
+        if (L.replies % 2 === 0) ev(G, 'newSite', { site: siteIdx(G) });
+    }
+    function postDay(G) {
+        const L = G.love, leg = G.residents.includes('pebble') ? 1 : 2;
+        const P = L.parcel;
+        let wrote = false;
+        if (P) {
+            if (!P.got && G.day >= P.arrive) { P.got = true; P.reply = G.day + leg; ev(G, 'parcelGot'); }
+            if (P.got && G.day >= P.reply) { writeReply(G, P); L.parcel = null; wrote = true; }
+        }
+        if (!wrote && G.day >= L.nextCard) { writeCard(G); wrote = true; }
+        if (wrote && L.nextCard <= G.day) L.nextCard = G.day + rint(G, 5, 7);
+    }
+    const unread = (G) => G.love.mail.filter((m) => !m.read).length;
+    const loveHearts = (G) => Math.min(10, Math.floor(G.love.hearts / SWEETHEART.heartPts));
+    function canWrite(G, kind) {
+        const k = LETTER_KINDS[kind];
+        return !!k && (!k.needs || owned(G, k.needs) > 0);
+    }
+    function canCraft(G, r) { return Object.keys(r.use).every((id) => spare(G, id) >= r.use[id]); }
+    // room for what a recipe makes, counting the room its ingredients leave behind in the bag
+    function craftRoom(G, r) {
+        const freed = Object.keys(r.use).reduce((a, id) => a + Math.min(r.use[id], movable(G, id)), 0);
+        return Math.max(0, G.invCap - bagCount(G)) + freed + Math.max(0, homeCap(G) - homeCount(G)) >= (r.n || 1);
+    }
+
     function startDay(G, why = 'sleep') {
         G.day += 1;
         G.phase = 'morning';
@@ -161,7 +322,9 @@ const Sim = (() => {
                 if (makeRequest(G, who)) visitors.push(who);
             }
         }
-        ev(G, 'day', { day: G.day, visitors, why });
+        const before = unread(G);
+        postDay(G);
+        ev(G, 'day', { day: G.day, visitors, why, mail: unread(G) - before });
     }
     function applyMilestones(G) {
         while (G.milestone < MILESTONES.length && G.happiness >= MILESTONES[G.milestone].at) {
@@ -672,8 +835,10 @@ const Sim = (() => {
             case 'give': {
                 if (G.mode !== 'village') return false;
                 const r = G.requests.find((q) => q.id === cmd.id);
-                if (!r || !has(G, r.item, r.n)) return false;
-                takeItem(G, r.item, r.n);
+                if (!r || owned(G, r.item) < r.n) return false;
+                const fromBag = Math.min(r.n, G.inv[r.item] || 0);
+                if (fromBag) takeItem(G, r.item, fromBag);
+                if (r.n > fromBag) { G.home.store[r.item] -= r.n - fromBag; if (G.home.store[r.item] <= 0) delete G.home.store[r.item]; }
                 G.requests = G.requests.filter((q) => q !== r);
                 G.acorns += r.acorns;
                 G.happiness += r.happy;
@@ -709,6 +874,84 @@ const Sim = (() => {
                 const a = RARITY_VALUE[it.rarity];
                 G.acorns += a;
                 ev(G, 'sell', { item: cmd.id, acorns: a });
+                return true;
+            }
+            case 'stash': {
+                if (G.mode !== 'village' || !ITEMS[cmd.id]) return false;
+                if (homeCount(G) >= homeCap(G)) { ev(G, 'homeFull'); return false; }
+                const k = stash(G, cmd.id, Math.max(1, cmd.n | 0));
+                if (!k) return false;
+                ev(G, 'stash', { item: cmd.id, n: k });
+                return true;
+            }
+            case 'fetch': {
+                if (G.mode !== 'village' || !ITEMS[cmd.id] || !G.home.store[cmd.id]) return false;
+                if (bagCount(G) >= G.invCap) { ev(G, 'bagFull', { item: cmd.id }); return false; }
+                const k = fetchHome(G, cmd.id, Math.max(1, cmd.n | 0));
+                if (!k) return false;
+                ev(G, 'fetch', { item: cmd.id, n: k });
+                return true;
+            }
+            case 'stashAll': {
+                // put away every material and treasure; treats and gear stay packed
+                if (G.mode !== 'village') return false;
+                let moved = 0;
+                for (const id of Object.keys(G.inv)) if (HOME_STASH_CATS.includes(ITEMS[id].cat)) moved += stash(G, id, G.inv[id]);
+                if (!moved) { if (homeCount(G) >= homeCap(G)) ev(G, 'homeFull'); return false; }
+                ev(G, 'stash', { n: moved, all: true });
+                return true;
+            }
+            case 'send': {
+                // a parcel to your sweetheart: up to three gifts from the bag or the chest, a letter, and postage
+                const L = G.love, ids = Array.isArray(cmd.items) ? cmd.items.slice(0, PARCEL_MAX + 1) : [];
+                if (G.mode !== 'village' || L.parcel || ids.length > PARCEL_MAX || !canWrite(G, cmd.letter) || G.acorns < POSTAGE) return false;
+                const need = {};
+                for (const id of ids) { if (!ITEMS[id]) return false; need[id] = (need[id] || 0) + 1; }
+                if (Object.keys(need).some((id) => spare(G, id) < need[id])) return false;
+                for (const id of Object.keys(need)) takeOwned(G, id, need[id]);
+                G.acorns -= POSTAGE;
+                const leg = G.residents.includes('pebble') ? 1 : 2;
+                L.parcel = { items: ids, letter: cmd.letter, day: G.day, arrive: G.day + leg, got: false };
+                L.sent++;
+                ev(G, 'send', { items: ids, letter: cmd.letter, days: leg * 2 });
+                return true;
+            }
+            case 'readMail': {
+                // open a letter: what she enclosed goes to the bag, then the chest; what does not fit stays in the envelope
+                const m = G.love.mail.find((x) => x.id === cmd.id);
+                if (G.mode !== 'village' || !m) return false;
+                const first = !m.read;
+                m.read = true;
+                const got = {};
+                let left = 0;
+                for (const id of Object.keys(m.items)) {
+                    const r = giveHome(G, id, m.items[id]);
+                    const k = m.items[id] - r.left;
+                    if (k) { got[id] = k; if (r.isNew) ev(G, 'item', { item: id, n: k, isNew: true, from: 'mail' }); }
+                    left += r.left;
+                    if (r.left) m.items[id] = r.left; else delete m.items[id];
+                }
+                if (left) ev(G, 'bagFull', { item: Object.keys(m.items)[0] });
+                ev(G, 'readMail', { id: m.id, kind: m.kind, first, got, left });
+                return first || Object.keys(got).length > 0;
+            }
+            case 'craft': {
+                const r = RECIPES.find((x) => x.out === cmd.id);
+                if (G.mode !== 'village' || !r || !canCraft(G, r)) return false;
+                const n = r.n || 1;
+                if (!craftRoom(G, r)) { ev(G, 'bagFull', { item: r.out }); return false; }
+                for (const id of Object.keys(r.use)) takeOwned(G, id, r.use[id]);
+                const g = giveHome(G, r.out, n);
+                ev(G, 'craft', { item: r.out, n, isNew: g.isNew });
+                if (g.isNew) ev(G, 'item', { item: r.out, n, isNew: true, from: 'craft' });
+                return true;
+            }
+            case 'upgradeHome': {
+                const nx = HOME_LEVELS[G.home.lvl + 1];
+                if (G.mode !== 'village' || !nx || G.acorns < nx.cost) return false;
+                G.acorns -= nx.cost;
+                G.home.lvl++;
+                ev(G, 'homeUp', { lvl: G.home.lvl, cap: nx.cap });
                 return true;
             }
             case 'equip': {
@@ -803,6 +1046,10 @@ const Sim = (() => {
             const nm = cmd.name.replace(/[^\p{L}\p{N} '\-]/gu, '').trim().slice(0, 14);
             if (nm) G.player.name = nm;
         }
+        if (typeof cmd.love === 'string') {
+            const nm = cmd.love.replace(/[^\p{L}\p{N} '\-]/gu, '').trim().slice(0, 14);
+            if (nm) G.love.name = nm;
+        }
         if (cmd.look) {
             for (const k of LOOK_KEYS) {
                 const v = cmd.look[k] | 0;
@@ -821,6 +1068,15 @@ const Sim = (() => {
         const G = JSON.parse(JSON.stringify(d));
         G.events = [];
         for (const v of VILLAGER_IDS) if (typeof G.friends[v] !== 'number') G.friends[v] = 0;
+        // saves from before the cottage chest get an empty one
+        if (!G.home || typeof G.home !== 'object') G.home = { store: {}, lvl: 0 };
+        if (!G.home.store || typeof G.home.store !== 'object') G.home.store = {};
+        G.home.lvl = clamp(G.home.lvl | 0, 0, HOME_LEVELS.length - 1);
+        // saves from before the letters: she writes her first postcard the next morning
+        if (!G.love || typeof G.love !== 'object') G.love = { ...newLove(), nextCard: G.day + 1 };
+        const L0 = newLove();
+        for (const k of Object.keys(L0)) if (G.love[k] === undefined) G.love[k] = L0[k];
+        if (!Array.isArray(G.love.mail)) G.love.mail = [];
         return G;
     }
 
@@ -862,15 +1118,36 @@ const Sim = (() => {
             return { t: 'bonk' };
         }
         if (G.mode === 'village') {
-            const r = G.requests.find((q) => has(G, q.item, q.n));
+            const r = G.requests.find((q) => owned(G, q.item) >= q.n);
             if (r) return { t: 'give', id: r.id };
+            const up = HOME_LEVELS[G.home.lvl + 1];
+            if (up && G.acorns >= up.cost + 40) return { t: 'upgradeHome' };
+            // letters: open them, make what the workshop can, and keep a parcel on its way
+            const m = G.love.mail.find((x) => !x.read || (Object.keys(x.items).length && bagCount(G) < G.invCap - 2));
+            if (m && !m.read) return { t: 'readMail', id: m.id };
+            const wantedNow = new Set(G.requests.map((q) => q.item));
+            for (const r of RECIPES) {
+                if (!canCraft(G, r) || !craftRoom(G, r) || Object.keys(r.use).some((id) => wantedNow.has(id))) continue;
+                const it = ITEMS[r.out], have = owned(G, r.out) + (G.equip.weapon === r.out || G.equip.shield === r.out ? 1 : 0);
+                const better = it.cat === 'gear' && (it.atk || it.def || 0) > (G.equip[it.slot] ? (ITEMS[G.equip[it.slot]].atk || ITEMS[G.equip[it.slot]].def || 0) : 0);
+                if (have === 0 || better || (SWEETHEART.loves.includes(r.out) && have < 2)) return { t: 'craft', id: r.out };
+            }
+            if (!G.love.parcel && G.acorns >= POSTAGE + 10) {
+                const gifts = [];
+                const ok = (id) => !wantedNow.has(id) && ITEMS[id].cat !== 'gear' && (ITEMS[id].cat !== 'treat' || owned(G, id) > 2) && id !== 'feather_quill' && id !== 'brass_compass';
+                const pool = [...new Set([...Object.keys(G.inv), ...Object.keys(G.home.store)])].filter(ok).sort((a, b) => giftScore(b) - giftScore(a) || ITEMS[b].rarity - ITEMS[a].rarity);
+                for (const id of pool) { let k = Math.min(spare(G, id), PARCEL_MAX - gifts.length); while (k-- > 0) gifts.push(id); if (gifts.length >= PARCEL_MAX) break; }
+                const letter = canWrite(G, 'poem') ? 'poem' : ['dig', 'miss', 'news'][G.love.sent % 3];
+                return { t: 'send', items: gifts, letter };
+            }
             for (const id of Object.keys(G.inv)) {
                 const it = ITEMS[id];
                 if (it.cat === 'gear' && (G.equip[it.slot] ? (it.atk || it.def || 0) > (ITEMS[G.equip[it.slot]].atk || ITEMS[G.equip[it.slot]].def || 0) : true)) return { t: 'equip', id };
             }
             const treats = Object.keys(G.inv).filter((id) => ITEMS[id].cat === 'treat').reduce((a, id) => a + G.inv[id], 0);
             if (treats < 3 && G.acorns >= 12 && bagCount(G) < G.invCap) return { t: 'buy', id: 'honey_tea' };
-            // sell what nobody wants when the bag is nearly full
+            // when the bag is nearly full, put finds away at home; sell only once the chest is full too
+            if (bagCount(G) >= G.invCap - 3 && homeCount(G) < homeCap(G) && Object.keys(G.inv).some((id) => HOME_STASH_CATS.includes(ITEMS[id].cat))) return { t: 'stashAll' };
             if (bagCount(G) >= G.invCap - 3) {
                 const wanted = new Set(G.requests.map((q) => q.item));
                 const spare = Object.keys(G.inv).find((id) => ITEMS[id].cat !== 'gear' && ITEMS[id].cat !== 'treat' && !wanted.has(id) && !G.residents.some((v) => VILLAGERS[v].likes.includes(id)));
@@ -922,7 +1199,8 @@ const Sim = (() => {
     return {
         SAVE_V, OW, OH, DN, DIRS,
         newGame, act, serialize, deserialize,
-        bagCount, has, atk, def, codexPct, obtainable,
+        bagCount, has, owned, homeCount, homeCap, atk, def, codexPct, obtainable,
+        spare, canCraft, craftRoom, canWrite, unread, loveHearts, giftScore, siteOf, siteIdx,
         outdoorPath, dunMap, dunCell, dunGather, blockedTile,
         makeBot, botCmd, hash, rollItem, pool,
     };

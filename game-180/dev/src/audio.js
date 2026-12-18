@@ -55,7 +55,7 @@ const Sound = (() => {
     }
     function loadMedia() {
         for (const n of MEDIA_SFX) decode('sfx-' + n);
-        for (const v of VILLAGER_IDS) { decode(`voice-${v}-hello`); decode(`voice-${v}-thanks`); }
+        for (const v of [...VILLAGER_IDS, 'elodie']) { decode(`voice-${v}-hello`); decode(`voice-${v}-thanks`); }
         for (const th of ['village', 'explore']) {
             const url = MEDIA['music-' + th];
             if (!url || music[th]) continue;

@@ -2,7 +2,7 @@
 // Every change to the game goes through act(); the view, the sound and the panels answer its events.
 
 const MEDIA = (() => { try { return JSON.parse(document.getElementById('media').textContent || '{}'); } catch { return {}; } })();
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const SAVE_KEY = 'hearthbloom.v1';
 const SET_KEY = 'hearthbloom.v1.settings';
 const params = new URLSearchParams(location.search);
@@ -79,6 +79,12 @@ function soundFor(evs) {
             case 'festival': setTimeout(() => Sound.play('fanfare'), 1200); break;
             case 'nap': Sound.play('nap'); break;
             case 'buy': case 'sell': Sound.play('coin'); break;
+            case 'stash': case 'fetch': Sound.play('chest', 0.5, 1.2); break;
+            case 'homeUp': Sound.play('bloom'); break;
+            case 'send': case 'readMail': Sound.play('page'); break;
+            case 'mail': setTimeout(() => Sound.play('chest', 0.6, 1.3), 500); break;
+            case 'craft': Sound.play('pickup', 0.8, 0.9); break;
+            case 'homeFull': Sound.play('bump'); break;
             case 'equip': case 'look': Sound.play('blip'); break;
             case 'secret': Sound.play('secret'); break;
             case 'floor': Sound.play('stairs'); break;
@@ -101,6 +107,7 @@ const UI = (() => {
     const iconHTML = (id, sil = false) => `<canvas class="ic" data-icon="${id}"${sil ? ' data-sil="1"' : ''} width="16" height="16"></canvas>`;
     function paintIcons(root) {
         for (const c of root.querySelectorAll('canvas[data-icon]')) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(Art.icon(c.dataset.icon, c.dataset.sil === '1'), 0, 0); }
+        for (const c of root.querySelectorAll('canvas[data-pc]')) { c.width = Art.PC.w; c.height = Art.PC.h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(Art.postcard(c.dataset.pc), 0, 0); }
         for (const c of root.querySelectorAll('canvas[data-mon]')) { c.width = 32; c.height = 32; c.getContext('2d').drawImage(Art.monster(c.dataset.mon, c.dataset.sil === '1'), 0, 0); }
     }
     const por = (who) => MEDIA['por-' + who] || '';
@@ -112,6 +119,8 @@ const UI = (() => {
         if (it.chest) out.push(`a chest in ${ZONES[it.chest].name}${it.minFloor ? ` (B${it.minFloor}F or deeper)` : ''}`);
         if (it.price) out.push('the market');
         if (it.gift) out.push(`a gift from a ${MONSTERS[it.gift].name} friend`);
+        if (it.from) { const site = DIG_SITES.find((d) => d.artifacts.includes(id)); out.push(`letters from ${G ? G.love.name : SWEETHEART.name}${site ? ' at ' + site.name : ''}`); }
+        if (it.craft) out.push('your workshop');
         if (id === 'wooden_spoon') out.push('your own kitchen drawer');
         return out.join('; or ');
     };
@@ -162,19 +171,21 @@ const UI = (() => {
         const eve = G.phase === 'evening';
         let h = `<div class="ph"><h2>${eve ? '🌙' : '☀️'} Hearthbloom</h2><small>${eve ? 'Evening' : 'Morning'} · Day ${G.day}</small></div>`;
         if (G.festival) h += `<div class="card" style="background:#fff0c0">🎉 <b>The Hearthbloom Festival!</b> The whole village is in bloom. Keep exploring: the Codex still has secrets.</div>`;
+        const nUnread = Sim.unread(G);
+        if (nUnread) h += `<div class="card req mail-card" data-act="mail" role="button" tabindex="0" aria-label="Open the letter from ${esc(G.love.name)}"><img class="por px" src="${por('elodie')}" alt=""><div><div class="who">💌 ${nUnread > 1 ? nUnread + ' letters' : 'A letter'} from ${esc(G.love.name)}!</div><div class="have ok">Tap to open it.</div></div></div>`;
         if (!G.requests.length) h += `<p class="hint">No one needs anything right now. New visitors come every morning.</p>`;
         for (const r of G.requests) {
-            const v = VILLAGERS[r.who], have = G.inv[r.item] || 0, ok = have >= r.n;
+            const v = VILLAGERS[r.who], have = Sim.owned(G, r.item), ok = have >= r.n;
             h += `<div class="card req" data-act="req" data-id="${r.id}" role="button" tabindex="0" aria-label="${esc(v.name)} wants ${r.n} ${esc(ITEMS[r.item].name)}">
                 <img class="por px" src="${por(r.who)}" alt="">
                 <div><div class="who">${esc(v.name)} <small>${esc(v.title)}</small></div>
                 <div class="need">${iconHTML(r.item)} ${r.n}× ${esc(ITEMS[r.item].name)}</div>
-                <div class="have ${ok ? 'ok' : ''}">${ok ? '✔ Ready to give!' : `You have ${have}/${r.n}`} · 🌸+${r.happy} 🌰+${r.acorns}</div></div></div>`;
+                <div class="have ${ok ? 'ok' : ''}">${ok ? '✔ Ready to give!' : `You have ${have}/${r.n}`}${G.home.store[r.item] ? ' (🏡 ' + G.home.store[r.item] + ')' : ''} · 🌸+${r.happy} 🌰+${r.acorns}</div></div></div>`;
         }
         h += `<div class="row-btns">${eve ? '<button class="btn primary" data-act="sleep">🌙 Sleep <kbd>Space</kbd></button>' : '<button class="btn primary" data-act="setOut">🗺️ Set out <kbd>Space</kbd></button>'}</div>`;
         h += `<div class="grid-btns">
             <button class="btn" data-act="bag">🎒 Bag</button><button class="btn" data-act="codex">📖 Codex</button><button class="btn" data-act="market">🧺 Market</button>
-            <button class="btn" data-act="friends">💞 Villagers</button><button class="btn" data-act="wardrobe">👗 Wardrobe</button><button class="btn" data-act="menu">☰ Menu</button></div>`;
+            <button class="btn" data-act="friends">💞 Villagers</button><button class="btn" data-act="wardrobe">👗 Wardrobe</button><button class="btn" data-act="cottage">🏡 Cottage</button></div>`;
         const nm = nextMilestone();
         if (nm) {
             const prev = G.milestone ? MILESTONES[G.milestone - 1].at : 0;
@@ -273,7 +284,7 @@ const UI = (() => {
         doAct(b.dataset.act, b.dataset.id);
     });
     panel.addEventListener('keydown', (e) => {
-        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.req')) { e.preventDefault(); doAct('req', e.target.dataset.id); }
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.req')) { e.preventDefault(); doAct(e.target.dataset.act, e.target.dataset.id); }
     });
     function doAct(a, id) {
         Sound.play('click');
@@ -287,6 +298,8 @@ const UI = (() => {
             case 'friends': openSheet('friends'); break;
             case 'wardrobe': Creator.open('edit'); break;
             case 'menu': openSheet('menu'); break;
+            case 'cottage': openSheet('cottage'); break;
+            case 'mail': openMail(); break;
             case 'travel': sub = null; act({ t: 'travel', zone: id }); break;
             case 'floors': sub = sub === 'floors' ? null : 'floors'; render(); break;
             case 'floor': sub = null; act({ t: 'travel', zone: 'dungeon', floor: +id }); break;
@@ -347,9 +360,9 @@ const UI = (() => {
                 h = `<div class="talk"><img class="px" src="${por(s.who)}" alt=""><div class="speech">${esc(v.thanks)}<div class="need">🌸 +${s.happy} happiness · 🌰 +${s.acorns}</div><p class="hearts">${hearts(G.friends[s.who])}</p></div></div>`;
                 f = `<button class="btn primary" data-sa="close">Yay! 💛</button>`;
             } else if (r) {
-                const have = G.inv[r.item] || 0, ok = have >= r.n;
+                const have = Sim.owned(G, r.item), ok = have >= r.n, atHome = G.home.store[r.item] || 0;
                 h = `<div class="talk"><img class="px" src="${por(r.who)}" alt="${esc(v.name)}"><div class="speech">${esc(v.ask[r.line])} <b>${r.n}× ${esc(ITEMS[r.item].name)}</b>?
-                    <div class="need">${iconHTML(r.item)} You have ${have}/${r.n}</div>
+                    <div class="need">${iconHTML(r.item)} You have ${have}/${r.n}${atHome ? ` <small>(${atHome} in your cottage)</small>` : ''}</div>
                     <p class="hint">Found in: ${esc(zoneWhere(r.item))}.<br>Reward: 🌸 +${r.happy} happiness, 🌰 +${r.acorns}, and ${esc(v.name)}'s friendship.</p></div></div>`;
                 f = `<button class="btn" data-sa="decline">Sorry, not this time</button><button class="btn" data-sa="close">Later</button>${ok ? '<button class="btn primary" data-sa="give">🎁 Give</button>' : ''}`;
             }
@@ -370,6 +383,7 @@ const UI = (() => {
                 if (it.cat === 'gear') f += G.equip[it.slot] === sel ? (it.slot === 'shield' ? `<button class="btn" data-sa="unequip">Take off</button>` : '<span class="hint">Equipped</span>') : `<button class="btn primary" data-sa="equip" data-id="${sel}">Equip</button>`;
                 if (it.cat === 'treat' && G.mode !== 'battle') f += `<button class="btn primary" data-sa="use" data-id="${sel}">Eat</button>`;
             }
+            if (G.mode === 'village') f += `<button class="btn" data-sa="open" data-id="cottage">🏡 Cottage</button>`;
             f += `<button class="btn" data-sa="close">Close</button>`;
             sheetState.sel = sel;
         } else if (k === 'codex') {
@@ -390,26 +404,94 @@ const UI = (() => {
                 }).join('')}</div>`;
             } else {
                 const st = G.stats;
-                h = `<table style="width:100%;font-size:14px">${[['Days in Hearthbloom', G.day], ['Requests completed', st.requests], ['Treasures found', G.found], ['Chests opened', st.chests], ['Secret walls found', st.secrets], ['Monsters befriended', st.friends], ['Monsters tuckered out', st.wins], ['Naps taken', st.naps], ['Deepest floor', 'B' + G.dun.maxFloor + 'F'], ['Neighbours', G.residents.length + ' / ' + VILLAGER_IDS.length]].map(([a, b]) => `<tr><td>${a}</td><td style="text-align:right"><b>${b}</b></td></tr>`).join('')}</table>`;
+                h = `<table style="width:100%;font-size:14px">${[['Days in Hearthbloom', G.day], ['Requests completed', st.requests], ['Treasures found', G.found], ['Chests opened', st.chests], ['Secret walls found', st.secrets], ['Monsters befriended', st.friends], ['Monsters tuckered out', st.wins], ['Naps taken', st.naps], ['Deepest floor', 'B' + G.dun.maxFloor + 'F'], ['Neighbours', G.residents.length + ' / ' + VILLAGER_IDS.length], ['Parcels sent to ' + G.love.name, G.love.sent], ['Letters from ' + G.love.name, G.love.mail.length], [G.love.name + "'s hearts", Sim.loveHearts(G) + ' / 10']].map(([a, b]) => `<tr><td>${a}</td><td style="text-align:right"><b>${b}</b></td></tr>`).join('')}</table>`;
             }
             f = `<button class="btn primary" data-sa="close">Close</button>`;
         } else if (k === 'market') {
             const tab = s.tab || 'buy';
             head = `🧺 Market · 🌰 ${G.acorns}`;
-            tabs([['buy', 'Buy treats'], ['sell', 'Sell']], tab, (t) => { sheetState.tab = t; fillSheet(); });
+            tabs([['buy', 'Buy treats'], ['sell', 'Sell']], tab, (t) => { sheetState.tab = t; sheetState.pending = null; fillSheet(); });
             if (tab === 'buy') {
                 const list = ITEM_IDS.filter((id) => ITEMS[id].price);
                 h = `<p class="hint">Pip's bakery and Lumi's potion cart. Treats heal, give energy, and make monster friends.</p><div class="zone-list">${list.map((id) => `<button class="btn zone-btn" data-sa="buy" data-id="${id}" ${G.acorns < ITEMS[id].price ? 'disabled' : ''}>${iconHTML(id)}<span>${esc(ITEMS[id].name)} · 🌰 ${ITEMS[id].price} <small>${ITEMS[id].heal ? `+${ITEMS[id].heal} HP ` : ''}${ITEMS[id].energy ? `+${ITEMS[id].energy} ⚡ ` : ''}· you have ${G.inv[id] || 0}</small></span></button>`).join('')}</div>`;
             } else {
                 const wanted = new Set(G.requests.map((q) => q.item));
                 const ids = Object.keys(G.inv).filter((id) => !((G.equip.weapon === id || G.equip.shield === id) && G.inv[id] <= 1));
-                h = `<p class="hint">Tap to sell one. 💌 marks something a neighbour asked for.</p><div class="igrid">${ids.map((id) => `<button class="islot r${ITEMS[id].rarity}" data-sa="sell" data-id="${id}" aria-label="Sell ${esc(ITEMS[id].name)} for ${RARITY_VALUE[ITEMS[id].rarity]} acorns">${iconHTML(id)}<span class="n">${G.inv[id]}</span><span class="eq">${wanted.has(id) ? '💌' : '🌰' + RARITY_VALUE[ITEMS[id].rarity]}</span></button>`).join('')}</div>`;
-                if (!ids.length) h += '<p class="hint">Nothing to sell.</p>';
+                // a tap only picks the item: selling asks first, so nothing is lost to a stray click
+                const pid = s.pending && ids.includes(s.pending) ? s.pending : null;
+                if (pid) {
+                    const it = ITEMS[pid], n = G.inv[pid], price = RARITY_VALUE[it.rarity];
+                    const asks = G.requests.filter((q) => q.item === pid).map((q) => esc(VILLAGERS[q.who].name));
+                    const notes = [
+                        asks.length ? `💌 ${asks.join(' and ')} asked for this!` : '',
+                        n <= 1 ? 'This is your last one.' : '',
+                        n <= 1 && it.rarity >= 2 ? `${RARITY[it.rarity]} things are hard to find again.` : '',
+                    ].filter(Boolean);
+                    h = `<div class="sell-confirm" role="group" aria-label="Sell ${esc(it.name)}?"><h3>Sell this?</h3>${detail(pid, true)}
+                        <p>You have <b>${n}</b>. Sell <b>1</b> for <b>🌰 ${price}</b>?</p>
+                        ${notes.map((t) => `<p class="warn">${t}</p>`).join('')}
+                        <div class="sc-btns"><button class="btn primary" data-sa="sellNo">Keep it</button><button class="btn danger" data-sa="sellYes" data-id="${pid}">Sell for 🌰 ${price}</button></div></div>`;
+                } else h = `<p class="hint">Tap something to sell it; you'll be asked first. 💌 marks something a neighbour asked for.</p><div class="igrid">${ids.map((id) => `<button class="islot r${ITEMS[id].rarity}" data-sa="sell" data-id="${id}" aria-label="Sell ${esc(ITEMS[id].name)} for ${RARITY_VALUE[ITEMS[id].rarity]} acorns">${iconHTML(id)}<span class="n">${G.inv[id]}</span><span class="eq">${wanted.has(id) ? '💌' : '🌰' + RARITY_VALUE[ITEMS[id].rarity]}</span></button>`).join('')}</div>`;
+                if (!pid && !ids.length) h += '<p class="hint">Nothing to sell.</p>';
             }
             f = `<button class="btn primary" data-sa="close">Done</button>`;
+        } else if (k === 'cottage') {
+            const tab = s.tab || 'chest';
+            tabs([['chest', '📦 Chest'], ['workshop', '🔨 Workshop'], ['post', `💌 Post${Sim.unread(G) ? ' •' : ''}`]], tab, (t) => { sheetState = { tab: t }; fillSheet(); $('sheet-box').scrollTop = 0; });
+            head = `🏡 ${G.player.name}'s Cottage`;
+            if (tab === 'workshop') { [h, f] = workshopView(s); }
+            else if (tab === 'post') { [h, f] = postView(s); }
+            else {
+            const L = HOME_LEVELS[G.home.lvl], nx = HOME_LEVELS[G.home.lvl + 1];
+            const bagN = Sim.bagCount(G), homeN = Sim.homeCount(G), cap = Sim.homeCap(G);
+            head = `🏡 ${G.player.name}'s Cottage`;
+            const order = (a, b) => Object.keys(CATS).indexOf(ITEMS[a].cat) - Object.keys(CATS).indexOf(ITEMS[b].cat) || ITEMS[a].rarity - ITEMS[b].rarity || (a < b ? -1 : 1);
+            const bagIds = Object.keys(G.inv).sort(order), homeIds = Object.keys(G.home.store).sort(order);
+            // the selection is a side and an item; once that side runs out of it, it follows the item across
+            const onSide = (side) => (side === 'home' ? G.home.store[s.sel] : G.inv[s.sel]);
+            if (s.sel && !onSide(s.side)) { s.side = s.side === 'home' ? 'bag' : 'home'; if (!onSide(s.side)) s.sel = null; }
+            const atHome = G.mode === 'village';
+            const cslot = (id, side) => {
+                const n = side === 'home' ? G.home.store[id] : G.inv[id], eq = side === 'bag' && (G.equip.weapon === id || G.equip.shield === id);
+                return `<button class="islot r${ITEMS[id].rarity} ${s.sel === id && s.side === side ? 'sel' : ''}" data-sa="cpick" data-id="${id}" data-side="${side}" aria-label="${esc(ITEMS[id].name)}, ${n} ${side === 'home' ? 'in the chest' : 'in your bag'}">${iconHTML(id)}<span class="n">${n}</span>${eq ? '<span class="eq">✋</span>' : ''}</button>`;
+            };
+            const meter = (label, n, c) => `<div class="cot-m"><div>${label} <b>${n} / ${c}</b></div><div class="meter"><i style="width:${Math.min(100, Math.round((n / c) * 100))}%"></i></div></div>`;
+            h = `<p class="hint">${esc(L.name)}. Things in the chest stay home safe; only your bag comes along on adventures. Requests can be filled from either.</p>
+                <div class="cot-meters">${meter('🎒 Bag', bagN, G.invCap)}${meter('📦 Chest', homeN, cap)}</div>`;
+            if (!atHome) h += `<p class="warn">You're out exploring. The chest is at home: open it in the village.</p>`;
+            else h += `<button class="btn wide" data-sa="stashAll" ${bagIds.some((id) => HOME_STASH_CATS.includes(ITEMS[id].cat)) && homeN < cap ? '' : 'disabled'}>📦 Put away all finds <small>(materials and treasures; treats and gear stay packed)</small></button>`;
+            h += `<div class="cat-h">🎒 In your bag</div>${bagIds.length ? `<div class="igrid">${bagIds.map((id) => cslot(id, 'bag')).join('')}</div>` : '<p class="hint">Your bag is empty.</p>'}`;
+            h += `<div class="cat-h">📦 In the chest</div>${homeIds.length ? `<div class="igrid">${homeIds.map((id) => cslot(id, 'home')).join('')}</div>` : '<p class="hint">The chest is empty. Tap something in your bag to store it.</p>'}`;
+            h += nx ? `<div class="card cot-up"><div><b>Make room: ${esc(nx.name)}</b><br><small>The chest holds ${nx.cap} instead of ${cap}.</small></div><button class="btn" data-sa="homeUp" ${atHome && G.acorns >= nx.cost ? '' : 'disabled'}>Build for 🌰 ${nx.cost}</button></div>`
+                : `<div class="card cot-up"><div><b>${esc(L.name)}</b><br><small>Your chest is as roomy as it gets.</small></div></div>`;
+            if (s.sel) {
+                const side = s.side, n = side === 'home' ? G.home.store[s.sel] : G.inv[s.sel];
+                const eq = side === 'bag' && (G.equip.weapon === s.sel || G.equip.shield === s.sel);
+                const mov = eq ? n - 1 : n;
+                f += `<span class="cot-sel">${iconHTML(s.sel)} <span>${esc(ITEMS[s.sel].name)} ×${n}<small>${side === 'home' ? 'in the chest' : eq ? 'in your bag (wearing one)' : 'in your bag'}</small></span></span>`;
+                if (atHome && side === 'bag' && mov > 0) f += `<button class="btn primary" data-sa="cstash" data-n="1">Store 1</button>${mov > 1 ? `<button class="btn" data-sa="cstash" data-n="${mov}">Store all ${mov}</button>` : ''}`;
+                if (atHome && side === 'home') f += `<button class="btn primary" data-sa="cfetch" data-n="1">Take 1</button>${n > 1 ? `<button class="btn" data-sa="cfetch" data-n="${n}">Take all ${n}</button>` : ''}`;
+            }
+            f += `<button class="btn ${s.sel ? '' : 'primary'}" data-sa="close">Close</button>`;
+            }
+        } else if (k === 'letter') {
+            const L = G.love, m = L.mail.find((x) => x.id === s.id);
+            if (m) {
+                const site = DIG_SITES[m.site] || DIG_SITES[0];
+                head = m.kind === 'card' ? `🏞️ A postcard from ${L.name}` : `💌 A letter from ${L.name}`;
+                const encl = Object.keys(m.encl || {});
+                h = `<figure class="postcard"><canvas data-pc="${site.art}" aria-label="A postcard of ${esc(site.name)}"></canvas><figcaption>Greetings from ${esc(site.name)} · Day ${m.day}</figcaption></figure>
+                    <div class="letter">${m.lines.map((t) => `<p>${esc(t).replace(/\n/g, '<br>')}</p>`).join('')}</div>`;
+                if (encl.length) h += `<div class="cat-h">Tucked inside</div><div class="igrid">${encl.map((id) => slot(id, m.encl[id], false, false)).join('')}</div>`;
+                const left = Object.keys(m.items);
+                if (left.length) h += `<p class="warn">Your bag and chest are full, so ${andList(left.map((id) => ITEMS[id].name))} ${left.length > 1 ? 'are' : 'is'} still in the envelope. Make room, then take ${left.length > 1 ? 'them' : 'it'} out.</p>`;
+                else if (encl.length) h += `<p class="hint">Packed into your bag (or the chest when the bag is full).</p>`;
+                f = `${left.length ? '<button class="btn" data-sa="reclaim">Take out</button>' : ''}<button class="btn" data-sa="toPost">All letters</button><button class="btn primary" data-sa="close">💛 Lovely</button>`;
+            }
         } else if (k === 'friends') {
             head = '💞 Villagers';
-            h = `<div class="vgrid">${VILLAGER_IDS.map((v) => {
+            h = `<div class="card vcard love-v"><img class="px" src="${por('elodie')}" alt=""><div><h3>${esc(G.love.name)}</h3><small>${SWEETHEART.title}, far away at ${esc(Sim.siteOf(G).name)}</small><p class="hearts">${hearts(Sim.loveHearts(G))}</p><button class="btn" data-sa="toPost" style="min-height:36px;padding:4px 10px">💌 Post</button></div></div>`;
+            h += `<div class="vgrid">${VILLAGER_IDS.map((v) => {
                 const V = VILLAGERS[v], here = G.residents.includes(v);
                 const at = (MILESTONES.find((m) => m.resident === v) || {}).at;
                 return `<div class="card vcard"><img class="px ${here ? '' : 'lock'}" src="${por(v)}" alt=""><div><h3>${here ? esc(V.name) : '???'}</h3><small>${here ? esc(V.title) : `Moves in at 🌸 ${at}`}</small>${here ? `<p class="hearts">${hearts(G.friends[v])}</p><button class="btn" data-sa="villager" data-id="${v}" style="min-height:36px;padding:4px 10px">Profile</button>` : ''}</div></div>`;
@@ -429,13 +511,16 @@ const UI = (() => {
             f = `<button class="btn primary" data-sa="close">Done</button>`;
         } else if (k === 'help') {
             head = '❓ How to Play';
-            h = `<p><b>Every day</b>: visitors bring requests in the morning. Set out, gather what they need, come home, hand it over, then sleep. Happy neighbours make the village bloom: new places open, new friends move in, your bag and stamina grow.</p>
+            h = `<p><b>Letters</b>: your sweetheart ${esc(G ? G.love.name : SWEETHEART.name)} is an archaeologist on the far side of the world. In the cottage's 💌 Post tab, pack up to three gifts with a letter (postage 🌰 ${POSTAGE}). She writes back with a postcard, an artifact from her dig and feathers and gems for your 🔨 Workshop, where finds become keepsakes, gear and treats. Pebble's post office makes the post faster.</p>
+                <p><b>Your cottage</b> has a chest for things you want to keep but not carry: tap 🏡 Cottage, or your house at the top of the lane. Requests can be filled from the chest too, and acorns build it bigger.</p>
+                <p><b>Every day</b>: visitors bring requests in the morning. Set out, gather what they need, come home, hand it over, then sleep. Happy neighbours make the village bloom: new places open, new friends move in, your bag and stamina grow.</p>
                 <table style="width:100%;font-size:14px">
                 <tr><td><kbd>WASD</kbd> / arrows</td><td>Walk; in the dungeon <kbd>W</kbd>/<kbd>S</kbd> step, <kbd>A</kbd>/<kbd>D</kbd> turn</td></tr>
                 <tr><td><kbd>Z</kbd> / <kbd>X</kbd></td><td>Sidestep (dungeon)</td></tr>
                 <tr><td><kbd>E</kbd> / <kbd>Space</kbd></td><td>Use stairs · continue · set out or sleep</td></tr>
                 <tr><td><kbd>1</kbd>–<kbd>4</kbd></td><td>Bonk, Item, Befriend, Flee (battle) · pick a place (map)</td></tr>
-                <tr><td><kbd>B</kbd> <kbd>C</kbd> <kbd>M</kbd></td><td>Bag · Codex · dungeon map</td></tr>
+                <tr><td><kbd>B</kbd> <kbd>C</kbd> <kbd>M</kbd></td><td>Bag · Codex · market (village) or dungeon map</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Your cottage (village) · go home (map)</td></tr>
                 <tr><td><kbd>N</kbd> · <kbd>Esc</kbd></td><td>Mute · menu or close</td></tr></table>
                 <p>Mouse and touch: tap anything. Outdoors, tap a spot to walk there. The D-pad appears when you play by touch.</p>
                 <p><b>Gathering</b> costs 1 ⚡; chests are free. <b>Battles</b> are gentle: <i>Bonk</i>, have a snack, or <i>Befriend</i> with any treat for a rare gift. Run out of HP and you just nap; a neighbour brings you home with tea, and you keep everything.</p>`;
@@ -457,7 +542,7 @@ const UI = (() => {
             const counts = {};
             for (const id of s.found) counts[id] = (counts[id] || 0) + 1;
             const ids = Object.keys(counts);
-            const ready = G.requests.filter((r) => Sim.has(G, r.item, r.n));
+            const ready = G.requests.filter((r) => Sim.owned(G, r.item) >= r.n);
             h = ids.length ? `<p>Today you found:</p><div class="igrid">${ids.map((id) => slot(id, counts[id], false, false)).join('')}</div>` : '<p>A quiet day of wandering.</p>';
             if (ready.length) h += `<p><b>✔ You can help ${ready.map((r) => esc(VILLAGERS[r.who].name)).join(', ')}!</b> Tap them in the square.</p>`;
             f = `<button class="btn primary" data-sa="close">Lovely</button>`;
@@ -514,12 +599,131 @@ const UI = (() => {
         if (a === 'unequip') { act({ t: 'unequip', slot: 'shield' }); fillSheet(); return; }
         if (a === 'use') { if (!act({ t: 'use', id })) toast('You feel just fine already!'); fillSheet(); return; }
         if (a === 'buy') { if (act({ t: 'buy', id })) toast(`Bought ${ITEMS[id].name}.`, id); fillSheet(); return; }
-        if (a === 'sell') { if (act({ t: 'sell', id })) toast(`Sold ${ITEMS[id].name}.`, id); fillSheet(); return; }
+        if (a === 'sell') { sheetState.pending = id; sheetState.pendingAt = performance.now(); fillSheet(); const k = SH.querySelector('[data-sa="sellNo"]'); k && k.focus({ preventScroll: true }); $('sheet-box').scrollTop = 0; return; }
+        if (a === 'sellNo' || a === 'sellYes') {
+            const pid = sheetState.pending;
+            // the second tap of a double-tap on an item must not land on Sell
+            if (a === 'sellYes' && performance.now() - (sheetState.pendingAt || 0) < 400) return;
+            if (a === 'sellYes' && pid && act({ t: 'sell', id: pid })) toast(`Sold ${ITEMS[pid].name} for 🌰 ${RARITY_VALUE[ITEMS[pid].rarity]}.`, pid);
+            sheetState.pending = null; fillSheet();
+            const b2 = (pid && SH.querySelector(`[data-sa="sell"][data-id="${pid}"]`)) || SH.querySelector('[data-sa="sell"]') || SH.querySelector('#sheet-foot .primary');
+            b2 && b2.focus({ preventScroll: true });
+            return;
+        }
+        if (a === 'cpick') { sheetState.sel = id; sheetState.side = b.dataset.side; Sound.play('click'); fillSheet(); const f2 = SH.querySelector('#sheet-foot .primary'); f2 && f2.focus({ preventScroll: true }); return; }
+        if (a === 'cstash' || a === 'cfetch') {
+            const sid = sheetState.sel, n = +b.dataset.n || 1;
+            if (sid) act({ t: a === 'cstash' ? 'stash' : 'fetch', id: sid, n });
+            fillSheet();
+            const f2 = SH.querySelector('#sheet-foot .primary') || SH.querySelector(`[data-sa="cpick"]`) || SH.querySelector('#sheet-foot .btn');
+            f2 && f2.focus({ preventScroll: true });
+            return;
+        }
+        if (a === 'stashAll') { act({ t: 'stashAll' }); sheetState.sel = null; fillSheet(); const f2 = SH.querySelector('#sheet-foot .primary'); f2 && f2.focus({ preventScroll: true }); return; }
+        if (a === 'homeUp') { act({ t: 'upgradeHome' }); fillSheet(); return; }
+        if (a === 'make') { act({ t: 'craft', id }); fillSheet(); const b2 = SH.querySelector(`[data-sa="make"][data-id="${id}"]`); (b2 && !b2.disabled ? b2 : SH.querySelector('#sheet-foot .primary')).focus({ preventScroll: true }); return; }
+        if (a === 'pack' || a === 'unpack') {
+            const pk = sheetState.pack || (sheetState.pack = []);
+            if (a === 'pack' && pk.length < PARCEL_MAX) pk.push(id); else if (a === 'unpack') pk.splice(+b.dataset.i, 1);
+            sheetState.confirm = false; Sound.play('click'); fillSheet();
+            const b2 = SH.querySelector(a === 'pack' ? `[data-sa="pack"][data-id="${id}"]:not([disabled])` : '[data-sa="unpack"]') || SH.querySelector('[data-sa="sendAsk"]');
+            b2 && b2.focus({ preventScroll: true });
+            return;
+        }
+        if (a === 'letter') { sheetState.letter = id; Sound.play('click'); fillSheet(); const b2 = SH.querySelector(`[data-sa="letter"][data-id="${id}"]`); b2 && b2.focus({ preventScroll: true }); return; }
+        if (a === 'sendAsk') { sheetState.confirm = true; sheetState.confirmAt = performance.now(); fillSheet(); const k2 = SH.querySelector('[data-sa="sendNo"]'); k2 && k2.focus({ preventScroll: true }); const c = SH.querySelector('.sell-confirm'); c && c.scrollIntoView({ block: 'nearest' }); return; }
+        if (a === 'sendNo') { sheetState.confirm = false; fillSheet(); const b2 = SH.querySelector('[data-sa="sendAsk"]'); b2 && b2.focus({ preventScroll: true }); return; }
+        if (a === 'sendYes') {
+            // the second tap of a double-tap must not land on Send
+            if (performance.now() - (sheetState.confirmAt || 0) < 400) return;
+            if (act({ t: 'send', items: (sheetState.pack || []).slice(), letter: sheetState.letter })) sheetState = { tab: 'post' };
+            else sheetState.confirm = false;
+            fillSheet(); $('sheet-box').scrollTop = 0;
+            const b2 = SH.querySelector('#sheet-foot .primary'); b2 && b2.focus({ preventScroll: true });
+            return;
+        }
+        if (a === 'readLetter') { openMail(+id); return; }
+        if (a === 'reclaim') { act({ t: 'readMail', id: sheetState.id }); fillSheet(); return; }
+        if (a === 'toPost') { openSheet('cottage', { tab: 'post' }); return; }
         if (a === 'open') { openSheet(id); return; }
         if (a === 'title') { save(); window.hbCloud.ui?.autosave({ force: true }); closeSheet(); toTitle(); return; }
         if (a === 'reset') { openSheet('confirm', { title: 'Reset everything?', text: 'This deletes your village, your Codex and your friends. It cannot be undone.', yes: 'Reset', onYes: 'reset' }); return; }
         if (a === 'yes') { if (sheetState.onYes === 'reset') { store.del(SAVE_KEY); G = null; closeSheet(); toTitle(); toast('Saved game deleted. A fresh start awaits!'); } else if (sheetState.onYes === 'newgame') { closeSheet(); Creator.open('new'); } return; }
     });
+    const andList = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+    /** Open a letter (the newest unread one when no id is given): reading it packs what she enclosed. */
+    function openMail(id) {
+        const L = G.love;
+        const m = id ? L.mail.find((x) => x.id === id) : L.mail.filter((x) => !x.read).sort((a, b) => b.id - a.id)[0] || L.mail[L.mail.length - 1];
+        if (!m) { openSheet('cottage', { tab: 'post' }); return; }
+        const first = !m.read;
+        if (G.mode === 'village') act({ t: 'readMail', id: m.id });
+        openSheet('letter', { id: m.id });
+        if (first) Sound.voice('elodie', m.kind === 'card' ? 'hello' : 'thanks', true);
+    }
+    function workshopView(s) {
+        const atHome = G.mode === 'village';
+        let h = `<p class="hint">Turn your finds into keepsakes, gear and treats. Ingredients come from your bag and the chest. ${esc(G.love.name)}'s letters bring the feathers and gems.</p>`;
+        h += RECIPES.map((r) => {
+            const it = ITEMS[r.out], n = r.n || 1, ok = atHome && Sim.canCraft(G, r) && Sim.craftRoom(G, r);
+            const stats = [it.atk ? `Bonk +${it.atk}` : '', it.def ? `Defence +${it.def}` : '', it.heal ? `Heals ${it.heal}` : '', it.energy ? `+${it.energy} ⚡` : '', SWEETHEART.loves.includes(r.out) ? `💝 ${esc(G.love.name)} loves these` : '', LETTER_KINDS.poem.needs === r.out ? 'lets you write poems' : ''].filter(Boolean).join(' · ');
+            const need = Object.keys(r.use).map((id) => {
+                const have = Sim.spare(G, id), known = !!G.codex[id] || have > 0;
+                return `<span class="ing ${have >= r.use[id] ? 'ok' : ''}" title="${known ? esc(ITEMS[id].name) : 'Not found yet'}">${iconHTML(id, !known)}<b>${Math.min(have, r.use[id])}/${r.use[id]}</b><small>${known ? esc(ITEMS[id].name) : '???'}</small></span>`;
+            }).join('');
+            return `<div class="card recipe"><div class="rc-out">${iconHTML(r.out, false)}<div><b>${esc(it.name)}${n > 1 ? ' ×' + n : ''}</b><br><small>${stats || esc(CATS[it.cat])}</small><br><small class="hint">You have ${Sim.owned(G, r.out)}</small></div></div><div class="rc-in">${need}</div><button class="btn ${ok ? 'primary' : ''}" data-sa="make" data-id="${r.out}" ${ok ? '' : 'disabled'}>🔨 Make</button></div>`;
+        }).join('');
+        if (!atHome) h = `<p class="warn">The workshop is at home: open it in the village.</p>` + h;
+        return [h, `<button class="btn primary" data-sa="close">Close</button>`];
+    }
+    function postView(s) {
+        const L = G.love, atHome = G.mode === 'village', site = Sim.siteOf(G), P = L.parcel;
+        let h = `<div class="card love-card"><img class="px" src="${por('elodie')}" alt="${esc(L.name)}"><div><h3>${esc(L.name)} <small>${SWEETHEART.title}</small></h3><p class="hearts">${hearts(Sim.loveHearts(G))}</p><small>Digging at ${esc(site.name)}.</small></div></div>`;
+        let f = '';
+        const days = (n) => (n <= 1 ? 'tomorrow' : `in ${n} days`);
+        if (P) {
+            h += P.got ? `<p class="status">✍️ ${esc(L.name)} has your parcel and is writing back. Her letter comes ${days(P.reply - G.day)}.</p>`
+                : `<p class="status">📦 Your parcel is on its way to ${esc(site.name)}. It reaches her ${days(P.arrive - G.day)}.</p>`;
+        } else if (!atHome) {
+            h += `<p class="warn">The post desk is at home: pack a parcel in the village.</p>`;
+        } else {
+            const pk = (s.pack = (s.pack || []).filter((id) => ITEMS[id]));
+            const used = {}; for (const id of pk) used[id] = (used[id] || 0) + 1;
+            if (pk.some((id) => Sim.spare(G, id) < used[id])) { s.pack = []; return postView(s); }
+            const kinds = Object.keys(LETTER_KINDS);
+            if (!s.letter || !Sim.canWrite(G, s.letter)) s.letter = 'miss';
+            h += `<div class="cat-h">📦 Pack a parcel</div><div class="parcel" aria-label="Your parcel">${[0, 1, 2].map((i) => pk[i] ? `<button class="islot r${ITEMS[pk[i]].rarity}" data-sa="unpack" data-i="${i}" aria-label="Take ${esc(ITEMS[pk[i]].name)} out of the parcel">${iconHTML(pk[i])}<span class="eq">✕</span></button>` : '<span class="islot empty" aria-hidden="true"></span>').join('')}<small>Up to ${PARCEL_MAX} gifts, or just a letter.</small></div>`;
+            if (s.confirm) {
+                const wanted = new Set(G.requests.map((q) => q.item));
+                const notes = [...new Set(pk)].flatMap((id) => {
+                    const it = ITEMS[id], left = Sim.owned(G, id) - used[id];
+                    return [wanted.has(id) ? `💌 ${esc(VILLAGERS[G.requests.find((q) => q.item === id).who].name)} asked for the ${esc(it.name)}!` : '', left <= 0 ? `This is your last ${esc(it.name)}.` : '', left <= 0 && it.rarity >= 2 ? `${RARITY[it.rarity]} things are hard to find again.` : ''];
+                }).filter(Boolean);
+                h += `<div class="sell-confirm" role="group" aria-label="Send the parcel?"><h3>Send this to ${esc(L.name)}?</h3>
+                    <p>${pk.length ? andList(pk.map((id) => esc(ITEMS[id].name))) + ', and ' : ''}a letter: <b>${LETTER_KINDS[s.letter].label}</b>. Postage 🌰 ${POSTAGE}. It reaches her ${days(G.residents.includes('pebble') ? 1 : 2)}.</p>
+                    ${notes.map((t) => `<p class="warn">${t}</p>`).join('')}
+                    <div class="sc-btns"><button class="btn primary" data-sa="sendNo">Keep packing</button><button class="btn danger" data-sa="sendYes">💌 Send it</button></div></div>`;
+            } else {
+                const ids = [...new Set([...Object.keys(G.inv), ...Object.keys(G.home.store)])].filter((id) => Sim.spare(G, id) > 0)
+                    .sort((a, b) => Sim.giftScore(b) - Sim.giftScore(a) || ITEMS[b].rarity - ITEMS[a].rarity || (a < b ? -1 : 1));
+                h += ids.length ? `<div class="igrid">${ids.map((id) => {
+                    const left = Sim.spare(G, id) - (used[id] || 0), mark = SWEETHEART.loves.includes(id) ? '💝' : SWEETHEART.likes.includes(id) ? '♡' : '';
+                    return `<button class="islot r${ITEMS[id].rarity}" data-sa="pack" data-id="${id}" ${left > 0 && pk.length < PARCEL_MAX ? '' : 'disabled'} aria-label="Pack ${esc(ITEMS[id].name)}${mark ? ` (${esc(L.name)} ${mark === '💝' ? 'loves' : 'likes'} these)` : ''}">${iconHTML(id)}<span class="n">${left}</span>${mark ? `<span class="eq">${mark}</span>` : ''}</button>`;
+                }).join('')}</div><p class="hint">💝 she loves it · ♡ she likes it. Handmade things from the workshop always make her smile.</p>` : '<p class="hint">Nothing to send yet, but a letter on its own is lovely too.</p>';
+                h += `<div class="cat-h">✍️ Your letter</div><div class="letters">${kinds.map((k) => {
+                    const K = LETTER_KINDS[k], can = Sim.canWrite(G, k);
+                    return `<button class="btn ltr" data-sa="letter" data-id="${k}" aria-pressed="${s.letter === k}" ${can ? '' : 'disabled'}>${K.label}<small>${can ? esc(K.hint) : 'Needs a Feather Quill from the workshop.'}</small></button>`;
+                }).join('')}</div>`;
+                f += `<button class="btn primary" data-sa="sendAsk" ${G.acorns >= POSTAGE ? '' : 'disabled'}>✉️ Seal &amp; send · 🌰 ${POSTAGE}</button>`;
+            }
+        }
+        const mail = L.mail.slice().sort((a, b) => b.id - a.id);
+        h += `<div class="cat-h">💌 Letters (${mail.length})</div>`;
+        h += mail.length ? `<div class="mail-list">${mail.map((m) => `<button class="btn mrow ${m.read ? '' : 'new'}" data-sa="readLetter" data-id="${m.id}"><span>${m.read ? '✉️' : '💌'} ${m.kind === 'card' ? 'Postcard' : 'Letter'} from ${esc((DIG_SITES[m.site] || DIG_SITES[0]).name)}<small>Day ${m.day}${m.read ? '' : ' · new!'}${Object.keys(m.items).length ? ' · something inside' : ''}</small></span><span class="mi">${Object.keys(m.encl || {}).slice(0, 3).map((id) => iconHTML(id)).join('')}</span></button>`).join('')}</div>`
+            : `<p class="hint">No letters yet. ${esc(L.name)} writes soon after she reaches her dig.</p>`;
+        f += `<button class="btn ${f ? '' : 'primary'}" data-sa="close">Close</button>`;
+        return [h, f];
+    }
     function openRequest(id) {
         const r = G.requests.find((q) => q.id === id);
         if (!r) return;
@@ -546,7 +750,16 @@ const UI = (() => {
             else if (e.type === 'acorns') toast(`🌰 +${e.n}`);
             else if (e.type === 'rest') toast('You feel rested. ⚡ and ❤️ restored!');
             else if (e.type === 'tired') toast('😴 Too sleepy to gather. Chests still open!');
-            else if (e.type === 'bagFull') toast(`🎒 Your bag is full! Sell or give something to make room.`);
+            else if (e.type === 'bagFull') toast(G.mode === 'village' ? '🎒 Your bag is full! Store things in your 🏡 cottage, or sell or give some.' : '🎒 Your bag is full! Back home, your 🏡 cottage chest can keep things for you.');
+            else if (e.type === 'homeFull') toast('📦 The chest is full! Build more room in your cottage, or sell something.');
+            else if (e.type === 'stash') toast(e.all ? `📦 Put away ${e.n} thing${e.n > 1 ? 's' : ''}.` : `📦 Stored ${ITEMS[e.item].name}${e.n > 1 ? ' ×' + e.n : ''}.`, e.item || null);
+            else if (e.type === 'fetch') toast(`🎒 Packed ${ITEMS[e.item].name}${e.n > 1 ? ' ×' + e.n : ''}.`, e.item);
+            else if (e.type === 'mail') toast(`💌 ${e.kind === 'card' ? 'A postcard' : 'A letter'} from ${G.love.name} came today!`, null, true);
+            else if (e.type === 'send') toast(`💌 Parcel sent! It reaches ${G.love.name} in ${e.days / 2} day${e.days > 2 ? 's' : ''}.`);
+            else if (e.type === 'parcelGot') toast(`📦 Your parcel reached ${G.love.name}. She's writing back!`);
+            else if (e.type === 'newSite') toast(`🗺️ ${G.love.name} is packing up for ${DIG_SITES[e.site].name}.`);
+            else if (e.type === 'craft') toast(`🔨 Made ${ITEMS[e.item].name}${e.n > 1 ? ' ×' + e.n : ''}!`, e.item);
+            else if (e.type === 'homeUp') toast(`🏡 Your cottage now has a ${HOME_LEVELS[e.lvl].name.toLowerCase()}: the chest holds ${e.cap}!`, null, true);
             else if (e.type === 'note') toast(e.text);
             else if (e.type === 'secret') toast('A hidden passage! ✨');
             else if (e.type === 'floor') toast(`Twinkle Hollow B${e.floor}F`);
@@ -568,7 +781,7 @@ const UI = (() => {
         const dc = $('daycard');
         $('daycard-n').textContent = 'Day ' + e.day;
         const names = e.visitors.map((v) => VILLAGERS[v].name);
-        $('daycard-s').textContent = e.why === 'nap' ? 'You wake up cozy in your own bed.' : e.why === 'new' ? `Welcome to Hearthbloom, ${G.player.name}!` : names.length ? `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} at the square!` : 'Good morning!';
+        $('daycard-s').textContent = (e.why === 'nap' ? 'You wake up cozy in your own bed.' : e.why === 'new' ? `Welcome to Hearthbloom, ${G.player.name}!` : names.length ? `${names.join(' and ')} ${names.length > 1 ? 'are' : 'is'} at the square!` : 'Good morning!') + (e.mail ? ` 💌 A letter from ${G.love.name}!` : '');
         if (auto) { dc.hidden = true; return; }
         dc.hidden = false;
         dc.style.animation = 'none'; void dc.offsetWidth; dc.style.animation = '';
@@ -580,7 +793,7 @@ const UI = (() => {
     function flushAfterDay() { const q = pendingAfterDay.splice(0); for (const f of q) f(); }
     $('daycard').addEventListener('click', hideDayCard);
 
-    return { render, bar, openSheet, closeSheet, get sheet() { return sheetKind; }, toast, onEvents, openRequest, doAct, hideDayCard, paintIcons, onStairs, fillSheet };
+    return { render, bar, openSheet, closeSheet, get sheet() { return sheetKind; }, get state() { return sheetState; }, toast, onEvents, openRequest, openMail, doAct, hideDayCard, paintIcons, onStairs, fillSheet };
 })();
 
 // ------------------------------------------------------------------ character creator (also the wardrobe)
@@ -595,6 +808,7 @@ const Creator = (() => {
         $('creator-h').textContent = m === 'edit' ? '👗 Wardrobe' : 'Who are you?';
         $('cr-ok').textContent = m === 'edit' ? 'Save look' : 'Begin!';
         $('cr-name').value = name;
+        $('cr-love').value = m === 'edit' && G ? G.love.name : SWEETHEART.name;
         $('creator').hidden = false;
         build();
         $('cr-name').focus({ preventScroll: true });
@@ -624,13 +838,13 @@ const Creator = (() => {
     $('cr-random').addEventListener('click', () => { look = randomLook(); Sound.play('blip'); draw(); });
     $('cr-cancel').addEventListener('click', () => { $('creator').hidden = true; if (mode === 'new' && !G) $('title').hidden = false; });
     $('cr-ok').addEventListener('click', () => {
-        const nm = $('cr-name').value;
+        const nm = $('cr-name').value, love = $('cr-love').value;
         $('creator').hidden = true;
         if (mode === 'new') {
             G = Sim.newGame((Date.now() % 1e9) | 0);
             $('title').hidden = true;
-            act({ t: 'create', name: nm, look });
-        } else act({ t: 'look', name: nm, look });
+            act({ t: 'create', name: nm, look, love });
+        } else act({ t: 'look', name: nm, look, love });
     });
     setInterval(() => { if (!$('creator').hidden) draw(); }, 300);
     return { open, get look() { return look; } };
@@ -760,6 +974,7 @@ window.addEventListener('keydown', (e) => {
         else if ((e.code === 'Space' || e.code === 'Enter') && !onButton) UI.doAct(G.phase === 'morning' ? 'setOut' : 'sleep');
         else if (e.code === 'KeyE' && G.requests.length) UI.openRequest(G.requests[0].id);
         else if (e.code === 'KeyM') UI.doAct('market');
+        else if (e.code === 'KeyH') UI.doAct('cottage');
     } else if (m === 'map') {
         const n = { Digit1: 'forest', Digit2: 'beach', Digit3: 'castle', Digit4: 'dungeon' }[e.code];
         if (n) UI.doAct(G.unlocked.includes(n) ? 'travel' : 'locked', n);
@@ -810,7 +1025,9 @@ $('view').addEventListener('click', (e) => {
     const x = ((e.clientX - r.left) / r.width) * View.W, y = ((e.clientY - r.top) / r.height) * View.H;
     if (G.mode === 'village') {
         const p = View.hitVillage(G, x, y);
-        if (p && p.req) UI.openRequest(p.req.id);
+        if (p && p.mail) { if (Sim.unread(G)) UI.openMail(); else UI.openSheet('cottage', { tab: 'post' }); }
+        else if (p && p.home) UI.openSheet('cottage');
+        else if (p && p.req) UI.openRequest(p.req.id);
         else if (p) { UI.openSheet('villager', { who: p.who }); Sound.voice(p.who, 'hello'); }
     } else if (G.mode === 'outdoor') {
         const t = View.tileAt(x, y);
@@ -887,7 +1104,7 @@ UI.render = () => { const was = $('topbar').hidden; _render(); if (was !== $('to
 
 if (DEBUG) {
     window.__hb = {
-        get G() { return G; }, seen, Sim, View, Sound, UI, MEDIA, settings,
+        get G() { return G; }, seen, Sim, View, Sound, UI, MEDIA, settings, ITEMS,
         act, busy: () => View.busy() || (G && G.events.length > 0),
         start(seed = 1, look) { G = Sim.newGame(seed); $('title').hidden = true; $('creator').hidden = true; act({ t: 'create', name: 'Tester', look }); UI.hideDayCard(); return G; },
         load(data) { G = Sim.deserialize(data); $('title').hidden = true; UI.render(); return G; },

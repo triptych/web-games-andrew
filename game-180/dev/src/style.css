@@ -178,6 +178,10 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
 .detail { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: start; margin-top: 10px; }
 .detail canvas { width: 72px; height: 72px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; }
 .detail h3 { margin: 0 0 2px; font-size: 17px; }
+.sell-confirm h3 { margin: 0; font-size: 18px; }
+.sell-confirm .warn, #sheet .warn { margin: 6px 0; padding: 6px 10px; border: 2px solid #e0a040; border-radius: 8px; background: #fff3d0; font-weight: 700; }
+.sc-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.sc-btns .btn { flex: 1 1 140px; }
 .rar { font-size: 12px; font-weight: 700; }
 .lore { font-style: italic; margin: 4px 0; font-size: 14px; }
 .meter { height: 14px; border: 2px solid var(--ink); border-radius: 6px; background: var(--paper); overflow: hidden; margin: 4px 0 10px; }
@@ -260,3 +264,49 @@ body.padon:not(.wide) #panel { padding-bottom: calc(140px + var(--safe-b)); }
     .bar { width: 30px; }
 }
 @media (prefers-reduced-motion: reduce) { #daycard, #daycard .sun, .toast { animation-duration: 0.01s; } }
+
+/* the cottage chest */
+.cot-meters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.cot-m .meter { margin: 2px 0 8px; }
+.btn.wide { width: 100%; text-align: left; }
+.btn.wide small { font-weight: 400; color: var(--dim); }
+.cot-up { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+.cot-sel { display: flex; align-items: center; gap: 6px; margin-right: auto; min-width: 0; }
+.cot-sel canvas { width: 32px; height: 32px; flex: none; }
+.cot-sel > span { display: flex; flex-direction: column; font-weight: 700; font-size: 14px; line-height: 1.15; }
+.cot-sel small { font-weight: 400; color: var(--dim); }
+
+/* letters and the workshop */
+.love-card { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; }
+.love-card img, .love-v img { width: 72px; height: 72px; border: 2px solid var(--ink); border-radius: 10px; background: #fff3dc; }
+.love-card h3 { margin: 0; font-size: 17px; } .love-card .hearts { margin: 2px 0; }
+.status { margin: 10px 0; padding: 8px 10px; border: 2px dashed var(--tan); border-radius: 8px; font-weight: 700; }
+.parcel { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.parcel .islot { width: 54px; flex: none; }
+.parcel .islot.empty { border-style: dashed; background: transparent; cursor: default; }
+.parcel small { color: var(--dim); flex: 1 1 120px; }
+.islot:disabled { opacity: 0.45; cursor: default; }
+.letters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.btn.ltr { text-align: left; display: flex; flex-direction: column; font-size: 14px; padding: 6px 10px; }
+.btn.ltr small { font-weight: 400; color: var(--dim); font-size: 12px; }
+.btn.ltr[aria-pressed="true"] { background: var(--honey); box-shadow: 0 0 0 2px #ff8fb0; }
+.mail-list { display: flex; flex-direction: column; gap: 6px; }
+.btn.mrow { display: flex; justify-content: space-between; align-items: center; gap: 8px; text-align: left; font-size: 14px; padding: 6px 10px; }
+.btn.mrow > span:first-child { display: flex; flex-direction: column; }
+.btn.mrow small { font-weight: 400; color: var(--dim); font-size: 12px; }
+.btn.mrow.new { background: #ffeeb8; }
+.btn.mrow .mi { display: flex; gap: 2px; flex: none; } .btn.mrow .mi canvas { width: 24px; height: 24px; }
+.postcard { margin: 0 auto 10px; max-width: 384px; transform: rotate(-1.2deg); background: #fff8ec; border: 2px solid var(--ink); border-radius: 4px; padding: 6px 6px 4px; box-shadow: 3px 4px 0 rgba(74, 52, 64, 0.25); }
+.postcard canvas { display: block; width: 100%; height: auto; aspect-ratio: 96 / 60; }
+.postcard figcaption { font-size: 12px; text-align: center; color: var(--dim); margin-top: 3px; font-style: italic; }
+.letter { background: repeating-linear-gradient(#fffaf0 0 23px, #f0e2c8 23px 24px); border: 2px solid var(--tan); border-radius: 6px; padding: 8px 14px; background-position: 0 8px; background-attachment: local; font-family: 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive, var(--font, sans-serif); font-size: 15px; line-height: 24px; }
+.letter p { margin: 0 0 24px; } .letter p:last-child { margin: 0; }
+.recipe { display: grid; grid-template-columns: 1fr auto; gap: 6px 10px; align-items: center; margin-bottom: 8px; }
+.recipe .rc-out { display: flex; gap: 8px; align-items: center; } .recipe .rc-out canvas { width: 40px; height: 40px; flex: none; }
+.recipe .rc-in { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; order: 3; }
+.recipe .btn { order: 2; }
+.ing { display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 2px; border: 2px solid var(--tan); border-radius: 8px; font-size: 13px; background: #fff3dc; }
+.ing canvas { width: 24px; height: 24px; } .ing small { color: var(--dim); }
+.ing.ok { border-color: #5fbf5a; background: #eaf8e0; }
+.love-v { margin-bottom: 8px; background: #fff0f4; }
+.namefield + small { display: block; margin: -4px 0 6px; }

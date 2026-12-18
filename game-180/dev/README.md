@@ -61,8 +61,8 @@ ln -sfn ../../dev/node_modules game-180/dev/node_modules
 ```
 
 ```bash
-node game-180/dev/simtest.mjs        # 451 checks and a balance table
-node game-180/dev/browsertest.mjs    # 109 checks; ONLY=desktop|phone|phone-l|nostorage
+node game-180/dev/simtest.mjs        # 585 checks and a balance table
+node game-180/dev/browsertest.mjs    # 159 checks; ONLY=desktop|phone|phone-l|nostorage
 BASE=http://127.0.0.1:8180 ONLY=game-180 node dev/smoketest.mjs
 BASE=http://127.0.0.1:8180 NOSTORAGE=1 ONLY=game-180 node dev/smoketest.mjs
 ```

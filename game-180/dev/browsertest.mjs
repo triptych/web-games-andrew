@@ -101,6 +101,128 @@ if (!ONLY || ONLY === 'desktop') {
 
     // village: requests in the panel, Space sets out
     ok(await page.locator('#panel [data-act="req"]').count() >= 1, 'at least one request card');
+
+    // market: tapping an item to sell asks first; Keep it keeps it; a double-tap can't sell; Sell sells one
+    await page.evaluate(() => { const H = window.__hb; H.G.inv.sunberry = (H.G.inv.sunberry || 0) + 2; H.UI.openSheet('market', { tab: 'sell' }); });
+    const inv = () => page.evaluate(() => ({ n: window.__hb.G.inv.sunberry || 0, a: window.__hb.G.acorns }));
+    const s0 = await inv();
+    await page.click('#sheet [data-sa="sell"][data-id="sunberry"]');
+    ok(await visible(page, '#sheet .sell-confirm'), 'tapping an item to sell asks first');
+    ok((await inv()).n === s0.n, 'nothing is sold by the first tap');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.sa === 'sellNo'), '"Keep it" has the focus');
+    await page.keyboard.press('Enter');
+    ok(await until(page, () => !document.querySelector('#sheet .sell-confirm')), 'Enter on Keep it goes back to the list');
+    ok((await inv()).n === s0.n, 'Keep it keeps the item');
+    await page.click('#sheet [data-sa="sell"][data-id="sunberry"]');
+    await page.evaluate(() => document.querySelector('#sheet [data-sa="sellYes"]').click());
+    ok((await inv()).n === s0.n, 'a Sell tap right after opening the question is ignored (double-tap)');
+    await page.waitForTimeout(450);
+    await page.click('#sheet [data-sa="sellYes"]');
+    const s1 = await inv();
+    ok(s1.n === s0.n - 1 && s1.a > s0.a, `Sell sells exactly one (${s0.n} → ${s1.n}, acorns ${s0.a} → ${s1.a})`);
+    ok(!(await page.evaluate(() => !!document.querySelector('#sheet .sell-confirm'))), 'back to the list after selling');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the market');
+    // cottage: a chest at home apart from the bag. Store one, store all, take back, put away all finds
+    await page.evaluate(() => { const H = window.__hb; H.G.inv.twig = 4; H.G.inv.amber = 2; H.UI.render(); });
+    await page.click('#panel [data-act="cottage"]');
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage'), 'the Cottage button opens the cottage');
+    const bag = (id) => page.evaluate((i) => ({ bag: window.__hb.G.inv[i] || 0, home: window.__hb.G.home.store[i] || 0 }), id);
+    await page.click('#sheet [data-sa="cpick"][data-side="bag"][data-id="twig"]');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.sa === 'cstash'), 'picking a bag item focuses "Store 1"');
+    await page.keyboard.press('Enter');
+    let t = await bag('twig');
+    ok(t.bag === 3 && t.home === 1, `Store 1 moves one twig to the chest (${t.bag} in the bag, ${t.home} at home)`);
+    await page.click('#sheet [data-sa="cstash"][data-n="3"]');
+    t = await bag('twig');
+    ok(t.bag === 0 && t.home === 4, 'Store all moves the rest');
+    await page.click('#sheet [data-sa="cfetch"][data-n="1"]');
+    t = await bag('twig');
+    ok(t.bag === 1 && t.home === 3, 'once the bag has none the selection follows the twig to the chest, and Take 1 packs one again');
+    await page.click('#sheet [data-sa="stashAll"]');
+    const all = await page.evaluate(() => ({ twig: window.__hb.G.inv.twig || 0, amber: window.__hb.G.inv.amber || 0, treat: Object.keys(window.__hb.G.inv).some((id) => window.__hb.ITEMS[id].cat === 'treat'), worn: !!window.__hb.G.inv[window.__hb.G.equip.weapon] }));
+    ok(!all.twig && !all.amber && all.treat && all.worn, 'Put away all finds stores materials and treasures, and keeps treats and worn gear');
+    // a request counts what is in the chest, and can be given from it
+    const rq = await page.evaluate(() => { const G = window.__hb.G, r = G.requests[0]; G.home.store[r.item] = r.n; delete G.inv[r.item]; window.__hb.UI.render(); return r.id; });
+    ok(await page.evaluate(() => document.querySelector('#panel [data-act="req"] .have').textContent.includes('Ready')), 'a request card counts the chest');
+    await page.keyboard.press('Escape');
+    await page.evaluate((id) => window.__hb.UI.openRequest(id), rq);
+    await page.click('#sheet [data-sa="give"]');
+    ok(await page.evaluate((id) => !window.__hb.G.requests.some((r) => r.id === id), rq), 'a request is given straight from the chest');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'the sheet closes');
+    // the cottage on the village picture opens it too, and so does H
+    const hp = await page.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(), V = window.__hb.View, M = V.MY_HOUSE; return { x: r.left + ((M.x + M.w / 2) / V.W) * r.width, y: r.top + ((M.y + M.h / 2) / V.H) * r.height }; });
+    await page.mouse.click(hp.x, hp.y);
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage'), 'clicking your cottage in the village opens it');
+    await page.keyboard.press('Escape');
+    await page.evaluate(() => document.activeElement && document.activeElement.blur());
+    await page.keyboard.press('KeyH');
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage'), 'H opens the cottage');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the cottage');
+
+    // letters: the creator's sweetheart field names her
+    const loveName = await page.evaluate(() => ({ field: document.getElementById('cr-love').value, G: window.__hb.G.love.name }));
+    ok(loveName.G && loveName.G === loveName.field.trim(), `the creator's sweetheart field names her (${loveName.G})`);
+    // pack a parcel in the Post tab: pick a gift, pick a letter, Seal & send asks first, Send it sends
+    await page.evaluate(() => { const G = window.__hb.G; G.inv.moonbloom = 1; G.inv.berry_jam = 1; G.acorns = Math.max(G.acorns, 60); window.__hb.UI.render(); });
+    await page.click('#panel [data-act="cottage"]');
+    await page.click('[data-tab="post"]');
+    ok(await visible(page, '#sheet .love-card'), 'the Post tab shows her card');
+    await page.click('#sheet [data-sa="pack"][data-id="moonbloom"]');
+    ok(await page.locator('#sheet .parcel [data-sa="unpack"]').count() === 1, 'a picked gift goes into the parcel');
+    ok(await page.evaluate(() => window.__hb.G.inv.moonbloom === 1), 'packing takes nothing yet');
+    await page.click('#sheet [data-sa="letter"][data-id="news"]');
+    ok(await page.evaluate(() => document.querySelector('#sheet [data-sa="letter"][data-id="news"]').getAttribute('aria-pressed') === 'true'), 'picking a letter marks it');
+    ok(await page.evaluate(() => document.querySelector('#sheet [data-sa="letter"][data-id="poem"]').disabled), 'a poem needs a quill');
+    const ac0 = await page.evaluate(() => window.__hb.G.acorns);
+    await page.click('#sheet [data-sa="sendAsk"]');
+    ok(await visible(page, '#sheet .sell-confirm'), 'Seal & send asks first');
+    ok(await page.evaluate(() => document.activeElement && document.activeElement.dataset.sa === 'sendNo'), '"Keep packing" has the focus');
+    ok(await page.evaluate(() => !window.__hb.G.love.parcel), 'nothing is sent by the first tap');
+    await page.evaluate(() => document.querySelector('#sheet [data-sa="sendYes"]').click());
+    ok(await page.evaluate(() => !window.__hb.G.love.parcel), 'a Send tap right after opening the question is ignored (double-tap)');
+    await page.waitForTimeout(450);
+    await page.click('#sheet [data-sa="sendYes"]');
+    const sent = await page.evaluate(() => ({ p: window.__hb.G.love.parcel, m: window.__hb.G.inv.moonbloom || 0, a: window.__hb.G.acorns }));
+    ok(sent.p && sent.p.items.join() === 'moonbloom' && sent.p.letter === 'news' && sent.m === 0 && sent.a === ac0 - 5, 'Send it posts the parcel and the postage');
+    ok(await visible(page, '#sheet .status'), 'the Post tab says the parcel is on its way');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the post');
+    // next morning her postcard is in the mailbox: the flag is up and clicking the mailbox opens it
+    await page.evaluate(() => { window.__hb.act({ t: 'sleep' }); });
+    if (await visible(page, '#daycard')) await page.click('#daycard');
+    ok(await page.evaluate(() => window.__hb.Sim.unread(window.__hb.G) === 1), 'a postcard came in the morning');
+    ok(await visible(page, '#panel [data-act="mail"]'), 'the panel shows the letter');
+    const mb = await page.evaluate(() => { const r = document.getElementById('view').getBoundingClientRect(), V = window.__hb.View, M = V.MAILBOX; return { x: r.left + ((M.x + M.w / 2) / V.W) * r.width, y: r.top + ((M.y + M.h / 2) / V.H) * r.height }; });
+    await page.mouse.click(mb.x, mb.y);
+    ok(await until(page, () => window.__hb.UI.sheet === 'letter'), 'clicking the mailbox opens the letter');
+    ok(await page.locator('#sheet .letter p').count() >= 3 && await visible(page, '#sheet .postcard canvas'), 'the letter shows a postcard and her words');
+    ok(await page.evaluate(() => window.__hb.Sim.unread(window.__hb.G) === 0 && window.__hb.G.love.mail[0].read), 'opening it marks it read');
+    const encl = await page.evaluate(() => { const m = window.__hb.G.love.mail[0]; return Object.keys(m.encl).every((id) => (window.__hb.G.inv[id] || 0) + (window.__hb.G.home.store[id] || 0) > 0) && !Object.keys(m.items).length; });
+    ok(encl, 'what she tucked inside is in the bag');
+    await page.keyboard.press('Escape');
+    // two legs later her reply comes; the panel card opens it
+    await page.evaluate(() => { for (let i = 0; i < 3; i++) window.__hb.act({ t: 'sleep' }); });
+    if (await visible(page, '#daycard')) await page.click('#daycard');
+    ok(await page.evaluate(() => window.__hb.G.love.mail.some((m) => m.kind === 'reply' && !m.read)), 'her reply comes after the parcel reaches her');
+    await page.click('#panel [data-act="mail"]');
+    ok(await until(page, () => window.__hb.UI.sheet === 'letter'), 'the panel letter card opens it');
+    ok(await page.evaluate(() => document.querySelector('#sheet .letter').textContent.includes('Moonbloom')), 'her reply mentions the gift');
+    await page.click('#sheet [data-sa="toPost"]');
+    ok(await until(page, () => window.__hb.UI.sheet === 'cottage') && await page.locator('#sheet .mrow').count() === 2, 'All letters lists both letters');
+    // the workshop makes a Feather Quill from a feather and a twig; then a poem can be written
+    await page.evaluate(() => { const G = window.__hb.G; G.inv.ibis_feather = (G.inv.ibis_feather || 0) + 1; G.inv.twig = (G.inv.twig || 0) + 1; delete G.inv.feather_quill; });
+    await page.click('[data-tab="workshop"]');
+    ok(await page.locator('#sheet .recipe').count() >= 7, 'the workshop lists its recipes');
+    await page.click('#sheet [data-sa="make"][data-id="feather_quill"]');
+    ok(await page.evaluate(() => window.__hb.G.inv.feather_quill === 1), 'Make makes a Feather Quill');
+    await page.click('[data-tab="post"]');
+    ok(await page.evaluate(() => !document.querySelector('#sheet [data-sa="letter"][data-id="poem"]').disabled), 'with a quill a poem can be written');
+    await page.keyboard.press('Escape');
+    ok(await until(page, () => document.getElementById('sheet').hidden), 'Escape closes the cottage again');
+
     await page.locator('#view').hover();
     await page.evaluate(() => document.activeElement && document.activeElement.blur());
     await page.keyboard.press('Space');

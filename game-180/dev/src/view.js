@@ -135,6 +135,10 @@ const View = (() => {
         pebble: { x: 62, y: 144, sign: 'bottle' }, sable: { x: 214, y: 144, sign: 'silk' },
     };
     const VISIT_SPOTS = [[124, 106], [196, 106], [160, 132]];
+    // your own cottage, at the top of the lane: tap it to open the chest
+    const MY_HOUSE = { x: 139, y: 4, w: 42, h: 40 };
+    // the mailbox by your door: its red flag is up while a letter waits
+    const MAILBOX = { x: 183, y: 26, w: 10, h: 18 };
     function cottage(c, x, y, roof, built, sign) {
         const S = new Art.Spr(42, 40);
         if (!built) {
@@ -199,6 +203,7 @@ const View = (() => {
             const h = HOUSES[v];
             cottage(c, h.x, h.y, VILLAGERS[v].color, G.residents.includes(v), G.residents.includes(v) ? h.sign : null);
         }
+        myCottage(c, G);
         if (has('stalls')) { stall(c, 96, 60, '#e8506a'); stall(c, 198, 60, '#6aa8e0'); }
         else stall(c, 96, 60, '#e8506a');
         if (has('bandstand')) bandstand(c, 110, 150);
@@ -210,6 +215,20 @@ const View = (() => {
         F.shadeEdges(0.86, 1.05).outline(Art.INK);
         c.drawImage(F.canvas(), 140, 88);
         villageBg = b;
+    }
+    function myCottage(c, G) {
+        const { x, y } = MY_HOUSE;
+        cottage(c, x, y, '#e8806a', true, null);
+        // a heart on the gable, and one crate by the door for each chest upgrade
+        c.fillStyle = '#f4e6c8'; c.fillRect(x + 15, y + 10, 12, 9);
+        c.fillStyle = '#e8506a';
+        for (const [a, b, w] of [[17, 12, 3], [22, 12, 3], [17, 13, 8], [18, 15, 6], [19, 16, 4], [20, 17, 2]]) c.fillRect(x + a, y + b, w, 1);
+        for (let i = 0; i < G.home.lvl; i++) {
+            const bx = x + 2 + (i % 2) * 7, by = y + 32 - Math.floor(i / 2) * 6;
+            c.fillStyle = '#4a3440'; c.fillRect(bx - 1, by - 1, 8, 8);
+            c.fillStyle = '#c8944a'; c.fillRect(bx, by, 6, 6);
+            c.fillStyle = '#8a5a34'; c.fillRect(bx, by + 2, 6, 1); c.fillRect(bx + 2, by, 1, 6);
+        }
     }
     function drawTree(c, x, y, fruit) {
         const S = new Art.Spr(24, 28);
@@ -248,7 +267,7 @@ const View = (() => {
         return out;
     }
     function drawVillage(G) {
-        const key = G.decor.join() + '|' + G.residents.join() + '|' + G.phase;
+        const key = G.decor.join() + '|' + G.residents.join() + '|' + G.phase + '|' + G.home.lvl;
         if (key !== villageKey || !villageBg) { buildVillage(G); villageKey = key; }
         ctx.drawImage(villageBg, 0, 0);
         const has = (d) => G.decor.includes(d);
@@ -273,6 +292,20 @@ const View = (() => {
         for (let k = 0; k < 6; k++) { const t = (T.t * 1.6 + k / 6) % 1; ctx.fillRect(Math.round(160 + Math.cos(k) * t * 12), Math.round(91 + t * 10 - Math.sin(t * Math.PI) * 8), 1, 2); }
         // lanterns
         if (has('lanterns')) for (const [x, y] of [[128, 80], [190, 80], [128, 128], [190, 128]]) lamp(x, y, G.phase === 'evening');
+        // your mailbox
+        {
+            const { x, y } = MAILBOX, up = Sim.unread(G) > 0;
+            ctx.fillStyle = '#4a3440'; ctx.fillRect(x + 3, y + 8, 3, 10); ctx.fillStyle = '#8a5a34'; ctx.fillRect(x + 4, y + 8, 1, 10);
+            ctx.fillStyle = '#4a3440'; ctx.fillRect(x, y + 1, 9, 8); ctx.fillStyle = '#6aa8e0'; ctx.fillRect(x + 1, y + 2, 7, 6); ctx.fillStyle = '#9ac8f0'; ctx.fillRect(x + 1, y + 2, 7, 1);
+            ctx.fillStyle = '#4a3440'; ctx.fillRect(x + 2, y + 4, 4, 2);
+            if (up) {
+                const b = Math.round(Math.sin(T.t * 5) * 1);
+                ctx.fillStyle = '#4a3440'; ctx.fillRect(x + 8, y - 4 + b, 1, 7); ctx.fillRect(x + 8, y - 5 + b, 4, 4); ctx.fillStyle = '#e8404a'; ctx.fillRect(x + 9, y - 4 + b, 2, 2);
+                bubble(x - 3, y - 20 + b, 16, 13);
+                ctx.fillStyle = '#fff8ec'; ctx.fillRect(x, y - 17 + b, 10, 7); ctx.fillStyle = '#4a3440'; ctx.fillRect(x, y - 17 + b, 10, 1); ctx.fillRect(x, y - 11 + b, 10, 1); ctx.fillRect(x, y - 17 + b, 1, 7); ctx.fillRect(x + 9, y - 17 + b, 1, 7);
+                ctx.fillStyle = '#e8506a'; ctx.fillRect(x + 4, y - 15 + b, 2, 2);
+            } else { ctx.fillStyle = '#4a3440'; ctx.fillRect(x + 8, y + 3, 4, 1); ctx.fillStyle = '#e8404a'; ctx.fillRect(x + 9, y + 2, 2, 1); }
+        }
         // people
         const people = villagerAt(G).sort((a, b) => a.y - b.y);
         for (const p of people) {
@@ -282,7 +315,7 @@ const View = (() => {
                 const by = p.y - 36 + Math.round(Math.sin(T.t * 4 + p.x) * 1.5);
                 bubble(p.x - 10, by, 20, 18);
                 ctx.drawImage(Art.icon(p.req.item, false), p.x - 8, by + 1);
-                if (Sim.has(G, p.req.item, p.req.n)) { ctx.fillStyle = '#5fbf5a'; ctx.fillRect(p.x + 6, by - 2, 5, 5); text('!', p.x + 7, by - 2, '#fff', '#2f7a3a'); }
+                if (Sim.owned(G, p.req.item) >= p.req.n) { ctx.fillStyle = '#5fbf5a'; ctx.fillRect(p.x + 6, by - 2, 5, 5); text('!', p.x + 7, by - 2, '#fff', '#2f7a3a'); }
             }
         }
         // you and your pet
@@ -293,7 +326,7 @@ const View = (() => {
         if (G.phase === 'evening') {
             ctx.fillStyle = 'rgba(255,120,80,0.16)'; ctx.fillRect(0, 0, W, H);
             ctx.fillStyle = 'rgba(60,40,120,0.22)'; ctx.fillRect(0, 0, W, H);
-            for (const v of G.residents) { const h = HOUSES[v]; ctx.fillStyle = 'rgba(255,220,120,0.85)'; ctx.fillRect(h.x + 8, h.y + 22, 7, 6); ctx.fillRect(h.x + 27, h.y + 22, 7, 6); }
+            for (const h of [...G.residents.map((v) => HOUSES[v]), MY_HOUSE]) { ctx.fillStyle = 'rgba(255,220,120,0.85)'; ctx.fillRect(h.x + 8, h.y + 22, 7, 6); ctx.fillRect(h.x + 27, h.y + 22, 7, 6); }
             for (let k = 0; k < 10; k++) { const x = (Art.nz(k, 1, 7) * W + Math.sin(T.t * 0.7 + k) * 10) | 0, y = (Art.nz(k, 2, 7) * H * 0.9 + Math.cos(T.t * 0.9 + k) * 6) | 0; if (Math.sin(T.t * 3 + k) > 0) { ctx.fillStyle = '#fff3a0'; ctx.fillRect(x, y, 1, 1); } }
             if (has('lanterns')) for (const [x, y] of [[128, 80], [190, 80], [128, 128], [190, 128]]) lamp(x, y, true);
         }
@@ -316,6 +349,10 @@ const View = (() => {
     }
     function hitVillage(G, x, y) {
         for (const p of villagerAt(G)) if (Math.abs(x - p.x) < 11 && y > p.y - 40 && y < p.y + 2) return p;
+        const B = MAILBOX;
+        if (x >= B.x - 4 && x < B.x + B.w + 4 && y >= B.y - 20 && y < B.y + B.h) return { mail: true };
+        const M = MY_HOUSE;
+        if (x >= M.x && x < M.x + M.w && y >= M.y && y < M.y + M.h) return { home: true };
         return null;
     }
 
@@ -553,5 +590,5 @@ const View = (() => {
     }
 
     // ---------------------------------------------------------------- public
-    return { init, frame, onEvents, busy, hitVillage, tileAt, drawMinimap, W, H, get canvas() { return cv; }, villagerAt, HOUSES };
+    return { init, frame, onEvents, busy, hitVillage, tileAt, drawMinimap, W, H, get canvas() { return cv; }, villagerAt, HOUSES, MY_HOUSE, MAILBOX };
 })();

@@ -40,7 +40,7 @@ Trimmed of silence at both ends (except the footstep, which the trim cut to noth
 ## Voices (`eleven_v4`, about 60 credits each)
 
 Each villager has one take holding two lines, a greeting when they visit the square and a thank-you when a
-request is filled, separated by `[long pause]`. The take was cut at the word timings ElevenLabs reported into
+request is filled (Elodie: the first time you open a postcard, and the first time you open her reply to a parcel), separated by `[long pause]`. The take was cut at the word timings ElevenLabs reported into
 `voice-<id>-hello.mp3` and `voice-<id>-thanks.mp3`. Voices play one at a time, at most one every 2.5 s, and duck the
 music; they can be turned off in Settings. Voices were picked from `creative_list_voices` to suit each character.
 
@@ -53,6 +53,7 @@ music; they can be turned off in Settings. Voices were picked from `creative_lis
 | Toby the Historian | Eldrin | `LvmvHEBEmMJBJw9UuhwO` | [kindly] Ah, good morning, young explorer. History awaits! [long pause] [pleased chuckle] Splendid! A treasure for the archives. Thank you. |
 | Juniper the Bard | Clover | `xJRXl2nYduTd7GdX8s7Q` | [playful] Hey there! I've written a song about you, you know. [long pause] [excited] Ha! That's going straight into my next ballad! Thanks! |
 | Pebble the Postmaster | Alan Ace | `1riC9LCgsmhq4ZULTvAz` | [energetic] Special delivery! Well, a special hello, anyway! [long pause] [thrilled] Signed, sealed and delivered! You're a star! |
+| Elodie, your sweetheart (v1.2.0) | Rae | `WQfV3AbwBvtoJeK7QJz3` | [warmly] Hello, my love! I found something wonderful at the dig for you. [long pause] [softly, touched] Your parcel came all this way... it smells like home. Thank you. |
 | Sable the Tailor | Georgia K | `h5EerLZbdVHFXe9rEGjM` | [gentle] Good morning, dear. What a lovely day for stitching. [long pause] [happy] Oh, how wonderful! It's just right. Thank you kindly. |
 
 ## Rebuilding
