@@ -54,7 +54,14 @@ const put = (marker, text) => {
     if (!html.includes(marker)) throw new Error('missing ' + marker);
     html = html.split(marker).join(text);
 };
+// ☁️ Cloud Save: lib/core/cloud.js and cloud-ui.js, inlined as one module (their imports and exports dropped, which is
+// safe: the two share no top-level names), then the game's setup from dev/src/cloud.js. A module runs after the
+// classic game script, which leaves window.hbCloud (flush, version) for it and reads back .ui and .available.
+const cloudLib = ['cloud.js', 'cloud-ui.js'].map((f) => `// ---- ../lib/core/${f}, inlined\n` + read(path.join(ROOT, 'lib', 'core', f))
+    .replace(/^import [^;]+;\n/gm, '').replace(/^export /gm, '')).join('\n');
+const cloudJs = `    <script type="module">\n${safe(cloudLib + '\n// ---- cloud.js\n' + read(path.join(SRC, 'cloud.js')))}\n    </script>`;
 put('<!--@LIBS-->', libs);
+put('<!--@CLOUD-->', cloudJs);
 put('/*@CSS*/', read(path.join(SRC, 'style.css')));
 put('/*@MEDIA*/', safe(JSON.stringify(media)));
 put('/*@JS*/', safe(js));

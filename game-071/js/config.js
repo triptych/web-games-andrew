@@ -2,7 +2,7 @@
 // FROSTMARCH — configuration and quality tiers
 // ============================================================
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.8';
 export const SAVE_PREFIX = 'frostmarch.v1';
 
 const params = new URLSearchParams(location.search);

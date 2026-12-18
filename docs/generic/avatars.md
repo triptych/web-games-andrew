@@ -94,6 +94,10 @@ bare number becomes `best` (or `save.root`). `save.stats` adds names or dotted
 paths for a game's own words (`"gems": ["stardust"]`). Timestamps such as
 `savedAt` count as "last played" for idle lines.
 
+A game that keeps only preferences in `localStorage` (a sound switch, say) and no progress says so with
+`"save": { "keys": [], "none": "only a music on/off switch" }`, so `dev/check-avatars.mjs` doesn't warn that its
+character can't read a save (game-011).
+
 ## Painting the avatar (fal)
 
 The shared style is in [dev/avatar-style.json](../../dev/avatar-style.json)

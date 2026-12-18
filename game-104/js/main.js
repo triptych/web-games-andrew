@@ -11,6 +11,8 @@ import { loadSettings, saveSettings, hasSave, checkpoint, restore, latest, clear
 import { newGame, act, statusOf, sceneOf } from './sim/game.js';
 import { runScript, play, WALKTHROUGH } from './sim/bot.js';
 import { ROOMS } from './sim/data/rooms.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -104,7 +106,7 @@ function startGame(g, log) {
 }
 
 function toTitle(save) {
-    if (save && mode === 'play') checkpoint(G, ui.lines, true);
+    if (save && mode === 'play') { checkpoint(G, ui.lines, true); cloudUI.autosave({ force: true }); }
     for (const id of [...ui.stack]) ui.closeScreen(id);
     mode = 'title'; view.title = true;
     document.body.classList.add('title');
@@ -184,6 +186,15 @@ $('log').addEventListener('click', () => ui.flush());
 
 document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !G.dead) checkpoint(G, ui.lines, true); });
 window.addEventListener('pagehide', () => { if (mode === 'play' && !G.dead && !G.ending) checkpoint(G, ui.lines, true); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-104'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-104', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play' && !G.dead && !G.ending) checkpoint(G, ui.lines, true); }, poll: true });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 // ------------------------------------------------------------------ frame loop
 let last = performance.now();

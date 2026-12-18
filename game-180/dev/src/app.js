@@ -2,7 +2,7 @@
 // Every change to the game goes through act(); the view, the sound and the panels answer its events.
 
 const MEDIA = (() => { try { return JSON.parse(document.getElementById('media').textContent || '{}'); } catch { return {}; } })();
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const SAVE_KEY = 'hearthbloom.v1';
 const SET_KEY = 'hearthbloom.v1.settings';
 const params = new URLSearchParams(location.search);
@@ -442,7 +442,7 @@ const UI = (() => {
             f = `<button class="btn primary" data-sa="close">Got it</button>`;
         } else if (k === 'menu') {
             head = '☰ Menu';
-            h = `<div class="menu"><button class="btn primary" data-sa="close">Resume</button><button class="btn" data-sa="open" data-id="help">How to Play</button><button class="btn" data-sa="open" data-id="settings">Settings</button><button class="btn" data-sa="open" data-id="codex">Codex</button><button class="btn" data-sa="open" data-id="friends">Villagers</button><button class="btn" data-sa="title">Save &amp; back to title</button></div>`;
+            h = `<div class="menu"><button class="btn primary" data-sa="close">Resume</button><button class="btn" data-sa="open" data-id="help">How to Play</button><button class="btn" data-sa="open" data-id="settings">Settings</button>${window.hbCloud.available ? '<button class="btn" data-act="cloud">☁️ Cloud Save</button>' : ''}<button class="btn" data-sa="open" data-id="codex">Codex</button><button class="btn" data-sa="open" data-id="friends">Villagers</button><button class="btn" data-sa="title">Save &amp; back to title</button></div>`;
         } else if (k === 'dunmap') {
             head = `🗺️ B${G.dun.floor}F map`;
             h = `<canvas id="bigmap" width="128" height="128" style="width:100%;max-width:384px;display:block;margin:auto;aspect-ratio:1"></canvas><p class="hint">▲ you · 🟩 way up · 🟥 way down · 🟧 chest · 🟦 glowing crystal · 🟨 secret passage</p>`;
@@ -516,7 +516,7 @@ const UI = (() => {
         if (a === 'buy') { if (act({ t: 'buy', id })) toast(`Bought ${ITEMS[id].name}.`, id); fillSheet(); return; }
         if (a === 'sell') { if (act({ t: 'sell', id })) toast(`Sold ${ITEMS[id].name}.`, id); fillSheet(); return; }
         if (a === 'open') { openSheet(id); return; }
-        if (a === 'title') { save(); closeSheet(); toTitle(); return; }
+        if (a === 'title') { save(); window.hbCloud.ui?.autosave({ force: true }); closeSheet(); toTitle(); return; }
         if (a === 'reset') { openSheet('confirm', { title: 'Reset everything?', text: 'This deletes your village, your Codex and your friends. It cannot be undone.', yes: 'Reset', onYes: 'reset' }); return; }
         if (a === 'yes') { if (sheetState.onYes === 'reset') { store.del(SAVE_KEY); G = null; closeSheet(); toTitle(); toast('Saved game deleted. A fresh start awaits!'); } else if (sheetState.onYes === 'newgame') { closeSheet(); Creator.open('new'); } return; }
     });
@@ -876,6 +876,9 @@ toTitle();
 $('btn-continue').hidden = !store.read(SAVE_KEY);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 window.addEventListener('pagehide', save);
+// ☁️ Cloud Save is set up by dev/src/cloud.js (a module, so it runs after this script): it needs these, and fills in .ui and
+// .available (false on hosts where sign-in can't come back, such as an itch.io build)
+window.hbCloud = { flush: save, version: VERSION, key: SAVE_KEY, ui: null, available: false };
 requestAnimationFrame(tick);
 new ResizeObserver(layout).observe(document.body);
 const _render = UI.render;

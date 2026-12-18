@@ -133,7 +133,8 @@
    "name": "Storyteller Star",
    "motif": "⭐",
    "note": "The very first sticker that came back, made into a pin! You're a real storyteller now, {you}. Every tale needs one. ⭐",
-   "paint": "a round puffy sticker-style enamel pin of a tiny red storybook with gold filigree corners, a golden ribbon bookmark curling out and a bright gold star bursting from its open pages"
+   "paint": "a round puffy sticker-style enamel pin of a tiny red storybook with gold filigree corners, a golden ribbon bookmark curling out and a bright gold star bursting from its open pages",
+   "art": "elevenlabs"
   },
   {
    "id": "selfie",
@@ -141,7 +142,8 @@
    "name": "Wedding Cake selfie",
    "motif": "🎂",
    "note": "Selfie with my favourite sticker, the Wedding Cake! I can't eat it, but I can admire it. Up close. Very close. 🎂",
-   "paint": "waving both stubby arms beside a giant tiered wedding cake sticker, lying open on a desk scattered with colourful stickers of a princess, a horse, a frog and a pumpkin, cosy lamplight behind"
+   "paint": "waving both stubby arms beside a giant tiered wedding cake sticker, lying open on a desk scattered with colourful stickers of a princess, a horse, a frog and a pumpkin, cosy lamplight behind",
+   "art": "elevenlabs"
   },
   {
    "id": "postcard",
@@ -149,7 +151,8 @@
    "name": "The Heart Tree",
    "motif": "🌳",
    "note": "Greetings from the Heart Tree! I can hear it humming from here. It hums a little louder with every happy ending. 🌳",
-   "paint": "a storybook kingdom of rolling green hills and a little castle, a giant golden-leaved tree glowing at the center, colour spreading back into the grey fields and villages around it"
+   "paint": "a storybook kingdom of rolling green hills and a little castle, a giant golden-leaved tree glowing at the center, colour spreading back into the grey fields and villages around it",
+   "art": "elevenlabs"
   }
  ]
 }

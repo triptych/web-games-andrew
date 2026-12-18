@@ -20,6 +20,8 @@ import { CampUI } from './ui/camp.js';
 import { $, toast, porUrl, itemName, upgradesFor } from './ui/common.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
 import { VOICES, NARRATION, HERO_LINE } from './voices.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -48,7 +50,7 @@ const send = (cmd) => {
 };
 const battle = new BattleUI({ audio, hud, send, sizes: {} });
 const town = new TownUI({ audio, send, openCamp: () => openScreen('camp') });
-const camp = new CampUI({ audio, send, onSystem: (what) => { if (what === 'quit') { save(); toTitle(); } else openScreen(what); } });
+const camp = new CampUI({ audio, send, onSystem: (what) => { if (what === 'quit') { save(); cloudUI.autosave({ force: true }); toTitle(); } else openScreen(what); } });
 
 $('version').textContent = 'v' + VERSION;
 
@@ -402,6 +404,16 @@ requestAnimationFrame((t) => { last = t; frame(t); });
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { held.clear(); save(); } });
 window.addEventListener('pagehide', () => save());
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-129'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-129', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => save(), poll: true });
+camp.cloudAvailable = cloudUI.available;
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 // ------------------------------------------------------------------ debug hooks (?debug=1)
 if (DEBUG) {

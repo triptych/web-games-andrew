@@ -5,6 +5,8 @@ import {save,load} from './save.js';
 import {bind} from './input.js';
 import {init,render,toast,pause,$} from './ui.js';
 import * as audio from './audio.js';
+import {setupCloudSave} from '../../lib/core/cloud-ui.js';
+import {SAVE_KEY,VERSION} from './config.js';
 
 const g=load() || newGame(), seen={};
 const params=new URLSearchParams(location.search);
@@ -68,6 +70,11 @@ document.addEventListener('visibilitychange',()=>{
     if(document.hidden){persist();last=Date.now();}
     else tick();
 });
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-178'.
+// The save changes as the day runs, so `poll` uploads it now and then (at most every two and a half minutes).
+const cloudUI=setupCloudSave({game:'game-178',keys:SAVE_KEY,version:VERSION,flush:persist,poll:true,
+    summary:s=>s&&s.day?'Day '+s.day:'Mira\u2019s cottage'});
+$('#cloud').onclick=()=>cloudUI.open();
 function tick(){
     const now=Date.now(),dt=Math.max(0,(now-last)/1000);
     last=now;

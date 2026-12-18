@@ -11,6 +11,8 @@ import { UI } from './ui.js';
 import { loadSettings, saveSettings, hasSave, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, act as simAct, step as simStep } from './sim/game.js';
 import { makeBot, botCmd } from './sim/bot.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { SAVE_KEY as CLOUD_KEY, VERSION as CLOUD_VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search);
 const DEBUG = params.get('debug') === '1';
@@ -86,7 +88,7 @@ function menuClick(act) {
     if (act === 'new') startGame(newGame(newSeed()));
     else if (act === 'continue') { const g = loadGame(); if (g) startGame(g); else ui.toast('That save could not be read.'); }
     else if (act === 'resume') ui.closeScreen('pause');
-    else if (act === 'quit') { saveGame(G); toTitle(); }
+    else if (act === 'quit') { saveGame(G); cloudUI.autosave({ force: true }); toTitle(); }
     else ui.openScreen(act);
 }
 for (const id of ['title-menu', 'pause-menu']) {
@@ -187,6 +189,15 @@ function frame(now) {
 
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (mode === 'play') { saveGame(G); pause(); } } });
 window.addEventListener('pagehide', () => { if (mode === 'play') saveGame(G); });
+
+// ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-121'.
+// The menus' ☁️ Cloud Save buttons are caught here, before their own menu handlers.
+const cloudUI = setupCloudSave({ game: 'game-121', keys: CLOUD_KEY, version: CLOUD_VERSION, flush: () => { if (mode === 'play') saveGame(G); }, poll: true });
+document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('[data-act="cloud"]')) return;
+    e.stopPropagation();
+    cloudUI.open();
+}, true);
 
 requestAnimationFrame((t) => { last = t; frame(t); });
 
