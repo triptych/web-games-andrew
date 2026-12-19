@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Mad Lab Mash-Up — Ivy's Lounge sprite</title>
+<style>body { margin: 0; } canvas { display: block; }</style></head>
+<body>
+<canvas id="c" width="1600" height="900"></canvas>
+<script type="module">
+// Ivy's Pocket Garden Lounge turnaround, drawn in code: five full-body views in one row (front, ¾ front right,
+// right profile, ¾ back, back) on flat magenta, the layout dev/make-sprites.py cuts. A stand-in until an
+// ElevenLabs painting replaces it. AVATAR=sprite node dev/make-icon.mjs screenshots it.
+const c = document.getElementById('c'), g = c.getContext('2d');
+g.fillStyle = '#ff00ff'; g.fillRect(0, 0, 1600, 900);
+const INK = '#1c1622';
+const C = { skin: '#d89a70', hair: '#e8546e', hairD: '#9a2a48', coat: '#f2f0ea', coatD: '#b8b4c4', j1: '#7a4ab0', j2: '#ffcc4d', leg: '#2a2438', boot: '#3f9a3a', glass: '#4a2a5a' };
+function shape(fn, fill) { g.beginPath(); fn(); g.fillStyle = fill; g.fill(); g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); }
+const ell = (x, y, rx, ry) => () => g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+const rect = (x, y, w, h, r = 12) => () => g.roundRect(x, y, w, h, r);
+/** view: 0 front, 1 ¾ right, 2 right profile, 3 ¾ back, 4 back. Feet at y = 780. */
+function ivy(cx, view) {
+    const turn = [0, 0.5, 1, 0.5, 0][view], back = view >= 3;
+    const by = 0;
+    // legs and boots
+    for (const s of [-1, 1]) {
+        const lx = cx + s * (26 - turn * 14);
+        shape(rect(lx - 16, by - 150, 32, 110, 10), C.leg);
+        shape(rect(lx - 26 + (view === 2 ? 10 : 0), by - 58, 52 + (view === 2 ? 14 : 0), 58, 16), C.boot);
+    }
+    // coat body
+    shape(() => { g.moveTo(cx - 92, by - 140); g.lineTo(cx - 70, by - 360); g.lineTo(cx + 70, by - 360); g.lineTo(cx + 92, by - 140); g.closePath(); }, C.coat);
+    if (!back) {
+        // the striped jumper between the coat flaps
+        const jx = cx + turn * 26, jw = 62 - turn * 22;
+        g.save(); g.beginPath(); g.rect(jx - jw / 2, by - 350, jw, 200); g.clip();
+        for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? C.j1 : C.j2; g.fillRect(jx - jw / 2, by - 350 + i * 25, jw, 25); }
+        g.restore();
+        g.lineWidth = 6; g.strokeStyle = INK; g.strokeRect(jx - jw / 2, by - 350, jw, 200);
+    } else {
+        g.lineWidth = 6; g.strokeStyle = C.coatD; g.beginPath(); g.moveTo(cx, by - 300); g.lineTo(cx, by - 140); g.stroke();
+    }
+    // arms (sleeves rolled up), the flask in the front hand
+    for (const s of [-1, 1]) {
+        if (view === 2 && s === -1) continue;
+        const ax = cx + s * (92 - turn * 40);
+        shape(rect(ax - 22, by - 350, 44, 150, 18), C.coat);
+        shape(ell(ax, by - 190, 20, 20), C.skin);
+    }
+    if (!back) {
+        const fx = cx + 92 - turn * 40;
+        shape(() => { g.moveTo(fx - 10, by - 230); g.lineTo(fx - 10, by - 200); g.lineTo(fx - 30, by - 160); g.lineTo(fx + 30, by - 160); g.lineTo(fx + 10, by - 200); g.lineTo(fx + 10, by - 230); g.closePath(); }, '#7bd65b');
+    }
+    // head: big, chibi
+    const hx = cx + turn * 10, hy = by - 470;
+    if (view !== 2) for (const s of [-1, 1]) shape(ell(hx + s * (105 - turn * 30), hy - 105, 52, 52), C.hair);
+    else shape(ell(hx - 70, hy - 110, 52, 52), C.hair);
+    shape(ell(hx, hy, 125 - turn * 14, 125), back ? C.hair : C.skin);
+    if (!back) {
+        // fringe
+        shape(() => { g.ellipse(hx - turn * 10, hy - 60, 122 - turn * 20, 70, 0, Math.PI, 0); g.lineTo(hx + 110, hy - 40); g.lineTo(hx - 110 + turn * 60, hy - 40); g.closePath(); }, C.hair);
+        if (view === 2) {
+            shape(ell(hx + 60, hy + 10, 26, 30), '#ffffff');
+            g.fillStyle = '#2a5a3a'; g.beginPath(); g.arc(hx + 70, hy + 14, 14, 0, Math.PI * 2); g.fill();
+            g.lineWidth = 6; g.strokeStyle = C.glass; g.beginPath(); g.arc(hx + 62, hy + 10, 40, 0, Math.PI * 2); g.stroke();
+        } else {
+            for (const s of [-1, 1]) {
+                const ex = hx + turn * 30 + s * (48 - turn * 14);
+                shape(ell(ex, hy + 10, 26, 30), '#ffffff');
+                g.fillStyle = '#2a5a3a'; g.beginPath(); g.arc(ex + turn * 8, hy + 14, 14, 0, Math.PI * 2); g.fill();
+                g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + turn * 8 - 5, hy + 8, 5, 0, Math.PI * 2); g.fill();
+                g.lineWidth = 6; g.strokeStyle = C.glass; g.beginPath(); g.arc(ex, hy + 10, 40, 0, Math.PI * 2); g.stroke();
+            }
+            g.fillStyle = 'rgba(255,106,138,0.6)';
+            for (const s of [-1, 1]) { g.beginPath(); g.ellipse(hx + turn * 30 + s * 78, hy + 58, 18, 10, 0, 0, Math.PI * 2); g.fill(); }
+        }
+        g.lineWidth = 7; g.strokeStyle = INK; g.beginPath(); g.arc(hx + turn * 40, hy + 62, 26, 0.2, Math.PI - 0.2); g.stroke();
+    } else {
+        // the bat clip on the back of a bun
+        g.fillStyle = INK; g.beginPath(); g.ellipse(hx + 100, hy - 110, 26, 10, 0, 0, Math.PI * 2); g.fill();
+    }
+}
+for (let i = 0; i < 5; i++) { g.save(); g.translate(170 + i * 315, 820); g.scale(0.72, 0.72); ivy(0, i); g.restore(); }
+window.ready = true;
+</script>
+</body>
+</html>

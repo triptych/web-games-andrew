@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mad Lab Mash-Up — parts gallery</title>
+<style>body { margin: 0; background: #8a8496; font: 14px system-ui; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+// Every family's full monster, then every part on its own, on a neutral background.
+// ?mix=1 shows random mash-ups instead. Screenshot with: node game-183/dev/play.mjs-style tools or dev/shot-gallery.mjs.
+import { FAMILY_IDS, PART_TYPES, FAMILIES } from '../js/sim/data.js';
+import { drawMonster } from '../js/view/monster.js';
+const c = document.getElementById('c'), g = c.getContext('2d');
+const mix = new URLSearchParams(location.search).get('mix');
+const W = 1400, H = mix ? 700 : 1000;
+c.width = W; c.height = H;
+g.fillStyle = '#8a8496'; g.fillRect(0, 0, W, H);
+g.font = '600 14px system-ui'; g.textAlign = 'center';
+if (mix) {
+    let s = 7;
+    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < 12; i++) {
+        const parts = PART_TYPES.filter((t) => t === 'head' || t === 'torso' || rnd() < 0.75).map((type) => ({ fam: FAMILY_IDS[Math.floor(rnd() * 8)], type }));
+        const x = 120 + (i % 6) * 230, y = 300 + Math.floor(i / 6) * 330;
+        drawMonster(g, parts, x, y, 85, { t: 0 });
+    }
+} else {
+    FAMILY_IDS.forEach((f, i) => {
+        const x = 90 + i * 172;
+        drawMonster(g, PART_TYPES.map((type) => ({ fam: f, type })), x, 260, 70, { t: 0 });
+        g.fillStyle = '#1e1030'; g.fillText(FAMILIES[f].name, x, 290);
+        PART_TYPES.forEach((type, k) => {
+            const y = 350 + k * 110;
+            drawMonster(g, [{ fam: f, type }], x, y + 70, 48, { t: 0, shadow: false });
+        });
+    });
+}
+window.ready = true;
+</script>
+</body>
+</html>

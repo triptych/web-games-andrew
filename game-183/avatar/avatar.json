@@ -1,0 +1,148 @@
+{
+ "id": "game-183",
+ "name": "Ivy",
+ "role": "Mad science student, third year",
+ "emoji": "🧪",
+ "color": "#9dffb0",
+ "bio": "Doctor Fizzlebottom's student. Mops the goo, writes the quests, names every monster something embarrassing. Loves bats, hates mornings, has never once followed the safety manual.",
+ "portrait": {
+  "subject": "Ivy, a cheerful young adult woman mad-science student with coral-pink hair in two round buns and a fringe, a tiny bat-shaped hair clip, round wire glasses, freckles, a big grin, an oversized white lab coat with rolled-up sleeves over a purple and yellow striped jumper, a pencil in the coat pocket",
+  "background": "a cosy spooky laboratory with shelves of glowing green and pink jars and a full moon in an arched window, softly blurred"
+ },
+ "sprite": {
+  "art": "code",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Ivy, a cheerful young adult woman mad-science student with coral-pink hair in two round buns, round glasses, an oversized white lab coat over a purple and yellow striped jumper, black leggings and chunky green boots, holding a bubbling green flask"
+ },
+ "request": "Hi hi! I'm Ivy, Doctor Fizzlebottom's student. We stitch monsters out of spare parts and send them off to bonk things. We need a lab partner. You in? 🧪",
+ "hello": [
+  "{you}! Perfect timing. The Professor just set his eyebrows on fire again. Grab a slab!",
+  "Yay, you're here! I alphabetised the heads. Then a bat ate the alphabet. Anyway, hi!",
+  "Welcome back to the lab! Mind the puddle. It's goo. It's always goo."
+ ],
+ "about": "I'm Ivy, game 183! The Professor and I stitch monsters from heads, torsos, arms, legs, wings and tails, then send them out to bonk things. Count Cuddlefang stole every teddy in the valley. We want them back.",
+ "how": "Tap a slot on the slab, then a part, then Stitch on: a head and a torso make a monster. Expedition! (or E) picks an area. In battle, ZAP! (Space, Z or the big blue button) supercharges your squad. Goo levels parts up.",
+ "tips": [
+  "Two parts from the same family wake its trait. Four make it stronger. Six makes it frankly ridiculous.",
+  "Save ZAP! for the champion fight. It recharges, but champions hit harder than anything else out there.",
+  "Wings are the sneaky best slot: speed AND dodge. Ghost wings make things really hard to hit.",
+  "Lost a trip? You still keep every part you harvested. Farm the area before, level up, try again.",
+  "Scrap the spares you'll never use. Every level on a scrapped part comes back as goo.",
+  "The top slab stands in front. Put your toughest monster there."
+ ],
+ "chat": [
+  "The Professor says his mustache is load-bearing. I've decided not to ask.",
+  "I named a slime-torso bat-head monster 'Lady Flapblorb'. The Professor cried. Good tears.",
+  "Gourdon the Grinning keeps growing back every autumn. I think he likes the attention.",
+  "Count Cuddlefang just wanted someone to hug. Honestly? Relatable.",
+  "If you hear humming from a level-five part, that's normal. Probably. I wrote it down anyway.",
+  "Mummy parts are SO comfy. It's all bandages. It's basically a monster in a duvet."
+ ],
+ "nudge": [
+  "The slabs are empty and the goo's getting lonely. Come stitch something silly with me?",
+  "The moon's up and the Pumpkin Patch is rustling. Want to go on an expedition?"
+ ],
+ "idle": [
+  "It's been {ago}! I reorganised the parts bin by vibes. You'll hate it. Come see.",
+  "{ago} without a single ZAP! The tesla coil is sulking. So am I, a little."
+ ],
+ "progress": [
+  "You've got {goo} goo in the jar! That's at least a couple of level-ups. Pour it on something!",
+  "{wins} fights won! The Professor wants to put your monsters on a commemorative mug.",
+  "Moon {moon} and climbing! The castle's monsters get spicier every time. Let's go again!"
+ ],
+ "questions": [
+  {
+   "q": "Quick lab vote: what should we stitch next, the fluffiest monster ever or the spookiest?",
+   "a": [
+    [
+     "Fluffiest!",
+     "Fuzzbeast everything. Fuzz arms, fuzz legs, fuzz tail. It'll be a walking rug with opinions. I love it."
+    ],
+    [
+     "Spookiest!",
+     "Bone torso, ghost wings, mummy arms. It'll rattle, swoosh and unravel all at once. Perfect."
+    ],
+    [
+     "Both, somehow",
+     "A fluffy skeleton? The Professor will faint. Let's do it while he's at lunch."
+    ]
+   ]
+  },
+  {
+   "q": "The Professor wants to name the new tesla coil. Help me stop him?",
+   "scene": true,
+   "a": [
+    [
+     "Call it Sparky",
+     "Sparky! Simple, friendly, and he can't argue with a crowd. Sparky it is."
+    ],
+    [
+     "Let him choose",
+     "He called it 'Mortimer's Magnificent Lightning Spaghetti'. That's on you now."
+    ],
+    [
+     "Name it after you",
+     "Ivy's Coil. I'll engrave it. Very small. In the back. He'll never notice."
+    ]
+   ]
+  }
+ ],
+ "update": "Lab news! Mad Lab Mash-Up is now version {version}. The Professor broke something, then fixed it. Come see!",
+ "bye": [
+  "Bye bye! I'll keep the goo warm.",
+  "See you! Don't let the bats chew the cables."
+ ],
+ "save": {
+  "keys": [
+   "mad-lab-mash-up.v1"
+  ],
+  "stats": {
+   "goo": [
+    "data.goo"
+   ],
+   "wins": [
+    "data.stats.wins"
+   ],
+   "moon": [
+    "data.moon"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Lab Partner Pin",
+   "motif": "🧪",
+   "note": "Official lab partner pin! It glows in the dark. It glows in the light too, actually. Don't lick it, {you}.",
+   "paint": "a round enamel pin badge shaped like a bubbling green flask with a little lightning bolt and a stitched seam across it, glossy, on a plain background"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Slab Selfie",
+   "motif": "📸",
+   "note": "Selfie with our newest monster! It sneezed right as I took it. Look at its little face.",
+   "paint": "Ivy grinning and doing a peace sign beside a goofy stitched-together monster with a pumpkin head and bat wings that is sneezing, on an operating slab in a cosy spooky laboratory with glowing jars"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Pumpkin Patch at Dusk",
+   "motif": "🎃",
+   "note": "Greetings from the Pumpkin Patch! Gourdon says hi. Well, he grinned. He always grins.",
+   "paint": "a rolling pumpkin patch at dusk with a crooked wooden fence, glowing carved jack-o-lanterns, curly vines, a huge orange moon and little bats in a purple sky"
+  }
+ ],
+ "art": "code"
+}
