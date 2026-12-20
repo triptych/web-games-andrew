@@ -1,0 +1,41 @@
+{
+  "id": "game-184",
+  "name": "Ignis Cub",
+  "role": "First sanctuary companion",
+  "emoji": "🔥",
+  "color": "#ff5a36",
+  "bio": "A small fire spirit who keeps the shrine warm.",
+  "portrait": {
+    "subject": "Round orange fire cub with purple eyes, pointed ears and a flame tail",
+    "background": "Twilight at a mountain shrine"
+  },
+  "request": "Can I warm my paws at your sanctuary?",
+  "hello": ["Hi {you}! I kept the good runes warm."],
+  "about": "I battle wild monsters while you match runes. Save a Tame Orb for a monster you want to bring home.",
+  "how": "Tap two neighboring runes to line up three. With a keyboard, Tab to the board, move with arrows and press Enter or Space.",
+  "tips": [
+    "Match fire runes to charge my Flame Burst.",
+    "Wait for a wild monster's health to drop before spending an orb.",
+    "Defeat an elder every fifth stage to earn another Tame Orb."
+  ],
+  "chat": [
+    "Gold runes jingle when I shake them.",
+    "I practice Flame Burst on cold tea.",
+    "Even a water monster deserves a nice bed in the sanctuary.",
+    "An elder's footsteps always make the shrine lanterns flicker."
+  ],
+  "nudge": ["Want to see which monster is at the shrine tonight?"],
+  "idle": ["It's been {ago}. I saved you the warm spot."],
+  "progress": ["Stage {stage} already? That's a lot of runes!"],
+  "questions": [{"q":"What's your favorite rune?","a":[["Fire","Mine too!"],["Gold","Shiny and useful. Good choice."]]}],
+  "update": "The shrine is on v{version}. Come see me!",
+  "bye": ["Stay warm!"],
+  "save": {"keys":["aether_tamer_save_v1"],"stats":{"stage":["stage"]}},
+  "art": "Procedural game art",
+  "sprite": {"art":"Procedural pixel art","w":32,"h":40,"rows":["s","se","e","ne","n"],"frames":3},
+  "gifts": [
+    {"kind":"badge","id":"badge","name":"Flame Rune","motif":"🔥","note":"For our first match together.","paint":"A simple ruby fire rune set into a warm brass pin"},
+    {"kind":"selfie","id":"selfie","name":"Warm Paws","motif":"🤳","note":"The shrine stones were still warm after sunset.","paint":"Waving with one paw on a stone terrace under a soft moon"},
+    {"kind":"postcard","id":"postcard","name":"Twilight Shrine","motif":"🌙","note":"There's a little spark waiting for you here.","paint":"Distant layered mountains and a small arched shrine under a glowing moon"}
+  ]
+}

@@ -2239,6 +2239,17 @@ h1 {
     box-shadow: 0 0 14px #ff56bf77;
 }
 
+.game-preview.aether-tamer,
+.carousel-slide-bg.aether-tamer {
+    background: radial-gradient(ellipse at 50% 24%, #75644c 0%, #232d51 38%, #0b0e17 75%);
+}
+
+.game-card.aether-tamer .play-button {
+    background: linear-gradient(135deg, #fde68a, #eab308);
+    color: #201704;
+    box-shadow: 0 0 14px #eab30866;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

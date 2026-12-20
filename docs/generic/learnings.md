@@ -34,6 +34,13 @@ Most games in this repo were built by a single large model working through the w
 6. A **browser test** drives the real page with real keys and real touches, waits on state (never on the clock), and fails on any console error. Then someone **looks at the screenshots**.
 7. Each thing that goes wrong after release becomes **a symptom, a cause and a test that fails without the fix**, written down here.
 
+### game-184 Aether Tamer: focus across a rebuilt board
+
+A match-3 cascade replaces the rune buttons, which throws keyboard focus back to the page unless it is restored.
+Keep the roving Tab stop as board coordinates rather than a DOM reference, and restore it only if the old board owned
+focus. That keeps arrow keys and activation usable across swaps without an automatic match stealing focus from
+another control. [The browser test](../../game-184/dev/browsertest.mjs) drives a swap with real keys.
+
 ### The loop you repeat (it is the whole job)
 
 ```

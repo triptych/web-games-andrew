@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Aether Tamer: Rune & Relic** (game-184) v1.0.0: [match-3 monster-taming RPG](game-184/) with auto-battles, elemental spells, and sanctuary upgrades.
+  - Adapted the supplied HTML to local ES modules, keyboard and touch play, guarded progress saves, and shared Cloud Save.
+  - Added launcher art, install metadata, a Pocket Garden character, and [game notes](game-184/game-plan.md).
+
 - **DOTWAVE** (game-182) v1.0.0: [idle pixel factory](game-182/).
   - [Simulation](game-182/js/sim.js): route and mix colors, upgrade 15 DOT types, ship orders and reboot.
   - [Three.js glow trails](game-182/js/view.js), synthwave skyline and [optional synth tones](game-182/js/main.js).

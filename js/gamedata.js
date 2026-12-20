@@ -2920,6 +2920,22 @@ const games = [
             { emoji: '🌈', label: 'Color mixing' },
             { emoji: '🧊', label: 'three.js' }
         ]
+    },
+    {
+        id: 'game-184',
+        title: 'Aether Tamer: Rune & Relic',
+        description: 'Match runes to charge spells and fight wild monsters, then tame and evolve a six-monster roster. Upgrade your sanctuary and let Auto-Match keep the runes moving.',
+        icon: '🔮',
+        folder: 'game-184',
+        version: '1.0.0',
+        cssClass: 'aether-tamer',
+        genre: 'rpg',
+        tags: [
+            { emoji: '💎', label: 'Match-3' },
+            { emoji: '🐾', label: 'Monster taming' },
+            { emoji: '🌙', label: 'Idle RPG' },
+            { emoji: '🎨', label: 'DOM / SVG' }
+        ]
     }
 ];
 
