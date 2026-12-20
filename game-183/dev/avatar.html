@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Mad Lab Mash-Up — Ivy's avatar</title>
+<style>body { margin: 0; } canvas { display: block; }</style></head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script type="module">
+// Ivy's Pocket Garden avatar, painted in code from the same portrait the talk box uses (a stand-in until
+// an ElevenLabs painting replaces it). dev/make-icon.mjs AVATAR=1 screenshots it.
+import { portrait } from '../js/view/portraits.js';
+document.getElementById('c').getContext('2d').drawImage(portrait('ivy', 'happy', 1024, 1024), 0, 0);
+window.ready = true;
+</script>
+</body>
+</html>

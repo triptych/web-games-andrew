@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Mad Lab Mash-Up — icon</title>
+<style>body { margin: 0; background: #000; } canvas { display: block; }</style></head>
+<body>
+<canvas id="c" width="1024" height="1024"></canvas>
+<script type="module">
+// The game's icon, painted in code (dev/make-icon.mjs screenshots it for dev/make-icons.py --src).
+import { drawMonster } from '../js/view/monster.js';
+const c = document.getElementById('c'), g = c.getContext('2d');
+const bg = g.createRadialGradient(512, 420, 60, 512, 512, 760);
+bg.addColorStop(0, '#7a4ab0'); bg.addColorStop(0.55, '#3b2356'); bg.addColorStop(1, '#160b24');
+g.fillStyle = bg; g.fillRect(0, 0, 1024, 1024);
+// the moon behind
+const halo = g.createRadialGradient(512, 360, 120, 512, 360, 470);
+halo.addColorStop(0, 'rgba(255,243,196,0.55)'); halo.addColorStop(1, 'rgba(255,243,196,0)');
+g.fillStyle = halo; g.fillRect(0, 0, 1024, 1024);
+g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(512, 360, 250, 0, Math.PI * 2); g.fill();
+g.fillStyle = 'rgba(217,185,122,0.35)';
+for (const [x, y, r] of [[430, 300, 40], [600, 420, 55], [540, 250, 25], [420, 450, 30]]) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+// lightning on both sides
+function bolt(x0, y0, x1, y1, seed) {
+    let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const pts = [[x0, y0]];
+    for (let i = 1; i < 8; i++) { const t = i / 8; pts.push([x0 + (x1 - x0) * t + (r() - 0.5) * 70, y0 + (y1 - y0) * t + (r() - 0.5) * 40]); }
+    pts.push([x1, y1]);
+    for (const [w, col] of [[34, 'rgba(120,200,255,0.3)'], [14, 'rgba(200,240,255,0.95)'], [5, '#fff']]) {
+        g.strokeStyle = col; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1)) g.lineTo(p[0], p[1]); g.stroke();
+    }
+}
+bolt(60, 80, 300, 520, 7); bolt(964, 90, 730, 540, 11);
+// the monster, big and centred
+drawMonster(g, [
+    { fam: 'bat', type: 'head' }, { fam: 'pumpkin', type: 'torso' }, { fam: 'fuzz', type: 'arms' },
+    { fam: 'bone', type: 'legs' }, { fam: 'bat', type: 'back' }, { fam: 'squid', type: 'tail' },
+], 512, 950, 400, { t: 0.4, shadow: false });
+window.ready = true;
+</script>
+</body>
+</html>

@@ -2239,6 +2239,20 @@ h1 {
     box-shadow: 0 0 14px #ff56bf77;
 }
 
+.game-preview.mad-lab-mash-up,
+.carousel-slide-bg.mad-lab-mash-up {
+    background:
+        radial-gradient(circle at 70% 28%, rgba(255, 243, 196, 0.9) 0 7%, rgba(255, 243, 196, 0) 18%),
+        radial-gradient(circle at 25% 80%, rgba(157, 255, 176, 0.45), rgba(157, 255, 176, 0) 45%),
+        linear-gradient(180deg, #2a1840 0%, #4a2c5e 60%, #1c1222 100%);
+}
+
+.game-card.mad-lab-mash-up .play-button {
+    background: linear-gradient(135deg, #9dffb0, #5fd97a 55%, #ff7eb6);
+    color: #13301a;
+    box-shadow: 0 0 14px rgba(157, 255, 176, 0.6);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

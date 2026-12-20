@@ -1,0 +1,39 @@
+{
+  "name": "Mad Lab Mash-Up",
+  "short_name": "Mad Lab Mash-…",
+  "description": "Mad Lab Mash-Up — you are Doctor Fizzlebottom, a goofy mad scientist. Stitch monsters from heads, torsos, arms, legs, wings and tails, send them on auto battles, harvest the parts of everything they pop, and come home to build sillier, stronger monsters, with your student Ivy cheering you on.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2a1840",
+  "theme_color": "#2a1840",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
