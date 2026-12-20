@@ -19,6 +19,7 @@ import {
 } from './data.js';
 import { renderMarkdown } from './md.js';
 import { createPreview } from './preview.js';
+import { renderLearn } from './learn.js';
 import { esc, fmtBytes, fmtNum, fmtDate, ago, debounce, hi, terms, matches, ICON, kindIcon } from './util.js';
 
 const mainEl = document.getElementById('main');
@@ -108,6 +109,7 @@ const NAV = () => [
     ['Explore'],
     ['overview', 'Overview', ICON.overview, '#/'],
     ['games', 'Games', ICON.games, link('games'), db.games.length],
+    ['learn', 'Learn', ICON.guide, link('learn')],
     ['releases', 'Releases', ICON.release, link('releases')],
     ['status', 'Status', ICON.status, link('status')],
     ['Assets'],
@@ -151,7 +153,7 @@ function markNav() {
     const ph = {
         overview: 'Search everything', search: 'Search everything', games: 'Search games', art: 'Search art', audio: 'Search audio',
         models: 'Search 3D models', docs: 'Search docs', code: 'Search code & data', builds: 'Search builds', releases: 'Search release notes',
-        status: 'Search status', files: 'Search file paths', game: 'Search this game',
+        status: 'Search status', files: 'Search file paths', game: 'Search this game', learn: 'Search tutorials and games',
     };
     searchEl.placeholder = ph[state.view] || 'Search';
 }
@@ -163,7 +165,8 @@ const typed = debounce(() => {
         else if (state.view === 'search') go({ view: 'overview', q: '' }, true);
         return;
     }
-    if (state.view === 'game' && !state.tab && q) go({ q, tab: 'files' }, true);
+    if (state.view === 'learn') go({ q, id: '', tab: '', open: '' }, true);
+    else if (state.view === 'game' && !state.tab && q) go({ q, tab: 'files' }, true);
     else go({ q }, true);
 }, 140);
 searchEl.addEventListener('input', typed);
@@ -360,6 +363,7 @@ function renderMain() {
         if (v === 'overview') viewOverview(page);
         else if (v === 'search') viewSearch(page);
         else if (v === 'games') viewGames(page);
+        else if (v === 'learn') visibleFiles = renderLearn(page, db, state, { head, gameHay, gameIconImg, href });
         else if (v === 'game') viewGame(page);
         else if (v === 'releases') viewReleases(page);
         else if (v === 'status') viewStatus(page);
@@ -580,6 +584,7 @@ function viewGame(page) {
                 <p class="desc">${esc(g.description)}</p>
                 <div class="links">
                     <a class="btn primary" href="${esc(fileUrl(`${g.folder}/index.html`).replace(/index\.html$/, ''))}" target="_blank" rel="noopener">${ICON.play}Play</a>
+                    <a class="btn" href="#/learn/${g.id}">${ICON.guide}Learn</a>
                     <a class="btn" href="${esc(githubUrl(g.folder, true))}" target="_blank" rel="noopener">${ICON.github}Folder on GitHub</a>
                     <a class="btn" href="${link('files', { dir: g.folder })}">${ICON.files}File tree</a>
                     ${prev ? `<a class="btn" href="#/game/${prev.id}" title="${esc(prev.title)}">← ${prev.id.slice(5)}</a>` : ''}

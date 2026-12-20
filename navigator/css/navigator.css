@@ -139,6 +139,24 @@ code, pre { font-family: var(--mono); }
 
 .main { flex: 1; min-width: 0; overflow-y: auto; outline: none; }
 .page { padding: 22px 26px 60px; max-width: 1500px; }
+.learn h2 { margin: 28px 0 12px; font-size: 18px; }
+.learn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 10px; }
+.learn-row, .learn-check, .learn-note {
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel); padding: 14px;
+}
+.learn-row { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; overflow-wrap: anywhere; }
+.learn-row:hover { border-color: var(--accent); text-decoration: none; }
+.learn-row > span { flex: none; display: grid; place-items: center; width: 36px; height: 36px; background: var(--panel-2); color: var(--accent); border-radius: 9px; font-weight: 700; }
+.learn-row img { width: 100%; border-radius: inherit; }
+.learn-row small { display: block; color: var(--text-2); margin-top: 3px; }
+.learn-body { max-width: 850px; line-height: 1.65; font-size: 16px; overflow-wrap: anywhere; }
+.learn-body pre { background: var(--bg-2); border: 1px solid var(--line); padding: 12px; border-radius: 8px; overflow: auto; font: 13px/1.65 var(--mono); }
+.learn-body pre span { color: var(--text-3); user-select: none; }
+.learn-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 18px 0; }
+.learn .btn { white-space: normal; overflow-wrap: anywhere; }
+.learn summary { color: var(--accent); cursor: pointer; font-weight: 600; }
+.learn-note { margin-bottom: 8px; }
+.learn select { max-width: 100%; }
 
 .loading { height: 100%; display: grid; place-content: center; justify-items: center; color: var(--text-3); }
 .spinner { width: 30px; height: 30px; border-radius: 50%; border: 3px solid var(--line-2); border-top-color: var(--accent); animation: spin 0.8s linear infinite; }
