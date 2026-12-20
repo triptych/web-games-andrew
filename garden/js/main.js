@@ -2019,6 +2019,9 @@ async function boot() {
                 startTrip();
             } else if (h?.type === 'tv') {
                 hut.tv.next();
+            } else if (h?.type === 'navigator') {
+                audio.click();
+                location.assign('navigator.html');
             } else if (h?.type === 'papers') {
                 audio.click();
                 paperNote.show();
@@ -2503,7 +2506,7 @@ async function boot() {
             }
             if (!orbHintShown && entered && !trip && !hut.level && Math.hypot(controls.pos.x - hut.orbPos.x, controls.pos.z - hut.orbPos.z) < 2.2) {
                 orbHintShown = true;
-                ui.hint('A sphere of glass on the desk, with something turning inside it · a train ticket beside it, some old papers, a little Pocket Garden handheld · and an old television that picks up the island’s secret places: click it to change the channel', 8000);
+                ui.hint('Click the teal book to open Navigator · On the desk: a glass sphere, a train ticket, old papers and a Pocket Garden handheld · Click the old television to change the channel', 8000);
             }
         } else if (below && roomKind === 'tower') {
             if (scoping) scopeUpdate(dt, t);

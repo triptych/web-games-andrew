@@ -2,7 +2,7 @@
 // in a one-room study with a desk, and on the desk a glass sphere with a
 // galaxy turning inside it. Click the sphere to fall into it (see galaxy.js), or
 // the train ticket beside it to board the Violet Line (see subway.js), or the
-// papers on the other side to read an old maintenance log, or the little
+// teal book to open Navigator, the papers to read an old maintenance log, or the little
 // Pocket Garden handheld propped up at the front to go to the console (see
 // hut-console.js). Beside the desk an old television shows the island's
 // secret places, live (see hut-tv.js). A stair along the right-hand wall
@@ -286,6 +286,7 @@ export class Hut {
         this._lights();
         this._orb();
         this._ticket();
+        this._navigatorBook();
         this._papers();
         this._portrait();
         // the Pocket Garden handheld, propped up at the front of the desk between the sphere and the papers
@@ -372,9 +373,9 @@ export class Hut {
     /** What the ray points at: something to click, a door, or the floor. */
     pick(ray) {
         const L = this.level;
-        const list = L ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.papersHit, ...this.handheld.pickables, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
+        const list = L ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
         const hit = ray.intersectObjects(list, false)[0];
-        if (hit && hit.distance < 40) return { type: { orb: 'orb', ticket: 'ticket', tv: 'tv', papers: 'papers', console: 'console', stairs: 'stairs', bed: 'bed', computer: 'computer', flute: 'flute', cat: 'cat', window: 'window' }[hit.object.userData.kind] ?? 'door', t: hit.distance };
+        if (hit && hit.distance < 40) return { type: { orb: 'orb', ticket: 'ticket', navigator: 'navigator', tv: 'tv', papers: 'papers', console: 'console', stairs: 'stairs', bed: 'bed', computer: 'computer', flute: 'flute', cat: 'cat', window: 'window' }[hit.object.userData.kind] ?? 'door', t: hit.distance };
         const o = ray.ray.origin, d = ray.ray.direction;
         if (d.y >= -1e-4) return null;
         const y = L ? F2 : 0;
@@ -574,6 +575,64 @@ export class Hut {
         this.scene.add(core, shell, hit, halo, light);
     }
 
+    /** A clothbound guide with a gilt compass and a ribbon hanging over the pages. */
+    _navigatorBook() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 640;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#10615c';
+        ctx.fillRect(0, 0, 512, 640);
+        ctx.fillStyle = '#083b40';
+        ctx.fillRect(0, 0, 36, 640);
+        ctx.strokeStyle = ctx.fillStyle = '#ffdc87';
+        ctx.lineWidth = 6;
+        ctx.strokeRect(52, 24, 436, 592);
+        ctx.lineWidth = 2;
+        ctx.strokeRect(62, 34, 416, 572);
+        ctx.textAlign = 'center';
+        ctx.font = 'bold 58px Georgia, serif';
+        ctx.fillText('NAVIGATOR', 270, 162, 394);
+        ctx.translate(270, 375);
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.arc(0, 0, 122, 0, TAU);
+        ctx.stroke();
+        for (let i = 0; i < 8; i++) {
+            ctx.beginPath();
+            ctx.moveTo(-24, 0);
+            ctx.lineTo(0, i % 2 ? -94 : -155);
+            ctx.lineTo(24, 0);
+            ctx.fill();
+            ctx.rotate(TAU / 8);
+        }
+        const map = new THREE.CanvasTexture(c);
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.anisotropy = 4;
+        const cloth = new THREE.MeshStandardMaterial({ color: 0x10615c });
+        const cover = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0.32 });
+        const book = this.book = new THREE.Group();
+        const part = (w, h, d, material, x, y, z) => {
+            const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+            mesh.position.set(x, y, z);
+            book.add(mesh);
+        };
+        part(0.26, 0.008, 0.325, cloth, 0, 0.004, 0);
+        part(0.247, 0.042, 0.31, this.mats.paper, 0, 0.029, 0);
+        part(0.014, 0.046, 0.325, cloth, -0.123, 0.029, 0);
+        part(0.26, 0.008, 0.325, [cloth, cloth, cover, cloth, cloth, cloth], 0, 0.054, 0);
+        part(0.022, 0.003, 0.048, new THREE.MeshStandardMaterial({ color: 0xc74436 }), 0.063, 0.031, 0.17);
+        book.position.set(DESK.x + 0.79, DESK.h + 0.035, DESK.z + 0.18);
+        book.rotation.y = -0.12;
+        // Keep the target stationary as the book lifts under the pointer.
+        this.bookHit = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.095, 0.35), new THREE.MeshBasicMaterial({ visible: false }));
+        this.bookHit.position.copy(book.position);
+        this.bookHit.position.y += 0.0475;
+        this.bookHit.rotation.y = book.rotation.y;
+        this.bookHit.userData.kind = 'navigator';
+        this.scene.add(book, this.bookHit);
+    }
+
     /** A train ticket on the desk beside the sphere: click it and the Violet Line is waiting. */
     _ticket() {
         const dk = DESK;
@@ -746,6 +805,7 @@ export class Hut {
     setHover(type = null) {
         this.hoverTarget = type === 'orb' ? 1 : 0;
         this.handheld.setHover(type === 'console');
+        this.bookHovered = type === 'navigator';
         this.ticketTarget = type === 'ticket' ? 1 : 0;
         this.papersTarget = type === 'papers' ? 1 : 0;
         this.tv?.setHover(type === 'tv');
@@ -774,6 +834,7 @@ export class Hut {
         for (const m of this.moons) m.intensity = 2.5 * down;
         this.tv?.update(dt, t, this.env.camera, away);
         this.handheld.update(dt, t, away);
+        this.book.position.y = THREE.MathUtils.damp(this.book.position.y, DESK.h + 0.035 + (this.bookHovered ? 0.03 : 0), 10, dt);
         this.time = t;
         this.hover += ((this.hoverTarget || 0) - this.hover) * Math.min(1, dt * 8);
         this.orbUniforms.uTime.value = t;
