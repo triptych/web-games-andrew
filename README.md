@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-183 games, `game-001` through `game-183`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+184 games, `game-001` through `game-184`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -224,6 +224,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 181 | [Tideline](game-181/) | Walk a long beach from morning to sunset beside a realistic sea (breaking crests, swash and backwash, the tide turning through the day), pick up shells, sea glass, pretty stones and small treasures lost to time, sketch the shore animals, then make little art pieces in a cozy workshop and watch the sunset from its window. ElevenLabs paintings, music and sound | three.js |
 | 182 | [DOTWAVE](game-182/) | Build an idle neon factory that fuses streams of colored pixels. | three.js |
 | 183 | [Mad Lab Mash-Up](game-183/) | Stitch monsters from harvested parts, send them on auto battles, bring home the bits. | Canvas 2D |
+| 184 | [Aether Tamer: Rune & Relic](game-184/) | Match runes, tame and evolve monsters, and upgrade your sanctuary. | DOM / SVG |
 
 ### Highlights
 
