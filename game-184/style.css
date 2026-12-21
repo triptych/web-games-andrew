@@ -225,6 +225,25 @@ button:focus-visible, a:focus-visible {
   height: 100%;
   pointer-events: none;
 }
+/* The painted glade (art/arena.webp) covers the SVG scenery, which stays as the fallback. */
+.arena-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 72%;
+  pointer-events: none;
+  user-select: none;
+}
+.arena-wrap::after {
+  /* Darken the foot of the backdrop a little so the unit cards stay readable over the grass. */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(8,10,24,0.18) 0%, transparent 30%, transparent 62%, rgba(8,10,24,0.55) 100%);
+  pointer-events: none;
+}
 
 .arena-top-bar {
   position: relative;
@@ -744,12 +763,31 @@ button:focus-visible, a:focus-visible {
   50% { transform: scale(1.3); opacity: 0.9; filter: brightness(2); }
   100% { transform: scale(0.1); opacity: 0; }
 }
-.gem-svg {
+.gem-svg, .gem-art {
   width: 84%;
   height: 84%;
   pointer-events: none;
   filter: drop-shadow(0 3px 5px rgba(0,0,0,0.55));
 }
+.gem-art {
+  width: 90%;
+  height: 90%;
+  object-fit: contain;
+  user-select: none;
+}
+
+/* Painted monsters face right: the enemy is mirrored to face the ally. Evolved forms and Elder bosses
+   are drawn a little larger. */
+.mon-art {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+}
+.mon-art[data-evo="1"] { transform: scale(1.14); }
+.unit.enemy .mon-art { transform: scaleX(-1); }
+.unit.enemy .mon-art[data-evo="1"] { transform: scale(-1.14, 1.14); }
 
 .board-legend {
   display: grid;

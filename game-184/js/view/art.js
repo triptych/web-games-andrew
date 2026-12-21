@@ -1,7 +1,50 @@
-import { MONSTERS } from '../data.js';
+import { MONSTERS, GEM_TYPES } from '../data.js';
+
+// Painted art generated with ElevenLabs (art/, see dev/assets/README.md). The procedural SVGs below are kept as
+// the fallback: an image that fails to load is swapped for its SVG, and later renders go straight to the SVG.
+const monsterSrc = (id, evolved) => `art/monsters/${id}${evolved ? '-evo' : ''}.webp`;
+const runeSrc = type => `art/runes/${type}.webp`;
+const failed = new Set();
+let scopeCount = 0;
 
 export function scopeSVG(svg, scope) {
   return svg.replace(/id="([^"]+)"/g, `id="${scope}-$1"`).replace(/url\(#([^)]+)\)/g, `url(#${scope}-$1)`);
+}
+
+/** A monster's picture: the painted sprite, or its SVG once that has failed. Evolved forms have their own art. */
+export function monsterArt(id, evolved = false, scope = `m${scopeCount++}`) {
+  const src = monsterSrc(id, evolved);
+  if (failed.has(src)) return scopeSVG(getMonsterSVG(id, evolved), scope);
+  return `<img class="mon-art" src="${src}" alt="" draggable="false" data-mon="${id}" data-evo="${evolved ? 1 : ''}">`;
+}
+
+export function runeArt(type, scope = `r${scopeCount++}`) {
+  const src = runeSrc(type);
+  if (failed.has(src)) return scopeSVG(getGemSVG(type), scope);
+  return `<img class="gem-art" src="${src}" alt="" draggable="false" data-rune="${type}">`;
+}
+
+/** Swap any art image that fails for its SVG, and warm the cache so the first board doesn't pop in. */
+export function installArt() {
+  document.addEventListener('error', event => {
+    const img = event.target;
+    if (!(img instanceof HTMLImageElement)) return;
+    if (img.matches('.mon-art')) {
+      failed.add(img.getAttribute('src'));
+      img.outerHTML = scopeSVG(getMonsterSVG(img.dataset.mon, !!img.dataset.evo), `m${scopeCount++}`);
+    } else if (img.matches('.gem-art')) {
+      failed.add(img.getAttribute('src'));
+      img.outerHTML = scopeSVG(getGemSVG(img.dataset.rune), `r${scopeCount++}`);
+    } else if (img.matches('.arena-art')) {
+      img.remove();
+    }
+  }, true);
+  const warm = [...GEM_TYPES.map(runeSrc), ...Object.keys(MONSTERS).flatMap(id => [monsterSrc(id, false), monsterSrc(id, true)])];
+  for (const src of warm) {
+    const img = new Image();
+    img.onerror = () => failed.add(src);
+    img.src = src;
+  }
 }
 
 export function getMonsterSVG(id, evolved = false) {

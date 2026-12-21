@@ -4,7 +4,7 @@ import { VERSION, SAVE_KEY, BOARD_SIZE } from './config.js';
 import { MONSTERS, MONSTER_KEYS, GEM_COLORS } from './data.js';
 import { Sound } from './audio.js';
 import { newProgress, readProgress, writeProgress } from './save.js';
-import { getMonsterSVG, getGemSVG, scopeSVG } from './view/art.js';
+import { installArt, monsterArt, runeArt } from './view/art.js';
 import { collapse, createPlayableBoard, findMatches, findValidMove, swap } from './sim/board.js';
 import * as rules from './sim/rules.js';
 
@@ -88,6 +88,8 @@ function spawnEnemy() {
   const badge = document.getElementById('waveBadge');
   badge.textContent = isBoss ? `👑 STAGE ${state.stage} • BOSS` : `STAGE ${state.stage} • WILD ENCOUNTER`;
   badge.classList.toggle('boss', isBoss);
+  if (isBoss) Sound.boss();
+  Sound.music(isBoss ? 'boss' : 'battle');
   renderCombatants();
   updateHUD();
 }
@@ -147,11 +149,13 @@ function damageEnemy(amount, label = '', color = '#fde047', isCrit = false) {
 function damageAlly(amount) {
   const dmg = Math.max(1, Math.round(amount));
   allyHp = Math.max(0, allyHp - dmg);
+  Sound.hurt();
   triggerSpriteAnim('ally', 'hit-flash');
   spawnFloatText(`-${dmg}`, 'ally', '#fb7185');
   if (allyHp <= 0) {
     // Soft revive for idle flow
     allyHp = allyMaxHp;
+    Sound.secondWind();
     showBanner('SECOND WIND!');
     addLog('Your monster rallied with Second Wind!');
   }
@@ -161,6 +165,7 @@ function damageAlly(amount) {
 function healAlly(amount) {
   const heal = Math.round(amount);
   allyHp = Math.min(allyMaxHp, allyHp + heal);
+  Sound.heal();
   spawnFloatText(`+${heal} HP`, 'ally', '#34d399');
   renderCombatants();
 }
@@ -177,7 +182,7 @@ function onEnemyDefeated() {
   addLog(`Defeated ${enemy.name}! +${goldGain} Gold, +${essenceGain} Essence.`);
   state.stage += 1;
   allyHp = Math.min(allyMaxHp, allyHp + Math.round(allyMaxHp * 0.25));
-  Sound.fanfare();
+  Sound.victory();
   saveState();
   updateHUD();
   spawnTimer = setTimeout(spawnEnemy, 450);
@@ -201,8 +206,8 @@ function tryTame() {
   state.orbs -= 1;
   const chance = getTameChance();
   const roll = rng() * 100;
+  Sound.tame(roll <= chance);
   if (roll <= chance) {
-    Sound.fanfare();
     if (alreadyOwned) {
       const bonusEssence = 45 + state.stage * 6;
       state.essence += bonusEssence;
@@ -217,7 +222,6 @@ function tryTame() {
     state.stage += 1;
     spawnEnemy();
   } else {
-    Sound.click();
     spawnFloatText('RESISTED!', 'enemy', '#94a3b8');
     addLog(`${enemy.name} broke free from the Tame Orb!`);
   }
@@ -284,7 +288,7 @@ function renderBoard() {
       cell.setAttribute('aria-pressed', selected);
       cell.setAttribute('aria-label', `${board[r][c]} rune, row ${r + 1}, column ${c + 1}`);
       cell.tabIndex = focusCell.r === r && focusCell.c === c ? 0 : -1;
-      cell.innerHTML = scopeSVG(getGemSVG(board[r][c]), `rune-${r}-${c}`);
+      cell.innerHTML = runeArt(board[r][c], `rune-${r}-${c}`);
       grid.appendChild(cell);
     }
   }
@@ -320,6 +324,7 @@ function trySwap(r1, c1, r2, c2) {
   isBusy = true;
   selectedCell = null;
   swap(board, r1, c1, r2, c2);
+  Sound.swap();
   renderBoard();
 
   const matches = findMatches(board);
@@ -363,6 +368,7 @@ function resolveMatches() {
     if (g.type === 'gold') {
       const coins = Math.round(g.cells.length * (4 + state.stage) * gemMult);
       state.gold += coins;
+      Sound.coin();
       spawnFloatText(`+${coins}g`, 'ally', '#fde047');
     } else if (g.type === 'skull') {
       triggerSpriteAnim('ally', 'lunge-right');
@@ -450,7 +456,7 @@ function renderCombatants() {
   if (allyHp > allyMaxHp) allyHp = allyMaxHp;
 
   const allySprite = document.getElementById('allySprite');
-  allySprite.innerHTML = scopeSVG(getMonsterSVG(entry.id, entry.evolved), 'ally');
+  allySprite.innerHTML = monsterArt(entry.id, entry.evolved, 'ally');
   allySprite.classList.toggle('evolved', entry.evolved);
   document.getElementById('allyName').textContent = `${mon.name} Lv.${entry.level}`;
   const allyElem = document.getElementById('allyElem');
@@ -461,7 +467,7 @@ function renderCombatants() {
 
   if (enemy) {
     const enemySprite = document.getElementById('enemySprite');
-    enemySprite.innerHTML = (enemy.isBoss ? `<div class="boss-crown">👑</div>` : '') + scopeSVG(getMonsterSVG(enemy.id, enemy.isBoss), 'enemy');
+    enemySprite.innerHTML = (enemy.isBoss ? `<div class="boss-crown">👑</div>` : '') + monsterArt(enemy.id, enemy.isBoss, 'enemy');
     document.getElementById('enemyName').textContent = enemy.name;
     const eElem = document.getElementById('enemyElem');
     eElem.textContent = enemy.element.toUpperCase();
@@ -521,7 +527,7 @@ function renderRoster() {
     tile.className = `monster-tile ${isActive ? 'active-mon' : ''}`;
     tile.innerHTML = `
       ${entry.evolved ? `<span class="evo-tag">EVOLVED</span>` : ''}
-      <div class="mini-svg">${scopeSVG(getMonsterSVG(entry.id, entry.evolved), `roster-${entry.id}`)}</div>
+      <div class="mini-svg">${monsterArt(entry.id, entry.evolved, `roster-${entry.id}`)}</div>
       <div class="m-title">${mon.name}</div>
       <span class="elem-badge elem-${mon.element}">${mon.element}</span>
       <div class="m-stats">Lv.${entry.level} • ATK ${stats.atk} • HP ${stats.maxHp}</div>
@@ -542,14 +548,14 @@ function renderRoster() {
     tile.querySelector('.btn-lvl').addEventListener('click', () => {
       if (canEvolve) {
         entry.evolved = true;
-        Sound.fanfare();
+        Sound.evolve();
         showBanner(`${mon.name.toUpperCase()} EVOLVED!`);
         addLog(`${mon.name} evolved to Stage 2! Huge stat boost unlocked.`);
       } else {
         if (state.essence < lvlCost) return;
         state.essence -= lvlCost;
         entry.level += 1;
-        Sound.match(3);
+        Sound.levelup();
         addLog(`Leveled up ${mon.name} to Lv.${entry.level}!`);
       }
       if (isActive) {
@@ -588,7 +594,7 @@ function renderUpgrades() {
       if (state.gold < cost) return;
       state.gold -= cost;
       state.upgrades[u.key] += 1;
-      Sound.match(2);
+      Sound.coin();
       renderUpgrades();
       renderCombatants();
       renderRoster();
@@ -724,7 +730,7 @@ document.getElementById('btnCastSkill').addEventListener('click', castSkill);
 document.getElementById('btnTame').addEventListener('click', tryTame);
 document.getElementById('btnShuffle').addEventListener('click', () => {
   if (isBusy) return;
-  Sound.click();
+  Sound.shuffle();
   createBoard();
 });
 document.getElementById('btnAutoMatch').addEventListener('click', () => {
@@ -774,6 +780,7 @@ for (const event of ['pointerdown', 'keydown']) {
 }
 
 // Boot
+installArt();
 Sound.muted = state.muted;
 allyHp = getMonsterStats(getActiveEntry()).maxHp;
 resizeCanvases();
