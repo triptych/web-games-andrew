@@ -5,7 +5,9 @@ import { MONSTERS, MONSTER_KEYS, GEM_COLORS } from './data.js';
 import { Sound } from './audio.js';
 import { newProgress, readProgress, writeProgress } from './save.js';
 import { installArt, monsterArt, runeArt } from './view/art.js';
-import { collapse, createPlayableBoard, findMatches, findValidMove, swap } from './sim/board.js';
+import {
+  collapse, createPlayableBoard, emptySpecials, expandBlasts, findMatches, findValidMove, planSpecials, swap
+} from './sim/board.js';
 import * as rules from './sim/rules.js';
 
 const $ = id => document.getElementById(id);
@@ -26,7 +28,7 @@ let autoTimer = 0;
 let enemyTimer = 0;
 let board = [];
 let selectedCell = null;
-let isBusy = false;
+let isBusy = false;   // the board is playing a swap or cascade; mirrored as aria-busy on the grid by setBusy()
 let comboCount = 0;
 let autoMatchTimer = 0;
 let boardTimer;
@@ -265,11 +267,33 @@ function castSkill() {
 }
 
 // ---------- 9. MATCH-3 BOARD LOGIC ----------
-function createBoard() {
+// The board is 49 buttons rebuilt from `board` after every change; the motion (glides, pops, falls, blasts) is
+// played on the rune images with the Web Animations API, so the DOM always matches the sim and a skipped
+// animation (reduced motion, a hidden tab) never leaves the board out of step.
+let specials = emptySpecials();
+let lastBoardInput = performance.now();
+let hintShown = false;
+let suppressClickUntil = 0;
+let drag = null;
+let boardGen = 0;   // bumped when a new board is dealt, so effects scheduled for the old one are dropped
+const SPECIAL_NAMES = { row: 'row surge', col: 'column surge', nova: 'nova' };
+const COMBO_WORDS = ['', '', 'Nice!', 'Great!', 'Superb!', 'Mythic!', 'Legendary!'];
+const COMBO_HUES = [45, 45, 45, 28, 335, 280, 190];
+const motion = () => !reducedMotion.matches;
+const cellEl = (r, c) => $('gemGrid').children[r * BOARD_SIZE + c];
+const artEl = (r, c) => cellEl(r, c)?.firstElementChild;   // the rune image, or its SVG fallback
+const keyRC = key => key.split(',').map(Number);
+const later = (ms, fn) => setTimeout(fn, ms);
+
+function createBoard(intro = true) {
+  boardGen++;
   board = createPlayableBoard(rng);
+  specials = emptySpecials();
   selectedCell = null;
-  $('turnStatus').textContent = 'Match 4+ for a bonus!';
+  $('turnStatus').textContent = 'Match 4+ for a special rune!';
   renderBoard();
+  // The runes rain in, bottom rows first.
+  if (intro && motion()) animateFalls(board.map(row => row.map(() => BOARD_SIZE)), { col: 16, row: 38 });
 }
 
 function renderBoard() {
@@ -279,24 +303,40 @@ function renderBoard() {
   for (let r = 0; r < BOARD_SIZE; r++) {
     for (let c = 0; c < BOARD_SIZE; c++) {
       const cell = document.createElement('button');
+      const sp = specials[r][c];
       cell.type = 'button';
       cell.className = 'gem-cell';
+      if (sp) cell.classList.add('special', `sp-${sp}`);
       cell.dataset.r = r;
       cell.dataset.c = c;
       const selected = selectedCell?.r === r && selectedCell?.c === c;
       cell.classList.toggle('selected', selected);
       cell.setAttribute('aria-pressed', selected);
-      cell.setAttribute('aria-label', `${board[r][c]} rune, row ${r + 1}, column ${c + 1}`);
+      cell.setAttribute('aria-label', `${board[r][c]} rune${sp ? `, ${SPECIAL_NAMES[sp]}` : ''}, row ${r + 1}, column ${c + 1}`);
       cell.tabIndex = focusCell.r === r && focusCell.c === c ? 0 : -1;
       cell.innerHTML = runeArt(board[r][c], `rune-${r}-${c}`);
       grid.appendChild(cell);
     }
   }
+  hintShown = false;
   if (restoreFocus) grid.querySelector('[tabindex="0"]').focus({ preventScroll: true });
+}
+
+function setBusy(busy) {
+  isBusy = busy;
+  $('gemGrid').setAttribute('aria-busy', busy);
+}
+
+function noteBoardInput() {
+  lastBoardInput = performance.now();
+  if (!hintShown) return;
+  document.querySelectorAll('.gem-cell.hint').forEach(el => el.classList.remove('hint'));
+  hintShown = false;
 }
 
 function onCellClick(r, c) {
   if (isBusy) return;
+  noteBoardInput();
   focusCell = { r, c };
   Sound.click();
   if (!selectedCell) {
@@ -320,51 +360,91 @@ function onCellClick(r, c) {
   }
 }
 
-function trySwap(r1, c1, r2, c2) {
-  isBusy = true;
-  selectedCell = null;
-  swap(board, r1, c1, r2, c2);
-  Sound.swap();
-  renderBoard();
-
-  const matches = findMatches(board);
-  if (matches.groups.length === 0) {
-    // Revert invalid swap
-    boardTimer = setTimeout(() => {
-      swap(board, r1, c1, r2, c2);
-      renderBoard();
-      isBusy = false;
-    }, 160);
-  } else {
-    comboCount = 0;
-    resolveMatches();
-  }
+/** Pixel vector between two cells' places on screen. */
+function cellVector(r1, c1, r2, c2) {
+  const a = cellEl(r1, c1).getBoundingClientRect();
+  const b = cellEl(r2, c2).getBoundingClientRect();
+  return [b.left - a.left, b.top - a.top];
 }
 
-function resolveMatches() {
+/** Swap two runes. `lead` is how far (in cells) a drag has already carried the first rune toward the second. */
+function trySwap(r1, c1, r2, c2, lead = 0) {
+  if (isBusy) return;
+  setBusy(true);
+  selectedCell = null;
+  noteBoardInput();
+  swap(board, r1, c1, r2, c2);
+  if (findMatches(board).groups.length === 0) {
+    // No match: the runes bump into each other and slide home.
+    swap(board, r1, c1, r2, c2);
+    renderBoard();
+    Sound.nope();
+    boardTimer = later(bump(r1, c1, r2, c2, lead), () => { setBusy(false); });
+    return;
+  }
+  [specials[r1][c1], specials[r2][c2]] = [specials[r2][c2], specials[r1][c1]];
+  Sound.swap();
+  renderBoard();
+  comboCount = 0;
+  boardTimer = later(glide(r1, c1, r2, c2, lead), () => resolveMatches([[r1, c1], [r2, c2]]));
+}
+
+function glide(r1, c1, r2, c2, lead) {
+  if (!motion()) return 0;
+  const [dx, dy] = cellVector(r1, c1, r2, c2);
+  const opts = { duration: 170, easing: 'cubic-bezier(.3,.7,.4,1.2)' };
+  cellEl(r2, c2).style.zIndex = 4;   // the rune the player moved passes over the other
+  artEl(r2, c2)?.animate([{ transform: `translate(${-dx * (1 - lead)}px, ${-dy * (1 - lead)}px) scale(1.12)` }, { transform: 'none' }], opts);
+  artEl(r1, c1)?.animate([{ transform: `translate(${dx}px, ${dy}px) scale(.9)` }, { transform: 'none' }], opts);
+  return 175;
+}
+
+function bump(r1, c1, r2, c2, lead) {
+  cellEl(r1, c1).classList.add('nope');
+  cellEl(r2, c2).classList.add('nope');
+  if (!motion()) return 140;
+  const [dx, dy] = cellVector(r1, c1, r2, c2);
+  const go = (el, k, from) => el?.animate([
+    { transform: `translate(${dx * from}px, ${dy * from}px)` },
+    { transform: `translate(${dx * k}px, ${dy * k}px)`, offset: 0.38 },
+    { transform: `translate(${-dx * k * 0.14}px, ${-dy * k * 0.14}px)`, offset: 0.72 },
+    { transform: 'none' }
+  ], { duration: 300, easing: 'ease-out' });
+  go(artEl(r1, c1), 0.44, lead);
+  go(artEl(r2, c2), -0.44, 0);
+  jolt(2);
+  return 300;
+}
+
+/** One step of a cascade: score the matches, make special runes, set off blasts, then clear, collapse and refill. */
+function resolveMatches(moved = []) {
   const { matchedSet, groups } = findMatches(board);
   if (groups.length === 0) {
+    endCascade();
     if (!findValidMove(board)) {
       showBanner('RESHUFFLING!');
+      Sound.shuffle();
       createBoard();
     }
-    isBusy = false;
+    setBusy(false);
     return;
   }
 
   comboCount++;
   Sound.match(comboCount);
 
-  let extraTurn = false;
+  const made = planSpecials(groups, specials, moved);
+  const keep = new Set(made.map(m => `${m.r},${m.c}`));
+  const { cleared, blasts } = expandBlasts(matchedSet, specials, keep);
+
   const entry = getActiveEntry();
   const mon = MONSTERS[entry.id];
   const { atk } = getMonsterStats(entry);
   const gemMult = getGemMultiplier() * (1 + (comboCount - 1) * 0.25);
 
-  groups.forEach(g => {
-    if (g.cells.length >= 4) extraTurn = true;
-    spawnBoardParticles(g.cells, GEM_COLORS[g.type]);
-
+  const score = (g, blasted) => {
+    const big = g.cells.length >= 4;
+    flyOrb(g.cells, g.type);
     if (g.type === 'gold') {
       const coins = Math.round(g.cells.length * (4 + state.stage) * gemMult);
       state.gold += coins;
@@ -372,61 +452,343 @@ function resolveMatches() {
       spawnFloatText(`+${coins}g`, 'ally', '#fde047');
     } else if (g.type === 'skull') {
       triggerSpriteAnim('ally', 'lunge-right');
-      damageEnemy(atk * (g.cells.length / 2.2) * gemMult, comboCount > 1 ? `x${comboCount}` : '', '#f8fafc', g.cells.length >= 4);
+      damageEnemy(atk * (g.cells.length / 2.2) * gemMult, blasted ? 'BLAST' : comboCount > 1 ? `x${comboCount}` : '', '#f8fafc', big);
     } else {
       // Elemental mana + bolt
       state.mana[g.type] = Math.min(20, (state.mana[g.type] || 0) + g.cells.length);
       const elemBonus = g.type === mon.element ? 1.35 : 1.0;
-      const weakMult = getElementMultiplier(g.type, enemy.element);
+      const weakMult = enemy ? getElementMultiplier(g.type, enemy.element) : 1;
       const dmg = atk * 0.55 * g.cells.length * elemBonus * weakMult * gemMult;
-      damageEnemy(dmg, weakMult > 1 ? 'WEAK!' : '', GEM_COLORS[g.type], g.cells.length >= 4);
+      damageEnemy(dmg, weakMult > 1 ? 'WEAK!' : blasted ? 'BLAST' : '', GEM_COLORS[g.type], big);
     }
+  };
+  groups.forEach(g => score(g, false));
+  // Runes caught only by a blast score too, pooled by type.
+  const swept = new Map();
+  cleared.forEach(key => {
+    if (matchedSet.has(key)) return;
+    const [r, c] = keyRC(key);
+    if (!swept.has(board[r][c])) swept.set(board[r][c], []);
+    swept.get(board[r][c]).push([r, c]);
   });
+  swept.forEach((cells, type) => score({ type, cells }, true));
 
-  if (extraTurn) {
-    showBanner('EXTRA TURN! ✨');
-    document.getElementById('turnStatus').textContent = '✨ 4+ Match Bonus!';
-  } else if (comboCount >= 2) {
-    showBanner(`COMBO x${comboCount}!`);
+  if (made.length) {
+    const nova = made.some(m => m.kind === 'nova');
+    $('turnStatus').textContent = nova ? '🌟 Nova rune forged!' : '⚡ Surge rune forged!';
   }
+  if (blasts.length >= 2) showBanner(`CHAIN BLAST x${blasts.length}!`);
+  else if (comboCount >= 4) showBanner(`COMBO x${comboCount}! ${COMBO_WORDS[Math.min(comboCount, 6)].toUpperCase()}`);
+  showCombo(comboCount);
 
-  // Highlight matched cells
-  matchedSet.forEach(key => {
-    const [r, c] = key.split(',').map(Number);
-    const cell = document.querySelector(`.gem-cell[data-r="${r}"][data-c="${c}"]`);
-    if (cell) cell.classList.add('matched');
+  cleared.forEach(key => {
+    const [r, c] = keyRC(key);
+    cellEl(r, c)?.classList.add('matched');
   });
+  const clearTime = playClear(groups, cleared, blasts, made);
 
   updateHUD();
   saveState();
 
-  boardTimer = setTimeout(() => {
-    collapse(board, matchedSet, rng);
+  boardTimer = later(clearTime, () => {
+    made.forEach(m => { specials[m.r][m.c] = m.kind; });
+    const drops = collapse(board, cleared, rng, specials);
     renderBoard();
-    boardTimer = setTimeout(resolveMatches, 190);
-  }, 240);
+    boardTimer = later(animateFalls(drops), resolveMatches);
+  });
 }
 
+/** Pop the cleared runes outward from the middle of each match and outward from each blast; returns how long
+ *  the clear takes. */
+function playClear(groups, cleared, blasts, made) {
+  if (!motion()) {
+    made.forEach(m => cellEl(m.r, m.c)?.classList.add('special', `sp-${m.kind}`));
+    return 200;
+  }
+  const delay = new Map();
+  const setDelay = (r, c, d) => {
+    const key = `${r},${c}`;
+    if (cleared.has(key)) delay.set(key, Math.min(delay.get(key) ?? Infinity, d));
+  };
+  groups.forEach(g => {
+    const mid = (g.cells.length - 1) / 2;
+    g.cells.forEach(([r, c], i) => setDelay(r, c, Math.abs(i - mid) * 34));
+  });
+  const blastAt = b => 110 + b.depth * 150;
+  blasts.forEach(b => b.cells.forEach(([r, c]) => setDelay(r, c, blastAt(b) + (Math.abs(r - b.r) + Math.abs(c - b.c)) * 30)));
+
+  let end = 0;
+  delay.forEach((d, key) => {
+    const [r, c] = keyRC(key);
+    const spin = (Math.random() - 0.5) * 80;
+    artEl(r, c)?.animate([
+      { transform: 'scale(1)', filter: 'brightness(1)' },
+      { transform: 'scale(1.3)', filter: 'brightness(2.3)', offset: 0.35 },
+      { transform: `scale(0) rotate(${spin}deg)`, filter: 'brightness(3)', opacity: 0 }
+    ], { duration: 280, delay: d, easing: 'ease-in', fill: 'forwards' });
+    end = Math.max(end, d + 280);
+  });
+
+  const power = 1 + Math.min(comboCount - 1, 6) * 0.2;
+  groups.forEach(g => {
+    burstCells(g.cells, GEM_COLORS[g.type], power * (g.cells.length >= 4 ? 1.5 : 1));
+    ringAt(g.cells, GEM_COLORS[g.type], g.cells.length >= 4 ? 1.6 : 1);
+  });
+  const gen = boardGen;
+  blasts.forEach(b => later(blastAt(b), () => gen === boardGen && blastFx(b)));
+  made.forEach(m => later(150, () => gen === boardGen && forgeFx(m)));
+  if (comboCount >= 3) jolt(Math.min(2 + comboCount, 9));
+  return end + 30;
+}
+
+/** Runes drop the rows the collapse reports, accelerating, then squash as they land. Returns the longest fall. */
+function animateFalls(drops, stagger = { col: 9, row: 0 }) {
+  if (!motion()) return 60;
+  const pitch = cellVector(0, 0, 1, 0)[1];
+  let end = 0;
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      const d = drops[r][c];
+      if (!d) continue;
+      const delay = c * stagger.col + (BOARD_SIZE - 1 - r) * stagger.row;
+      const duration = Math.min(560, 190 + 62 * Math.sqrt(d) * 1.6);
+      const art = artEl(r, c);
+      if (!art) continue;
+      art.style.transformOrigin = '50% 90%';
+      art.animate([
+        { transform: `translateY(${-d * pitch}px)`, easing: 'cubic-bezier(.5,0,.9,.6)' },
+        { transform: 'translateY(0) scale(1.12, .84)', offset: 0.74, easing: 'ease-out' },
+        { transform: `translateY(${-pitch * 0.08}px) scale(.95, 1.06)`, offset: 0.88 },
+        { transform: 'none' }
+      ], { duration, delay, fill: 'backwards' });
+      end = Math.max(end, delay + duration);
+    }
+  }
+  if (end) later(end * 0.72, () => Sound.land());
+  return end + 20;
+}
+
+/** A special rune is made: it flares up and takes its mark. */
+function forgeFx(m) {
+  const cell = cellEl(m.r, m.c);
+  if (!cell) return;
+  cell.classList.add('special', `sp-${m.kind}`);
+  artEl(m.r, m.c)?.animate([
+    { transform: 'scale(.5)', filter: 'brightness(3)' },
+    { transform: 'scale(1.35)', filter: 'brightness(1.8)', offset: 0.45 },
+    { transform: 'none', filter: 'none' }
+  ], { duration: 420, easing: 'cubic-bezier(.3,1.5,.5,1)' });
+  ringAt([[m.r, m.c]], '#fff6c8', 2.2);
+  burstCells([[m.r, m.c]], '#fde68a', 2);
+  boardFloat(m.r, m.c, m.kind === 'nova' ? 'NOVA!' : 'SURGE!', GEM_COLORS[m.type]);
+  Sound.forge();
+}
+
+/** A special rune goes off: a Surge sweeps a beam down its line, a Nova sends out a shockwave. */
+function blastFx(b) {
+  Sound.blast(b.kind, b.depth);
+  jolt(b.kind === 'nova' ? 9 : 6);
+  const fx = $('boardFx');
+  const frame = $('boardFrame').getBoundingClientRect();
+  const box = el => {
+    const rc = el.getBoundingClientRect();
+    return { x: rc.left - frame.left - $('boardFrame').clientLeft, y: rc.top - frame.top - $('boardFrame').clientTop, w: rc.width, h: rc.height };
+  };
+  const color = GEM_COLORS[board[b.r][b.c]] ?? '#fde68a';
+  if (b.kind === 'nova') {
+    const ring = document.createElement('div');
+    const at = box(cellEl(b.r, b.c));
+    ring.className = 'fx-nova';
+    ring.style.cssText = `left:${at.x + at.w / 2}px;top:${at.y + at.h / 2}px;width:${at.w * 3.2}px;height:${at.w * 3.2}px;--c:${color}`;
+    fx.appendChild(ring);
+    ring.animate([
+      { transform: 'translate(-50%, -50%) scale(.1)', opacity: 1 },
+      { transform: 'translate(-50%, -50%) scale(1)', opacity: 0.9, offset: 0.55 },
+      { transform: 'translate(-50%, -50%) scale(1.25)', opacity: 0 }
+    ], { duration: 460, easing: 'ease-out' }).finished.then(() => ring.remove(), () => ring.remove());
+  } else {
+    const first = box(b.kind === 'row' ? cellEl(b.r, 0) : cellEl(0, b.c));
+    const last = box(b.kind === 'row' ? cellEl(b.r, BOARD_SIZE - 1) : cellEl(BOARD_SIZE - 1, b.c));
+    const beam = document.createElement('div');
+    beam.className = `fx-beam ${b.kind}`;
+    beam.style.cssText = `left:${first.x}px;top:${first.y}px;width:${last.x + last.w - first.x}px;height:${last.y + last.h - first.y}px;--c:${color}`;
+    fx.appendChild(beam);
+    const axis = b.kind === 'row' ? 'X' : 'Y';
+    const cross = b.kind === 'row' ? 'Y' : 'X';
+    beam.animate([
+      { transform: `scale${axis}(0) scale${cross}(.4)`, opacity: 1 },
+      { transform: `scale${axis}(1) scale${cross}(1)`, opacity: 1, offset: 0.35 },
+      { transform: `scale${axis}(1) scale${cross}(.15)`, opacity: 0 }
+    ], { duration: 420, easing: 'ease-out' }).finished.then(() => beam.remove(), () => beam.remove());
+  }
+  burstCells(b.cells, color, 1.3);
+}
+
+/** The cascade meter on the board grows, heats up and shakes with each step past the first. */
+function showCombo(n) {
+  if (n < 2) return;
+  const el = $('comboMeter');
+  const tier = Math.min(n, 6);
+  el.replaceChildren();
+  const big = document.createElement('b');
+  big.textContent = `×${n}`;
+  const word = document.createElement('span');
+  word.textContent = COMBO_WORDS[tier];
+  el.append(big, word);
+  const grow = 1 + (tier - 2) * 0.14;
+  el.style.setProperty('--hue', COMBO_HUES[tier]);
+  el.style.setProperty('--grow', grow);
+  el.classList.add('show');
+  if (motion()) el.animate([
+    { transform: `translateX(-50%) scale(${grow * 1.6}) rotate(-6deg)`, opacity: 0.4 },
+    { transform: `translateX(-50%) scale(${grow * 0.9}) rotate(2deg)`, opacity: 1, offset: 0.55 },
+    { transform: `translateX(-50%) scale(${grow}) rotate(0deg)`, opacity: 1 }
+  ], { duration: 320, easing: 'ease-out' });
+}
+
+function endCascade() {
+  $('comboMeter').classList.remove('show');
+  if (comboCount >= 5) {
+    // A long cascade pays a little extra gold.
+    const bonus = comboCount * (2 + state.stage);
+    state.gold += bonus;
+    spawnFloatText(`Cascade bonus +${bonus}g`, 'ally', '#fde047');
+    Sound.coin();
+    updateHUD();
+  }
+}
+
+/** The board frame shudders (amp in px). */
+function jolt(amp) {
+  if (!motion()) return;
+  const a = amp;
+  $('boardFrame').animate([
+    { transform: 'none' },
+    { transform: `translate(${a}px, ${-a * 0.5}px)` },
+    { transform: `translate(${-a * 0.8}px, ${a * 0.4}px)` },
+    { transform: `translate(${a * 0.5}px, ${a * 0.3}px)` },
+    { transform: `translate(${-a * 0.25}px, 0)` },
+    { transform: 'none' }
+  ], { duration: 260, easing: 'ease-out' });
+}
+
+/** Text that pops up over a cell on the board. */
+function boardFloat(r, c, text, color) {
+  const cell = cellEl(r, c);
+  if (!cell) return;
+  const frame = $('boardFrame').getBoundingClientRect();
+  const rc = cell.getBoundingClientRect();
+  const el = document.createElement('div');
+  el.className = 'board-float';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = `${rc.left - frame.left + rc.width / 2}px`;
+  el.style.top = `${rc.top - frame.top + rc.height * 0.2}px`;
+  $('boardFx').appendChild(el);
+  later(1000, () => el.remove());
+}
+
+/** A glowing orb flies from a match to what it feeds: gold to the purse, everything else at the enemy. */
+function flyOrb(cells, type) {
+  if (!motion() || document.querySelectorAll('.fx-orb').length > 10) return;
+  const target = type === 'gold' ? $('hudGold') : $('enemySprite');
+  const to = target.getBoundingClientRect();
+  if (!to.width) return;
+  let x = 0, y = 0;
+  cells.forEach(([r, c]) => {
+    const rc = cellEl(r, c).getBoundingClientRect();
+    x += rc.left + rc.width / 2;
+    y += rc.top + rc.height / 2;
+  });
+  x /= cells.length;
+  y /= cells.length;
+  const tx = to.left + to.width / 2, ty = to.top + to.height / 2;
+  const mx = (x + tx) / 2 + (Math.random() - 0.5) * 160, my = Math.min(y, ty) - 60;
+  const orb = document.createElement('div');
+  orb.className = 'fx-orb';
+  orb.style.setProperty('--c', GEM_COLORS[type]);
+  document.body.appendChild(orb);
+  orb.animate([
+    { transform: `translate(${x}px, ${y}px) scale(.5)`, opacity: 0 },
+    { transform: `translate(${x}px, ${y - 12}px) scale(1.3)`, opacity: 1, offset: 0.15 },
+    { transform: `translate(${mx}px, ${my}px) scale(1)`, opacity: 1, offset: 0.55 },
+    { transform: `translate(${tx}px, ${ty}px) scale(.5)`, opacity: 0.2 }
+  ], { duration: 520, delay: 60, easing: 'ease-in', fill: 'backwards' }).finished.then(() => orb.remove(), () => orb.remove());
+}
+
+// ---------- 10. BOARD PARTICLES ----------
 let boardParticles = [];
+let boardRings = [];
 const fxCanvas = document.getElementById('fxCanvas');
 const fxCtx = fxCanvas.getContext('2d');
 
-function spawnBoardParticles(cells, color) {
-  if (reducedMotion.matches) return;
+function cellCentre(r, c) {
   const rect = fxCanvas.getBoundingClientRect();
+  const cell = cellEl(r, c).getBoundingClientRect();
+  return [cell.left + cell.width / 2 - rect.left, cell.top + cell.height / 2 - rect.top, cell.width];
+}
+
+/** Sparks and shards burst from each cell, falling under a little gravity. */
+function burstCells(cells, color, power = 1) {
+  if (!motion() || boardParticles.length > 420) return;
   cells.forEach(([r, c]) => {
-    const cell = $('gemGrid').children[r * BOARD_SIZE + c].getBoundingClientRect();
-    const cx = cell.left + cell.width / 2 - rect.left;
-    const cy = cell.top + cell.height / 2 - rect.top;
-    for (let i = 0; i < 6; i++) {
+    const [cx, cy] = cellCentre(r, c);
+    const n = Math.round(7 * power);
+    for (let i = 0; i < n; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const spd = 1.4 + Math.random() * 3.2;
+      const spd = (1.6 + Math.random() * 3.6) * Math.sqrt(power);
       boardParticles.push({
-        x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-        life: 1, color, size: 2.5 + Math.random() * 3
+        x: cx, y: cy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 1.2,
+        life: 1, decay: 0.028 + Math.random() * 0.02, color: Math.random() < 0.25 ? '#ffffff' : color,
+        size: 1.8 + Math.random() * 3.2, shard: Math.random() < 0.4, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.4
       });
     }
   });
+}
+
+/** A shockwave ring at the middle of some cells. */
+function ringAt(cells, color, scale = 1) {
+  if (!motion()) return;
+  let x = 0, y = 0, w = 0;
+  cells.forEach(([r, c]) => { const [cx, cy, cw] = cellCentre(r, c); x += cx; y += cy; w = cw; });
+  boardRings.push({ x: x / cells.length, y: y / cells.length, max: w * scale, life: 1, color });
+}
+
+function drawBoardFx() {
+  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+  boardRings = boardRings.filter(g => g.life > 0.02);
+  boardRings.forEach(g => {
+    g.life -= 0.05;
+    fxCtx.globalAlpha = g.life;
+    fxCtx.strokeStyle = g.color;
+    fxCtx.lineWidth = 2 + 5 * g.life;
+    fxCtx.beginPath();
+    fxCtx.arc(g.x, g.y, g.max * (1.15 - g.life), 0, Math.PI * 2);
+    fxCtx.stroke();
+  });
+  boardParticles = boardParticles.filter(p => p.life > 0.02);
+  boardParticles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.97;
+    p.vy = p.vy * 0.97 + 0.16;
+    p.rot += p.vr;
+    p.life -= p.decay;
+    fxCtx.globalAlpha = Math.max(0, p.life);
+    fxCtx.fillStyle = p.color;
+    if (p.shard) {
+      fxCtx.save();
+      fxCtx.translate(p.x, p.y);
+      fxCtx.rotate(p.rot);
+      fxCtx.fillRect(-p.size, -p.size * 0.35, p.size * 2, p.size * 0.7);
+      fxCtx.restore();
+    } else {
+      fxCtx.beginPath();
+      fxCtx.arc(p.x, p.y, p.size * (0.5 + p.life * 0.5), 0, Math.PI * 2);
+      fxCtx.fill();
+    }
+  });
+  fxCtx.globalAlpha = 1;
 }
 
 const arenaCanvas = document.getElementById('arenaCanvas');
@@ -659,20 +1021,16 @@ function loop(now) {
     }
   }
 
-  // Render Board Particles
-  fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-  boardParticles = boardParticles.filter(p => p.life > 0.02);
-  boardParticles.forEach(p => {
-    p.x += p.vx;
-    p.y += p.vy;
-    p.life -= 0.04;
-    fxCtx.globalAlpha = Math.max(0, p.life);
-    fxCtx.fillStyle = p.color;
-    fxCtx.beginPath();
-    fxCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-    fxCtx.fill();
-  });
-  fxCtx.globalAlpha = 1;
+  // Board sparks, rings and the idle hint
+  drawBoardFx();
+  if (!isBusy && !state.autoMatch && !hintShown && !drag && now - lastBoardInput > 7000) {
+    const mv = findValidMove(board);
+    if (mv) {
+      cellEl(mv.r1, mv.c1)?.classList.add('hint');
+      cellEl(mv.r2, mv.c2)?.classList.add('hint');
+      hintShown = true;
+    }
+  }
 
   // Render Arena Floating Motes
   arenaCtx.clearRect(0, 0, arenaCanvas.width, arenaCanvas.height);
@@ -708,10 +1066,63 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
 });
 
 $('gemGrid').addEventListener('click', event => {
+  // A drag that already swapped also ends in a click on its rune: skip that one (keyboard clicks have detail 0).
+  if (event.detail && performance.now() < suppressClickUntil) return;
   const cell = event.target.closest('.gem-cell');
   if (cell) onCellClick(+cell.dataset.r, +cell.dataset.c);
 });
+
+// Drag to slide: the rune follows the pointer up to 0.4 of a cell along the stronger axis, and once the pointer is
+// 0.42 of a cell away it swaps with the neighbour on that side. A press that never gets that far is a tap.
+$('gemGrid').addEventListener('pointerdown', event => {
+  noteBoardInput();
+  const cell = event.target.closest('.gem-cell');
+  if (!cell || isBusy || event.button > 0) return;
+  const pitch = cellVector(0, 0, 1, 1);
+  drag = {
+    r: +cell.dataset.r, c: +cell.dataset.c, x: event.clientX, y: event.clientY, id: event.pointerId,
+    px: pitch[0], py: pitch[1], art: cell.firstElementChild
+  };
+  cell.classList.add('dragging');
+  try { cell.setPointerCapture(event.pointerId); } catch { /* synthetic event */ }
+});
+$('gemGrid').addEventListener('pointermove', event => {
+  if (!drag || event.pointerId !== drag.id) return;
+  const dx = (event.clientX - drag.x) / drag.px;
+  const dy = (event.clientY - drag.y) / drag.py;
+  const across = Math.abs(dx) >= Math.abs(dy);
+  const pull = Math.max(-0.4, Math.min(0.4, across ? dx : dy));
+  if (motion() && drag.art) {
+    drag.art.style.transform = across ? `translateX(${pull * drag.px}px)` : `translateY(${pull * drag.py}px)`;
+  }
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 0.42) return;
+  const r2 = drag.r + (across ? 0 : Math.sign(dy));
+  const c2 = drag.c + (across ? Math.sign(dx) : 0);
+  if (r2 < 0 || c2 < 0 || r2 >= BOARD_SIZE || c2 >= BOARD_SIZE) return;
+  const { r, c, art } = drag;
+  drag = null;
+  if (art) art.style.transform = '';
+  art?.parentElement?.classList.remove('dragging');
+  suppressClickUntil = performance.now() + 450;
+  if (isBusy) return;
+  focusCell = { r: r2, c: c2 };
+  trySwap(r, c, r2, c2, motion() ? Math.abs(pull) : 0);
+});
+const endDrag = event => {
+  if (!drag || event.pointerId !== drag.id) return;
+  const { art } = drag;
+  drag = null;
+  art?.parentElement?.classList.remove('dragging');
+  if (!art?.style.transform) return;
+  const from = art.style.transform;
+  art.style.transform = '';
+  art.animate([{ transform: from }, { transform: 'none' }], { duration: 140, easing: 'ease-out' });
+};
+$('gemGrid').addEventListener('pointerup', endDrag);
+$('gemGrid').addEventListener('pointercancel', endDrag);
+
 $('gemGrid').addEventListener('keydown', event => {
+  noteBoardInput();
   const offsets = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
   const offset = offsets[event.key];
   if (!offset) return;
@@ -751,10 +1162,13 @@ document.getElementById('btnReset').addEventListener('click', () => {
   clearTimeout(spawnTimer);
   state = newProgress();
   canSave = true;
-  isBusy = false;
+  setBusy(false);
   comboCount = autoTimer = autoMatchTimer = 0;
   boardParticles = [];
+  boardRings = [];
+  drag = null;
   $('calloutLayer').replaceChildren();
+  $('comboMeter').classList.remove('show');
   Sound.muted = state.muted;
   allyHp = getMonsterStats(getActiveEntry()).maxHp;
   spawnEnemy();

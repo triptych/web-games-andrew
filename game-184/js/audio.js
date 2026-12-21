@@ -147,6 +147,18 @@ export const Sound = {
     this.tone(base, 0.16, 'sine', 0.09, base * 1.25);
     setTimeout(() => this.tone(base * 1.5, 0.14, 'triangle', 0.06), 45);
   },
+  /** A swap that makes no match bumps and slides back. */
+  nope() { this.play('select', { vol: 0.7, rate: 0.62 }) || this.tone(180, 0.12, 'triangle', 0.06, 120); },
+  /** A special rune forms: a bright rising shimmer. */
+  forge() { this.play('levelup', { vol: 0.55, rate: 1.35 }) || this.chime([784, 1046.5, 1318.5], 55); },
+  /** A Surge rune sweeps its line, a Nova bursts; deeper links of a chain ring lower. */
+  blast(kind = 'row', depth = 0) {
+    const rate = (kind === 'nova' ? 0.82 : 1.18) * Math.pow(0.94, Math.min(depth, 4));
+    if (this.play('skill', { vol: 0.75, rate })) return;
+    this.tone(kind === 'nova' ? 120 : 700, 0.3, 'sawtooth', 0.08, kind === 'nova' ? 50 : 180);
+  },
+  /** Runes land after a fall. */
+  land() { this.play('swap', { vol: 0.3, rate: 0.7 }) || this.tone(140, 0.06, 'sine', 0.04, 90); },
   hit() { this.play('hit', { vol: 0.75, rate: 0.94 + Math.random() * 0.12 }) || this.tone(160, 0.14, 'sawtooth', 0.08, 60); },
   hurt() { this.play('hurt', { vol: 0.7 }) || this.tone(220, 0.16, 'square', 0.05, 110); },
   heal() { this.play('heal', { vol: 0.8 }) || this.tone(660, 0.3, 'sine', 0.06, 990); },
