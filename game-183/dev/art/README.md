@@ -1,13 +1,26 @@
-# Mad Lab Mash-Up — generated art (ElevenLabs), the plan
+# Mad Lab Mash-Up - in-game art
 
-**Status: not generated yet.** ElevenLabs Flows image API requires Pro or above. With access, use
-`node --env-file=.env game-183/dev/generate.mjs lab patch woods yard pier crypt castle ivy doc`
-from the repo root after the [SDK install](../audio/README.md). Family names also work. This spends
-credits and saves 1K originals and resumable job IDs under `dev/raw/`. Every
-picture below already exists painted in code; the game swaps an image in only when it is listed in
-[art/manifest.js](../../art/manifest.js), so nothing changes until the files and their manifest entries land together.
+Generated via fal MCP with `fal-ai/nano-banana-2` at 1K, using the style and image prompts
+in [generate.mjs](../generate.mjs). That script itself targets ElevenLabs, not fal.
+The shipped [manifest](../../art/manifest.js) lists 48 interchangeable parts, seven
+stage backgrounds and eight dialogue portraits. Code painters remain as fallbacks.
 
-A flow for the game exists on the canvas: **Mad Lab Mash-Up (game-183) assets** (`7XAPJGitlgEN7v1hmlu4`).
+## Re-export without generating new images
+
+Place the original PNGs in the ignored `game-183/dev/raw/` directory:
+
+- 16:9 scenes: lab, patch, woods, yard, pier, crypt, castle.
+- Square 2x2 expressions: ivy, doc (happy, think, shock, sad in reading order).
+- 3:2 sheets: pumpkin, slime, bat, bone, ghost, fuzz, squid, mummy. Use green for
+  bat and squid, magenta elsewhere. Top row: head, torso, arm. Bottom: leg, wing, tail.
+
+Run `python game-183/dev/art/export.py` with Pillow installed from the repository root.
+This keys the backgrounds, crops the sheets, sets pivots and scale, and writes WebP
+files and the manifest. Crops and pivots are tuned for these particular sheets.
+Check both [gallery](../gallery.html) and [mixed builds](../gallery.html?mix=1)
+after replacing any sheet. The gallery waits for image loading; normal play does not.
+
+## Original ElevenLabs proposal (historical, not the shipped pipeline)
 
 ## Models and cost (ElevenLabs estimates, 2026-12-19)
 

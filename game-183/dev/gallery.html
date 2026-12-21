@@ -12,6 +12,8 @@
 // ?mix=1 shows random mash-ups instead. Screenshot with: node game-183/dev/play.mjs-style tools or dev/shot-gallery.mjs.
 import { FAMILY_IDS, PART_TYPES, FAMILIES } from '../js/sim/data.js';
 import { drawMonster } from '../js/view/monster.js';
+import { preloadArt } from '../js/view/art.js';
+await preloadArt();
 const c = document.getElementById('c'), g = c.getContext('2d');
 const mix = new URLSearchParams(location.search).get('mix');
 const W = 1400, H = mix ? 700 : 1000;

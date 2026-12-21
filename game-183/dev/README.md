@@ -29,4 +29,4 @@ SwiftShader draws a few frames a second and the loop caps a frame at 0.05 s, so 
 
 ## Generated media
 
-[art/README.md](art/README.md) and [audio/README.md](audio/README.md) hold the ElevenLabs plan: the asset list, the prompts written from the game's data, and how each file plugs in.
+[art/README.md](art/README.md) and [audio/README.md](audio/README.md) describe the fal artwork and ElevenLabs audio pipelines.

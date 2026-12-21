@@ -1,4 +1,4 @@
-// Generated art (ElevenLabs), when there is any. art/manifest.js lists the files; anything not
+// Generated art from fal. art/manifest.js lists the files; anything not
 // listed, or not loaded yet, falls back to the painted-in-code version. Loading never blocks play.
 
 import { ART } from '../../art/manifest.js';
@@ -12,18 +12,19 @@ function load(url) {
     if (e) return e;
     e = { img: new Image(), ok: false };
     e.img.decoding = 'async';
-    e.img.onload = () => { e.ok = true; version++; };
-    e.img.onerror = () => { e.ok = false; e.failed = true; };
-    e.img.src = url;
+    e.ready = new Promise(resolve => {
+        e.img.onload = () => { e.ok = true; version++; resolve(); };
+        e.img.onerror = () => { e.failed = true; resolve(); };
+    });
+    e.img.src = new URL('../../' + url, import.meta.url).href;
     imgs.set(url, e);
     return e;
 }
 
 /** Start loading everything listed, so the first battle doesn't pop in. */
 export function preloadArt() {
-    for (const k in ART.parts) load('art/' + ART.parts[k].file);
-    for (const k in ART.scenes) load('art/' + ART.scenes[k].file);
-    for (const k in ART.faces) load('art/' + ART.faces[k].file);
+    const assets = Object.values(ART).flatMap(group => Object.values(group));
+    return Promise.all(assets.map(({ file }) => load('art/' + file).ready));
 }
 
 /** A part sprite in the same shape as parts.js partSprite(), or null. */

@@ -7,7 +7,7 @@
 //   back  — between the shoulder blades (the right wing)
 //   tail  — its root on the torso's back side (it sweeps towards −x)
 //
-// If an image exists for a part (art/parts/<fam>-<type>.webp, made with ElevenLabs), art.js swaps it in
+// If an image exists for a part (art/parts/<fam>-<type>.webp), art.js swaps it in
 // through the same { canvas, ox, oy, s } contract.
 
 import { FAMILIES } from '../sim/data.js';
