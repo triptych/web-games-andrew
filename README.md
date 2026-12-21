@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-186 games, `game-001` through `game-186`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+187 games, `game-001` through `game-187`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -227,6 +227,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 184 | [Aether Tamer: Rune & Relic](game-184/) | Match runes, tame and evolve monsters, and upgrade your sanctuary. | DOM / SVG |
 | 185 | [Relicbound](game-185/) | Turn-based duels across ten realms: recruit companions, grow a town, share evenings with nine heroes and fill a book of 334 treasures. | DOM |
 | 186 | [A Witch on the Line](game-186/) | A thriller text adventure from the novel, drawn in one-bit pictures for a 286 with a mono monitor: a dead phone, a voice that needs help, and eighteen chapters from Virginia to a cell under a lighthouse. Type or tap | Canvas 2D |
+| 187 | [Aetherial Genesis](game-187/) | Paint a world as a newborn goddess, gather its prayers by night, answer petitions by day, and send heroes into SNES-style turn-based battles against the Chaos Lord. | Canvas 2D |
 
 ### Highlights
 

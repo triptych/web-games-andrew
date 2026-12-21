@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Aetherial Genesis** (game-187) v1.0.0: [a god game that becomes a 16-bit JRPG](game-187/), from the owner's brief, with fal art and ElevenLabs sound as asked. You are a newborn goddess over a misty void.
+  - [Simulation](game-187/js/sim/game.js), pure and seeded:
+    - World Genesis in three steps: paint biomes, then plant Glowherbs, Ancient Trees and Wildlife, then settle villages. Inspire finishes any step.
+    - Nights of worship motes. A mote caught by hand is worth double; rifts devour motes that pass close.
+    - Mornings of petitions: rain, crops, healing, protection and new settlements; four heroes to recruit and bless; four creatures with Sacred Quests; raids.
+    - A party that marches across the map.
+    - [Turn-based side-view battles](game-187/js/sim/battle.js): Attack, nine spells, herbs and sap from the world's own plants, Guard, and Divine Intervention paid for with faith.
+    - Four artifacts. Divine Stature to level 10, with three forms.
+    - A three-phase Chaos Lord: armour that Holy Light breaks, then Unbound, then Oblivion.
+    - Every table is in [data.js](game-187/js/sim/data.js).
+  - [Map scene](game-187/js/view/map.js): fal terrain with blended seams and shorelines, procedural mist, night lights, the shrine's aura and mote trails. The deity's halo rotates.
+  - [Battle scene](game-187/js/view/fight.js): replays the sim's events as lunges, projectiles, pillars of light, flashes, dissolves, floating numbers and shake.
+  - FF-style blue windows with double white borders, dialogue with portraits, and a typewriter effect.
+  - Art: 33 fal images (`nano-banana-2`, about $2.60), cut and sized by [dev/art/export.py](game-187/dev/art/export.py).
+  - Audio: 7 music tracks, 24 effects and 33 voiced lines by ElevenLabs (about 4,300 credits). A Web Audio synth stands in for anything that fails to load. See [dev/art/README.md](game-187/dev/art/README.md) and [dev/audio/README.md](game-187/dev/audio/README.md).
+  - Saves, a dawn checkpoint to retry from, and ☁️ Cloud Save. Keyboard, gamepad and touch.
+  - Tests: [dev/simtest.mjs](game-187/dev/simtest.mjs) (249 checks, including bot balance at three skill levels) and [dev/browsertest.mjs](game-187/dev/browsertest.mjs) (desktop to victory, touch-only phones both ways, blocked storage).
+  - Launcher entry, preview, a fal-painted icon, install manifest, and Sorel the cleric in Pocket Garden (fal portrait; ElevenLabs Lounge sprite and gifts). [Game notes](game-187/game-plan.md).
+- Docs: [learnings § game-187](docs/generic/learnings.md#game-187-aetherial-genesis-a-turn-based-panel-that-is-a-frame-behind-the-sim-and-signed-download-links) (a turn-based panel a frame behind the sim, focus across menus, testing audio with a real gesture, capping effects under fast-forward, signed download links).
+
 - **A Witch on the Line** (game-186) v1.0.0: [a thriller text adventure](game-186/) that plays the novel's eighteen chapters (asked for by the owner: "create a thriller text adventure game that captures the storyline from this book - use retro 80's style graphics like a old 286 hercules graphics computer").
   - [Story sim](game-186/js/sim/game.js): a parser with wide synonyms, 66 rooms, 123 conversations, enchanting by intention (what is this thing *for*?), timed chases, twelve captures that fold time back to the last checkpoint, 555 points. One ordered list of steps feeds the hints, Willow's texts and the bot, so a hint can't point at something locked.
   - [One-bit pictures](game-186/js/view/view.js): every scene and 23 portraits drawn in code in greys, dithered to a single phosphor colour with tall pixels, drawn in line by line. Green, amber or paper white. A one-voice [speaker](game-186/js/audio.js).

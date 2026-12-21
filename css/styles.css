@@ -2274,6 +2274,19 @@ h1 {
     color: #050a06;
 }
 
+/* Aetherial Genesis (game-187) */
+.game-preview.aetherial-genesis,
+.carousel-slide-bg.aetherial-genesis {
+    background: radial-gradient(ellipse at 50% 30%, rgba(255, 236, 170, 0.55), transparent 55%),
+        linear-gradient(180deg, #2a2f7a 0%, #5a4fa8 40%, #e9a86b 75%, #3d7a4a 100%);
+}
+
+.game-card.aetherial-genesis .play-button {
+    background: linear-gradient(135deg, #ffe08a, #f0b84a, #8a6ad8);
+    color: #1c1440;
+    box-shadow: 0 0 14px rgba(255, 214, 120, 0.7);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

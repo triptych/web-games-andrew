@@ -1,0 +1,153 @@
+{
+ "id": "game-187",
+ "name": "Sorel",
+ "role": "Cleric, first servant of the new goddess",
+ "emoji": "🌅",
+ "color": "#e8b84a",
+ "bio": "A gentle cleric who walked out of the mist the morning the world was made. Keeps the shrine, mends the party, and still can't believe the goddess answers prayers in person.",
+ "portrait": {
+  "subject": "Sorel, a kind young cleric with soft auburn hair under a white hood trimmed in gold, warm hazel eyes and a gentle smile, white and gold vestments with a small golden sun-disc pendant",
+  "background": "a dawn sky over a small white marble shrine with a floating gold crystal and drifting golden motes of light, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Sorel, a kind young cleric with soft auburn hair and a gentle smile, a white hooded robe with gold trim and a golden sun-disc pendant, holding a small golden sun-disc mace and a little round shield, brown sandals"
+ },
+ "request": "Goddess? It's Sorel, from the shrine. I keep the candles lit and the party patched up. May I write to you now and then? 🌅",
+ "hello": [
+  "You answered! Of course you did. You always answer. I'll light an extra candle tonight, {you}.",
+  "Where your light goes, I follow. Even into a little glowing phone, apparently."
+ ],
+ "about": "I'm Sorel, the cleric in game 187. You're the goddess! You painted this world out of mist. Every night the villages send up motes of prayer to your shrine. Every morning they bring petitions, and the four of us march out to fight for you.",
+ "how": "Paint the grid with the tools, then click golden motes at night (N skips to morning) and grant petitions by day. In battle: 1 Attack, 2 Magic, 3 Item, 4 Guard, 5 Divine Intervention.",
+ "tips": [
+  "Catch motes by hand at night! A mote you click is worth twice what drifts in on its own.",
+  "Paint every biome in genesis. The Stag needs forest, the Phoenix mountains, the Dragon the sea and the Owl plains, or they never bring their quests.",
+  "Ancient Trees pray too. They send up motes every night and drop Aether Sap for our magic.",
+  "Holy Light breaks the Chaos Lord's armour. Until it does, he takes only half the damage.",
+  "Divine Intervention is a free action, once a round. When the party is low, it heals everyone and smites everything at once.",
+  "Bless the party in the mornings. Might, Wisdom, Vigor and Gear stay with a hero for good.",
+  "When the Avatar of Ruin marks one of us with Oblivion, you have three rounds. Finish it or have me ready to Raise.",
+  "Keep a few villages growing. More people means more motes, and more motes means more faith for the hard fights."
+ ],
+ "chat": [
+  "Brannoc tried to arm-wrestle the Forest Stag. The Stag just looked at him until he apologised.",
+  "Ilsa says the stars you lit are in the wrong order. Then she spends all night reading them anyway.",
+  "Vex 'found' a candle for the shrine. I've decided not to ask where.",
+  "The Moon Owl only speaks after midnight, and only in riddles. I've started writing them down.",
+  "A farmer in the plains named his new calf after you. It glows a little. Is that you?",
+  "The Phoenix let me warm my hands at her nest. Very gently. I still have all my fingers.",
+  "When you change form, the whole shrine hums for an hour. The candles all lean toward you."
+ ],
+ "nudge": [
+  "The villages are praying, Goddess. The motes are piling up at the shrine. Come catch them? ✨",
+  "A petition came in this morning. I said you'd look at it. You'll look at it, won't you?"
+ ],
+ "idle": [
+  "It's been {ago}. I've kept the candles lit. The world is very quiet without you.",
+  "{ago} since you walked the world! The Stag keeps glancing at the sky. I think he misses you too."
+ ],
+ "progress": [
+  "Day {day} of the world you made! Every morning the petitions get longer. People trust you, {you}.",
+  "Divine Stature {level}! The shrine's aura reaches further every night. Level {level+1} is coming.",
+  "{faith} faith at the shrine! That's a lot of prayers. Maybe bless Brannoc? He keeps hinting."
+ ],
+ "questions": [
+  {
+   "q": "Which form of yours do the villagers love best?",
+   "a": [
+    [
+     "The little wisp",
+     "The wisp! The children still leave milk out for it. You were so small and bright then."
+    ],
+    [
+     "The winged one",
+     "The wings! A shepherd fainted the first time you flew over. Happily, I think."
+    ],
+    [
+     "The celestial deity",
+     "The deity, with the halo turning! Even Vex took his hood off. I saw it."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "Goddess, a rift just opened near the eastern village and it's drinking the motes as they rise! What should we do?",
+   "a": [
+    [
+     "Catch them first",
+     "You swept them out of the air before it could reach them! The rift sulked all night. Rifts can sulk, it turns out."
+    ],
+    [
+     "March on the fortress",
+     "We're marching! Brannoc is singing. Badly. But the villagers are cheering us out of the gate."
+    ],
+    [
+     "Hold the shrine",
+     "We'll hold the gate and meet him here. I've polished my shield twice. Three times, now."
+    ]
+   ]
+  }
+ ],
+ "update": "Aetherial Genesis is now version {version}! Something new in the world. Come and see, Goddess!",
+ "bye": [
+  "Go in light, {you}. I'll keep the candles burning. 🕯️",
+  "Until the next dawn, Goddess."
+ ],
+ "save": {
+  "keys": [
+   "aetherial-genesis.v1"
+  ],
+  "stats": {
+   "day": [
+    "data.day"
+   ],
+   "level": [
+    "data.level"
+   ],
+   "faith": [
+    "data.faith"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Shrine Keeper",
+   "motif": "☀️",
+   "note": "Every keeper of the shrine wears one, {you}. You made the shrine, so you get the first. That's only fair.",
+   "paint": "a round gold enamel pin badge shaped like a sunburst around a small white marble shrine with a floating glowing gold crystal, tiny golden motes of light around it, glossy enamel",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Dawn at the Shrine",
+   "motif": "📸",
+   "note": "Morning at your shrine! The motes were still drifting in when I took this. They look like they're waving.",
+   "paint": "smiling and holding up a hand full of glowing golden motes of light in front of a small white marble shrine at dawn, a green valley with tiny thatched villages below",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The World You Made",
+   "motif": "🌍",
+   "note": "Greetings from the world you painted! Ocean, plains, forest and mountains, all from mist. I still can't get over it.",
+   "paint": "a sweeping view of a newborn fantasy world: green plains, dark forests, snowy mountains and a blue sea emerging from silver mist at sunrise, tiny villages with warm lights, golden motes of light rising toward a small glowing shrine on a hill",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}

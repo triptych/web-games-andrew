@@ -2983,6 +2983,22 @@ const games = [
             { emoji: '📖', label: 'From a novel' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-187',
+        title: 'Aetherial Genesis',
+        description: 'Wake as a newborn goddess over a misty void. Paint oceans, plains, forests and mountains, plant glowing herbs and ancient trees, and settle the first villages. Each night, catch the worship motes that rise to your shrine; each morning, answer petitions from villagers, heroes and magical creatures. Send your party on Sacred Quests in SNES-style side-view battles, grow from a flickering wisp to a celestial deity, and stand against the Chaos Lord when the rifts open. Painted with fal, scored and voiced with ElevenLabs.',
+        icon: '🌅',
+        folder: 'game-187',
+        version: '1.0.0',
+        cssClass: 'aetherial-genesis',
+        genre: 'rpg',
+        tags: [
+            { emoji: '🌍', label: 'God game' },
+            { emoji: '⚔️', label: 'Turn-based' },
+            { emoji: '🎙️', label: 'Voiced' },
+            { emoji: '🖼️', label: 'Canvas 2D' }
+        ]
     }
 ];
 

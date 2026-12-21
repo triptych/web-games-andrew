@@ -1,0 +1,198 @@
+{
+"cre/dragon": [
+94,
+120
+],
+"cre/owl": [
+89,
+120
+],
+"cre/phoenix": [
+90,
+120
+],
+"cre/stag": [
+83,
+120
+],
+"god/deity": [
+112,
+96
+],
+"god/deity-s": [
+40,
+34
+],
+"god/winged": [
+112,
+111
+],
+"god/winged-s": [
+40,
+40
+],
+"god/wisp": [
+104,
+112
+],
+"god/wisp-s": [
+20,
+22
+],
+"hero/cleric": [
+55,
+74
+],
+"hero/mage": [
+39,
+74
+],
+"hero/rogue": [
+63,
+74
+],
+"hero/warrior": [
+69,
+74
+],
+"map/camp": [
+16,
+18
+],
+"map/chest": [
+15,
+16
+],
+"map/deer": [
+22,
+20
+],
+"map/fortress": [
+46,
+52
+],
+"map/fox": [
+18,
+11
+],
+"map/goat": [
+16,
+20
+],
+"map/herb": [
+20,
+20
+],
+"map/party": [
+21,
+28
+],
+"map/rabbit": [
+14,
+13
+],
+"map/shrine": [
+30,
+25
+],
+"map/stones": [
+30,
+27
+],
+"map/temple": [
+24,
+40
+],
+"map/tent": [
+22,
+18
+],
+"map/town": [
+35,
+36
+],
+"map/tree": [
+34,
+31
+],
+"map/village": [
+32,
+26
+],
+"map/volcano": [
+32,
+25
+],
+"mon/chaos_imp": [
+96,
+85
+],
+"mon/crab": [
+96,
+66
+],
+"mon/cultist": [
+70,
+96
+],
+"mon/elder_blight": [
+127,
+150
+],
+"mon/ember_drake": [
+96,
+81
+],
+"mon/gargoyle": [
+92,
+96
+],
+"mon/hollow_king": [
+113,
+150
+],
+"mon/leviathan": [
+139,
+150
+],
+"mon/lord1": [
+179,
+196
+],
+"mon/lord2": [
+181,
+196
+],
+"mon/lord3": [
+130,
+196
+],
+"mon/magma_wyrm": [
+127,
+150
+],
+"mon/rotwood": [
+94,
+96
+],
+"mon/shade_wolf": [
+96,
+73
+],
+"mon/siren": [
+96,
+93
+],
+"mon/thornling": [
+78,
+96
+],
+"mon/void_hound": [
+96,
+91
+],
+"ui/icons": [
+128,
+128
+]
+}
