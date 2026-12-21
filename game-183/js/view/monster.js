@@ -5,6 +5,8 @@ import { ANCHOR, partSprite } from './parts.js';
 import { artSprite } from './art.js';
 
 const BAKE = 150;
+/** How far outside the shoulder anchors the (mirrored) arms hang, in torso units. */
+const ARM_OUT = 0.12;
 
 /** The sprite for a part: generated art if it has loaded, else the painted one. */
 function sprite(fam, type, dark) {
@@ -71,7 +73,9 @@ export function drawMonster(ctx, parts, gx, gy, size, pose = {}) {
             put(ctx, S(by.back.fam, 'back', false), ANCHOR.back[0] + 0.08, ANCHOR.back[1], flap - 0.05);
         }
         if (by.tail) put(ctx, S(by.tail.fam, 'tail', false), ANCHOR.tail[0], ANCHOR.tail[1], wag);
-        if (by.arms) put(ctx, S(by.arms.fam, 'arms', true), ANCHOR.shL[0] + 0.1, ANCHOR.shL[1], -armSwing + 0.15 - lunge * 0.4, -1);
+        // Arms: the art is painted with its hand turned out to +x, so each arm is mirrored onto the
+        // opposite shoulder (hands turned in towards the body) and set further out to make up for it.
+        if (by.arms) put(ctx, S(by.arms.fam, 'arms', true), ANCHOR.shL[0] - ARM_OUT, ANCHOR.shL[1], -armSwing + 0.1 - lunge * 0.4);
         if (by.legs) {
             put(ctx, S(by.legs.fam, 'legs', true), ANCHOR.hipL[0], ANCHOR.hipL[1], walk, -1);
             put(ctx, S(by.legs.fam, 'legs', false), ANCHOR.hipR[0], ANCHOR.hipR[1], -walk);
@@ -87,7 +91,7 @@ export function drawMonster(ctx, parts, gx, gy, size, pose = {}) {
             ctx.beginPath(); ctx.ellipse(0, 0, 0.42, 0.46, 0, 0, Math.PI * 2); ctx.stroke();
             ctx.restore();
         }
-        if (by.arms) put(ctx, S(by.arms.fam, 'arms', false), ANCHOR.shR[0], ANCHOR.shR[1], armSwing - lunge * 1.1);
+        if (by.arms) put(ctx, S(by.arms.fam, 'arms', false), ANCHOR.shR[0] + ARM_OUT, ANCHOR.shR[1], armSwing - lunge * 1.1, -1);
         if (by.head) put(ctx, S(by.head.fam, 'head', false), ANCHOR.neck[0], ANCHOR.neck[1], Math.sin(t * 1.7 + ph) * 0.05 + lunge * 0.15);
     };
     layer(false);
