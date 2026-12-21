@@ -66,13 +66,18 @@ put('/*@CSS*/', read(path.join(SRC, 'style.css')));
 put('/*@MEDIA*/', safe(JSON.stringify(media)));
 put('/*@JS*/', safe(js));
 
-// keep the head blocks the repo's tools add (share meta, PWA) when rebuilding
+// keep the head blocks the repo's tools add (share meta, PWA) when rebuilding. The share block goes
+// right after <title>, where dev/add-meta.mjs writes it, so neither tool moves the other's block.
 const out = path.join(GAME, 'index.html');
 if (fs.existsSync(out)) {
     const old = read(out);
     for (const [a, b] of [['<!-- share-meta:start', '<!-- share-meta:end -->'], ['<!-- pwa:start', '<!-- pwa:end -->']]) {
         const i = old.indexOf(a), j = old.indexOf(b);
-        if (i >= 0 && j > i && !html.includes(a)) html = html.replace('</head>', () => old.slice(i, j + b.length) + '\n</head>');
+        if (i < 0 || j < i || html.includes(a)) continue;
+        const block = old.slice(i, j + b.length);
+        const title = a.includes('share-meta') && html.match(/([ \t]*)<title>[\s\S]*?<\/title>[ \t]*\r?\n/i);
+        if (title) html = html.replace(title[0], () => title[0] + title[1] + block + '\n');
+        else html = html.replace('</head>', () => block + '\n</head>');
     }
 }
 fs.writeFileSync(out, html);
