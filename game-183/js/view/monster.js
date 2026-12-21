@@ -53,7 +53,8 @@ export function drawMonster(ctx, parts, gx, gy, size, pose = {}) {
     ctx.translate(gx, gy);
     ctx.scale(pose.flip ? -size : size, size);
     // the lunge throws the body forward; a hit knocks it back and shakes it
-    const shake = hurt > 0 ? Math.sin(t * 60) * 0.04 * hurt : 0;
+    // timed by the hit itself, not the clock, so a paused battle doesn't keep shaking
+    const shake = hurt > 0 ? Math.sin(hurt * 15) * 0.04 * hurt : 0;
     ctx.translate(lunge * 0.35 - hurt * 0.12 + shake, -lift + bob);
     ctx.rotate(lunge * 0.12 - hurt * 0.1);
     if (pose.alpha != null) ctx.globalAlpha = pose.alpha;

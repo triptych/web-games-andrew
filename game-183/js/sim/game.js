@@ -336,7 +336,8 @@ function pickTarget(u, foes) {
 function damage(G, from, to, amount, kind) {
     if (!to.alive) return;
     to.hp -= amount;
-    to.hurt = 0.25;
+    // burn ticks every step, so it must not re-arm the hit flash (it would shake for as long as it burns)
+    if (kind !== 'burn') to.hurt = 0.25;
     if (to.hp <= 0) {
         to.hp = 0;
         to.alive = false;
@@ -389,6 +390,11 @@ export function step(G, inp, dt) {
     B.t += dt;
     B.zapCd = Math.max(0, B.zapCd - dt);
     B.zapT = Math.max(0, B.zapT - dt);
+    // the hit flash and lunge run down between fights too, not only while one is on
+    for (const u of B.units.concat(B.foes)) {
+        u.lunge = Math.max(0, u.lunge - dt);
+        u.hurt = Math.max(0, u.hurt - dt);
+    }
     if (inp && inp.a && B.zapCd <= 0 && B.gap <= 0) {
         B.zapCd = BATTLE.zapCooldown;
         B.zapT = BATTLE.zapTime;
@@ -408,8 +414,6 @@ export function step(G, inp, dt) {
     B.fightT += dt;
     const all = B.units.concat(B.foes);
     for (const u of all) {
-        u.lunge = Math.max(0, u.lunge - dt);
-        u.hurt = Math.max(0, u.hurt - dt);
         if (!u.alive) continue;
         if (u.burnT > 0) { u.burnT -= dt; damage(G, null, u, u.burnDps * dt, 'burn'); if (!u.alive) continue; }
         if (u.traits.regen) u.hp = Math.min(u.maxHp, u.hp + u.maxHp * TRAIT.regen[u.traits.regen] * dt);
