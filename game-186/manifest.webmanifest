@@ -1,0 +1,39 @@
+{
+  "name": "A Witch on the Line",
+  "short_name": "A Witch on th…",
+  "description": "A dead phone buzzes: they are coming, and it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#060806",
+  "theme_color": "#060806",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

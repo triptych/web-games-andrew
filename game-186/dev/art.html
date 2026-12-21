@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<!-- The icon, Willow's portrait and her Lounge sprite, drawn in code with the game's own kit. ?what=icon | avatar | sprite  (dev/make-art.mjs saves them) -->
+<meta charset="utf-8"><link rel="icon" href="data:,"><style>body { margin: 0; background: #444; } canvas { display: block; image-rendering: pixelated; }</style><canvas id="c"></canvas>
+<script type="module">
+import { kit } from '../js/view/kit.js';
+import { face } from '../js/view/faces.js';
+const what = new URLSearchParams(location.search).get('what') ?? 'icon', out = document.getElementById('c');
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16 * 255);
+/** n by n dots, blown up to 1024 */
+function dots(n, scale, draw) {
+    const b = document.createElement('canvas'); b.width = b.height = n; const x = b.getContext('2d'); x.scale(scale, scale); x.lineJoin = 'round'; draw(kit(x), x);
+    const im = x.getImageData(0, 0, n, n), d = im.data;
+    for (let i = 0; i < n * n; i++) { const on = d[i * 4] > BAYER[((i / n | 0) & 3) * 4 + (i % n & 3)]; d.set(on ? [74, 255, 128, 255] : [4, 14, 8, 255], i * 4); }
+    x.putImageData(im, 0, 0); out.width = out.height = 1024; const o = out.getContext('2d'); o.imageSmoothingEnabled = false; o.drawImage(b, 0, 0, 1024, 1024);
+}
+if (what === 'icon') dots(128, 0.5, (d) => {
+    d.clear(0.05); d.stars(120, 200, 3); d.glow(120, 78, 120, 0.32);
+    d.P([[62, 26], [182, 14], [190, 116], [72, 128]], 0.5, 1, 5); d.P([[76, 38], [170, 28], [176, 106], [83, 115]], 1, 0);
+    // the face on the little screen: a pointed hat and a spark
+    d.P([[92, 88], [162, 80], [160, 86], [94, 95]], 0); d.P([[106, 87], [122, 42], [140, 52], [134, 60], [148, 82]], 0); d.L([[108, 80], [146, 75]], 1, 4);
+    d.P([[74, 130], [192, 118], [206, 236], [84, 250]], 0.5, 1, 5); d.E(135, 144, 14, 7, 1, 0);
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 3; i++) d.P([[92 + i * 33 + r * 2, 164 + r * 19 - i * 3], [116 + i * 33 + r * 2, 161 + r * 19 - i * 3], [118 + i * 33 + r * 2, 172 + r * 19 - i * 3], [94 + i * 33 + r * 2, 175 + r * 19 - i * 3]], 1, 0);
+    d.L([[0, 196], [22, 196], [30, 178], [42, 214], [52, 196], [80, 192]], 1, 4); d.L([[200, 186], [214, 184], [222, 166], [234, 204], [242, 184], [256, 184]], 1, 4);
+});
+if (what === 'avatar') dots(128, 1.032, (d) => { face(d, 'WILLOW', 0, -22, 1.3, false); });
+if (what === 'sprite') {
+    // 32 by 40 cells: S, SE, E, NE, N down the page, three steps across; four greens, as if she had walked off the screen
+    out.width = 96; out.height = 200; const x = out.getContext('2d'), C = { o: '#04140a', h: '#0f5a2c', H: '#1d8a45', s: '#c9ffd9', j: '#2fbf63', J: '#4aff80', l: '#0a3a1c', b: '#04140a' };
+    const r = (c, X, Y, w, h) => { x.fillStyle = C[c]; x.fillRect(X, Y, w, h); };
+    ['s', 'se', 'e', 'ne', 'n'].forEach((dir, row) => { for (let f = 0; f < 3; f++) {
+        const ox = f * 32, oy = row * 40 + (f === 1 ? 0 : 1), a = f === 0 ? 1 : f === 2 ? -1 : 0, side = dir === 'e', back = dir === 'n' || dir === 'ne', turn = dir === 'se' || dir === 'ne' ? 1 : 0;
+        const R = (c, X, Y, w, h) => r(c, ox + X, oy + Y, w, h), box = (c, X, Y, w, h) => { R('o', X - 1, Y - 1, w + 2, h + 2); R(c, X, Y, w, h); };
+        // legs
+        if (side) { box('l', 14 + a * 2, 29, 4, 7 - Math.abs(a)); if (a) box('l', 14 - a * 2, 29, 4, 6); R('b', 14 + a * 2, 35 - Math.abs(a), 6, 2); }
+        else { box('l', 11, 29, 4, 7 - (a > 0 ? 2 : 0)); box('l', 17, 29, 4, 7 - (a < 0 ? 2 : 0)); R('b', 10, 36 - (a > 0 ? 2 : 0), 5, 2); R('b', 17, 36 - (a < 0 ? 2 : 0), 5, 2); }
+        // hair behind, jumper, arms
+        if (!back) box('h', side ? 9 : 8, 6, side ? 11 : 16, 17);
+        if (side) { box('j', 12, 19, 8, 11); box('J', 14 + a, 20, 4, 8); R('s', 14 + a, 28, 4, 2); }
+        else { box('j', 10, 19, 12, 11); box('J', 7, 20 + (a < 0 ? 1 : 0), 3, 8); box('J', 22, 20 + (a > 0 ? 1 : 0), 3, 8); R('s', 7, 28, 3, 2); R('s', 22, 28, 3, 2); if (!back) { R('J', 13 + turn, 19, 6, 1); R('J', 15 + turn, 23, 2, 2); } }
+        // head
+        if (back) { box('h', 8, 4, 16, 22); R('H', 10, 6, 5, 18); R('H', 19 + turn, 8, 2, 14); if (turn) { R('s', 23, 11, 1, 6); } }
+        else if (side) { box('s', 14, 7, 8, 11); R('s', 23, 12, 1, 2); box('h', 9, 4, 13, 4); R('h', 9, 7, 6, 17); R('H', 10, 6, 3, 16); R('o', 20, 11, 1, 3); R('o', 20, 16, 2, 1); }
+        else { box('s', 11, 7, 10, 11); box('h', 8, 4, 16, 4); R('h', 8, 7, 4 + (turn ? 1 : 0), 17); R('h', turn ? 22 : 20, 7, turn ? 2 : 4, 17); R('H', 10, 5, 6, 2); R('H', 9, 9, 1, 13); R('o', 13 + turn, 11, 2, 3); R('o', 18 + turn, 11, 2, 3); R('o', 15 + turn, 16, 3, 1); }
+    } });
+}
+window.done = 1;
+</script>

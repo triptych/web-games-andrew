@@ -1,0 +1,145 @@
+{
+ "id": "game-186",
+ "name": "Willow",
+ "role": "Witch, on a prepaid phone",
+ "emoji": "📟",
+ "color": "#2fbf63",
+ "bio": "Willow Blackwood, from A Witch on the Line. She found the one phone the Lighthouse isn't listening to, and you were holding the other end.",
+ "portrait": {
+  "subject": "Willow Blackwood, a pale young woman with long straight dark hair, freckles, steady green eyes and a small brave smile, wearing a soft green jumper",
+  "background": "a dim blue-white cell wall lit by the glow of a small flip phone screen, a thin golden thread of light in the air"
+ },
+ "sprite": {
+  "art": "code",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Willow Blackwood, a young woman with long straight dark hair, a soft green jumper, dark jeans and boots, holding a small flip phone"
+ },
+ "request": "Please help me. They're coming back. Sorry, that's how I start all my texts. It's Willow. Is this phone still yours? 📟",
+ "hello": [
+  "You answered. People don't, usually. Keep this number, and don't say it out loud near a landline.",
+  "First thing: breathe, and picture the light inside you turned down low. Good. Now they can't see you either."
+ ],
+ "about": "I'm Willow Blackwood, game 186. The Order of the Lantern keeps me in a very white room under a lighthouse. Thomas teaches history in a small Virginia town, and he found my phone at a yard sale. That's where it starts.",
+ "how": "Type short commands: LOOK, EXAMINE DESK, TAKE PHONE, GO KITCHEN. Or tap a thing and pick what to do. Later you can ENCHANT things: choose the intention that suits what the thing is for. TEXT WILLOW and I'll answer.",
+ "tips": [
+  "When TIME shows in the top line, someone is close. Each thing you do uses a turn, but looking around is free.",
+  "Ask a thing to be more of what it already is. A door wants to be shut. A map wants to show the way. That's all enchanting is.",
+  "Out of energy? REST if you're safe. FOCUS once you can feel the thread between us.",
+  "HINT gives you a nudge. HINT again gives you the exact words. I won't tell anyone.",
+  "If they catch you, time folds and you're back at the last safe moment. Be bold.",
+  "Type I to see what you're carrying. Something in your pockets usually wants to help."
+ ],
+ "chat": [
+  "The lights in here are never off. I've named the camera Gerald. He doesn't blink either.",
+  "Iris taught me the kettle one when I was nine. You don't make it boil. You remind it that it's a kettle.",
+  "Thomas grades papers at two in the morning. I know because that's when he answers.",
+  "Marcus says his tattoos only move when he's thinking. They've been still all day. I didn't say anything.",
+  "Somewhere above me there's a gift shop. They sell little lighthouses. I think about that a lot.",
+  "I can hear the sea through the wall if I hold my breath. It's the only thing here that isn't theirs."
+ ],
+ "nudge": [
+  "Is it late there? It's always late here. Come and sit on the line with me a while.",
+  "I think someone's outside the house again. Can you come back and look? Quietly."
+ ],
+ "idle": [
+  "It's been {ago}. I kept the phone charged, just in case.",
+  "{ago} and no answer. I told Iris you'd lost the charger. She raised one eyebrow."
+ ],
+ "progress": [
+  "You're in chapter {chapter} of 18. Keep going west, and don't stop anywhere with a lighthouse on the sign.",
+  "{score} points out of 555. I didn't know trust came with a score. I like yours."
+ ],
+ "questions": [
+  {
+   "q": "If you had one enchantment, just one, what would you spend it on?",
+   "a": [
+    [
+     "A lock that knows me",
+     "Practical. That one kept forty-one people safe for years, so I won't laugh."
+    ],
+    [
+     "A phone that never dies",
+     "Oh. That's the one I picked, too. That's why you're reading this."
+    ],
+    [
+     "Tea that stays hot",
+     "Iris would adopt you on the spot. She has a mug like that. She denies it."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "There's a black car across from your house, engine off, someone in it. What do we do?",
+   "a": [
+    [
+     "Turn off the lights",
+     "Good. Now stand back from the window and breathe low. It's pulling away. No headlights. Remember the plate."
+    ],
+    [
+     "Wave at it",
+     "You WAVED? It left. I think you frightened it. Nobody has ever waved at them before."
+    ],
+    [
+     "Go out the back",
+     "Mind the third board on the fence, it creaks. There. Keep to the hedges and don't run until I say."
+    ]
+   ]
+  }
+ ],
+ "update": "Something changed on the line: A Witch on the Line is version {version} now. Come and listen?",
+ "bye": [
+  "Someone's coming. Delete this. 📟",
+  "Lights low, phone on. I'm here."
+ ],
+ "save": {
+  "keys": [
+   "witch-on-the-line.v1"
+  ],
+  "stats": {
+   "chapter": [
+    "auto.g.ch",
+    "slot.g.ch"
+   ],
+   "score": [
+    "auto.g.score",
+    "slot.g.score"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "On the Line",
+   "motif": "📟",
+   "note": "I folded it out of a gum wrapper and asked it nicely to be a badge. It says you picked up. Most people don't.",
+   "paint": "a round enamel pin badge in deep green and gold showing an open flip phone with a thin golden thread curling out of its glowing screen, glossy, fine metal rim"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Not a Cell",
+   "motif": "🌲",
+   "note": "First photo I've taken in a place with trees in it. Iris says I'm squinting. I'd forgotten how bright outside is!",
+   "paint": "smiling and squinting in warm morning sun on the porch of a log cabin, mossy pine trees and a hanging copper wind chime behind, holding a small flip phone"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Lighthouse",
+   "motif": "🗼",
+   "note": "Found it in their gift shop. Look at the third window down. That one was mine. Not any more, {you}.",
+   "paint": "a striped lighthouse on a dark sea cliff at night, its beam sweeping over black water, one small window glowing warm gold low on the rock, stars above"
+  }
+ ],
+ "art": "code"
+}

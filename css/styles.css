@@ -2264,6 +2264,16 @@ h1 {
     box-shadow: 0 0 14px #eab30866;
 }
 
+/* A Witch on the Line (game-186) */
+.game-preview.a-witch-on-the-line,
+.carousel-slide-bg.a-witch-on-the-line {
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1px, transparent 1px 3px), radial-gradient(circle at 72% 30%, #2fbf63 0%, #0d3a1e 34%, #050a06 78%);
+}
+.game-card.a-witch-on-the-line .play-button {
+    background: #4aff80;
+    color: #050a06;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

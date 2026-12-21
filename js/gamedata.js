@@ -2967,6 +2967,22 @@ const games = [
             { emoji: '🏆', label: 'Collection' },
             { emoji: '🏘️', label: 'Town building' }
         ]
+    },
+    {
+        id: 'game-186',
+        title: 'A Witch on the Line',
+        description: 'A thriller text adventure in one colour. A dead phone from a yard sale buzzes: they are coming back. Follow Thomas from a quiet Virginia town to a cell under a lighthouse, by typing or by tapping. From the novel by Andrew Wooldridge.',
+        icon: '📟',
+        folder: 'game-186',
+        version: '1.0.0',
+        cssClass: 'a-witch-on-the-line',
+        genre: 'story',
+        tags: [
+            { emoji: '⌨️', label: 'Text adventure' },
+            { emoji: '🕯️', label: 'Thriller' },
+            { emoji: '📖', label: 'From a novel' },
+            { emoji: '🎨', label: 'Canvas 2D' }
+        ]
     }
 ];
 
