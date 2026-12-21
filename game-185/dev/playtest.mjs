@@ -97,10 +97,20 @@ try {
     await page.locator('#burst').click();
     await page.locator('#burst').waitFor({state:'hidden',timeout:2000});
   };
+  await shot('title');
+  await click('guide');
+  await click('close');
+  await click('watch');
+  await page.waitForFunction(()=>document.querySelector('video').currentTime>0);
+  await page.keyboard.press('Escape');
+  assert.equal(await state(),null);
+  await click('start');
+  await click('skip');
   await click('strike');
   await click('guard');
   await click('burst');
   await page.reload();
+  await click('start');
   await click('bond');
   await page.locator('.choices button').first().click();
   await reveal();
@@ -164,6 +174,7 @@ try {
     localStorage.setItem('relicbound-v1',JSON.stringify(s));
   });
   await page.reload();
+  await click('start');
   await page.locator('[data-key=day]').waitFor({timeout:3000});
   await click('day');
   const next=await state();

@@ -217,3 +217,51 @@ header button:not(.round){flex-direction:column;gap:1px;font-size:13px}
 .box p{font-size:17px}.reply{padding:6px 12px;font-size:15px}.friend{width:96px;font-size:14px}.friends{margin:8px 0}.evening h2{font-size:24px}.evening p{margin:4px auto}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.float{display:none}}
+
+/* Keep the tower and the adventurers visible on either side of the menu. */
+#title:not([hidden]),#opening:not([hidden]){
+  position:fixed;inset:0;z-index:5;display:grid;place-items:center;overflow:auto;
+  background:#090e19;
+}
+#title:not([hidden]){
+  background:linear-gradient(#150d2555,transparent 70%),url(../game-126/art/bg/title.webp) center / cover;
+  background-color:#39283d;
+}
+.title-panel{
+  position:absolute;left:69%;top:37%;transform:translate(-50%,-50%);
+  text-align:center;width:min(57vw,96dvh,900px);
+  font-size:min(8vw,13.5dvh,126px);
+}
+.crest{display:flex;align-items:center;justify-content:center;gap:.12em}
+.crest:before,.crest:after{content:'';width:23%;height:3px;background:linear-gradient(90deg,transparent,#ffe09a);box-shadow:0 1px #4d2333}
+.crest:after{transform:rotateY(180deg)}
+.crest img{width:.8em;filter:drop-shadow(0 4px 3px #351524)}
+#logo{
+  font-size:1em;line-height:1.15;letter-spacing:-.055em;
+  background:linear-gradient(#fffce1 25%,#ffdf81 55%,#efa445 74%,#fff0a7);
+  background-clip:text;color:transparent;-webkit-text-stroke:.014em #3a1620;
+  filter:drop-shadow(0 .035em #762c1d) drop-shadow(0 .025em #301320) drop-shadow(0 .05em .045em #33132699);
+}
+#title nav{display:grid;gap:clamp(5px,1vh,12px);margin:.22em auto 0;width:min(82%,clamp(280px,24vw,342px))}
+#title button,#opening button{
+  font:700 clamp(16px,2.5dvh,24px) 'Alegreya Sans',sans-serif;
+  min-height:clamp(40px,6dvh,60px);padding:5px 20px;border-radius:9px;
+  background:linear-gradient(#28374a,#101824);border:2px solid #eabe73;
+  box-shadow:0 3px #3e2022,0 5px 12px #2d14255c,inset 0 0 0 2px #101724;
+}
+#title [data-key=start]{
+  color:#381e13;background:linear-gradient(#fff0ad,#efaa45);
+  border-color:#fff1ba;box-shadow:0 3px #7e341c,0 5px 12px #2d14255c,inset 0 0 0 2px #ca7730;
+  font:700 clamp(16px,2.6dvh,22px) Cinzel,serif;
+}
+#opening video{width:100%;height:100dvh;object-fit:contain;display:block}
+#opening button{position:absolute;bottom:4%;right:3%;min-height:42px;background:#0b1323ba}
+@media(max-aspect-ratio: 5/4){
+  #title:not([hidden]){background-position:88% center}
+  .title-panel{left:50%;width:98%;font-size:min(14vw,13dvh);top:36%}
+}
+@media(max-height:480px){
+  .title-panel{top:46%}
+  #title button{min-height:35px}
+  .crest img{width:.6em}
+}

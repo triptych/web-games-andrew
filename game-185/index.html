@@ -17,6 +17,21 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<section id="title" aria-labelledby="logo">
+  <div class="title-panel">
+    <div class="crest"><img src="../game-154/art/items/sun-compass.webp" alt=""></div>
+    <h1 id="logo">Relicbound</h1>
+    <nav aria-label="Main menu">
+      <button data-key="start">Start Adventure</button>
+      <button data-key="watch">▶ Watch Opening</button>
+      <button data-key="guide">How to Play</button>
+    </nav>
+  </div>
+</section>
+<section id="opening" hidden aria-label="Opening cinematic">
+  <video playsinline preload="none" src="opening.mp4" aria-label="Arin, Lyra and Pip battle slimes and bats in Lanternwood, then laugh over supper at the Frothy Mug Inn."></video>
+  <button data-key="skip">Skip ›</button>
+</section>
 <header></header>
 <main>
   <section id="field" aria-label="Battle"></section>

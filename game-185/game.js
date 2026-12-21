@@ -5,10 +5,12 @@ import {talks,quiet} from './story.js';
 const $=q=>document.querySelector(q);
 const modal=$('#menu'), night=$('#night'), burst=$('#burst');
 const saveKey='relicbound-v1';
+const title=$('#title'), opening=$('#opening'), movie=$('#opening video');
+let returning=false, enterAfterMovie=false;
 let s=fresh(), page='all', shelf='all', vn=null, music, track, silentSave=false;
 try {
   const saved=JSON.parse(localStorage.getItem(saveKey));
-  if(saved) s=upgrade(saved);
+  if(saved) { s=upgrade(saved); returning=true; }
 } catch { silentSave=true; }
 const save=()=>{try { localStorage.setItem(saveKey,JSON.stringify(s)); } catch { silentSave=true; }};
 const area=()=>Math.floor(s.stage/7);
@@ -47,6 +49,12 @@ function soundtrack() {
   else music.pause();
 }
 document.addEventListener('visibilitychange',()=>{
+  if(!opening.hidden) {
+    if(document.hidden) movie.pause();
+    else movie.play().catch(movieFailed);
+    return;
+  }
+  if(!title.hidden) return;
   if(music) soundtrack();
   if(!document.hidden && !modal.open && !night.open && s.phase==='fight' && newDay(s)) dawn(false);
 });
@@ -297,8 +305,22 @@ function animate(result) {
 
 document.addEventListener('click',e=>{
   const button=e.target.closest('button');
-  if(!button||button.disabled) return;
+  if(!button?.dataset.key||button.disabled) return;
   const [key,value]=button.dataset.key.split(':'), i=Number(value);
+  if(!opening.hidden) {
+    if(key==='skip') finishOpening();
+    return;
+  }
+  if(!title.hidden) {
+    if(key==='guide') help();
+    if(key==='close') modal.close();
+    if(key==='watch') playOpening(false);
+    if(key==='start') {
+      if(returning || matchMedia('(prefers-reduced-motion: reduce)').matches) enterGame();
+      else playOpening(true);
+    }
+    return;
+  }
   let effect='ui-click', redraw=false;
   switch(key) {
     case 'map': map(); break;
@@ -354,6 +376,11 @@ document.addEventListener('click',e=>{
   if(effect) sound(effect);
 });
 document.addEventListener('keydown',e=>{
+  if(!opening.hidden) {
+    if(e.key==='Escape') finishOpening();
+    return;
+  }
+  if(!title.hidden) return;
   if(skip) {
     if(['Escape','Enter',' '].includes(e.key)) { e.preventDefault(); skip(); }
     return;
@@ -362,8 +389,37 @@ document.addEventListener('keydown',e=>{
   if(night.open) night.querySelectorAll('.reply')[Number(e.key)-1]?.click();
   else if(!modal.open) $('.actions').children[Number(e.key)-1].click();
 });
-render();
-// Warm the evening and town art so scenes don't open on a blank backdrop.
-for(const src of [place('tavern-night'),place('town'),...heroes.map((_,i)=>por(i))]) new Image().src=src;
-if(s.nights) evening();
-else if(s.phase==='fight' && newDay(s)) dawn(false);
+function enterGame() {
+  title.hidden=true;
+  render();
+  save();
+  for(const src of [place('tavern-night'),place('town'),...heroes.map((_,i)=>por(i))]) new Image().src=src;
+  if(s.nights) evening();
+  else if(s.phase==='fight' && newDay(s)) dawn(false);
+  soundtrack();
+}
+function playOpening(enter) {
+  enterAfterMovie=enter;
+  title.hidden=true;
+  opening.hidden=false;
+  opening.querySelector('button').focus();
+  movie.muted=!s.sound;
+  movie.currentTime=0;
+  movie.play().catch(movieFailed);
+}
+function movieFailed(error) {
+  if(error.name!=='AbortError') finishOpening();
+}
+function finishOpening() {
+  if(opening.hidden) return;
+  movie.pause();
+  opening.hidden=true;
+  if(enterAfterMovie) enterGame();
+  else {
+    title.hidden=false;
+    $('#title [data-key="start"]').focus();
+  }
+}
+movie.addEventListener('ended',finishOpening);
+movie.addEventListener('error',finishOpening);
+if(returning) $('#title [data-key="start"]').textContent='Continue';
