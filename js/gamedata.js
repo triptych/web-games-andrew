@@ -2927,7 +2927,7 @@ const games = [
         description: 'You are Doctor Mortimer Fizzlebottom, the valley\'s goofiest mad scientist. Stitch monsters on three slabs from heads, torsos, arms, legs, wings and tails of eight families (pumpkin, slime, bat, bone, ghost, fuzzbeast, squid and mummy), send your squad on auto battles through six spooky areas, press ZAP! to supercharge them, harvest the parts of everything they pop, and come home to level parts up with goo and build sillier, stronger monsters. Match parts of one family to wake its trait. Your student Ivy runs the tutorial and the quests, all the way to Count Cuddlefang\'s castle.',
         icon: '🧟',
         folder: 'game-183',
-        version: '1.0.1',
+        version: '1.0.2',
         cssClass: 'mad-lab-mash-up',
         genre: 'rpg',
         tags: [
