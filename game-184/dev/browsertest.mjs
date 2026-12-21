@@ -41,6 +41,23 @@ try {
   await page.locator('.gem-cell.matched').first().waitFor();
   assert.equal(await cell(page, r2, c2).evaluate(button => document.activeElement === button), true);
 
+  // Drag to slide: press a rune and pull it half a cell toward its neighbour.
+  await page.locator('#gemGrid[aria-busy="false"]').waitFor();
+  const before = await readBoard(page);
+  const drag = findValidMove(before);
+  const box = await cell(page, drag.r1, drag.c1).boundingBox();
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  for (let step = 1; step <= 5; step++) {
+    await page.mouse.move(x + (drag.c2 - drag.c1) * box.width * 0.12 * step, y + (drag.r2 - drag.r1) * box.height * 0.12 * step);
+  }
+  await page.mouse.up();
+  await page.locator('.gem-cell.matched').first().waitFor();
+  await page.locator('#gemGrid[aria-busy="false"]').waitFor();
+  assert.notDeepEqual(await readBoard(page), before, 'a drag swaps the runes');
+  assert.equal(await page.locator('.gem-cell.selected').count(), 0, 'a drag does not leave a rune selected');
+
   await page.locator('[data-tab="upgrades"]').click();
   await page.locator('.btn-buy').first().click();
   assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).upgrades.atk, SAVE_KEY), 1);
@@ -80,7 +97,7 @@ try {
   await blocked.locator('#btnReset').click();
   assert.equal(await blocked.locator('#btnAutoMatch').getAttribute('aria-pressed'), 'false');
   assert.deepEqual(blockedErrors, []);
-  console.log('Desktop keyboard, touch in both orientations, saves, reset and blocked storage passed.');
+  console.log('Desktop keyboard and drag, touch in both orientations, saves, reset and blocked storage passed.');
 } finally {
   await browser.close();
 }

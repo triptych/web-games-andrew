@@ -2942,14 +2942,14 @@ const games = [
         description: 'Match runes to charge spells and fight wild monsters, then tame and evolve a six-monster roster. Upgrade your sanctuary and let Auto-Match keep the runes moving.',
         icon: '🔮',
         folder: 'game-184',
-        version: '1.0.0',
+        version: '1.2.0',
         cssClass: 'aether-tamer',
         genre: 'rpg',
         tags: [
             { emoji: '💎', label: 'Match-3' },
             { emoji: '🐾', label: 'Monster taming' },
             { emoji: '🌙', label: 'Idle RPG' },
-            { emoji: '🎨', label: 'DOM / SVG' }
+            { emoji: '🎨', label: 'DOM' }
         ]
     },
     {
