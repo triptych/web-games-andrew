@@ -2955,17 +2955,17 @@ const games = [
     {
         id: 'game-185',
         title: 'Relicbound',
-        description: 'Brave ten realms in turn-based duels. Recruit wild companions, unlock nine heroes and fill a cabinet of 334 treasures.',
+        description: 'Brave ten realms in turn-based duels. Recruit companions, grow a town, share evenings with nine heroes and fill a book of 334 treasures.',
         icon: '🧭',
         folder: 'game-185',
-        iconFolder: 'game-154',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'relicbound',
         genre: 'rpg',
         tags: [
             { emoji: '⚔️', label: 'Turn-based' },
             { emoji: '🐾', label: 'Companions' },
-            { emoji: '🏆', label: 'Collection' }
+            { emoji: '🏆', label: 'Collection' },
+            { emoji: '🏘️', label: 'Town building' }
         ]
     }
 ];

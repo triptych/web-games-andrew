@@ -1,0 +1,151 @@
+{
+ "id": "game-185",
+ "name": "Pip",
+ "role": "Halfling bard, party chronicler",
+ "emoji": "🪶",
+ "color": "#e8862a",
+ "bio": "Halfling bard of the Relicbound party. Plays the lute, writes down every treasure you find, and swears every song he sings is mostly true.",
+ "portrait": {
+  "subject": "Pip, a cheerful halfling bard with curly chestnut hair, rosy cheeks, a big grin, a feathered green cap with a yellow plume and an orange doublet collar, a lute neck peeking over his shoulder",
+  "background": "a warm candlelit tavern corner with a glowing brass sun-compass and a few gold coins on the table, softly blurred"
+ },
+ "sprite": {
+  "art": "code",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Pip, a cheerful halfling bard with curly chestnut hair, rosy cheeks and a big grin, a feathered green cap with a yellow plume, an orange doublet with a brown belt, green breeches and brown boots, a wooden lute slung on his back"
+ },
+ "request": "Pip here, bard and official chronicler of the Relicbound party! Ten realms, seventy creatures, 334 treasures, and somebody has to write it all down. Adventure with me? 🪶",
+ "hello": [
+  "Wonderful! I've already started your verse, {you}. It rhymes with 'treasure'. Mostly with 'treasure'.",
+  "A new friend for the chronicle! Pack a potion, the Lanternwood trail starts at the first lantern."
+ ],
+ "about": "I'm Pip, game 185's halfling bard. Ten realms lost their treasures, from Lanternwood to Starfall Reach. We duel the creatures guarding them, befriend them, and I write a song about every relic we bring home.",
+ "how": "Pick an action each turn: 1 Strike, 2 Guard, 3 Burst, 4 Potion (or tap them). Map picks a realm, Party picks a hero and companion, Collection holds the treasures, Town is for building. Esc closes menus.",
+ "tips": [
+  "When the foe's intent says Crush, Guard! You block the whole hit, counter, and gain two focus.",
+  "Strike builds one focus, Guard builds two. At three focus, Burst for your biggest hit of the fight.",
+  "Guard needs a turn to recharge, so don't waste it on a little Quick hit when a Crush is coming.",
+  "When a foe Rests, attack freely. Nothing hits back that turn.",
+  "Every three treasures of a kind adds +1 to its set bonus, up to +3. Pick the kinds you're close on.",
+  "Spend gold in town! Buildings you invest in leave a morning reward waiting for you.",
+  "Clear a realm, then stay for the evening. Talking with the heroes around the fire grows their hearts.",
+  "Potions heal without taking a hit. The seventh fight in each realm is a boss, so top up first."
+ ],
+ "chat": [
+  "Brakka asked me to write a song about her axe. It's nine verses. The axe gets a chorus.",
+  "Grimble says the Grand Mimic in the Lost Archive bit his hat. I say the hat started it.",
+  "A Moss Slime followed me home from Lanternwood. I've named it Encore.",
+  "I tried tuning my lute in Clockfall. Every gear started ticking in time. Very flattering.",
+  "Nyx never claps after my songs. But she taps her boot. I've noticed. I've written it down.",
+  "Winterglass is beautiful, but my lute strings froze into a chord I can't name.",
+  "Lyra corrects my star names every night in Starfall Reach. I keep getting them wrong on purpose."
+ ],
+ "nudge": [
+  "The next creature's waiting on the trail, and my quill's ready. Shall we? ⚔️",
+  "I've a new verse but no ending. Come win me one?"
+ ],
+ "idle": [
+  "It's been {ago}! The chronicle's last page just says 'and then...' Come write the rest!",
+  "{ago} without an adventure. Encore the slime has started eating my sheet music."
+ ],
+ "progress": [
+  "You've cleared {cleared} battles! That's {cleared} verses. My hand's cramping, and I love it.",
+  "{wins} wins and counting! The tavern wants to hear every one of them.",
+  "{gold} gold in your purse! Put a few coins into the town. The Inn could use a better stage."
+ ],
+ "questions": [
+  {
+   "q": "Help me name my new ballad about our adventures?",
+   "a": [
+    [
+     "The Relic Road",
+     "The Relic Road! Simple, catchy, fits on a poster. Brakka will still call it 'the long one'."
+    ],
+    [
+     "Pip's Big Song",
+     "Ha! Modest. I like it. Nobody else will, but I like it."
+    ],
+    [
+     "Ten Realms, One Lute",
+     "Ten Realms, One Lute! I'll need a lot more strings. And a lot more verses."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "A Quill Imp in the Lost Archive just stole my chronicle! It's waving it from a high shelf. What do I do?",
+   "a": [
+    [
+     "Play it a song",
+     "It stopped, listened, then gave it back and asked for an encore. Thorne says that never works. It worked."
+    ],
+    [
+     "Trade a treasure",
+     "It took a shiny button for the book. Fair trade. Though it did add a very rude doodle on page nine."
+    ],
+    [
+     "Let Nyx handle it",
+     "Nyx just looked at it. The book came back so fast it was still flapping. I wrote that down too."
+    ]
+   ]
+  }
+ ],
+ "update": "Relicbound is now version {version}! New verses for the chronicle. Come see what changed!",
+ "updates": {"1.1.0": "Big news, {you}! Hearthstead has a town to build now, the inn has evening talks (I have SO many songs to share), and new treasures sparkle when you find them."},
+ "bye": [
+  "Until the next verse! 🪶",
+  "Farewell! I'll keep the lute in tune."
+ ],
+ "save": {
+  "keys": [
+   "relicbound-v1"
+  ],
+  "stats": {
+   "cleared": [
+    "cleared"
+   ],
+   "wins": [
+    "wins"
+   ],
+   "gold": [
+    "gold"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Chronicler's Quill",
+   "motif": "🪶",
+   "note": "Every member of the party gets one, {you}. It says you're in the chronicle now. Officially. In ink.",
+   "paint": "a round brass pin badge with a golden quill crossed over a small sun-compass, a little green feather tassel hanging below, glossy enamel"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Campfire Encore",
+   "motif": "📸",
+   "note": "Selfie at camp after a realm boss! Encore the slime insisted on being in it. Look at its little wobble.",
+   "paint": "grinning and strumming a lute beside a small green moss slime by a crackling campfire, a lantern-lit forest at night behind"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Starfall Reach",
+   "motif": "🌠",
+   "note": "Greetings from Starfall Reach, the last realm! I hear the stars sing up here. I'm learning the harmony.",
+   "paint": "a floating stone gate at the edge of the sky, glowing violet nebulae and falling stars, a winding path of starlit stepping stones leading through the arch"
+  }
+ ],
+ "art": "icon"
+}

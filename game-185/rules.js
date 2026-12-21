@@ -39,20 +39,54 @@ export const monsters = realms.flatMap(r=>r.pack);
 export const bonus = ['Strike','Burst','Counter','Recovery'];
 export const bond = n => n%7===6 ? 3 : 2;
 export const level = s => Math.min(25,1+Math.floor(s.wins/3));
-export const maxHP = s => 60+4*(level(s)-1);
+export const maxHP = s => 60+4*(level(s)-1)+3*s.town.garden;
+
+// Town: three levels per building. Each level adds its passive bonus and its morning reward.
+export const buildings = [
+  {id:'inn',name:'Frothy Mug Inn',art:'tavern',passive:'+4 Recovery',morning:'Lodgers pay 6 gold'},
+  {id:'market',name:'Market',art:'shop',passive:'Shop 10% cheaper',morning:'Stalls earn 10 gold'},
+  {id:'smithy',name:'Smithy',art:'smithy',passive:'+1 Strike, +1 Counter',morning:'25% chance to forge a treasure'},
+  {id:'temple',name:'Temple',art:'temple',passive:'+6 Potion healing',morning:'Brews 1 potion'},
+  {id:'library',name:'Library',art:'library',passive:'+4 Burst',morning:'Study for 1 experience'},
+  {id:'guild',name:"Adventurers' Guild",art:'guild',passive:'+4 gold per victory',morning:'25% chance scouts find a treasure'},
+  {id:'garden',name:'Garden',art:'garden',passive:'+3 max HP',morning:'Flowers win a hero 1 affinity'}
+];
+export const buildCost = [40,120,260];
+export const buildGate = [0,2,5];   // realms cleared before each level opens
+export const realmsCleared = s => Math.floor(s.cleared/7);
+export const townSize = s => buildings.reduce((n,b)=>n+s.town[b.id],0);
+export const townTitle = s => ['Camp','Hamlet','Village','Town','City'][[0,3,8,14,21].findLastIndex(n=>townSize(s)>=n)];
+export const price = (s,base) => Math.round(base*(1-.1*s.town.market));
+export function canBuild(s,id) {
+  const lv=s.town[id];
+  return lv<3 && realmsCleared(s)>=buildGate[lv] && s.gold>=buildCost[lv];
+}
+export function build(s,id) {
+  if(!canBuild(s,id)) return false;
+  s.gold-=buildCost[s.town[id]];
+  s.town[id]++;
+  return true;
+}
+
+// Bonds: affinity from evening talks. Every three points is a heart (max 5), and each
+// heart strengthens that hero's own talent while they lead.
+export const hearts = (s,i) => Math.min(5,Math.floor(s.affinity[i]/3));
+const heartStat = [['hit',1],['burst',3],['recovery',2],['counter',1],['heal',3],['gold',2],['hit',1],['counter',1],['burst',3]];
+export const heartPerk = i => '+'+heartStat[i][1]+' '+{hit:'Strike',burst:'Burst',recovery:'Recovery',counter:'Counter',heal:'Potion',gold:'gold'}[heartStat[i][0]]+' per heart';
 export const boss = s => s.stage%7===6;
 export const foeHP = s => 34+Math.floor(s.stage*1.65)+(boss(s)?22+Math.floor(s.stage/2):0);
 export function stats(s) {
   const lv=level(s), h=s.hero;
   const extra=collectionPower(s);
   const boost=i=>s.pet>=0 && s.pet%4===i ? bond(s.pet):0;
+  const t=s.town, [heartKey,heartStep]=heartStat[h], heart=k=>k===heartKey?heartStep*hearts(s,h):0;
   return {
-    hit:8+lv+(h===0?2:h===6?3:0)+boost(0)+extra.Strike,
-    burst:22+lv*2+(h===1?6:h===8?10:0)+boost(1)*3+extra.Burst,
-    counter:4+Math.floor(lv/2)+(h===3?4:h===7?6:0)+boost(2)*2+extra.Counter,
-    heal:22+lv+(h===4?10:0)+extra.Potion,
-    recovery:12+lv+(h===2?5:0)+boost(3)*2+extra.Recovery,
-    gold:extra.Gold
+    hit:8+lv+(h===0?2:h===6?3:0)+boost(0)+extra.Strike+t.smithy+heart('hit'),
+    burst:22+lv*2+(h===1?6:h===8?10:0)+boost(1)*3+extra.Burst+4*t.library+heart('burst'),
+    counter:4+Math.floor(lv/2)+(h===3?4:h===7?6:0)+boost(2)*2+extra.Counter+t.smithy+heart('counter'),
+    heal:22+lv+(h===4?10:0)+extra.Potion+6*t.temple+heart('heal'),
+    recovery:12+lv+(h===2?5:0)+boost(3)*2+extra.Recovery+4*t.inn+heart('recovery'),
+    gold:extra.Gold+4*t.guild+heart('gold')
   };
 }
 export function intent(s) {
@@ -66,9 +100,72 @@ export function start(s,stage) {
   s.enemy=foeHP(s);
 }
 export function fresh() {
-  const s={hero:0,pet:-1,wins:0,hp:60,gold:0,potions:3,owned:[],cleared:0,sound:true};
+  const s=upgrade({hero:0,pet:-1,wins:0,hp:60,gold:0,potions:3,owned:[],cleared:0,sound:true});
   start(s,0);
   return s;
+}
+// Fills in fields added after v1.0.0, so older saves keep working.
+export function upgrade(s) {
+  s.town={...Object.fromEntries(buildings.map(b=>[b.id,0])),...s.town};
+  s.affinity??=heroes.map(()=>0);
+  s.talks??=heroes.map(()=>0);
+  s.unseen??=[];
+  s.nights??=0;
+  s.day??=1;
+  s.dawn??=Date.now();
+  return s;
+}
+export function gain(s,i) {
+  s.owned.push(i);
+  s.unseen.push(i);
+}
+const pick = (list,rng) => list[Math.floor(rng()*list.length)];
+// Draws one missing treasure, preferring the given kinds.
+function find(s,kinds,rng) {
+  const pool=items.map((_,i)=>i).filter(i=>!s.owned.includes(i));
+  const wanted=pool.filter(i=>!kinds || kinds.includes(items[i].kind));
+  return (wanted.length?wanted:pool).length ? pick(wanted.length?wanted:pool,rng) : -1;
+}
+// A new morning: every building pays out once per level. Returns what was earned.
+export function morning(s,rng=Math.random) {
+  const t=s.town, got=[];
+  s.day++;
+  s.dawn=Date.now();
+  const gold=6*t.inn+10*t.market;
+  if(gold) { s.gold+=gold; got.push({kind:'gold',amount:gold}); }
+  if(t.temple) {
+    const potions=Math.max(0,Math.min(t.temple,9-s.potions));
+    s.potions+=potions;
+    got.push({kind:'potion',amount:potions});
+  }
+  if(t.library) { s.wins+=t.library; got.push({kind:'study',amount:t.library}); }
+  for(const [id,kinds] of [['smithy',['weapon','wear','tool']],['guild',null]]) {
+    for(let n=0;n<t[id];n++) {
+      if(rng()>=.25) continue;
+      const i=find(s,kinds,rng);
+      if(i<0) break;
+      gain(s,i);
+      got.push({kind:'treasure',item:i,from:id});
+    }
+  }
+  const friends=heroes.map((_,i)=>i).slice(0,unlockedHeroes(s));
+  for(let n=0;n<t.garden;n++) {
+    const i=pick(friends,rng);
+    s.affinity[i]++;
+    got.push({kind:'heart',hero:i});
+  }
+  return got;
+}
+// A morning arrives the first time the game is opened on a new calendar day.
+export const newDay = (s,now=Date.now()) => new Date(now).toDateString()!==new Date(s.dawn).toDateString() && now>s.dawn;
+export const unlockedHeroes = s => Math.min(9,1+realmsCleared(s));
+// One evening talk with a hero. Each hero has a few scenes, then quiet evenings.
+export function talk(s,i,points) {
+  const before=hearts(s,i);
+  s.affinity[i]+=points;
+  s.talks[i]++;
+  s.nights=Math.max(0,s.nights-1);
+  return hearts(s,i)>before;
 }
 
 // Draw without replacement, even when the cabinet is nearly full.
@@ -105,6 +202,7 @@ export function act(s,key) {
     taken=0;
     s.first=s.stage===s.cleared;
     if(s.first) s.cleared++;
+    if(s.first && boss(s)) s.nights++;
     s.wins++;
     s.reward=(boss(s)?40:12)+(s.hero===5?5:0)+a.gold;
     s.gold+=s.reward;
@@ -121,7 +219,7 @@ export function act(s,key) {
 }
 export function advance(s,pick) {
   if(s.phase!=='loot'||(s.offers.length && !s.offers.includes(pick))) return;
-  if(s.offers.length) s.owned.push(pick);
+  if(s.offers.length) gain(s,pick);
   if(boss(s)) {
     s.hp=maxHP(s);
     s.potions=Math.max(3,s.potions);
