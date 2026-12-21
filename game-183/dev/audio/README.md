@@ -1,16 +1,21 @@
-# Mad Lab Mash-Up — generated audio (ElevenLabs), the plan
+# Mad Lab Mash-Up — ElevenLabs audio
 
-**Status: not generated yet** (the download host `elevenlabsusercontent.com` was refused by the session's proxy). The
-game plays its own Web Audio music and effects ([js/audio.js](../../js/audio.js)); each file below replaces its synth
-part only once it is listed in [audio/manifest.js](../../audio/manifest.js), and the synth covers anything that fails.
+The lab and battle loops and victory fanfare ship as local MP3s in [audio/](../../audio/).
+The game needs no credentials. [Web Audio](../../js/audio.js) provides the effects, dialogue chirps and fallback music.
 
-All generations go on the game's flow, **Mad Lab Mash-Up (game-183) assets** (`7XAPJGitlgEN7v1hmlu4`), one take each
-(`generations_count: 1`).
+## Music: ElevenLabs Music 2.5
 
-## Music: `eleven_music_v2_5`, instrumental, 60 s (~900 credits each)
+To regenerate from the repo root (Node 22+, Python with `imageio-ffmpeg`):
 
-Add the node with `creative_add_flow_node` and `model_parameters: { duration_seconds: 60, instrumental: true }`, then
-`creative_run_flow_nodes`. Cut a seamless loop (bar-aligned crossfade, game-182's `dev/audio/`), 80 kbps stereo.
+```sh
+npm ci --prefix game-183/dev
+node --env-file=.env game-183/dev/generate.mjs waltz battle victory
+python game-183/dev/audio/process.py
+```
+
+Generation spends credits only for missing takes in `dev/raw/`. Keep the key outside publicly served
+directories. The processor crossfades 28 bars of each 60-second take, preserves the one-shot fanfare
+and normalizes all three to -18 LUFS, 96 kbps stereo. Check timing before replacing the shipped loops.
 
 | `AUDIO.music.*` | Prompt |
 |---|---|
@@ -18,7 +23,7 @@ Add the node with `creative_add_flow_node` and `model_parameters: { duration_sec
 | battle | Bouncy goofy monster march, 132 bpm, tuba and bassoon bassline, xylophone and kazoo-like lead, snappy snare, comedic and energetic, instrumental |
 | victory | Short triumphant cartoon fanfare, brass and glockenspiel, 6 seconds, ends on a big major chord |
 
-## Effects: `eleven_text_to_sound_v3` (~28 credits for one take)
+## Optional future effects: `eleven_text_to_sound_v3` (~28 credits for one take)
 
 Trim each to its first hit, 96 kbps mono. `AUDIO.sfx.<name>` takes a list (a random one plays).
 

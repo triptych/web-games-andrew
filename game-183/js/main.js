@@ -200,6 +200,7 @@ function flushEvents() {
     for (const e of ev) {
         if (e.type === 'expedition') { ui.setMode('battle'); audio.setTheme('battle'); input.flush(); }
         else if (e.type === 'result') {
+            audio.setTheme(G.result.outcome === 'won' && audio.tracks.victory ? 'victory' : 'lab');
             if (bot) botLearn(G, bot, G.result);
             ui.setMode('result');
             saveGame(G);

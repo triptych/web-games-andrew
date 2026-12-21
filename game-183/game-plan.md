@@ -130,7 +130,7 @@ See [dev/README.md](dev/README.md). `simtest.mjs` checks purity, every rule abov
 
 ## Open questions / next steps
 
-- Generate the ElevenLabs media (blocked: the download host is not allowed in this session).
+- ElevenLabs lab, battle and victory music shipped. Image generation still requires Flows access.
 - A human pass on real phones: the bot is not a person, and headless Chrome is not a phone.
 - Ideas: name your monsters, a "monster-dex" of families seen, rare shiny parts, a fourth slab unlocked by the moon.
 

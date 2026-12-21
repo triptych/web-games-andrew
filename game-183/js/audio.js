@@ -72,6 +72,7 @@ export class Audio {
                 const g = this.ctx.createGain(); g.gain.value = 0;
                 src.connect(g); g.connect(this.music);
                 this.tracks[name] = { el, g };
+                el.onerror = () => this.fallback(name);
             } catch { /* no routing: skip the file */ }
         }
     }
@@ -85,17 +86,29 @@ export class Audio {
         this.voice.gain.setTargetAtTime(voice, t, 0.02);
     }
 
-    /** lab | battle | null. Recorded tracks crossfade; otherwise the sequencer switches patterns. */
+    fallback(name) {
+        delete this.tracks[name];
+        if (this.theme !== name) return;
+        this.nextT = this.ctx.currentTime;
+        this.step = 0;
+        if (name === 'victory') this.setTheme('lab');
+    }
+
+    /** Recorded tracks crossfade; otherwise the sequencer switches patterns. */
     setTheme(name) {
         this.wantTheme = name;
         if (!this.ctx || this.theme === name) return;
         this.theme = name;
         const t = this.ctx.currentTime;
+        this.nextT = t + 0.05;
         for (const k in this.tracks) {
             const tr = this.tracks[k];
             const on = k === name;
             tr.g.gain.setTargetAtTime(on ? 1 : 0, t, 0.4);
-            if (on) { tr.el.currentTime = 0; tr.el.play().catch(() => {}); }
+            if (on) {
+                tr.el.currentTime = 0;
+                tr.el.play().catch(() => { if (this.theme === k) this.fallback(k); });
+            }
             else setTimeout(() => { if (this.theme !== k) tr.el.pause(); }, 1600);
         }
         this.step = 0;
@@ -228,7 +241,7 @@ export class Audio {
                 case 'level': this.file('level') || [523, 659, 784, 1047].forEach((f, i) => this.tone({ freq: f, dur: 0.18, type: 'triangle', vol: 0.12, delay: i * 0.07 })); break;
                 case 'scrap': this.file('scrap') || this.tone({ freq: 300, to: 60, dur: 0.25, type: 'sawtooth', vol: 0.1 }); break;
                 case 'quest': this.file('quest') || [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone({ freq: f, dur: 0.2, type: 'square', vol: 0.06, delay: i * 0.09 })); break;
-                case 'fightwon': if (e.last) this.file('win') || [392, 523, 659, 784, 1047].forEach((f, i) => this.tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.12, delay: i * 0.1 })); break;
+                case 'fightwon': if (e.last && !this.tracks.victory) this.file('win') || [392, 523, 659, 784, 1047].forEach((f, i) => this.tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.12, delay: i * 0.1 })); break;
                 case 'fightlost': this.file('lose') || [392, 330, 262, 196].forEach((f, i) => this.tone({ freq: f, dur: 0.3, type: 'triangle', vol: 0.12, delay: i * 0.14 })); break;
                 case 'fight': this.tone({ freq: 196, to: 392, dur: 0.25, type: 'square', vol: 0.06 }); break;
             }

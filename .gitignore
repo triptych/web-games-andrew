@@ -69,3 +69,6 @@ game-181/dev/art/raw/
 game-181/dev/art/urls.txt
 game-181/dev/audio/raw/
 game-181/dev/audio/urls.txt
+# Local secrets written by `elevenlabs onboard`
+/.env
+game-183/dev/raw/

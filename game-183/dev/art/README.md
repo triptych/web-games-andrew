@@ -1,7 +1,9 @@
 # Mad Lab Mash-Up — generated art (ElevenLabs), the plan
 
-**Status: not generated yet.** The ElevenLabs connector works from this repo's sessions, but the files are served from
-`elevenlabsusercontent.com`, which the session that built v1.0.0 could not reach (the proxy refused the host). Every
+**Status: not generated yet.** ElevenLabs Flows image API requires Pro or above. With access, use
+`node --env-file=.env game-183/dev/generate.mjs lab patch woods yard pier crypt castle ivy doc`
+from the repo root after the [SDK install](../audio/README.md). Family names also work. This spends
+credits and saves 1K originals and resumable job IDs under `dev/raw/`. Every
 picture below already exists painted in code; the game swaps an image in only when it is listed in
 [art/manifest.js](../../art/manifest.js), so nothing changes until the files and their manifest entries land together.
 
