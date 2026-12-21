@@ -100,7 +100,9 @@
   }
  ],
  "update": "Relicbound is now version {version}! New verses for the chronicle. Come see what changed!",
- "updates": {"1.1.0": "Big news, {you}! Hearthstead has a town to build now, the inn has evening talks (I have SO many songs to share), and new treasures sparkle when you find them."},
+ "updates": {
+  "1.1.0": "Big news, {you}! Hearthstead has a town to build now, the inn has evening talks (I have SO many songs to share), and new treasures sparkle when you find them."
+ },
  "bye": [
   "Until the next verse! 🪶",
   "Farewell! I'll keep the lute in tune."
@@ -147,5 +149,5 @@
    "paint": "a floating stone gate at the edge of the sky, glowing violet nebulae and falling stars, a winding path of starlit stepping stones leading through the arch"
   }
  ],
- "art": "icon"
+ "art": "fal"
 }
