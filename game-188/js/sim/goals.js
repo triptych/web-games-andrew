@@ -1,0 +1,28 @@
+// The to-do list: one goal at a time. Each teaches the next thing and pays for it.
+
+export const GOALS = [
+    { id: 'tower', text: 'Put a Turnip Flinger on a stump beside the road', go: 'road', done: (G) => G.towers.length >= 1, pay: { shiny: 30 } },
+    { id: 'raid1', text: 'Ring the bell and see off the first raid', go: 'road', done: (G) => G.cleared >= 1, pay: { shiny: 40, wood: 30 } },
+    { id: 'dock', text: 'Build the Fishing Dock', go: 'village', done: (G) => G.b.dock >= 1, pay: { shiny: 40 } },
+    { id: 'fisher', text: 'Welcome a Fisher at the gate', go: 'gate', done: (G) => G.gob.some((g) => g.kind === 'fisher'), pay: { fish: 10 } },
+    { id: 'bakery', text: 'Build the Bakery', go: 'village', done: (G) => G.b.bakery >= 1, pay: { pie: 6 } },
+    { id: 'baker', text: 'Welcome a Baker', go: 'gate', done: (G) => G.gob.some((g) => g.kind === 'baker'), pay: { shroom: 60, fish: 15 } },
+    { id: 'pie', text: 'Throw a Pie Barrage in a raid', go: 'road', done: (G) => G.stats.used.pie >= 1, pay: { pie: 5 } },
+    { id: 'mine', text: 'Open the Glimmer Mine', go: 'village', done: (G) => G.b.mine >= 1, pay: { ore: 25 } },
+    { id: 'burrow', text: 'Dig the Burrows to level 3', go: 'village', done: (G) => G.b.burrow >= 3, pay: { shiny: 120 } },
+    { id: 'shed', text: 'Build the Tinker Shed', go: 'village', done: (G) => G.b.workshop >= 1, pay: { trinket: 8 } },
+    { id: 'up', text: 'Train any defender to level 2', go: 'road', done: (G) => G.towers.some((t) => t.lvl >= 2), pay: { shiny: 150 } },
+    { id: 'deco', text: 'Put up a decoration', go: 'cosy', done: (G) => G.decos.length >= 1, pay: { shiny: 150 } },
+    { id: 'hearth', text: 'Raise the Great Hearth to level 3', go: 'village', done: (G) => G.b.hearth >= 3, pay: { pie: 10 } },
+    { id: 'idea', text: 'Have a Big Idea', go: 'ideas', done: (G) => Object.keys(G.ideas).length >= 1, pay: { trinket: 6 } },
+    { id: 'spring', text: 'Meet whoever is leading the spring raids', go: 'road', done: (G) => G.cleared >= 8, pay: { shiny: 400 } },
+    { id: 'market', text: 'Set up the Market Cart', go: 'village', done: (G) => G.b.market >= 1, pay: { shiny: 300 } },
+    { id: 'eight', text: 'Have ten goblins in the village', go: 'gate', done: (G) => G.gob.length >= 10, pay: { pie: 15 } },
+    { id: 'circle', text: 'Light the Story Circle', go: 'village', done: (G) => G.b.circle >= 1, pay: { trinket: 12 } },
+    { id: 'three', text: 'Train a defender to level 3', go: 'road', done: (G) => G.towers.some((t) => t.lvl >= 3), pay: { shiny: 500 } },
+    { id: 'summer', text: 'See off the summer raids', go: 'road', done: (G) => G.cleared >= 16, pay: { shiny: 1200 } },
+    { id: 'master', text: 'Teach a defender a mastery', go: 'road', done: (G) => G.towers.some((t) => t.mastery), pay: { trinket: 25 } },
+    { id: 'decos', text: 'Put up five decorations', go: 'cosy', done: (G) => G.decos.length >= 5, pay: { shiny: 2000 } },
+    { id: 'autumn', text: 'See off the autumn raids', go: 'road', done: (G) => G.cleared >= 24, pay: { shiny: 3500 } },
+    { id: 'winter', text: 'Find out what is waking up in Frostfern Pass', go: 'road', done: (G) => G.cleared >= 32, pay: { shiny: 9000 } },
+];

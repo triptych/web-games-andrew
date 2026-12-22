@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Butterbog** (game-188) v1.0.0: [a cosy tower defense with an idle village](game-188/). A goblin village's pies smell too good, so everybody in the wood comes for them; goblins on tree stumps cheer the raiders up with turnips, mud, bees and lullabies and send them home happy.
+  - [Simulation](game-188/js/sim/game.js), pure and seeded: [raids](game-188/js/sim/raid.js) on four seasonal roads with eight defenders, 16 raiders and four bosses who move in afterwards; a [village](game-188/js/sim/village.js) of ten buildings and eight jobs that works during raids and while the page is closed; [every table](game-188/js/sim/data.js).
+  - [View](game-188/js/view/view.js): two painted scenes, the road and the village, with dusk and lanterns in raids and weather for each season.
+  - Art: 27 fal images (`nano-banana-3`, about $2.45), cut by [dev/art/export.py](game-188/dev/art/export.py). The roads were painted over sketches of the simulation's own waypoints. See [dev/art/README.md](game-188/dev/art/README.md).
+  - Sound: 54 voiced lines by 12 designed ElevenLabs voices; music and effects are played in code. See [dev/audio/README.md](game-188/dev/audio/README.md).
+  - Tests: [dev/simtest.mjs](game-188/dev/simtest.mjs) and [dev/browsertest.mjs](game-188/dev/browsertest.mjs).
+  - Launcher entry, preview, painted icon, install manifest, and Granny Grumblecake in Pocket Garden.
 - **Aetherial Genesis** (game-187) v1.0.0: [a god game that becomes a 16-bit JRPG](game-187/), from the owner's brief, with fal art and ElevenLabs sound as asked. You are a newborn goddess over a misty void.
   - [Simulation](game-187/js/sim/game.js), pure and seeded:
     - World Genesis in three steps: paint biomes, then plant Glowherbs, Ancient Trees and Wildlife, then settle villages. Inspire finishes any step.

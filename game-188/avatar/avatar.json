@@ -1,0 +1,153 @@
+{
+ "id": "game-188",
+ "name": "Granny Grumblecake",
+ "role": "Baker-in-chief of Butterbog",
+ "emoji": "🥧",
+ "color": "#d9902f",
+ "bio": "The oldest goblin in Butterbog and the reason everybody wants its pies. Runs the village from a chair by the hearth, with a ladle.",
+ "portrait": {
+  "subject": "Granny Grumblecake, a tiny old goblin grandmother with pale green skin, long pointed ears, silver hair in a big bun, round gold spectacles, one little snaggle tooth and a brown knitted shawl",
+  "background": "a warm cottage kitchen with a brick oven glowing orange and a hanging lantern, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Granny Grumblecake, a tiny old goblin grandmother with pale green skin, long pointed ears, silver hair in a big bun, round gold spectacles, a brown knitted shawl over a dark green dress and a cream apron, brown boots"
+ },
+ "request": "Hello dearie, it's Granny, from Butterbog. Pip showed me how to do the messages. Can I write to you when there's pie? 🥧",
+ "hello": [
+  "There you are, {you}! I've got one eye on the oven and one on this little screen.",
+  "Ooh, it went ping! Hello, {you}. Sit down, you look like you need a slice."
+ ],
+ "about": "I'm the granny in game 188, dearie. Butterbog's a goblin village with the best mushroom pies in the wood, and everybody comes to pinch them. So we fling turnips until they cheer up. The goblins bake and dig even while you're out.",
+ "how": "Tap a stump by the road, pick a goblin to stand on it, then ring the bell. The Village and Goblins tabs are for building and hiring. In a raid: Q pies, W lullaby, E rally, or tap the buttons.",
+ "tips": [
+  "Tin hats stop turnips, dearie. When you see armour on the raid card, put a Bee Keeper by the road.",
+  "Stumps near a bend see the most road. Put your best flinger there.",
+  "Keep an eye on the baker. Three mushrooms and a fish to a pie, so you want foragers and somebody on the dock.",
+  "Aim the Pie Barrage where they bunch up. A Mud Slinger makes them bunch up lovely.",
+  "A new pair of hands in every building first, then grow the buildings. An empty workshop makes nothing but dust.",
+  "Stuck on a raid? Do a Rematch for shinies, or have a Big Idea. Nothing's lost when they get through but a few pies.",
+  "Decorations aren't just for show. Every one makes the whole village work faster.",
+  "A Lullaby Harpist next to a Pie Catapult. They nod off, and then: splat."
+ ],
+ "chat": [
+  "Gumboot says he nearly caught the big one again. It gets bigger every time he tells it.",
+  "Pip has been up the watchtower since breakfast. I sent up a bun on a string.",
+  "That unicorn wiped her hooves today. Without being asked!",
+  "Somebody has sat on the pies again. I'm not cross. I just want to know who.",
+  "Eleven cats, and every one of them on my chair.",
+  "The dragon sneezed and lit all the candles at once. Saved me a job.",
+  "A gnome left a thank-you note under the gate. It said the lawn was still a disgrace."
+ ],
+ "nudge": [
+  "The ovens are full and there's hats on the road, dearie. Coming home? 🔔",
+  "I've saved you a slice. It won't stay saved for ever, not with Pip about."
+ ],
+ "idle": [
+  "It's been {ago}! The kettle's boiled dry twice. Everyone's been working away, come and see what's on the shelves.",
+  "{ago} without you, {you}. The goblins made you a banner. They spelled it wrong, but it's lovely."
+ ],
+ "progress": [
+  "{raids} raids seen off! And not one of them went home hungry, {you}.",
+  "{home} raiders sent home happy so far. Some of them write to me now.",
+  "{pies} pies on the shelf. That's nearly enough for Tuesday."
+ ],
+ "questions": [
+  {
+   "q": "What goes best in a pie, dearie?",
+   "a": [
+    [
+     "Mushrooms",
+     "Mushrooms! That's my {you}. Spotty side up, never lick them."
+    ],
+    [
+     "Blueberries",
+     "Blueberry! Good for eating and better for throwing. Doesn't half stain a knight."
+    ],
+    [
+     "Fish",
+     "Fish! Gumboot will be thrilled. The rest of us will open a window."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "Oh my days, {you}! There's a very small gnome at the gate, all alone, crying. He says he only wanted to see the ovens. What do we do?",
+   "a": [
+    [
+     "Let him in",
+     "In he came! He's sat by the hearth with crumbs in his beard, telling the goblins about lawns. They're fascinated."
+    ],
+    [
+     "Give him a whole pie",
+     "A whole one! He carried it off on his head. We could see it bobbing all the way down the lane."
+    ],
+    [
+     "Teach him to bake",
+     "He's got an apron on and flour up his nose. Between you and me, his crust is better than Pip's."
+    ]
+   ]
+  }
+ ],
+ "update": "Butterbog is on version {version} now, dearie! Something new on the shelves. Come and have a look.",
+ "bye": [
+  "Mind how you go, {you}. Wrap up warm. 🧣",
+  "Off you pop. I'll keep a slice under the cloth."
+ ],
+ "save": {
+  "keys": [
+   "butterbog.v1"
+  ],
+  "stats": {
+   "raids": [
+    "data.cleared"
+   ],
+   "home": [
+    "data.stats.home"
+   ],
+   "pies": [
+    "data.res.pie"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Friend of the Pie",
+   "motif": "🥧",
+   "note": "Fizzwick made it out of a spoon. It means you can have seconds, {you}, any time.",
+   "paint": "a round green and gold enamel pin badge of a steaming golden mushroom pie with two pointed green goblin ears sticking out of its sides, crossed by a purple turnip and a wooden slingshot",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Me and Cindersnooze",
+   "motif": "📸",
+   "note": "He's ever so shy in photographs. That's him smiling. I think.",
+   "paint": "beaming beside the great stone village hearth with a dusting of flour on her nose, while an enormous sleepy copper-red dragon in a striped woollen nightcap squeezes his face into the picture behind her",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Butterbog at Teatime",
+   "motif": "🏡",
+   "note": "Greetings from the bog! That's a gnome going home with a slice. He waved all the way.",
+   "paint": "a tiny goblin village in a green boggy hollow at golden dusk, round burrow doors in a grassy hill, a red spotted mushroom-shaped bakery with a smoking chimney, strings of firefly lanterns and patchwork bunting, a duck pond, and a winding dirt road with small goblins on tree stumps waving to a gnome walking home with a slice of pie",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}
