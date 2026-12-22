@@ -2287,6 +2287,19 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 214, 120, 0.7);
 }
 
+/* Butterbog (game-188) */
+.game-preview.butterbog,
+.carousel-slide-bg.butterbog {
+    background: radial-gradient(ellipse at 50% 62%, rgba(255, 226, 150, 0.8), transparent 52%),
+        linear-gradient(180deg, #b98aa0 0%, #f0a878 42%, #8fae52 72%, #4c6b2c 100%);
+}
+
+.game-card.butterbog .play-button {
+    background: linear-gradient(135deg, #ffcf62, #f2b43c);
+    color: #46291d;
+    box-shadow: 0 4px 0 #a86a18;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

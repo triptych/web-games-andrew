@@ -2999,6 +2999,23 @@ const games = [
             { emoji: '🎙️', label: 'Voiced' },
             { emoji: '🖼️', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-188',
+        title: 'Butterbog',
+        description: 'A cosy tower defense with an idle village! Butterbog\'s goblins bake the best mushroom pies in the wood, and gnomes, knights, ghosts and a sleepy dragon want them. Fling turnips, mud, bees and lullabies until they go home happy, then build, recruit bakers, fishers, miners and tinkerers, and let the village work while you\'re away. Four painted seasons, fully voiced.',
+        icon: '🥧',
+        folder: 'game-188',
+        version: '1.0.0',
+        cssClass: 'butterbog',
+        genre: 'cozy',
+        tags: [
+            { emoji: '🗼', label: 'Tower defense' },
+            { emoji: '🏡', label: 'Idle village' },
+            { emoji: '👺', label: 'Goblins' },
+            { emoji: '🎙️', label: 'Voiced' },
+            { emoji: '📱', label: 'Touch' }
+        ]
     }
 ];
 

@@ -19,6 +19,7 @@ This directory is the **canonical reference for AI-assisted development** in thi
 - [refresh-plan.md](refresh-plan.md) — the conventions the later games share, an audit of games 001–036 against them, what was fixed, and a ranked backlog
 
 ## Generic
+- **Butterbog (game-188):** [painting over the simulation's own path, cutting sheets by blob, and a live panel that never swaps a button mid-tap](generic/learnings.md#game-188-butterbog-paint-over-the-simulations-own-path-and-a-panel-that-never-swaps-a-button-mid-tap).
 - **Aetherial Genesis (game-187):** [a turn-based panel a frame behind the sim, focus across menus, testing audio with a real gesture, and signed download links](generic/learnings.md#game-187-aetherial-genesis-a-turn-based-panel-that-is-a-frame-behind-the-sim-and-signed-download-links).
 - **A Witch on the Line (game-186):** [one-bit dithered pictures in whole device pixels, one step list for hints, advice and the bot, and a proven tap-only path through a parser story](generic/learnings.md#game-186-a-witch-on-the-line-a-long-parser-story-one-bit-pictures-and-a-tap-interface).
 - **Aether Tamer (game-184):** [keyboard focus on a rebuilt match-3 grid](generic/learnings.md#game-184-aether-tamer-focus-across-a-rebuilt-board).

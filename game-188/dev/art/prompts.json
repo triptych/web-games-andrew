@@ -1,0 +1,220 @@
+{
+ "bb-key-art-1": {
+  "model": "google/nano-banana-3",
+  "prompt": "Key art for a cute cozy tower defense game about a goblin village. Style: hand-painted children's storybook gouache, soft rounded chunky shapes, warm brown outlines of varied weight, gentle paper grain, rich earthy palette of moss green, honey gold, mushroom red and warm cream, glowing lantern light at golden dusk. Scene: a tiny goblin village tucked in a green boggy hollow: round burrow doors in a grassy hill, crooked thatched huts shaped like mushrooms, a smoking stone bakery oven, strings of fireflies and patchwork bunting. In the foreground on the lower left, a group of small chubby round-cheeked goblins with big floppy pointed ears, soft leaf-green skin, button noses, rosy cheeks, one little snaggle tooth and patched woollen clothes: one winds up a slingshot loaded with a purple turnip, one holds a beehive proudly, one plays a tiny harp, and a tiny old goblin granny in a shawl and spectacles carries a huge steaming golden mushroom pie. On the lower right along a winding dirt road, comically grumpy little visitors come sniffing the air toward the pie: a garden gnome with a rake, a small pixie, a round jelly slime, a hedgehog wearing a tin pot as a helmet. Wide open calm sky of peach and lavender in the whole upper third for a logo. Charming, funny, inviting, highly detailed but uncluttered. No text, no letters, no border.",
+  "aspect_ratio": "16:9",
+  "resolution": "2K",
+  "output_format": "png"
+ },
+ "bb-map-spring-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Paint image 1 as a finished top-down tower defense game map, in the hand-painted storybook gouache style and palette of image 2. Image 1 is the exact layout: the sandy band is a winding dirt road. Keep the road in exactly the same position, width, curves and screen edges as in image 1. High three-quarter bird's-eye view, the ground seen from almost straight above, no horizon, no sky. Season: spring. Fresh soft green meadow, tiny wildflowers, pink blossom petals scattered, small pink blossom trees and ferns, mossy stones and a little brook only along the outer borders and corners. The grass beside the road and between its bends stays open, calm and mostly empty, because game pieces are placed there. Worn wheel ruts and pebbles on the road, soft grass edges. No characters, no animals, no buildings, no signs, no text.",
+  "reference_images": "the road sketch, key-art"
+ },
+ "bb-map-summer-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Paint image 1 as a finished top-down tower defense game map, in the hand-painted storybook gouache style and palette of image 2. Image 1 is the exact layout: the sandy band is a winding dirt road. Keep the road in exactly the same position, width, curves and screen edges as in image 1. High three-quarter bird's-eye view, the ground seen from almost straight above, no horizon, no sky. Season: high summer. Warm golden-green clover meadow with patches of clover flowers and buttercups, haystacks, sunflowers, a low drystone wall and round leafy bushes only along the outer borders and corners. The grass beside the road and between its bends stays open, calm and mostly empty, because game pieces are placed there. Worn wheel ruts and pebbles on the road, soft grass edges. No characters, no animals, no buildings, no signs, no text.",
+  "reference_images": "the road sketch, key-art"
+ },
+ "bb-map-autumn-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Paint image 1 as a finished top-down tower defense game map, in the hand-painted storybook gouache style and palette of image 2. Image 1 is the exact layout: the sandy band is a winding dirt road that crosses itself once at a small crossroads. Keep the road in exactly the same position, width, curves and screen edges as in image 1. High three-quarter bird's-eye view, the ground seen from almost straight above, no horizon, no sky. Season: autumn. A friendly whispering wood: olive and amber mossy ground, drifts of orange and red fallen leaves, clusters of toadstools, twisty roots, pumpkins and small orange and russet trees only along the outer borders and corners. The ground beside the road and between its bends stays open, calm and mostly empty, because game pieces are placed there. Worn wheel ruts and leaves on the road, soft mossy edges. No characters, no animals, no buildings, no signs, no text.",
+  "reference_images": "the road sketch, key-art"
+ },
+ "bb-map-winter-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Paint image 1 as a finished top-down tower defense game map, in the hand-painted storybook gouache style of image 2. Image 1 is the exact layout: the sandy band is a winding trodden road through snow, painted warm tan-brown so it stands out clearly from the snow. Keep the road in exactly the same position, width, curves and screen edges as in image 1. High three-quarter bird's-eye view, the ground seen from almost straight above, no horizon, no sky. Season: deep cosy winter. Soft cream and pale lavender-blue snow, frosted ferns, a frozen pond, snowy round fir trees and icicled boulders only along the outer borders and corners. The snow beside the road and between its bends stays open, calm and mostly empty, because game pieces are placed there. Footprints and small pebbles on the road, soft snowy edges. No characters, no animals, no buildings, no signs, no text.",
+  "reference_images": "the road sketch, key-art"
+ },
+ "bb-village-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Paint the empty ground of a goblin village as a game background, in exactly the hand-painted storybook gouache style and palette of this image. High three-quarter bird's-eye view, the ground seen from almost straight above, no horizon, no sky. A cosy grassy hollow in a bog: a big round trodden dirt square in the exact middle, with narrow footpaths curving out from it to about ten small empty round trodden clearings spread evenly over the whole picture in a loose ring (these clearings must be completely empty, buildings are placed on them later). A pond with lily pads and reeds in the lower left corner. A dark rocky hillside in the upper right corner. A grassy knoll in the upper left corner. Tufts of grass, daisies, mossy stones, little toadstools and round trees along the outer borders. Calm, open, uncluttered. No buildings, no characters, no animals, no fences, no signs, no text.",
+  "reference_images": "key-art"
+ },
+ "bb-towers-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game sprite sheet on a fully transparent background, in exactly the art style of this image and with the same kind of small chubby green goblins with big floppy ears and rosy cheeks. A strict 4 by 4 grid of 16 separate full-body sprites, all the same height, each centered in its own equal cell with wide empty gaps, nothing touching or overlapping a neighbour, no grid lines, no ground, no shadows, no text. All face three-quarters right. Each goblin appears twice side by side: first a calm ready pose, then a lively action pose, same outfit in both. Row 1: goblin with a wooden slingshot and purple turnips, ready; the same goblin flinging a turnip; goblin with a wooden bucket of mud and a big ladle, ready; the same goblin slinging mud from the ladle. Row 2: goblin bee keeper in a straw veil hat holding a golden beehive, ready; the same goblin shaking the hive with bees flying out; goblin with nightcap and small golden harp, eyes half closed; the same goblin plucking the harp and singing. Row 3: goblin in a baker's hat beside a small wooden catapult loaded with a blueberry pie; the same goblin with the catapult arm sprung up; goblin shaman with a tall mushroom hat and a twisty staff; the same shaman raising the staff with yellow sparks. Row 4: goblin with goggles holding a big brass blunderbuss with a green frog peeking out of its mouth; the same goblin firing with a puff of smoke; goblin with a big round belly drum and two sticks; the same goblin drumming wildly with arms raised.",
+  "reference_images": "key-art"
+ },
+ "bb-raiders-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game sprite sheet on a fully transparent background, in exactly the art style of this image. A strict 4 by 4 grid of 16 separate full-body characters, all about the same height, each centered in its own equal cell with wide empty gaps, nothing touching or overlapping a neighbour, no grid lines, no ground, no shadows, no text. All are cute, chubby and comically grumpy, walking to the right, seen three-quarters from the side. Row 1: garden gnome with a red pointed hat, white beard and rake; tiny flying pixie with green leaf dress and see-through wings, arms folded; round mint-green jelly slime with a frown; hedgehog wearing a tin saucepan as a helmet and a wooden spoon as a lance. Row 2: human farmhand in a straw hat carrying a pitchfork with a napkin round his neck; small human squire in clanky oversized plate armour; thin human tax collector in a black top hat with a big ledger and a coin sack; human bard in a feathered cap playing a lute. Row 3: friendly raggedy scarecrow with a pumpkin head; small white ghost with a frown and little stubby arms; black witch's cat with a purple hat, running; huge round moss troll covered in moss and tiny mushrooms. Row 4: little pale-blue snow imp with bat wings holding a snowball; stout ice dwarf with an icicle beard and frosty armour; old wizard in a starry blue robe blowing soap bubbles from a pipe; huge fluffy white yeti with a woolly scarf.",
+  "reference_images": "key-art"
+ },
+ "bb-bosses-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game sprite sheet on a fully transparent background, in exactly the art style of this image. A strict 2 by 2 grid of 4 separate full-body boss characters, each centered in its own equal cell with wide empty gaps, nothing touching a neighbour, no grid lines, no ground, no shadows, no text. Cute, funny, grand, walking to the right, seen three-quarters from the side. Top left: a vain plump white unicorn lady with a long curled pink and lavender mane, pearl necklace, golden horn and hooves, nose in the air. Top right: a pompous round human knight with a huge ginger moustache in ornate shiny armour with a big purple plume, riding a tiny exhausted grey donkey and holding a lance with a fork on its tip. Bottom left: a scatterbrained old witch with a crooked violet hat, striped stockings and messy grey hair, riding on a flying broom with a small cauldron hanging from it and a black kitten behind her. Bottom right: a huge chubby sleepy copper-red dragon with droopy half-closed eyes, cream belly, tiny wings, a woollen nightcap and little curls of smoke from his nostrils.",
+  "reference_images": "key-art"
+ },
+ "bb-workers-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game sprite sheet on a fully transparent background, in exactly the art style of this image and with the same kind of small chubby green goblins with big floppy ears and rosy cheeks. A strict 4 by 4 grid of 16 separate full-body sprites, all the same height, each centered in its own equal cell with wide empty gaps, nothing touching a neighbour, no grid lines, no ground, no shadows, no text. All face three-quarters right. Each goblin appears twice side by side: first strolling happily, then hard at work, same outfit in both. Row 1: mushroom forager with a red spotted cap and a wicker basket, strolling; the same goblin crouching to pick a mushroom; woodcutter in a checked shirt with an axe on the shoulder, strolling; the same goblin swinging the axe at a log. Row 2: fisher in a yellow rain hat with a fishing rod, strolling; the same goblin sitting on a stool fishing with a line, fish on the hook; baker in a white puffy hat and apron, strolling; the same goblin holding up a steaming pie. Row 3: miner with a candle helmet and pickaxe on the shoulder, strolling; the same goblin swinging the pickaxe at a sparkling rock; tinkerer girl with brass goggles and tool belt, strolling; the same goblin hammering a little clockwork toy with sparks. Row 4: merchant goblin in a red waistcoat with a huge backpack of goods, strolling; the same goblin happily holding up a gold coin and a pie; storyteller girl in a purple shawl with a big book, strolling; the same goblin reading aloud with one arm waving.",
+  "reference_images": "key-art"
+ },
+ "bb-buildings-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game sprite sheet of buildings on a fully transparent background, in exactly the art style of this image. A strict grid of 4 columns and 3 rows, 12 separate small goblin village buildings, each centered in its own equal cell with wide empty gaps, nothing touching a neighbour, no grid lines, no ground plane, no shadows, no characters, no text. Seen from a high three-quarter angle, humble and patched together, chunky and cute. Row 1: a round stone communal hearth with a big warm fire and a hanging cooking pot under a small thatched roof; a grassy burrow mound with one round wooden door and a tiny chimney; a fenced mushroom patch with rows of red and brown mushrooms; a chopping stump with an axe stuck in it beside a small stack of logs. Row 2: a little wooden fishing dock with a rod, a barrel and a small boat; a bakery hut shaped like a red spotted mushroom with a stone oven and pies on the window sill; a mine entrance in a rocky mound with timber props, a lantern and a cart of glittering ore; a crooked tinker shed with a copper chimney, cogs and a spinning vane. Row 3: a colourful market cart with a striped awning and pies and jars; a story circle of log seats and toadstool stools around a small campfire with a big open book on a stand; an empty building plot of four pegs and string with a pile of planks and a hammer; a wooden village gate arch with a big round green door and two lanterns.",
+  "reference_images": "key-art"
+ },
+ "bb-decos-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game sprite sheet on a fully transparent background, in exactly the art style of this image. A strict grid of 4 columns and 3 rows, 12 separate objects, each centered in its own equal cell with wide empty gaps, nothing touching a neighbour, no grid lines, no ground plane, no shadows, no text. Seen from a high three-quarter angle, cute and chunky. Row 1: a crooked post with three glowing firefly jar lanterns; two short posts with colourful patchwork bunting strung between them; a flowerbed planted in cracked teapots and teacups; a mossy wooden bench with a knitted cushion. Row 2: a small round duck pond with two yellow ducklings and lily pads; a tyre swing hanging from a small crooked tree; a giant copper kettle steaming on a stone stand; a grand little stone statue of a pie on a pedestal with a golden slice. Row 3: a wide low sawn tree stump platform seen from above with a rope around it; the same tree stump platform with fresh pink blossoms and moss; the same tree stump platform with autumn leaves and a toadstool; the same tree stump platform covered in snow with small icicles.",
+  "reference_images": "key-art"
+ },
+ "bb-bits-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A game icon sheet on a fully transparent background, in exactly the art style of this image, with clear bold silhouettes that read at very small sizes. A strict 5 by 5 grid of 25 separate objects, each centered in its own equal cell and filling about two thirds of it, wide empty gaps, nothing touching a neighbour, no grid lines, no shadows, no text. Row 1: a gold coin with a star; a red spotted mushroom; a neat bundle of three logs; a plump blue fish; a chunk of grey ore with teal crystals. Row 2: a golden mushroom pie; a small brass clockwork cog toy; a purple and white turnip with leaves; a splatting ball of brown mud; a fat yellow bumblebee. Row 3: a flying blueberry pie with purple drips; a green frog leaping with legs stretched; a big red heart; a grey broken heart; a cream teacup with a leaf. Row 4: a crescent moon with a sleepy z-shaped cloud; a round drum with two sticks; a brass bell with a ribbon; a lightbulb-shaped glowing firefly jar; a wooden hammer. Row 5: a golden star; a musical note made of wood; a yellow lightning bolt; a splat of purple blueberry filling; a small puff of cream-coloured smoke.",
+  "reference_images": "key-art"
+ },
+ "bb-portraits-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A sheet of character bust portraits for game dialogue on a fully transparent background, in exactly the art style of this image. A strict grid of 4 columns and 3 rows, 12 separate head-and-shoulders portraits, each centered in its own equal cell with wide empty gaps, nothing touching a neighbour, no frames, no grid lines, no shadows, no text. Warm, expressive, facing slightly right. Row 1: tiny old green goblin granny with white bun, round spectacles and brown shawl, twinkling smile; excitable young green goblin scout with enormous ears, a leaf on his head and a brass spyglass; chubby green goblin guard with a tin colander helmet, a scarf and a proud grin; bubbly green goblin girl with a flour-dusted headscarf and freckles, laughing. Row 2: grizzled old green goblin fisherman in a yellow oilskin hat with a pipe and grey stubble; grand green goblin lady baker in a towering white hat with a rolling pin and pearl earrings; manic green goblin inventor with cracked goggles, singed wild hair and a huge grin; enormous gentle dark-green goblin miner with a candle helmet, tiny kind eyes and a shy smile. Row 3: vain plump white unicorn lady with a curled pink and lavender mane and pearls; pompous round human knight with a huge ginger moustache, shiny armour and a purple plume; scatterbrained old witch with a crooked violet hat, messy grey hair and a black kitten on her shoulder; huge chubby sleepy copper-red dragon with droopy eyes, a woollen nightcap and curls of smoke.",
+  "reference_images": "key-art"
+ },
+ "bb-key-portrait-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "9:16",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Recompose this scene as a tall portrait phone wallpaper, same art style, same characters and the same golden dusk light. Upper third: wide calm peach and lavender sky with nothing in it, for a logo. Middle: the goblin village in its green hollow with the round burrow doors, mushroom hut, stone oven, lanterns and bunting. Lower part: the goblin granny holding the huge steaming pie in the middle, the slingshot goblin, the beehive goblin and the harp goblin around her, and the gnome, pixie, slime and hedgehog coming along the winding road. The bottom sixth is only calm grass and road. No text, no letters, no border.",
+  "reference_images": "bb-key-art-1"
+ },
+ "bb-ending-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "16:9",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "A storybook ending illustration in exactly the art style of this image, same goblins and same village, now on a snowy winter night with a deep blue sky and stars. In the middle of the village a huge chubby sleepy copper-red dragon in a woollen nightcap is curled snugly around the great stone hearth fire, smiling with closed eyes. Leaning on him and sitting around the fire, sharing slices of golden pie: the old goblin granny with spectacles and shawl, many small green goblins, a plump white unicorn with a pink and lavender mane and pearls, a round knight with a ginger moustache and purple plume, an old witch in a violet hat with black kittens, a garden gnome, a pixie and a hedgehog in a saucepan helmet. Warm firelight, lanterns, bunting, gentle snow. Peaceful and full of love. No text, no letters, no border.",
+  "reference_images": "key-art"
+ },
+ "bb-smell-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "16:9",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "A funny storybook illustration in exactly the art style of this image. A golden mushroom pie cools on the window sill of a goblin bakery hut at dusk, its curling golden steam drifting like a long ribbon over the hills into a forest at the right, where a crowd of grumpy hungry visitors lift their noses and sniff with dreamy faces: a garden gnome, a pixie, a round mint slime, a hedgehog in a saucepan helmet, a farmhand with a napkin, a bard with a lute, a moss troll, a black cat with a purple hat. A small goblin scout with enormous ears peeks over the window sill and looks worried. No text, no letters, no border.",
+  "reference_images": "key-art"
+ },
+ "bb-village-autumn-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Repaint this exact picture in autumn. Keep every path, clearing, rock, tree, pond and edge in exactly the same position and size. Grass becomes olive, amber and russet, trees turn orange and red, drifts of fallen leaves and a few small pumpkins and toadstools near the borders, warm late light. The clearings stay completely empty. Same hand-painted storybook gouache style. No buildings, no characters, no text.",
+  "reference_images": "bb-village-1"
+ },
+ "bb-village-winter-1": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Repaint this exact picture in deep cosy winter. Keep every path, clearing, rock, tree, pond and edge in exactly the same position and size. The grass is covered in soft cream and pale lavender-blue snow, the paths and clearings are trodden warm tan-brown earth with a dusting of snow, the pond is frozen, trees and rocks are capped with snow. The clearings stay completely empty. Same hand-painted storybook gouache style. No buildings, no characters, no text.",
+  "reference_images": "bb-village-1"
+ },
+ "bb-buildings-2": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "Redraw this game sprite sheet of goblin village buildings as their grand upgraded versions, on a fully transparent background, same art style, same strict grid of 4 columns and 3 rows, same viewing angle, same place in each cell, wide empty gaps, nothing touching a neighbour, no text, no characters, no ground plane. Each building is clearly the same building but bigger, richer and lovingly decorated: extra storeys, copper and gold trims, carved wood, flower boxes, lanterns, bunting and coloured glass. Row 1: a grand great hearth with a tall stone chimney, roaring fire and three hanging pots; a tall burrow hill with three round doors, windows and chimneys; a lush mushroom garden with giant glowing mushrooms and carved fence; a chopping yard with a covered log store and a big saw. Row 2: a long fishing pier with a little boathouse, lanterns and two boats; a three-storey mushroom bakery with a big oven and shelves of pies; a grand mine entrance with gold trims, rails and two carts of glowing crystals; a tall tinker tower with big turning cogs, copper pipes and a small balloon. Row 3: a grand two-storey market wagon with striped awnings and many goods; a splendid story circle with carved seats, a big campfire, a giant book and hanging lanterns; the empty building plot of pegs and string exactly as it is; a grand village gate with a big round green door, two banners and lanterns.",
+  "reference_images": "key-art"
+ },
+ "bb-icon-1": {
+  "model": "google/nano-banana-3",
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A polished mobile game app icon. Square, full-bleed, no rounded corners, no border, no frame, no text, no letters, no numbers. One bold, centered subject with a strong clear silhouette, filling the middle 70% of the frame, on a simple rich background that reaches every edge. Painterly 3D-rendered cartoon style with soft rim light, glossy highlights and high contrast, so it still reads at 32 pixels. Subject: a chubby grinning green goblin with huge floppy pointed ears, rosy cheeks and one little snaggle tooth, proudly holding up a golden steaming mushroom pie. Background: a deep warm honey-gold dusk glow over a soft dark green hill."
+ },
+ "bb-avatar-1": {
+  "model": "google/nano-banana-3",
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A cute chibi character avatar portrait for a phone messaging app contact picture. Head and shoulders, centered, facing the viewer with a warm friendly expression and big shiny eyes. Polished painterly 3D-rendered cartoon style, soft rim light, glossy highlights, high contrast so it reads at 32 pixels. Square, full-bleed, a simple soft background that reaches every edge. No border, no frame, no circle, no text, no letters. Character: Granny Grumblecake, a tiny old goblin grandmother with soft green skin, big floppy pointed ears, a white bun, round gold spectacles, rosy cheeks, one little snaggle tooth and a brown knitted shawl. Background: a glowing stone bakery oven and honey-gold lantern light at dusk, softly blurred."
+ },
+ "bb-sprite-1": {
+  "model": "google/nano-banana-3",
+  "aspect_ratio": "16:9",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "16-bit pixel art JRPG character turnaround sheet, SNES overworld sprite style, chibi, chunky proportions about 2.5 heads tall with a big head, thick sturdy limbs and a bold simple silhouette. Character: Granny Grumblecake, a tiny old goblin grandmother with green skin, big pointed ears, a white hair bun, round gold spectacles, a brown knitted shawl, a cream apron over a dark green dress and brown boots, hands empty. Five full-body standing views of this same character in one horizontal row, evenly spaced, same size, feet level, wide gaps between them. Left to right: front view; three-quarter front view turned right; right side profile; three-quarter back view; back view. Crisp pixels, thick dark outline, clear readable face with large expressive eyes with highlights, saturated colours, strong two-tone cel shading with bright highlights. Flat solid pure magenta (#FF00FF) background, no shadows, no text."
+ },
+ "bb-badge-1": {
+  "model": "google/nano-banana-3",
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A single collectible enamel pin badge, product shot, centered and filling most of the frame, glossy hard enamel with polished gold metal edges and a little sparkle, soft studio light. Cute painterly 3D-rendered cartoon style. Plain flat light grey background that reaches every edge. No text, no letters, no words, no numbers. The badge: a round green and gold enamel pin badge of a steaming golden mushroom pie with two pointed green goblin ears sticking out of its sides, crossed by a purple turnip and a wooden slingshot."
+ },
+ "bb-selfie-1": {
+  "model": "google/nano-banana-3",
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A cute chibi character taking a selfie, seen from the camera at arm's length, looking into the lens with a warm happy expression and big shiny eyes. Polished painterly 3D-rendered cartoon style with soft rim light and glossy highlights, bright and friendly, full-bleed square photo. No phone visible, no text, no letters, no border, no frame. Character: Granny Grumblecake, a tiny old goblin grandmother with soft green skin, big floppy pointed ears, a white bun, round gold spectacles, rosy cheeks, one little snaggle tooth and a brown knitted shawl. The selfie: beaming beside the great stone village hearth with a dusting of flour on her nose, while an enormous sleepy copper-red dragon in a striped woollen nightcap squeezes his face into the picture behind her."
+ },
+ "bb-postcard-1": {
+  "model": "google/nano-banana-3",
+  "aspect_ratio": "3:2",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A picture-postcard view of a place in a video game world, wide landscape, cosy painterly 3D-rendered cartoon style with soft warm light, gentle depth and an inviting sky. Full-bleed. No text, no letters, no words, no border, no stamp. The view: a tiny goblin village in a green boggy hollow at golden dusk, round burrow doors in a grassy hill, a red spotted mushroom-shaped bakery with a smoking chimney, strings of firefly lanterns and patchwork bunting, a duck pond, and a winding dirt road with small goblins on tree stumps waving to a gnome walking home with a slice of pie."
+ },
+ "bb-icon-2": {
+  "model": "google/nano-banana-3/edit",
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A polished mobile game app icon starring the small round-headed goblin from this sheet with the white baker's hat: tiny chibi body, very big floppy pointed ears, pale leaf-green skin, round button nose, closed happy eyes, rosy cheeks and one little snaggle tooth, holding a golden steaming mushroom pie up in front of him. Keep his cute storybook design, painted with soft rim light, glossy highlights and high contrast. Square, full-bleed, no rounded corners, no border, no frame, no text. One bold centered subject filling the middle 75% of the frame with a clear silhouette that reads at 32 pixels. Background: deep plum dusk fading to warm honey gold behind him, reaching every edge.",
+  "reference_images": "bb-workers-1"
+ }
+}
