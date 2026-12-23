@@ -10,7 +10,9 @@
  * phones (touch only, CDP touches) at 390×844 and 844×390: taps through the title and the story, the touch deck
  *   shows, the quest banner opens the quest page, the d-pad walks the hero, a held d-pad into a villager keeps
  *   their words up, a night at the inn and then the d-pad held out of the south gate (the 1.0.0 freeze), B opens the menu, every control is ≥ 44 px and on screen, the canvas sits
- *   inside the visible viewport, no sideways scroll.
+ *   inside the visible viewport, no sideways scroll. 1.1.0: a tap on the picture walks there and into a door or a
+ *   villager, A uses what is beside the hero, the picture is taller than 16:9 when upright and never meets the window.
+ *   1.2.0: a lone hero at the gate is offered the Guild, one tap hires the party, and the leader takes steps.
  * nostorage: localStorage throws; the game boots, plays and "saves" without an error.
  * Fails on any console error, page error or failed request (a missing voice line included).
  *
@@ -192,6 +194,8 @@ async function desktop() {
     check((await mode(page)) === 'battle', 'a battle starts');
     await page.waitForTimeout(900);
     await shot(page, 'dk-battle');
+    const seenAll = await page.evaluate(() => { const v = __sb.view, s = document.getElementById('stage').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect(), k = s.width / 384; return { over: p.left < s.right - 1 && p.top < s.bottom - 1, feet: __sb.G.battle.units.every((u) => { const q = v.unitPos(u.key); return s.top + q.y * k <= innerHeight && q.y - q.h >= -2; }) }; });
+    check(!seenAll.over && seenAll.feet, `the battle window covers no one: everyone in the fight is in sight (${JSON.stringify(seenAll)})`);
     // 1.0.9: the party keeps one size and place all fight, whether the window shows the commands or a move playing out
     const looks = new Set();
     const look = () => page.evaluate(() => { const B = __sb.G.battle; if (!B) return null; const u = B.units.find((q) => q.side === 'p'); const p = __sb.view.unitPos(u.key); return p && `${Math.round(p.x)},${Math.round(p.y)},${p.h}`; });
@@ -214,10 +218,11 @@ async function desktop() {
         const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
         let lit = 0;
         for (let i = 0; i < d.length; i += 4 * 97) if (d[i] + d[i + 1] + d[i + 2] > 90) lit++;
-        return { cpu, cleared, again: __sb.view.tileCache.size, lit: lit / (d.length / (4 * 97)) };
+        return { cpu: !first || cpu, cleared, painted: !!__sb.view.ready('dun-forest'), lit: lit / (d.length / (4 * 97)) };
     });
-    check(tiles.cpu, 'dungeon tiles are kept in ordinary memory, not on the GPU');
-    check(tiles.cleared && tiles.again > 0 && tiles.lit > 0.05, `coming back to the page repaints the dungeon (${tiles.again} tiles, ${Math.round(tiles.lit * 100)}% lit)`);
+    // 1.1.0: the floors are paintings now; only what is still drawn in code goes through the cache
+    check(tiles.cpu, 'dungeon tiles drawn in code are kept in ordinary memory, not on the GPU');
+    check(tiles.cleared && tiles.painted && tiles.lit > 0.05, `coming back to the page repaints the dungeon (${Math.round(tiles.lit * 100)}% lit)`);
     noErrors('battle');
 
     const before = await page.evaluate(() => ({ name: __sb.G.heroes[0].name, day: __sb.G.day, n: __sb.G.heroes.length }));
@@ -280,6 +285,32 @@ async function phone(w, h) {
     });
     check(moved, 'the d-pad walks the hero');
 
+    // 1.1.0: tap the ground and the hero walks there; tap a villager and they talk; A opens what is beside the hero
+    const spotOf = (x, y) => page.evaluate(([tx, ty]) => {
+        const v = __sb.view, c = v.cam, r = document.getElementById('view').getBoundingClientRect(), k = r.width / 384;
+        return [r.left + (tx * 16 + 8 - c.camX) * c.Z * k, r.top + (ty * 16 + 8 - c.camY) * c.Z * k];
+    }, [x, y]);
+    const settle = () => page.waitForFunction(() => !__sb.ui.auto, null, { timeout: 5000 }).catch(() => {});
+    await page.evaluate(() => { __sb.G.pos = { x: 23, y: 19, face: 2 }; __sb.ui.hideBanner(); });
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(...await spotOf(25, 17));
+    await page.waitForTimeout(120); await settle();
+    const to = await pos(page);
+    check(to.x === 25 && to.y === 17, `a tap on the ground walks the hero there (${to.x},${to.y})`);
+    await page.evaluate(() => { __sb.G.pos = { x: 23, y: 16, face: 2 }; });
+    await page.waitForTimeout(400);
+    await page.touchscreen.tap(...await spotOf(21, 15));
+    await page.waitForTimeout(120); await settle(); await page.waitForTimeout(400);
+    check((await page.evaluate(() => __sb.G.talk?.id)) === 'maribel', 'a tap on a villager walks up and talks');
+    await tap('#btn-a'); await page.waitForTimeout(150);
+    await page.evaluate(() => { __sb.G.pos = { x: 15, y: 15, face: 0 }; });
+    await page.waitForTimeout(600);
+    await tap('#btn-a'); await page.waitForTimeout(250);
+    check((await page.evaluate(() => __sb.G.shop)) === 'workshop', 'A opens the door the hero faces');
+    await tap('#sheet .sheet-foot button'); await page.waitForTimeout(200);
+    const pic = await page.evaluate(() => { const s = document.getElementById('stage').getBoundingClientRect(), p = document.getElementById('panel').getBoundingClientRect(); return { up: document.body.classList.contains('portrait'), ratio: s.height / s.width, big: innerHeight >= 800, over: p.width > 0 && p.top < s.bottom - 1 }; });
+    if (pic.up) check(!pic.over && (!pic.big || pic.ratio > 0.8), `upright, the village uses the height of the phone (${pic.ratio.toFixed(2)} as tall as wide)`);
+
     // a held d-pad into a villager: the finger lifting off must not close their words (the dock appears under it)
     const hold = async (d, ms) => {
         const b = await page.locator(`.dbtn[data-dir=${d}]`).boundingBox();
@@ -293,6 +324,30 @@ async function phone(w, h) {
     check((await mode(page)) === 'talk', `holding the d-pad into a villager keeps their words up (${await mode(page)})`);
     await tap('#btn-a'); await page.waitForTimeout(150);
     check((await mode(page)) === 'town', 'A closes them');
+
+    // 1.2.0: a lone hero at the gate is offered the Guild, and one tap there fills the party
+    const lone = await page.evaluate(() => { const G = __sb.G; G.heroes = G.heroes.slice(0, 1); G.party = G.party.slice(0, 1); G.recruits = 0; G.pos = { x: 23, y: 30, face: 2 }; return G.party.length; });
+    await hold('down', 900);
+    check(lone === 1 && (await mode(page)) === 'prompt', `the World Gate asks a lone hero before they set out (${await mode(page)})`);
+    await page.locator('#panel .opt', { hasText: 'Go to the Guild' }).tap();
+    await page.waitForTimeout(400);
+    await page.locator('#sheet .opt.team').tap();
+    await page.waitForTimeout(300);
+    const team = await page.evaluate(() => ({ n: __sb.G.party.length, cls: new Set(__sb.G.heroes.map((x) => x.main)).size, names: new Set(__sb.G.heroes.map((x) => x.name)).size }));
+    check(team.n === 4 && team.cls === 4 && team.names === 4, `one tap at the Guild hires a full party of different classes and names (${JSON.stringify(team)})`);
+    await tap('#sheet .sheet-foot button'); await page.waitForTimeout(200);
+    // the leader's walk: their sheet is loaded, and the stride changes as they go
+    await page.evaluate(() => { __sb.G.pos = { x: 23, y: 20, face: 2 }; });
+    await page.waitForTimeout(400);
+    const steps = await page.evaluate(async () => {
+        const v = __sb.view, real = v.walker.bind(v), seen = new Set();
+        v.walker = (h, x, y, face, dist, moving, tall) => { seen.add(moving ? Math.floor(dist / 0.6) % 4 : 'still'); real(h, x, y, face, dist, moving, tall); };
+        for (let i = 0; i < 4; i++) { __sb.act({ t: 'tmove', dx: 0, dy: 1 }); await new Promise((r) => setTimeout(r, 170)); }
+        await new Promise((r) => setTimeout(r, 400));
+        delete v.walker;
+        return { seen: seen.size, still: seen.has('still'), sheets: Object.keys(v.img).filter((k) => k.startsWith('walk-') && v.img[k].naturalWidth > 0).length };
+    });
+    check(steps.seen >= 4 && steps.still && steps.sheets >= 1, `the hero takes steps while walking and stands when they stop (${JSON.stringify(steps)})`);
 
     // the reported freeze: rest at the inn, then hold the d-pad down out of the south gate
     await page.evaluate(() => { __sb.G.shop = 'inn'; });

@@ -6,7 +6,7 @@
 
 import { setupCloudSave } from '../../lib/core/cloud-ui.js';
 import { SAVE_KEY, VERSION } from './config.js';
-import { View, W, H } from './view/view.js';
+import { View, W, BASE_H } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui/ui.js';
@@ -204,10 +204,28 @@ function updateZoomBtn() {
     if (zoomBtn.textContent !== label) { zoomBtn.textContent = label; zoomBtn.setAttribute('aria-label', `Map zoom ${label}. Tap for ${ZOOMS[(ZOOMS.indexOf(view.zoom) + 1) % ZOOMS.length]}×.`); }
 }
 
-let side = false;
-function wantSide() {
-    if (!G || !document.body.classList.contains('short')) return false;
+let side = false, room = 0;
+/** Scenes told over a wide painting: they keep the 16:9 picture. */
+const WIDE_SCENES = ['prologue', 'ending', 'starwell_clear'];
+/**
+ * 1.1.0: on a phone held upright the picture grows downward (a taller field, not a bigger one) into the space the window
+ * under it does not need. Returns how many px that window wants here, the d-pad included; 0: keep the picture 16:9.
+ */
+function dockRoom() {
+    if (!G || !document.body.classList.contains('portrait')) return 0;
     const m = mode(G);
+    if (m === 'scene' && WIDE_SCENES.includes(G.sceneQ[0])) return 0;
+    if (G.battle) return 400;
+    if (G.loc.at === 'world' && !G.dun) return 440;
+    if (!G.dun && G.loc.town !== 'hearthmere') return 505;
+    return 375 - (4 - G.party.length) * 47 + (touchEl.hidden ? 0 : 154);
+}
+function wantSide() {
+    if (!G || !document.body.classList.contains('landscape')) return false;
+    const m = mode(G);
+    // 1.1.0: on a computer or tablet a battle, the world map and an outpost get the column too: the window over the
+    // picture hid the front row of the fight and half the map. Words and questions still lie over the picture.
+    if (!document.body.classList.contains('short')) return !!G.battle || (!G.dun && m !== 'scene' && (G.loc.at === 'world' || (G.loc.at === 'town' && G.loc.town !== 'hearthmere')));
     // a villager's words come and go while walking: they keep the walking layout (the window sits between the d-pad and A/B)
     return !(m === 'dungeon' || (m === 'town' && G.loc.town === 'hearthmere') || m === 'talk' || m === 'shop' || m === 'create');
 }
@@ -220,17 +238,24 @@ function layout() {
     document.body.classList.toggle('portrait', !land);
     document.body.classList.toggle('short', land && vh < 560);
     side = wantSide();
+    room = dockRoom();
     document.body.classList.toggle('side', side);
     const col = side ? Math.round(Math.min(380, Math.max(260, vw * 0.4))) : 0;
     let w, h;
     if (land) {
-        const k = Math.min((vw - col) / W, vh / H);
-        w = Math.floor(W * k); h = Math.floor(H * k);
+        const k = Math.min((vw - col) / W, vh / BASE_H);
+        w = Math.floor(W * k); h = Math.floor(BASE_H * k);
+        // beside a column the picture may use the whole height
+        if (side && w >= vw - col - 1) h = Math.round(Math.min(vh, w * 0.9));
+        view.setTall(W * h / w);
     } else {
-        w = vw; h = Math.round(vw * H / W);
+        w = vw; h = Math.round(vw * BASE_H / W);
         // leave the dock room for a few rows of choices
         const maxH = Math.max(140, vh - 230);
-        if (h > maxH) { h = maxH; w = Math.round(h * W / H); }
+        if (h > maxH) { h = maxH; w = Math.round(h * W / BASE_H); }
+        const spare = room ? vh - h - room : 0;
+        if (spare > 8 && w === vw) h += Math.round(Math.min(spare, vw * (G?.battle ? 0.4 : 0.7)));
+        view.setTall(W * h / w);
     }
     stage.style.width = `${w}px`;
     stage.style.height = `${h}px`;
@@ -240,6 +265,7 @@ function layout() {
     document.body.classList.toggle('narrowstage', w < 600);
     document.getElementById('dock').style.width = side ? `${col}px` : land ? `${Math.min(w, vw)}px` : '';
     document.documentElement.style.setProperty('--stage-h', `${h}px`);
+    document.documentElement.style.setProperty('--stage-w', `${w}px`);
 }
 window.addEventListener('resize', layout);
 window.visualViewport?.addEventListener('resize', layout);
@@ -269,7 +295,7 @@ function frame(now) {
     if (G && bot) runBot();
     if (G) ui.frame(dt);
     else ui.keys();
-    if (wantSide() !== side) layout();
+    if (wantSide() !== side || dockRoom() !== room) layout();
     updateZoomBtn();
     updateWhere();
     view.update(dt);

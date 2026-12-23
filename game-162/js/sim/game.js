@@ -150,7 +150,7 @@ function townMove(G, dx, dy) {
     const t = tileAt(nx, ny);
     if (DOORS[t]) {
         const shop = DOORS[t].shop;
-        if (shop === 'gate') { leaveTown(G); return 'gate'; }
+        if (shop === 'gate') { if (askAlone(G)) return 'prompt'; leaveTown(G); return 'gate'; }
         openShop(G, shop);
         return 'door';
     }
@@ -160,6 +160,26 @@ function townMove(G, dx, dy) {
     emit(G, 'tmove', { x: nx, y: ny });
     wander(G);
     return 'move';
+}
+/** At the gate with free companions still waiting at the Guild: ask first. Every time when alone, once with a small party. */
+function askAlone(G) {
+    if (sagesFreed(G) || L.recruitCost(G) || G.heroes.length > 3) return false;
+    const n = G.heroes.length;
+    if (n > 1 && hasFlag(G, 'gate_asked')) return false;
+    flag(G, 'gate_asked');
+    G.prompt = {
+        kind: 'alone',
+        text: n === 1 ? 'You are about to set out alone, and the Thornwood is no place for one. The Guild has companions who will join you for free.'
+            : `There is still room for ${4 - n} more in your party, and the Guild's first three companions join for free.`,
+        opts: ['Go to the Guild', n === 1 ? 'Set out alone' : 'Set out as we are'],
+    };
+    return true;
+}
+function toGuild(G) {
+    const y = HEARTHMERE.findIndex((r) => r.includes('G')), x = HEARTHMERE[y].indexOf('G');
+    G.npcs = G.npcs.map((n) => (n.x === x && n.y === y + 1 ? { ...n, x: n.hx, y: n.hy } : n));
+    G.pos = { x, y: y + 1, face: 0 };
+    openShop(G, 'guild');
 }
 function wander(G) {
     for (const n of G.npcs) {
@@ -276,7 +296,8 @@ function battleEnd(G) {
 }
 function wipe(G) {
     G.stats.wipes++;
-    const lost = Math.floor(G.gold * 0.2);
+    // a fall in the first wood costs nothing: the opening hours are for learning (1.2.0)
+    const lost = sagesFreed(G) ? Math.floor(G.gold * 0.2) : 0;
     gainGold(G, -lost);
     G.dun = null; G.prompt = null; G.fishing = null; G.travel = null; G.shop = null; G.talk = null;
     healAll(G);
@@ -351,6 +372,7 @@ function command(G, cmd) {
             const i = c.i | 0;
             if (P.kind === 'riddle') { answerRiddle(G, i); return 'ok'; }
             if (P.kind === 'leave' || P.kind === 'crystal') { G.prompt = null; if (i === 0) exitDungeon(G); return 'ok'; }
+            if (P.kind === 'alone') { G.prompt = null; if (i === 0) toGuild(G); else leaveTown(G); return 'ok'; }
             if (P.kind === 'sage') { G.prompt = null; sanctum(G, P.d); return 'ok'; }
             if (P.kind === 'sanctum') {
                 G.prompt = null;

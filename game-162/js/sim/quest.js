@@ -28,6 +28,13 @@ function sageStep(G, d, how) {
     return { text: `Free ${S.name}, ${S.title}, in ${N.name} (level ${N.lv}): ${how}${G.sages[d] ? '' : progress(G, d)}`, done: !!G.sages[d] };
 }
 
+/** Where a new player should go next in Hearthmere: the Guild, then the World Gate, then nowhere (they know the way). */
+export function guide(G) {
+    if (!G.heroes?.length || G.sages?.forest) return null;
+    if (G.recruits < 3 && G.heroes.length < 4) return { door: 'G', label: 'Guild' };
+    return G.runs?.forest ? null : { door: 'E', label: 'World Gate' };
+}
+
 export function quest(G) {
     if (!G.heroes?.length) return null;
     const s = G.sages || {};

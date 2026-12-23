@@ -14,7 +14,7 @@ Maribel, the innkeeper of Hearthmere, sends for help, and you answer.
 
 You walk a 16-bit village, travel a world map and dive into procedural dungeons in the spirit of the old roguelikes,
 but battles are the turn-based party fights of early Final Fantasy, and death is not the end: a wiped party wakes at
-the inn, healed, a fifth of its gold lost, everything else kept. Between dives the village is a life of its own:
+the inn, healed, a fifth of its gold lost (none before the first sage is free), everything else kept. Between dives the village is a life of its own:
 cook, craft, forge, fish, farm and trade. The aim is a long game, the kind you come back to for weeks.
 
 ## Core loop
@@ -109,16 +109,17 @@ stored, and every new quest is announced with a banner once the story scenes end
 | Keyboard | Gamepad | Touch | |
 |---|---|---|---|
 | Arrows / WASD | d-pad, stick | d-pad | walk, choose |
-| Enter / Space / Z | A | A, or tap a choice | confirm, talk, advance |
+| click | | tap the picture | walk there; talk, open a door, charge a monster |
+| Enter / Space / Z | A | A, or tap a choice | confirm, talk, advance, use what is beside the hero |
 | Esc / X | B | B | back, open the menu |
 
 ## Look and sound
 
 Painted with ElevenLabs (`gemini-nano-banana-2.1`) and cut into pixel art: 99 battle sprites, Hearthmere's eight
 villagers, 9 portraits, 32 icons, battle backgrounds, shops, towns, the world map, the title and the ending
-([dev/art/README.md](dev/art/README.md)). The field is 384×216, but the canvas holds as many pixels as the screen shows
+([dev/art/README.md](dev/art/README.md)). The field is 384×216 (taller while the screen has height to spare, `View.setTall`), but the canvas holds as many pixels as the screen shows
 and the art is stored at up to 4× its field size, so it stays sharp on a large screen or a phone.
-Tiles are drawn in code. 16 music tracks, 29 effects and 44 voiced lines, all ElevenLabs
+The village and the eight dungeons are painted (fal, `dev/art/field.py`). 21 music tracks, 29 effects and 44 voiced lines, all ElevenLabs
 ([dev/audio/README.md](dev/audio/README.md)), with a Web Audio synth for any effect that won't load.
 
 ## Module overview
@@ -134,7 +135,7 @@ Tiles are drawn in code. 16 music tracks, 29 effects and 44 voiced lines, all El
 | [js/sim/core.js](js/sim/core.js) | shared helpers (rng draws, events, inventory) |
 | [js/sim/bot.js](js/sim/bot.js) | the bot that plays the whole game |
 | [js/view/view.js](js/view/view.js), [tiles.js](js/view/tiles.js) | the canvas: town, world, dungeon and battle, animations queued from events |
-| [js/ui/ui.js](js/ui/ui.js), [sheets.js](js/ui/sheets.js), [dom.js](js/ui/dom.js) | the dock (story, talk, battle commands, fishing), the menu and shop sheets |
+| [js/ui/ui.js](js/ui/ui.js), [walk.js](js/ui/walk.js), [sheets.js](js/ui/sheets.js), [dom.js](js/ui/dom.js) | tap to walk; the dock (story, talk, battle commands, fishing), the menu and shop sheets |
 | [js/main.js](js/main.js), [input.js](js/input.js), [audio.js](js/audio.js), [save.js](js/save.js) | boot, layout, the loop; keys, pad and touch; sound; guarded storage |
 
 ## Testing
@@ -161,12 +162,17 @@ care should find it easier. The Hushspire and Starwell stretch is the hardest pa
 
 ## Open questions / next steps
 
+- [playtest-1.1.md](playtest-1.1.md): the full list from the 1.1.0 playtest, with what is done and what is next.
 - Nobody has played it by hand for hours; balance is the bot's. It has only run under SwiftShader.
 - The bot never solves riddle doors or dives the Echo Depths, so those are covered by tests, not by play.
 - More voiced scenes: the outposts' keepers and the townsfolk speak in text only.
 
 ## Changelog
 
+- **1.1.0**: a playtest pass ([playtest-1.1.md](playtest-1.1.md)). Hearthmere and all eight dungeons are painted; the five
+  outposts each have their own music; battles show a cut for each blow and an effect for each element. Tap to walk, in the
+  village, the dungeons and on the large map; A uses what is beside the hero. On a phone held upright the picture is up to
+  twice as tall; on a wide screen the battle, map and outpost windows sit beside the picture, not over it.
 - **1.0.9**: the battle field keeps one size for the whole fight; it no longer shrinks to fit above the battle window
   (whose height changes between the commands and the moves playing out, so the party jumped between two sizes).
 - **1.0.8**: a mobile polish pass. On a tall screen the touch deck steps aside for windows that are all taps (a

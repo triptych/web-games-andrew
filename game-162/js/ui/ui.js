@@ -15,7 +15,8 @@ import { BOSS_FLOOR, floorLevel } from '../sim/dungeon.js';
 import { Sheets } from './sheets.js';
 import { quest } from '../sim/quest.js';
 import { CLASSES } from '../sim/data/classes.js';
-import { heroLook } from '../view/view.js';
+import { heroLook, W, H } from '../view/view.js';
+import * as walk from './walk.js';
 
 const FOCUSABLE = 'button:not([disabled]), select, input, [tabindex="0"]';
 const REPEAT = 0.13;           // seconds between steps while a direction is held
@@ -34,6 +35,7 @@ export class UI {
         this.bc = null;            // battle commands being chosen
         this.fish = null;          // the fishing minigame
         this.moveT = 0; this.held = null;
+        this.auto = null;          // 1.1.0: the walk a tap began: { goal, seen: the monsters in sight }
         this.sheets = new Sheets(this);
         this.autoBattle = false;
         this.stack = [];           // open screens (title, howto, settings) from index.html
@@ -137,7 +139,7 @@ export class UI {
     frame(dt) {
         const G = this.G;
         if (!G) return;
-        if (this.sheets.open) { this.sheets.frame(dt); this.keys(); return; }
+        if (this.sheets.open) { this.stopWalk(); this.sheets.frame(dt); this.keys(); return; }
         let m = mode(G);
         let busy = this.view.busy();
         // a held direction walks; a tap steps once
@@ -154,7 +156,8 @@ export class UI {
                 // the step may have changed where we are (the gate puts us on the world map): never render the old mode
                 m = mode(G); busy = this.view.busy();
             }
-        } else if (!dir) { this.held = null; this.moveT = 0; }
+        } else if (!dir && !this.auto) { this.held = null; this.moveT = 0; }
+        if (this.auto) { this.autoWalk(dt, G, m, busy, dir); m = mode(G); busy = this.view.busy(); }
         if (m === 'shop' && !this.sheets.open) this.sheets.openShop();
         if (m === 'create' && !this.sheets.open) this.sheets.openCreate();
         if (m === 'fishing') this.fishFrame(dt);
@@ -162,6 +165,7 @@ export class UI {
         // a new quest is announced once the story scenes are over and the party is free to move
         if (this.pendingQuest && (m === 'town' || m === 'world' || m === 'dungeon') && !busy) { this.pendingQuest = null; this.announceQuest(); }
         if (m === 'talk' && this.lastM !== 'talk') this.talkAt = performance.now();
+        if (this.onFoot(G, m) && !this.onFoot(G, this.lastM)) this.footAt = performance.now();
         this.lastM = m;
         const sig = this.signature(G, m, busy);
         if (sig !== this.sig) { this.sig = sig; this.render(G, m, busy); this.bsig = null; }
@@ -172,6 +176,49 @@ export class UI {
         }
         this.keys();
     }
+    /** Is the hero walking about (Hearthmere or a dungeon)? */
+    onFoot(G, m) { return m === 'dungeon' || (m === 'town' && G.loc.town === 'hearthmere'); }
+    // ------------------------------------------------------------------ tap to walk (1.1.0)
+    /** One step of the walk a tap began. Any press, a hurt, a new monster in sight or anything but a plain step ends it. */
+    autoWalk(dt, G, m, busy, dir) {
+        if (dir || busy || !this.onFoot(G, m)) { this.stopWalk(); return; }
+        this.moveT -= dt;
+        const at = walk.spot(G, this.auto.goal);
+        this.view.goal = at;
+        if (this.moveT > 0) return;
+        const s = walk.next(G, this.auto.goal);
+        if (!s) { this.stopWalk(); return; }
+        this.moveT = REPEAT;
+        const where = G.dun;
+        const hp = G.party.reduce((n, id) => n + (heroBy(G, id)?.hp || 0), 0);
+        const r = this.act({ t: m === 'dungeon' ? 'dmove' : 'tmove', dx: s.dx, dy: s.dy });
+        const hurt = G.party.reduce((n, id) => n + (heroBy(G, id)?.hp || 0), 0) < hp;
+        const near = walk.watch(G), fresh = this.auto.goal.mon === undefined && near.some((id) => !this.auto.seen.includes(id));
+        if (r !== 'move' || hurt || fresh || s.last || G.dun !== where) { this.stopWalk(); return; }
+        this.auto.seen = near;
+    }
+    stopWalk() { if (this.auto || this.view.goal) { this.auto = null; this.view.goal = null; } }
+    /** Walk to what was tapped: hit is a tile of the map with the map pixel under the finger (view.tileAt). */
+    walkTo(hit) {
+        const G = this.G;
+        if (!hit || this.view.busy() || !this.onFoot(G, mode(G))) return false;
+        const goal = walk.target(G, hit);
+        this.stopWalk();
+        if (!goal) return false;
+        this.auto = { goal, seen: walk.watch(G) };
+        this.moveT = 0;
+        return true;
+    }
+    /** A in the field: talk to, open or use what the hero faces or stands beside. */
+    useBeside() {
+        const G = this.G, m = mode(G);
+        // not in the first moments back on foot: the last press that ended a fight must not open the door beside you
+        if (this.view.busy() || !this.onFoot(G, m) || !this.onFoot(G, this.lastM) || performance.now() - (this.footAt || 0) < 450) return;
+        this.stopWalk();
+        const d = walk.beside(G);
+        if (d) this.act({ t: m === 'dungeon' ? 'dmove' : 'tmove', dx: d.dx, dy: d.dy });
+    }
+
     /** The party's HP, MP and status as the fight shows them, so the bars move with each hit. */
     battleSig(G) { return G.battle.units.filter((u) => u.side === 'p').map((u) => { const s = this.view.unit(u.key) || u; return `${Math.round(s.hp)},${Math.round(s.mp ?? 0)},${s.alive},${Object.keys(s.st || {}).join('')}`; }).join(';'); }
     signature(G, m, busy) {
@@ -221,6 +268,7 @@ export class UI {
         else if (k === 'ArrowUp' || k === 'ArrowLeft') { if (m === 'dungeon' || (m === 'town' && G.loc.town === 'hearthmere')) return; this.moveFocus(-1, this.panel); }
         else if (isA) {
             const f = document.activeElement;
+            if (this.onFoot(G, m) && !this.panel.contains(f)) { this.useBeside(); return; }
             if (f && this.panel.contains(f) && f.click && !(k === 'Space' || k === 'Enter') ) f.click();
             else if (f && this.panel.contains(f) && press.pad) f.click();
             else if (!this.panel.contains(f)) { const first = this.panel.querySelector(FOCUSABLE); if (first && m !== 'dungeon' && m !== 'town') { first.focus(); } }
@@ -251,6 +299,7 @@ export class UI {
         else if (m === 'talk') this.closeTalk();
         else if (m === 'fishing') this.strike();
         else if (m === 'battle' && G.battle.phase === 'over') this.endBattle();
+        else if (this.onFoot(G, m)) this.useBeside();
         else { const f = document.activeElement; if (f && this.panel.contains(f)) f.click(); }
     }
     /** The dungeon's automap: small in the corner, or large over the picture. */
@@ -475,7 +524,7 @@ export class UI {
         const shopName = { harbor: 'Harbour Stores', smithy: 'Miners\' Smithy', arcanum: 'The Scholars\' Arcanum', bazaar: 'The Bazaar' }[T.shop] || 'Shop';
         out.append(h('div.list', { style: { marginTop: '6px' } },
             opt({ icon: icon('tent', 20), label: 'Rest at the inn', right: `${fmt(cost)} G`, onclick: () => { const r = this.act({ t: 'rest' }); this.toast(r === 'ok' ? 'You rest. Everyone is restored.' : 'Not enough gold.'); } }),
-            opt({ icon: icon('potion', 20), label: shopName, onclick: () => this.act({ t: 'shop', shop: T.shop }) }),
+            opt({ icon: icon({ smithy: 'sword', arcanum: 'rune', bazaar: 'gold' }[T.shop] || 'potion', 20), label: shopName, onclick: () => this.act({ t: 'shop', shop: T.shop }) }),
             opt({ icon: icon('trade', 20), label: 'Market', sub: 'Trade goods between towns', onclick: () => this.act({ t: 'shop', shop: 'trading' }) }),
             opt({ icon: icon('fish', 20), label: `Fish: ${FISH_SPOTS[T.fish].name}`, onclick: () => this.act({ t: 'shop', shop: 'docks' }) }),
             this.questOpt(G),
@@ -666,16 +715,27 @@ export class UI {
         if (m === 'talk') { this.closeTalk(); return; }
         if (m === 'fishing') { this.strike(); return; }
         if (m === 'battle' && G.battle.phase === 'over' && !this.view.busy()) { this.endBattle(); return; }
-        if (m === 'dungeon') {
-            // 1.0.7: a tap on the corner map opens the big one; any tap closes it
-            const r = e.currentTarget.getBoundingClientRect(), k = r.width / 384;
-            const x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, q = this.view.mapRect, pad = Math.max(0, (44 / k - (q?.h || 0)) / 2);
-            if (this.view.bigMap || (q && x >= q.x - pad && x <= q.x + q.w + pad && y >= q.y - pad && y <= q.y + q.h + pad)) this.toggleMap();
+        const r = e.currentTarget.getBoundingClientRect();
+        const u = (e.clientX - r.left) / r.width, v = (e.clientY - r.top) / r.height;
+        if (this.onFoot(G, m)) {
+            if (m === 'dungeon') {
+                // 1.0.7: a tap on the corner map opens the big one; any tap closes it (1.1.0: and walks to the place tapped)
+                const x = u * W, y = v * H, q = this.view.mapRect, pad = Math.max(0, (44 / (r.width / W) - (q?.h || 0)) / 2);
+                if (this.view.bigMap) {
+                    this.toggleMap(false);
+                    const D = G.dun, s = (q.w - 2) / D.w, tx = Math.floor((x - q.x - 1) / s), ty = Math.floor((y - q.y - 1) / s);
+                    if (tx >= 0 && ty >= 0 && tx < D.w && ty < D.h && D.seen[ty * D.w + tx]) this.walkTo({ x: tx, y: ty });
+                    return;
+                }
+                if (q && x >= q.x - pad && x <= q.x + q.w + pad && y >= q.y - pad && y <= q.y + q.h + pad) { this.toggleMap(true); return; }
+            }
+            const hit = this.view.tileAt(u, v);
+            if (hit && m === 'town') hit.door = this.view.buildingAt(hit.px, hit.py);
+            this.walkTo(hit);
             return;
         }
         if (m !== 'battle' || !this.bc || this.view.busy()) return;
-        const r = e.currentTarget.getBoundingClientRect();
-        const x = ((e.clientX - r.left) / r.width) * 384, y = ((e.clientY - r.top) / r.height) * 216;
+        const x = u * W, y = v * H;
         // the unit under the finger
         let best = null, bd = 1e9;
         for (const u of G.battle.units) {

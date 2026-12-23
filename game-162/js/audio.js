@@ -195,6 +195,7 @@ export class Audio {
             case 'status': if (e.on) this.clip(['guard', 'regen', 'haste', 'ward', 'focus', 'barrier', 'protect', 'shell', 'veil'].some((s) => e.st.startsWith(s)) || e.st.startsWith('en') ? 'buff' : 'debuff', { vol: 0.45 }); break;
             case 'ko': this.clip('ko', { vol: 0.7 }); break;
             case 'revive': this.clip('heal', { vol: 0.7, rate: 1.2 }); break;
+            case 'song': this.clip('heal', { vol: 0.7, rate: 1.1 }); break;
             case 'transform': this.clip('shadow', { vol: 1, rate: 0.7 }); break;
             case 'enrage': this.clip('debuff', { vol: 0.8, rate: 0.7 }); break;
             case 'flee': if (e.ok) this.clip('flee', { vol: 0.7 }); break;

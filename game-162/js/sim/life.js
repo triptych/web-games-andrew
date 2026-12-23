@@ -333,6 +333,12 @@ export function useField(G, id, hid) {
 
 // ------------------------------------------------------------------ the guild
 export const recruitCost = (G) => (G.recruits < 3 ? 0 : Math.round(150 * (G.recruits - 2) ** 1.5));
+/** Classes for the free places left in the party that round it out: someone to heal, cast, stand in front and pick locks. */
+export function suggestParty(G) {
+    const has = (...c) => G.heroes.some((h) => c.includes(h.main));
+    const want = [['cleric', 'druid'], ['mage'], ['knight'], ['thief', 'ranger'], ['fighter']].filter((c) => !has(...c)).map(([c]) => c);
+    return want.slice(0, Math.max(0, Math.min(3 - G.recruits, MAX_PARTY - G.party.length)));
+}
 export function recruit(G, name, cls, look) {
     if (G.heroes.length >= MAX_ROSTER) return 'full';
     if (!['fighter', 'knight', 'thief', 'ranger', 'monk', 'mage', 'cleric', 'druid'].includes(cls)) return 'bad';

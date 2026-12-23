@@ -1,0 +1,3 @@
+// Written by dev/art/walk.py: the cell of each art/walk-<id>.webp in game pixels, [w, h]. A sheet is 4 steps across,
+// and toward you, to the left and away going down.
+export const WALK = {'fighter_m': [18, 23], 'fighter_f': [16, 23], 'knight_m': [18, 23], 'knight_f': [18, 24], 'thief_m': [18, 24], 'thief_f': [18, 23], 'ranger_m': [20, 24], 'ranger_f': [20, 24], 'monk_m': [18, 24], 'monk_f': [18, 24], 'mage_m': [18, 23], 'mage_f': [16, 23], 'cleric_m': [20, 23], 'cleric_f': [20, 24], 'druid_m': [20, 23], 'druid_f': [20, 23], 'spellblade_m': [18, 23], 'spellblade_f': [16, 23], 'paladin_m': [20, 23], 'paladin_f': [18, 23], 'shadow_m': [16, 23], 'shadow_f': [18, 23], 'warden_m': [18, 24], 'warden_f': [16, 24], 'sagecaller_m': [26, 24], 'sagecaller_f': [20, 23]};

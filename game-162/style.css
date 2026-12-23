@@ -41,13 +41,14 @@ button { font-family: inherit; }
 #stage { position: relative; flex: none; background: #000; }
 #view { display: block; width: 100%; height: 100%; }
 #dock { position: relative; flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; min-height: 0; padding-bottom: var(--safe-b); }
-body.landscape #dock { position: absolute; left: 50%; transform: translateX(-50%); bottom: 0; flex: none; pointer-events: none; }
+/* (no transform here: a transformed dock would hold the fixed touch deck inside itself, over the picture and the window) */
+body.landscape #dock { position: absolute; left: 0; right: 0; margin: 0 auto; bottom: 0; flex: none; pointer-events: none; }
 body.landscape #dock > * { pointer-events: auto; }
 /* a phone on its side with a window up: the picture on the left, the window in a column of its own (main.js) */
 body.side #app { flex-direction: row; justify-content: center; }
 body.side #stage { align-self: center; }
 body.side #dock {
-    position: relative; left: auto; bottom: auto; transform: none; flex: none; height: 100%; pointer-events: auto;
+    position: relative; left: auto; right: auto; bottom: auto; margin: 0; flex: none; height: 100%; pointer-events: auto;
     padding: calc(4px + var(--safe-t)) calc(4px + var(--safe-r)) calc(4px + var(--safe-b)) 0;
 }
 body.side #touch { display: none; }
@@ -222,11 +223,13 @@ body.landscape #touch > * { pointer-events: auto; }
 #hud-where { position: absolute; top: 6px; left: 50%; transform: translateX(-50%); font-family: var(--head); font-size: 10px; padding: 5px 8px; background: rgba(10, 12, 40, 0.75); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 4px; white-space: nowrap; max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
 /* narrow screens: the place name drops under the ← Games link so it never crowds the gold */
 body.narrowstage #hud-where { top: 56px; left: 6px; transform: none; max-width: calc(100% - 12px); }
+/* a phone on its side: the same, or a dungeon's long name runs into the gold */
+body.short #hud-where { top: 56px; left: 6px; transform: none; }
 @media (max-width: 560px) { #hud-where { top: 56px; left: 6px; transform: none; max-width: calc(100% - 12px); } }
 #hud-gold { position: absolute; top: 6px; right: 58px; font-size: 14px; padding: 5px 8px; background: rgba(10, 12, 40, 0.75); border-radius: 4px; color: var(--gold); }
 .ibtn { position: absolute; top: 4px; right: 6px; width: 44px; height: 44px; font-size: 20px; border-radius: 6px; border: 2px solid rgba(255, 255, 255, 0.6); background: rgba(20, 30, 90, 0.8); color: #fff; cursor: pointer; }
 /* 1.0.7: the map zoom sits beside the menu button wherever there is a map to zoom */
-#btn-zoom { right: 56px; padding: 0; font-family: var(--font); font-size: 16px; font-weight: bold; }
+#btn-zoom { right: 56px; padding: 0; font-family: system-ui, sans-serif; font-size: 15px; font-weight: bold; }
 #hud.zoomable #hud-gold { right: 106px; }
 #btn-map { right: 106px; font-size: 22px; }
 #btn-map.on { background: var(--accent); color: #1a1400; border-color: #fff3c4; }
@@ -315,6 +318,13 @@ body.qb-on #toasts { top: calc(170px + var(--safe-t)); }
 #quest-banner .qb-kicker { font-family: var(--head); font-size: 10px; color: var(--gold); letter-spacing: 1px; }
 #quest-banner .qb-title { font-family: var(--head); font-size: 15px; line-height: 1.4; }
 #quest-banner .qb-next { font-size: 14px; color: var(--dim); }
+/* 1.1.0: on a phone it leaves the picture alone: upright it lies on the window under it, on its side along the bottom edge */
+body.portrait:not(.nodeck) #quest-banner { top: calc(var(--stage-h) + 6px); padding: 8px 14px 10px; }
+body.short #quest-banner { top: auto; bottom: calc(6px + var(--safe-b)); width: min(440px, calc(100vw - 390px)); padding: 6px 12px 8px; gap: 2px; }
+body.short #quest-banner .qb-title { font-size: 12px; }
+/* beside a column of choices the banner and the toasts keep to the picture */
+body.side #quest-banner, body.side #toasts { left: calc(var(--stage-w) / 2); width: min(440px, calc(var(--stage-w) - 16px)); }
+body.portrait.qb-on:not(.nodeck) #toasts, body.short.qb-on #toasts { top: calc(56px + var(--safe-t)); }
 @keyframes questin { 0% { opacity: 0; transform: translate(-50%, -16px) scale(0.96); } 6%, 88% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, 0); } }
 .quest-kicker { font-family: var(--head); font-size: 10px; color: var(--gold); margin-top: 4px; }
 .quest h3 { margin: 6px 0; }
@@ -361,3 +371,7 @@ body.short .screen { padding-top: calc(8px + var(--safe-t)); padding-left: calc(
 @media (prefers-reduced-motion: reduce) {
     .talk .more, #log div, .toast, #quest-banner.show { animation: none; }
 }
+
+/* 1.2.0: the Guild's one-tap party */
+.team-pics { display: flex; gap: 2px; }
+.opt.team { border-color: #ffd75a; }
