@@ -149,7 +149,8 @@ js/mouse.js         mouse play: click orders (walk, fight, use) steered into the
 - A bot with perfect dodging (skill 1) lights all five beacons in 20–60 minutes of game time with
   at most three deaths. A person, who reads, shops and explores, should take about twice that.
 - A middling bot (skill 0.6) finishes too, with a few more deaths.
-- A bot that never dodges (skill 0) dies to the first bosses and has not finished after 25 minutes.
+- A bot that never dodges (skill 0) needs more than 15 minutes. The first plan was that it would not finish at all; it
+  does, about as fast as a perfect dodger, so dodging is not rewarded enough yet ([playtest-1.7.md](playtest-1.7.md)).
 - No boss falls in under 12 seconds. They currently last 20–70 s.
 
 Last ladder run:
@@ -199,3 +200,6 @@ per game pixel and drawn at the screen's own resolution; the tiles and effects s
   crackle) instead of a fresh hit each time.
 - **1.5.2**: spells break pots and crates (the one a bolt hits, and those around a fireball's blast).
 - **1.6.0**: checkpoints every fifth floor: clear one fully to start on the floor below it next time.
+- **1.7.0**: a playtest pass ([playtest-1.7.md](playtest-1.7.md)): painted floors and walls, an upright Oakhaven, painted
+  attack, cast and leap poses, music for each guardian and the Mistdeep, tap to move, the phone layout, a Brightness
+  setting, New Game asking first, and a sleeping guardian that can no longer be killed from the doorway.

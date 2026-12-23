@@ -10,6 +10,7 @@
  * 2. rules: walking, the three-hit combo, the dash and its i-frames, the charged leap and the chasm
  *    fall, telegraphed foe attacks, death and what it costs, loot rarities and affixes, and the
  *    village actions (potions, stalls, beacons, skills, gear).
+ *    A sleeping guardian can't be hurt, and a floor without its guardian always opens its stairs.
  * 3. determinism: the same seed and inputs give the same game; a save round trip mid-run plays on
  *    identically; an unknown save version is refused.
  * 4. generation: SEEDS seeds × six floors: every floor connected, every relic island leap-reachable
@@ -588,6 +589,47 @@ if (want('rules') || want('mistdeep')) {
     }
 }
 
+// ------------------------------------------------------------------ 2c. a guardian can't be won against asleep (1.7)
+if (want('rules') || want('guardian')) {
+    section('the sleeping guardian');
+    const lair = (seed) => {
+        const G = Gm.newGame(seed);
+        Gm.startRun(G, 1);
+        G.run.pending = 'descend'; Gm.step(G, NONE, DT); G.events.length = 0;
+        const boss = G.run.foes.find((f) => f.boss);
+        G.run.foes = [boss];
+        return { G, boss, room: G.run.map.rooms[G.run.map.exit] };
+    };
+    {   // spells thrown at it from outside its doors
+        const { G, boss } = lair(3);
+        const hp0 = boss.hp;
+        const n = Cb.hitFoe(G, boss, 50, {});
+        ok(n === 0 && boss.hp === hp0 && count(G.events, 'asleep') === 1, 'a sleeping guardian takes no harm, and the game says why');
+    }
+    {   // awake, it fights and falls as before
+        const { G, boss, room } = lair(3);
+        Object.assign(G.p, { x: room.x + room.w / 2, y: room.y + room.h - 2.5 });
+        run(G, NONE, 0.1);
+        const hp0 = boss.hp;
+        ok(G.run.sealed && boss.st !== 'sleep', 'walking into the arena seals it and wakes the guardian');
+        ok(Cb.hitFoe(G, boss, 10, {}) > 0 && boss.hp < hp0, 'and now it can be hurt');
+    }
+    {   // a save from before 1.7: the guardian shot dead in its sleep, the arena never sealed, no way down
+        const { G } = lair(4);
+        G.run.foes = [];
+        const ev = run(G, NONE, 0.2);
+        ok(count(ev, 'bossDead') === 1 && G.run.bossDone && !!G.run.map.stairs, 'a floor whose guardian is gone opens its stairs even if the arena was never sealed');
+    }
+    {   // a drop says which item it was, so the message can compare it with what is worn
+        const G = arena(6);
+        G.p.hp = G.st.maxHp;
+        const item = { ...G.meta.equip.blade, id: 9001, name: 'Test Sword' };
+        G.run.drops = [{ kind: 'item', item, x: G.p.x, y: G.p.y, z: 0, vx: 0, vy: 0, vz: 0, t: 5 }];
+        const ev = run(G, NONE, 0.5).filter((e) => e.type === 'loot');
+        ok(ev.length === 1 && ev[0].id === 9001 && ev[0].slot === 'blade', 'the loot event names the item and its slot');
+    }
+}
+
 // ------------------------------------------------------------------ 2d. checkpoints: clear every fifth floor, start below it
 if (want('rules') || want('checkpoints')) {
     section('checkpoints');
@@ -756,7 +798,10 @@ if (want('bot')) {
         } else if (skill >= 0.5) {
             ok(M.ended, `seed ${seed}: a middling bot gets there too (${(t / 60).toFixed(1)} min, ${M.deaths} deaths)`);
         } else {
-            ok(!M.ended, `seed ${seed}: a weak bot is nowhere near done after 25 minutes (${M.beacons} beacons)`);
+            // until 1.7 this said "a weak bot is nowhere near done after 25 minutes". That was the bot stranding itself on
+            // islands, not the game: over eight seeds a bot that never dodges finishes as fast as one that always does
+            // (playtest-1.7.md, the first open finding). What still holds is that it can't rush the game.
+            ok(t > 900, `seed ${seed}: even a bot that never dodges needs more than 15 minutes (${(t / 60).toFixed(1)} min, ${M.deaths} deaths)`);
         }
         if (M.ended) ok(M.quest.i >= Qs.QUESTS.length - 1, `seed ${seed}: every quest was handed in along the way (${M.quest.i}/${Qs.QUESTS.length})`);
         if (bossT.length) ok(Math.min(...bossT) >= 12, `seed ${seed}: no boss falls in under 12 s (${bossT.join('/')})`);

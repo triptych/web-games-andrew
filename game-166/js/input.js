@@ -14,6 +14,7 @@ const KEYMAP = {
     KeyQ: 'swap', KeyR: 'potion', KeyF: 'use', KeyV: 'use',
 };
 const EDGES = ['atk', 'cast', 'dash', 'swap', 'potion', 'use'];
+const TAP_MS = 260, TAP_SLOP = 10;       // a touch shorter and stiller than this is a tap, not the stick
 const NO_SCROLL = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Tab'];
 // gamepad buttons: play actions, and what they mean in menus
 const PAD_PLAY = { 0: 'atk', 1: 'dash', 2: 'cast', 3: 'use', 4: 'swap', 5: 'potion', 6: 'dash', 7: 'cast' };
@@ -28,6 +29,7 @@ export class Input {
         this.stick = { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 };
         this.pad = { x: 0, y: 0, prev: [] };
         this.lastDevice = 'keys';
+        this.onTap = null;                  // (clientX, clientY): a quick tap on the stick's half of the screen
         this.onTouch = null;                // called once when a touch is first seen
         this.drinkI = null;                 // a belt slot clicked in the HUD, held like an edge until a step drinks it
 
@@ -58,17 +60,21 @@ export class Input {
     bindStick(zone, el, knob) {
         const R = () => Math.min(70, Math.max(44, window.innerWidth * 0.11));
         const end = (e) => {
-            if (e.pointerId !== this.stick.id) return;
+            if (e.pointerId !== this.stick.id || !this.stick.active) return;
+            // a quick tap that never became a drag is meant for the ground (or the foe) under it
+            if (e.type === 'pointerup' && !this.stick.moved && performance.now() - this.stick.at < TAP_MS) this.onTap?.(e.clientX, e.clientY);
             this.stick.active = false;
             this.stick.x = this.stick.y = 0;
             knob.style.transform = '';
             el.classList.remove('on');
+            // back to its corner: left where a tap landed it would sit over the fight
+            el.style.left = el.style.top = el.style.bottom = '';
         };
         zone.addEventListener('pointerdown', (e) => {
             if (this.stick.active) return;
             e.preventDefault();
             const r = zone.getBoundingClientRect();
-            Object.assign(this.stick, { active: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 });
+            Object.assign(this.stick, { active: true, id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0, at: performance.now(), moved: false });
             el.style.left = `${e.clientX - r.left}px`;
             el.style.top = `${e.clientY - r.top}px`;
             el.style.bottom = 'auto';
@@ -81,6 +87,7 @@ export class Input {
             const rad = R();
             let dx = e.clientX - this.stick.ox, dy = e.clientY - this.stick.oy;
             const d = Math.hypot(dx, dy);
+            if (d > TAP_SLOP) this.stick.moved = true;
             if (d > rad) {
                 // drag the base along so the thumb never runs off the end
                 const k = (d - rad) / d;

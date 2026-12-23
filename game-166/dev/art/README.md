@@ -48,8 +48,21 @@ mirrored is mirrored (`SYMMETRIC_COLS`; the export prints which). The props and 
 resolution, so on a desktop screen (3 device pixels a game pixel) a sheet pixel is a screen pixel, and on a
 2× screen it is 2×2; the left-facing directions are the right-facing ones mirrored.
 
-The floors and walls are not paintings: `js/view/tiles.js` draws them in code from a palette per depth (mossy
-flagstones, root-tangled caverns, the blue heartwood vault) so that any generated map can be tiled.
+**The places and the action poses (1.7.0, fal).** Three images made with fal; the prompts are `PLACES` in
+[prompts.mjs](prompts.mjs):
+
+| Painting | Model | Cost | What it became |
+|---|---|---|---|
+| `terrain` (3×3 textures) | `fal-ai/nano-banana-2`, 1:1, 2K | about $0.12 | `art/terrain.webp`: floor, wall face and wall top for the ruins, the caverns and the heart, each made to repeat |
+| `tall` | `google/nano-banana-3/edit` from `village.webp`, 9:16, 2K | $0.074 | `art/village-tall.webp`: Oakhaven for a phone held upright |
+| `poses` (5×3) | `google/nano-banana-3/edit` from Wick's five directions, 3:2, 2K | $0.076 | `art/hero-act.png` and `js/view/atlas-act.js`: slash, cast and leap in five directions |
+
+```bash
+python3 -I game-166/dev/art/places.py RAW_DIR   # RAW_DIR holds terrain.png, tall.png and poses.png; needs scipy
+```
+
+`js/view/tiles.js` lays the terrain tile by tile over any generated map (8×8 tiles before it repeats, with patches a
+little lighter and darker). If the sheet fails to load it draws the floors in code from the palettes, as before 1.7.
 
 The game icon was painted the same way from the subject in [dev/game-icons.json](../../../dev/game-icons.json), and
 Pip's Lounge sprite with `recraft-v4.1-flash` from [dev/sprite-style.json](../../../dev/sprite-style.json); the repo's

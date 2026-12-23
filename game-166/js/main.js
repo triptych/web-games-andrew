@@ -24,6 +24,7 @@ audio.setVolumes(settings.sfx, settings.music, settings.voice);
 const input = new Input();
 const view = new View(document.getElementById('view'));
 view.setShake(settings.shake !== 'off');
+view.bright = settings.bright;
 const mouse = new Mouse(document.getElementById('view'), view);
 
 let G = newGame(1);          // the title screen has Oakhaven behind it
@@ -40,13 +41,14 @@ const seen = {};             // a count of every sim event drained, for the test
 
 const ui = new UI({
     audio, settings, view,
-    onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.setShake(s.shake !== 'off'); updateTouch(); },
+    onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.setShake(s.shake !== 'off'); view.bright = s.bright; updateTouch(); },
     onDeleteSave: () => { clearSave(); refreshTitle(); },
     act: (a) => { const r = act(G, a); flushEvents(); if (r?.ok) saveGame(G); return r; },
     start: (depth, floor = null) => setOut(depth, floor),
 });
 view.onResize = () => { ui.cache.spots = null; };
 mouse.onHint = (t) => ui.toast(t, 2600);
+input.onTap = (x, y) => mouse.tap(x, y);
 
 // ------------------------------------------------------------------ menus
 function refreshTitle() { document.getElementById('btn-continue').hidden = !hasSave(); }
@@ -62,7 +64,11 @@ document.getElementById('title-menu').addEventListener('click', (e) => {
     audio.ui('click');
     const a = b.dataset.act;
     if (a === 'cloud') { cloudUI.open(); return; }
-    if (a === 'new') startGame(newGame((Date.now() % 1e9) | 0));
+    if (a === 'new') {
+        // a new game takes the only save slot: ask first when there is a game in it
+        const fresh = () => startGame(newGame((Date.now() % 1e9) | 0));
+        if (hasSave()) ui.openOverwrite(loadGame(), fresh); else fresh();
+    }
     else if (a === 'continue') {
         const g = loadGame();
         if (g) startGame(g); else ui.toast('That save could not be read.');

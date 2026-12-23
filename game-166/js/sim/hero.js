@@ -353,7 +353,7 @@ function pickups(G, dt) {
             d.item.fresh = true;
             M.bag.push(d.item);
             d.gone = true;
-            G.events.push({ type: 'loot', rarity: d.item.rarity, name: d.item.name, x: d.x, y: d.y });
+            G.events.push({ type: 'loot', rarity: d.item.rarity, name: d.item.name, slot: d.item.slot, id: d.item.id, x: d.x, y: d.y });
         }
     }
     R.drops = R.drops.filter((d) => !d.gone);

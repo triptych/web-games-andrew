@@ -5,6 +5,10 @@
 // It never touches the game. Each simulation step it turns the current order into the same input a stick
 // and buttons give ({ x, y, atk, use, cast } plus an aim angle), so the sim stays pure and replays the same.
 // Moving with keys, a stick or a pad takes over at once and drops the order.
+//
+// A finger does the same: a tap on the ground, a foe, a chest and so on is a click there (a quick tap on the
+// stick's half of the screen counts too, main passes it to tap()). A finger leaves no resting pointer behind,
+// so it never aims a dash or a spell by itself, and it is given a little more room for error than a mouse.
 
 import { COMBO, PLAYER } from './config.js';
 import { T, idx, tileAt } from './sim/dungeon.js';
@@ -29,17 +33,17 @@ export class Mouse {
         this.marker = null;        // { x, y, c } a ring where the last click landed, for the view
         this.onHint = null;        // (text) => void: says why a click can't be done (main shows a toast)
 
-        const ok = (e) => e.pointerType === 'mouse' || e.pointerType === 'pen';
+        const ok = (e) => e.pointerType === 'mouse' || e.pointerType === 'pen' || e.pointerType === 'touch';
         canvas.addEventListener('pointerdown', (e) => {
             if (!ok(e) || !this.active || (e.button !== 0 && e.button !== 2)) return;
             e.preventDefault();
             this.pt = { x: e.clientX, y: e.clientY };
             this.moveT = performance.now();
-            this.click = { cx: e.clientX, cy: e.clientY, button: e.button };
+            this.click = { cx: e.clientX, cy: e.clientY, button: e.button, fat: e.pointerType === 'touch' };
             if (e.button === 0) { this.held = true; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } }
         });
         canvas.addEventListener('pointermove', (e) => { if (ok(e)) { this.pt = { x: e.clientX, y: e.clientY }; this.moveT = performance.now(); } });
-        const up = (e) => { if (e.button === 0 || e.type !== 'pointerup') this.held = false; };
+        const up = (e) => { if (e.button === 0 || e.type !== 'pointerup') this.held = false; if (e.pointerType === 'touch') this.pt = null; };
         for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(ev, up);
         canvas.addEventListener('pointerleave', () => { if (!this.held) this.pt = null; });
         // the right button casts; it must not open the browser's menu over the game
@@ -53,10 +57,13 @@ export class Mouse {
         if (!on) this.cancel();
     }
 
+    /** A tap that landed somewhere else on the screen (the stick's zone), in client px. */
+    tap(cx, cy) { if (this.active) this.click = { cx, cy, button: 0, fat: true }; }
+
     cancel() { this.order = null; this.click = null; this.held = false; }
 
     /** What a point in the world is: a foe, something to use, a pot to break, a dropped item, or ground. */
-    pick(G, wx, wy) {
+    pick(G, wx, wy, fat = false) {
         const R = G.run, m = R.map;
         // only what the lantern has shown can be clicked (not what is still in the dark)
         const lit = (o) => R.seen[idx(Math.floor(o.x), Math.floor(o.y))] === 1;
@@ -65,11 +72,11 @@ export class Mouse {
         for (const f of R.foes) {
             if (f.hp <= 0 || !lit(f)) continue;
             const d = Math.hypot(wx - f.x, wy - (f.y - 0.35 * (f.big ? 1.4 : 1)));
-            if (d < Math.max(0.6, f.r + 0.3) && d < bd) { bd = d; best = { kind: 'foe', f }; }
+            if (d < Math.max(0.6, f.r + 0.3) + (fat ? 0.35 : 0) && d < bd) { bd = d; best = { kind: 'foe', f }; }
         }
         if (best) return best;
         // things to use: chests, unlit posts (tall: their lamp hangs above), the stairs, waystones
-        const uses = [];
+        const uses = [], more = fat ? 0.25 : 0;
         for (const c of m.chests) if (!c.open) uses.push({ what: 'chest', o: c, h: 0.4 });
         for (const q of m.posts) if (!q.lit) uses.push({ what: 'post', o: q, h: 1.6 });
         if (m.stairs) uses.push({ what: 'stairs', o: m.stairs, h: 0.3 });
@@ -77,9 +84,9 @@ export class Mouse {
         for (const u of uses) {
             if (!lit(u.o)) continue;
             const dx = Math.abs(wx - u.o.x), dy = wy - u.o.y;
-            if (dx < 0.7 && dy < 0.6 && dy > -0.6 - u.h) return { kind: 'use', what: u.what, o: u.o };
+            if (dx < 0.7 + more && dy < 0.6 + more && dy > -0.6 - more - u.h) return { kind: 'use', what: u.what, o: u.o };
         }
-        for (const d of R.drops) if (!d.gone && Math.hypot(wx - d.x, wy - (d.y - 0.2)) < 0.55) return { kind: 'drop', d };
+        for (const d of R.drops) if (!d.gone && Math.hypot(wx - d.x, wy - (d.y - 0.2)) < 0.55 + more) return { kind: 'drop', d };
         for (const pr of m.props) {
             if (!pr.hp || !lit(pr)) continue;
             if (Math.abs(wx - pr.x) < 0.6 && wy - pr.y < 0.6 && wy - pr.y > -0.9) return { kind: 'prop', pr };
@@ -121,7 +128,7 @@ export class Mouse {
                 // right-click: a spell toward the pointer; keep walking if Wick was walking
                 return { ...inp, cast: true, aim: Math.atan2(w.y - p.y, w.x - p.x), ...this.steer(G, dt) };
             }
-            this.newOrder(G, this.pick(G, w.x, w.y));
+            this.newOrder(G, this.pick(G, w.x, w.y, c.fat));
         }
         // held on the ground: the goal follows the pointer
         if (this.held && this.order?.kind === 'go' && this.pt) {

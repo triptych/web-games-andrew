@@ -11,7 +11,8 @@ import { T, W, H, idx, tileAt } from '../sim/dungeon.js';
 import { CHAMPIONS } from '../sim/data.js';
 import { lightRadius, tangible } from '../sim/combat.js';
 import { FRAMES, FACE, BACKDROP, ACTORS, ADENS } from './atlas.js';
-import { paintFloor, PALETTES } from './tiles.js';
+import { ACT } from './atlas-act.js';
+import { paintFloor, PALETTES, FLOOR_PX } from './tiles.js';
 import { FX, pixelText, textWidth } from './fx.js';
 
 const S = TILE_PX;
@@ -33,6 +34,14 @@ export const VILLAGE = {
     windows: [[0.43, 0.27], [0.48, 0.26], [0.535, 0.24], [0.58, 0.27], [0.45, 0.36], [0.56, 0.35]],
     forge: [0.165, 0.53], chimneys: [[0.18, 0.40], [0.445, 0.11], [0.83, 0.33]],
 };
+// the same for the upright painting (art/village-tall.webp), which phones held upright and tall windows get
+export const VILLAGE_TALL = {
+    w: 765, h: 1360,
+    beacons: [[0.438, 0.576], [0.561, 0.576], [0.277, 0.717], [0.735, 0.717], [0.614, 0.787]],
+    windows: [[0.337, 0.283], [0.47, 0.274], [0.591, 0.274], [0.337, 0.321], [0.47, 0.321], [0.587, 0.323], [0.718, 0.322], [0.467, 0.371], [0.586, 0.374], [0.707, 0.371]],
+    forge: [0.131, 0.518], chimneys: [[0.105, 0.42], [0.395, 0.185], [0.92, 0.405]],
+};
+const CAST_POSE = 0.26;        // seconds Wick holds his staff out after a spell
 
 function loadImage(src) {
     return new Promise((res) => {
@@ -82,8 +91,17 @@ export class View {
         this.foeFrames = new Set();
         this.dt = 0;
         const set = (img) => img && { base: img, white: tinted(img, '#ffffff'), red: tinted(img, '#ff3020'), blue: tinted(img, '#80c8ff') };
-        this.assets = Promise.all([loadImage('art/sprites.png'), loadImage('art/village.webp'), loadImage('art/actors.png')]).then(([sheet, village, actors]) => {
+        this.bright = 0.5;          // the Brightness setting, 0..1
+        this.miniTop = 92;          // where the small map starts, in CSS px: under the buttons (the UI says)
+        this.deck = false;          // the touch buttons are on screen
+        this.castT = 0;             // seconds left of the casting pose
+        this.assets = Promise.all(['sprites.png', 'village.webp', 'actors.png', 'hero-act.png', 'terrain.webp', 'village-tall.webp'].map((f) => loadImage('art/' + f))).then(([sheet, village, actors, act, terrain, tall]) => {
             this.village = village;
+            this.villageTall = tall;
+            this.terrain = terrain;
+            this.act = set(act);
+            this.floorKey = null;                    // a floor painted before the stone arrived is painted again
+            if (!tall) { this.noTall = true; this.resize(); }
             this.sprites = set(sheet);
             this.actors = set(actors);
             this.ready = true;
@@ -110,9 +128,12 @@ export class View {
         this.gw = Math.ceil(this.canvas.width / this.zoom);
         this.gh = Math.ceil(this.canvas.height / this.zoom);
         this.lightC.width = this.gw; this.lightC.height = this.gh;
-        // the village painting: cover on wide screens, wider than tall on narrow ones
-        const s = Math.max(cssW / BACKDROP.w, Math.min(cssH / BACKDROP.h, cssW * 1.35 / BACKDROP.w));
-        this.vrect = { s, x: (cssW - BACKDROP.w * s) / 2, y: (cssH - BACKDROP.h * s) / 2, w: BACKDROP.w * s, h: BACKDROP.h * s };
+        // the village painting: an upright screen has its own, which covers it; the wide one covers wide screens
+        // and is let run a little past the sides of squarer ones
+        this.tall = cssH > cssW * 1.15 && !this.noTall;
+        const B = this.tall ? VILLAGE_TALL : BACKDROP;
+        const s = Math.max(cssW / B.w, this.tall ? cssH / B.h : Math.min(cssH / B.h, cssW * 1.35 / B.w));
+        this.vrect = { s, x: (cssW - B.w * s) / 2, y: (cssH - B.h * s) / 2, w: B.w * s, h: B.h * s };
         this.onResize?.();
     }
 
@@ -136,6 +157,7 @@ export class View {
         for (const e of events) {
             if (e.type === 'floor' || e.type === 'depart') { this.floorKey = null; this.cam.init = false; this.fx.clear(); this.anim.clear(); }
             if (e.type === 'home' || e.type === 'death') this.fx.clear();
+            if (e.type === 'cast') this.castT = CAST_POSE;
         }
         if (G.scene === 'dungeon') this.fx.onEvents(G, events);
     }
@@ -143,6 +165,7 @@ export class View {
     frame(G, dt, time) {
         this.t = time;
         this.dt = dt;
+        this.castT = Math.max(0, this.castT - dt);
         this.fx.update(dt);
         this.ctx.imageSmoothingEnabled = false;
         if (G.scene === 'dungeon' && G.run) this.drawDungeon(G, dt);
@@ -152,14 +175,15 @@ export class View {
     // ================================================================== sprites
     /** A frame's size in game px, from the walk sheet or the small sheet. */
     frameSize(name) {
-        const a = this.actors && ACTORS[name];
+        const a = (this.act && ACT[name]) || (this.actors && ACTORS[name]);
         if (a) return [a[2] / ADENS, a[3] / ADENS];
         const f = FRAMES[name];
         return f ? [f[2], f[3]] : null;
     }
     /** Draw a frame with its feet at (x, y) in game px. o: flip, alpha, scale, lift, tint, over, overA. */
     spr(g, name, x, y, o = {}) {
-        let f = this.actors && ACTORS[name], set = this.actors, d = ADENS;
+        let f = this.act && ACT[name], set = this.act, d = ADENS;
+        if (!f) { f = this.actors && ACTORS[name]; set = this.actors; }
         if (!f) { f = FRAMES[name]; set = this.sprites; d = 1; }
         if (!f || !set) return false;
         const [fx, fy, fw, fh, ax] = f;
@@ -189,7 +213,7 @@ export class View {
         const R = G.run, m = R.map, p = G.p, b = this.ctx;
         const P = PALETTES[m.biome] || PALETTES.ruins;
         const key = `${R.floor}:${G.meta.runs}`;
-        if (this.floorKey !== key) { this.floorCanvas = paintFloor(m); this.floorKey = key; }
+        if (this.floorKey !== key) { this.floorCanvas = paintFloor(m, this.terrain); this.floorKey = key; }
 
         // the camera leads a little toward where Wick faces; it never shows past the map's edge
         const lead = p.moving ? 1.2 : 0.4;
@@ -199,7 +223,10 @@ export class View {
         this.cam.x += (tx - this.cam.x) * k; this.cam.y += (ty - this.cam.y) * k;
         const vw = this.gw / S, vh = this.gh / S;
         const cx = vw >= W ? W / 2 : Math.max(vw / 2, Math.min(W - vw / 2, this.cam.x));
-        const cy = vh >= H ? H / 2 : Math.max(vh / 2 - 0.5, Math.min(H - vh / 2 + 0.5, this.cam.y));
+        // on an upright phone the HUD covers the top of the picture and the buttons the bottom: the camera may go that
+        // far past the map's edge, so Wick is never played under them
+        const tile = S * this.zoom / this.dpr, hud = this.deck && this.tall ? [170 / tile, 230 / tile] : [0.5, 0.5];
+        const cy = vh >= H + hud[1] ? H / 2 : Math.max(vh / 2 - hud[0], Math.min(H - vh / 2 + hud[1], this.cam.y));
         const sh = this.fx.offset();
         const ox = Math.round(cx * S - this.gw / 2 + sh.x), oy = Math.round(cy * S - this.gh / 2 + sh.y);
         this.ox = ox; this.oy = oy;
@@ -209,7 +236,13 @@ export class View {
         b.imageSmoothingEnabled = false;
         b.globalAlpha = 1; b.globalCompositeOperation = 'source-over';
         b.fillStyle = P.fog; b.fillRect(0, 0, this.gw, this.gh);
-        b.drawImage(this.floorCanvas, -ox, -oy);
+        // only the part in view, so a phone doesn't scale the whole floor every frame
+        const fx0 = Math.max(0, ox), fy0 = Math.max(0, oy), fx1 = Math.min(W * S, ox + this.gw), fy1 = Math.min(H * S, oy + this.gh);
+        if (fx1 > fx0 && fy1 > fy0) {
+            b.imageSmoothingEnabled = !!this.terrain;
+            b.drawImage(this.floorCanvas, fx0 * FLOOR_PX, fy0 * FLOOR_PX, (fx1 - fx0) * FLOOR_PX, (fy1 - fy0) * FLOOR_PX, fx0 - ox, fy0 - oy, fx1 - fx0, fy1 - fy0);
+            b.imageSmoothingEnabled = false;
+        }
 
         const x0 = Math.max(0, Math.floor(ox / S)), y0 = Math.max(0, Math.floor(oy / S));
         const x1 = Math.min(W - 1, Math.ceil((ox + this.gw) / S)), y1 = Math.min(H - 1, Math.ceil((oy + this.gh) / S));
@@ -313,7 +346,7 @@ export class View {
         const lg = this.lg;
         lg.globalCompositeOperation = 'source-over';
         lg.clearRect(0, 0, this.gw, this.gh);
-        const amb = Math.min(0.97, P.amb + (R.dark ? 0.08 : 0));
+        const amb = Math.min(0.97, (P.amb + (R.dark ? 0.1 : 0)) * (1.25 - this.bright * 0.5));
         lg.fillStyle = P.fog; lg.globalAlpha = amb; lg.fillRect(0, 0, this.gw, this.gh);
         lg.globalAlpha = 1;
         lg.globalCompositeOperation = 'destination-out';
@@ -421,7 +454,7 @@ export class View {
     drawHero(b, G, X, Y) {
         const p = G.p, px = X(p.x), py = Y(p.y);
         const c = Math.cos(p.face), s = Math.sin(p.face);
-        let name, flip = false, bob = 0;
+        let name, flip = false, bob = 0, lungeX = 0, lungeY = 0;
         if (this.actors && ACTORS.hero_0_1) {
             // eight ways from five painted columns; the walk cycle steps with the distance walked
             const d = dir8(p.face);
@@ -431,6 +464,15 @@ export class View {
             const step = busy ? (p.combo === 1 ? 2 : 0) : p.moving && w.mv > 0 ? CYCLE[Math.floor(w.d / 0.36) % 4] : 1;
             name = `hero_${DIR_COL[d]}_${step}`; flip = DIR_FLIP[d];
             if (p.moving && !busy && step === 1) bob = -1;
+            // the painted actions: a leap or dash, the two slashes, the staff spun all the way round, a spell
+            let pose = p.air || p.dashT > 0 ? 'leap' : p.swingT > 0 ? (p.combo === 2 ? 'cast' : 'slash') : this.castT > 0 ? 'cast' : null;
+            if (pose && this.act) {
+                const spin = pose === 'cast' && p.swingT > 0 ? Math.floor((1 - p.swingT / COMBO.hits[2].dur) * 8) : 0;
+                const e = (d + spin) % 8;
+                name = `${pose}_${DIR_COL[e]}`; flip = DIR_FLIP[e]; bob = 0;
+                // a slash carries him forward a step and back
+                if (pose === 'slash') { const h = COMBO.hits[Math.max(0, p.combo)], k = Math.sin(Math.PI * Math.min(1, 1 - p.swingT / h.dur)) * 3; lungeX = c * k; lungeY = s * k; }
+            }
         } else if (p.swingT > 0 || p.dashT > 0 || p.air) { name = p.swingT > 0 ? 'hero_lunge' : 'hero_side'; flip = c < 0; }
         else if (Math.abs(s) > Math.abs(c) * 1.15) name = s > 0 ? 'hero_front' : 'hero_back';
         else { name = 'hero_side'; flip = c < 0; }
@@ -464,7 +506,7 @@ export class View {
         for (const t of this.fx.trail) this.spr(b, t.name, X(t.x), Y(t.y) + 7, { flip: t.flip, alpha: t.life / 0.16 * 0.45, tint: 'blue' });
         this.shadow(b, px, py + 6, p.air ? Math.max(2, 6 - p.z * 2) : 6);
         const hurtBlink = p.inv > 0 && !p.dashT && !p.air && Math.floor(this.t * 20) % 2 === 0;
-        const ok = this.spr(b, name, px, py + 7 - lift + bob, { flip, alpha: hurtBlink ? 0.45 : 1 });
+        const ok = this.spr(b, name, px + lungeX, py + 7 - lift + bob + lungeY, { flip, alpha: hurtBlink ? 0.45 : 1 });
         if (!ok) { b.fillStyle = '#ff8a3a'; b.fillRect(px - 5, py - 12 - lift, 10, 14); }
         // the swing: a bright crescent sweeping across its arc
         if (p.swingT > 0 && p.combo >= 0) {
@@ -670,8 +712,9 @@ export class View {
 
     // ================================================================== minimap
     drawMinimap(G) {
-        const wide = this.cssW >= 700 && this.cssH >= 420;
-        if (!wide && !this.bigMap) return;
+        // a small screen gives the map's place to the guardian's health bar during that fight
+        const small = this.cssW < 700 || this.cssH < 420;
+        if (small && !this.bigMap && G.run.sealed && !G.run.bossDone) return;
         const R = G.run, m = R.map, mg = this.mg;
         if (this.miniT == null || this.t - this.miniT > 0.25 || this.t < this.miniT) {
             this.miniT = this.t;
@@ -707,7 +750,7 @@ export class View {
         const sc = big ? Math.max(2, Math.floor(Math.min(this.canvas.width * 0.92 / W, this.canvas.height * 0.75 / H))) : Math.round(2 * dpr);
         const w = W * sc, h = H * sc;
         const x = big ? Math.round((this.canvas.width - w) / 2) : Math.round(this.canvas.width - w - 12 * dpr);
-        const y = big ? Math.round((this.canvas.height - h) / 2) : Math.round(92 * dpr);
+        const y = big ? Math.round((this.canvas.height - h) / 2) : Math.round(this.miniTop * dpr);
         const pad = 3 * dpr;
         g.globalAlpha = big ? 0.94 : 0.82;
         g.fillStyle = '#0b0a10'; g.fillRect(x - pad, y - pad, w + pad * 2, h + pad * 2);
@@ -732,9 +775,12 @@ export class View {
         g.fillStyle = bgG; g.fillRect(0, 0, c.width, c.height);
         const sx = v.x * dpr, sy = v.y * dpr, sw = v.w * dpr, sh = v.h * dpr;
         const P = (fx, fy) => [sx + fx * sw, sy + fy * sh];
-        if (this.village) g.drawImage(this.village, sx, sy, sw, sh);
+        const V = this.tall ? VILLAGE_TALL : VILLAGE, pic = this.tall ? this.villageTall : this.village;
+        g.imageSmoothingEnabled = sw < (pic?.width || 0) * 1.5;      // smooth when shrunk, crisp pixels when enlarged
+        if (pic) g.drawImage(pic, sx, sy, sw, sh);
+        g.imageSmoothingEnabled = false;
         // feather the painting into the forest at its top and bottom edges
-        if (sy > 0) {
+        if (sy > 1) {
             for (const [ya, yb] of [[sy, sy + 40 * dpr], [sy + sh, sy + sh - 40 * dpr]]) {
                 const gr = g.createLinearGradient(0, ya, 0, yb);
                 gr.addColorStop(0, '#0e1a1a'); gr.addColorStop(1, 'rgba(14,26,26,0)');
@@ -745,16 +791,16 @@ export class View {
         // dusk: darker while the beacons are dark
         g.fillStyle = `rgba(14,18,44,${0.42 - lit * 0.05})`;
         g.fillRect(0, 0, c.width, c.height);
-        const u = sw / BACKDROP.w;      // device px per painting px
+        const u = this.tall ? sw / VILLAGE_TALL.w * 1.5 : sw / BACKDROP.w;      // device px per painting px (the upright one is painted larger)
         const glow = (x, y, r, col, a) => {
             const gr = g.createRadialGradient(x, y, 0, x, y, r);
             gr.addColorStop(0, hexA(col, a)); gr.addColorStop(1, hexA(col, 0));
             g.fillStyle = gr; g.fillRect(x - r, y - r, r * 2, r * 2);
         };
         g.globalCompositeOperation = 'lighter';
-        for (const [fx, fy] of VILLAGE.windows) { const [x, y] = P(fx, fy); glow(x, y, 16 * u, '#ffb35a', 0.35 + 0.05 * Math.sin(this.t * 3 + fx * 9)); }
-        { const [x, y] = P(...VILLAGE.forge); glow(x, y, 34 * u, '#ff7a2a', 0.42 + 0.12 * Math.sin(this.t * 7) + 0.06 * Math.sin(this.t * 17)); }
-        VILLAGE.beacons.forEach(([fx, fy], i) => {
+        for (const [fx, fy] of V.windows) { const [x, y] = P(fx, fy); glow(x, y, 16 * u, '#ffb35a', 0.35 + 0.05 * Math.sin(this.t * 3 + fx * 9)); }
+        { const [x, y] = P(...V.forge); glow(x, y, 34 * u, '#ff7a2a', 0.42 + 0.12 * Math.sin(this.t * 7) + 0.06 * Math.sin(this.t * 17)); }
+        V.beacons.forEach(([fx, fy], i) => {
             const [x, y] = P(fx, fy - 0.07);
             if (i < lit) {
                 const f = 1 + 0.06 * Math.sin(this.t * 8 + i) + 0.03 * Math.sin(this.t * 21 + i * 2);
@@ -765,7 +811,7 @@ export class View {
         g.globalCompositeOperation = 'source-over';
         // chimney smoke
         if (Math.random() < dt * 6) {
-            const [fx, fy] = VILLAGE.chimneys[(Math.random() * VILLAGE.chimneys.length) | 0];
+            const [fx, fy] = V.chimneys[(Math.random() * V.chimneys.length) | 0];
             this.smoke.push({ x: fx, y: fy, t: 0, r: 2 + Math.random() * 2 });
         }
         for (const s of this.smoke) { s.t += dt; s.y -= dt * 0.025; s.x += dt * 0.008; }

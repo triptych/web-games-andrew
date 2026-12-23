@@ -11,6 +11,8 @@
  *   Oakhaven, the touch deck appears in the Deepwood, the stick moves Pip, the buttons swing,
  *   dash and cast, every control is ≥ 44 px and on screen, a sheet opened by a tap stays open
  *   after the finger lifts, no sideways scroll, the canvas matches the visible viewport.
+ *   Also a tap on the ground walks Wick there, nothing overlaps in a guardian fight, the skill tree and
+ *   the title menu fit, and messages stay off the touch buttons.
  * nostorage: localStorage throws; the game still boots and plays.
  * Fails on any console error, page error or failed request.
  *
@@ -270,6 +272,11 @@ async function desktop() {
     });
     check(eight.join(',') === 'hero_2,hero_1,hero_0,hero_1<,hero_2<,hero_3<,hero_4,hero_3', `Wick has eight facings (${eight.join(',')})`);
 
+    await Q(page, () => {
+        window.__frames = new Set();
+        const rec = () => { if (!window.__frames) return; window.__frames.add(__ld.view.heroFrame); requestAnimationFrame(rec); };
+        requestAnimationFrame(rec);
+    });
     await page.keyboard.press('Space');
     await until(page, () => (__ld.seen.swing || 0) >= 1, 'Space swings (the press reaches a sim step)');
     await page.keyboard.press('Shift');
@@ -278,6 +285,16 @@ async function desktop() {
     await until(page, () => __ld.G.p.dashT <= 0 && !__ld.G.p.air, 'the dash ends');
     await page.keyboard.press('KeyE');
     await until(page, () => (__ld.seen.cast || 0) >= 1, 'E casts a spell');
+    await page.waitForTimeout(300);
+    const acts = await Q(page, async () => {
+        // the painted actions one by one, each held long enough to be drawn
+        const p = __ld.G.p, v = __ld.view, out = [];
+        for (const f of window.__frames) if (/^(slash|cast|leap)/.test(f)) out.push(f);
+        window.__frames = null;
+        return out;
+    });
+    check(['slash', 'leap', 'cast'].filter((n) => acts.some((f) => f.startsWith(n))).length >= 2, `Wick swings, leaps and casts in painted poses (${acts.join(' ')})`);
+    check(await Q(page, () => !!(__ld.view.terrain && __ld.view.villageTall && __ld.view.act)), 'the stone, the upright Oakhaven and the poses are loaded');
 
     // the mouse: click the ground to walk there, click a post, a chest or a foe to go and use or fight it
     await mousePlay(page);
@@ -314,6 +331,11 @@ async function desktop() {
     const snap = await Q(page, () => ({ floor: __ld.G.run && __ld.G.run.floor, kills: __ld.G.run && __ld.G.run.kills, scene: __ld.G.scene }));
     await click(page, '#pause-menu [data-act="quit"]');
     await until(page, () => __ld.mode === 'title' && !document.getElementById('btn-continue').hidden, 'Save & Quit returns to the title with Continue');
+    // New Game must not write over the saved game without asking
+    await click(page, '#title-menu [data-act="new"]');
+    await until(page, () => !document.getElementById('overwrite').hidden && /level \d/.test(document.getElementById('over-text').textContent) && document.activeElement?.id === 'over-no', 'New Game asks before writing over a save, with Keep my game focused');
+    await page.keyboard.press('Escape');
+    await until(page, () => document.getElementById('overwrite').hidden && __ld.mode === 'title', 'Escape keeps the game');
     await click(page, '#title-menu [data-act="continue"]');
     await until(page, (s) => __ld.mode === 'play' && __ld.G.scene === s.scene && (!__ld.G.run || (__ld.G.run.floor === s.floor && __ld.G.run.kills === s.kills)),
         'Continue restores the saved game', 30000, snap);
@@ -427,6 +449,7 @@ async function phone(w, h) {
     }), sels);
 
     check(await backLinkOk(page), '← Games link is on top');
+    for (const z of await sizes(['#title-menu [data-act="new"]', '#title-menu [data-act="cloud"]'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
     await tapSel('#title-menu [data-act="new"]');
     await until(page, () => __ld.mode === 'play' && __ld.G.scene === 'village' && !document.getElementById('intro').hidden, 'a tap on New Game opens Oakhaven with the opening talk');
     for (const z of await sizes(['#intro-next', '#intro-skip'])) check(z.ok, `${z.s} is at least 44 px and on screen`);
@@ -444,6 +467,11 @@ async function phone(w, h) {
     await shot(page, `phone-${w}x${h}-npc`);
     await tapSel('#npc .sheet-foot [data-close]');
     await until(page, () => document.getElementById('npc').hidden, 'a tap on Close closes it');
+
+    // the skill tree: every skill inside the sheet, none cut off at the side
+    await Q(page, () => { __ld.G.meta.points = 2; __ld.ui.openSatchel(__ld.G, 'skills'); });
+    check(await Q(page, () => { const n = [...document.querySelectorAll('#satchel .node')]; return n.length >= 18 && n.every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && e.scrollWidth <= e.clientWidth + 1; }); }), 'every skill fits the width of the screen');
+    await Q(page, () => { __ld.ui.closeAll(); __ld.G.meta.points = 0; });
 
     await tapSel('#v-go');
     await until(page, () => __ld.G.scene === 'dungeon' && !document.getElementById('touch').hidden, 'a tap on Into the Deepwood starts a run with the touch deck');
@@ -472,6 +500,56 @@ async function phone(w, h) {
         await page.waitForTimeout(250);
     }
     await shot(page, `phone-${w}x${h}`);
+
+    // a tap on the ground: Wick walks there. Once on the canvas, once inside the stick's half of the screen
+    for (const side of ['right', 'left']) {
+        const g = await Q(page, async (side) => {
+            const G = __ld.G, p = G.p, m = G.run.map;
+            G.run.foes = []; p.hp = G.st.maxHp; G.run.seen.fill(1); __ld.mouse.cancel();
+            const { W, H, T } = await import('./js/sim/dungeon.js');
+            const { clearWalk } = await import('./js/sim/path.js');
+            const spots = [];
+            for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) if (m.tiles[y * W + x] === T.FLOOR) spots.push([x + 0.5, y + 0.5]);
+            spots.sort((a, b) => Math.hypot(a[0] - p.x, a[1] - p.y) - Math.hypot(b[0] - p.x, b[1] - p.y));
+            for (const [sx, sy] of spots.slice(0, 300)) {
+                p.x = sx; p.y = sy; m.props = m.props?.filter((q) => Math.hypot(q.x - sx, q.y - sy) > 6);
+                __ld.view.snap?.();
+                await new Promise((r) => setTimeout(r, 450));
+                for (let k = 0; k < 60; k++) {
+                    const a = k / 20 * Math.PI * 2, r = 1.6 + Math.floor(k / 20) * 0.7, x = sx + Math.cos(a) * r, y = sy + Math.sin(a) * r;
+                    if (m.tiles[Math.floor(y) * W + Math.floor(x)] !== T.FLOOR || !clearWalk(m, sx, sy, x, y)) continue;
+                    const s = __ld.view.toScreen(x, y), at = document.elementFromPoint(s.x, s.y)?.id;
+                    const o = __ld.mouse.pick(G, x, y, true);
+                    if (o.kind === 'go' && at === (side === 'left' ? 'stick-zone' : 'view')) return { x, y, sx: s.x, sy: s.y };
+                }
+            }
+            return null;
+        }, side);
+        if (!check(!!g, `a spot to tap on the ${side}`)) continue;
+        await page.touchscreen.tap(g.sx, g.sy);
+        await until(page, (g) => Math.hypot(__ld.G.p.x - g.x, __ld.G.p.y - g.y) < 0.6, `a tap on the ground walks Wick there (${side === 'left' ? "on the stick's half" : 'on the open picture'})`, 30000, g);
+    }
+
+    // a guardian fight: its health bar, Wick's own bars, the buttons and the messages all keep apart
+    await Q(page, () => { __ld.G.run.pending = 'descend'; });
+    await until(page, () => __ld.G.run?.floor === 1, 'down to the guardian');
+    await Q(page, () => {
+        const G = __ld.G, a = G.run.map.rooms[G.run.map.exit];
+        Object.assign(G.p, { x: a.x + a.w / 2, y: a.y + a.h - 2.5, hp: G.st.maxHp, inv: 60 });
+    });
+    await until(page, () => !document.getElementById('boss-bar').hidden, "the guardian's health bar shows");
+    await Q(page, () => __ld.ui.toast('A message to look at, long enough to take two lines on a narrow phone', 9000));
+    await page.waitForTimeout(500);
+    const clash = await Q(page, () => {
+        const box = (s) => { const e = document.querySelector(s), r = e.getBoundingClientRect(); return e.hidden || !r.width ? null : r; };
+        const hit = (a, b) => a && b && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+        const out = [];
+        for (const [a, bs] of [['#boss-bar', ['#hud-stats', '#hud-kit', '#btn-map', '#btn-bag', '#btn-pause', '#back-link']], ['#toasts', ['#t-atk', '#t-dash', '#t-cast', '#t-use', '#t-potion', '#hud-stats', '#boss-bar']], ['#hud-floor', ['#back-link', '#hud-stats', '#btn-map']]])
+            for (const b of bs) if (hit(box(a), box(b))) out.push(`${a} × ${b}`);
+        return out;
+    });
+    check(clash.length === 0, `nothing overlaps in a guardian fight${clash.length ? ': ' + clash.join(', ') : ''}`);
+    await shot(page, `phone-${w}x${h}-guardian`);
 
     await tapSel('#btn-pause');
     await until(page, () => !document.getElementById('pause').hidden, 'tapping ❚❚ pauses');

@@ -309,6 +309,8 @@ function pickTarget(G, bot) {
     return best;
 }
 
+const OUT = (map) => ({ kind: 'out', x: map.entry.x, y: map.entry.y });
+
 /** What to walk to when nothing is fighting: loot, then chests and posts, then unexplored rooms, then the way on. */
 function pickGoal(G, bot) {
     const p = G.p, R = G.run, M = G.meta, S = G.st, map = R.map;
@@ -326,7 +328,9 @@ function pickGoal(G, bot) {
         if (reach(drop) === Infinity) bot.skipped.add(drop.id); else return { x: drop.x, y: drop.y };
     }
     const lowHp = p.hp < S.maxHp * 0.3 && !M.belt.length;
-    // go home when it's gone badly
+    const stranded = tileAt(map, p.x, p.y) === T.FLOOR && pathLen(G, bot, map.entry.x, map.entry.y) < 0;
+    // go home when it's gone badly (off an island first: no waystone can be walked to from one)
+    if (lowHp && stranded) return OUT(map);
     if (lowHp) return homeGoal(G, bot);
     // unopened chests and unlit posts we can walk to
     let best = null; bd = Infinity;
@@ -342,7 +346,7 @@ function pickGoal(G, bot) {
     }
     if (best && bd < Infinity) return best;
     // stranded on an island (its chest open): jump back
-    if (tileAt(map, p.x, p.y) === T.FLOOR && pathLen(G, bot, map.entry.x, map.entry.y) < 0) return { kind: 'out', x: map.entry.x, y: map.entry.y };
+    if (stranded) return OUT(map);
     // relic chests on islands: leap over
     for (const isl of map.islands) {
         const c = map.chests.find((ch) => ch.x === isl.x && ch.y === isl.y);
