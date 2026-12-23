@@ -1,13 +1,18 @@
 // Sound. The music, effects and voices are ElevenLabs recordings in audio/; every effect also has a
 // small Web Audio synth fallback, used until its file has loaded or if it never does (file://, offline).
 //
-// The score is adaptive: one track per place (Oakhaven, each biome, the boss), crossfaded, through a
+// The score is adaptive: one track per place (Oakhaven, each biome, the Mistdeep, each guardian), crossfaded, through a
 // low-pass filter that opens when foes are hunting you and closes again when the floor is calm.
 // The context is made on the first user gesture; ../lib/page-audio.js suspends it in a hidden tab.
 
+import { isMistdeep } from './sim/data.js';
+
 const SFX = ['anvil', 'beacon', 'chest', 'clank', 'click', 'coin', 'dash', 'fire', 'frost', 'gears', 'goblin', 'heavy', 'hit', 'hurt',
     'leap', 'levelup', 'loot', 'pickup', 'potion', 'roar', 'slime', 'spark', 'stairs', 'swing', 'swing3', 'telegraph', 'wisp'];
-const TRACKS = ['hub', 'ruins', 'caverns', 'heart', 'boss', 'victory'];
+// audio/music-<name>.mp3: hub (Oakhaven), ruins, caverns, heart, mistdeep; a guardian's own (Mossback's is `boss`);
+// and the victory stinger
+const BOSS_TRACK = { troll: 'boss', gearmother: 'gearmother', warden: 'warden' };
+const OVERLAP = 1.9;      // seconds a looping track's next pass starts before this one has faded out
 // synth stand-ins: [freq, to, dur, type, vol]
 const SYNTH = {
     swing: [900, 300, 0.08, 'sawtooth', 0.06], swing3: [600, 160, 0.18, 'sawtooth', 0.08], hit: [220, 90, 0.08, 'square', 0.12], heavy: [140, 50, 0.2, 'square', 0.16],
@@ -25,7 +30,7 @@ export class Audio {
         this.sfxVol = 0.8; this.musicVol = 0.6; this.voiceVol = 0.9;
         this.buf = {};            // name → AudioBuffer
         this.last = {};           // name → time last played (throttle)
-        this.tracks = {};         // name → { el, gain }
+        this.tracks = {};         // name → { el, spare, gain }: spare is the element the next pass plays on
         this.current = null;
         this.calm = 1;            // 1 calm … 0 in battle
         this.voiceSrc = null;
@@ -137,26 +142,49 @@ export class Audio {
             tr.gain.gain.cancelScheduledValues(t);
             tr.gain.gain.setTargetAtTime(0, t, 0.6);
             clearTimeout(tr.stopT);
-            tr.stopT = setTimeout(() => { if (this.current !== n) tr.el.pause(); }, 4000);
+            tr.stopT = setTimeout(() => { if (this.current !== n) { tr.el.pause(); tr.spare?.pause(); } }, 4000);
         }
         this.current = name;
         if (!name) return;
         let tr = this.tracks[name];
         if (!tr) {
-            const el = new window.Audio(`audio/music-${name}.mp3`);
-            el.loop = name !== 'victory';
-            el.preload = 'auto';
             const gain = this.ctx.createGain(); gain.gain.value = 0;
-            try { this.ctx.createMediaElementSource(el).connect(gain); } catch { return; }
+            const el = this.trackEl(name, gain);
+            if (!el) return;
             gain.connect(this.filter);
-            tr = this.tracks[name] = { el, gain };
-            if (name === 'victory') el.addEventListener('ended', () => { if (this.current === 'victory') this.playMusic(this.after || 'hub'); });
+            tr = this.tracks[name] = { el, spare: null, gain };
         }
         clearTimeout(tr.stopT);
         if (name === 'victory') tr.el.currentTime = 0;
         tr.el.play().catch(() => {});
         tr.gain.gain.cancelScheduledValues(t);
         tr.gain.gain.setTargetAtTime(1, t, name === 'victory' ? 0.05 : 0.8);
+    }
+    trackEl(name, gain) {
+        const el = new window.Audio(`audio/music-${name}.mp3`);
+        el.preload = 'auto';
+        try { this.ctx.createMediaElementSource(el).connect(gain); } catch { return null; }
+        el.addEventListener('ended', () => {
+            if (this.current !== name) return;
+            if (name === 'victory') this.playMusic(this.after || 'hub');
+            // the next pass normally started already; if it couldn't, go round on this element
+            else if (this.tracks[name].el === el) { el.currentTime = 0; el.play().catch(() => {}); }
+        });
+        return el;
+    }
+    /** Every track fades in and out at its ends, so its next pass starts on a second element while this one is
+     *  still fading: no gap at the seam. */
+    loopMusic() {
+        const name = this.current, tr = name && this.tracks[name];
+        if (!tr || name === 'victory' || tr.el.paused || !(tr.el.duration > OVERLAP * 4)) return;
+        const left = tr.el.duration - tr.el.currentTime;
+        if (left > 15) return;
+        if (!tr.spare) tr.spare = this.trackEl(name, tr.gain);
+        if (!tr.spare || left > OVERLAP || tr.turning) return;
+        const next = tr.spare;
+        tr.turning = true;
+        next.currentTime = 0;
+        next.play().then(() => { tr.spare = tr.el; tr.el = next; tr.turning = false; }, () => { tr.turning = false; });
     }
     stinger(name, after) { this.after = after; this.playMusic(name); }
 
@@ -167,16 +195,18 @@ export class Audio {
         if (mode === 'play' && G.scene === 'dungeon' && G.run) {
             const R = G.run;
             const boss = R.foes.find((f) => f.boss && f.hp > 0);
-            want = R.sealed && boss && !R.bossDone ? 'boss' : R.map.biome;
+            const fight = R.sealed && boss && !R.bossDone;
+            want = fight ? BOSS_TRACK[boss.kind] || 'boss' : isMistdeep(R.depth) ? 'mistdeep' : R.map.biome;
             // battle: any foe close by that knows you're there
             const p = G.p;
             let hunt = 0;
             for (const f of R.foes) if (f.aware && f.hp > 0 && Math.abs(f.x - p.x) + Math.abs(f.y - p.y) < 12) { hunt++; if (hunt > 1) break; }
-            const target = hunt || want === 'boss' ? 0 : 1;
+            const target = hunt || fight ? 0 : 1;
             this.calm += (target - this.calm) * Math.min(1, dt * (target ? 0.4 : 2.5));
         } else this.calm += (1 - this.calm) * Math.min(1, dt);
         if (this.current !== 'victory') this.playMusic(want);
         else this.after = want;
+        this.loopMusic();
         const f = 900 + (1 - this.calm) * 19000;
         this.filter.frequency.setTargetAtTime(f, this.ctx.currentTime, 0.1);
     }

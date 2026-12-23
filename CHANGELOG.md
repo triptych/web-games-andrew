@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Lanterns of the Deepwood** (game-166) v1.7.0: a playtest pass asked for by the owner. The findings, done and still open, are in [playtest-1.7.md](game-166/playtest-1.7.md).
+  - **Fixed**: a sleeping guardian could be killed from the doorway, which left the floor without stairs (stuck saves recover), and New Game wrote over a saved game without asking.
+  - **Painted floors and walls** for all three places, **an upright Oakhaven** for phones, and **slash, cast and leap poses** for Wick ([dev/art/places.py](game-166/dev/art/places.py), three fal images).
+  - **Phones**: tap to move, a small map, 44 px buttons, a skill tree that fits, and a guardian's health bar, messages and place names that no longer cover the controls.
+  - **Music** for Gearmother, the Hollow Warden and the Mistdeep (fal, `elevenlabs/music/v2.5`), and loops without a gap.
+  - A Brightness setting, health and gold in a clearer font, and gear pickups that say when they beat what you wear.
 - **SAGEBOUND** (game-162) v1.2.0: the four most wanted changes from [its playtest](game-162/playtest-1.1.md).
   - **Walking animations**: all 26 hero looks step toward you, away and to the side, in Hearthmere, the dungeons and on the world map ([dev/art/walk.py](game-162/dev/art/walk.py), 26 fal images, about $1.59). A device loads only the sheet of the hero it shows (about 37 KB).
   - **The way to the Guild**: a gold arrow leads new players to its door, the Recruit tab hires three companions who suit you in one tap, and the World Gate asks before a lone hero sets out.

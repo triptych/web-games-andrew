@@ -12,6 +12,7 @@
     --common: #e8e0d0;
     --enchanted: #6fc3ff;
     --relic: #ffb347;
+    --num: 'Alegreya Sans', system-ui, sans-serif;      /* numbers: Pixelify's 7 and 1 look alike when small */
     --pixel: 'Pixelify Sans', 'Trebuchet MS', system-ui, sans-serif;
     --safe-t: env(safe-area-inset-top, 0px);
     --safe-b: env(safe-area-inset-bottom, 0px);
@@ -45,6 +46,7 @@ b { color: var(--accent); font-weight: 700; }
     background: rgba(0, 0, 0, 0.55); padding: 6px 12px; border-radius: 6px;
     border: 1px solid rgba(255, 255, 255, 0.25);
 }
+#back-link::after { content: ''; position: absolute; inset: -8px -8px -7px; }     /* finger-sized, looking the same */
 #back-link:hover { background: rgba(0, 0, 0, 0.8); }
 
 /* ---------------------------------------------------------------- buttons */
@@ -57,7 +59,7 @@ b { color: var(--accent); font-weight: 700; }
     touch-action: manipulation;
 }
 .btn { padding: 8px 16px; font-family: var(--pixel); font-size: 17px; letter-spacing: 0.02em; }
-.btn.small { min-height: 36px; padding: 4px 12px; font-size: 14px; }
+.btn.small { min-height: 44px; padding: 4px 12px; font-size: 14px; }
 .btn.primary { background: linear-gradient(#e0a24a, #b06a26); color: #2a1608; border-color: #ffd48a; text-shadow: 0 1px 0 rgba(255, 230, 180, 0.5); }
 .btn.danger { background: linear-gradient(#6a2a22, #4a1a16); }
 .btn:disabled, .btn.off { opacity: 0.45; cursor: default; filter: saturate(0.4); }
@@ -82,7 +84,7 @@ b { color: var(--accent); font-weight: 700; }
 .bar.mp i { background: linear-gradient(#7fb8ff, #3a6ad0); }
 .bar.xp { height: 8px; }
 .bar.xp i { background: linear-gradient(#ffe08a, #c09030); }
-.bar span { position: absolute; inset: 0; font-size: 11px; line-height: 14px; text-align: center; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
+.bar span { position: absolute; inset: 0; font: 700 13px/14px var(--num); font-variant-numeric: lining-nums tabular-nums; text-align: center; text-shadow: 0 1px 0 #000, 0 0 3px #000; }
 .bar.xp span { line-height: 6px; font-size: 0; }
 #lvl-text { display: none; }
 #hud-kit { position: absolute; top: calc(98px + var(--safe-t)); left: calc(10px + var(--safe-l)); display: flex; gap: 8px; align-items: center; }
@@ -101,7 +103,7 @@ b { color: var(--accent); font-weight: 700; }
 #hud-floor { position: absolute; top: calc(12px + var(--safe-t)); left: 50%; transform: translateX(-50%); font-size: 15px; color: var(--accent); text-shadow: 0 2px 0 #000; white-space: nowrap; }
 #hud-right { position: absolute; top: calc(8px + var(--safe-t)); right: calc(10px + var(--safe-r)); display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .hud-btns { display: flex; gap: 6px; }
-#hud-carry { display: flex; gap: 8px; font-size: 14px; text-shadow: 0 1px 0 #000; align-items: center; }
+#hud-carry { display: flex; gap: 8px; font: 700 15px/1.2 var(--num); font-variant-numeric: lining-nums; text-shadow: 0 1px 0 #000; align-items: center; }
 #hud-carry span { display: inline-flex; align-items: center; gap: 2px; }
 #hud-omens { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 46vw; }
 #hud-omens .omen { font-size: 11px; padding: 2px 6px; border-radius: 9px; background: rgba(40, 30, 60, 0.75); border: 1px solid rgba(190, 160, 255, 0.45); color: #d9ccff; text-shadow: 0 1px 0 #000; }
@@ -133,7 +135,7 @@ b { color: var(--accent); font-weight: 700; }
 .leave-carry { margin: 8px 0; }
 .belt-list .belt-empty { opacity: 0.6; border-style: dashed; }
 .belt-list .belt-empty .ico-box { border: 1px dashed rgba(255, 220, 160, 0.25); }
-#v-beacons { font-family: var(--pixel); color: var(--accent); background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
+#v-beacons { font: 700 16px/1.2 var(--num); font-variant-numeric: lining-nums; color: var(--accent); background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
 .spot {
     position: absolute; transform: translate(-50%, -50%); white-space: nowrap;
     padding: 6px 12px 6px 8px; font-family: var(--pixel); font-size: 14px;
@@ -208,7 +210,7 @@ p { line-height: 1.4; margin: 6px 0; }
 .sheet-foot .purse { margin-right: auto; }
 .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 .row input[type=range] { width: 55%; accent-color: var(--accent); min-height: 32px; }
-select { font: inherit; min-height: 40px; background: #34241a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; }
+select { font: inherit; min-height: 44px; background: #34241a; color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 0 8px; }
 #settings .btn { width: 100%; margin-top: 8px; }
 .version { text-align: center; color: var(--dim); font-size: 12px; margin-top: 12px; }
 table { border-collapse: collapse; width: 100%; }
@@ -226,6 +228,11 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
     #title { justify-content: center; align-items: flex-end; }
     .title-sheet { margin: 0 0 2vh; }
 }
+/* upright: the part of the painting with Wick and his lantern, above the menu instead of behind it */
+@media (max-aspect-ratio: 4/5) {
+    #title { background-size: auto 60%; background-position: 21% 0; }
+    #title::before { background: linear-gradient(180deg, rgba(12, 20, 18, 0) 42%, #0c1412 60%); }
+}
 
 /* lists of things to buy, upgrade or learn */
 .list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
@@ -236,21 +243,21 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
 .item .name { font-family: var(--pixel); font-size: 15px; }
 .item .sub { font-size: 14px; color: var(--dim); line-height: 1.25; }
 .item .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
-.item .acts .btn { min-height: 40px; padding: 4px 10px; font-size: 14px; }
+.item .acts .btn { min-height: 44px; padding: 4px 10px; font-size: 14px; }
 .rar-common { color: var(--common); } .rar-enchanted { color: var(--enchanted); } .rar-relic { color: var(--relic); }
 .ico-box.rar-enchanted { box-shadow: inset 0 0 10px rgba(111, 195, 255, 0.4); } .ico-box.rar-relic { box-shadow: inset 0 0 12px rgba(255, 179, 71, 0.55); }
 .aff { display: block; font-size: 13px; color: #cfe0c0; }
 .aff.relic { color: var(--relic); }
 .cmp-up { color: var(--good); } .cmp-down { color: var(--bad); }
-.cost { display: inline-flex; gap: 8px; flex-wrap: wrap; font-family: var(--pixel); font-size: 14px; align-items: center; }
+.cost { display: inline-flex; gap: 8px; flex-wrap: wrap; font: 700 15px/1.2 var(--num); font-variant-numeric: lining-nums; align-items: center; }
 .cost span { display: inline-flex; align-items: center; gap: 2px; }
 .cost .no { color: var(--bad); }
-.purse { display: flex; gap: 10px; flex-wrap: wrap; font-family: var(--pixel); font-size: 15px; align-items: center; }
+.purse { display: flex; gap: 10px; flex-wrap: wrap; font: 700 16px/1.2 var(--num); font-variant-numeric: lining-nums; align-items: center; }
 .purse span { display: inline-flex; align-items: center; gap: 3px; }
 #v-purse { background: rgba(28, 20, 15, 0.8); border: 1px solid var(--line); border-radius: 8px; padding: 4px 10px; }
 .ico { display: inline-block; image-rendering: pixelated; background-image: url(art/sprites.png); background-repeat: no-repeat; vertical-align: middle; }
 .tabs { display: flex; gap: 6px; margin: 10px 0 4px; flex-wrap: wrap; }
-.tab { padding: 6px 12px; font-family: var(--pixel); font-size: 15px; min-height: 40px; }
+.tab { padding: 6px 12px; font-family: var(--pixel); font-size: 15px; min-height: 44px; }
 .tab.on { background: linear-gradient(#e0a24a, #b06a26); color: #2a1608; }
 .gear-slots { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
 @media (min-width: 640px) { .gear-slots { grid-template-columns: repeat(4, 1fr); } }
@@ -258,18 +265,18 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
 .slot .lbl { color: var(--dim); font-family: var(--pixel); font-size: 12px; }
 .detail { margin-top: 8px; padding: 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); }
 .stats { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; font-size: 15px; }
-.stats div:nth-child(even) { text-align: right; font-family: var(--pixel); color: var(--accent); }
+.stats div:nth-child(even) { text-align: right; font-family: var(--num); font-weight: 700; font-variant-numeric: lining-nums; color: var(--accent); }
 
 /* the skill tree */
-.tree { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tree { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .path { display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 8px; background: rgba(0, 0, 0, 0.2); border-top: 3px solid var(--pc); }
 .path h4 { margin: 0 0 2px; text-align: center; font-family: var(--pixel); font-weight: 400; font-size: 13px; color: var(--pc); }
-.node { font: inherit; font-size: 13px; line-height: 1.15; min-height: 44px; padding: 4px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(40, 30, 22, 0.9); color: var(--dim); cursor: pointer; }
+.node { min-width: 0; overflow-wrap: anywhere; font: inherit; font-size: 13px; line-height: 1.15; min-height: 44px; padding: 4px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.15); background: rgba(40, 30, 22, 0.9); color: var(--dim); cursor: pointer; }
 .node.has { color: var(--text); border-color: var(--pc); background: color-mix(in srgb, var(--pc) 25%, #281e16); }
 .node.can { color: var(--text); box-shadow: 0 0 0 2px var(--accent) inset; }
 .node.sel { outline: 2px solid #fff; }
 .node .rk { display: block; font-family: var(--pixel); font-size: 11px; color: var(--accent); }
-.branch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.branch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
 
 /* the quest card */
 .quest-card {
@@ -323,7 +330,8 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
     #npc-portrait { width: 112px; height: 112px; }
     .npc-line { font-size: 15px; }
     .tree { gap: 4px; }
-    .node { font-size: 12px; }
+    .node { font-size: 13px; }
+    .branch { grid-template-columns: minmax(0, 1fr); }      /* two side by side broke their names in the middle of a word */
 }
 .ending-sheet { text-align: center; border-color: #c89a5a; box-shadow: 0 0 60px rgba(255, 200, 120, 0.35); }
 .result-grid { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 8px 0; }
@@ -339,4 +347,57 @@ td:first-child { color: var(--accent); white-space: nowrap; font-family: var(--p
     #intro-portrait { width: 96px; height: 96px; }
     .intro-head { min-height: 0; }
     .quest-card.in-dungeon { max-width: 200px; }
+}
+
+/* fingers: every potion in the belt is a full-sized target, in rows of three or four */
+@media (pointer: coarse) {
+    #hud-belt { flex-wrap: wrap; max-width: min(190px, 46vw); }
+    .hud-pot { min-width: 44px; min-height: 44px; }
+    #hud-belt .empty { margin: 0 12px; }
+}
+
+/* a phone held upright: the floor's name gets its own line under the link, the guardian's bar its own row */
+@media (max-width: 559px) {
+    #hud-floor { left: calc(10px + var(--safe-l)); top: calc(46px + var(--safe-t)); transform: none; font-size: 14px; }
+    #hud-stats { top: calc(68px + var(--safe-t)); }
+    #hud-kit { top: calc(116px + var(--safe-t)); }
+    #hud.upright #boss-bar { width: calc(100vw - 32px); }
+    body.boss-up .quest-card.in-dungeon { display: none; }
+    #banner { top: 35%; padding: 0 12px; }
+    /* what a thing costs goes under its words, not beside them in a sliver */
+    .item:has(.acts .cost) { flex-wrap: wrap; }
+    .item:has(.acts .cost) .txt { flex-basis: calc(100% - 60px); }
+    .item:has(.acts .cost) .acts { width: 100%; align-items: center; }
+}
+
+/* the touch deck: messages keep clear of the buttons and the stick */
+body.touch-deck #prompt { bottom: calc(222px + var(--safe-b)); }
+body.touch-deck #toasts { bottom: calc(268px + var(--safe-b)); }
+/* a sheet is open: messages go to the top, off its buttons */
+body.sheet-open #toasts { top: calc(8px + var(--safe-t)); bottom: auto; }
+@media (max-width: 559px) { body.sheet-open #toasts { left: auto; right: 10px; transform: none; max-width: calc(100vw - 112px); align-items: flex-end; } }
+
+@media (max-height: 460px) {
+    #banner { top: 26%; }
+    #banner .b1 { font-size: 26px; }
+    #banner .b2 { font-size: 14px; }
+    body.touch-deck #prompt { bottom: calc(16px + var(--safe-b)); }
+    body.touch-deck #toasts { bottom: calc(62px + var(--safe-b)); max-width: calc(100vw - 400px); }
+    /* the title's menu in two columns, so all of it is on screen */
+    .title-sheet { max-width: 400px; padding: 10px 14px; }
+    .title-sheet .logo { margin: 0; }
+    .title-sheet .logo span { display: inline; font-size: 28px; }
+    .title-sheet .logo small { display: inline; font-size: 15px; margin: 0 6px; }
+    #title-menu { display: grid; grid-template-columns: 1fr 1fr; margin-top: 8px; }
+    .title-sheet .version { margin-top: 6px; }
+}
+
+/* a short upright phone (360 x 640): the title on one line, so Wick stays in sight above the menu */
+@media (max-aspect-ratio: 4/5) and (max-height: 700px) {
+    .title-sheet { padding: 12px 18px; }
+    .title-sheet .logo { margin: 0 0 4px; }
+    .title-sheet .logo span { display: inline; font-size: 27px; }
+    .title-sheet .logo small { display: inline; font-size: 14px; margin: 0 5px; }
+    #title-menu { gap: 6px; }
+    #banner { top: 44%; }
 }

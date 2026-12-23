@@ -93,6 +93,8 @@ const READY_LINE = {
 const PLACE = { fennick: "Fennick's apothecary", brun: "Brun's forge", pip: "Pip's map tent" };
 const SHORT = { fennick: 'Fennick', brun: 'Brun', pip: 'Pip' };
 
+// the upright painting's own spots
+const SPOTS_TALL = { fennick: [0.52, 0.405], brun: [0.17, 0.585], pip: [0.83, 0.585], beacons: [0.5, 0.69], shrine: [0.5, 0.865] };
 const SPOTS = { fennick: [0.50, 0.40], brun: [0.19, 0.64], pip: [0.82, 0.61], beacons: [0.515, 0.595], shrine: [0.38, 0.87] };
 
 export class UI {
@@ -129,14 +131,14 @@ export class UI {
         }
 
         // settings
-        const ids = ['set-sfx', 'set-music', 'set-voice', 'set-touch', 'set-shake'];
-        const [sfx, music, voice, touch, shake] = ids.map($);
-        sfx.value = settings.sfx; music.value = settings.music; voice.value = settings.voice; touch.value = settings.touch; shake.value = settings.shake;
+        const ids = ['set-sfx', 'set-music', 'set-voice', 'set-touch', 'set-shake', 'set-bright'];
+        const [sfx, music, voice, touch, shake, bright] = ids.map($);
+        sfx.value = settings.sfx; music.value = settings.music; voice.value = settings.voice; touch.value = settings.touch; shake.value = settings.shake; bright.value = settings.bright;
         const changed = () => {
-            Object.assign(settings, { sfx: +sfx.value, music: +music.value, voice: +voice.value, touch: touch.value, shake: shake.value });
+            Object.assign(settings, { sfx: +sfx.value, music: +music.value, voice: +voice.value, touch: touch.value, shake: shake.value, bright: +bright.value });
             onSettings(settings);
         };
-        for (const el of [sfx, music, voice, touch, shake]) { el.addEventListener('change', changed); el.addEventListener('input', changed); }
+        for (const el of [sfx, music, voice, touch, shake, bright]) { el.addEventListener('change', changed); el.addEventListener('input', changed); }
         $('set-mute').addEventListener('click', () => {
             const off = settings.sfx + settings.music + settings.voice > 0;
             if (off) { this.unmute = { sfx: settings.sfx, music: settings.music, voice: settings.voice }; sfx.value = music.value = voice.value = 0; }
@@ -186,11 +188,13 @@ export class UI {
         this.stack = this.stack.filter((s) => s !== id).concat(id);
         // the newest screen draws on top, whatever its place in the page (How to Play from Pause came out under it)
         this.stack.forEach((s, i) => { $(s).style.zIndex = 50 + i; });
+        this.markStack();
         this.focusFirst(id);
     }
     closeScreen(id) {
         $(id).hidden = true;
         this.stack = this.stack.filter((s) => s !== id);
+        this.markStack();
         if (id === 'intro' && this.G && !this.G.meta.intro) this.finishIntro();
         if (id === 'npc' && this.npc) {
             if (this.clock - this.voiceT > 5) { this.audio.say(this.npc, 3); this.voiceT = this.clock; }
@@ -198,6 +202,8 @@ export class UI {
         }
         if (this.top()) this.focusFirst(this.top());
     }
+    /** The page knows whether a sheet is open: toasts then sit at the top, off the sheet's buttons. */
+    markStack() { document.body.classList.toggle('sheet-open', this.stack.length > 0); }
     closeTop() { if (this.top()) this.closeScreen(this.top()); }
     closeAll() { for (const id of [...this.stack]) this.closeScreen(id); }
     top() { return this.stack[this.stack.length - 1] || null; }
@@ -346,11 +352,11 @@ export class UI {
         const pts = M.points;
         $('v-points').hidden = !pts; $('v-points').textContent = pts;
         // keep the hotspots over the painting
-        const key = `${this.view.cssW}x${this.view.cssH}`;
+        const key = `${this.view.cssW}x${this.view.cssH}${this.view.tall}`;
         if (this.cache.spots !== key) {
             this.cache.spots = key;
             for (const b of document.querySelectorAll('.spot')) {
-                const [fx, fy] = SPOTS[b.dataset.spot];
+                const [fx, fy] = (this.view.tall ? SPOTS_TALL : SPOTS)[b.dataset.spot];
                 const p = this.view.villagePoint(fx, fy);
                 const hw = b.offsetWidth / 2 || 70;
                 b.style.left = Math.max(hw + 6, Math.min(this.view.cssW - hw - 6, p.x)) + 'px';
@@ -459,7 +465,7 @@ export class UI {
     /** The quest card: under ← Games in Oakhaven, under the potion belt in the Deepwood. */
     questCard(G, where) {
         const t = this.questText(G);
-        const key = t ? `${where}|${t.q.id}|${t.hint}|${t.ready}|${this.view.cssW}x${this.view.cssH}` : 'none';
+        const key = t ? `${where}|${G.st.belt}|${G.meta.belt.length}|${t.q.id}|${t.hint}|${t.ready}|${this.view.cssW}x${this.view.cssH}` : 'none';
         if (this.cache.quest === key) return;
         this.cache.quest = key;
         const el = $('quest');
@@ -668,6 +674,16 @@ export class UI {
         this.openScreen('leave');
     }
 
+    /** New Game with a game already saved: say whose lantern goes out. g may be null (an unreadable save). */
+    openOverwrite(g, onYes) {
+        const M = g?.meta;
+        $('over-text').innerHTML = (M ? `<p>Your saved game is at <b>level ${M.level}</b>, with <b>${M.beacons} of 5</b> beacons lit after ${M.runs} expedition${M.runs === 1 ? '' : 's'}.</p>` : '')
+            + '<p>There is one place for a saved game on this device. Starting again writes over it, and it can\'t be brought back.</p>';
+        $('over-yes').onclick = () => { this.audio.ui('click'); this.closeScreen('overwrite'); onYes(); };
+        this.audio.ui('open');
+        this.openScreen('overwrite');
+    }
+
     openDepart(G) {
         this.G = G;
         if (startFloors(G).length <= 1) { this.start(1); return; }
@@ -782,6 +798,8 @@ export class UI {
     showHud(on) { $('hud').hidden = !on; this.setTouch(this.touchOn, on); }
     setTouch(on, playing = !$('hud').hidden) {
         this.touchOn = on;
+        document.body.classList.toggle('touch-deck', !!(on && playing));
+        this.view.deck = !!on;
         $('touch').hidden = !(on && playing);
     }
     set(id, key, val, fn) {
@@ -801,8 +819,9 @@ export class UI {
         const xp = M.xp / XP.toNext(M.level);
         this.set('hud-stats', 'xp', Math.round(xp * 100), () => { document.querySelector('#hud-stats .xp i').style.transform = `scaleX(${Math.min(1, xp)})`; });
         // a phone has room for a short name only: "Mistdeep 11-1" for "Mistdeep 11: Rootdeep Caverns, floor 1"
-        const narrow = this.view.cssW < 560 && isMistdeep(R.depth);
-        const fname = narrow ? `Mistdeep ${R.depth}-${R.floor % 2 + 1}` : floorName(R.floor);
+        // and "Mossy Ruins 1" for "Mossy Ruins, floor 1"
+        const narrow = this.view.cssW < 560;
+        const fname = !narrow ? floorName(R.floor) : isMistdeep(R.depth) ? `Mistdeep ${R.depth}-${R.floor % 2 + 1}` : floorName(R.floor).replace(/, floor /i, ' ');
         this.set('hud-floor', 'floor', `${fname} · Lv ${M.level}`, (el, v) => { el.textContent = v; el.title = floorName(R.floor); });
         const c = R.carried;
         const carry = `${c.gold}|${c.moss}|${c.cogs}|${c.dust}|${c.amber}|${c.star}`;
@@ -844,6 +863,7 @@ export class UI {
         // the boss
         const boss = R.foes.find((f) => f.boss && f.hp > 0 && f.st !== 'sleep');
         $('boss-bar').hidden = !boss;
+        this.placeHud(!!boss);
         if (boss) {
             const B = BOSSES[boss.kind];
             this.set('boss-name', 'bossn', B.name, (e, v) => {
@@ -862,6 +882,20 @@ export class UI {
             e.innerHTML = what ? `${this.touchOn ? '<kbd>✋</kbd>' : '<kbd>F</kbd>'}${what}` : '';
             $('t-use').classList.toggle('hot', !!what);
         });
+    }
+
+    /** The small map hangs under the buttons, however far the omens push them down; on a phone held upright a
+     *  guardian's health bar goes below the whole HUD, where the quest card was. */
+    placeHud(boss) {
+        const key = [this.view.cssW, this.view.cssH, boss, this.cache.omens, this.cache.belt, this.cache.carry].join();
+        if (this.cache.place === key) return;
+        this.cache.place = key;
+        const right = $('hud-right').getBoundingClientRect().bottom, kit = $('hud-kit').getBoundingClientRect().bottom;
+        this.view.miniTop = right + 10;
+        const upright = this.view.cssW < 700 && this.view.cssH > this.view.cssW;
+        $('boss-bar').style.top = upright ? Math.round(Math.max(right, kit) + 8) + 'px' : '';
+        $('hud').classList.toggle('upright', upright);
+        document.body.classList.toggle('boss-up', boss && upright);
     }
 
     // ------------------------------------------------------------------ results and the ending
@@ -908,7 +942,16 @@ export class UI {
                 case 'boss': if (e.phase === 0) this.banner(BOSSES[e.kind].name, 'Guardian of the depth'); else this.toast(`<b>${esc(BOSSES[e.kind].name)}</b> grows desperate!`); break;
                 case 'bossDead': this.banner(`${BOSSES[e.kind].name} falls!`, e.heart ? 'A Lantern Heart! Take it home to the beacons.' : 'The stairs lead deeper.'); break;
                 case 'levelup': this.toast(`<b>Level ${e.lvl}!</b> A skill point to spend in your satchel.`); break;
-                case 'loot': this.toast(`${icon('i_key', 1)} <span class="rar-${e.rarity}">${esc(e.name)}</span>`, 2600); break;
+                case 'loot': {
+                    // is it worth stopping for? the satchel's own measure, said at once
+                    const it = G.meta.bag.find((i) => i.id === e.id), worn = G.meta.equip[e.slot];
+                    const up = it && (!worn || itemScore(it) > itemScore(worn));
+                    this.toast(`${icon(SLOT_ICON[e.slot] || 'i_key', 1)} <span class="rar-${e.rarity}">${esc(e.name)}</span>${up ? ` <span class="cmp-up">▲ ${worn ? 'better than yours' : 'empty slot'}</span>` : ''}`, up ? 3400 : 2600);
+                    break;
+                }
+                case 'asleep':
+                    if (this.clock - (this.sleepT ?? -99) > 6) { this.sleepT = this.clock; this.toast(`<b>${esc(BOSSES[e.kind].name)}</b> sleeps, and nothing wakes it from out here. Walk into the arena.`, 3600); }
+                    break;
                 case 'bagfull': this.toast('Your bag is full. Salvage at Brun\'s forge.'); break;
                 case 'nopotion': this.toast('Your potion belt is empty.', 1600); break;
                 case 'post': this.toast('Lantern post lit: health and mana restored.', 2200); break;

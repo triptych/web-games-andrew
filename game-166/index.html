@@ -146,7 +146,7 @@
             <p><b>Read the floor.</b> Every attack is drawn on the ground in red before it lands. Step out of it, or dash through it.</p>
             <p><b>Shadow Wisps</b> can only be struck inside lantern light: yours, or a lit lantern post's.</p>
             <p><b>Falling</b> in the Deepwood sends you home with half of what you carried. Use a waystone to bring everything home.</p>
-            <p>Touch: drag on the left to move; the buttons on the right attack, dash (hold to leap), cast, use, drink and swap. Gamepad: stick, A attack, B dash/leap, X spell, Y use, LB swap, RB potion, Start pause.</p>
+            <p>Touch: drag on the left to move, or tap the ground, a foe, a chest or a post and Wick goes there; the buttons on the right attack, dash (hold to leap), cast, use, drink and swap. Gamepad: stick, A attack, B dash/leap, X spell, Y use, LB swap, RB potion, Start pause.</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Got it</button></div>
         </div>
     </div>
@@ -157,6 +157,7 @@
             <label class="row">Sound <input type="range" id="set-sfx" min="0" max="1" step="0.05"></label>
             <label class="row">Music <input type="range" id="set-music" min="0" max="1" step="0.05"></label>
             <label class="row">Voices <input type="range" id="set-voice" min="0" max="1" step="0.05"></label>
+            <label class="row">Brightness <input type="range" id="set-bright" min="0" max="1" step="0.05"></label>
             <label class="row">Screen shake
                 <select id="set-shake"><option value="on">On</option><option value="off">Off</option></select>
             </label>
@@ -256,6 +257,15 @@
             <h2 id="leave-title"></h2>
             <div id="leave-text"></div>
             <div class="sheet-foot"><button class="btn" data-close id="leave-no">Stay</button><button class="btn primary" id="leave-yes"></button></div>
+        </div>
+    </div>
+
+    <!-- New Game with a game already saved. Keep it is focused. -->
+    <div id="overwrite" class="screen" hidden>
+        <div class="sheet leave-sheet" role="alertdialog" aria-labelledby="over-title" aria-describedby="over-text">
+            <h2 id="over-title">Start a new game?</h2>
+            <div id="over-text"></div>
+            <div class="sheet-foot"><button class="btn" data-close id="over-no">Keep my game</button><button class="btn danger" id="over-yes">Start again</button></div>
         </div>
     </div>
 

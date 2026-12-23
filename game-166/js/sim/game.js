@@ -189,7 +189,9 @@ function bossArena(G) {
         for (const [x, y] of m.gates) m.tiles[idx(x, y)] = T.GATE;
         G.events.push({ type: 'seal' });
     }
-    if (R.sealed && !R.bossDone && !boss) {
+    // no guardian left means the floor is won, sealed or not: before 1.7 one could be shot asleep from the doorway,
+    // and a save from then has neither stairs nor heart
+    if (!R.bossDone && !boss) {
         R.bossDone = true;
         for (const [x, y] of m.gates) m.tiles[idx(x, y)] = T.FLOOR;
         for (const f of R.foes) if (f.summoned) { f.hp = 0; G.events.push({ type: 'poof', x: f.x, y: f.y }); }

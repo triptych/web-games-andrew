@@ -41,6 +41,8 @@ export function makeChampion(f, trait) {
 /** The player deals `base` damage to foe f. opts: { ang, knock, heavy, el, melee, noCrit, mul }. */
 export function hitFoe(G, f, base, opts = {}) {
     if (f.hp <= 0) return 0;
+    // a guardian asleep behind its gates can't be hurt: the fight starts when Wick walks into the arena
+    if (f.boss && f.st === 'sleep') { G.events.push({ type: 'asleep', kind: f.kind, x: f.x, y: f.y }); return 0; }
     if (!tangible(G, f)) { G.events.push({ type: 'phase', x: f.x, y: f.y }); return 0; }
     const S = G.st, def = foeDef(f), p = G.p;
     let dmg = base * (opts.mul ?? 1);
