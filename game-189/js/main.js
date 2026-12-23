@@ -90,7 +90,7 @@ function mount(id) {
     ctrl = null;
     if (id === 'wheel') ctrl = new Wheel($('wheel'), (u) => fmt(u * S.unit(G)));
     if (id === 'slots') ctrl = new Slots($('slots')); if (id === 'plinko') ctrl = new Plinko($('plinko'), snd);
-    if (id === 'scratch') { ctrl = new Scratch($('scratch'), { sound: snd, dust: (x, y) => { if (Math.random() < 0.5) fx.shards(x, y, 2, ['#cfc6e6', '#f2eeff']); }, done: () => run({ t: 'scratchDone' }, mid($('scratch'))) }); if (G.card) ctrl.deal(G.card); }
+    if (id === 'scratch') { ctrl = new Scratch($('scratch'), { sound: snd, dust: (x, y) => { if (Math.random() < 0.5) fx.shards(x, y, 2, ['#cfc6e6', '#f2eeff']); }, done: () => run({ t: 'scratchDone' }, mid($('scratch'))), buy: () => PLAY.scratch({ t: 'scratch' }) }); if (G.card) ctrl.deal(G.card); }
 }
 /** The plays that move before they pay. */
 const PLAY = {
@@ -190,7 +190,8 @@ document.addEventListener('click', (e) => {
 });
 /** Icons on the home screen: a single ready prize is taken on the spot, everything else opens its sheet. */
 function tapIcon(id) {
-    if (!S.has(G, id) && D.FEATURE[id]) return; const c = reds[id] && S.claims(G).find((x) => x.id === id);
+    if (D.FEATURE[id] && !S.has(G, id)) return;       // Hooks and Trophies are always open
+    const c = reds[id] && S.claims(G).find((x) => x.id === id);
     if (c && ['gift', 'play'].includes(id) && tab === 'home') { run(c.cmd); pump(); return; } openSheet(id);
 }
 window.addEventListener('keydown', (e) => {

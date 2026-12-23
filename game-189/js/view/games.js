@@ -30,17 +30,18 @@ export class Wheel {
     }
 }
 
-/** Foil over nine pictures. Rubs off under a finger; finished when the winning three can be seen. */
+/** Foil over nine pictures. Touching a fresh sheet buys the card and starts scratching it, all in one stroke. Rubs off under a finger; finished when the winning three can be seen. */
 export class Scratch {
-    constructor(box, { sound, dust, done }) {
-        Object.assign(this, { box, sound, dust, done }); this.c = box.querySelector('canvas'); this.on = false; let last = null; this.foil();
+    constructor(box, { sound, dust, done, buy }) {
+        Object.assign(this, { box, sound, dust, done, buy, fresh: true }); this.c = box.querySelector('canvas'); this.on = false; let last = null; this.foil();
         const at = (e) => { const r = this.c.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height }; };
-        this.c.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!this.on) return; try { this.c.setPointerCapture(e.pointerId); } catch { /* made by a test */ } last = at(e); this.rub(last, last); });
-        this.c.addEventListener('pointermove', (e) => { if (!last || !this.on) return; e.preventDefault(); for (const m of (e.getCoalescedEvents?.() || [e])) { const q = at(m); this.rub(last, q); last = q; } this.dust(e.clientX, e.clientY); });
+        this.c.addEventListener('pointerdown', (e) => { e.preventDefault(); if (this.fresh) this.buy(); if (!this.on) return; try { this.c.setPointerCapture(e.pointerId); } catch { /* made by a test */ } last = at(e); this.rub(last, last); });
+        this.c.addEventListener('pointermove', (e) => { if (!last || !this.on) return; e.preventDefault(); const q = at(e); this.rub(last, q); last = q; this.dust(e.clientX, e.clientY); });
+        this.c.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });      // the sheet must not scroll instead
         for (const t of ['pointerup', 'pointercancel']) this.c.addEventListener(t, () => { last = null; });
     }
     deal(card) {
-        this.card = card; this.on = true; this.hit = Array.from({ length: 9 }, () => new Set()); this.box.querySelector('.cells').innerHTML = card.cells.map((s) => `<div class="cell"><img src="${symArt(SCRATCH[s].sym)}" alt=""></div>`).join('');
+        this.card = card; this.on = true; this.fresh = false; this.hit = Array.from({ length: 9 }, () => new Set()); this.box.querySelector('.cells').innerHTML = card.cells.map((s) => `<div class="cell"><img src="${symArt(SCRATCH[s].sym)}" alt=""></div>`).join('');
         this.foil();
     }
     /** A fresh sheet of silver. */
@@ -53,7 +54,7 @@ export class Scratch {
         const g = this.c.getContext('2d'), { width: w, height: h } = this.c; g.globalCompositeOperation = 'destination-out'; g.lineWidth = w * 0.15; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x * w, a.y * h); g.lineTo(b.x * w + 0.1, b.y * h); g.stroke(); this.sound('scratch');
         const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 25));
         for (let k = 0; k <= n; k++) { const x = a.x + (b.x - a.x) * k / n, y = a.y + (b.y - a.y) * k / n; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { if (i * i + j * j > 5) continue; const p = Math.floor((x + i * 0.03) * 15), q = Math.floor((y + j * 0.03) * 15); if (p >= 0 && p < 15 && q >= 0 && q < 15) this.hit[Math.floor(q / 5) * 3 + Math.floor(p / 5)].add(q * 15 + p); } }
-        if (this.card.cells.every((s, i) => s !== this.card.win || this.hit[i].size >= 13)) this.finish();
+        if (this.card.cells.every((s, i) => s !== this.card.win || this.hit[i].size >= 13) || this.hit.reduce((n, h) => n + h.size, 0) > 150) this.finish();
     }
     finish() { if (!this.on) return; this.on = false; this.c.style.opacity = 0; this.box.querySelectorAll('.cell').forEach((c, i) => c.classList.toggle('win', this.card.cells[i] === this.card.win)); this.done(); }
 }
