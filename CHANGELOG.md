@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **CLAIM ALL** (game-189) v1.0.0: [a casual game made only of the tricks mobile games use to keep you playing](game-189/). Daily, weekly and monthly bonuses, ten check-ins a day, playtime rewards, a wheel, scratch cards, slots, a coin drop, bubble wrap, chests, sticker capsules, a season pass, pretend adverts, a robot league and prestige: 26 toys that open one after another.
+  - [Simulation](game-189/js/sim/game.js), pure and seeded, with time passed in: streaks with freezes, resets at the player's own midnight, a clock that may go backwards, and earnings while away. [Every table](game-189/js/sim/data.js) is in one file.
+  - No real money and no real adverts. The odds are printed on every machine and checked against 20,000 draws. A Hook Card for each toy says why it works on people, and after half an hour Dot suggests a break.
+  - View: painted home screen, [wheel, scratch foil, reels and coin drop](game-189/js/view/games.js), and [flying coins](game-189/js/view/fx.js). Portrait phones, landscape phones and desktop. Calm mode and reduced motion.
+  - Art: 20 fal images (`nano-banana-3`, about $1.40), cut into 148 pictures by [dev/art/export.py](game-189/dev/art/export.py). Sound is made in code.
+  - Tests: [dev/simtest.mjs](game-189/dev/simtest.mjs) and [dev/browsertest.mjs](game-189/dev/browsertest.mjs).
+  - Launcher entry, preview, painted icon, install manifest, Cloud Save, and Dot in Pocket Garden.
 - **Butterbog** (game-188) v1.0.0: [a cosy tower defense with an idle village](game-188/). A goblin village's pies smell too good, so everybody in the wood comes for them; goblins on tree stumps cheer the raiders up with turnips, mud, bees and lullabies and send them home happy.
   - [Simulation](game-188/js/sim/game.js), pure and seeded: [raids](game-188/js/sim/raid.js) on four seasonal roads with eight defenders, 16 raiders and four bosses who move in afterwards; a [village](game-188/js/sim/village.js) of ten buildings and eight jobs that works during raids and while the page is closed; [every table](game-188/js/sim/data.js).
   - [View](game-188/js/view/view.js): two painted scenes, the road and the village, with dusk and lanterns in raids and weather for each season.

@@ -8395,3 +8395,13 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **A clicked button keeps focus, and Space presses it again.** With Space as a game key (ring the bell), blur a button after a pointer click (`e.detail > 0`) and leave keyboard clicks alone.
 - **Screens with the same z-index stack in page order, not in the order they opened.** Settings opened from Pause was under it. Set the z-index from the stack depth when a screen opens.
 - **One voice design call can be a whole part.** ElevenLabs voice design reads the text you give it, so a script with pauses between lines came back as voice and recordings together; [voices.py](../../game-188/dev/audio/voices.py) cuts it at the silences. List recordings that exist in the code (`FILES`), so a missing one is never requested and never logs a 404.
+
+### game-189 (CLAIM ALL): a game that is all interface, and prizes that wait for their animation
+
+- **Decide, save, then animate.** The wheel, reels, foil and coin drop get a result that is already applied to the state. The page keeps a `held` amount per currency and shows `G[k] - held[k]` until the animation lands, then releases it. A reload in the middle of a spin loses nothing, and the counter never gives the result away ([js/main.js](../../game-189/js/main.js) `run`, `release`).
+- **One list for "is there something to claim?"** `claims(G)` returns ready-to-send commands. Red dots, the Claim All button, the bot and the tests all read it, so a dot that cannot be claimed is a test failure.
+- **Morph the HTML; don't replace it.** Panels are plain template strings rendered five times a second. A 30-line [morph.js](../../game-189/js/ui/morph.js) changes only the attributes and text that differ, so the button under a finger is never swapped, and `data-keep` marks canvases it must not touch. This replaces the split between structure and live values that game-188 needed.
+- **A popup over a tapping game needs a dead moment.** The finger that is hammering the coin lands on the popup's button. Clicks in the first 380 ms after a popup opens, and clicks whose press began outside it, are ignored.
+- **Pass the clock in, and let it go backwards.** With `clock = { now, tz }` the tests cross midnights, Mondays and months in milliseconds. When the time jumps back, clamp every timer to its longest normal wait, or a wrong phone clock locks a chest for a year.
+- **Test a save edit from another page of the same origin.** Changing `localStorage` and reloading fails, because `pagehide` and `visibilitychange` save over the edit on the way out. Go to a file such as `style.css`, edit, then open the game.
+- **Print the odds from the table the dice use.** Then a test only has to compare the table with a long run of draws.

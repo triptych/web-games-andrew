@@ -1,0 +1,39 @@
+{
+  "name": "CLAIM ALL",
+  "short_name": "CLAIM ALL",
+  "description": "CLAIM ALL: a casual game made only of the little things mobile games do to keep you playing. Daily coins, weekly gems, wheels, scratch cards, slots, chests, stickers and streaks, with no real money and every trick explained.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#7a5bd6",
+  "theme_color": "#7a5bd6",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
