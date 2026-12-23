@@ -1,0 +1,176 @@
+[
+ {
+  "model": "google/nano-banana-3",
+  "style_reference": false,
+  "system_prompt": "You paint art for one casual mobile game called with a single house style: glossy 3D-rendered candy-plastic cartoon, chunky rounded toy-like shapes, saturated joyful colours (cherry red, sunny gold, hot pink, violet, sky blue, mint), soft studio light, crisp specular highlights, subtle warm rim light. Never any text, letters, numbers, logos, borders or user interface.",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Key art for a joyful casual game about collecting daily rewards. In the centre lower half stands DOT: a perfectly round glossy cherry-red ball creature, like a red notification badge that came to life, with two big shiny friendly dark eyes, rosy cheeks, a wide open delighted smile, tiny white cartoon gloves and tiny white sneakers, arms flung wide. Around Dot an exploding fountain of gold coins, pink and blue gems, golden tickets, wrapped gift boxes, an open treasure chest, a colourful prize wheel, a pink piggy bank and confetti. Background: a bright violet to hot-pink sky with soft sunburst rays and puffy clouds, festival bulbs. The upper third is calm open sky for a logo. No text, no letters, no numbers."
+ },
+ {
+  "model": "google/nano-banana-3",
+  "style_reference": false,
+  "system_prompt": "You paint art for one casual mobile game called with a single house style: glossy 3D-rendered candy-plastic cartoon, chunky rounded toy-like shapes, saturated joyful colours (cherry red, sunny gold, hot pink, violet, sky blue, mint), soft studio light, crisp specular highlights, subtle warm rim light. Never any text, letters, numbers, logos, borders or user interface.",
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A sprite sheet of exactly 16 separate mobile game icons in a strict 4 by 4 grid, evenly spaced, each centred in its cell with wide empty transparent gaps between them, all the same size, on a transparent background. These are ordinary glossy toy objects, NOT characters: no faces, no eyes. Row 1: a wall calendar with a gold star on its page; a big glass jar full of pink and blue gems; a round crescent moon trophy of gold on a violet base; a paper loyalty punch card with round punched holes. Row 2: a chunky golden stopwatch; a colourful carnival prize wheel with a gold pointer; a golden scratch-off ticket with a silver patch half scratched away and a coin lying on it; a red and gold slot machine with a lever. Row 3: a sheet of blue bubble wrap; a tall peg board with a golden ball falling between pegs into coloured cups; a capsule toy vending machine full of coloured capsules; three small gift boxes in a row, one with a glowing lid. Row 4: a violet safe door with a round dial; a gold trophy cup with a laurel; a pink megaphone with golden sparks; a red price tag with a small gold coin on it. No text, no letters, no numbers, no grid lines, no captions."
+ },
+ {
+  "model": "google/nano-banana-3",
+  "style_reference": false,
+  "system_prompt": "You paint art for one casual mobile game called with a single house style: glossy 3D-rendered candy-plastic cartoon, chunky rounded toy-like shapes, saturated joyful colours (cherry red, sunny gold, hot pink, violet, sky blue, mint), soft studio light, crisp specular highlights, subtle warm rim light. Never any text, letters, numbers, logos, borders or user interface.",
+  "aspect_ratio": "3:2",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "A character sprite sheet: the SAME character in 6 different poses, in a strict 3 by 2 grid, evenly spaced with wide empty transparent gaps, same size, full body, facing the viewer, transparent background. The character is DOT: a perfectly round glossy cherry-red ball creature, like a red notification badge that came to life, with two big shiny friendly dark eyes, rosy cheeks, tiny white cartoon gloves and tiny white sneakers, no hat. Poses: 1 waving hello with a big smile; 2 jumping for joy with eyes squeezed shut in delight; 3 amazed with star-shaped sparkling eyes and hands on cheeks; 4 winking and giving a thumbs up; 5 asleep curled up with eyes closed and a small smile; 6 pointing to the side with an excited open mouth. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In exactly the same glossy cartoon icon style as the reference image, paint a NEW sprite sheet of exactly 25 separate icons in a strict 5 by 5 grid, evenly spaced, each centred in its cell with wide empty transparent gaps, same size, transparent background. Ordinary glossy objects, no faces except where stated. Row 1: a gold coin with an embossed star; a pink faceted gem; a golden ticket; a yellow lightning bolt; a gift box with small white feathered wings. Row 2: a pink piggy bank (with a sweet piggy face); a golden party balloon with a ribbon; a light blue shield with a white snowflake on it; an orange flame; an open sticker album book. Row 3: a small retro television with a play triangle on its screen; a golden VIP pass card with a crown on a lanyard; a big round red push button on a gold base; a wooden mallet; a small toy rocket. Row 4: a pair of red cherries; a gold star; a gold crown with jewels; a green four-leaf clover; a red heart. Row 5: a silver crescent moon; a gold medal with a red ribbon; a purple padlock; a green check mark badge; a purple level-up arrow pointing up. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In exactly the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 12 separate funfair attractions in a strict 4 columns by 3 rows grid, evenly spaced, each centred in its cell with wide empty transparent gaps, same size, transparent background, seen from the front slightly above. Row 1: a squashy purple sofa with gold coins between the cushions; a drinks vending machine; an arcade cabinet; a red and white striped popcorn wagon. Row 2: a claw machine full of plush toys; a photo booth with a curtain; a small horse carousel; a ferris wheel. Row 3: a loop of roller coaster with a little train; a rocket ship ride on a launch tower; a golden fairytale castle with fireworks; an empty dirt building plot with a little wooden fence. No people, no text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 16 collectible die-cut stickers, each with a thick clean white sticker outline, in a strict 4 by 4 grid, evenly spaced, wide empty transparent gaps, same size, transparent background. Rows 1 and 2 are small objects found in a pocket, no faces: a bent paperclip; an odd purple coat button; a bottle cap; a smooth shiny pebble; a tangled rubber band; a small old brass key; the last wrapped peppermint candy; a gleaming lucky copper penny with a clover on it and golden sparkles. Rows 3 and 4 are snacks, no faces: a bag of popcorn; a soft pretzel; a pink sprinkled donut; a rainbow gummy worm; a steaming ramen cup; a slice of pepperoni pizza; a fancy pink macaron with gold leaf; a glorious golden chicken nugget on a velvet cushion with sparkles. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 16 collectible die-cut stickers, each with a thick clean white sticker outline, in a strict 4 by 4 grid, evenly spaced, wide empty transparent gaps, same size, transparent background. Rows 1 and 2 are cute desk creatures with friendly faces: a crab made from a red stapler; a cat curled inside a coffee mug; a little bird folded from yellow sticky notes; a mouse that is a pink pencil eraser; a frog sitting in a succulent plant pot; a smiling snake made of a coiled charging cable; a giraffe that is a desk lamp; a hamster dancing under a disco ball with sparkles. Rows 3 and 4 are weather friends with friendly faces: a happy sun; a rain puddle with a smile; a curly breeze swirl; a snowflake; a cheeky thunder cloud with a lightning bolt; a rainbow between two clouds; a sleepy full moon in a nightcap; a dazzling golden comet with a sparkling tail. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 16 collectible die-cut stickers, each with a thick clean white sticker outline, in a strict 4 by 4 grid, evenly spaced, wide empty transparent gaps, same size, transparent background. Rows 1 and 2 are cute night creatures with friendly faces: a round owl with big eyes; a raccoon holding a biscuit; a fluffy moth; a small purple bat; an opossum with a tiny backpack; a glass jar of fireflies; a fox in striped pyjamas holding a candle; a white moon rabbit on a golden crescent with sparkles. Rows 3 and 4 are silly royalty with friendly faces: a rubber duck wearing a crown; a potato in knight armour; a frog prince with a cape; a slice of toast wearing a queen's tiara; a pickle duke with a monocle; a pineapple jester with bells; a cactus baron with a moustache; an emperor goose with a purple robe, golden crown and sparkles. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 12 collectible die-cut stickers, each with a thick shiny GOLD sticker outline, in a strict 4 columns by 3 rows grid, evenly spaced, wide empty transparent gaps, same size, transparent background. One for each month of the year, no faces. Row 1: a snow globe with a tiny pine tree; a red heart-shaped locket; a colourful diamond kite; a yellow umbrella with raindrops. Row 2: a wicker basket of flowers; a pair of pink sunglasses; a striped ice pop; a pearly seashell. Row 3: a golden acorn with an autumn leaf; a carved jack-o-lantern pumpkin; a steaming mug wrapped in a knitted scarf; a gingerbread house with icing. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "16:9",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In exactly the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 8 treasure chests in a strict 4 columns by 2 rows grid, evenly spaced, wide empty transparent gaps, same size, same three-quarter front view, transparent background. Row 1, all CLOSED: a simple wooden chest with iron bands; a polished silver chest with blue panels; a shining gold chest with red panels; a royal purple chest with gold trim, a crown on top and jewels. Row 2: the same four chests in the same order, now OPEN with the lid up, bright golden light and coins and gems spilling out. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "4:3",
+  "resolution": "2K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "In the same glossy cartoon style as the reference image, paint a NEW sprite sheet of exactly 12 cute toy robot heads, each a different colour and shape, facing the viewer, friendly and a bit competitive, in a strict 4 columns by 3 rows grid, evenly spaced, wide empty transparent gaps, same size, transparent background: a boxy teal one with antennae; a round yellow one; a toaster-shaped one; a pink one with heart eyes; a purple one with a visor; a green one with a moustache; an orange cat-eared one; a white one with a monocle; a blue one with headphones; a red one with a chef hat; a gold one with a top hat; a grey sleepy one with a nightcap. No text, no letters, no numbers, no grid lines."
+ },
+ {
+  "model": "google/nano-banana-3",
+  "style_reference": false,
+  "aspect_ratio": "3:2",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "A 3 columns by 2 rows sheet of six separate square-ish pictures, filling the canvas edge to edge, divided only by a thin plain white line. Each is over-the-top key art for a silly pretend mobile game, glossy 3D-rendered candy-plastic cartoon, saturated colours, dramatic lighting. Top left: a lone heroic striped sock with a tiny sword standing on a mountain peak at sunset. Top middle: a very serious white duck dentist in a coat examining a huge smiling crocodile's teeth. Top right: a gigantic golden slice of toast rising like the sun over a city of toasters. Bottom left: three identical cheerful grandmothers with knitting needles glowing with magic and merging together in a burst of light. Bottom middle: a shopping trolley drifting at high speed around a supermarket car park with flames from its wheels. Bottom right: a mysterious bowl of soup on a pedestal in a museum, spotlit, with a detective peering at it through a magnifying glass. No text, no letters, no numbers, no user interface."
+ },
+ {
+  "model": "google/nano-banana-3",
+  "style_reference": false,
+  "aspect_ratio": "3:4",
+  "resolution": "2K",
+  "output_format": "png",
+  "prompt": "Background for the home screen of a joyful casual mobile game, portrait. Glossy 3D-rendered candy-plastic cartoon, saturated colours. A dreamy funfair plaza at golden dusk seen from eye level: a round pale violet stone plaza floor in the lower third with an empty glowing circular podium in the centre; far behind it softly out of focus a ferris wheel, striped tents and strings of warm festival bulbs; above a huge calm violet to hot-pink sky with soft sunburst rays and puffy clouds. Soft, low contrast and uncluttered so buttons can sit on top, the middle completely empty. No characters, no text, no letters, no numbers, no user interface."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "background": "transparent",
+  "prompt": "One single enormous thick glossy gold coin seen exactly from the front, perfectly circular, centred, filling 92 percent of the frame, with a beaded raised rim. Embossed in shiny gold relief in the middle is the smiling face of the round character from the reference image: two big friendly eyes, rosy cheeks, wide open smile, all in gold tones with a little warm red blush. Rich casual mobile game asset, crisp specular highlights, very satisfying to tap. Transparent background, no shadow, no text, no letters, no numbers."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A polished mobile game app icon. Square, full-bleed, no rounded corners, no border, no frame, no text, no letters, no numbers. One bold, centered subject with a strong clear silhouette, filling the middle 70% of the frame, on a simple rich background that reaches every edge. Painterly 3D-rendered cartoon style with soft rim light, glossy highlights and high contrast, so it still reads at 32 pixels. Subject: the round glossy cherry-red character from the reference image, with a huge open delighted smile, hugging a big shiny gold star coin. Background: hot pink to violet with bright golden sunburst rays."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A cute chibi character avatar portrait for a phone messaging app contact picture. Centered, facing the viewer with a warm friendly expression and big shiny eyes. Polished painterly 3D-rendered cartoon style, soft rim light, glossy highlights, high contrast so it reads at 32 pixels. Square, full-bleed, a simple soft background that reaches every edge. No border, no frame, no circle, no text, no letters. Character: the round glossy cherry-red ball character from the reference image, waving one white glove, seen close up. Background: soft violet sky with blurred golden festival bulbs."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "16:9",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "16-bit pixel art JRPG character turnaround sheet, SNES overworld sprite style, chibi, chunky proportions with a bold simple silhouette. Character: the perfectly round glossy cherry-red ball creature from the reference image, with two big dark eyes, rosy cheeks, thin red arms with white cartoon gloves and short legs with white sneakers. Five full-body standing views of this same character in one horizontal row, evenly spaced, same size, feet level, wide gaps between them. Left to right: front view; three-quarter front view turned right; right side profile; three-quarter back view with no face visible; back view with no face visible. Crisp pixels, thick dark outline, saturated colours, strong two-tone cel shading with bright highlights. Flat solid pure green (#00FF00) background, no shadows, no text."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A single collectible enamel pin badge, product shot, centered and filling most of the frame, glossy hard enamel with polished gold metal edges and a little sparkle, soft studio light. Cute painterly 3D-rendered cartoon style. Plain flat light grey background that reaches every edge. No text, no letters, no words, no numbers. The badge: a cherry-red enamel round pin of the smiling face of the character in the reference image, winking, with a tiny gold coin and a golden ribbon hanging under it."
+ },
+ {
+  "model": "google/nano-banana-3/edit",
+  "style_reference": true,
+  "aspect_ratio": "1:1",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A cute character taking a selfie, seen from the camera at arm's length, looking into the lens with a warm happy expression and big shiny eyes. Polished painterly 3D-rendered cartoon style with soft rim light and glossy highlights, bright and friendly, full-bleed square photo. No phone visible, no text, no letters, no border, no frame. Character: the round glossy cherry-red ball character from the reference image. The selfie: squeezed cheek to cheek with a pink piggy bank who looks slightly worried, in front of a huge glittering pile of gold coins with confetti falling."
+ },
+ {
+  "model": "google/nano-banana-3",
+  "style_reference": false,
+  "aspect_ratio": "3:2",
+  "resolution": "1K",
+  "output_format": "png",
+  "prompt": "A picture-postcard view of a place in a video game world, wide landscape, cosy painterly 3D-rendered cartoon style with soft warm light, gentle depth and an inviting sky. Full-bleed. No text, no letters, no words, no border, no stamp. The view: a funfair plaza at golden dusk with a ferris wheel, a red striped popcorn wagon, a small carousel, a golden castle with fireworks far behind, strings of warm bulbs, and in the middle a big gold coin standing on a glowing round podium, under a violet and pink sky."
+ }
+]

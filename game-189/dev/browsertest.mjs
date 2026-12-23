@@ -1,0 +1,84 @@
+/**
+ * browsertest.mjs: CLAIM ALL in real Chromium. The parts run side by side, about half a minute.
+ *   python3 -m http.server 8189          # from the REPO ROOT
+ *   node game-189/dev/browsertest.mjs    ONLY=first,toys,days,phone,small,wide,nostorage,calm
+ * first: a new game by mouse and keyboard, level-ups, buying, reload keeps it. toys: every machine is played by clicking.
+ * days: away, tomorrow, streaks, Claim All, reinstall, delete. phone, small, wide: touch only at 390×844, 360×640 and
+ * 844×390, where every sheet must fit and every control be at least 44 px. nostorage: localStorage throws. calm: reduced motion.
+ */
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8189', ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'shots'); fs.mkdirSync(OUT, { recursive: true });
+let fails = 0; const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+async function open(name, w, h, { touch = false, nostorage = false, calm = false, lv = 0 } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch, reducedMotion: calm ? 'reduce' : 'no-preference' });
+    if (nostorage) await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+    const p = await ctx.newPage(), log = []; p.setDefaultTimeout(9000);
+    p.on('console', (m) => { if (m.type() === 'error') log.push('console: ' + m.text()); }); p.on('pageerror', (e) => log.push('pageerror: ' + e.message)); p.on('response', (r) => { if (r.status() >= 400) log.push(r.status() + ' ' + r.url()); });
+    const T = { p, name, check: (c, m) => { if (!c) fails++; console.log(`${c ? '  ok  ' : '  FAIL'} [${name}] ${m}`); }, hit: async (s) => { await p.waitForTimeout(400); await (touch ? p.tap(s) : p.click(s)); }, ev: (f, a) => p.evaluate(f, a),
+        load: async () => { await p.goto(BASE + '/game-189/index.html?debug=1'); await p.waitForFunction(() => window.__ca); },
+        /** Close whatever popups are up. */ clear: async () => { for (let i = 0; i < 12; i++) { await p.waitForTimeout(420); if (!await p.isVisible('#modal')) return; await p.evaluate(() => (document.querySelector('#modal [data-off]') || document.querySelector('#modal [data-rate]') || document.querySelector('#modal [data-close]')).click()); } },
+        done: async () => { T.check(!log.length, 'no errors ' + log.slice(0, 4).join(' | ')); await p.screenshot({ path: path.join(OUT, `bt-${name}.png`) }); await ctx.close(); } };
+    await T.load(); if (lv) { await T.hit('#btn-start'); await p.evaluate((n) => { __ca.level(n); __ca.give({ gems: 9000, tickets: 900, caps: 30, coins: 5e6 }); }, lv); }
+    return T;
+}
+const near = (T) => T.p.waitForFunction(() => __ca.busy === 0);
+const PARTS = {
+    async first() {
+        const T = await open('first', 1280, 720), { p, check, hit, ev } = T;
+        check(await ev(() => { const r = document.getElementById('back-link').getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.y + 20)?.id === 'back-link'; }), 'the ← Games link is on top');
+        await hit('#title [data-act=howto]'); check(await p.isVisible('#howto'), 'how to play opens over the title'); await hit('#howto footer [data-close]'); await hit('#btn-start');
+        for (let i = 0; i < 6; i++) await p.click('#coin'); check(await ev(() => __ca.G.stats.taps === 6 && __ca.G.coins >= 6), 'six clicks, six taps');
+        await p.keyboard.press('Space'); check(await ev(() => __ca.G.stats.taps) === 7, 'Space taps too'); await hit('#side-l [data-open=login]'); await hit('#sheet-foot .btn'); check(await ev(() => __ca.G.login.streak === 1), 'the Coin of the Day by click'); await p.keyboard.press('Escape'); for (let i = 0; i < 20 && !await p.isVisible('#modal'); i++) await p.keyboard.press('Space');
+        await p.waitForSelector('#modal[data-p=level]'); check(/Level up/.test(await p.textContent('#modal-box')), 'level 2 shows its new toys'); await hit('#modal [data-close]'); await T.clear(); if (await p.isVisible('#sheet')) { await p.keyboard.press('Escape'); }
+        check(!await p.isVisible('#sheet'), 'Escape closes the sheet'); await ev(() => __ca.give({ coins: 500 })); await hit('.rides [data-k=b0]'); check(await ev(() => __ca.G.machines[0] === 1), 'Couch Cushions are built'); await hit('[data-amount="10"]'); await hit('.rides [data-k=b0]'); check(await ev(() => __ca.G.machines[0] === 11), 'ten at once');
+        const c = await ev(() => __ca.G.coins); await p.waitForFunction((x) => __ca.G.coins > x + 1, c); check(true, 'they earn by themselves'); await T.clear();
+        await p.keyboard.press('Escape'); check(await p.isVisible('#settings'), 'Escape opens settings'); await p.focus('#set-sfx'); await p.keyboard.press('Escape'); check(!await p.isVisible('#settings'), 'and closes them from a slider');
+        await ev(() => __ca.save()); const lv = await ev(() => __ca.G.level); await T.load(); check(await ev(() => __ca.G.level) === lv && await ev(() => __ca.G.machines[0]) === 11 && /Come back/.test(await p.textContent('#btn-start')), 'a reload keeps everything'); check(await ev(() => document.title.startsWith('(') || !__ca.S.claims(__ca.G).length), 'the tab title counts red dots');
+        await T.done();
+    },
+    async toys() {
+        const T = await open('toys', 1100, 900, { lv: 20 }), { p, check, hit, ev } = T; await ev(() => { __ca.speed.k = 6; }); await p.keyboard.press('3');
+        const go = async (id) => { await hit(`#panel [data-open=${id}]`); await p.waitForSelector('#sheet:not([hidden])'); }, shut = async () => { await T.clear(); await p.keyboard.press('Escape'); };
+        const n = (k) => ev((x) => __ca.G.stats[x] || 0, k);
+        await go('wheel'); await hit('#sheet-foot .btn'); check(await ev(() => __ca.busy === 1), 'the prize waits for the wheel'); await near(T); check(await n('wheel') === 1 && await ev(() => Object.values(__ca.held).every((x) => x === 0)), 'the wheel spins, stops and pays'); 
+        check(await ev(() => { const a = __ca.ctrl.a, st = Math.PI / 5, i = Math.floor((((-Math.PI / 2 - a) % (2 * Math.PI)) + 4 * Math.PI) % (2 * Math.PI) / st); return i >= 0 && i < 10; }), 'a slice is under the pin'); await T.clear(); await hit('#sheet-foot .btn'); await near(T); check(await n('wheel') === 2 && await ev(() => __ca.G.tickets) < 960, 'a paid spin costs a ticket'); await shut();
+        await go('scratch'); await hit('#sheet-foot .btn'); const b = await (await p.$('#scratch canvas')).boundingBox(); await p.mouse.move(b.x + 5, b.y + 20); await p.mouse.down(); for (let y = 15; y < b.height; y += 28) for (const x of [6, b.width - 6]) await p.mouse.move(b.x + x, b.y + y, { steps: 8 }); await p.mouse.up(); await p.waitForFunction(() => !__ca.G.card); check(await n('scratch') === 1, 'rubbing the foil off pays the card'); await T.clear(); await hit('#sheet-foot .btn'); await hit('[data-act=scratchall]'); check(await n('scratch') === 2, 'or all at once by button'); await shut();
+        await go('slots'); await hit('[data-bet="3"]'); const t = await ev(() => __ca.G.tickets); await hit('#sheet-foot .btn'); await near(T); check(await n('slots') === 1 && await ev(() => __ca.G.tickets) !== t, 'the reels stop and pay'); await shut();
+        await go('plinko'); for (let i = 0; i < 4; i++) await p.click('#sheet-foot .btn'); await near(T); check(await n('plinko') === 4, 'four coins drop at once'); await shut();
+        await go('pick'); await hit('.boxes button >> nth=1'); check(await p.locator('.boxes .mine').count() === 1 && await p.locator('.boxes .other').count() === 2, 'one box is mine, two are regret'); await hit('[data-act=again]'); check(await p.locator('.boxes [data-do]').count() === 3, 'and again'); await shut();
+        await go('wrap'); for (let i = 0; i < 30; i++) await p.click(`[data-pop="${i}"]`, { force: true }); check(await n('pops') === 30 && await n('sheets') === 1, 'thirty bubbles, one sheet'); await shut();
+        await go('code'); for (let i = 0; i < 6 && !await ev(() => __ca.G.code.done); i++) { const g = await ev(async () => (await import('./js/sim/bot.js')).crack(__ca.G.code.tries)); for (const s of g) await p.click(`[data-sym="${s}"]`); await hit('#sheet-foot [data-do]'); } check(await n('codes') === 1, 'the safe is cracked'); await shut();
+        await go('caps'); await hit('#sheet-foot .btn >> nth=1'); await p.waitForSelector('#modal[data-p=stickers]'); check(await p.locator('.reveal li').count() === 10, 'ten capsules, ten stickers'); await hit('#modal [data-more]'); await p.waitForTimeout(500); check(await ev(() => __ca.G.stats.capsules) === 20, 'just ten more'); await shut();
+        await ev(() => __ca.openSheet('ads')); await hit('#sheet-foot .btn'); await p.waitForSelector('#modal[data-p=tv]'); await p.waitForSelector('#tv-go[data-adget]'); await hit('#tv-go'); check(await ev(() => __ca.G.boost > __ca.G.now && __ca.G.stats.ads === 1), 'an advert that does not exist doubles the coins'); await shut();
+        await ev(() => { __ca.G.balloon = { at: 0, until: __ca.G.now + 14000 }; }); await p.waitForSelector('#balloon:not([hidden])'); await ev(() => { const b = document.getElementById('balloon'); b.style.animation = 'none'; b.style.left = '300px'; }); await hit('#balloon'); check(await n('balloons') === 1, 'the golden balloon is caught');
+        await ev(() => __ca.openSheet('wheel')); await hit('#sheet-hook'); check(/Seen in the wild/.test(await p.textContent('#modal-box')), 'the ? shows the Hook Card'); await shut(); await T.done();
+    },
+    async days() {
+        const T = await open('days', 1100, 820, { lv: 20 }), { p, check, hit, ev } = T; await ev(() => { __ca.run({ t: 'buy', i: 2, n: 20 }); __ca.run({ t: 'login' }); __ca.save(); }); await T.clear();
+        await p.goto(BASE + '/game-189/style.css'); await ev(() => { const k = 'claim-all.v1', o = JSON.parse(localStorage.getItem(k)); o.data.now -= 86400000; o.data.login.day--; o.data.day--; localStorage.setItem(k, JSON.stringify(o)); }); await T.load(); await hit('#btn-start'); await p.waitForSelector('#modal[data-p=offline]'); check(/Away for (1d|24h|23h)/.test(await p.textContent('#modal-box')), 'a day away: the funfair kept going'); await hit('#modal [data-off]'); check(await ev(() => !__ca.G.offline), 'collected'); await T.clear();
+        check(await ev(() => __ca.S.claims(__ca.G).some((c) => c.id === 'login')), 'and there is a new Coin of the Day'); await p.waitForSelector('.btn.claim:not(.dim)'); await hit('.btn.claim'); check(await ev(() => __ca.G.login.streak === 2 && !__ca.S.claims(__ca.G).filter((c) => !['capsule', 'chestStart'].includes(c.cmd.t)).length), 'CLAIM ALL claims all'); check(await ev(() => (__ca.popups.some((x) => x.type === 'all') || document.getElementById('modal').dataset.p === 'all')), 'and says how much'); await T.clear();
+        await ev(() => { __ca.give({ run: 1e12 }); __ca.openSheet('reinstall'); }); await hit('#sheet-foot .btn'); check(await ev(() => !__ca.G.loyalty), 'Reinstall asks first'); await hit('#sheet-foot .btn'); check(await ev(() => __ca.G.loyalty > 0 && __ca.G.machines[2] === 0), 'then reinstalls'); await T.clear();
+        await ev(() => { __ca.G.play.sec = 1799.95; }); await p.waitForSelector('#modal[data-p=breather]'); check(true, 'half an hour in, Dot suggests stopping'); await hit('#modal [data-act=done]'); check(await p.isVisible('#title'), 'Done for today goes to the title');
+        await hit('#title [data-act=settings]'); await hit('#wipe'); await hit('#wipe'); check(await ev(() => __ca.G.level === 1 && __ca.G.stats.taps === 0), 'delete everything, asked twice'); await T.done();
+    },
+    async phone(name = 'phone', w = 390, h = 844) {
+        const T = await open(name, w, h, { touch: true }), { p, check, hit, ev } = T; await hit('#btn-start'); await hit('#coin'); check(await ev(() => __ca.G.stats.taps === 1), 'one finger, one tap'); await hit('#side-l [data-open=login]'); await hit('#sheet-foot .btn'); check(await ev(() => __ca.G.login.streak === 1), 'login by touch'); await T.clear(); await hit('#sheet header [data-close]');
+        const bad = [], fit = async (what) => { await p.waitForTimeout(330); const r = await ev(() => { const out = [], W = innerWidth, H = innerHeight, top = __ca.stack.at(-1); for (const b of document.querySelectorAll(top ? `#${top} button, #${top} summary` : '#app button')) { const q = b.getBoundingClientRect(); if (!q.width) continue; const s = (b.id || b.getAttribute('aria-label') || b.textContent).trim().slice(0, 18); if (q.width < 43.5 || q.height < 43.5) out.push(`small ${s} ${Math.round(q.width)}×${Math.round(q.height)}`); if (q.right > W + 1 || q.left < -1) out.push('off ' + s); if (b.closest('#home') && (q.bottom > H - (document.body.classList.contains('wide') ? 0 : 60) || q.top < 0)) out.push('hidden ' + s); }
+            for (const e of document.querySelectorAll('#panel, #sheet-body, #modal-box, #cur')) if (e.clientWidth && e.scrollWidth > e.clientWidth + 1) out.push('wide ' + e.id); for (const e of document.querySelectorAll('#sheet footer, .money')) { const q = e.getBoundingClientRect(); if (q.width && q.bottom > H + 1) out.push('foot off'); }
+            const hits = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1; if (!top) { const f = [...document.querySelectorAll('.ficon, #lower button, #dot p')].map((e) => [e.dataset.k || e.className, e.getBoundingClientRect()]).filter((x) => x[1].width); f.forEach((a, i) => f.slice(i + 1).forEach((b) => hits(a[1], b[1]) && out.push(`${a[0]} on ${b[0]}`))); } return out; }); for (const x of r) bad.push(`${what}: ${x}`); };
+        await fit('new home'); await ev(() => { __ca.level(20); __ca.give({ gems: 98765, tickets: 1234, caps: 30, coins: 8.88e14, machines: [500, 300, 120, 50, 25, 12, 5, 3, 1, 0, 0] }); __ca.G.chests = [{ k: 0, at: __ca.G.now + 5e4 }, { k: 1, at: 0 }, { k: 2, at: 1 }]; __ca.render(); }); await fit('home');
+        for (const t of ['fair', 'arcade', 'album', 'goals']) { await hit(`[data-tab=${t}]`); await fit(t); } for (const s of ['login', 'gift', 'punch', 'play', 'week', 'month', 'piggy', 'ads', 'offer', 'chests', 'wheel', 'scratch', 'slots', 'plinko', 'pick', 'wrap', 'code', 'caps', 'pass', 'league', 'trophies', 'hooks', 'reinstall']) { await ev((x) => __ca.openSheet(x), s); await fit(s); } await ev(() => __ca.close('sheet'));
+        for (const x of [{ type: 'level', level: 8, opened: ['pass', 'wrap', 'wheel'] }, { type: 'rate' }, { type: 'tv', what: 'boost' }, { type: 'hook', id: 'pass' }, { type: 'breather', min: 30 }]) { await ev((q) => { __ca.popups.push(q); }, x); await p.waitForSelector(`#modal[data-p=${x.type}]:not([hidden])`); await fit(x.type); await ev(() => __ca.close('modal')); } await ev(() => __ca.run({ t: 'capsule', n: 10 })); await p.waitForSelector('#modal[data-p=stickers]:not([hidden])'); await fit('ten stickers'); await ev(() => __ca.close('modal')); await T.clear();
+        check(!bad.length, `everything fits and is at least 44 px ${[...new Set(bad)].slice(0, 9).join('; ')}`);
+        await ev(() => { __ca.openSheet('scratch'); __ca.run({ t: 'scratch' }); __ca.ctrl.deal(__ca.G.card); }); await hit('[data-act=scratchall]'); check(await ev(() => __ca.G.stats.scratch === 1), 'a scratch card by touch'); await T.clear(); await hit('#sheet header [data-close]'); await ev(() => document.querySelector('[data-tab=home]')?.click()); await T.done();
+    },
+    small() { return PARTS.phone('small', 360, 640); }, wide() { return PARTS.phone('wide', 844, 390); },
+    async nostorage() { const T = await open('nostorage', 1024, 768, { nostorage: true }); await T.hit('#btn-start'); await T.hit('#coin'); await T.ev(() => __ca.save()); T.check(await T.ev(() => __ca.G.stats.taps === 1), 'plays with storage blocked'); await T.done(); },
+    async calm() { const T = await open('calm', 900, 700, { calm: true, lv: 20 }); await T.ev(() => __ca.run({ t: 'claimAll' })); T.check(await T.ev(() => __ca.fx.p.length < 90), 'reduced motion: little confetti'); await T.clear(); await T.ev(() => __ca.openSheet('wheel')); await T.hit('#sheet-foot .btn'); await near(T); T.check(true, 'the wheel still works'); await T.done(); },
+};
+const todo = Object.keys(PARTS).filter((k) => !ONLY.length || ONLY.includes(k)), worker = async () => { for (let k; (k = todo.shift());) await PARTS[k]().catch((e) => { fails++; console.log(`  FAIL [${k}] ${e.message.split('\n').slice(0, 4).join(' ')}`); }); };
+await Promise.all([worker(), worker(), worker(), worker()]); await browser.close(); console.log(fails ? `${fails} FAILED` : 'all good'); process.exit(fails ? 1 : 0);

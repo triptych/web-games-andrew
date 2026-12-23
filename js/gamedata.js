@@ -3016,6 +3016,23 @@ const games = [
             { emoji: '🎙️', label: 'Voiced' },
             { emoji: '📱', label: 'Touch' }
         ]
+    },
+    {
+        id: 'game-189',
+        title: 'CLAIM ALL',
+        description: 'A casual game made only of the little things mobile games do to keep you tapping! Collect the Coin of the Day, the Gems of the Week and the Bonus of the Month, check in ten times a day, spin the wheel, scratch cards, pull the slots, pop bubble wrap, open chests and stickers, and watch the numbers go up. 26 toys, no real money, and a card for each that explains the trick.',
+        icon: '🔴',
+        folder: 'game-189',
+        version: '1.0.0',
+        cssClass: 'claim-all',
+        genre: 'arcade',
+        tags: [
+            { emoji: '🎡', label: 'Spin & scratch' },
+            { emoji: '📈', label: 'Idle & clicker' },
+            { emoji: '🗓️', label: 'Daily rewards' },
+            { emoji: '😄', label: 'Parody' },
+            { emoji: '📱', label: 'Touch' }
+        ]
     }
 ];
 

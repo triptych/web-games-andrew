@@ -2300,6 +2300,19 @@ h1 {
     box-shadow: 0 4px 0 #a86a18;
 }
 
+/* CLAIM ALL (game-189) */
+.game-preview.claim-all,
+.carousel-slide-bg.claim-all {
+    background: radial-gradient(circle at 50% 60%, rgba(255, 236, 150, 0.9), transparent 48%),
+        linear-gradient(180deg, #8f63f4 0%, #f277b8 62%, #f5324a 100%);
+}
+
+.game-card.claim-all .play-button {
+    background: linear-gradient(135deg, #ff7486, #f5324a);
+    color: #ffffff;
+    box-shadow: 0 4px 0 #a90f2c;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -1,0 +1,152 @@
+{
+ "id": "game-189",
+ "name": "Dot",
+ "role": "Senior Notification at CLAIM ALL",
+ "emoji": "🔴",
+ "color": "#f5324a",
+ "bio": "A small red notification badge who came to life. Used to sit on an email app. Loves being tapped and is honest about why.",
+ "portrait": {
+  "subject": "Dot, a perfectly round glossy cherry-red ball character like a living notification badge, with two big shiny dark eyes, rosy cheeks, a big smile and little white cartoon gloves",
+  "background": "a soft violet sky with blurred golden festival bulbs"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Dot, a perfectly round glossy cherry-red ball creature with two big dark eyes, rosy cheeks, thin red arms with white cartoon gloves and short legs with white sneakers"
+ },
+ "request": "Hi! I'm Dot. I'm a notification. Normally I don't ask first, so this is a big step for me. Can I message you? 🔴",
+ "hello": [
+  "You tapped me! {you}, you tapped me! Best day of my life. Same as yesterday.",
+  "Ping! That was me. Hello, {you}."
+ ],
+ "about": "I'm from game 189, CLAIM ALL. It's every little trick phone games use to keep you tapping: coins of the day, wheels, scratch cards, streaks. We took out the money and wrote on each one how it works.",
+ "how": "Tap the big coin, then tap anything with a red dot. Coins build the funfair, tickets play the Arcade, gems open capsules. New toys arrive every level. Space taps too, and C claims everything once you have the button.",
+ "tips": [
+  "Sixty taps without stopping starts a FEVER. Everything's worth five times as much for eight seconds.",
+  "Rides double at 10, 25, 50 and 100. Getting an old ride to the next doubling is often better than a new one.",
+  "Start the slowest chest just before you put the phone down. It opens without you.",
+  "Finish a sticker set and every coin is worth more, for ever.",
+  "A golden balloon floats by every minute or so. It might be a Happy minute: coins times three.",
+  "Keep a couple of streak freezes. The Gems of the Week jar gives you one back.",
+  "Reinstalling sounds scary. Your level, stickers and gems all stay, and coins grow faster every time.",
+  "The Code of the Day always falls in six guesses. No picture is used twice."
+ ],
+ "chat": [
+  "I counted to 99 today. After that I just say plus.",
+  "The pig is fine. It's pottery. We checked.",
+  "Snorebot was meant to be in the league. Overslept.",
+  "My cousin lives on a calculator app. Nobody ever taps my cousin.",
+  "Someone got the jackpot and said 'oh, nice' and went to make tea. Imagine being that calm.",
+  "I tried having no notifications for an hour. I didn't know what to do with my hands."
+ ],
+ "nudge": [
+  "Just a tiny ping. Nothing's on fire. The free gift's ready, that's all. 🎁",
+  "The funfair's been running without you. It's got quite a pile."
+ ],
+ "idle": [
+  "{ago}! Don't worry, I'm not going to do the sad face. Your chests are open and nothing went off.",
+  "You had {ago} away from me? Honestly, {you}, well done. The coins waited."
+ ],
+ "progress": [
+  "Level {level}! Your numbers are going up, {you}. That's the main thing numbers do.",
+  "{claims} things claimed. That's {claims} of my family you've made very happy.",
+  "You've tapped the big coin {taps} times. It says it doesn't mind."
+ ],
+ "questions": [
+  {
+   "q": "Quick one, {you}. What's the best kind of tap?",
+   "a": [
+    [
+     "Popping bubble wrap",
+     "No prize, no plan, just pop. You're a purist. I respect that."
+    ],
+    [
+     "Spinning the wheel",
+     "Ooh, the ticking! And then the slowing down! I have to look away."
+    ],
+    [
+     "Claim All",
+     "One tap and they're all gone. It's like a bath."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "{you}, help. There's an unread message on the big coin and nobody knows who sent it. It just says '1'. What do we do?",
+   "a": [
+    [
+     "Open it",
+     "It was from me. I'd forgotten. It said 'hello'. I'm quite moved."
+    ],
+    [
+     "Mark it as read",
+     "Brave! It's gone very quiet in here. The pig looks relieved."
+    ],
+    [
+     "Leave it there",
+     "It's been a day. It's a 2 now. I think it's happy."
+    ]
+   ]
+  }
+ ],
+ "update": "CLAIM ALL is on version {version} now! There's a dot on it. It's me. I'm the dot.",
+ "bye": [
+  "Off you go. I'll be here, being red. 🔴",
+  "Bye, {you}! No badge, no guilt. See you when I see you."
+ ],
+ "save": {
+  "keys": [
+   "claim-all.v1"
+  ],
+  "stats": {
+   "level": [
+    "data.level"
+   ],
+   "claims": [
+    "data.stats.claims"
+   ],
+   "taps": [
+    "data.stats.taps"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "One Unread Friend",
+   "motif": "🔴",
+   "note": "It's a badge of a badge, {you}. I had it made. You never have to clear this one.",
+   "paint": "a cherry-red enamel round pin of Dot's smiling face, winking, with a tiny gold coin and a golden ribbon hanging under it",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Me and the Pig",
+   "motif": "📸",
+   "note": "The pig asked what the hammer was for. I said gardening.",
+   "paint": "squeezed cheek to cheek with a pink piggy bank who looks slightly worried, in front of a huge glittering pile of gold coins with confetti falling",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Funfair, Closing Time",
+   "motif": "🎡",
+   "note": "It never really closes. But this is when it looks as if it might, and I like that.",
+   "paint": "a funfair plaza at golden dusk with a ferris wheel, a red striped popcorn wagon, a small carousel, a golden castle with fireworks far behind, strings of warm bulbs, and in the middle a big gold coin standing on a glowing round podium, under a violet and pink sky",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}
