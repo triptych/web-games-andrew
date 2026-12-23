@@ -6,11 +6,13 @@
 import { ATLAS } from './atlas.js';
 import { paintTile, chibi, TILE } from './tiles.js';
 import { FIELD, DOOR_AT } from './field-atlas.js';
+import { WALK } from './walk-atlas.js';
 import { DUNGEONS, NODES, EDGES, HEARTHMERE, HEARTH_W, HEARTH_H, ROOFS, PLOTS, DECOR, TOWNS, NPCS, SHOP_SCENE, SAGES } from '../sim/data/regions.js';
 import { EL_COLOR } from '../sim/data/skills.js';
 import { CROPS } from '../sim/data/items.js';
 import { T, isVisible } from '../sim/dungeon.js';
 import { mode } from '../sim/game.js';
+import { guide } from '../sim/quest.js';
 
 /**
  * The field is 384 wide. It is 216 tall for battles and pictures; 1.1.0: walking about on a tall screen it is taller
@@ -86,7 +88,7 @@ export class View {
             switch (e.type) {
                 case 'bstart': this.initBattle(G); this.trans = 0.55; break;
                 case 'act': case 'hit': case 'heal': case 'status': case 'ko': case 'revive': case 'reso': case 'enrage':
-                case 'transform': case 'flee': case 'mflee': case 'bmsg': case 'scan': case 'bend': case 'round':
+                case 'transform': case 'song': case 'flee': case 'mflee': case 'bmsg': case 'scan': case 'bend': case 'round':
                     if (G.battle || e.type === 'bend') this.bq.push(e);
                     break;
                 case 'travel': this.walk = { from: e.from, to: e.to, t: 0, days: e.days }; break;
@@ -150,6 +152,12 @@ export class View {
             case 'reso': this.caption = { text: `Resonance ×${e.n}`, t: 0.9 / sp, el: e.el }; return 0.3;
             case 'enrage': this.caption = { text: 'It flies into a rage!', t: 1 / sp, el: 'fire' }; if (S) S.flash = 0.4; this.shake = 0.3; return 0.5;
             case 'transform': if (S) { S.sprite = e.to; S.alive = true; S.fade = 1; S.flash = 0.8; } this.flash = 0.6; this.shake = 0.6; return 1.0;
+            case 'song':
+                if (!S) return 0;
+                Object.assign(S, { alive: true, fade: 1, hp: e.hp, mp: e.mp, st: {} });
+                this.caption = { text: 'The six sages sing!', t: 1.6 / sp, el: 'light' };
+                this.float(e.u, '♪', '#ffd75a', 1.5); this.glitter(e.u, '#ffd75a');
+                return 0.35;
             case 'flee': this.caption = { text: e.ok ? 'Got away!' : 'Couldn\'t escape!', t: 0.9 / sp }; return 0.5;
             case 'bmsg': case 'scan': if (e.text) this.caption = { text: e.text, t: 1 / sp }; return e.text ? 0.45 : 0.1;
             case 'bend': return 0.3;
@@ -479,9 +487,10 @@ export class View {
         if (this.caption) {
             const tw = Math.min(W - 20, this.caption.text.length * 8 + 16);
             c.fillStyle = 'rgba(20,28,90,0.92)';
-            c.fillRect((W - tw) / 2, 6, tw, 16);
-            c.strokeStyle = '#e8ecff'; c.lineWidth = 1; c.strokeRect((W - tw) / 2 + 0.5, 6.5, tw - 1, 15);
-            this.text(this.caption.text, W / 2, 10, { align: 'center', color: this.caption.el ? EL_COLOR[this.caption.el] : '#fff' });
+            const y = this.sx / (window.devicePixelRatio || 1) < 1.5 ? 52 : 6;     // a phone's buttons cover the top of the picture
+            c.fillRect((W - tw) / 2, y, tw, 16);
+            c.strokeStyle = '#e8ecff'; c.lineWidth = 1; c.strokeRect((W - tw) / 2 + 0.5, y + 0.5, tw - 1, 15);
+            this.text(this.caption.text, W / 2, y + 4, { align: 'center', color: this.caption.el ? EL_COLOR[this.caption.el] : '#fff' });
         }
         if (B.reso?.n >= 2 && B.reso.el) this.text(`♪×${B.reso.n}`, 6, 6, { color: EL_COLOR[B.reso.el] });
         if (this.trans > 0) {
@@ -496,11 +505,29 @@ export class View {
     /** Where to draw the hero: it glides to the tile they stand on at walking speed, so a step is a slide, not a jump. */
     follow(key, x, y) {
         const f = this.fol;
-        if (!f || f.key !== key || Math.abs(f.x - x) + Math.abs(f.y - y) > 2.5) return (this.fol = { key, x, y });
+        if (!f || f.key !== key || Math.abs(f.x - x) + Math.abs(f.y - y) > 2.5) return (this.fol = { key, x, y, dist: 0, at: -1 });
         const dx = x - f.x, dy = y - f.y, d = Math.hypot(dx, dy), v = Math.min(0.1, this.dt) * 8.5;
+        if (d > 0.001) { f.dist += Math.min(d, v); f.at = this.t; }
         if (d <= v) { f.x = x; f.y = y; } else { f.x += (dx / d) * v; f.y += (dy / d) * v; }
         return f;
     }
+    /**
+     * The party's leader on foot (1.2.0): four steps of a walk toward you, away or to the side, taken by the distance
+     * covered, and standing still between. Until the hero's sheet has loaded their battle sprite stands in.
+     */
+    walker(hero, x, y, face, dist, moving, tall = 22) {
+        const id = heroLook(hero), cell = WALK[id], im = cell && this.ready(`walk-${id}`);
+        if (!im) { this.sprite(id, x, y - (Math.floor(this.t * 4) % 2), { h: tall, flip: face === 1 }); return; }
+        const step = moving ? Math.floor(dist / 0.6) % 4 : 1, row = face === 0 ? 2 : face === 2 ? 0 : 1;
+        const sw = im.naturalWidth / 4, sh = im.naturalHeight / 3, k = tall / 22, w = cell[0] * k, h = cell[1] * k, c = this.cx;
+        c.save();
+        c.translate(x, y);
+        if (face === 1) c.scale(-1, 1);
+        c.drawImage(im, step * sw, row * sh, sw, sh, -w / 2, -h, w, h);
+        c.restore();
+    }
+    /** Is the hero gliding toward the tile they stand on (or was a moment ago, between two steps)? */
+    get afoot() { return !!this.fol && this.t - this.fol.at < 0.1; }
     /** A camera on the hero (fx, fy in tiles) over a map of mw × mh tiles at zoom Z, held inside the map (plus a margin). */
     camera(fx, fy, mw, mh, Z, margin = 0) {
         const vw = W / Z, vh = H / Z;
@@ -586,7 +613,7 @@ export class View {
         const lead = G.heroes.find((h) => h.id === G.party[0]);
         const px = f.x * TILE - camX + 8, py = f.y * TILE - camY + 15;
         c.fillStyle = 'rgba(0,0,0,0.35)'; c.beginPath(); c.ellipse(px, py, 6, 2.5, 0, 0, Math.PI * 2); c.fill();
-        this.sprite(heroLook(lead), px, py - (Math.floor(this.t * 4) % 2), { h: 22, flip: D.face === 1 });
+        this.walker(lead, px, py, D.face, f.dist, this.afoot);
         // darkness beyond the light
         for (let ty = y0; ty < y0 + rows; ty++) {
             for (let tx = x0; tx < x0 + cols; tx++) {
@@ -894,7 +921,7 @@ export class View {
                 const n = e.k === 'npc' ? e.n : null, sx = (n ? n.x * TILE + 8 : hx) - camX;
                 if (sx < -20 || sx > vw + 20) continue;
                 c.fillStyle = 'rgba(0,0,0,0.32)'; c.beginPath(); c.ellipse(sx, sy, 6, 2.5, 0, 0, Math.PI * 2); c.fill();
-                if (!n) { this.sprite(heroLook(lead), sx, sy - (Math.floor(this.t * 4) % 2), { h: 22, flip: p.face === 1 }); continue; }
+                if (!n) { this.walker(lead, sx, sy, p.face, f.dist, this.afoot); continue; }
                 const def = NPCS.find((q) => q.id === n.id), r = ATLAS.sprites['v_' + n.id];
                 // painted like the heroes, at the hero's scale (children come out shorter), turned toward the hero
                 if (r) this.sprite('v_' + n.id, sx, sy - (Math.floor(this.t * 2 + n.x * 0.7) % 2), { h: Math.round(22 * r[5] / 40), flip: p.x > n.x });
@@ -916,6 +943,24 @@ export class View {
         for (const [x, y, name] of [[24 * TILE, 32 * TILE - 30, 'World Gate'], [34 * TILE + 8, 26 * TILE - 6, 'Fishing Pier'], [12 * TILE + 8, 20 * TILE - 6, 'Your Farm']]) {
             if (Math.abs(x - hx) < 60 && Math.abs(y - hy) < 66) this.plate(name, (x - camX) * Z, (y - camY) * Z);
         }
+        this.guideMark(G, camX, camY, Z);
+    }
+    /** A gold arrow over the door a new player should try next, or at the picture's edge pointing the way (1.2.0). */
+    guideMark(G, camX, camY, Z) {
+        const g = guide(G);
+        if (!g || mode(G) !== 'town') return;
+        const r = ROOFS[g.door], tx = r ? (r.x + (r.w >> 1)) * TILE + 8 : 24 * TILE, ty = r ? (r.y + r.h) * TILE - 40 : 32 * TILE - 44;
+        const c = this.cx, sx = (tx - camX) * Z, sy = (ty - camY) * Z, m = 24, top = H > BASE_H ? 104 : 44;     // clear of the buttons over the picture
+        const x = Math.max(m, Math.min(W - m, sx)), y = Math.max(top, Math.min(H - m, sy)), here = x === sx && y === sy;
+        const a = here ? Math.PI / 2 : Math.atan2(sy - y, sx - x), bob = Math.sin(this.t * 5) * 3;
+        c.save();
+        c.translate(x + Math.cos(a) * bob, y + Math.sin(a) * bob);
+        c.rotate(a);
+        c.beginPath(); c.moveTo(10, 0); c.lineTo(-6, -9); c.lineTo(-2, 0); c.lineTo(-6, 9); c.closePath();
+        c.lineJoin = 'round'; c.lineWidth = 4; c.strokeStyle = 'rgba(20,14,40,0.9)'; c.stroke();
+        c.fillStyle = '#ffd75a'; c.fill();
+        c.restore();
+        if (!here) this.plate(g.label, x, y + (y > H - 40 ? -20 : 20));
     }
     /** A small dark label with its middle at x, kept inside the picture and under the HUD. */
     plate(text, x, y) {
@@ -997,8 +1042,9 @@ export class View {
         }
         // the party
         const lead = G.heroes.find((h) => h.id === G.party[0]);
-        const bob = Math.round(Math.abs(Math.sin(this.t * (this.walk ? 12 : 3))) * 2);
-        this.sprite(heroLook(lead), ax - camX, ay - camY - 6 - bob, { h: 20, flip: this.walk ? NODES[this.walk.to].x > NODES[this.walk.from].x : false });
+        let face = 2;
+        if (this.walk) { const a = NODES[this.walk.from], b = NODES[this.walk.to], dx = b.x - a.x, dy = b.y - a.y; face = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0; }
+        this.walker(lead, ax - camX, ay - camY - 6, face, this.t * 4, !!this.walk, 20);
         if (G.flags.skylark) this.text('⛵', ax - camX + 10, ay - camY - 22, { color: '#fff' });
         c.restore();
         void S;

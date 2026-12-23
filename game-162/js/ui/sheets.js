@@ -503,6 +503,7 @@ export class Sheets {
     }
     guild() {
         const G = this.G;
+        if (!this.tab.guild && !sagesFreed(G) && L.suggestParty(G).length) this.tab.guild = 'recruit';     // a new player comes here to hire
         const [tb, body] = this.tabs('guild', [['jobs', 'Job board'], ['recruit', 'Recruit'], ['party', 'Party'], ['class', 'Classes']], (t) => {
             if (t === 'jobs') return this.jobList(true);
             if (t === 'recruit') return this.recruitTab();
@@ -518,6 +519,18 @@ export class Sheets {
         const st = this.rec || (this.rec = { cls: 'knight', sex: 'f', name: freshName(G) });
         const box = h('div');
         box.append(h('p.small', `${G.heroes.length}/8 heroes. ${cost ? `The next recruit asks ${fmt(cost)} G.` : 'The first three companions join for free.'} Up to ${MAX_PARTY} fight; the rest wait in reserve and still learn.`));
+        const team = cost ? [] : L.suggestParty(G);
+        if (team.length) {
+            box.append(h('div.list', opt({
+                cls: 'team', label: team.length > 1 ? `Hire ${team.length === 3 ? 'three' : 'two'} who suit you` : 'Hire one who suits you', right: 'free',
+                sub: team.map((c) => `${CLASSES[c].name} (${CLASSES[c].role})`).join(', '),
+                icon: h('span.team-pics', team.map((c, i) => spriteEl(`${c}_${i % 2 ? 'm' : 'f'}`, 30))),
+                onclick: () => {
+                    team.forEach((c, i) => this.act({ t: 'recruit', name: freshName(G), cls: c, look: `${c}_${i % 2 ? 'm' : 'f'}` }));
+                    this.rec = null; this.tab.guild = 'party'; this.redraw();
+                },
+            })), h('p.small.dim', { style: { margin: '10px 0 4px' } }, 'Or choose each one yourself:'));
+        }
         box.append(h('div.row', h('span', 'Name'), h('input', { type: 'text', value: st.name, maxlength: '12', oninput: (e) => { st.name = e.target.value; } })));
         box.append(h('div.row2', ['m', 'f'].map((s) => h(`button.tab${st.sex === s ? '.on' : ''}`, { onclick: () => { st.sex = s; this.redraw(); } }, spriteEl(`${st.cls}_${s}`, 36)))));
         box.append(h('div.cols', BASE_CLASSES.map((c) => opt({ icon: spriteEl(`${c}_${st.sex}`, 32), label: CLASSES[c].name, sub: CLASSES[c].role, cls: st.cls === c ? 'sel' : '', onclick: () => { st.cls = c; this.redraw(); } }))));

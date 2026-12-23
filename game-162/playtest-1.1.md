@@ -23,7 +23,7 @@ Chromium. Nobody has yet tried 1.1.0 on a real phone or listened to the new musi
 
 ## Next, in the order I would do it
 
-### High
+### High (all four done in 1.2.0)
 
 1. **Soften the opening hours.** The bot fell seven times and took until day 36 and level 17 to free the first sage, whose
    dungeon starts at level 4. More early XP, or cheaper potions before the first sage, would help. Check with a person
@@ -34,6 +34,18 @@ Chromium. Nobody has yet tried 1.1.0 on a real phone or listened to the new musi
    visual gap left.
 4. **The last stretch.** 14 of the bot's 31 wipes come after the sixth sage. Add a checkpoint or a guild job line that
    prepares for it.
+
+What changed, measured with the same bot over 12 runs of each version:
+
+| | 1.1.0 | 1.2.0 |
+|---|---|---|
+| Wipes before the first sage | 5.6 | 2.1 |
+| First sage freed on day | 33 | 18 |
+| Wipes in Hushspire and the last fight | 12.2 | 2.7 |
+| Wipes in the whole game | 30 | 17 |
+| Ending reached on day | 204 | 140 |
+
+The Tempest Seraph in Gale Spire is now the hardest fight (about 4 wipes, unchanged). It is the next one to look at.
 
 ### Medium
 
@@ -62,3 +74,5 @@ Chromium. Nobody has yet tried 1.1.0 on a real phone or listened to the new musi
 ## Cost
 
 fal: seven images (about $0.84) and five music tracks (about $3), by the listed prices.
+
+fal, 1.2.0: 26 walk sheets (about $1.59).

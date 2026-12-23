@@ -371,3 +371,7 @@ body.short .screen { padding-top: calc(8px + var(--safe-t)); padding-left: calc(
 @media (prefers-reduced-motion: reduce) {
     .talk .more, #log div, .toast, #quest-banner.show { animation: none; }
 }
+
+/* 1.2.0: the Guild's one-tap party */
+.team-pics { display: flex; gap: 2px; }
+.opt.team { border-color: #ffd75a; }

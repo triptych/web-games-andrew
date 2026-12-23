@@ -238,7 +238,8 @@ function dungeonStep(G, bot) {
     else if (D.floor === BOSS_FLOOR) goals = D.boss.dead ? want(T.ALTAR) : D.mons.filter((m) => m.kind === 'boss' || m.kind === 'final').map((m) => m.y * D.w + m.x);
     else goals = want(T.DOWN);
     // pick up unopened chests that are near
-    const chests = D.chests.filter((c) => !c.open && !c.locked).map((c) => c.y * D.w + c.x);
+    // (after a long time on one floor it lets them be: it could dither for ever between a chest and the stairs)
+    const chests = D.steps > 1200 ? [] : D.chests.filter((c) => !c.open && !c.locked).map((c) => c.y * D.w + c.x);
     const step = pathStep(G, D, [...goals, ...(bot.leaving ? [] : chests.filter((i) => Math.abs(i % D.w - D.px) + Math.abs(((i / D.w) | 0) - D.py) < 8))]);
     if (step) return { t: 'dmove', dx: step[0], dy: step[1] };
     if (bot.leaving && (G.gifts.timesand || count(G, 'warp_wing'))) return { t: 'warp' };
@@ -300,7 +301,7 @@ export function botCommand(G, bot, act) {
             if (P.kind === 'riddle') return { t: 'answer', i: 0 };
             if (P.kind === 'leave') return { t: 'answer', i: bot.leaving || G.dun.boss?.dead ? 0 : 1 };
             if (P.kind === 'crystal') return { t: 'answer', i: needsRest(G) && G.dun.floor > 1 ? 0 : 1 };
-            if (P.kind === 'sanctum') return { t: 'answer', i: 0 };
+            if (P.kind === 'sanctum' || P.kind === 'alone') return { t: 'answer', i: 0 };
             return { t: 'answer', i: 0 };
         }
         case 'fishing': return { t: 'reel', q: 0.6 };
@@ -308,7 +309,7 @@ export function botCommand(G, bot, act) {
         case 'dungeon': return dungeonStep(G, bot);
         case 'town': {
             const key = `${G.loc.town}:${G.day}`;
-            if (bot.choresAt !== key) { bot.choresAt = key; townChores(G, act, bot); }
+            if (bot.choresAt !== key) { bot.choresAt = key; townChores(G, act, bot); } else if (needsRest(G)) act({ t: 'rest' });     // back the same day, and hurt
             if (G.loc.town === 'hearthmere' && !G.flags.skylark && G.sages.tide && G.sages.ember) act({ t: 'craft', id: 'workshop:up_skylark' });
             return { t: 'leave' };
         }

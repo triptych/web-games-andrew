@@ -12,6 +12,7 @@
  *   their words up, a night at the inn and then the d-pad held out of the south gate (the 1.0.0 freeze), B opens the menu, every control is ≥ 44 px and on screen, the canvas sits
  *   inside the visible viewport, no sideways scroll. 1.1.0: a tap on the picture walks there and into a door or a
  *   villager, A uses what is beside the hero, the picture is taller than 16:9 when upright and never meets the window.
+ *   1.2.0: a lone hero at the gate is offered the Guild, one tap hires the party, and the leader takes steps.
  * nostorage: localStorage throws; the game boots, plays and "saves" without an error.
  * Fails on any console error, page error or failed request (a missing voice line included).
  *
@@ -323,6 +324,30 @@ async function phone(w, h) {
     check((await mode(page)) === 'talk', `holding the d-pad into a villager keeps their words up (${await mode(page)})`);
     await tap('#btn-a'); await page.waitForTimeout(150);
     check((await mode(page)) === 'town', 'A closes them');
+
+    // 1.2.0: a lone hero at the gate is offered the Guild, and one tap there fills the party
+    const lone = await page.evaluate(() => { const G = __sb.G; G.heroes = G.heroes.slice(0, 1); G.party = G.party.slice(0, 1); G.recruits = 0; G.pos = { x: 23, y: 30, face: 2 }; return G.party.length; });
+    await hold('down', 900);
+    check(lone === 1 && (await mode(page)) === 'prompt', `the World Gate asks a lone hero before they set out (${await mode(page)})`);
+    await page.locator('#panel .opt', { hasText: 'Go to the Guild' }).tap();
+    await page.waitForTimeout(400);
+    await page.locator('#sheet .opt.team').tap();
+    await page.waitForTimeout(300);
+    const team = await page.evaluate(() => ({ n: __sb.G.party.length, cls: new Set(__sb.G.heroes.map((x) => x.main)).size, names: new Set(__sb.G.heroes.map((x) => x.name)).size }));
+    check(team.n === 4 && team.cls === 4 && team.names === 4, `one tap at the Guild hires a full party of different classes and names (${JSON.stringify(team)})`);
+    await tap('#sheet .sheet-foot button'); await page.waitForTimeout(200);
+    // the leader's walk: their sheet is loaded, and the stride changes as they go
+    await page.evaluate(() => { __sb.G.pos = { x: 23, y: 20, face: 2 }; });
+    await page.waitForTimeout(400);
+    const steps = await page.evaluate(async () => {
+        const v = __sb.view, real = v.walker.bind(v), seen = new Set();
+        v.walker = (h, x, y, face, dist, moving, tall) => { seen.add(moving ? Math.floor(dist / 0.6) % 4 : 'still'); real(h, x, y, face, dist, moving, tall); };
+        for (let i = 0; i < 4; i++) { __sb.act({ t: 'tmove', dx: 0, dy: 1 }); await new Promise((r) => setTimeout(r, 170)); }
+        await new Promise((r) => setTimeout(r, 400));
+        delete v.walker;
+        return { seen: seen.size, still: seen.has('still'), sheets: Object.keys(v.img).filter((k) => k.startsWith('walk-') && v.img[k].naturalWidth > 0).length };
+    });
+    check(steps.seen >= 4 && steps.still && steps.sheets >= 1, `the hero takes steps while walking and stands when they stop (${JSON.stringify(steps)})`);
 
     // the reported freeze: rest at the inn, then hold the d-pad down out of the south gate
     await page.evaluate(() => { __sb.G.shop = 'inn'; });
