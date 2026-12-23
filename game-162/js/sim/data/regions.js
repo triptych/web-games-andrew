@@ -31,21 +31,21 @@ export const GIFTS = {
  */
 export const DUNGEONS = {
     forest: {
-        name: 'Thornwood Deep', sage: 'forest', base: 3, hazard: 'thorn', bg: 'bg-forest', music: 'forest', town: 'hearthmere',
+        name: 'Thornwood Deep', sage: 'forest', base: 1, hazard: 'thorn', bg: 'bg-forest', music: 'forest', town: 'hearthmere',
         pool: [['mosslet', 1], ['dire_rat', 1], ['goblin', 1], ['thornback', 2], ['bramble_sprite', 3], ['shambler', 4], ['rootweaver', 5], ['hollow_wolf', 6]],
         elite: 'gnarlhorn', boss: 'matriarch', echo: 'sylvan_echo', mats: ['herb', 'mossy_bark', 'glowcap', 'thornwood_resin', 'iron_ore'],
         tiles: ['#3d6b2c', '#47783a', '#1d3a1a', '#2f5a28', '#9a6b3a'],
         intro: 'Grey mist hangs between the trees. Even the birdsong sounds far away.',
     },
     tide: {
-        name: 'The Sunken Choir', sage: 'tide', base: 14, hazard: 'water', bg: 'bg-tide', music: 'tide', town: 'saltreach',
+        name: 'The Sunken Choir', sage: 'tide', base: 12, hazard: 'water', bg: 'bg-tide', music: 'tide', town: 'saltreach',
         pool: [['bubblefin', 1], ['crab_knight', 1], ['siren_jelly', 2], ['lantern_eel', 3], ['coral_golem', 4], ['chorister', 5]],
         elite: 'angler', boss: 'leviathan', echo: 'tide_echo', mats: ['sea_glass', 'coral_shard', 'herb', 'jelly_gel', 'storm_cell'],
         tiles: ['#2a5a7a', '#336a8a', '#123048', '#1d4762', '#7ad8d0'],
         intro: 'Water stands in the drowned halls without falling. Somewhere below, a great bell does not ring.',
     },
     ember: {
-        name: 'Cinderheart Forge', sage: 'ember', base: 16, hazard: 'lava', bg: 'bg-ember', music: 'ember', town: 'emberfall',
+        name: 'Cinderheart Forge', sage: 'ember', base: 15, hazard: 'lava', bg: 'bg-ember', music: 'ember', town: 'emberfall',
         pool: [['cinder_imp', 1], ['ember_bats', 1], ['magma_slug', 2], ['salamander', 3], ['obsidian_golem', 4], ['forge_wraith', 5]],
         elite: 'molten_drake', boss: 'anvilheart', echo: 'ember_echo', mats: ['iron_ore', 'ember_dust', 'obsidian', 'fire_opal', 'star_iron'],
         tiles: ['#5a3428', '#663c2c', '#24120e', '#3e1d16', '#ff8a3a'],
@@ -73,7 +73,7 @@ export const DUNGEONS = {
         intro: 'Sunlight pours through glass ceilings and pools on the sand. Time runs strangely here.',
     },
     hush: {
-        name: 'Hushspire', sage: null, base: 48, hazard: 'mixed', bg: 'bg-hush', music: 'hush', town: 'hearthmere',
+        name: 'Hushspire', sage: null, base: 46, hazard: 'mixed', bg: 'bg-hush', music: 'hush', town: 'hearthmere',
         pool: [['hushling', 1], ['faceless_knight', 1], ['void_moth', 2], ['silent_choir', 3], ['gargoyle', 3], ['unmade_beast', 4], ['hero_echo', 5]],
         elite: 'hush_warden', boss: 'vesper', final: 'vesper_unsung', echo: 'hero_echo', mats: ['void_dust', 'void_steel', 'echo_shard', 'mana_dust'],
         tiles: ['#5a5a66', '#62626e', '#1c1c24', '#2e2e3a', '#b08cff'],
@@ -96,19 +96,19 @@ export const GIFT_FOR_HAZARD = { thorn: 'thornpath', water: 'tidebreath', lava: 
 // ------------------------------------------------------------------ the world map (pixel positions on art/worldmap.webp, 768×429)
 export const NODES = {
     hearthmere: { name: 'Hearthmere', kind: 'town', x: 132, y: 268, lv: 2, desc: 'Your home village, at the western edge of Elyndra.' },
-    thornwood: { name: 'Thornwood Deep', kind: 'dungeon', dungeon: 'forest', x: 232, y: 150, lv: 4 },
+    thornwood: { name: 'Thornwood Deep', kind: 'dungeon', dungeon: 'forest', x: 232, y: 150, lv: 2 },
     crossing: { name: 'Greywater Crossing', kind: 'road', x: 300, y: 218, lv: 8, desc: 'A crossroads at the edge of the grey wastes.' },
-    saltreach: { name: 'Saltreach', kind: 'town', x: 330, y: 312, lv: 12, desc: 'A fishing port of tar and gulls.' },
-    choir: { name: 'The Sunken Choir', kind: 'dungeon', dungeon: 'tide', x: 414, y: 338, lv: 14 },
-    emberfall: { name: 'Emberfall', kind: 'town', x: 522, y: 106, lv: 15, desc: 'A mining town on the shoulder of the volcano.' },
-    cinderheart: { name: 'Cinderheart Forge', kind: 'dungeon', dungeon: 'ember', x: 470, y: 128, lv: 16 },
+    saltreach: { name: 'Saltreach', kind: 'town', x: 330, y: 312, lv: 11, desc: 'A fishing port of tar and gulls.' },
+    choir: { name: 'The Sunken Choir', kind: 'dungeon', dungeon: 'tide', x: 414, y: 338, lv: 12 },
+    emberfall: { name: 'Emberfall', kind: 'town', x: 522, y: 106, lv: 14, desc: 'A mining town on the shoulder of the volcano.' },
+    cinderheart: { name: 'Cinderheart Forge', kind: 'dungeon', dungeon: 'ember', x: 470, y: 128, lv: 15 },
     skyharbor: { name: 'Skyharbor', kind: 'town', x: 398, y: 92, lv: 22, desc: 'A cliff harbour where skiffs ride the wind.' },
     galespire: { name: 'Gale Spire', kind: 'dungeon', dungeon: 'sky', x: 420, y: 30, lv: 26 },
     quillhaven: { name: 'Quillhaven', kind: 'town', x: 580, y: 244, lv: 30, desc: 'The scholars\' city on the lake.' },
     athenaeum: { name: 'The Endless Athenaeum', kind: 'dungeon', dungeon: 'academy', x: 612, y: 178, lv: 34 },
     sunscar: { name: 'Sunscar', kind: 'town', x: 560, y: 318, lv: 32, desc: 'An oasis bazaar under palm shade.' },
     glasstombs: { name: 'The Glass Tombs', kind: 'dungeon', dungeon: 'desert', x: 634, y: 322, lv: 36 },
-    hushspire: { name: 'Hushspire', kind: 'dungeon', dungeon: 'hush', x: 385, y: 205, lv: 48 },
+    hushspire: { name: 'Hushspire', kind: 'dungeon', dungeon: 'hush', x: 385, y: 205, lv: 46 },
     starwell: { name: 'The Starwell', kind: 'dungeon', dungeon: 'starwell', x: 664, y: 86, lv: 60 },
 };
 /** [a, b, days, gate]. gate: a story flag that opens the road (null = open from the start). */

@@ -14,7 +14,7 @@ Maribel, the innkeeper of Hearthmere, sends for help, and you answer.
 
 You walk a 16-bit village, travel a world map and dive into procedural dungeons in the spirit of the old roguelikes,
 but battles are the turn-based party fights of early Final Fantasy, and death is not the end: a wiped party wakes at
-the inn, healed, a fifth of its gold lost, everything else kept. Between dives the village is a life of its own:
+the inn, healed, a fifth of its gold lost (none before the first sage is free), everything else kept. Between dives the village is a life of its own:
 cook, craft, forge, fish, farm and trade. The aim is a long game, the kind you come back to for weeks.
 
 ## Core loop

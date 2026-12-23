@@ -312,7 +312,14 @@ if (want('rules')) {
     for (let r = 0; r < 60 && G.battle.phase === 'cmd'; r++) Gm.act(G, { t: 'round', cmds: [] });
     ok(G.battle.result?.how === 'lose', 'a level-99 Vesper wipes a new party');
     Gm.act(G, { t: 'battleEnd' });
-    ok(G.gold === 800 && G.heroes.every((x) => x.hp > 0) && G.loc.town === 'hearthmere' && G.sceneQ.includes('wiped'), 'a wipe is not the end: home, healed, a fifth of the gold lost');
+    ok(G.gold === 1000 && G.heroes.every((x) => x.hp > 0) && G.loc.town === 'hearthmere' && G.sceneQ.includes('wiped'), 'a wipe is not the end: home, healed, and no gold lost before the first sage is free');
+    while (G.sceneQ.length) Gm.act(G, { t: 'scene' });
+    G.sages.forest = 1;
+    battle.startBattle(G, [{ mid: 'vesper', lv: 99 }], { kind: 'boss' });
+    for (let r = 0; r < 60 && G.battle.phase === 'cmd'; r++) Gm.act(G, { t: 'round', cmds: [] });
+    Gm.act(G, { t: 'battleEnd' });
+    ok(G.gold === 800, 'after that, a wipe costs a fifth of the gold');
+    delete G.sages.forest;
 
     // shops, forge, crafting
     G = ready(16);
@@ -442,6 +449,82 @@ const playN = (G, bot, n) => {
     return G;
 };
 if (want('determinism')) {
+    section('first hours and last fight (1.2.0)');
+    // the gate asks before a new player walks out alone
+    const N = Gm.newGame(5);
+    Gm.act(N, { t: 'scene' }); Gm.act(N, { t: 'create', name: 'Ash', cls: 'fighter' });
+    while (N.sceneQ.length) Gm.act(N, { t: 'scene' });
+    ok(Q.guide(N)?.door === 'G', 'a new player is shown the way to the Guild');
+    const atGate = () => { N.loc = { at: 'town', town: 'hearthmere', node: 'hearthmere' }; N.shop = null; N.pos = { x: 23, y: R.HEARTH_H - 2, face: 2 }; for (let k = 0; k < 4 && Gm.mode(N) === 'town'; k++) Gm.act(N, { t: 'tmove', dx: 0, dy: 1 }); return Gm.mode(N); };
+    ok(atGate() === 'prompt' && N.prompt.kind === 'alone', 'the gate asks a lone hero first');
+    Gm.act(N, { t: 'answer', i: 1 });
+    ok(Gm.mode(N) === 'world', 'and they may still go');
+    ok(atGate() === 'prompt', 'it asks a lone hero every time');
+    Gm.act(N, { t: 'answer', i: 0 });
+    ok(N.shop === 'guild' && !R.TOWN_BLOCK.has(R.HEARTHMERE[N.pos.y][N.pos.x]), 'or takes them to the Guild, standing at its door');
+    for (const c of party.BASE || ['fighter', 'knight', 'thief', 'ranger', 'monk', 'mage', 'cleric', 'druid']) {
+        const X = { heroes: [{ main: c }], party: [1], recruits: 0 }, s = life.suggestParty(X), all = [c, ...s];
+        ok(s.length === 3 && new Set(all).size === 4 && all.some((q) => q === 'cleric' || q === 'druid') && all.includes('mage') && all.some((q) => ['knight', 'fighter', 'monk'].includes(q)), `a ${c} is offered a party that heals, casts and holds the front (${s.join(', ')})`);
+    }
+    for (const c of life.suggestParty(N)) Gm.act(N, { t: 'recruit', name: c, cls: c, look: `${c}_f` });
+    ok(N.party.length === 4 && N.gold === 300 && !life.suggestParty(N).length && Q.guide(N)?.door === 'E', 'three hired for nothing; then the way is the World Gate');
+    ok(atGate() === 'world', 'a full party is not asked');
+    N.runs.forest = 1;
+    ok(!Q.guide(N), 'and once the first dungeon has been entered there is no arrow');
+    // the six sages sing between the two halves of the last fight
+    const V = ready(9);
+    battle.startBattle(V, [{ mid: 'vesper', lv: 56 }], { kind: 'final' });
+    const ves = V.battle.units.find((u) => u.mid === 'vesper'), ours = V.battle.units.filter((u) => u.side === 'p');
+    ves.hp = 1; ves.st = {}; ves.base.agi = 0; ves.base.def = 0; ves.base.atk = ves.base.mag = 0;
+    ours[1].alive = false; ours[1].hp = 0; ours[2].hp = 5; ours[2].mp = 0;
+    for (let r = 0; r < 20 && !V.battle.phase2; r++) Gm.act(V, { t: 'round', cmds: ours.filter((u) => u.alive).map((u) => ({ u: u.key, kind: 'attack', tgt: ves.key })) });
+    ok(V.battle.phase2 && ours.every((u) => u.alive && u.hp === u.mhp && u.mp >= Math.floor(u.mmp * 0.8)) && V.events.filter((e) => e.type === 'song').length === 4, 'when Vesper is unsung the fallen stand and the party is whole again');
+    // nobody can be shut in (1.2.0): a teleport rune, a current behind a door, and floors from older saves
+    let runes = 0, lost = 0;
+    for (let s = 1; s <= 60; s++) {
+        const T2 = ready(s); T2.dun = dun.genFloor(T2, 'forest', 2 + (s % 6)); T2.loc = { at: 'dungeon', d: 'forest' };
+        const D = T2.dun, up = D.t.indexOf(dun.T.UP), W = D.w, free = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(([x, y]) => D.t[up + x + y * W] === dun.T.FLOOR);
+        if (!free) continue;
+        D.mons = []; D.chests = []; D.px = up % W; D.py = (up / W) | 0;
+        D.traps = [{ x: D.px + free[0], y: D.py + free[1], k: 'teleport', seen: false, done: false }];
+        Gm.act(T2, { t: 'dmove', dx: free[0], dy: free[1] });
+        runes++;
+        if (dun.bfs(W, D.h, (x, y) => dun.walkable(T2, D, x, y), D.px, D.py)[up] < 0) lost++;
+    }
+    ok(runes > 40 && !lost, `a teleport rune never lands you in a sealed vault (${runes} runes, ${lost} shut in)`);
+    let held = 0;
+    for (let s = 1; s <= 60; s++) for (let f = 2; f <= 8; f++) {
+        const D = dun.genFloor(Gm.newGame(s), 'tide', f), W = D.w, B = new Set(['GATE', 'RIDDLE', 'SEALED', 'LOCK', 'WATER', 'CHASM', 'BRAMBLE', 'MAGMA', 'DEEPSAND'].map((k) => dun.T[k]));
+        const may = (x, y) => dun.walkable(Gm.newGame(1), D, x, y) || B.has(D.t[y * W + x]), four = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+        const from = new Map(), up = D.t.indexOf(dun.T.UP), q = [up], seen = new Set(q);
+        while (q.length) {
+            const c = q.pop();
+            for (const [dx, dy] of four) {
+                let x = c % W + dx, y = ((c / W) | 0) + dy;
+                if (!may(x, y)) continue;
+                for (let g = 0; D.t[y * W + x] === dun.T.CURRENT && g < 20; g++) { const [ux, uy] = four[D.cur[y * W + x] ?? 2]; if (!may(x + ux, y + uy)) break; x += ux; y += uy; }
+                const m = y * W + x;
+                if (!from.has(m)) from.set(m, []);
+                from.get(m).push(c);
+                if (!seen.has(m)) { seen.add(m); q.push(m); }
+            }
+        }
+        const back = new Set([up]), b = [up];
+        while (b.length) for (const p of from.get(b.pop()) || []) if (!back.has(p)) { back.add(p); b.push(p); }
+        if ([...seen].some((c) => !back.has(c))) held++;
+    }
+    ok(!held, `no current holds you behind a door that opens later (${held} of 420 floors)`);
+    // a save already shut in: a three-tile cell with a gate, and a one-tile current pushing you back
+    const cell = (tiles, cur) => { const O = ready(3); const D = dun.genFloor(O, 'tide', 2); O.loc = { at: 'dungeon', d: 'tide' }; O.dun = D; D.mons = []; D.traps = []; D.chests = []; D.t = D.t.map(() => 0); D.cur = {}; const y = 5 * D.w; D.t[y + 2] = dun.T.FLOOR; D.t[y + 3] = tiles[0]; D.t[y + 4] = tiles[1]; D.t[y + 5] = dun.T.UP; Object.assign(D.cur, cur ? { [y + 3]: 3, [y + 4]: 3 } : {}); D.px = 2; D.py = 5; D.puzzle = { kind: 'levers', gate: [3, 5], done: false }; return O; };
+    for (const [name, O] of [['a gate', cell([dun.T.GATE, dun.T.FLOOR])], ['a current', cell([dun.T.CURRENT, dun.T.CURRENT], true)]]) {
+        for (let k = 0; k < 6 && Gm.mode(O) === 'dungeon'; k++) Gm.act(O, { t: 'dmove', dx: 1, dy: 0 });
+        ok(O.prompt?.kind === 'leave', `an old save shut in by ${name} gets out`);
+    }
+    // the walk cycles
+    const { WALK } = await import('../js/view/walk-atlas.js');
+    bad2(Object.keys(CLASSES).flatMap((c) => [`${c}_m`, `${c}_f`]).filter((id) => ATLAS.sprites[id] && !(WALK[id] && fs.existsSync(path.join(ROOT, 'art', `walk-${id}.webp`)))));
+    function bad2(list) { ok(!list.length, `every hero has a walk cycle${list.length ? ': ' + list.join(', ') : ''}`); }
+
     section('determinism');
     const a = playN(Gm.newGame(42), Bt.makeBot(), 4000), b = playN(Gm.newGame(42), Bt.makeBot(), 4000);
     ok(Gm.serialize(a) === Gm.serialize(b), 'same seed and commands, same game');

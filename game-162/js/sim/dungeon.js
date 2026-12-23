@@ -20,6 +20,8 @@ export const T = {
 /** Tiles you can stand on. Gift tiles join the list while you hold the gift (see walkable). */
 const OPEN = new Set([T.FLOOR, T.DOOR, T.DOWN, T.UP, T.THORN, T.LAVA, T.SAND, T.CURRENT, T.PLATE, T.RUNE, T.RESET]);
 const GIFT_TILE = { [T.WATER]: 'tidebreath', [T.CHASM]: 'windstep', [T.BRAMBLE]: 'thornpath', [T.MAGMA]: 'forgeflame', [T.DEEPSAND]: 'timesand' };
+/** What a key, a puzzle or a sage's gift opens. */
+const BARRIER = new Set([T.GATE, T.RIDDLE, T.SEALED, T.LOCK, T.WATER, T.CHASM, T.BRAMBLE, T.MAGMA, T.DEEPSAND]);
 export const OPAQUE = new Set([T.WALL, T.SHELF, T.SEALED, T.LOCK, T.GATE, T.LEVER, T.LEVER_ON, T.RIDDLE, T.GATHER, T.BRAMBLE]);
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 const RUNE_NAMES = ['Flame', 'Wave', 'Leaf', 'Star', 'Moon', 'Sun'];
@@ -51,6 +53,7 @@ export function genFloor(G, d, floor, endless = false, visit = 0) {
     const r = gen(seed);
     const DG = DUNGEONS[d];
     const depth = endless ? 8 : floor;
+    const gentle = d === 'forest' && !endless;      // the first dungeon teaches: smaller groups, later elites, sure springs (1.2.0)
     const w = 40 + Math.min(16, depth * 2), h = 26 + Math.min(10, depth);
     const t = new Array(w * h).fill(T.WALL);
     const I = (x, y) => y * w + x;
@@ -127,12 +130,15 @@ export function genFloor(G, d, floor, endless = false, visit = 0) {
         return null;
     };
     // reachability as the player walks it: currents carry you along until the next cell is not open
+    let opened = false;                 // true: as if every sealed door and gift barrier had been opened
+    const streams = [];
+    const may = (tile) => OPEN.has(tile) || (opened && BARRIER.has(tile));
     const land = (c, k) => {
         let x = c % w + DIRS[k][0], y = ((c / w) | 0) + DIRS[k][1];
-        if (x < 0 || y < 0 || x >= w || y >= h || !OPEN.has(t[I(x, y)])) return -1;
+        if (x < 0 || y < 0 || x >= w || y >= h || !may(t[I(x, y)])) return -1;
         for (let g = 0; t[I(x, y)] === T.CURRENT && g < 20; g++) {
             const [ux, uy] = DIRS[D.cur[I(x, y)] ?? 2];
-            if (!OPEN.has(t[I(x + ux, y + uy)])) break;
+            if (!may(t[I(x + ux, y + uy)])) break;
             x += ux; y += uy;
         }
         return I(x, y);
@@ -186,7 +192,7 @@ export function genFloor(G, d, floor, endless = false, visit = 0) {
             const stream = [];
             if (horiz) { const y = r.int(rm.y, rm.y + rm.h - 1); for (let x = rm.x; x < rm.x + rm.w; x++) if (t[I(x, y)] === T.FLOOR && !used.has(I(x, y))) { t[I(x, y)] = T.CURRENT; D.cur[I(x, y)] = dir; stream.push(I(x, y)); } }
             else { const x = r.int(rm.x, rm.x + rm.w - 1); for (let y = rm.y; y < rm.y + rm.h; y++) if (t[I(x, y)] === T.FLOOR && !used.has(I(x, y))) { t[I(x, y)] = T.CURRENT; D.cur[I(x, y)] = dir; stream.push(I(x, y)); } }
-            if (!connected()) { for (const c of stream) { t[c] = T.FLOOR; delete D.cur[c]; } }
+            if (!connected()) { for (const c of stream) { t[c] = T.FLOOR; delete D.cur[c]; } } else streams.push(stream);
             const changed = [];
             const [cx, cy] = [r.chance(0.5) ? rm.x : rm.x + rm.w - 1, r.chance(0.5) ? rm.y : rm.y + rm.h - 1];
             for (let y = cy - 1; y <= cy + 1; y++) for (let x = cx - 1; x <= cx + 1; x++) if (t[I(x, y)] === T.FLOOR && !used.has(I(x, y))) { t[I(x, y)] = T.WATER; changed.push(I(x, y)); }
@@ -300,8 +306,12 @@ export function genFloor(G, d, floor, endless = false, visit = 0) {
     if (endless && floor % 5 === 0) {
         for (const [dx, dy] of DIRS) { const x = up[0] + dx, y = up[1] + dy; if (t[I(x, y)] === T.FLOOR) { t[I(x, y)] = T.CRYSTAL; if (!connected()) t[I(x, y)] = T.FLOOR; else break; } }
     }
-    if (r.chance(0.3)) { const c = freeCell(r.pick(rooms), 1); if (c) { t[I(c[0], c[1])] = T.SPRING; if (!connected()) t[I(c[0], c[1])] = T.FLOOR; } }
+    if (r.chance(0.3) || (gentle && (floor === 2 || floor === 5 || floor === 8))) { const c = freeCell(r.pick(rooms), 1); if (c) { t[I(c[0], c[1])] = T.SPRING; if (!connected()) t[I(c[0], c[1])] = T.FLOOR; } }
     for (let k = 0; k < 2 + (depth > 4 ? 1 : 0); k++) { const c = wallSpot(r.pick(rooms)); if (c) t[I(c[0], c[1])] = T.GATHER; }
+    // a current must not hold anyone in a room behind a door that opens later (1.2.0): there was no way back out
+    opened = true;
+    while (streams.length && !connected()) for (const c of streams.pop()) if (t[c] === T.CURRENT) { t[c] = T.FLOOR; delete D.cur[c]; }
+    opened = false;
     // ---------------------------------------------------------------- chests
     const nChests = r.int(2, 3) + (depth > 5 ? 1 : 0);
     for (let k = 0; k < nChests; k++) {
@@ -324,7 +334,7 @@ export function genFloor(G, d, floor, endless = false, visit = 0) {
         const rm = r.pick(rooms.slice(1));
         const c = freeCell(rm, 0);
         if (!c) continue;
-        D.mons.push(makeGroup(D, r, pool, DG, depth, c, endless));
+        D.mons.push(makeGroup(D, r, pool, DG, depth, c, endless, gentle));
     }
     if (endless && floor % 5 === 0) {
         const c = freeCell(end, 0);
@@ -336,13 +346,13 @@ export function genFloor(G, d, floor, endless = false, visit = 0) {
     return D;
 }
 
-function makeGroup(D, r, pool, DG, depth, [x, y], endless) {
+function makeGroup(D, r, pool, DG, depth, [x, y], endless, gentle) {
     const lv = D.lv;
     if (r.chance(0.03)) return { x, y, kind: 'treasure', group: [{ mid: 'goldling', lv }], chase: false, stun: 0 };
-    if (depth >= 4 && r.chance(endless ? 0.18 : 0.1)) return { x, y, kind: 'elite', group: [{ mid: DG.elite, lv: lv + 1 }, ...(r.chance(0.5) ? [{ mid: r.pick(pool), lv }] : [])], chase: false, stun: 0 };
-    const n = Math.min(5, r.int(1, 2) + (depth >= 3 ? r.int(0, 1) : 0) + (depth >= 6 ? r.int(0, 1) : 0) + (endless ? 1 : 0));
+    if (depth >= (gentle ? 6 : 4) && r.chance(endless ? 0.18 : 0.1)) return { x, y, kind: 'elite', group: [{ mid: DG.elite, lv: lv + 1 }, ...(r.chance(0.5) ? [{ mid: r.pick(pool), lv }] : [])], chase: false, stun: 0 };
+    const n = Math.min(5, r.int(1, 2) + (depth >= (gentle ? 5 : 3) ? r.int(0, 1) : 0) + (depth >= (gentle ? 8 : 6) ? r.int(0, 1) : 0) + (endless ? 1 : 0));
     const group = [];
-    for (let i = 0; i < n; i++) group.push({ mid: endless && r.chance(0.15) ? DG.echo : r.pick(pool), lv: lv + (r.chance(0.2) ? 1 : 0) });
+    for (let i = 0; i < n; i++) group.push({ mid: endless && r.chance(0.15) ? DG.echo : r.pick(pool), lv: lv + (r.chance(0.2) && !gentle ? 1 : 0) });
     return { x, y, kind: 'normal', group, chase: false, stun: 0 };
 }
 
@@ -552,6 +562,7 @@ export function dungeonMove(G, dx, dy) {
     if (G.battle || G.prompt || G.dun !== D) { revealAround(G, D); return G.battle ? 'battle' : 'tile'; }
     // currents carry you
     let guard = 0;
+    const wet = D.t[ny * D.w + nx] === T.CURRENT && !hasGift(G, 'tidebreath');
     while (D.t[D.py * D.w + D.px] === T.CURRENT && !hasGift(G, 'tidebreath') && guard++ < 20) {
         const [cx, cy] = DIRS[D.cur[D.py * D.w + D.px] ?? 2];
         const qx = D.px + cx, qy = D.py + cy;
@@ -560,6 +571,11 @@ export function dungeonMove(G, dx, dy) {
         emit(G, 'dmove', { x: qx, y: qy, slide: true });
         extra = onTile(G, D, qx, qy) || extra;
         if (G.battle || G.prompt || G.dun !== D) { revealAround(G, D); return G.battle ? 'battle' : 'tile'; }
+    }
+    if (wet && shutIn(G, D)) {
+        for (let i = 0; i < D.t.length; i++) if (D.t[i] === T.CURRENT) D.t[i] = T.FLOOR;
+        D.cur = {};
+        say(G, 'The current slackens and runs dry. You can walk back.');
     }
     revealAround(G, D);
     detectTraps(G, D);
@@ -630,9 +646,9 @@ function springTrap(G, D, tr) {
             say(G, 'An alarm wails through the halls!');
             break;
         case 'teleport': {
-            const cells = [];
-            for (let i = 0; i < D.t.length; i++) if (D.t[i] === T.FLOOR && !D.mons.some((m) => m.y * D.w + m.x === i)) cells.push(i);
-            const c = cells[Math.floor(rnd(G) * cells.length)];
+            const cells = [], reach = reachable(G, D);     // never into a sealed vault (1.2.0): there was no way out of one
+            for (let i = 0; i < D.t.length; i++) if (D.t[i] === T.FLOOR && reach[i] >= 0 && !D.mons.some((m) => m.y * D.w + m.x === i)) cells.push(i);
+            const c = cells.length ? cells[Math.floor(rnd(G) * cells.length)] : D.py * D.w + D.px;
             D.px = c % D.w; D.py = (c / D.w) | 0;
             emit(G, 'dmove', { x: D.px, y: D.py, warp: true });
             say(G, 'A teleport rune! The world lurches.');
@@ -644,6 +660,27 @@ function springTrap(G, D, tr) {
             descend(G, D);
             break;
     }
+}
+
+/** Steps from the party to every tile it could walk to from here (-1: no way). */
+const reachable = (G, D) => bfs(D.w, D.h, (x, y) => walkable(G, D, x, y), D.px, D.py);
+/** Shut in with no way back to the stairs up, currents and all? Floors made before 1.2.0 could do that. */
+function shutIn(G, D) {
+    const W = D.w, seen = new Uint8Array(W * D.h), q = [D.py * W + D.px], drift = !hasGift(G, 'tidebreath');
+    seen[q[0]] = 1;
+    for (let qi = 0; qi < q.length; qi++) for (const [dx, dy] of DIRS) {
+        let x = q[qi] % W + dx, y = ((q[qi] / W) | 0) + dy;
+        if (!walkable(G, D, x, y)) continue;
+        for (let g = 0; drift && D.t[y * W + x] === T.CURRENT && g < 20; g++) {
+            const [ux, uy] = DIRS[D.cur[y * W + x] ?? 2];
+            if (!walkable(G, D, x + ux, y + uy)) break;
+            x += ux; y += uy;
+        }
+        const n = y * W + x;
+        if (D.t[n] === T.UP) return false;
+        if (!seen[n]) { seen[n] = 1; q.push(n); }
+    }
+    return D.t.includes(T.UP) && D.t[q[0]] !== T.UP;
 }
 
 function detectTraps(G, D) {
@@ -683,6 +720,7 @@ export function answerRiddle(G, i) {
 function interact(G, D, x, y, tile) {
     const i = y * D.w + x;
     emit(G, 'bump', { x, y });
+    if (BARRIER.has(tile) && shutIn(G, D)) { D.t[i] = T.FLOOR; say(G, 'From this side it gives way, and you are free.'); return 'bump'; }
     switch (tile) {
         case T.LOCK:
             if (takeItem(G, 'dungeon_key') || takeItem(G, 'lockpick')) { D.t[i] = T.DOOR; say(G, 'The lock clicks open.'); emit(G, 'unlock', { x, y }); }

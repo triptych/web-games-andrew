@@ -12,7 +12,7 @@ import { ABILITIES, STATUS, REACTIONS, RESONANCE, GLYPHS, EL_STATUS } from './da
 import { MONSTERS } from './data/monsters.js';
 import { ITEMS, EQUIP } from './data/items.js';
 import { heroStats, heroBy, activeParty, abilityCost, gainXp, gainCp, partyBest } from './party.js';
-import { rnd, rpick, emit, addItem, takeItem, count, gainGold, rollGear, tierForLevel, itemName, rint } from './core.js';
+import { rnd, rpick, emit, addItem, takeItem, count, gainGold, rollGear, tierForLevel, itemName, rint, sagesFreed } from './core.js';
 
 // ------------------------------------------------------------------ monsters
 export function monStats(mid, lv) {
@@ -31,6 +31,10 @@ export function monStats(mid, lv) {
         el: '',
     };
 }
+/** Lessons come quicker at first: experience is multiplied by this, by the number of sages freed (1.2.0). */
+export const EARLY_XP = [1.5, 1.4, 1.3, 1.2];
+/** What the sages' song brings the party back to when Vesper is unsung: a share of full HP and MP. */
+export const SONG = { hp: 1, mp: 0.8 };
 export function monXp(mid, lv) {
     const M = MONSTERS[mid];
     return Math.round((6 + 3 * lv + 0.62 * lv * lv) * Math.sqrt(M.m[0]) * (M.final ? 2 : 1) * (M.treasure ? 6 : 1));
@@ -505,6 +509,13 @@ export function runRound(G, cmds) {
         const s = monStats('vesper_unsung', ves.lv + 2);
         Object.assign(ves, { mid: 'vesper_unsung', name: MONSTERS.vesper_unsung.name, sprite: 'vesper_unsung', lv: ves.lv + 2, hp: s.hp, mhp: s.hp, base: s, alive: true, st: {}, enraged: false, weak: MONSTERS.vesper_unsung.weak, resist: MONSTERS.vesper_unsung.resist, absorb: [] });
         emit(G, 'transform', { u: ves.key, to: 'vesper_unsung' });
+        // the six sages' song (1.2.0): the fallen stand up again and everyone gets their breath back for the second half
+        for (const u of B.units) {
+            if (u.side !== 'p') continue;
+            u.alive = true; u.st = {};
+            u.hp = Math.max(u.hp, Math.round(u.mhp * SONG.hp)); u.mp = Math.max(u.mp, Math.round(u.mmp * SONG.mp));
+            emit(G, 'song', { u: u.key, hp: u.hp, mp: u.mp });
+        }
         G.sceneQ.push('vesper_unsung');
     }
     B.round++;
@@ -563,7 +574,7 @@ function finish(G, B, how) {
             }
             if (rnd(G) < 0.03 * (1 + P.drop)) { const gem = rpick(G, ['ruby', 'sapphire', 'emerald', 'topaz', 'diamond', 'onyx', 'pearl']) + (u.lv > 40 && rnd(G) < 0.3 ? 2 : 1); addItem(G, gem); res.drops.push(gem); }
         }
-        res.xp = Math.round(res.xp * (1 + P.xp));
+        res.xp = Math.round(res.xp * (1 + P.xp) * (EARLY_XP[sagesFreed(G)] || 1));
         res.gold = Math.round(res.gold * (1 + P.gold));
         res.cp = Math.max(1, Math.round(res.cp));
         gainGold(G, res.gold);

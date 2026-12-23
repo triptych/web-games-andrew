@@ -87,6 +87,7 @@ export const SCENES = {
     ],
     vesper_unsung: [
         L('vesper', 'Then let there be nothing left to hear at all!', 'ves-3'),
+        L('narrator', 'But six voices rise, one from every corner of Elyndra. Your wounds close, the fallen stand, and the song goes on.'),
     ],
     ending: [
         L('vesper', 'I can hear it. All of it. Six voices, and yours. Perhaps there is room for a seventh after all.', 'ves-4'),
