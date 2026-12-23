@@ -55,4 +55,5 @@ A machine's result is decided and saved before it starts to move. The counters h
 
 ## Changelog
 
+- **1.0.1** The Hooks and Trophies buttons open again. Rubbing a fresh scratch card buys it and scratches it in one stroke; scratching reads touches in a way every phone supports.
 - **1.0.0** First release.

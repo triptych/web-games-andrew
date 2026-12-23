@@ -3023,7 +3023,7 @@ const games = [
         description: 'A casual game made only of the little things mobile games do to keep you tapping! Collect the Coin of the Day, the Gems of the Week and the Bonus of the Month, check in ten times a day, spin the wheel, scratch cards, pull the slots, pop bubble wrap, open chests and stickers, and watch the numbers go up. 26 toys, no real money, and a card for each that explains the trick.',
         icon: '🔴',
         folder: 'game-189',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'claim-all',
         genre: 'arcade',
         tags: [
