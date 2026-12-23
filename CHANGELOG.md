@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **SAGEBOUND** (game-162) v1.1.0: a playtest pass asked for by the owner. The findings, done and still open, are in [playtest-1.1.md](game-162/playtest-1.1.md).
+  - **Painted village and dungeons**: nine distinct houses, paths, plaza, pond, props and crops in Hearthmere, and painted floors and walls for all eight dungeons, in place of code-drawn tiles ([dev/art/field.py](game-162/dev/art/field.py), seven fal images).
+  - **Tap to walk** ([js/ui/walk.js](game-162/js/ui/walk.js)): tap the ground, a villager, a door, a chest, a monster or a place on the large map. A walk keeps clear of known traps and hazards and stops when a monster appears. A (and Enter, Space, Z) uses what is beside the hero.
+  - **A bigger picture on phones**: held upright, it grows into the spare height. On its side, the d-pad and A/B moved to the screen's edges, and the quest banner and place name no longer cover things.
+  - **Battle, map and outpost windows sit beside the picture on wide screens**; the battle window hid the bottom third of the fight.
+  - **Battle effects** for weapon hits, critical hits, healing and each element, and **a theme for each of the five outposts** (fal, `elevenlabs/music/v2.5`).
+  - Tests: [simtest.mjs](game-162/dev/simtest.mjs) walks to every door and villager and across 48 dungeon floors; [browsertest.mjs](game-162/dev/browsertest.mjs) taps to walk and talk on three phone sizes.
 - **CLAIM ALL** (game-189) v1.0.0: [a casual game made only of the tricks mobile games use to keep you playing](game-189/). Daily, weekly and monthly bonuses, ten check-ins a day, playtime rewards, a wheel, scratch cards, slots, a coin drop, bubble wrap, chests, sticker capsules, a season pass, pretend adverts, a robot league and prestige: 26 toys that open one after another.
   - [Simulation](game-189/js/sim/game.js), pure and seeded, with time passed in: streaks with freezes, resets at the player's own midnight, a clock that may go backwards, and earnings while away. [Every table](game-189/js/sim/data.js) is in one file.
   - No real money and no real adverts. The odds are printed on every machine and checked against 20,000 draws. A Hook Card for each toy says why it works on people, and after half an hour Dot suggests a break.

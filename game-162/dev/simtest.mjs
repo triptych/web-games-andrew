@@ -14,6 +14,7 @@
  *    Sokoban rooms are solvable, no wall-locked chests.
  * 4. rules: battle damage, elements and reactions, statuses, fleeing, levelling and classes; town life: the inn,
  *    shops, forge, crafting, cooking, farming, fishing, trading, quests; story gates and the wipe.
+ *    walk (1.1.0): a tap on the picture leads to every door, villager and stair, and never over a known trap.
  * 5. determinism: the same seed and commands give the same game; a save round trip plays on identically.
  * 6. bot: the bot plays from a new game until the first sage is free on several seeds, with invariants
  *    after every command. LONG=1 plays one seed to the ending and prints the balance table.
@@ -43,6 +44,8 @@ const R = await import('../js/sim/data/regions.js');
 const { MEALS, CRAFTS } = await import('../js/sim/data/recipes.js');
 const S = await import('../js/sim/data/story.js');
 const { ATLAS } = await import('../js/view/atlas.js');
+const { FIELD, DOOR_AT } = await import('../js/view/field-atlas.js');
+const Walk = await import('../js/ui/walk.js');
 
 let fails = 0, checks = 0;
 const ok = (cond, msg) => {
@@ -122,6 +125,59 @@ if (want('data')) {
     ok(R.HEARTHMERE.length === R.HEARTH_H && R.HEARTHMERE.every((r) => r.length === R.HEARTH_W), 'Hearthmere is a full rectangle');
     missing('every Hearthmere door is on the map', Object.keys(R.DOORS).filter((d) => !R.HEARTHMERE.some((r) => r.includes(d))));
     missing('every villager stands on open ground', R.NPCS.filter((n) => R.TOWN_BLOCK.has(R.HEARTHMERE[n.y][n.x])).map((n) => n.id));
+}
+
+// ------------------------------------------------------------------ the painted village and tap to walk (1.1.0)
+if (want('walk')) {
+    section('walk');
+    const M = R.HEARTHMERE, at = (x, y) => M[y][x];
+    const bad = (label, list) => ok(!list.length, `${label}${list.length ? ': ' + list.slice(0, 8).join(', ') : ''}`);
+    bad('every prop in the village is painted', R.DECOR.filter(([id]) => !FIELD[id]).map(([id]) => id));
+    bad('every house is painted, with its door found', Object.keys(R.ROOFS).filter((d) => !FIELD['b_' + d] || !(DOOR_AT[d] > 0 && DOOR_AT[d] < 1)));
+    bad('every crop is painted', Object.keys(CROPS).filter((c) => !FIELD[c] && c !== 'sunfruit' && !FIELD.sunfruit));
+    bad('every prop stands on its own tiles', R.DECOR.filter(([, x, y, w]) => Array.from({ length: w }, (_, i) => at(x + i, y)).some((c) => c !== 'x')).map(([id, x, y]) => `${id}@${x},${y}`));
+    bad('no villager is walled in', R.NPCS.filter((n) => R.TOWN_BLOCK.has(at(n.x, n.y))).map((n) => n.id));
+    for (const d of Object.keys(R.DUNGEONS)) ok(fs.existsSync(path.join(ROOT, `art/dun-${d}.webp`)), `${d} has its painted floor and walls`);
+    for (const m of new Set([...Object.values(R.TOWNS), ...Object.values(R.DUNGEONS)].map((x) => x.music).filter(Boolean))) ok(fs.existsSync(path.join(ROOT, `audio/music-${m}.mp3`)), `music-${m}.mp3 exists`);
+    // follow a tap until it ends; returns the last result
+    const go = (G, goal, onStep = () => {}) => {
+        let r = 'none';
+        for (let i = 0; i < 400; i++) {
+            const s = Walk.next(G, goal);
+            if (!s) return r;
+            onStep(s);
+            r = Gm.act(G, { t: G.dun ? 'dmove' : 'tmove', dx: s.dx, dy: s.dy });
+            if (r !== 'move' || s.last) return r;
+        }
+        return 'lost';
+    };
+    for (const d of Object.keys(R.DOORS)) {
+        const G = ready(3);
+        let hit = null;
+        M.forEach((row, y) => { const x = row.indexOf(d); if (x >= 0 && !hit) hit = { x, y, px: x * 16 + 8, py: y * 16 + 8 }; });
+        const r = go(G, Walk.target(G, hit));
+        ok(r === (d === 'E' ? 'gate' : 'door'), `a tap on ${R.DOORS[d].name} walks there and opens it (${r})`);
+    }
+    for (const n of R.NPCS) {
+        const G = ready(4), q = G.npcs.find((v) => v.id === n.id);
+        const goal = Walk.target(G, { x: q.x, y: q.y, px: q.x * 16 + 8, py: q.y * 16 + 4 });
+        const r = goal && go(G, goal);
+        ok(goal?.npc === n.id && r === 'talk' && G.talk?.id === n.id, `a tap on ${n.name} walks up and talks, wander as they may (${r})`);
+    }
+    let floors = 0, down = 0, over = 0;
+    for (const d of Object.keys(R.DUNGEONS)) for (let seed = 1; seed <= 6; seed++) {
+        const G = ready(seed);
+        dun.enterFloor(G, d, 1 + (seed % 3));
+        const D = G.dun; D.mons = []; D.seen.fill(1); for (const t of D.traps) t.seen = true;
+        const s = D.t.indexOf(dun.T.DOWN);
+        if (s < 0) continue;
+        floors++;
+        const goal = { x: s % D.w, y: (s / D.w) | 0 }, floor = D.floor;
+        go(G, goal, (q) => { const x = D.px + q.dx, y = D.py + q.dy, t = D.t[y * D.w + x]; if (D.traps.some((k) => !k.done && k.x === x && k.y === y) || [dun.T.LAVA, dun.T.THORN, dun.T.SAND].includes(t)) over++; });
+        if (G.dun !== D || G.dun?.floor !== floor || G.prompt || G.sceneQ.length) down++;
+    }
+    ok(over === 0, `a walk never steps on a known trap, lava, thorns or quicksand (${over} times on ${floors} floors)`);
+    ok(down >= floors * 0.5, `a tap on the stairs leads down where a safe way exists (${down} of ${floors} floors)`);
 }
 
 // ------------------------------------------------------------------ dungeons
