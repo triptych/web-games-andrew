@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Mossbell Cottage** (game-178) v1.2.0: a playtest pass asked for by the owner. The findings, done and still open, are in [playtest-1.2.md](game-178/playtest-1.2.md).
+  - **Mira walks from heel to toe**, with knees, in both directions ([walk.js](game-178/js/view/walk.js)). Her boots used to stay flat.
+  - **Linnea**, her friend in blue, visits every other day: tea, picnics, duets, baskets for the neighbours, letters and six keepsakes.
+  - **Twenty activities** (from twelve), ten upgrades (from six) and a third mini-game, [Moss Bells](game-178/js/bells.js). The last upgrade takes about three hours unattended, not one. Saves from 1.1.0 carry over.
+  - **Painted nights and a cottage waltz**: eight fal images and one track, about $1.35 ([dev/art](game-178/dev/art/README.md)).
+  - **Phones**: icon tabs, boards that fit sideways, and buttons of at least 44 px. The sound setting is remembered.
+  - **Fixed**: a dark mark beside Mira at tea, and a save that can't be read is set aside rather than overwritten.
 - **Lanterns of the Deepwood** (game-166) v1.7.0: a playtest pass asked for by the owner. The findings, done and still open, are in [playtest-1.7.md](game-166/playtest-1.7.md).
   - **Fixed**: a sleeping guardian could be killed from the doorway, which left the floor without stairs (stuck saves recover), and New Game wrote over a saved game without asking.
   - **Painted floors and walls** for all three places, **an upright Oakhaven** for phones, and **slash, cast and leap poses** for Wick ([dev/art/places.py](game-166/dev/art/places.py), three fal images).

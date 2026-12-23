@@ -1,4 +1,4 @@
-import {scene,browser} from './play.mjs';
+import {scene,browser,base} from './play.mjs';
 import assert from 'node:assert/strict';
 
 function pantrySwaps(tiles,valid){
@@ -64,7 +64,7 @@ async function puzzles(p,act,state,reduced){
     await act('#puzzle-restart');
     assert.match(await status.textContent(),/^0 of 30/);
 
-    await act('#puzzle-back');await act('.puzzle-menu button:last-child');
+    await act('#puzzle-back');await act('.puzzle-menu button:nth-child(2)');
     assert.equal(await cells.count(),16);
     const counts=()=>board.locator('.face-down').count();
     assert.equal(await counts(),16);
@@ -117,8 +117,93 @@ async function puzzles(p,act,state,reduced){
     assert.deepEqual(await p.locator('#stock span').allTextContents(),finalStock.map(String));
 }
 
+// Moss Bells: one slip repeats the tune, seven notes earn five starlight, once.
+async function bells(p,act,state){
+    const status=p.locator('#puzzle-status'),before=await state();
+    await act('#puzzles');await act('.puzzle-menu button:nth-child(3)');
+    const listen=length=>p.waitForFunction(n=>{
+        const [on,...tune]=document.querySelector('#bell-board').tune();
+        return on && tune.length===n && tune;
+    },length,{timeout:9000}).then(value=>value.jsonValue());
+    const ring=i=>act(`#bell-board button:nth-child(${i+1})`);
+    let tune=await listen(1);
+    await ring((tune[0]+1)%4);
+    assert.match(await status.textContent(),/Not quite/);
+    assert.deepEqual(await listen(1),tune);
+    for(let n=1;n<=7;n++){
+        tune=await listen(n);
+        for(const i of tune) await ring(i);
+    }
+    assert.match(await status.textContent(),/whole tune! \+5 Starlight/);
+    await p.locator('#bell-board button').first().dispatchEvent('click');
+    assert.deepEqual((await state()).stock,before.stock.map((n,i)=>n+(i===3?5:0)));
+    await act('#close');
+}
+// Every control can be reached: nothing lies on top of it, and a fingertip fits on it.
+async function reachable(p,where){
+    // Six tabs and a switch can't all be 44 px wide on a 320 px screen.
+    const {width,height}=p.viewportSize(),least=Math.min(width,height)<=320?39.5:43.5;
+    const bad=await p.evaluate(least=>{
+        const open=document.querySelector('dialog').open;
+        const all=[...document.querySelectorAll(open?'dialog button':'header a,header button,aside button,footer button')];
+        return {checked:all.length,bad:all.flatMap(b=>{
+            b.scrollIntoView({block:'nearest'});
+            const r=b.getBoundingClientRect(),name=b.id || b.getAttribute('aria-label') || b.textContent;
+            const top=[[.5,.5],[.12,.5],[.88,.5]].every(([x,y])=>b.contains(document.elementFromPoint(r.x+r.width*x,r.y+r.height*y)));
+            const problems=[];
+            if(!top && !b.disabled) problems.push(name+' covered');
+            if(r.width<least || r.height<43.5) problems.push(name+' '+Math.round(r.width)+'x'+Math.round(r.height));
+            if(r.left<-1 || r.right>innerWidth+1 || r.top<-1 || r.bottom>innerHeight+1) problems.push(name+' off screen');
+            return problems;
+        })};
+    },least);
+    assert(bad.checked>0);
+    assert.deepEqual(bad.bad,[],where);
+    return bad.checked;
+}
+async function linnea(p,act,state,w){
+    let controls=0;
+    const set=values=>p.evaluate(v=>{Object.assign(window.__mc.g,v);window.__mc.ff(0);},values);
+    for(let i=1;i<=5;i++){await act(`#tabs button:nth-child(${i})`);controls+=await reachable(p,w+' tab '+i);}
+    await set({auto:false,active:null,guest:false,bond:0,visits:0,orders:0,order:null,invited:false,paused:false,owned:[],
+        counts:Array(20).fill(0),progress:Array(20).fill(0),visitDay:1,day:1,clock:25,stock:[40,40,40,0]});
+    await act('[data-id="16"]');
+    assert.equal((await state()).active,null);
+    assert.match(await p.locator('#toast').textContent(),/When she visits/);
+    await p.evaluate(()=>window.__mc.ff(6));
+    let g=await state();
+    assert(g.guest && g.order && g.visits===1);
+    await p.locator('#tabs .here').waitFor();
+    await act('#journal');controls+=await reachable(p,w+' journal');
+    await act('#linnea');controls+=await reachable(p,w+' Linnea');
+    await act('#send');
+    const sent=await state();
+    assert.deepEqual([sent.order,sent.orders,sent.bond,sent.stock[3]],[null,1,3,g.order.pay]);
+    assert.equal(await p.locator('#send').count(),0);
+    await act('#close');
+    for(const id of [16,17,18]){
+        await act(`[data-id="${id}"]`);
+        assert.equal((await state()).active,id);
+        await p.waitForTimeout(150);
+        await p.evaluate(()=>window.__mc.ff(31));
+        assert.equal((await state()).counts[id],1);
+    }
+    assert.equal((await state()).bond,10);
+    await set({clock:231});await p.evaluate(()=>window.__mc.ff(1));
+    assert.equal((await state()).guest,false);
+    await act('[data-id="19"]');await p.evaluate(()=>window.__mc.ff(22));
+    g=await state();assert(g.invited && g.visitDay===2);
+    await act('#tabs button:nth-child(4)');
+    for(const id of [12,13,14,15]){
+        await set({clock:id===15?250:100,stock:[40,40,40,0]});
+        await act(`[data-id="${id}"]`);await p.waitForTimeout(150);await p.evaluate(()=>window.__mc.ff(40));
+        assert.equal((await state()).counts[id],1);
+    }
+    return controls;
+}
+
 try {
-    for(const [w,h,blocked] of [[1280,760,false],[390,664,false],[844,390,false],[360,740,true]]){
+    const results=await Promise.allSettled([[1280,760,false],[390,664,false],[844,390,false],[360,640,true],[667,375,false],[320,568,false],[568,320,false]].filter(([w])=>!process.env.ONLY || w===+process.env.ONLY).map(async([w,h,blocked])=>{
         const {page:p,errors}=await scene(w,h,blocked);
         p.setDefaultTimeout(5000);
         const act=sel=>p.locator(sel)[w<1000?'tap':'click']();
@@ -151,8 +236,14 @@ try {
         await p.keyboard.press('Escape');
         await p.waitForFunction(()=>!window.__mc.g.paused);
         if(w===1280 || w===390) await puzzles(p,act,state,w===390);
+        if(w===1280 || w===844) await bells(p,act,state);
+        await act('#sound');assert.equal((await state()).sound,true);
+        await act('#sound');assert.equal((await state()).sound,false);
+        await act('#sound');
+        const kept=structuredClone(await state());
+        const controls=await linnea(p,act,state,w);
+        await p.evaluate(g=>Object.assign(window.__mc.g,g),kept);
         await act('#auto');await ff(1);
-        await act('#sound');await act('#sound');
         if(!blocked){
             await p.evaluate(()=>{
                 const key='mossbell-cottage.v1';
@@ -163,9 +254,32 @@ try {
             const other=await p.context().newPage();await other.goto(p.url());
             await other.waitForFunction(()=>window.__mc?.g.day>7);
             assert.deepEqual(await other.evaluate(()=>window.__mc.g.owned),[0]);
+            assert.equal(await other.locator('#sound').getAttribute('aria-pressed'),'true');
+            // A save written by 1.1.0 opens with everything in it; one that can't be read is set aside, not lost.
+            await other.goto('about:blank');await p.goto('about:blank');
+            const reopen=async raw=>{
+                const page=await p.context().newPage();
+                await page.route('**/seed.html',r=>r.fulfill({contentType:'text/html',body:''}));
+                await page.goto(new URL('/seed.html',base).href);
+                await page.evaluate(raw=>localStorage.setItem('mossbell-cottage.v1',raw),raw);
+                await page.goto(base+'/game-178/?debug=1');await page.waitForFunction(()=>window.__mc);
+                return page;
+            };
+            const {guest,bond,visits,together,visitDay,invited,order,orders,sound,...old}=kept;
+            old.counts=old.counts.slice(0,12);old.progress=old.progress.slice(0,12);old.stamp=Date.now();old.stock=[9,8,7,654];
+            let page=await reopen(JSON.stringify(old));
+            const moved=await page.evaluate(()=>window.__mc.g);
+            assert.deepEqual([moved.stock[3]>=654,moved.owned,moved.counts.length],[true,[0],20]);
+            await page.goto('about:blank');
+            page=await reopen('{"v":1,"torn');
+            assert.equal(await page.evaluate(()=>localStorage.getItem('mossbell-cottage.v1.unreadable')),'{"v":1,"torn');
+            await page.close();
             await other.close();
         }
         assert.deepEqual(errors,[]);
-        console.log('PASS',w,h,{blocked});await p.context().close();
-    }
+        console.log('PASS',w,h,{blocked,controls});await p.context().close();
+    }));
+    const failed=results.filter(r=>r.status==='rejected');
+    for(const r of failed) console.error(r.reason);
+    if(failed.length) process.exitCode=1;
 } finally {await browser.close();}
