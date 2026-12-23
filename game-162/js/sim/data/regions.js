@@ -137,27 +137,27 @@ export const EDGES = [
 export const TOWNS = {
     hearthmere: { name: 'Hearthmere', scene: 'town-hearthmere', music: 'village', inn: 20, fish: 'pond', market: 'hearthmere' },
     saltreach: {
-        name: 'Saltreach', scene: 'town-saltreach', music: 'town', inn: 60, dungeon: 'choir', fish: 'sea', market: 'saltreach', shop: 'harbor',
+        name: 'Saltreach', scene: 'town-saltreach', music: 'saltreach', inn: 60, dungeon: 'choir', fish: 'sea', market: 'saltreach', shop: 'harbor',
         stock: ['potion', 'hi_potion', 'ether', 'antidote', 'remedy', 'frost_bomb', 'storm_bomb', 'tent', 'warp_wing', 'shrimp_bait', 'tide_charm', 'storm_charm'],
         desc: 'Gulls, tar and salt. The fishermen say the old temple in the bay has started singing in their dreams.',
     },
     emberfall: {
-        name: 'Emberfall', scene: 'town-emberfall', music: 'town', inn: 80, dungeon: 'cinderheart', fish: 'magma', market: 'emberfall', shop: 'smithy',
+        name: 'Emberfall', scene: 'town-emberfall', music: 'emberfall', inn: 80, dungeon: 'cinderheart', fish: 'magma', market: 'emberfall', shop: 'smithy',
         stock: ['potion', 'hi_potion', 'ether', 'remedy', 'frost_bomb', 'fire_bomb', 'tent', 'warp_wing', 'torch', 'lockpick', 'ember_charm', 'earth_charm', 'iron_ore'],
         desc: 'Miners with soot-black faces. The forge-fires under the mountain went out, and the miners blame the quiet.',
     },
     skyharbor: {
-        name: 'Skyharbor', scene: 'town-skyharbor', music: 'town', inn: 120, dungeon: 'galespire', fish: 'sky', market: 'skyharbor', shop: 'harbor',
+        name: 'Skyharbor', scene: 'town-skyharbor', music: 'skyharbor', inn: 120, dungeon: 'galespire', fish: 'sky', market: 'skyharbor', shop: 'harbor',
         stock: ['hi_potion', 'ether', 'hi_ether', 'remedy', 'phoenix', 'earth_charm', 'storm_charm', 'tent', 'warp_wing', 'glow_bait', 'smoke_ball'],
         desc: 'Sail-skiffs tether to iron rings along the cliffs. The Spire above has been wrapped in a silent storm for a month.',
     },
     quillhaven: {
-        name: 'Quillhaven', scene: 'town-quillhaven', music: 'town', inn: 160, dungeon: 'athenaeum', fish: 'lake', market: 'quillhaven', shop: 'arcanum',
+        name: 'Quillhaven', scene: 'town-quillhaven', music: 'quillhaven', inn: 160, dungeon: 'athenaeum', fish: 'lake', market: 'quillhaven', shop: 'arcanum',
         stock: ['hi_potion', 'hi_ether', 'remedy', 'phoenix', 'holy_water', 'warp_wing', 'tent', 'glyph_amplify', 'glyph_thrift', 'glyph_hex', 'glyph_pierce', 'mana_brooch', 'sage_ring'],
         desc: 'White towers on a blue lake. Scholars whisper that books in the Athenaeum are emptying themselves.',
     },
     sunscar: {
-        name: 'Sunscar', scene: 'town-sunscar', music: 'town', inn: 160, dungeon: 'glasstombs', fish: 'oasis', market: 'sunscar', shop: 'bazaar',
+        name: 'Sunscar', scene: 'town-sunscar', music: 'sunscar', inn: 160, dungeon: 'glasstombs', fish: 'oasis', market: 'sunscar', shop: 'bazaar',
         stock: ['hi_potion', 'x_potion', 'hi_ether', 'remedy', 'phoenix', 'holy_water', 'smoke_ball', 'warp_wing', 'tent', 'spices', 'swift_boots', 'antidote_charm'],
         desc: 'Merchants under striped awnings, dates and spice in the air. In the glass tombs the sand has started running upward.',
     },
@@ -165,7 +165,7 @@ export const TOWNS = {
 
 // ------------------------------------------------------------------ Hearthmere, the walkable village
 // Tiles: t tree, . grass, , tall grass, r flowers, = road, ~ water, b pier, c fence, f farm plot, H building,
-// w well, E world gate, plus a letter for each door. Built in code so the coordinates stay readable.
+// w well, x a prop (DECOR), E world gate, plus a letter for each door. Built in code so the coordinates stay readable.
 export const HEARTH_W = 48, HEARTH_H = 34;
 /** Doors and signs: bump into one to use it. */
 export const DOORS = {
@@ -195,6 +195,16 @@ export const ROOFS = {};
 export const PLOTS = [];
 for (const y of [24, 27]) for (const x of [6, 7, 8, 10, 11, 12, 14, 15, 16]) PLOTS.push([x, y]);
 
+/**
+ * 1.1.0: what stands about the village: [sprite in art/field.webp, x, y, tiles wide]. The tiles under a prop block the
+ * way (its feet are on row y). None stands on a street, before a door or on a villager's spot.
+ */
+export const DECOR = [
+    ['stall', 26, 13, 2], ['lamp', 18, 13, 1], ['lamp', 29, 20, 1], ['lamp', 18, 20, 1], ['lamp', 22, 31, 1], ['lamp', 25, 31, 1],
+    ['bench', 20, 20, 2], ['bench', 26, 20, 2], ['flowerbed', 19, 18, 2], ['flowerbed', 27, 18, 2],
+    ['crates', 44, 14, 2], ['crates', 19, 9, 2], ['hay', 17, 22, 1], ['hay', 5, 29, 1], ['scarecrow', 13, 24, 1], ['scarecrow', 9, 27, 1],
+    ['bush', 20, 11, 1], ['bush', 27, 9, 1], ['bush', 26, 22, 1], ['bush', 21, 26, 1], ['bush', 45, 18, 1], ['bush', 28, 29, 1],
+];
 function buildHearthmere() {
     const W = HEARTH_W, H = HEARTH_H;
     const g = Array.from({ length: H }, () => Array(W).fill('.'));
@@ -240,13 +250,14 @@ function buildHearthmere() {
     set(23, H - 2, 'E'); set(24, H - 2, 'E'); set(23, H - 1, 'E'); set(24, H - 1, 'E');
     // a few trees for shade
     for (const [x, y] of [[3, 9], [20, 10], [27, 11], [27, 20], [44, 17], [44, 20], [20, 23], [27, 30], [3, 19], [36, 16], [11, 16]]) if (g[y][x] === '.' || g[y][x] === ',' || g[y][x] === 'r') set(x, y, 't');
+    for (const [, x, y, w] of DECOR) for (let i = 0; i < w; i++) set(x + i, y, 'x');
     return g.map((row) => row.join(''));
 }
 export const HEARTHMERE = buildHearthmere();
 export const HEARTH_START = { x: 23, y: 20 };
 export const HEARTH_GATE_IN = { x: 23, y: 30 };
 /** Tiles a walker cannot enter (doors are bumped, not entered). */
-export const TOWN_BLOCK = new Set(['t', 'H', '~', 'c', 'w', 'f', ...Object.keys(DOORS)]);
+export const TOWN_BLOCK = new Set(['t', 'H', '~', 'c', 'w', 'f', 'x', ...Object.keys(DOORS)]);
 
 /** Villagers. Fixed ones stand still; the others wander the streets. look: a palette key for the map sprite. */
 export const NPCS = [

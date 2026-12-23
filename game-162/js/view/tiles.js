@@ -1,5 +1,6 @@
-// SAGEBOUND — tiles painted in code: each dungeon's palette makes its floors and walls, Hearthmere has its own
-// set, and the villagers are little chibis. Every tile is painted once into a 16×16 canvas and cached by the view.
+// SAGEBOUND — tiles painted in code. Since 1.1.0 the ground, walls and most objects are painted art (art/dun-*.webp,
+// art/field.webp); these are the puzzle pieces that lie on a floor (gates, plates, levers, runes, currents), and the
+// whole set for the moments before a painting has loaded. Each is painted once into a 16×16 canvas and cached by the view.
 
 import { T } from '../sim/dungeon.js';
 
@@ -50,12 +51,12 @@ function wall(c, pal, face) {
     }
 }
 
-/** Paint one dungeon tile. pal: [floor, floor2, wall, wallTop, accent] from the dungeon's data. */
-export function paintTile(t, pal, v) {
+/** Paint one dungeon tile. pal: [floor, floor2, wall, wallTop, accent] from the dungeon's data. bare: no floor under it. */
+export function paintTile(t, pal, v, bare = false) {
     const cv = canvas();
     const c = cv.getContext('2d');
     if (t === T.WALL) { wall(c, pal, !!v); return cv; }
-    floor(c, pal, typeof v === 'number' ? v : 0);
+    if (!bare) floor(c, pal, typeof v === 'number' ? v : 0);
     const acc = pal[4];
     switch (t) {
         case T.DOOR: c.fillStyle = '#5a3a1a'; c.fillRect(2, 1, 12, 15); c.fillStyle = '#8a5a2a'; c.fillRect(3, 2, 10, 14); c.fillStyle = '#ffd75a'; c.fillRect(10, 9, 2, 2); break;
@@ -101,36 +102,6 @@ export function paintTile(t, pal, v) {
         case T.DRY: c.fillStyle = '#8a8a94'; c.beginPath(); c.arc(8, 8, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = '#4a4a54'; c.beginPath(); c.arc(8, 8, 5, 0, Math.PI * 2); c.fill(); break;
         case T.RESET: c.fillStyle = '#6a6a78'; c.beginPath(); c.arc(8, 8, 6, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#ffd75a'; c.lineWidth = 1; c.beginPath(); c.arc(8, 8, 3.5, 0.5, Math.PI * 1.8); c.stroke(); c.fillStyle = '#ffd75a'; c.fillRect(10, 4, 2, 2); break;
         default: break;
-    }
-    return cv;
-}
-
-// ------------------------------------------------------------------ Hearthmere
-const GRASS = ['#5aa04a', '#62a852', '#58984a', '#5fa64e'];
-export function paintTownTile(ch, v, anim) {
-    const cv = canvas();
-    const c = cv.getContext('2d');
-    const r = speck(v * 31 + ch.charCodeAt(0));
-    const grass = () => {
-        c.fillStyle = GRASS[v]; c.fillRect(0, 0, 16, 16);
-        for (let i = 0; i < 6; i++) { c.fillStyle = r() < 0.5 ? '#4a8a3c' : '#78c060'; c.fillRect((r() * 15) | 0, (r() * 15) | 0, 1, 2); }
-    };
-    switch (ch) {
-        case '.': grass(); break;
-        case ',': grass(); c.fillStyle = '#3e7a30'; for (let x = 1; x < 16; x += 3) { c.fillRect(x, 6 + (x % 4), 1, 6); c.fillRect(x + 1, 8 + (x % 3), 1, 4); } break;
-        case 'r': grass(); for (const [x, y, col] of [[3, 4, '#ff6a8a'], [10, 3, '#ffe35c'], [6, 11, '#c08cff'], [12, 10, '#ffffff']]) { c.fillStyle = col; c.fillRect(x, y, 2, 2); c.fillStyle = '#ffe35c'; c.fillRect(x, y, 1, 1); } break;
-        case '=': c.fillStyle = '#c8a878'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#b09060'; for (let i = 0; i < 5; i++) c.fillRect((r() * 14) | 0, (r() * 14) | 0, 3, 2); c.fillStyle = '#d8bc90'; c.fillRect((r() * 14) | 0, (r() * 14) | 0, 2, 1); break;
-        case '~': c.fillStyle = '#2a6ab0'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#4a8ad0'; c.fillRect(anim ? 2 : 6, 4, 6, 1); c.fillRect(anim ? 8 : 3, 11, 6, 1); c.fillStyle = '#9ad0ff'; c.fillRect(anim ? 3 : 7, 4, 2, 1); break;
-        case 'b': c.fillStyle = '#2a6ab0'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#8a6a3a'; c.fillRect(1, 0, 14, 16); c.fillStyle = '#6a4a2a'; for (let y = 3; y < 16; y += 4) c.fillRect(1, y, 14, 1); break;
-        case 'c': grass(); c.fillStyle = '#8a6a3a'; c.fillRect(0, 6, 16, 2); c.fillRect(0, 11, 16, 2); c.fillStyle = '#6a4a2a'; c.fillRect(2, 4, 2, 11); c.fillRect(12, 4, 2, 11); break;
-        case 'f': c.fillStyle = '#7a5030'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#5a3820'; for (let y = 2; y < 16; y += 4) c.fillRect(1, y, 14, 2); break;
-        case 'w': grass(); c.fillStyle = '#8a8a94'; c.beginPath(); c.arc(8, 9, 7, 0, Math.PI * 2); c.fill(); c.fillStyle = '#1a3a6a'; c.beginPath(); c.arc(8, 9, 4.5, 0, Math.PI * 2); c.fill(); c.fillStyle = '#6a4a2a'; c.fillRect(1, 0, 2, 8); c.fillRect(13, 0, 2, 8); c.fillRect(1, 0, 14, 2); break;
-        case 't': grass(); c.fillStyle = '#5a3a1a'; c.fillRect(6, 8, 4, 8); break;          // the canopy is drawn over the people
-        case 'H': c.fillStyle = '#d8c8a0'; c.fillRect(0, 0, 16, 16); break;
-        case 'E': c.fillStyle = '#c8a878'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#7a7a84'; c.fillRect(0, 0, 3, 16); c.fillRect(13, 0, 3, 16); c.fillStyle = '#9a9aa4'; c.fillRect(0, 0, 16, 3); break;
-        case 'F': grass(); c.fillStyle = '#6a4a2a'; c.fillRect(7, 6, 2, 10); c.fillStyle = '#c8a060'; c.fillRect(2, 2, 12, 7); c.fillStyle = '#5aa04a'; c.fillRect(4, 4, 8, 3); break;
-        case 'D': c.fillStyle = '#2a6ab0'; c.fillRect(0, 0, 16, 16); c.fillStyle = '#8a6a3a'; c.fillRect(0, 2, 16, 12); c.fillStyle = '#c8a060'; c.fillRect(5, 0, 2, 9); c.fillStyle = '#e0e0e0'; c.fillRect(7, 1, 1, 10); break;
-        default: c.fillStyle = '#d8c8a0'; c.fillRect(0, 0, 16, 16);      // shop doors sit in the building walls
     }
     return cv;
 }
