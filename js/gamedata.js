@@ -3034,6 +3034,22 @@ const games = [
             { emoji: '😄', label: 'Parody' },
             { emoji: '📱', label: 'Touch' }
         ]
+    },
+    {
+        id: 'game-190',
+        title: 'Starfallow',
+        description: 'A cozy colony life on a new planet. You wake after eighty years asleep in a green valley with two moons, eight neighbours and a pocket of seeds. Grow thirteen glowing crops, milk mooncows, fish the lake, clear the woods and scrub away the murk the first colony left behind, then build the machines that do it for you: sprinklers, harvest bots, wood walkers and flowery engines that eat murk all night. Raise nine colony buildings, from a kitchen to a great glass dome. And get to know the people: a mechanic, a botanist, a pilot, a cook, an astronomer and a rancher, each with their own story, favourite presents and heart scenes, told as an illustrated visual novel. Go out with one of them, and one day marry them under the arch. Four seasons, four festivals, no way to lose.',
+        icon: '🌱',
+        folder: 'game-190',
+        version: '1.0.0',
+        cssClass: 'starfallow',
+        genre: 'cozy',
+        tags: [
+            { emoji: '🌾', label: 'Farming' },
+            { emoji: '💞', label: 'Romance' },
+            { emoji: '🤖', label: 'Automation' },
+            { emoji: '🖼️', label: 'Canvas 2D' }
+        ]
     }
 ];
 

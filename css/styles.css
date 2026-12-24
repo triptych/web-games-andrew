@@ -2313,6 +2313,18 @@ h1 {
     box-shadow: 0 4px 0 #a90f2c;
 }
 
+/* Starfallow (game-190) */
+.game-preview.starfallow,
+.carousel-slide-bg.starfallow {
+    background: radial-gradient(circle at 74% 22%, #fdf6ff 0 7%, transparent 8%), radial-gradient(circle at 86% 34%, #e6defa 0 4%, transparent 5%), linear-gradient(180deg, #8f9fdc 0%, #f5b9a6 46%, #ffe0a8 58%, #7cc9a4 59%, #3f9a86 100%);
+}
+
+.game-card.starfallow .play-button {
+    background: linear-gradient(135deg, #ffc36b, #ef7d57);
+    color: #4a1c10;
+    box-shadow: 0 0 14px rgba(239, 125, 87, 0.5);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
