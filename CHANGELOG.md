@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Starfallow** (game-190) v1.0.0: [a cozy colony life on a new planet](game-190/). Farm, fish, keep mooncows, clear the woods and the murk, build machines that do it for you, raise nine colony buildings, and befriend, date and marry one of six neighbours.
+  - [Simulation](game-190/js/sim/game.js), pure and seeded: an [80 by 60 valley](game-190/js/sim/world.js), [days, weather, growth, power and machines](game-190/js/sim/day.js), [people who walk about, gifts, hearts and the scene player](game-190/js/sim/people.js). [Every table](game-190/js/sim/data.js) is in one file.
+  - Story: [the cast](game-190/js/sim/story/cast.js) and [every scene](game-190/js/sim/story/scenes.js) as plain data: heart scenes, proposals, weddings, four festivals and ten ship's logs.
+  - View: [Canvas 2D](game-190/js/view/view.js) with painted ground, four seasons, weather, day and night with lamp light. Tap to walk and act, a floating stick, keyboard, mouse and gamepad.
+  - Art: 57 fal images (`nano-banana-3`), cut into 321 pictures by [dev/art/export.py](game-190/dev/art/export.py). Music, ambience, sound effects and 22 voice greetings are also from fal ([dev/audio](game-190/dev/audio/README.md)).
+  - Tests: [dev/simtest.mjs](game-190/dev/simtest.mjs) and [dev/browsertest.mjs](game-190/dev/browsertest.mjs).
+  - ☁️ Cloud Save, launcher card, garden entry, Pip the robot as its Messages character, and [notes for the next game](docs/generic/learnings.md#game-190-starfallow-a-farm-with-a-visual-novel-in-it).
 
 - **Mossbell Cottage** (game-178) v1.2.0: a playtest pass asked for by the owner. The findings, done and still open, are in [playtest-1.2.md](game-178/playtest-1.2.md).
   - **Mira walks from heel to toe**, with knees, in both directions ([walk.js](game-178/js/view/walk.js)). Her boots used to stay flat.

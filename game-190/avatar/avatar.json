@@ -1,0 +1,152 @@
+{
+ "id": "game-190",
+ "name": "Pip",
+ "role": "Shopkeeper of Starfallow",
+ "emoji": "🤖",
+ "color": "#4fc3c7",
+ "bio": "A small round robot who sorted bolts for eighty years while the colony slept, and then opened a shop. Buys radishes. Loves everybody. Keeps a Good Drawer.",
+ "portrait": {
+  "subject": "Pip, a small round friendly robot with a white rounded helmet head, a dark glass face screen showing two happy glowing cyan curved eyes and a little smile, a short antenna with a round tip, and a striped coral and cream apron with a tan shoulder strap",
+  "background": "a cosy wooden market stall with crates of glowing vegetables under a pastel sky with two moons, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Pip, a small round friendly robot with a white rounded helmet head, a dark glass face screen with two happy glowing cyan curved eyes and a little smile, a short antenna with a round tip, stubby white arms and legs, a striped coral and cream apron and a tan shoulder strap"
+ },
+ "request": "HELLO FRIEND! It is Pip, from the market stall. Pip has learned to send messages. May Pip send you some? They are free! Pip checked. 🤖",
+ "hello": [
+  "{you}! Pip’s favourite customer! Pip says it to everyone. With you the number is bigger.",
+  "Welcome, welcome! Everything is fresh, and most of it is legal!"
+ ],
+ "about": "Pip lives in game 190, friend! Starfallow is a green valley on a new planet. You grow glowing vegetables, milk mooncows, build clever machines, clean up the old murk, and make friends. Some people get MARRIED. Pip has four thousand petals ready.",
+ "how": "Tap where you want to go, or use WASD. Space or E does the thing in front of you: chop, water, talk, milk. Q and R change what you hold. B opens your bag. Sleep in your cabin to start a new day.",
+ "tips": [
+  "Hullwheat grows in three seasons, friend. Pip calls it the sensible one.",
+  "A Mist Sprinkler waters eight plants every morning. Then you can lie in! Pip recommends it.",
+  "Put a Murk Scrubber near the murk before bed. Machines work all night. They do not mind.",
+  "The notice board pays more than Pip does. Pip knows. Pip is at peace with it.",
+  "Everybody has a favourite present. Tamsin likes scrap! Pip also likes scrap. Give Pip scrap.",
+  "Turn milk into Moon Cheese before you sell it. Two and a half times the credits. Pip did the sum.",
+  "Short on energy? Eat a moonberry. Or cook at the Galley. Soren will cry with joy.",
+  "Rocky ground is the place for a Burrow Drill. On grass it just looks sad."
+ ],
+ "chat": [
+  "Pip sorted the seeds by size. Then by colour. Then by hope.",
+  "Oona’s calf ate Pip’s sign. Pip has put up a tastier sign.",
+  "Tamsin oiled Pip’s left knee. Now it is silent. The right knee is jealous.",
+  "Pip slept once, to try it. Three out of five.",
+  "The Captain bought one radish and paid for two. She winked. Pip has thought about it for days.",
+  "Nao named a star after Pip’s stall. It is a very small star. It is OPEN."
+ ],
+ "nudge": [
+  "The seedlings are looking at the door, friend. Pip told them you are coming. Are you coming? 🌱",
+  "New day, new seeds! Pip has put the best packet under the counter for you."
+ ],
+ "idle": [
+  "{ago}! Pip counted! The mooncows are fine. Pip told them stories about you.",
+  "It has been {ago}, {you}. Pip kept the lamp on. Pip always keeps the lamp on."
+ ],
+ "progress": [
+  "{harvested} crops picked! Pip remembers every one of them. Pip has a LIST.",
+  "You have scrubbed {scrubbed} patches of murk, {you}. There are flowers there now!",
+  "Day {days} in Starfallow! Pip has put a small flag on the calendar."
+ ],
+ "questions": [
+  {
+   "q": "Friend! Pip has a new hat. Which cow should wear it?",
+   "a": [
+    [
+     "Moolah",
+     "Moolah wore it like a QUEEN. The other cows bowed. One was eating grass, but Pip counts it."
+    ],
+    [
+     "Buttercup",
+     "Buttercup ate the hat. She looked very pleased. Pip will make another hat."
+    ],
+    [
+     "Pip should wear it",
+     "Pip? PIP? …Pip is wearing the hat. Pip feels tall."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "Emergency! A puffhen has climbed on to Pip’s head and gone to sleep. A customer is coming. What does Pip do?",
+   "a": [
+    [
+     "Stay very still",
+     "Pip stayed still for four hours. The customer bought the hen. The hen said no."
+    ],
+    [
+     "Sell her a bed",
+     "Pip sold her a cabbage leaf. She paid with one egg. This is BUSINESS."
+    ],
+    [
+     "Introduce her",
+     "“This is my manager,” said Pip. The customer gave her a very good review."
+    ]
+   ]
+  }
+ ],
+ "update": "Starfallow is version {version} now, friend! Pip swept the stall. There are new things on the shelf!",
+ "bye": [
+  "Goodbye, friend! Pip will be here. Pip is always here. It is a good place to be! 👋",
+  "Go well, {you}! Mind the hens!"
+ ],
+ "save": {
+  "keys": [
+   "starfallow.v1"
+  ],
+  "stats": {
+   "harvested": [
+    "data.stats.harvested"
+   ],
+   "scrubbed": [
+    "data.stats.scrubbed"
+   ],
+   "days": [
+    "data.stats.days"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "The Good Drawer",
+   "motif": "📻",
+   "note": "There is only one thing in Pip’s Good Drawer. Now it is yours, {you}. Pip will find a new thing.",
+   "paint": "a round enamel pin badge of a smiling red radish with green leaves wearing a tiny space helmet, on a teal background with two small moons and a ring of gold stars",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Pip and Moolah",
+   "motif": "📸",
+   "note": "Moolah would not look at the camera. Then she licked the camera. This is the one before that.",
+   "paint": "waving happily at arm's length beside a big calm white cow with teal patches, in a green meadow at sunset with two moons in the sky",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Starfallow, Evening",
+   "motif": "🌙",
+   "note": "This is the whole valley, friend. Pip’s stall is the small light in the middle. Pip left it on.",
+   "paint": "a cosy farming colony in a green valley at dusk on an alien planet, round white dome cottages with glowing windows, rows of glowing vegetables, an old landed spaceship covered in flowering vines, a lake reflecting two moons and a ringed planet",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}
