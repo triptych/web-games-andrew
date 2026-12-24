@@ -2843,15 +2843,16 @@ const games = [
     {
         id: 'game-178',
         title: 'Mossbell Cottage',
-        description: 'Tend a forest cottage with Mira, a young woodland witch, and Maple, her sleepy orange cat. Pick berries, cook by the fire and collect little memories. Lend a hand or watch Mira go about her day, even while you are away.',
+        description: 'Tend a forest cottage with Mira, a young woodland witch, and Maple, her sleepy orange cat. Pick berries, cook by the fire and collect little memories. Her friend Linnea, all in blue, walks over for tea, picnics and duets. Lend a hand or watch Mira go about her day, even while you are away.',
         icon: '🏡',
         folder: 'game-178',
-        version: '1.1.0',
+        version: '1.2.0',
         cssClass: 'mossbell-cottage',
         genre: 'cozy',
         tags: [
             { emoji: '🌿', label: 'Idle life sim' },
             { emoji: '🥧', label: 'Cooking & chores' },
+            { emoji: '💙', label: 'A friend who visits' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
     },

@@ -1,0 +1,18 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Walk check</title><style>body{margin:0;background:#8fae7c}</style><canvas width="1920" height="1000"></canvas>
+<script type="module">
+// Every eighth of a walk cycle for both girls, both ways.
+import {drawWalk} from '../js/view/walk.js';
+const c=document.querySelector('canvas').getContext('2d');
+const load=n=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='../art/'+n+'.webp';});
+const [m,l]=await Promise.all([load('walk'),load('walk-linnea')]);
+const S=440;
+[[m,'mira'],[l,'linnea']].forEach(([img,name],row)=>{
+    for(let i=0;i<8;i++){
+        c.save();c.translate(125+i*240,470+row*480);
+        c.strokeStyle='#0005';c.beginPath();c.moveTo(-120,0);c.lineTo(120,0);c.stroke();
+        drawWalk(c,img,name,{phase:i/4,left:row===1&&i>3},S);
+        c.restore();
+    }
+});
+document.title='ready';
+</script>

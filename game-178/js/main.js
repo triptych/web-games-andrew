@@ -1,9 +1,9 @@
-import {STEP,OFFLINE,tasks,supplies} from './config.js';
-import {newGame,step,help,choose,changes} from './sim/game.js';
+import {STEP,OFFLINE,tasks,supplies,keepsakes} from './config.js';
+import {newGame,step,help,choose,changes,canDo} from './sim/game.js';
 import {draw,hit,sparkle} from './view/view.js';
 import {save,load} from './save.js';
 import {bind} from './input.js';
-import {init,render,toast,pause,$} from './ui.js';
+import {init,render,toast,pause,friend,$} from './ui.js';
 import * as audio from './audio.js';
 import {setupCloudSave} from '../../lib/core/cloud-ui.js';
 import {SAVE_KEY,VERSION} from './config.js';
@@ -22,18 +22,33 @@ function advance(seconds){
     while(bank>=STEP){step(g,STEP);bank-=STEP;}
     for(const e of g.events) seen[e.type]=(seen[e.type]||0)+1;
     if(g.events.length){
-        const {delta,id,granted}=g.events.at(-1);
-        const reward=delta.map((d,i)=>d>0?'+'+d+' '+supplies[i]:'').filter(Boolean).join(' · ');
-        toast(seconds>=60?'While away: '+g.events.length+' activities completed':(granted?'Wish fulfilled':tasks[id].name)+' · '+reward);
-        if(seconds<60){audio.chime();sparkle();}
+        const count=type=>g.events.filter(e=>e.type===type).length;
+        if(seconds>=60){
+            const visits=count('arrive'),gifts=count('keepsake');
+            toast('While away: '+count('done')+' activities completed'+(visits?' · Linnea came by'+(visits>1?' '+visits+' times':''):'')
+                +(gifts?' · '+(gifts>1?gifts+' new keepsakes':'a new keepsake'):''));
+        }else for(const e of g.events) announce(e);
         g.events.length=0;
         persist();
     }
     render(g);
 }
+function announce({type,id,delta,granted,pay}){
+    if(type==='done'){
+        const reward=delta.map((d,i)=>d>0?'+'+d+' '+supplies[i]:'').filter(Boolean).join(' · ');
+        toast((granted?'Wish fulfilled':tasks[id].name)+' · '+reward);
+        audio.chime();sparkle();
+    }
+    if(type==='arrive'){toast('Linnea has come to visit!',false);audio.greet();}
+    if(type==='leave') toast('Linnea waves goodbye. See you soon!',false);
+    if(type==='order'){toast('Basket sent · +'+pay+' Starlight');audio.chime();}
+    if(type==='keepsake'){toast('A keepsake from Linnea: '+keepsakes[id].name,false);audio.greet();}
+}
 function select(id){
     if(g.paused) return;
     if(!choose(g,id)){
+        const why=canDo(g,id);
+        if(why!=='stock'){toast(tasks[id].name+' · '+why);return;}
         toast('Needed: '+changes(g,id).map((n,i)=>n+g.stock[i]<0?-n+' '+supplies[i]:'').filter(Boolean).join(', '));
         return;
     }
@@ -57,12 +72,15 @@ init(g,select,delta=>{
     render(g);
     sparkle();
     persist();
-});
-bind(stop,assist,hit,select);
+},()=>advance(0));
+bind(stop,assist,hit,select,()=>{if(!g.paused) friend(g);});
 $('#help').onclick=assist;
 $('#pause').onclick=stop;
-$('#sound').onclick=()=>sound(audio.toggle(g));
-sound(false);
+$('#sound').onclick=()=>{g.sound=!g.sound;audio.set(g.sound,g);sound(g.sound);persist();};
+// Browsers only allow sound after a touch, so a player who left it on hears it from their first one.
+const wake=()=>{if(g.sound) audio.set(true,g);};
+for(const type of ['pointerup','keydown']) window.addEventListener(type,wake,{once:true});
+sound(!!g.sound);
 $('dialog').onclose=()=>{g.paused=false;last=Date.now();persist();};
 document.addEventListener('click',()=>{if(!document.hidden) persist();});
 window.addEventListener('pagehide',persist);

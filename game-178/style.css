@@ -22,6 +22,7 @@ small{display:block;font-size:14px;font-weight:800;color:#816348}
 #stock{margin-left:auto;padding:9px 7px;min-height:50px;border-radius:32px;--size:30px}
 #stock span{padding:0 15px;gap:7px;line-height:1;font-size:17px}
 #stock span+span{border-left:1px solid var(--line)}
+i.two{background-image:url(art/items2.webp)}
 [data-icon='14']{clip-path:inset(0 8% 0 0)}
 #sun{font-size:29px}
 #journal{--size:30px}
@@ -30,10 +31,17 @@ h1,h2{margin:0;color:#51361e;font-size:27px;text-align:center}
 h1{display:flex;align-items:center;justify-content:center;gap:11px}
 h1:before,h1:after{content:'';width:43px;height:22px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 22'%3E%3Cpath fill='%23738a49' d='M45 17Q23 16 9 7Q19 15 45 19M35 16Q25 14 24 1Q34 3 35 16M25 14Q12 16 9 21Q22 23 25 14M16 11Q3 11 1 1Q14 1 16 11'/%3E%3C/svg%3E")}
 h1:after{transform:scaleX(-1)}
-#tabs{border-bottom:1px solid var(--line);margin:7px 0 14px}
-#tabs button{flex:1;color:#87684b;font-size:15px;border-bottom:3px solid transparent}
+#tabs{border-bottom:1px solid var(--line);margin:7px 0 14px;--size:27px}
+#tabs button{flex:1 1 0;min-width:0;letter-spacing:-.02em;display:grid;justify-items:center;align-content:center;gap:1px;position:relative;color:#745638;font-size:clamp(11px,.85vw,13px);line-height:1.15;border-bottom:3px solid transparent;padding:3px 0}
+#tabs button .item{opacity:.8}
+#tabs [aria-pressed=true] .item{opacity:1}
+#tabs .here:after{content:'';position:absolute;right:calc(50% - 19px);top:2px;width:10px;height:10px;background:#3f86d8;border:2px solid #fff4cb;border-radius:50%}
 #tabs [aria-pressed=true]{color:var(--green);border-color:#528056}
 #tabs #puzzles{color:var(--green);border-left:1px solid var(--line)}
+.waits{opacity:.62}
+.task small{--size:17px;white-space:nowrap}
+.task small span{margin-right:7px}.task small .item{margin:-3px 0 0 2px}
+.uses{margin-right:2px!important}
 #list{display:grid;gap:9px}
 .task{width:100%;padding:6px 10px;gap:11px;text-align:left;min-height:clamp(62px,8.6vh,82px);background:#fff8e6;border:1px solid #d9ba82;border-radius:14px;box-shadow:0 2px #e3cc9d;--size:clamp(43px,3.5vw,55px)}
 .task:hover,.task.on{background:#eaf0ce;border-color:#829455;box-shadow:0 2px #aab67a}
@@ -75,7 +83,24 @@ article button{font-weight:900}
 .row button{padding:0 12px}
 article p{line-height:1.55}
 article .green{margin:3px}
-.puzzle-menu{display:grid;gap:9px}
+.friend,.bond{display:flex;align-items:center;gap:14px;--size:46px}
+.friend b{font-size:17px;line-height:1.35}.friend small{margin-top:4px}
+.portrait{flex:none;width:86px;height:86px;border-radius:50%;border:2px solid #4d74a5;background:#d8e6f3 url(art/linnea.webp) no-repeat -13px 4px/900px auto}
+.basket{margin:14px 0;padding:12px 14px;background:#eef3f8;border:1px solid #a9bfd6;border-radius:14px;--size:30px}
+.basket b{font-size:17px}.basket p{display:flex;gap:16px;margin:8px 0;font-size:17px}.basket .short{color:#ab4322}
+.basket .green{width:100%;margin:0}
+.bond{border-top:1px solid var(--line);padding:12px 0}.bond>span{flex:1}.bond b{font-size:17px}
+.bond .meter{display:block;margin:5px 0}.bond .meter div{background:linear-gradient(#7fb2ea,#4a80c4)}
+#bell-board{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:340px;margin:0 auto;--size:62%}
+.bell{display:grid;place-items:center;aspect-ratio:1.25;border-radius:18px;border:2px solid #0003;position:relative}
+.bell small{position:absolute;left:10px;top:5px;color:#4b3018}
+.bell[aria-disabled=true]{cursor:default}
+.b0{background:#a9cbee}.b1{background:#bcd9a3}.b2{background:#f3d98c}.b3{background:#f0b9b9}
+.bell.ring{box-shadow:0 0 0 5px #fff9e6,0 0 0 9px #55371f;filter:brightness(1.12)}
+.bell.ring .item{animation:ring .4s}
+@keyframes ring{25%{transform:rotate(12deg)}70%{transform:rotate(-9deg)}}
+@media(prefers-reduced-motion:reduce){.bell.ring .item{animation:none}}
+.puzzle-menu{display:grid;gap:9px}.puzzle-menu .task small{white-space:normal}
 dialog:has(#puzzle-board){width:min(440px,96%);padding:8px}
 dialog:has(#puzzle-board) article{padding:0 4px 8px}
 .puzzle-rules,#puzzle-status{margin:4px 0 8px}
@@ -121,8 +146,8 @@ dialog:has(#puzzle-board) article{padding:0 4px 8px}
  nav{gap:4px;margin-left:auto}.circle{width:44px;height:44px}
  #stock{--size:22px;padding:4px;min-height:40px}#stock span{font-size:14px;gap:3px;padding:0 7px}
  aside{top:auto;bottom:max(8px,env(safe-area-inset-bottom));transform:none;left:8px;width:auto;padding:4px 11px 11px;border-radius:20px}
- h1{display:none}#tabs{width:72%;margin:0 0 6px}#tabs button{font-size:14px}
- #auto{position:absolute;right:10px;top:4px;width:auto;font-size:0;margin:0;gap:2px}#auto svg{width:19px}
+ h1{display:none}#tabs{margin:0 56px 6px -6px;--size:24px}#tabs button{font-size:10.5px;min-height:46px}
+ #auto{position:absolute;right:8px;top:5px;width:auto;min-width:48px;font-size:0;margin:0;padding:0 2px}#auto svg{display:none}
  #list{grid-template-columns:1fr 1fr;gap:6px}
  .task{min-height:53px;padding:4px;gap:4px;--size:32px}.task strong{font-size:13px}.task small{font-size:11px;margin:0}
  .task em{font-size:10px;padding:2px 4px}
@@ -136,17 +161,35 @@ dialog:has(#puzzle-board) article{padding:0 4px 8px}
 @media(max-width:565px){
  #stock{position:absolute;top:57px;left:0}
  .task{position:relative;align-items:center}.task em{position:absolute;right:6px;bottom:5px}
- .task small{max-width:90px}
+ .puzzle-menu .task small{white-space:normal}
+ .uses{display:none}
 }
+@media(max-width:350px){aside{padding-left:5px;padding-right:5px}#tabs{margin:0 51px 6px 0}#tabs button{font-size:10px}#auto{right:3px;min-width:46px;padding:0}}
 @media(max-width:385px){#face,#current{display:none}.task{--size:26px}.task em{padding:0 2px}.task strong{font-size:12px}}
 @media(max-height:485px) and (min-width:535px){
- aside{left:auto;width:260px;top:63px;bottom:8px;overflow:auto}
+ :root{--side:min(348px,52vw)}
+ aside{left:auto;width:var(--side);top:63px;bottom:8px;overflow:auto}
  #back-link{left:0;right:auto}
  #stock{position:static}
  #stock span{padding:0 5px}
  #list{grid-template-columns:1fr;gap:4px}.task{min-height:clamp(44px,calc((100dvh - 152px)/4),65px);--size:35px;padding:2px 8px;gap:9px}
- footer{bottom:10px;right:280px}#tabs{width:71%}#tabs button{font-size:12px}#auto svg{display:none}
+ footer{bottom:10px;right:calc(var(--side) + 18px)}
 }
 @media(max-height:350px) and (min-width:535px){
- #face,#current{display:none}#list{gap:2px}#tabs{margin-bottom:2px}aside{padding-bottom:5px}
+ :root{--side:54vw}aside{padding-left:6px;padding-right:6px}#tabs{margin:0 51px 2px 0}#auto{right:3px;min-width:46px;padding:0}
+ #face,#current{display:none}#list{gap:2px}aside{padding-bottom:5px}
+}
+/* A phone on its side: the rules go beside the board, so the whole board is on screen. */
+@media(max-height:485px) and (min-width:535px){
+ dialog:has(#puzzle-board),dialog:has(#bell-board){width:min(700px,96%);padding:8px 12px}
+ article:has(#puzzle-board),article:has(#bell-board){display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto 1fr;column-gap:16px;padding-bottom:4px}
+ article:has(#puzzle-board)>*,article:has(#bell-board)>*{grid-column:1}
+ article #puzzle-board,article #bell-board{grid-column:2;grid-row:1/4;margin:0;align-self:start}
+ article #puzzle-board.pantry,article #puzzle-board.memory{width:calc(100dvh - 96px);max-width:52vw}
+ article #bell-board{width:min(50vw,calc((100dvh - 100px)*1.25));max-width:none}
+}
+@media(max-height:350px) and (min-width:535px){
+ article:has(#bell-board){font-size:14px;line-height:1.3}
+ article .puzzle-controls .green{padding:0 11px}
+ article #bell-board{width:calc((100dvh - 110px)*1.2)}
 }

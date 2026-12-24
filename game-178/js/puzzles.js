@@ -1,4 +1,5 @@
 import {tap,chime} from './audio.js';
+import {playBells} from './bells.js';
 const PANTRY_SIZE=6, GOAL=30, MEMORY_SIZE=4;
 const pantry=[1,2,5,6,10,11], memory=[0,3,4,5,7,8,9,15];
 const pantryReward=[1,1,0,0], memoryReward=[0,0,0,3];
@@ -70,10 +71,12 @@ export function openPuzzles(show,icon,reward){
         <div class="puzzle-menu">
           <button class="task" type="button">${icon(6)}<span><strong>Pantry Match</strong><small>Swap and match pantry treasures.</small></span></button>
           <button class="task" type="button">${icon(8)}<span><strong>Maple's Memory</strong><small>Turn over cards to find matching pairs.</small></span></button>
+          <button class="task" type="button">${icon(31)}<span><strong>Moss Bells</strong><small>Ring back the tune Linnea taught Mira.</small></span></button>
         </div>`);
         const buttons=article.querySelectorAll('.task');
         buttons[0].onclick=()=>play(false);
         buttons[1].onclick=()=>play(true);
+        buttons[2].onclick=()=>playBells(show,icon,reward,()=>menu(2));
         if(focus!==undefined) buttons[focus].focus();
     };
 
