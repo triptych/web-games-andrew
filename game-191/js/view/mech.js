@@ -70,7 +70,7 @@ export class Mech {
         // behind a wall she still shows
         const all = []; for (const o of [this.root, ...this.legs.flatMap((l) => [l.thigh, l.shin, l.foot])]) o.traverse((q) => { if (q.isMesh) all.push(q); });
         for (const q of all) { q.renderOrder = 2; const x = new THREE.Mesh(q.geometry, ghostly); x.renderOrder = 1; q.add(x); }
-        this.bob = 0; this.y = 1.5; this.recoil = 0; this.podKick = 0; this.sway = 0; this.lean = [0, 0]; this.gunKey = ''; this.podKey = ''; this.onStep = null; this.dead = 0;
+        this.vx = this.vy = this.lx = this.ly = 0; this.gait = 0; this.bob = 0; this.y = 1.5; this.recoil = 0; this.podKick = 0; this.sway = 0; this.lean = [0, 0]; this.gunKey = ''; this.podKey = ''; this.onStep = null; this.dead = 0;
         // the shield, a shell that lights where it is hit
         this.shU = { uHit: { value: 0 }, uOn: { value: 0 }, uCol: { value: new THREE.Color(0x62c8ff) }, uDir: { value: new THREE.Vector3(1, 0, 0) }, uTime: { value: 0 } };
         this.shield = new THREE.Mesh(new THREE.SphereGeometry(1.55, 28, 18), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.shU, vertexShader: 'varying vec3 vN, vP, vV; void main(){ vN = normalize(normalMatrix * normal); vP = normal; vec4 mv = modelViewMatrix * vec4(position, 1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }', fragmentShader: `uniform float uHit, uOn, uTime; uniform vec3 uCol, uDir; varying vec3 vN, vP, vV; void main(){ float f = pow(clamp(1.0 - abs(dot(vN, vV)), 0.0, 1.0), 2.6); vec3 q = abs(fract(vP * 5.0) - 0.5); float g = smoothstep(0.42, 0.5, max(q.x, max(q.y, q.z))); float h = uHit * smoothstep(0.1, 0.9, dot(vP, uDir)); gl_FragColor = vec4(uCol * (f * (0.13 * uOn + uHit) + g * (h * 1.2 + 0.05 * uOn) + h * 0.5), 1.0); }` }));
@@ -82,27 +82,32 @@ export class Mech {
 
     dispose() { this.scene.remove(this.root); for (const o of [...this.legs.flatMap((l) => [l.thigh, l.shin, l.foot]), ...this.drones]) { this.scene.remove(o); o.geometry.dispose(); } this.root.traverse((q) => q.geometry?.dispose()); this.mat.dispose(); }
 
-    place(m) { for (const l of this.legs) { const c = Math.cos(m.face), s = Math.sin(m.face); l.x = l.fx = l.tx = m.x - s * l.s * 0.54; l.z = l.fz = l.tz = m.y + c * l.s * 0.54; l.t = 1; l.y = 0; l.yaw = m.face; } }
+    place(m) { this.lx = m.x; this.ly = m.y; this.vx = this.vy = 0; for (const l of this.legs) { const c = Math.cos(m.face), s = Math.sin(m.face); l.x = l.fx = l.tx = m.x - s * l.s * 0.54; l.z = l.fz = l.tz = m.y + c * l.s * 0.54; l.t = 1; l.y = 0; l.yaw = m.face; } }
 
     update(dt, time, G) {
-        const m = G.m, sp = Math.hypot(m.vx, m.vy), down = !!G.R.over; this.setGun(G.R.guns[G.R.gi]); this.setPod(G.R.wh, G.R.rt.rack);
+        const m = G.m;
+        // the speed she really has: against a wall the legs stand still, whatever the stick says
+        if (dt > 0) { const ax = (m.x - this.lx) / dt, ay = (m.y - this.ly) / dt, q = Math.min(1, dt * 18); if (Math.hypot(ax, ay) < 40) { this.vx += (ax - this.vx) * q; this.vy += (ay - this.vy) * q; } } this.lx = m.x; this.ly = m.y; const vx = this.vx, vy = this.vy;
+        const sp = Math.hypot(vx, vy), down = !!G.R.over; this.setGun(G.R.guns[G.R.gi]); this.setPod(G.R.wh, G.R.rt.rack);
         this.dead += ((down ? 1 : 0) - this.dead) * Math.min(1, dt * (down ? 2.5 : 20)); const D = this.dead;
         this.root.position.set(m.x, 0, m.y);
         // feet
-        const c = Math.cos(m.face), s = Math.sin(m.face), dash = m.dashT > 0, dur = Math.max(0.11, 0.24 - sp * 0.017), reach = 0.42 + sp * 0.035;
+        const c = Math.cos(m.face), s = Math.sin(m.face), dash = m.dashT > 0;
+        // how hard she is walking, 0 to 1: slow steps are long, low and quiet, or a crawl rocks her like a run
+        this.gait += (Math.min(1, sp / 6) - this.gait) * Math.min(1, dt * 6); const w = this.gait, dur = Math.max(0.11, 0.38 - w * 0.25), reach = 0.34 + w * 0.3, lift = 0.14 + 0.2 * w;
         for (const l of this.legs) {
-            const o = this.legs[l.s < 0 ? 1 : 0], hx = m.x - s * l.s * 0.54, hz = m.y + c * l.s * 0.54, wx = hx + m.vx * dur * 1.05, wz = hz + m.vy * dur * 1.05;
+            const o = this.legs[l.s < 0 ? 1 : 0], hx = m.x - s * l.s * 0.54, hz = m.y + c * l.s * 0.54, wx = hx + vx * dur * 1.05, wz = hz + vy * dur * 1.05;
             if (l.t >= 1) { const d = Math.hypot(l.x - hx, l.z - hz); if ((d > reach && (o.t >= 1 || o.t > 0.55)) || d > 1.6 || (sp < 0.3 && d > 0.2 && o.t >= 1)) { l.t = 0; l.fx = l.x; l.fz = l.z; l.y0 = l.yaw; } }
-            if (l.t < 1) { l.t = Math.min(1, l.t + dt / (dash ? 0.08 : dur)); const k = l.t * l.t * (3 - 2 * l.t); l.x = l.fx + (wx - l.fx) * k; l.z = l.fz + (wz - l.fz) * k; l.y = Math.sin(l.t * Math.PI) * (dash ? 0.12 : 0.34); let dy = m.face - l.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); l.yaw += dy * k; if (l.t >= 1) { l.y = 0; if (sp > 1) { this.bob = -0.09; this.onStep?.(l.x, l.z, l.s); } } }
+            if (l.t < 1) { l.t = Math.min(1, l.t + dt / (dash ? 0.08 : dur)); const k = l.t * l.t * (3 - 2 * l.t); l.x = l.fx + (wx - l.fx) * k; l.z = l.fz + (wz - l.fz) * k; l.y = Math.sin(l.t * Math.PI) * (dash ? 0.12 : lift); let dy = m.face - l.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); l.yaw += dy * k; if (l.t >= 1) { l.y = 0; if (sp > 0.6) { this.bob = -0.085 * w * w; this.onStep?.(l.x, l.z, w); } } }
         }
         const air = this.legs.reduce((q, l) => q + l.y, 0);
         this.bob += (0 - this.bob) * Math.min(1, dt * 9); const breathe = Math.sin(time * 1.9) * 0.018;
         const Y = (dash ? 1.24 : 1.48) + this.bob + air * 0.12 + breathe - D * 0.88;
         this.y += (Y - this.y) * Math.min(1, dt * 16);
         // the body leans into a turn of speed
-        this.lean[0] += (m.vx * 0.022 - this.lean[0]) * Math.min(1, dt * 7); this.lean[1] += (m.vy * 0.022 - this.lean[1]) * Math.min(1, dt * 7);
+        this.lean[0] += (vx * 0.022 - this.lean[0]) * Math.min(1, dt * 7); this.lean[1] += (vy * 0.022 - this.lean[1]) * Math.min(1, dt * 7);
         this.hips.position.y = this.y; this.hips.rotation.set(0, -m.face, 0);
-        this.sway = (this.legs[0].y - this.legs[1].y) * 0.22;
+        this.sway += ((this.legs[0].y - this.legs[1].y) * (0.05 + 0.24 * w * w) - this.sway) * Math.min(1, dt * (12 + 14 * w));
         this.recoil += (0 - this.recoil) * Math.min(1, dt * 14); this.podKick += (0 - this.podKick) * Math.min(1, dt * 8);
         this.torso.position.set(0, this.y + 0.24, 0); this.torso.rotation.set(0, 0, 0); this.torso.rotateOnWorldAxis(X, this.lean[1] + this.sway * c); this.torso.rotateOnWorldAxis(Z, -this.lean[0] - this.sway * s); this.torso.rotateY(-m.aim); if (D > 0.01) this.torso.rotateZ(-0.55 * D);
         this.gun.position.x = 0.1 - this.recoil * 0.28; this.armR.rotation.z = -D * 0.8; this.armL.rotation.z = Math.sin(time * 1.3) * 0.05 - D * 0.9 + (dash ? -0.4 : 0) + (m.carry ? 0.35 : 0); this.pod.position.x = -0.1 - this.podKick * 0.3;

@@ -77,7 +77,7 @@ function stepMech(G, inp, dt) {
     collideObjs(G, m, MECH.radius * 0.92); move(G, m, 0, 0, MECH.radius);
     if (was && solidAt(G, m.x, m.y)) { m.x = px; m.y = py; }
     const went = Math.hypot(m.x - px, m.y - py); m.walk += went; m.moving = went > 0.6 * dt;
-    if (m.moving && l > 0.1 && m.dashT <= 0) m.face += clamp(angDiff(m.face, Math.atan2(m.vy, m.vx)), -MECH.turn * dt, MECH.turn * dt);
+    if (m.moving && l > 0.1 && m.dashT <= 0) { const tr = MECH.turn * dt * Math.min(1, 0.25 + Math.hypot(m.vx, m.vy) / 5); m.face += clamp(angDiff(m.face, Math.atan2(m.vy, m.vx)), -tr, tr); }      // unhurried when she is
     m.still = m.moving ? 0 : m.still + dt;
 
     if (!deck) return;

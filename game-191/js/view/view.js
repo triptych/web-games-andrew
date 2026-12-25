@@ -15,7 +15,7 @@ export class View {
     constructor(canvas, over, settings) {
         this.low = settings.quality === 'low'; this.stage = new Stage(canvas, { quality: settings.quality }); const s = this.stage.scene;
         this.mech = new Mech(s, this.low); this.aliens = new Aliens(s, this.low); this.fx = new Fx(s, this.stage, this.low); this.over = new Overlay(over); this.level = this.props = null; this.L = null; this.stop = 0; this.nums = true; this.stepSound = null;
-        this.onStep = (x, y) => { this.fx.puff(x, 0.1, y, 2, 0x7a746a, 1, { size: 0.35, a: 0.25, life: 0.5 }); if (!this.stage.calm) this.stage.shake = Math.min(1, Math.max(this.stage.shake, 0.09)); this.stepSound?.(); }; this.mech.onStep = this.onStep;
+        this.onStep = (x, y, w = 1) => { this.fx.puff(x, 0.1, y, 2, 0x7a746a, 1, { size: 0.35, a: 0.25, life: 0.5 }); if (!this.stage.calm) this.stage.shake = Math.min(1, Math.max(this.stage.shake, 0.09 * w)); this.stepSound?.(w); }; this.mech.onStep = this.onStep;
     }
     /** A new deck: throw the old one away, build the new one. */
     enter(G) {

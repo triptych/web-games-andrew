@@ -6,6 +6,7 @@ import { $, $$, fmtTime } from '../../lib/core/dom.js';
 import { Input } from '../../lib/core/input.js';
 import { debugFlags, makeStepper, makeEventPump } from '../../lib/core/loop.js';
 import { coarsePointer } from '../../lib/core/viewport.js';
+import { Smooth } from './view/smooth.js';
 import { setupCloudSave } from '../../lib/core/cloud-ui.js';
 import { settings as store, slot, storageAvailable } from './save.js';
 import { newGame, step, act, storyQuests } from './sim/game.js';
@@ -32,7 +33,7 @@ const input = new Input({
 const aim = { stick: { active: false, id: null, ox: 0, oy: 0, x: 0, y: 0 } };
 const mouse = { x: innerWidth / 2, y: innerHeight / 3, down: false, on: false };
 let G = null, mode = 'title', time = 0, last = performance.now(), saveT = 0, bot = null, wasOn = false, touchUse = false, target = null, targetT = 0, tip = null, tipDone = 0, busy = false;
-const stepper = makeStepper({ step: STEP, maxFrame: MAX_FRAME, fast: FAST });
+const stepper = makeStepper({ step: STEP, maxFrame: MAX_FRAME, fast: FAST }), smooth = new Smooth();
 
 // ------------------------------------------------------------------ screens
 const ui = { settings };
@@ -151,7 +152,7 @@ function readInput() {
     if (!man && !touch && dev !== 'pad' && mouse.on) { const w = view.stage.toWorld(mouse.x, mouse.y); if (w) { out.aim = Math.atan2(w.y - m.y, w.x - m.x); out.aimD = Math.hypot(w.x - m.x, w.y - m.y); } out.fire ||= mouse.down; man = mouse.down || settings.autofire !== 'on'; }
     if (aim.stick.active) { const q = Math.hypot(aim.stick.x, aim.stick.y); if (q > 0.25) { out.aim = Math.atan2(aim.stick.y, aim.stick.x); out.aimD = 4 + q * 6; out.fire = true; man = true; } }
     if (man && (aim.stick.active || dev === 'pad')) { target = pick(16, out.aim); if (target) { const l = lead(target); out.aim = l.a; out.aimD = l.d; } }        // a little help for thumbs
-    else if (!man) { if ((targetT -= STEP) <= 0 || !target || target.dead) { target = auto || touch || dev === 'pad' ? pick(touch ? 11 : 12) : null; targetT = 0.12; } if (target) { const l = lead(target); out.aim = l.a; out.aimD = l.d; if (auto && !G.R.over) out.fire = true; } else if (Math.hypot(out.x, out.y) > 0.3) out.aim = Math.atan2(out.y, out.x); }
+    else if (!man) { if ((targetT -= STEP) <= 0 || !target || target.dead) { target = auto || touch || dev === 'pad' ? pick(touch ? 11 : 12) : null; targetT = 0.12; } if (target) { const l = lead(target); out.aim = l.a; out.aimD = l.d; if (auto && !G.R.over) out.fire = true; } else if (Math.hypot(m.vx, m.vy) > 0.3) out.aim = m.face; }      // not the raw thumb: a small push has a shaky direction
     if (G.phase === 'topside') out.fire = out.rocket = false;
     return out;
 }
@@ -180,17 +181,18 @@ function frame(now) {
     const on = !screens.on && !busy && !$$('dialog[open]').length; if (on && !wasOn) { input.flush(); mouse.down = false; } if (on !== wasOn) deck(); wasOn = on;
     if (on) {
         let k = 1; if (view.stop > 0) { view.stop -= dt; k = 0.12; }
-        stepper.advance(dt * k, (S) => { if (screens.on || G.phase === 'dead' || G.phase === 'won') return; const inp = bot ? botInput(G, bot, S) : readInput(); if (input.edges.swap && !bot) act(G, { t: 'swap' }); step(G, inp, S); input.consumeEdges(); if (G.events.some((e) => e.type === 'open' || e.type === 'dead')) pump.drain(G); });
+        stepper.advance(dt * k, (S) => { if (screens.on || G.phase === 'dead' || G.phase === 'won') return; const inp = bot ? botInput(G, bot, S) : readInput(); if (input.edges.swap && !bot) act(G, { t: 'swap' }); smooth.note(G); step(G, inp, S); input.consumeEdges(); if (G.events.some((e) => e.type === 'open' || e.type === 'dead')) pump.drain(G); });
         if ((saveT += dt) > 15) { saveT = 0; save(); }
         view.stage.tune(raw); tips(dt);
-    } else stepper.reset();
+    } else { stepper.reset(); smooth.reset(); }
     if (bot && screens.on) drive();
     pump.drain(G);
     audio.play(G.phase === 'topside' ? 'topside' : `s${G.L.sector}`); audio.heatT = Math.min(1, G.foes.reduce((n, f) => n + (f.st !== 'sleep' && ENEMIES[f.k].speed && Math.hypot(f.x - G.m.x, f.y - G.m.y) < 17 ? 0.14 : 0), 0));
     const touch = isTouch(), pad = input.lastDevice === 'pad', sight = on && !touch && !pad && mouse.on && !bot; document.body.classList.toggle('sight', sight);
     const near = (G.m.near !== null || !!G.m.carry) && touch && on; if ($('tb-use').hidden === near) $('tb-use').hidden = !near; const two = G.R.guns.length > 1; if ($('tb-swap').hidden === two) $('tb-swap').hidden = !two;
     const st = G.phase === 'topside' ? storyQuests(G.P) : [], mk = (who) => (st.some((s) => (who === 'varga' || s.who === who) && s.on && s.p >= s.q.n) || (who === 'varga' && G.P.contracts.some((c) => c.p >= c.n)) ? '✓' : who === 'varga' && !G.P.contracts.length && G.P.offers.length ? '!' : '');
-    view.frame(G, on ? dt : 0, time, { on: !screens.on, look: touch ? 1.2 : 2, safe: touch && G.phase === 'deck' ? safeArea() : null, key: touch ? '●' : pad ? 'X' : 'E', touch, marks: pointers(G), sight: sight ? { x: mouse.x, y: mouse.y, hot: G.m.fireT > 0 } : null, tags: G.phase === 'topside' ? G.L.objs.filter((o) => o.who).map((o) => ({ x: o.x, y: o.y, name: PEOPLE[o.who].name, sub: { oda: 'Store', quill: 'Buys salvage', rivet: 'Workshop', varga: 'Jobs' }[o.who], color: PEOPLE[o.who].color, mark: mk(o.who) })) : null });
+    if (on) smooth.begin(G, stepper.alpha);
+    try { view.frame(G, on ? dt : 0, time, { on: !screens.on, look: touch ? 1.2 : 2, safe: touch && G.phase === 'deck' ? safeArea() : null, key: touch ? '●' : pad ? 'X' : 'E', touch, marks: pointers(G), sight: sight ? { x: mouse.x, y: mouse.y, hot: G.m.fireT > 0 } : null, tags: G.phase === 'topside' ? G.L.objs.filter((o) => o.who).map((o) => ({ x: o.x, y: o.y, name: PEOPLE[o.who].name, sub: { oda: 'Store', quill: 'Buys salvage', rivet: 'Workshop', varga: 'Jobs' }[o.who], color: PEOPLE[o.who].color, mark: mk(o.who) })) : null }); } finally { smooth.end(); }
     hud.update(G, dt, time, touch ? 'touch' : input.lastDevice);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } }); addEventListener('pagehide', save);
