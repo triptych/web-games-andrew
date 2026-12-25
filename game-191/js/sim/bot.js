@@ -45,7 +45,7 @@ export function goals(G, bot) {
         if (o.k === 'socket') continue;
         if (o.k === 'beacon' && o.on) { add(o, -20, o.id); continue; }
         if (o.k === 'key') add(o, 4, o.id);
-        else if (o.k === 'fuel') add(o, open ? 6 : 40, o.id);      // not before the way to the lift is known
+        else if (o.k === 'fuel') add(o, open ? 6 : 300, o.id);      // not before the way to the lift is known
         else if (o.job) add(o, 6, o.id);
         else if (o.k === 'med' && hurt < 0.6) add(o, 2, o.id);
         else if (o.k === 'gun' && G.R.guns.length < 2) add(o, 5, o.id);
@@ -57,6 +57,7 @@ export function goals(G, bot) {
     for (const f of G.foes) if (f.alpha) add(f, 6, 'f' + f.id); else if (f.k === 'nest' || f.warden || (G.bossFoe === f.id)) if (G.seen[f.room]) add(f, f.job ? 7 : 12, 'f' + f.id);
     for (const d of G.drops) if (['item', 'key', 'core', 'hull', 'power'].includes(d.k) && !(d.k === 'item' && G.R.hold.length >= G.S.hold) && !(d.k === 'hull' && hurt > 0.97)) add(d, 1, 'd' + d.i);
     for (const d of L.doors) if (!(G.seen[d.a] && G.seen[d.b]) && (d.lock === 0 || G.R.keys?.[d.lock])) { const c = doorPos(d); if (G.seen[d.a] || G.seen[d.b]) add(c, G.live && bot.thorough < 0.5 ? 80 : 11, 'D' + d.id); }
+    if (haul && out.length && out.every((g) => g.o?.k === 'fuel')) bot.open = true;      // nothing else left to do: take it and look
     return out;
 }
 export function botInput(G, bot, dt = 1 / 60) {

@@ -21,6 +21,8 @@ export function drawMap(c, G, { x, y, w, h, scale, cx, cy, big = false, time = 0
     if (L.deck) for (const o of L.objs) if (!o.dead && !o.used && (roomKnown(G, o.room) || marked(G, o)) && MARKS[o.k]) { if (o.k === 'log' && !big) continue; if (o.k === 'lift') dot(o, G.live ? MARKS.lift[0] : '#5a7a80', s * (G.live ? 1.25 * pulse : 1), true); else dot(o, o.k === 'key' ? KEYCOL[o.key] : MARKS[o.k][0], o.job ? s * 1.2 * pulse : s * 0.85, !o.job); }
     if (L.deck) for (const d of G.drops) if (d.k === 'key') dot(d, KEYCOL[d.key], s * pulse, true); else if (d.k === 'item' || d.k === 'power') dot(d, '#b48aff', s * 0.6);
     for (const f of G.foes) if (f.alpha && !f.dead) dot(f, MARKS.alpha[0], s * 1.3 * pulse); else if ((f.k === 'nest' && roomKnown(G, f.room))) dot(f, MARKS.nest[0], s * 1.2 * pulse); else if (f.st !== 'sleep' && (G.seen[f.room] || f.room < 0) && !(f.k === 'stalker' && !(f.vis > 0))) { c.fillStyle = '#ff6a55'; c.fillRect(f.x - s * 0.35, f.y - s * 0.35, s * 0.7, s * 0.7); }
+    // on the small map a socket that is far off sits on the edge, in its direction
+    if (!big && L.deck) for (const o of L.objs) if (!o.used && marked(G, o)) { const hx = w / 2 / scale - 3, hy = h / 2 / scale - 3, q = { x: Math.max(cx - hx, Math.min(cx + hx, o.x)), y: Math.max(cy - hy, Math.min(cy + hy, o.y)) }; if (q.x !== o.x || q.y !== o.y) dot(q, MARKS.socket[0], s * 1.2 * pulse); }
     const m = G.m; c.translate(m.x, m.y); c.rotate(m.aim); c.fillStyle = '#fff'; c.strokeStyle = '#0a0d16'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(s * 1.7, 0); c.lineTo(-s, s * 1.1); c.lineTo(-s * 0.5, 0); c.lineTo(-s, -s * 1.1); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
 
