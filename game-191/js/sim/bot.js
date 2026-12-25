@@ -97,6 +97,8 @@ export function botInput(G, bot, dt = 1 / 60) {
         if (!best && Object.keys(bot.skip).length) bot.skip = {};
         bot.goal = best;
     }
+    // twenty-five quiet seconds on one thing that is not the job: leave it
+    if (bot.goal && !foe && bot.goal.id === bot.same) { if ((bot.on = (bot.on || 0) + dt) > 25 && !bot.goal.o?.job && bot.goal.o?.k !== 'lift') { bot.skip[bot.goal.id] = 1; bot.goal = null; bot.on = 0; } } else if (bot.goal?.id !== bot.same) { bot.same = bot.goal?.id; bot.on = 0; }
     const g = bot.goal, near = m.near && G.L.objs.find((o) => o.id === m.near);
     if (near && usable(G, near) && (near.job || ['chest', 'med', 'log', 'gun', 'lift'].includes(near.k)) && !(near.k === 'med' && m.hull > G.S.hull * 0.7) && !(near.k === 'gun' && G.R.guns.length > 1) && !(near.k === 'chest' && near.bait && (foe || G.ambush)) && !bot.skip[near.id]) { if (!(near.k === 'lift' && g && g.o !== near)) { inp.use = true; inp.useHeld = true; if (!foe || fd > 4) { vx *= 0.15; vy *= 0.15; if (!foe && near.k !== 'lift') return inp; } } }
     if (g && (!foe || foe.st === 'sleep' ? true : G.ambush ? false : fd > 9) ) {

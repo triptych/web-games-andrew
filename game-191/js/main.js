@@ -113,6 +113,14 @@ for (const i of [0, 1]) $(`h-gun${i}`).addEventListener('click', (e) => { e.curr
 function openPack(id) { if (mode === 'play' && !screens.on && !G.R.over) { audio.ui('open'); screens.open(id); } }
 function quick(i) { if (G.R.hold[i] && !G.R.over) { const r = act(G, { t: 'use', i }); if (!r.ok) { audio.ui('no'); if (r.why) hud.toast(r.why, 'bad'); } } }
 const isTouch = () => settings.touch === 'on' || (settings.touch === 'auto' && (input.lastDevice === 'touch' || (coarsePointer() && !mouse.on)));
+/** Where Dolly may stand on a touch screen: clear of the buttons and the bars. Measured, so it follows the stylesheet. */
+let safeKey = '', safeBox = null;
+function safeArea() {
+    const w = innerWidth, h = innerHeight, tall = h > w, key = `${w}x${h}${$('touch').hidden}${$('h-boss').hidden}`; if (key === safeKey) return safeBox; safeKey = key;
+    if ($('touch').hidden) return (safeBox = null);
+    const d = $('tb-dash').getBoundingClientRect(), r = $('h-boss').hidden ? $('h-mech').getBoundingClientRect() : $('h-boss').getBoundingClientRect(), a = $('stick').getBoundingClientRect();
+    return (safeBox = tall ? { x0: 56, x1: w - 56, y0: Math.min(r.bottom + 42, d.top - 90), y1: d.top - 56 } : { x0: a.left + 105, x1: d.left - 48, y0: r.bottom + 34, y1: h - 96 });
+}
 function deck() { const t = isTouch(), on = mode === 'play'; document.body.classList.toggle('touch', t && on); $('touch').hidden = !(t && on) || screens.on; }
 input.onTouch = deck;
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.init(), { capture: true });
@@ -182,7 +190,7 @@ function frame(now) {
     const touch = isTouch(), pad = input.lastDevice === 'pad', sight = on && !touch && !pad && mouse.on && !bot; document.body.classList.toggle('sight', sight);
     const near = G.m.near !== null && touch && on; if ($('tb-use').hidden === near) $('tb-use').hidden = !near; const two = G.R.guns.length > 1; if ($('tb-swap').hidden === two) $('tb-swap').hidden = !two;
     const st = G.phase === 'topside' ? storyQuests(G.P) : [], mk = (who) => (st.some((s) => (who === 'varga' || s.who === who) && s.on && s.p >= s.q.n) || (who === 'varga' && G.P.contracts.some((c) => c.p >= c.n)) ? '✓' : who === 'varga' && !G.P.contracts.length && G.P.offers.length ? '!' : '');
-    view.frame(G, on ? dt : 0, time, { on: !screens.on, look: touch ? 1.2 : 2, key: touch ? '●' : pad ? 'X' : 'E', touch, marks: pointers(G), sight: sight ? { x: mouse.x, y: mouse.y, hot: G.m.fireT > 0 } : null, tags: G.phase === 'topside' ? G.L.objs.filter((o) => o.who).map((o) => ({ x: o.x, y: o.y, name: PEOPLE[o.who].name, sub: { oda: 'Store', quill: 'Buys salvage', rivet: 'Workshop', varga: 'Jobs' }[o.who], color: PEOPLE[o.who].color, mark: mk(o.who) })) : null });
+    view.frame(G, on ? dt : 0, time, { on: !screens.on, look: touch ? 1.2 : 2, safe: touch && G.phase === 'deck' ? safeArea() : null, key: touch ? '●' : pad ? 'X' : 'E', touch, marks: pointers(G), sight: sight ? { x: mouse.x, y: mouse.y, hot: G.m.fireT > 0 } : null, tags: G.phase === 'topside' ? G.L.objs.filter((o) => o.who).map((o) => ({ x: o.x, y: o.y, name: PEOPLE[o.who].name, sub: { oda: 'Store', quill: 'Buys salvage', rivet: 'Workshop', varga: 'Jobs' }[o.who], color: PEOPLE[o.who].color, mark: mk(o.who) })) : null });
     hud.update(G, dt, time, touch ? 'touch' : input.lastDevice);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } }); addEventListener('pagehide', save);

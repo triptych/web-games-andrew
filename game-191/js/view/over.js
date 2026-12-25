@@ -15,7 +15,7 @@ export class Overlay {
     }
     onEvent(e, G, nums) {
         if (e.type === 'hit') { if (nums) this.num(e.x, e.y, e.n, e.crit ? '#ffe14a' : e.block ? '#a8b4c8' : '#ffffff', e.crit ? 26 : 16, `${Math.round(e.x)},${Math.round(e.y)}${e.crit ? 'c' : ''}`); }
-        else if (e.type === 'immune') { if (!this.imm || performance.now() - this.imm > 700) { this.imm = performance.now(); this.num(e.x, e.y, 'NOT THIS ONE', '#c8c0ff', 16); } }
+        else if (e.type === 'immune') { if (!this.imm || performance.now() - this.imm > 700) { this.imm = performance.now(); const B = G.bossId && G.foes.find((f) => f.id === G.bossId); this.num(e.x, e.y, B?.shell > 0 ? 'CLOSED UP' : 'NOT THIS ONE', '#c8c0ff', 16); } }
         else if (e.type === 'heal' && e.n >= 1) this.num(e.x, e.y, `+${Math.round(e.n)}`, '#6affa8', 22);
         else if (e.type === 'hurt' && e.hull) this.num(e.x, e.y, `-${e.n}`, '#ff6a5a', 22);
         else if (e.type === 'pickup' && e.k === 'scrip') this.num(e.x, e.y, e.n, '#ffcf5a', 16, 'scrip');

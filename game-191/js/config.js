@@ -27,13 +27,14 @@ export const MECH = {
 
 // how the hive grows with depth
 export const SCALE = {
-    hp: (d) => 1 + 0.24 * (d - 1) + 0.022 * (d - 1) ** 2,
-    dmg: (d) => 1 + 0.15 * (d - 1),
+    hp: (d) => 1 + 0.24 * (d - 1) + 0.019 * (d - 1) ** 2,
+    dmg: (d) => 1 + 0.12 * (Math.min(d, 7) - 1) + 0.075 * Math.max(0, d - 7),
     speed: (d) => 1 + Math.min(0.24, 0.018 * (d - 1)),
     scrip: (d) => 1 + 0.07 * (Math.min(d, 7) - 1) + 0.025 * Math.max(0, d - 7),
-    pal: (d) => (1 + 0.24 * (d - 1) + 0.022 * (d - 1) ** 2) ** 0.5,      // drones, sentries, the pet: help that never carries a run
+    pal: (d) => (1 + 0.24 * (d - 1) + 0.019 * (d - 1) ** 2) ** 0.5,      // drones, sentries, the pet: help that never carries a run
     elite: (d) => (d < 2 ? 0 : Math.min(0.32, 0.035 * d)),
 };
+export const ALERT = { dmg: 0.1, hp: 0.055 };          // every Alert level, on top of its own rule
 export const PACK = { first: 80, every: 62, size: (d) => 3 + Math.floor(d * 0.7), max: 5 };  // hunting packs from the vents
 export const STREAK = { bonus: 0.15, max: 4 };        // salvage value and scrip, per deck cleared in a row without going up
 export const WAKE = 13;                                // a sleeper notices you at this range, with a line of sight

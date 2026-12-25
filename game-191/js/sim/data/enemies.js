@@ -20,13 +20,13 @@ export const ENEMIES = {
     nest: { name: 'Hive Heart', deck: 1, cost: 0, hp: 210, dmg: 0, speed: 0, r: 1.3, scrip: 17, cd: 4.6, color: 0xff4f7a,
         lore: 'It beats. Every few beats it lays something. Burn it and the deck goes quiet.' },
     // bosses
-    broodguard: { name: 'The Broodguard', boss: true, deck: 3, hp: 3400, dmg: 34, speed: 4.2, r: 1.9, scrip: 80, color: 0xff6a4a, title: 'Doorkeeper of the Habitat Ring',
+    broodguard: { name: 'The Broodguard', boss: true, deck: 3, gates: [0.5], shell: 2.2, hp: 3400, dmg: 34, speed: 4.2, r: 1.9, scrip: 80, color: 0xff6a4a, title: 'Doorkeeper of the Habitat Ring',
         lore: 'It ate the lift cable, the lift, and the man who came to fix the lift.' },
-    slagmaw: { name: 'Slagmaw', boss: true, deck: 6, hp: 9500, dmg: 38, speed: 3.4, r: 2.1, scrip: 130, color: 0xffa020, title: 'What Fell in the Smelter',
+    slagmaw: { name: 'Slagmaw', boss: true, deck: 6, gates: [0.5], shell: 2.6, hp: 9500, dmg: 38, speed: 3.4, r: 2.1, scrip: 130, color: 0xffa020, title: 'What Fell in the Smelter',
         lore: 'It nested in the crucible and liked it. It vents molten slag in rings; walk through the gaps.' },
-    choir: { name: 'The Choir', boss: true, deck: 9, hp: 9500, dmg: 22, speed: 5, r: 1.7, scrip: 180, color: 0x9a8cff, title: 'Subject Seven, and Six, and Five',
+    choir: { name: 'The Choir', boss: true, deck: 9, gates: [0.75, 0.5, 0.25], shell: 4.4, hp: 9500, dmg: 15, speed: 5, r: 1.7, scrip: 180, color: 0x9a8cff, title: 'Subject Seven, and Six, and Five',
         lore: 'The lab logs call it one animal. It splits into three that sing to each other. Only the lit one can be hurt.' },
-    matriarch: { name: 'The Matriarch', boss: true, deck: 12, hp: 24000, dmg: 38, speed: 3.2, r: 2.7, scrip: 350, color: 0xff3f6f, title: 'Mother of Everything Down Here',
+    matriarch: { name: 'The Matriarch', boss: true, deck: 12, gates: [0.75, 0.5, 0.25], shell: 4.4, hp: 18500, dmg: 35, speed: 3.2, r: 2.7, scrip: 350, color: 0xff3f6f, title: 'Mother of Everything Down Here',
         lore: 'She was here before the station. The station was built around her, and nobody wrote it down.' },
 };
 export const GRUNTS = ['skitter', 'spitter', 'lurker', 'bloater', 'brute', 'weaver', 'stalker', 'watcher'];

@@ -4,7 +4,7 @@ import { makeBot, botInput, botShop } from '../js/sim/bot.js';
 import { UPGRADES } from '../js/sim/data/upgrades.js';
 import { recalc } from '../js/sim/state.js';
 const [seed = '1', skill = '0.6', ups = '0', max = '12'] = process.argv.slice(2), DT = 1 / 60;
-const G = newGame(+seed); for (const k in UPGRADES) G.P.up[k] = Math.floor(UPGRADES[k].max * +ups + 0.001); recalc(G); Object.assign(G.m, { hull: G.S.hull, bat: G.S.bat, ammo: G.S.ammo, rk: G.S.rk });
+const G = newGame(+seed); for (const k in UPGRADES) G.R.up[k] = G.P.up[k] = Math.floor(UPGRADES[k].max * +ups + 0.001); recalc(G); Object.assign(G.m, { hull: G.S.hull, bat: G.S.bat, ammo: G.S.ammo, rk: G.S.rk });
 let line = `s${seed} k${skill} u${ups}:`;
 while (G.R.deck <= +max && G.phase !== 'dead') {
     if (G.phase === 'won') { if (+max <= 12) break; act(G, { t: 'deeper' }); }

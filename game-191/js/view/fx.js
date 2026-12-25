@@ -4,6 +4,7 @@ import { THREE, U, Kit, paint } from './kit.js';
 import { WEAPONS, WARHEADS } from '../sim/data/weapons.js';
 import { ENEMIES } from '../sim/data/enemies.js';
 import { HOLD_R } from '../sim/game.js';
+import { castRay } from '../sim/nav.js';
 
 const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a)), TAU = Math.PI * 2;
 const quadGeo = (attrs, n) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); const out = { g }; for (const [k, s] of attrs) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); out[k] = a; } g.instanceCount = 0; return out; };
@@ -144,6 +145,7 @@ export class Fx {
             case 'lay': this.burst(e.x, 1.2, e.y, 8, 0xff6a90, 4, { size: 0.24 }); break;
             case 'wake': if (Math.random() < 0.5) this.hot.add(e.x, 1.9, e.y, 0xff6a5a, { size: 0.5, life: 0.35, g: 0, vy: 1.5 }); break;
             case 'sing': this.wave(e.x, e.y, e.big ? 12 : 6, 0xa890ff, 0.6); break;
+            case 'shell': this.wave(e.x, e.y, 13, 0xb8a0ff, 0.9); this.burst(e.x, 2, e.y, 30, 0xc8b0ff, 13, { size: 0.3, life: 0.8 }); S.kick(0.7, 0.15, 0xb8a0ff); break;
             case 'rage': this.wave(e.x, e.y, 9, 0xff4a3a, 0.7); S.kick(0.6, 0.12, 0xff5040); break;
             case 'dash': { const a = e.a + Math.PI; for (const s of [-0.35, 0.35]) this.burst(e.x - Math.sin(e.a) * s, 1.1, e.y + Math.cos(e.a) * s, 12, 0x70e0ff, 11, { a, arc: 0.35, size: 0.34, life: 0.3, up: 1, g: 0 }); this.puff(e.x, 0.3, e.y, 6, 0x8a8a90, 2.4, { a: 0.35 }); S.light(e.x, e.y, 1.3, 0x60d0ff, 22, 0.2); break; }
             case 'crush': this.burst(e.x, 0.7, e.y, 9, 0xffe0a0, 9, { size: 0.24 }); S.kick(0.14); break;
@@ -185,7 +187,7 @@ export class Fx {
             else if (f.k === 'watcher' && f.st === 'wind') this.aimLine = f;
             else if (f.k === 'weaver') for (const g of G.foes) if (g.gx === f.id && g.guard > 0) this.line(f.x, f.y, 1.6, g.x, g.y, 0.8, 0.05, 0xb070ff, dt * 1.01);
             if (f.k === 'watcher' && (f.st === 'wind' || f.st === 'burst')) this.line(f.x, f.y, 1.2, f.x + Math.cos(f.a) * 13, f.y + Math.sin(f.a) * 13, 1, 0.045, 0xffd040, dt * 1.01);
-            if (f.bm > 0) { const l = 26; if (f.bm < 0.5) K.add(6, f.x + Math.cos(f.a) * l / 2, f.y + Math.sin(f.a) * l / 2, l / 2, 0.95, Math.min(1, f.t / 0.9), 0xb090ff, { rot: f.a, b0: 14 }); else { this.line(f.x, f.y, 2.2, f.x + Math.cos(f.a) * l, f.y + Math.sin(f.a) * l, 0.9, 1.1, 0x9a78ff, dt * 1.01); this.line(f.x, f.y, 2.2, f.x + Math.cos(f.a) * l, f.y + Math.sin(f.a) * l, 0.9, 0.45, 0xffffff, dt * 1.01); this.stage.kick(dt * 2.4); } }
+            if (f.bm > 0) { const l = castRay(G, f.x, f.y, Math.cos(f.a), Math.sin(f.a), 26); if (f.bm < 0.5) K.add(6, f.x + Math.cos(f.a) * l / 2, f.y + Math.sin(f.a) * l / 2, l / 2, 0.95, Math.min(1, f.t / 0.9), 0xb090ff, { rot: f.a, b0: 14 }); else { this.line(f.x, f.y, 2.2, f.x + Math.cos(f.a) * l, f.y + Math.sin(f.a) * l, 0.9, 1.1, 0x9a78ff, dt * 1.01); this.line(f.x, f.y, 2.2, f.x + Math.cos(f.a) * l, f.y + Math.sin(f.a) * l, 0.9, 0.45, 0xffffff, dt * 1.01); this.stage.kick(dt * 2.4); } }
             if (f.burn > 0 && Math.random() < dt * 9) this.hot.add(f.x + rnd(-f.r, f.r), rnd(0.4, 1), f.y + rnd(-f.r, f.r), 0xff8a30, { vy: 2, size: 0.42, life: 0.4, g: 0 });
         }
         for (const p of G.pals) if (p.k === 'mine') K.add(7, p.x, p.y, 1.6, 1.6, 0.5 + 0.3 * Math.sin(time * 6), 0xff5040);

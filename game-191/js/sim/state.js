@@ -35,7 +35,7 @@ export function newRun(G, startDeck = 1) {
     const sector = Math.floor((startDeck - 1) / 3), ride = P.chassis[P.ride] ? P.ride : 'loader', C = CHASSIS[ride];
     G.R = {
         seed, deck: startDeck, from: startDeck, ride, alert: Math.min(P.alert, P.alertMax), scrip: 140 + 60 * u('purse') + sector * 420 + (P.insured || 0), hold: [], guns: [makeGun(C.gun)], gi: 0, gunsUsed: {},
-        wh: 'he', whOwned: ['he'], rt: { payload: 0, blast: 0, rack: 0, loader: 0 }, perks: {}, streak: 0, rerolls: u('reroll'), paid: 0, phoenix: u('phoenix'),
+        wh: 'he', whOwned: ['he'], rt: { payload: 0, blast: 0, rack: 0, loader: 0 }, perks: {}, streak: 0, rerolls: u('reroll'), paid: 0, phoenix: u('phoenix'), up: { ...P.up },      // what is built into THIS Dolly: cores spent later go into the next one
         hullUp: 0, offers: null, owed: 0, stock: null, wanted: null, cleared: 0, stat: {}, deckStat: {}, over: null, t: 0, freeBench: u('foundry'),
     };
     if (u('drone')) G.R.perks.drone = 1;
@@ -54,7 +54,7 @@ export function newRun(G, startDeck = 1) {
 
 /** Everything a stat depends on, in one place. Called whenever a perk, an upgrade or a bench level changes. */
 export function recalc(G) {
-    const P = G.P, R = G.R, u = (k) => P.up[k] || 0, p = (k) => R.perks[k] || 0, C = CHASSIS[R.ride] || CHASSIS.loader;
+    const R = G.R, u = (k) => R.up[k] || 0, p = (k) => R.perks[k] || 0, C = CHASSIS[R.ride] || CHASSIS.loader;
     G.S = {
         hull: Math.round((MECH.hull + (C.hull || 0) + 12 * u('hull') + 18 * p('plates') + R.hullUp) * (p('canopy') ? 0.75 : 1)),
         shield: MECH.shield + (C.shield || 0) + 8 * u('shield'),

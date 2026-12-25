@@ -50,7 +50,9 @@ export function collideObjs(G, e, r, onto) {
         const dx = e.x - o.x, dy = e.y - o.y, d = Math.hypot(dx, dy), min = s + r;
         if (d >= min) return;
         if (onto && onto(o)) return;
-        const k = d > 1e-4 ? (min - d) / d : 0; e.x += d > 1e-4 ? dx * k : min; e.y += dy * k;
+        const k = d > 1e-4 ? (min - d) / d : 0, nx = e.x + (d > 1e-4 ? dx * k : min), ny = e.y + dy * k;
+        if (solidAt(G, nx, ny)) return;      // several crates at once must not squeeze anybody through a wall
+        e.x = nx; e.y = ny;
         if (e.id && d > 1e-4) { const t = (e.id % 2 ? 0.05 : -0.05); e.x -= dy / d * t; e.y += dx / d * t; }     // xenos slide round, they never lean on it for ever
     });
 }

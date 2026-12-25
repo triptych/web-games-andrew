@@ -1,6 +1,6 @@
 // Guns, rockets, explosions, damage both ways, and what falls out of things.
 
-import { MECH, SCALE } from '../config.js';
+import { MECH, SCALE, ALERT } from '../config.js';
 import { ENEMIES, ELITES } from './data/enemies.js';
 import { ITEMS, ITEM_IDS, POWERUPS, POWER_IDS } from './data/items.js';
 import { WEAPONS, WARHEADS } from './data/weapons.js';
@@ -47,6 +47,11 @@ export function hurtFoe(G, f, dmg, o = {}) {
     }
     const main = f.main ? G.foes.find((q) => q.id === f.main) : f;
     if (!main) return false;
+    // at set points a boss closes up, cannot be hurt for a few seconds, and does the worst thing it knows
+    if (E.boss) {
+        if (main.shell > 0) { if (o.src !== 'burn') emit(G, 'immune', { x: f.x, y: f.y }); return false; }
+        const gate = (E.gates || [])[main.phase || 0]; if (gate && !main.court && main.hp - d < main.max * gate) { d = Math.max(0, main.hp - main.max * gate); main.phase = (main.phase || 0) + 1; main.shell = E.shell; }
+    }
     main.hp -= d; f.flash = 0.12;
     if (o.knock && !E.boss) { const kx = f.x - (o.x ?? f.x), ky = f.y - (o.y ?? f.y), l = Math.hypot(kx, ky) || 1, k = o.knock / (f.r * 2.2); f.kx = (f.kx || 0) + (kx / l) * k; f.ky = (f.ky || 0) + (ky / l) * k; }
     if (o.burn && f.k !== 'slagmaw') { f.burn = Math.max(f.burn || 0, 2.5); f.burnD = Math.max(f.burnD || 0, o.burn); }
@@ -129,7 +134,7 @@ export function hurtMech(G, dmg, o = {}) {
     const m = G.m, p = (k) => G.R.perks[k] || 0;
     if (G.phase !== 'deck' || G.R.over || m.inv > 0 || m.pow.ward > 0 || (m.dashT > 0 && !o.always)) return false;
     if (G.god) { G.godHurt = (G.godHurt || 0) + dmg; m.inv = MECH.invuln; return false; }
-    let d = dmg * (G.P.assist || 1);
+    let d = dmg * (G.P.assist || 1) * (1 + ALERT.dmg * (G.R.alert || 0));
     if (o.boom) d *= 1 - 0.3 * Math.min(2, p('demo'));
     if (p('gilded')) d *= 1 - Math.min(0.3, G.R.scrip / 4000);
     m.shieldT = G.S.shieldDelay; m.hitT = 0;
@@ -182,13 +187,13 @@ export function explode(G, x, y, r, dmg, src, o = {}) {
         if (Math.hypot(dx - x, dy - y) < r + 1.2) breakWall(G, d);
     }
 }
-export function breakWall(G, d) { d.unlocked = true; d.on = true; d.broken = true; G.doorV++; note(G, 'secret'); emit(G, 'wallbreak', { id: d.id, x: d.v ? d.x + 0.5 : d.x + 1.5, y: d.v ? d.y + 1.5 : d.y + 0.5 }); }
+export function breakWall(G, d) { d.unlocked = true; d.on = true; d.broken = true; d.seal = false; G.doorV++; note(G, 'secret'); emit(G, 'wallbreak', { id: d.id, x: d.v ? d.x + 0.5 : d.x + 1.5, y: d.v ? d.y + 1.5 : d.y + 0.5 }); }
 
 /** Shots and blasts against crates, barrels and tanks. */
 export function hitObj(G, o, dmg, boom) {
     if (o.dead) return false;
     if (o.k === 'crate') { o.hp = (o.hp ?? 16) - dmg; if (o.hp > 0) { emit(G, 'clang', { x: o.x, y: o.y }); return true; } o.dead = true; note(G, 'crate'); emit(G, 'crate', { x: o.x, y: o.y }); crateLoot(G, o); if (G.R.perks.powder) G.fuses.push({ x: o.x, y: o.y, t: 0.12, r: 2.5, dmg: 42 * SCALE.hp(G.L.deck) ** 0.8, src: 'powder' }); return true; }
-    if (o.k === 'barrel') { if (o.lit) return true; o.lit = true; const t = boom ? 0.16 : 0.28; emit(G, 'fuse', { x: o.x, y: o.y, r: 3.1, T: t, id: o.id }); G.fuses.push({ x: o.x, y: o.y, t, r: 3.1, dmg: 62 * SCALE.hp(G.L.deck) ** 0.85, src: 'barrel', obj: o.id }); return true; }
+    if (o.k === 'barrel') { if (o.lit) return true; o.lit = true; const t = boom ? 0.16 : 0.45; emit(G, 'fuse', { x: o.x, y: o.y, r: 3.1, T: t, id: o.id }); G.fuses.push({ x: o.x, y: o.y, t, r: 3.1, dmg: 62 * SCALE.hp(G.L.deck) ** 0.85, src: 'barrel', obj: o.id }); return true; }
     if (o.k === 'tank') { o.hp = (o.hp ?? 26) - dmg; if (o.hp > 0) { emit(G, 'clang', { x: o.x, y: o.y, glass: 1 }); return true; } breakTank(G, o); return true; }
     return true;
 }
@@ -228,6 +233,7 @@ export function spawnFoe(G, k, x, y, o = {}) {
     const f = { id: G.nid++, k, x, y, vx: 0, vy: 0, a: G.rng() * TAU, r: E.r, hp: 0, max: 0, st: o.awake ? 'hunt' : 'sleep', cd: 0.5 + G.rng(), t: 0, room: o.room ?? -1 };
     for (const q of ['pack', 'brood', 'warden', 'job', 'main', 'lit', 'triple', 'alpha', 'court']) if (o[q]) f[q] = o[q];
     let hp = E.hp * (E.boss ? 1 + Math.max(0, d - 12) * 0.12 : SCALE.hp(d));
+    hp *= 1 + ALERT.hp * (G.R.alert || 0);
     if (!E.boss && alerted(G, 5)) hp *= 1.25;
     if (o.elite) { f.elite = o.elite; hp *= ELITES[o.elite].hp; f.r *= 1.18; if (alerted(G, 9)) { const L = Object.keys(ELITES); f.elite2 = L[(L.indexOf(o.elite) + 1 + Math.floor(G.rng() * 3)) % 4]; hp *= 1 + (ELITES[f.elite2].hp - 1) * 0.5; } }
     if (o.alpha) { hp = 260 * SCALE.hp(d); f.r *= 1.22; }

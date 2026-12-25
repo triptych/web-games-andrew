@@ -21,7 +21,11 @@ export function stepBoss(G, f, dt) {
     // it does not leave its room, and it does not sit there being shot from the door
     const r = G.L.rooms[f.room], out = m.x < r.x - 0.5 || m.y < r.y - 0.5 || m.x > r.x + r.w + 0.5 || m.y > r.y + r.h + 0.5;
     if (out && !f.court) { const cx = r.x + r.w / 2 + (f.main ? 4 : 0), cy = r.y + r.h / 2; f.st = 'hunt'; f.cd = 1; f.vx = clamp(cx - f.x, -4, 4); f.vy = clamp(cy - f.y, -4, 4); f.hp = Math.min(f.max, f.hp + f.max * 0.03 * dt); return; }
-    if (!f.rage && (f.hp < f.max * 0.5 || (alerted(G, 8) && f.hp < f.max)) && !f.main) {
+    if (f.shell > 0) {
+        if (!f.closed) { f.closed = 1; f.stun = 0; emit(G, 'shell', { x: f.x, y: f.y, k: f.k, T: f.shell }); if (f.k === 'choir') G.foes.filter((q) => q.k === 'choir' && !q.dead).forEach((q, i) => { go(G, q, i ? 'nova' : 'volley', 0); q.t = i ? 1.8 - i * 1.8 : -0.8; }); else if (f.k === 'matriarch') { go(G, f, 'scream', 0); if (f.phase > 1) brood(G, f, 3, ['skitter', 'lurker']); } }
+        if ((f.shell -= dt) <= 0) f.closed = 0;
+    }
+    if (!f.rage && (f.hp <= f.max * 0.5 || (alerted(G, 8) && f.hp < f.max)) && !f.main) {
         if (f.k === 'matriarch' && alerted(G, 10)) { const c = spawnFoe(G, 'broodguard', f.x + (f.x > r.x + r.w / 2 ? -6 : 6), f.y, { awake: 1, brood: 1, court: 1, rise: 1.4, room: f.room }); c.rage = 1; } f.rage = 1; f.stun = 0; emit(G, 'rage', { x: f.x, y: f.y, k: f.k }); G.zones.push({ k: 'ring', x: f.x, y: f.y, r: 1, sp: 11, t: 0, T: 1.6, dmg: dmg(G, f, 0.6), by: ENEMIES[f.k].name, foe: 1, gaps: 3, gw: 0.42, ga: G.rng() * TAU }); }
     AI[f.k](G, f, dt, m, Math.hypot(m.x - f.x, m.y - f.y), Math.atan2(m.y - f.y, m.x - f.x));
 }

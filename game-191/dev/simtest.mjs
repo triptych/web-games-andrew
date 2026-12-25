@@ -8,7 +8,7 @@ import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath }
 import { newGame, step, act, serialize, deserialize, supplies, sellPrice, storyQuests } from '../js/sim/game.js';
 import { makeDeck, makeTopside, jobFor } from '../js/sim/gen.js';
 import { makeBot, botInput, botShop } from '../js/sim/bot.js';
-import { recalc, perkWeights } from '../js/sim/state.js'; import { BLUEPRINTS, CHASSIS, ALERTS, known } from '../js/sim/data/unlocks.js'; import { bossRun } from './bosstest.mjs';
+import { recalc, perkWeights, indexDeck } from '../js/sim/state.js'; import { BLUEPRINTS, CHASSIS, ALERTS, known } from '../js/sim/data/unlocks.js'; import { solidAt, passDoor } from '../js/sim/nav.js'; import { breakWall } from '../js/sim/combat.js'; import { bossRun } from './bosstest.mjs';
 import { explode, hurtMech, hurtFoe, spawnFoe, killFoe } from '../js/sim/combat.js';
 import { ITEMS, POWERUPS } from '../js/sim/data/items.js'; import { WEAPONS, WARHEADS } from '../js/sim/data/weapons.js'; import { PERKS } from '../js/sim/data/perks.js';
 import { UPGRADES, UPGRADE_ROWS } from '../js/sim/data/upgrades.js'; import { ACHIEVEMENTS } from '../js/sim/data/achievements.js'; import { CHAINS, CONTRACTS } from '../js/sim/data/quests.js';
@@ -19,7 +19,7 @@ let bad = 0, good = 0; const ok = (c, m) => { if (c) good++; else { bad++; conso
 const idle = { x: 0, y: 0, aim: null, aimD: 9 }, run = (G, s, inp = idle) => { const ev = []; for (let t = 0; t < s; t += DT) { step(G, inp, DT); ev.push(...G.events.splice(0)); } return ev; };
 const on = (deck, seed = 1) => { const G = newGame(seed); G.R.deck = deck; act(G, { t: 'descend' }); G.events.length = 0; return G; };
 const lone = (deck, seed) => { const G = on(deck, seed); G.foes.length = 0; G.packT = 1e9; return G; };
-const clear = (G, cap = 700, skill = 0.8) => { const bot = makeBot({ skill, thorough: 0.5 }); let t = 0; for (; t < cap && !G.left && G.phase === 'deck'; t += DT) { step(G, botInput(G, bot), DT); if (G.events.some((e) => e.type === 'open' && e.screen === 'cleared')) act(G, { t: 'leave' }); G.events.length = 0; } return t; };
+const clear = (G, cap = 700, skill = 0.8) => { const bot = makeBot({ skill, thorough: 0.5 }); let t = 0; for (; t < cap && !G.left && G.phase === 'deck'; t += DT) { step(G, botInput(G, bot), DT); if (G.phase === 'deck' && solidAt(G, G.m.x, G.m.y) && !G.wedged) { G.wedged = 1; ok(false, `Dolly is inside a wall on deck ${G.L.deck} at ${G.m.x.toFixed(1)}, ${G.m.y.toFixed(1)}`); } if (G.events.some((e) => e.type === 'open' && e.screen === 'cleared')) act(G, { t: 'leave' }); G.events.length = 0; } return t; };
 /** Put Dolly beside an object, somewhere she can stand, and hold Use. */
 const use = (G, o, s = 4) => { for (const [dx, dy] of [[0, 1.7], [0, -1.7], [1.7, 0], [-1.7, 0], [1.4, 1.4], [-1.4, 1.4]]) { G.m.x = o.x + dx; G.m.y = o.y + dy; const ev = []; for (let t = 0; t < s && !o.used; t += DT) { step(G, { ...idle, use: t === 0, useHeld: true }, DT); ev.push(...G.events.splice(0)); if (t < 0.1 && t > 0.05 && G.m.near !== o.id) break; if (ev.some((e) => e.type === 'open')) return ev; } if (o.used || ev.length > 3) return ev; } return []; };
 
@@ -100,6 +100,11 @@ const suites = {
         for (const d of [3, 6, 9, 12]) { for (let s = 1; s <= 6; s++) { const G = on(d, s), b = G.foes.find((f) => f.id === G.bossFoe), n = G.foes.filter((f) => f.room === b.room && !ENEMIES[f.k].boss).length; ok(n <= 7, `deck ${d}: ${n} small ones in the arena`); const out = G.L.rooms.find((r) => r.id !== b.room); G.god = true; G.m.x = out.x + out.w / 2; G.m.y = out.y + out.h / 2; hurtFoe(G, b, 5, { x: b.x + 3, y: b.y, src: 'gun' }); const e = run(G, 0.3); ok(e.filter((x) => x.type === 'boss').length <= 1, 'announced at most once'); const r = G.L.rooms[b.room]; G.m.x = r.x + r.w / 2; G.m.y = r.y + r.h - 3; const e2 = run(G, 0.4); ok(e.concat(e2).filter((x) => x.type === 'boss').length === 1 && G.L.doors.every((q) => (q.a !== b.room && q.b !== b.room) || q.seal || q.lock === 9), `deck ${d} seed ${s}: announced once and shut in`); }
             const q = [1, 2, 3].map((s) => bossRun(d, s, { god: true })); ok(q.every((x) => x.won && x.order === 'bd'), `deck ${d}: beaten, and named first (${q.map((x) => x.order + (x.t | 0)).join(' ')})`); ok(q.sort((a, b) => a.t - b.t)[1].t > 12, `deck ${d}: the fight lasts (${q.map((x) => x.t | 0)} s)`); }
     },
+    // nothing pushes Dolly or a xeno through a wall, however many crates lean on them
+    walls() {
+        for (let s = 1; s <= 40; s++) { const G = lone(4, s), r = G.L.rooms[s % G.L.rooms.length], top = s % 2; G.god = true; G.m.x = r.x + r.w / 2; G.m.y = top ? r.y + 0.9 : r.y + r.h - 0.9; for (let i = 0; i < 7; i++) { const o = G.L.objs.filter((q) => ['crate', 'barrel'].includes(q.k) && !q.dead)[i]; if (o) { o.x = G.m.x - 1.4 + i * 0.45; o.y = G.m.y + (top ? 1 : -1) * (0.4 + (i % 3) * 0.3); } } indexDeck(G); const f = spawnFoe(G, 'brute', G.m.x, G.m.y, { awake: 1 }); let out = 0; for (let t = 0; t < 4; t += DT) { step(G, { ...idle, x: Math.sin(t * 9), y: top ? 1 : -1, dash: t % 0.8 < DT }, DT); G.events.length = 0; G.m.bat = 99; if (solidAt(G, G.m.x, G.m.y) || (!f.dead && solidAt(G, f.x, f.y))) out++; } ok(!out, `seed ${s}: ${out} frames inside a wall`); }
+        const G = lone(5, 3), d = G.L.doors[0]; d.seal = true; breakWall(G, d); ok(passDoor(d), 'a wall broken from a sealed room is a way through for everybody');
+    },
     // the three longer jobs, played by the bot
     jobs() {
         const got = {}; for (let s = 1; s < 30; s++) for (const d of [4, 5, 7]) { const k = jobFor(newGame(s).R.seed, d); if (!['hunt', 'hold', 'haul'].includes(k) || (got[k] || 0) >= 2) continue; got[k] = (got[k] || 0) + 1; botDecks([d], [s], k); }
@@ -122,7 +127,7 @@ const suites = {
     },
 };
 function botDecks(decks, seeds, want) {
-    for (const s of seeds) for (const d of decks) { const G = newGame(s); for (const k in UPGRADES) G.P.up[k] = UPGRADES[k].max; recalc(G); Object.assign(G.m, { hull: G.S.hull, ammo: G.S.ammo, bat: G.S.bat, rk: G.S.rk }); G.R.guns[0] = { id: 'autocannon', dmg: 4, rate: 4, eff: 4, sig: 1 }; G.R.scrip = 900; while (G.R.owed) botShop(G); G.R.deck = d; act(G, { t: 'descend' }); G.god = true; if (want) ok(G.L.objective.kind === want, `deck ${d} seed ${s} is ${want}`); const t = clear(G, 900); ok(G.left || G.phase === 'won', `the bot clears deck ${d} seed ${s} (${G.L.objective.kind}, ${t | 0} s)`); }
+    for (const s of seeds) for (const d of decks) { const G = newGame(s); for (const k in UPGRADES) G.R.up[k] = G.P.up[k] = UPGRADES[k].max; recalc(G); Object.assign(G.m, { hull: G.S.hull, ammo: G.S.ammo, bat: G.S.bat, rk: G.S.rk }); G.R.guns[0] = { id: 'autocannon', dmg: 4, rate: 4, eff: 4, sig: 1 }; G.R.scrip = 900; while (G.R.owed) botShop(G); G.R.deck = d; act(G, { t: 'descend' }); G.god = true; if (want) ok(G.L.objective.kind === want, `deck ${d} seed ${s} is ${want}`); const t = clear(G, 900); ok(G.left || G.phase === 'won', `the bot clears deck ${d} seed ${s} (${G.L.objective.kind}, ${t | 0} s)`); }
 }
 const list = ONLY || Object.keys(suites), t0 = performance.now();
 if (list.length > 1 && !process.env.SERIAL) {

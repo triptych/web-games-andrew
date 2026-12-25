@@ -6,7 +6,7 @@
 import { MECH, SCALE, FINAL_DECK } from '../config.js';
 import { HAZ } from './gen.js';
 import { emit, angDiff, clamp, curGun, gunStats } from './state.js';
-import { move, collideObjs } from './nav.js';
+import { move, collideObjs, solidAt } from './nav.js';
 import { fireGun, doubleTap, fireRocket, stepShots, stepBolts, hurtFoe, hurtMech, hitObj } from './combat.js';
 import { stepFoes, stepZones } from './foes.js';
 import { stepDoors, stepUse, stepWaves, stepDrops, stepPals, dropFuel } from './world.js';
@@ -71,9 +71,10 @@ function stepMech(G, inp, dt) {
         const tx = ix * sp, ty = iy * sp, k = MECH.accel * dt, dx = tx - m.vx, dy = ty - m.vy, d = Math.hypot(dx, dy);
         if (d > k) { m.vx += dx / d * k; m.vy += dy / d * k; } else { m.vx = tx; m.vy = ty; }
     }
-    const px = m.x, py = m.y;
+    const px = m.x, py = m.y, was = !solidAt(G, px, py);
     move(G, m, m.vx * dt, m.vy * dt, MECH.radius);
     collideObjs(G, m, MECH.radius * 0.92); move(G, m, 0, 0, MECH.radius);
+    if (was && solidAt(G, m.x, m.y)) { m.x = px; m.y = py; }
     const went = Math.hypot(m.x - px, m.y - py); m.walk += went; m.moving = went > 0.6 * dt;
     if (m.moving && l > 0.1 && m.dashT <= 0) m.face += clamp(angDiff(m.face, Math.atan2(m.vy, m.vx)), -MECH.turn * dt, MECH.turn * dt);
     m.still = m.moving ? 0 : m.still + dt;

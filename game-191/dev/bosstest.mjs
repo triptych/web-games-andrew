@@ -4,7 +4,7 @@ import { newGame, step, act } from '../js/sim/game.js'; import { makeBot, botInp
 const [N = 8, skill = 0.75] = (process.argv[1]?.endsWith('bosstest.mjs') ? process.argv.slice(2) : []).map(Number), DT = 1 / 60;
 export function bossRun(d, s, { skill = 0.75, alert = 0, god = false } = {}) {
     const G = newGame(s * 71 + d), P = G.P, R = G.R, gun = R.guns[0]; R.alert = alert;
-    for (const k of ['hull', 'shield', 'gunnery', 'battery', 'ordnance']) P.up[k] = Math.min(4, Math.floor(d / 3));
+    for (const k of ['hull', 'shield', 'gunnery', 'battery', 'ordnance']) R.up[k] = P.up[k] = Math.min(4, Math.floor(d / 3));
     const lv = Math.min(12, Math.round(d * 0.9)); for (let i = 0; i < lv; i++) gun[['dmg', 'rate', 'eff'][i % 3]]++; for (const k of ['dmg', 'rate', 'eff']) gun[k] = Math.min(4, gun[k]); if (d > 5) gun.sig = 1 + s % 2; if (d > 5) R.rt.payload = 2;
     for (let i = 1; i < d; i++) { const w = perkWeights(G); let t = 0; for (const q of w) t += q.w; let r = G.rng() * t, j = 0; while (j < w.length - 1 && (r -= w[j].w) > 0) j++; R.perks[w[j].id] = (R.perks[w[j].id] || 0) + 1; }
     recalc(G); R.deck = d; act(G, { t: 'descend' }); recalc(G); const m = G.m, S = G.S; Object.assign(m, { hull: S.hull, shield: S.shield, ammo: S.ammo, bat: S.bat, rk: S.rk }); G.god = god;

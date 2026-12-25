@@ -14,7 +14,7 @@ export const LOCK_COL = { 0: 0x7fe6d0, 1: 0x4aa8ff, 2: 0xffd23a, 3: 0xff4a3a, 4:
 // lamps: [colour, strength]; what each kind of room is lit with
 const SECT = [
     { lamp: 0xffd9a0, alt: 0x8fd8ff, wall: 0xd8d2c4, floor: 0xc9c6c0, trim: 0xffb45a, amb: 0.13, sky: 0x10202a },
-    { lamp: 0xffa868, alt: 0xffd090, wall: 0xd4c4b4, floor: 0xe8d8cc, trim: 0xff7a2a, amb: 0.2, sky: 0x26120a },
+    { lamp: 0xffa868, alt: 0xffd090, wall: 0xd4c4b4, floor: 0xe8d8cc, trim: 0xff7a2a, amb: 0.27, sky: 0x26120a },
     { lamp: 0xbfe8ff, alt: 0xa0ffe0, wall: 0xe0e8ec, floor: 0xccd8dc, trim: 0x5fe0ff, amb: 0.15, sky: 0x0a1c26 },
     { lamp: 0xff8fa4, alt: 0xc090ff, wall: 0xdcc0c8, floor: 0xecd0d8, trim: 0xff4a7a, amb: 0.2, sky: 0x220a18 },
 ];
@@ -32,8 +32,27 @@ export class Level {
     constructor(scene, G, low) {
         this.G = G; const L = this.L = G.L; this.group = new THREE.Group(); scene.add(this.group); this.scene = scene; this.low = low;
         this.pal = SECT[L.sector]; this.dispose_ = [];
-        this.bake(); this.floors(); this.walls(); this.doors(); this.blocks(); this.signs(); this.hazards();
+        this.bake(); this.floors(); this.walls(); this.doors(); this.blocks(); this.signs(); this.hazards(); if (L.deck) this.hull();
         for (let i = 0; i < L.rooms.length; i++) this.fade[i] = G.seen[i] ? 1 : 0; this.paintFog(true);
+    }
+    /** The rest of the station, in the dark: plating, pipe runs and a few lamps wherever no room has been seen yet. */
+    hull() {
+        const L = this.L, g = new THREE.PlaneGeometry(L.W + 60, L.H + 60); g.rotateX(-Math.PI / 2); g.translate(L.W / 2, WALLH + 0.04, L.H / 2);
+        const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uLM: U.uLM, uLMs: U.uLMs, uTime: U.uTime, uC: { value: new THREE.Color(this.pal.lamp).lerp(new THREE.Color(0x5f8fc0), 0.6) }, uT: { value: new THREE.Color(this.pal.trim) }, uS: { value: L.deck * 7.3 } },
+            vertexShader: 'varying vec2 vP; void main(){ vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `uniform sampler2D uLM; uniform vec2 uLMs; uniform float uTime, uS; uniform vec3 uC, uT; varying vec2 vP;
+                float h(vec2 p){ p = fract((p + uS) * vec2(0.1031, 0.1137)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }
+                void main(){
+                    vec2 uv = vP * uLMs; float seen = (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) ? 0.0 : texture2D(uLM, uv).a; seen = smoothstep(0.02, 0.4, seen);
+                    vec2 big = floor(vP / 7.0), q = fract(vP / 7.0); float n = h(big); if (n > 0.6) q = fract(vP / 3.5); else if (n > 0.35) q = vec2(q.x, fract(vP.y / 1.75));
+                    vec2 e = min(q, 1.0 - q); float edge = min(e.x, e.y), plate = 0.3 + 0.7 * h(floor(vP / (n > 0.6 ? 3.5 : 7.0)) + 9.0);
+                    float v = plate * 0.05 * smoothstep(0.0, 0.035, edge) + 0.05 * (smoothstep(0.06, 0.035, edge) - smoothstep(0.035, 0.0, edge));
+                    float row = floor(vP.y / 14.0), py = row * 14.0 + 4.0 + 6.0 * h(vec2(row, 3.0)), d = abs(vP.y - py) / 0.8, pc = floor(vP.x / 14.0), px = pc * 14.0 + 4.0 + 6.0 * h(vec2(3.0, pc)), dx = abs(vP.x - px) / 0.55;
+                    if (d < 1.0) v = 0.11 * sqrt(1.0 - d * d) * (0.7 + 0.3 * step(0.08, fract(vP.x / 5.0))); if (dx < 1.0) v = 0.09 * sqrt(1.0 - dx * dx) * (0.7 + 0.3 * step(0.08, fract(vP.y / 5.0)));
+                    vec3 c = uC * v; vec2 lc = floor(vP / 9.0), lp = (lc + 0.2 + 0.6 * vec2(h(lc + 1.0), h(lc + 2.0))) * 9.0; float on = step(0.72, h(lc + 5.0)), ld = length(vP - lp);
+                    c += uT * on * (0.5 * smoothstep(0.16, 0.05, ld) + 0.05 * exp(-ld * 1.3)) * (h(lc + 7.0) > 0.7 ? step(0.0, sin(uTime * 2.0 + lc.x)) : 1.0);
+                    gl_FragColor = vec4(c, 1.0 - seen); }` });
+        this.mesh(g, m).renderOrder = -1;
     }
     keep(...x) { this.dispose_.push(...x); return x[0]; }
     mesh(geo, mat, shadow) { this.keep(geo, mat); const m = new THREE.Mesh(geo, mat); if (shadow && !this.low) { m.castShadow = shadow > 1; m.receiveShadow = true; } this.group.add(m); return m; }

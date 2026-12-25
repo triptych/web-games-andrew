@@ -9,8 +9,8 @@ A roguelike in a space station. You drive Dolly, a loader mech, down through Car
 - **Topside**: Oda's store (ammo, rockets, battery, warheads, guns, items), Mr. Quill buys salvage (and wants one thing at double price), Rivet's bench (this run's gun and rocket parts, and the permanent upgrades), Dr. Varga's jobs, a records board.
 - **Losing Dolly** ends the run. Xenite cores, permanent upgrades, jobs, achievements, the codex and the logs stay.
 - **Builds**: thirty-two Field Mods with tags. Offers lean toward the tags already aboard, some mods need a partner, and ten must be drawn first. Each gun has two refits for one slot, and a gun with every part in can be overbored without end.
-- **What cores buy**: sixteen permanent upgrades, two guns and eight mods as blueprints, and three more chassis (Dozer, Courier, Welder) that change how a run starts.
-- **Alert levels**: a win opens Alert 1, and winning at the highest one opens the next, up to ten. Each adds a rule to all the ones before it, and pays cores the first time.
+- **What cores buy**: sixteen permanent upgrades (they go into the *next* Dolly once a run has started), two guns and eight mods as blueprints, and three more chassis (Dozer, Courier, Welder) that change how a run starts.
+- **Alert levels**: a win opens Alert 1, and winning at the highest one opens the next, up to ten. Each adds a rule to all the ones before it, 10% more damage and 5.5% more health to everything, and pays cores the first time.
 - **Below deck 12** the hatch opens on endless decks.
 
 ## Systems
@@ -32,6 +32,10 @@ The simulation is pure and seeded. The view, sound and page read `G` and answer 
 ## No dead ends, by construction and by proof
 
 Every generated deck is walked as a player would: flood from the lift, take the keys in reach, open what they open, repeat, treating fixtures as solid. A deck where any room, key, job or the exit is out of reach is thrown away and rolled again. The guns fire weak slugs when the ammo runs out, so an empty drum never ends a run by itself. `dev/simtest.mjs` repeats the proof with its own code on 360 decks, and the bot plays real ones to the lift.
+
+## Balance
+
+Measured with `dev/winrate.mjs`; a middling bot (skill 0.6) should win 15 to 35% of first runs, and the deaths should be spread over the decks. Bosses close up at set points (`gates`, `shell` in `data/enemies.js`), so no build can end a late one in a breath.
 
 ## Testing
 

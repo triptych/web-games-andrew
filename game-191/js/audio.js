@@ -75,6 +75,7 @@ export class Audio extends AudioCore {
                 case 'slam': N({ dur: 0.35, vol: 0.4 * v, lp: 500, send: 0.3 }); T({ freq: 90, to: 28, dur: 0.35, type: 'sine', vol: 0.6 * v, att: 0.003 }); break;
                 case 'wake': if (this.free('wake', 0.18)) T({ freq: 700 + Math.random() * 500, to: 300, dur: 0.16, type: 'sawtooth', vol: 0.035 * v, send: 0.6 }); break;
                 case 'sing': [0, 7, 13].forEach((k) => T({ freq: mtof(57 + k), dur: 1.4, type: 'sine', vol: 0.1 * v, att: 0.2, send: 1 })); break;
+                case 'shell': T({ freq: 180, to: 60, dur: 0.5, type: 'square', vol: 0.12, send: 0.5 }); [0, 6, 11].forEach((k, i) => T({ freq: mtof(52 + k), dur: 2.6, type: 'sine', vol: 0.1, att: 0.3, delay: i * 0.12, send: 1 })); break;
                 case 'rage': T({ freq: 70, to: 210, dur: 0.9, type: 'sawtooth', vol: 0.24, send: 0.6 }); break;
                 case 'lob': T({ freq: 200, to: 700, dur: 0.5, type: 'sine', vol: 0.08 * v }); break;
                 case 'hurt': if (e.hull) { N({ dur: 0.18, vol: 0.4, bp: 480, q: 0.8 }); T({ freq: 200, to: 80, dur: 0.18, type: 'square', vol: 0.13 }); } else if (this.free('sh', 0.06)) T({ freq: 1100, to: 600, dur: 0.12, type: 'sine', vol: 0.14 }); break;

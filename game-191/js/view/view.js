@@ -35,7 +35,7 @@ export class View {
         if (this.mech.ride !== G.R.ride) { this.mech.dispose(); this.mech = new Mech(this.stage.scene, this.low, G.R.ride); this.mech.onStep = this.onStep; this.mech.place(G.m); }
         if (this.L !== G.L) this.enter(G);
         const S = this.stage, m = G.m; S.low = !G.R.over && m.hull < G.S.hull * 0.25 && G.phase === 'deck' ? 0.16 + 0.07 * Math.sin(time * 5) : 0; S.coldT = m.buff.watch > 0 ? 1 : 0;
-        S.update(dt, time, m, o.look ?? 1.6, G.L.rooms[G.here]); this.level.update(dt, G, isBossDeck(G.L.deck) || shockOn(G) ? (shockOn(G) ? 1 : 0) : shockPhase(G) > 2.7 ? 0.5 : 0);
+        S.safe = o.safe || null; S.update(dt, time, m, o.look ?? 1.6, G.L.rooms[G.here]); this.level.update(dt, G, isBossDeck(G.L.deck) || shockOn(G) ? (shockOn(G) ? 1 : 0) : shockPhase(G) > 2.7 ? 0.5 : 0);
         this.mech.update(dt, time, G); this.aliens.update(dt, time, G); this.props.update(dt, time, G); this.fx.update(dt, time, G); S.render(); this.over.draw(dt, time, G, S, o);
     }
 }

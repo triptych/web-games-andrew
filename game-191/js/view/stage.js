@@ -88,13 +88,23 @@ export class Stage {
         const fit = (v, a, n, half, lo, hi) => { const p = a - lo + half, q = a + n + hi - half; const w = p <= q ? Math.max(p, Math.min(q, v)) : a + n / 2; return v + Math.max(-half * 0.3, Math.min(half * 0.3, w - v)); };
         return r ? [fit(m.x, r.x, r.w, hw, 3, 3), fit(m.y, r.y, r.h, hh, 4, 2.5)] : [m.x, m.y];
     }
+    /** Slide the view until Dolly stands inside the safe rectangle: the part of the screen no thumb or button covers. */
+    inside(m, x, y) {
+        const b = this.safe; if (!b) return [x, y];
+        const wpp = 2 * this.dist * this.zoom * Math.tan(this.camera.fov * Math.PI / 360) / this.h;
+        for (let i = 0; i < 3; i++) {
+            const d = this.dist * this.zoom; this.camera.position.set(x, Math.sin(PITCH) * d, y + Math.cos(PITCH) * d); this.camera.lookAt(x, 0.4, y); this.camera.updateMatrixWorld();
+            const p = this.toScreen(m.x, m.y, 0.8); x += (p.x < b.x0 ? p.x - b.x0 : p.x > b.x1 ? p.x - b.x1 : 0) * wpp; y += (p.y < b.y0 ? p.y - b.y0 : p.y > b.y1 ? p.y - b.y1 : 0) * wpp / Math.sin(PITCH);
+        }
+        return [x, y];
+    }
     update(dt, time, m, look, room) {
         this.resize(); U.uTime.value = time;
         const lx = look ? Math.cos(m.aim) * look : 0, ly = look ? Math.sin(m.aim) * look : 0, [gx, gy] = this.framed(m, room), k = 1 - Math.exp(-dt * 4.5);
         this.kx += (lx - this.kx) * (1 - Math.exp(-dt * 3)); this.ky += (ly - this.ky) * (1 - Math.exp(-dt * 3));
         this.fx += (gx - this.fx) * k; this.fy += (gy - this.fy) * k; this.fx += (Math.max(m.x - 9, Math.min(m.x + 9, this.fx)) - this.fx) * 0.5; this.fy += (Math.max(m.y - 6, Math.min(m.y + 6, this.fy)) - this.fy) * 0.5;
         this.zoom += (this.zoomT - this.zoom) * Math.min(1, dt * 1.6);
-        this.shake = Math.max(0, this.shake - dt * 2.4); const s = this.shake * this.shake * 0.9, d = this.dist * this.zoom, x = this.fx + this.kx, y = this.fy + this.ky;
+        this.shake = Math.max(0, this.shake - dt * 2.4); const s = this.shake * this.shake * 0.9, d = this.dist * this.zoom, [x, y] = this.inside(m, this.fx + this.kx, this.fy + this.ky);
         this.camera.position.set(x + Math.sin(time * 83) * s, Math.sin(PITCH) * d + Math.sin(time * 97) * s * 0.6, y + Math.cos(PITCH) * d + Math.cos(time * 71) * s); this.camera.lookAt(x + Math.sin(time * 83) * s * 0.7, 0.4, y + Math.cos(time * 71) * s * 0.7);
         const kx = Math.round(x * 2) / 2, ky = Math.round(y * 2) / 2; this.key.position.set(kx - 9, 24, ky - 12); this.key.target.position.set(kx, 0, ky);
         const c = Math.cos(m.aim), q = Math.sin(m.aim); this.lamp.position.set(m.x + c * 0.7, 2.1, m.y + q * 0.7); this.lamp.target.position.set(m.x + c * 9, 0.2, m.y + q * 9); this.glow.position.set(m.x, 4.6, m.y + 1.6);

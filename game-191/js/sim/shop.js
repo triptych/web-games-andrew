@@ -152,8 +152,9 @@ export function act(G, c) {
         }
         case 'upgrade': {
             const u = UPGRADES[c.id], l = P.up[c.id] || 0; if (!u || l >= u.max) return no('At its best'); const cost = u.cost(l); if (P.cores < cost) return no('Not enough cores');
-            const full = m.hull >= G.S.hull, fb = m.bat >= G.S.bat, fa = m.ammo >= G.S.ammo, fr = m.rk >= G.S.rk;
             P.cores -= cost; P.up[c.id] = l + 1; note(G, 'upgrade');
+            if (!fresh(G)) { emit(G, 'upgraded', { id: c.id, later: 1 }); return OK; }      // Dolly is out of the workshop: it goes into the next one
+            R.up[c.id] = l + 1; const full = m.hull >= G.S.hull, fb = m.bat >= G.S.bat, fa = m.ammo >= G.S.ammo, fr = m.rk >= G.S.rk;
             if (c.id === 'drone') R.perks.drone = Math.max(1, R.perks.drone || 0); if (c.id === 'phoenix') R.phoenix = 1; if (c.id === 'reroll') R.rerolls++; if (c.id === 'purse') R.scrip += 60; if (c.id === 'foundry') R.freeBench++;
             recalc(G); if (full) m.hull = G.S.hull; if (fb) m.bat = Math.max(m.bat, G.S.bat); if (fa) m.ammo = G.S.ammo; if (fr) m.rk = G.S.rk; m.shield = G.S.shield;
             emit(G, 'upgraded', { id: c.id }); return OK;
@@ -181,7 +182,7 @@ function leaveDeck(G) {
     P.best = Math.max(P.best, d); P.alertBest[lvl] = Math.max(P.alertBest[lvl] || 0, d);
     note(G, 'deck'); note(G, 'depth', d, null, 'max'); note(G, 'streak', R.streak, null, 'max');
     if (G.swept) note(G, 'swept'); if (lost <= 25) note(G, 'clean');
-    if (P.up.patch) heal(G, 8 * P.up.patch);
+    if (R.up.patch) heal(G, 8 * R.up.patch);
     R.report = { deck: d, cores, swept: !!G.swept, clean: lost <= 25, lost: Math.round(lost), t: Math.round(G.deckT), kills: (P.stat.kill || 0) - (R.deckStat.kills || 0) };
     G.swept = false;
     if (d === FINAL_DECK) {
