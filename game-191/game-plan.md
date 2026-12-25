@@ -43,4 +43,5 @@ See [dev/README.md](dev/README.md).
 
 ## Changelog
 
+- **1.0.1**: Dolly no longer rocks when she walks slowly, motion is smooth on screens faster than 60 Hz, and her legs stop when a wall stops her.
 - **1.0.0**: first release.

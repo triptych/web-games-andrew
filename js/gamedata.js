@@ -3057,7 +3057,7 @@ const games = [
         description: 'A roguelike in a station full of xenomorphs. You drive Dolly, a loader mech with a cannon bolted on, down twelve generated decks of connected rooms: restart generators, pull drives, burn hive hearts, hunt alphas, haul fuel cells, hold the lift, find the keycards, and put something nasty beside a red crate before you shoot it. Eight guns with parts to fit and two refits each to choose between, four warheads, thirty-two Field Mods that build on each other, four chassis for Dolly and a hold full of things to use or sell. After each deck you choose: go on down for a growing bonus, or ride up to Topside to trade, repair and spend xenite cores on upgrades you keep for ever. Four bosses, four sectors, jobs, achievements, ten Alert levels, and a hatch under the reactor for those who want to go further.',
         icon: '🦾',
         folder: 'game-191',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'bulkhead',
         genre: 'dungeon',
         tags: [
