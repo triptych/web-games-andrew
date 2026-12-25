@@ -8417,3 +8417,10 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **A 300 ms pop-in animation makes a 44 px button measure 42.** Wait for it before measuring touch sizes in a browser test.
 - **`"display: none"` is not the only way to be invisible to Playwright.** A zero-size element that draws only with `::before` (the floating stick) is never `isVisible()`; check its `hidden` flag.
 - **ffmpeg's `acrossfade` of a clip with itself gave empty files.** Cutting a seamless loop is ten lines of numpy: fade the tail into the head ([loop.py](../../game-190/dev/audio/loop.py)).
+
+### game-191 (Bulkhead): generated decks that are proved, and a bot whose stalls are worth reading
+
+- **Make the proof walk as wide as the player.** `solve()` floods the deck, takes the keys it reaches, opens what they open and repeats; a deck that fails is rolled again (about two rolls a deck, 2 to 6 ms). It passed every deck while a generator could stand in the neck of an L-shaped room and leave a gap only a careful player would find. Fixtures and a tile round them now count as walls in the proof ([gen.js](../../game-191/js/sim/gen.js) `solve`).
+- **When the bot stalls, print the world, not the bot.** [stuck.mjs](../../game-191/dev/stuck.mjs) shows the last positions, what is still to do, every locked door, and a text map of what the bot can reach. Two stalls out of three were the bot's; the third was the squeeze above.
+- **Give the last resort a gun.** With no ammo the guns fire weak slugs, so no deck can become unwinnable by spending. The test for "can this always be finished" then only has to be about the map.
+- **Glow colours need a dark floor.** Two bright sectors under ACES tone mapping turned an orange mech and its shield bubble white. Lower the lamps near the player and the shield's opacity, not the bloom.

@@ -19,6 +19,7 @@ This directory is the **canonical reference for AI-assisted development** in thi
 - [refresh-plan.md](refresh-plan.md) — the conventions the later games share, an audit of games 001–036 against them, what was fixed, and a ranked backlog
 
 ## Generic
+- **Bulkhead (game-191):** [proving that every generated deck can be finished, reading a bot's stall, and slugs for an empty gun](generic/learnings.md#game-191-bulkhead-generated-decks-that-are-proved-and-a-bot-whose-stalls-are-worth-reading).
 - **Starfallow (game-190):** [story scenes as plain data that a test can read, chroma-cut sheets and painted ground from tiles, and a bot that found the murk too easy](generic/learnings.md#game-190-starfallow-a-farm-with-a-visual-novel-in-it).
 - **CLAIM ALL (game-189):** [prizes that wait for their animation, one list behind every red dot, and a tiny DOM morph](generic/learnings.md#game-189-claim-all-a-game-that-is-all-interface-and-prizes-that-wait-for-their-animation).
 - **Butterbog (game-188):** [painting over the simulation's own path, cutting sheets by blob, and a live panel that never swaps a button mid-tap](generic/learnings.md#game-188-butterbog-paint-over-the-simulations-own-path-and-a-panel-that-never-swaps-a-button-mid-tap).

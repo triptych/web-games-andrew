@@ -2325,6 +2325,18 @@ h1 {
     box-shadow: 0 0 14px rgba(239, 125, 87, 0.5);
 }
 
+/* Bulkhead (game-191) */
+.game-preview.bulkhead,
+.carousel-slide-bg.bulkhead {
+    background: radial-gradient(circle at 50% 44%, #fff0c4 0 5%, #ffb24a 6% 11%, #7a3d12 12% 14%, transparent 15%), repeating-linear-gradient(135deg, rgba(255, 154, 60, 0.85) 0 14px, #171a24 14px 28px) 0 100% / 100% 12px no-repeat, radial-gradient(ellipse at 50% 44%, rgba(255, 154, 60, 0.4), transparent 55%), linear-gradient(180deg, #071820 0%, #10303a 55%, #0a1018 100%);
+}
+
+.game-card.bulkhead .play-button {
+    background: linear-gradient(135deg, #ffc267, #ff8a2e);
+    color: #2a1204;
+    box-shadow: 0 0 14px rgba(255, 154, 60, 0.55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
