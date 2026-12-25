@@ -9,7 +9,7 @@ import { emit, angDiff, clamp, curGun, gunStats } from './state.js';
 import { move, collideObjs, solidAt } from './nav.js';
 import { fireGun, doubleTap, fireRocket, stepShots, stepBolts, hurtFoe, hurtMech, hitObj } from './combat.js';
 import { stepFoes, stepZones } from './foes.js';
-import { stepDoors, stepUse, stepWaves, stepDrops, stepPals, dropFuel } from './world.js';
+import { stepDoors, stepUse, stepWaves, stepDrops, stepPals } from './world.js';
 import { endRun } from './shop.js';
 
 export { newGame, newProfile, serialize, deserialize, gunStats, curGun, warhead, streakMult, perkTags, inflate } from './state.js';
@@ -50,16 +50,17 @@ function stepMech(G, inp, dt) {
 
     // walking and dashing
     let ix = inp.x || 0, iy = inp.y || 0; const l = Math.hypot(ix, iy); if (l > 1) { ix /= l; iy /= l; }
-    if (inp.dash && m.carry) { dropFuel(G); m.dashCd = Math.max(m.dashCd, 0.35); }          // both hands full: the first press puts the cell down
-    else if (inp.dash && m.dashT <= 0 && m.dashCd <= 0) {
-        if (free || m.bat >= S.dashCost) {
-            if (!free) m.bat -= S.dashCost;
+    // with a fuel cell in her arms a dash costs double, but she keeps hold of it: taking the dodge away made this the job that killed
+    if (inp.dash && m.dashT <= 0 && m.dashCd <= 0) {
+        const cost = S.dashCost * (m.carry ? 2 : 1);
+        if (free || m.bat >= cost) {
+            if (!free) m.bat -= cost;
             const a = l > 0.15 ? Math.atan2(iy, ix) : m.aim;
             m.dashT = MECH.dashTime; m.dashCd = S.dashCd; m.dashX = Math.cos(a); m.dashY = Math.sin(a); m.dashHit = []; m.inv = Math.max(m.inv, MECH.dashTime + 0.06);
             emit(G, 'dash', { x: m.x, y: m.y, a });
         } else if (!m.lowT || G.t - m.lowT > 3) { m.lowT = G.t; emit(G, 'lowbat', {}); }
     }
-    let sp = S.speed * (m.pow.haste > 0 ? 1.25 : 1) * (m.buff.whisky > 0 ? 1.3 : 1) * (1 - (m.slow || 0)) * (m.carry ? 0.78 : 1);
+    let sp = S.speed * (m.pow.haste > 0 ? 1.25 : 1) * (m.buff.whisky > 0 ? 1.3 : 1) * (1 - (m.slow || 0)) * (m.carry ? 0.82 : 1);
     if (m.dashT > 0) {
         m.dashT -= dt; m.vx = m.dashX * MECH.dashSpeed; m.vy = m.dashY * MECH.dashSpeed;
         const dmg = S.dashDmg * SCALE.hp(Math.max(1, G.L.deck)) ** 0.75 * (m.buff.claw ? 2 : 1);

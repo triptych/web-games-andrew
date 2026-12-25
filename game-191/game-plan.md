@@ -10,7 +10,7 @@ A roguelike in a space station. You drive Dolly, a loader mech, down through Car
 - **Losing Dolly** ends the run. Xenite cores, permanent upgrades, jobs, achievements, the codex and the logs stay.
 - **Builds**: thirty-two Field Mods with tags. Offers lean toward the tags already aboard, some mods need a partner, and ten must be drawn first. Each gun has two refits for one slot, and a gun with every part in can be overbored without end.
 - **What cores buy**: sixteen permanent upgrades (they go into the *next* Dolly once a run has started), two guns and eight mods as blueprints, and three more chassis (Dozer, Courier, Welder) that change how a run starts.
-- **Alert levels**: a win opens Alert 1, and winning at the highest one opens the next, up to ten. Each adds a rule to all the ones before it, 10% more damage and 5.5% more health to everything, and pays cores the first time.
+- **Alert levels**: a win opens Alert 1, and winning at the highest one opens the next, up to ten. Each adds a rule to all the ones before it, 12% more damage and 6.5% more health to everything, and pays cores the first time.
 - **Below deck 12** the hatch opens on endless decks.
 
 ## Systems

@@ -188,7 +188,7 @@ function frame(now) {
     pump.drain(G);
     audio.play(G.phase === 'topside' ? 'topside' : `s${G.L.sector}`); audio.heatT = Math.min(1, G.foes.reduce((n, f) => n + (f.st !== 'sleep' && ENEMIES[f.k].speed && Math.hypot(f.x - G.m.x, f.y - G.m.y) < 17 ? 0.14 : 0), 0));
     const touch = isTouch(), pad = input.lastDevice === 'pad', sight = on && !touch && !pad && mouse.on && !bot; document.body.classList.toggle('sight', sight);
-    const near = G.m.near !== null && touch && on; if ($('tb-use').hidden === near) $('tb-use').hidden = !near; const two = G.R.guns.length > 1; if ($('tb-swap').hidden === two) $('tb-swap').hidden = !two;
+    const near = (G.m.near !== null || !!G.m.carry) && touch && on; if ($('tb-use').hidden === near) $('tb-use').hidden = !near; const two = G.R.guns.length > 1; if ($('tb-swap').hidden === two) $('tb-swap').hidden = !two;
     const st = G.phase === 'topside' ? storyQuests(G.P) : [], mk = (who) => (st.some((s) => (who === 'varga' || s.who === who) && s.on && s.p >= s.q.n) || (who === 'varga' && G.P.contracts.some((c) => c.p >= c.n)) ? '✓' : who === 'varga' && !G.P.contracts.length && G.P.offers.length ? '!' : '');
     view.frame(G, on ? dt : 0, time, { on: !screens.on, look: touch ? 1.2 : 2, safe: touch && G.phase === 'deck' ? safeArea() : null, key: touch ? '●' : pad ? 'X' : 'E', touch, marks: pointers(G), sight: sight ? { x: mouse.x, y: mouse.y, hot: G.m.fireT > 0 } : null, tags: G.phase === 'topside' ? G.L.objs.filter((o) => o.who).map((o) => ({ x: o.x, y: o.y, name: PEOPLE[o.who].name, sub: { oda: 'Store', quill: 'Buys salvage', rivet: 'Workshop', varga: 'Jobs' }[o.who], color: PEOPLE[o.who].color, mark: mk(o.who) })) : null });
     hud.update(G, dt, time, touch ? 'touch' : input.lastDevice);

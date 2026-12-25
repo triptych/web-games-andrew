@@ -110,7 +110,7 @@ export function stepWaves(G, dt) {
         G.pack.t = PACK.every * (alerted(G, 4) ? 0.7 : 1); G.pack.n++;
         if (wave(G, PACK.size(L.deck) * (alerted(G, 4) ? 1.35 : 1), { pack: 1 })) { emit(G, 'bark', { id: 'pack' }); }
     }
-    for (const w of G.waves) if ((w.t -= dt) <= 0) { w.done = true; wave(G, w.n, { room: w.room, mark: w.mark }); }
+    for (const w of G.waves) if ((w.t -= dt) <= 0) { w.done = true; wave(G, w.n, { room: w.room, mark: w.mark, pack: w.pack }); }
     G.waves = G.waves.filter((w) => !w.done);
     const A = G.ambush;
     if (A) {
@@ -145,13 +145,11 @@ export function stepWaves(G, dt) {
 
 // ------------------------------------------------------------------ things to walk up to
 export const HOLD_R = 7;
-/** Put the fuel cell down where she stands. */
-export function dropFuel(G) { const m = G.m, o = G.L.objs.find((q) => q.id === m.carry); m.carry = 0; if (o) { o.used = false; o.x = m.x; o.y = m.y; const r = G.L.roomAt[(m.y | 0) * G.L.W + (m.x | 0)]; if (r >= 0) o.room = r; emit(G, 'fuel', { x: m.x, y: m.y, on: 0 }); } }
 const LABEL = { fuel: 'Pick up fuel cell', socket: 'Load the lift', beacon: 'Pressurise the lift', gen: 'Restart generator', pod: 'Open cold locker', archive: 'Pull the archive', med: 'Repair', fab: 'Fabricator', lift: 'Lift', chest: 'Open strongbox', npc: 'Talk', board: 'Records', log: 'Read' };
 export function usable(G, o) {
     if (o.dead || o.used) return false;
     if (o.k === 'lift') return G.phase === 'topside' || G.live;
-    if (o.k === 'fuel') return !G.m.carry;
+    if (o.k === 'fuel') return !G.m.carry && !G.m.put;
     if (o.k === 'socket') return !!G.m.carry;
     if (o.k === 'beacon') return !o.on;
     return o.k in HOLD;
@@ -160,6 +158,11 @@ export function labelOf(G, o) {
     if (o.k === 'gun') return `Take ${WEAPONS[o.g.id].name}`;
     if (o.k === 'lift') return G.phase === 'topside' ? `Take the lift to deck ${G.R.deck}` : 'Take the lift';
     return LABEL[o.k];
+}
+/** Use, with nothing in reach: the fuel cell goes down where she stands. */
+function putDown(G) {
+    const m = G.m, o = G.L.objs.find((q) => q.id === m.carry), r = G.L.roomAt[(m.y | 0) * G.L.W + (m.x | 0)]; m.carry = 0; m.put = 1; if (!o) return;
+    o.used = false; o.x = m.x; o.y = m.y; if (r >= 0) o.room = r; emit(G, 'fuel', { x: m.x, y: m.y, on: 0 });
 }
 export function stepUse(G, inp, dt) {
     const m = G.m; let best = null, bd = 1e9;
@@ -173,8 +176,8 @@ export function stepUse(G, inp, dt) {
         const reach = MECH.use + (SOLID[o.k] > 0.75 ? 0.35 : 0);
         if (d < reach && d < bd && usable(G, o)) { bd = d; best = o; }
     }
-    m.near = best ? best.id : null;
-    if (!best) { m.hold = null; return; }
+    m.near = best ? best.id : null; if (!inp.useHeld && !inp.use) m.put = 0;
+    if (!best) { m.hold = null; if (inp.use && m.carry) putDown(G); return; }
     const T = HOLD[best.k];
     if (T === 0) { if (inp.use) act1(G, best); m.hold = null; return; }
     if (inp.useHeld || inp.use) {
@@ -199,8 +202,8 @@ function act1(G, o) {
     if (o.k === 'gen') { o.used = true; L.objective.done += o.job ? 1 : 0; note(G, 'gen'); emit(G, 'gen', { x: o.x, y: o.y, on: 1 }); G.waves.push({ t: 1.2, n: 2 + d * 0.6, room: o.room }); }
     else if (o.k === 'pod') { o.used = true; L.objective.done++; note(G, 'pod'); R.scrip += Math.round(20 * SCALE.scrip(d)); emit(G, 'rescued', { x: o.x, y: o.y, who: o.who }); }
     else if (o.k === 'archive') { o.used = true; L.objective.done++; note(G, 'data'); emit(G, 'archive', { x: o.x, y: o.y }); }
-    else if (o.k === 'fuel') { o.used = true; m.carry = o.id; emit(G, 'fuel', { x: o.x, y: o.y, on: 1 }); if (!L.objective.done) wave(G, 2 + d * 0.8, { pack: 1 }); }
-    else if (o.k === 'socket') { m.carry = 0; L.objective.done++; note(G, 'haul'); emit(G, 'loaded', { x: o.x, y: o.y }); if (L.objective.done >= L.objective.n) o.used = true; else G.waves.push({ t: 1.5, n: 2 + d * 0.7, room: o.room }); }
+    else if (o.k === 'fuel') { o.used = true; m.carry = o.id; emit(G, 'fuel', { x: o.x, y: o.y, on: 1 }); if (!o.told) { o.told = 1; G.waves.push({ t: 7, n: 2 + d * 0.3, pack: 1 }); } }       // one pack for each cell, once she has got moving
+    else if (o.k === 'socket') { m.carry = 0; L.objective.done++; note(G, 'haul'); emit(G, 'loaded', { x: o.x, y: o.y }); if (L.objective.done >= L.objective.n) o.used = true; }
     else if (o.k === 'beacon') { o.on = 1; o.t = 0; o.w = 1; o.T = Math.min(42, 24 + d * 1.5); emit(G, 'holdon', { x: o.x, y: o.y, r: HOLD_R }); }
     else if (o.k === 'med') { if (m.hull >= G.S.hull - 1) { emit(G, 'say', { text: 'Dolly is in one piece. Come back when she isn’t.' }); return; } o.used = true; heal(G, (55 + d * 2) * (alerted(G, 7) ? 0.5 : 1)); }
     else if (o.k === 'chest') openChest(G, o);

@@ -52,7 +52,7 @@ export class Level {
                     vec3 c = uC * v; vec2 lc = floor(vP / 9.0), lp = (lc + 0.2 + 0.6 * vec2(h(lc + 1.0), h(lc + 2.0))) * 9.0; float on = step(0.72, h(lc + 5.0)), ld = length(vP - lp);
                     c += uT * on * (0.5 * smoothstep(0.16, 0.05, ld) + 0.05 * exp(-ld * 1.3)) * (h(lc + 7.0) > 0.7 ? step(0.0, sin(uTime * 2.0 + lc.x)) : 1.0);
                     gl_FragColor = vec4(c, 1.0 - seen); }` });
-        this.mesh(g, m).renderOrder = -1;
+        this.mesh(g, m).renderOrder = 3;      // after the signs and puddles of rooms not seen yet, which are black
     }
     keep(...x) { this.dispose_.push(...x); return x[0]; }
     mesh(geo, mat, shadow) { this.keep(geo, mat); const m = new THREE.Mesh(geo, mat); if (shadow && !this.low) { m.castShadow = shadow > 1; m.receiveShadow = true; } this.group.add(m); return m; }

@@ -36,11 +36,16 @@ export function route(G, tx, ty) {
 export function goals(G, bot) {
     const L = G.L, out = [], hurt = G.m.hull / G.S.hull;
     const add = (o, w, id) => { if (!bot.skip[id]) out.push({ x: o.x, y: o.y, w, id, o }); };
+    // with a cell in her arms there is one place to go; and no cell is picked up until the way there is open
+    const haul = L.objective.kind === 'haul', sock = haul && L.objs.find((o) => o.k === 'socket');
+    if (G.m.carry && sock) { add(sock, 0, sock.id); for (const d of G.drops) if (d.k === 'hull' && hurt < 0.8 && Math.hypot(d.x - G.m.x, d.y - G.m.y) < 7) add(d, -20, 'd' + d.i); return out; }
+    const open = haul && !sock.used && G.seen[L.exit] && !!route(G, sock.x, sock.y); bot.open = open;
     for (const o of L.objs) {
         if (o.dead || o.used || !G.seen[o.room]) continue;
-        if (G.m.carry && o.k === 'socket') { add(o, 0, o.id); continue; } if (o.k === 'socket' || (o.k === 'fuel' && G.m.carry)) continue;
+        if (o.k === 'socket') continue;
         if (o.k === 'beacon' && o.on) { add(o, -20, o.id); continue; }
         if (o.k === 'key') add(o, 4, o.id);
+        else if (o.k === 'fuel') add(o, open ? 6 : 40, o.id);      // not before the way to the lift is known
         else if (o.job) add(o, 6, o.id);
         else if (o.k === 'med' && hurt < 0.6) add(o, 2, o.id);
         else if (o.k === 'gun' && G.R.guns.length < 2) add(o, 5, o.id);
@@ -87,7 +92,7 @@ export function botInput(G, bot, dt = 1 / 60) {
         for (const b of G.bolts) { const dx = m.x - b.x, dy = m.y - b.y, d = Math.hypot(dx, dy); if (d < 5) { const t = (dx * b.vx + dy * b.vy) / (b.vx * b.vx + b.vy * b.vy); if (t > 0 && t < 0.7) { const mx = dx - b.vx * t, my = dy - b.vy * t, md = Math.hypot(mx, my) || 0.1; if (md < 1.4) { vx += mx / md * 1.8 * bot.skill; vy += my / md * 1.8 * bot.skill; if (d < 2) duck = true; } } } }
         for (const f of G.foes) if ((f.st === 'charge' || f.st === 'charging' || f.st === 'wind' || f.st === 'bite') && !f.dead) { const d = Math.hypot(f.x - m.x, f.y - m.y) - f.r; const big = f.k === 'brute' || ENEMIES[f.k].boss; if (d < (big ? 7 : 1.7)) { const a = Math.atan2(m.y - f.y, m.x - f.x); if (big) { vx += Math.cos(a + 1.5) * 2.4; vy += Math.sin(a + 1.5) * 2.4; if (d < 3.4 && f.st !== 'wind') duck = true; } else duck = duck || (f.t > 0.12 && d < 1.2); } else if (f.k === 'bloater' && d < 4) { flee(f.x, f.y, 2.5); duck = d < 2; } }
         if (close >= 5) duck = true;
-        if (duck && m.dashCd <= 0 && m.bat > 14 && ((G.t * 60 | 0) * 7919 % 97) / 97 < bot.skill * 0.5 && !m.carry) inp.dash = true;
+        if (duck && m.dashCd <= 0 && m.bat > (m.carry ? 28 : 14) && ((G.t * 60 | 0) * 7919 % 97) / 97 < bot.skill * 0.5) inp.dash = true;
     }
     // where to go
     if ((bot.re -= dt) <= 0 || !bot.goal) {
@@ -100,7 +105,7 @@ export function botInput(G, bot, dt = 1 / 60) {
     // twenty-five quiet seconds on one thing that is not the job: leave it
     if (bot.goal && !foe && bot.goal.id === bot.same) { if ((bot.on = (bot.on || 0) + dt) > 25 && !bot.goal.o?.job && bot.goal.o?.k !== 'lift') { bot.skip[bot.goal.id] = 1; bot.goal = null; bot.on = 0; } } else if (bot.goal?.id !== bot.same) { bot.same = bot.goal?.id; bot.on = 0; }
     const g = bot.goal, near = m.near && G.L.objs.find((o) => o.id === m.near);
-    if (near && usable(G, near) && (near.job || ['chest', 'med', 'log', 'gun', 'lift'].includes(near.k)) && !(near.k === 'med' && m.hull > G.S.hull * 0.7) && !(near.k === 'gun' && G.R.guns.length > 1) && !(near.k === 'chest' && near.bait && (foe || G.ambush)) && !bot.skip[near.id]) { if (!(near.k === 'lift' && g && g.o !== near)) { inp.use = true; inp.useHeld = true; if (!foe || fd > 4) { vx *= 0.15; vy *= 0.15; if (!foe && near.k !== 'lift') return inp; } } }
+    if (near && usable(G, near) && !(near.k === 'fuel' && !bot.open) && (near.job || ['chest', 'med', 'log', 'gun', 'lift'].includes(near.k)) && !(near.k === 'med' && m.hull > G.S.hull * 0.7) && !(near.k === 'gun' && G.R.guns.length > 1) && !(near.k === 'chest' && near.bait && (foe || G.ambush)) && !bot.skip[near.id]) { if (!(near.k === 'lift' && g && g.o !== near)) { inp.use = true; inp.useHeld = true; if (!foe || fd > 4) { vx *= 0.15; vy *= 0.15; if (!foe && near.k !== 'lift') return inp; } } }
     if (g && (!foe || foe.st === 'sleep' ? true : G.ambush ? false : fd > 9) ) {
         while (g.path.length > 1 && Math.hypot(g.path[0][0] - m.x, g.path[0][1] - m.y) < 0.8) g.path.shift();
         const p = g.path[0] || [g.x, g.y], k = foe ? 0.7 : 3, dx = (g.path.length > 1 ? p[0] : g.x) - m.x, dy = (g.path.length > 1 ? p[1] : g.y) - m.y, l = Math.hypot(dx, dy) || 1;
@@ -109,8 +114,8 @@ export function botInput(G, bot, dt = 1 / 60) {
     }
     // held up by something solid? shoot it, sidestep, forget it
     if (Math.hypot(m.x - bot.px, m.y - bot.py) < 0.35) bot.stuck += dt; else { bot.stuck = 0; bot.px = m.x; bot.py = m.y; }
-    if (bot.stuck > 0.8 && !m.hold) { if (!foe) { const a = Math.atan2(vy, vx); inp.aim = a + Math.sin(G.t * 5) * 0.7; inp.aimD = 2; inp.fire = true; } const a = G.t * 2.3; vx += Math.cos(a) * 2; vy += Math.sin(a) * 2; if (bot.stuck > 1.6 && !m.carry) inp.dash = true; if (bot.stuck > 4 && g) { bot.skip[g.id] = 1; bot.goal = null; bot.stuck = 0; } }
-    const h = G.L.haz[(m.y | 0) * G.L.W + (m.x | 0)]; if (h === 2 && shockOn(G)) inp.dash = inp.dash || (m.bat > 40 && !m.carry);
+    if (bot.stuck > 0.8 && !m.hold) { if (!foe) { const a = Math.atan2(vy, vx); inp.aim = a + Math.sin(G.t * 5) * 0.7; inp.aimD = 2; inp.fire = true; } const a = G.t * 2.3; vx += Math.cos(a) * 2; vy += Math.sin(a) * 2; if (bot.stuck > 1.6) inp.dash = true; if (bot.stuck > 4 && g) { bot.skip[g.id] = 1; bot.goal = null; bot.stuck = 0; } }
+    const h = G.L.haz[(m.y | 0) * G.L.W + (m.x | 0)]; if (h === 2 && shockOn(G)) inp.dash = inp.dash || m.bat > 40;
     const l = Math.hypot(vx, vy); if (l > 0.05) { inp.x = vx / Math.max(1, l); inp.y = vy / Math.max(1, l); }
     // the hold
     if ((bot.hold = (bot.hold || 0) - dt) <= 0) { bot.hold = 0.4; useStuff(G, foe, close); }
