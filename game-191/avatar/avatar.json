@@ -1,0 +1,151 @@
+{
+ "id": "game-191",
+ "name": "Dolly",
+ "role": "Loader mech, unit 6",
+ "emoji": "🦾",
+ "color": "#ffb24a",
+ "bio": "Built to carry crates on Carrow Station. Has carried eleven thousand of them and dropped two. Now has a cannon, a pilot and an otter sticker.",
+ "portrait": {
+  "subject": "Dolly, a big friendly orange and cream loader robot with one large round glowing amber eye, a short antenna, scuffed paint, a small gentle smile and a little otter sticker on the side of the head",
+  "background": "a dim teal space station bay with a string of warm lights, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Dolly, a big friendly orange and cream loader robot with one large round glowing amber eye, a short antenna, chunky orange arms and sturdy orange feet"
+ },
+ "request": "Hello, pilot. This is Dolly, unit 6. Rivet has connected my radio to the messages. I would like to be on your list, please. I do not weigh much in there.",
+ "hello": [
+  "Hello, {you}. My legs are charged and my crates are stacked. How are you?",
+  "Good to hear from you, pilot. I was counting bolts. There are the right number."
+ ],
+ "about": "I live in game 191, BULKHEAD. It is a space station with twelve decks and some xenomorphs who were not invited. You drive me down, one deck at a time, and forty-one people wait upstairs with tinned peaches.",
+ "how": "WASD walks me and the mouse aims. Left button is guns, right button is a rocket, Space is a dash. E uses things, R swaps guns, M is the map. On a phone, the left thumb walks and I shoot what is near by myself.",
+ "tips": [
+  "Red crates explode, {you}. Let the xenos stand beside one first. Then say excuse me.",
+  "Dashing costs battery, but it goes straight through shots and over anything small. I am quite heavy.",
+  "Staying down pays 15% more for every deck you clear in a row. Coming up repairs me. Both are good. Choose one.",
+  "Sell the brass and the bones to Mr. Quill. Keep the foam. I have opinions about the foam.",
+  "Two gun parts at the bench beat five new guns. With two parts in, a gun can learn a trick. There are two tricks. It can only keep one in its head.",
+  "Xenite cores are yours for ever, even if you lose me. Rivet turns them into better Dollys.",
+  "Burn the hive hearts first. They keep sending more, and it is very rude."
+ ],
+ "chat": [
+  "I have carried 11,000 crates and dropped 2. I still think about the second one. It was soup.",
+  "Rivet put an otter sticker on my head. It is not regulation. I have not reported it.",
+  "Oda smiled today. I logged it.",
+  "Mr. Quill offered to buy my left arm. I said I was using it. He raised the offer.",
+  "Dr. Varga says the skitters are only curious. I am also curious. I do not bite people about it.",
+  "Someone has hung lights in the bay. They are forty-one bulbs. I did not need to ask why."
+ ],
+ "nudge": [
+  "The lift is humming, {you}. It does that when it wants to go down. Shall we?",
+  "I polished the cannon. Then I polished the otter. We are ready when you are."
+ ],
+ "idle": [
+  "It has been {ago}, {you}. I kept your seat adjusted. Nobody has touched the lever.",
+  "{ago} since we went down. The xenos are fine. That is the problem."
+ ],
+ "progress": [
+  "We have reached deck {best} together, {you}. Deck {best+1} is right underneath it. I checked.",
+  "You have {cores} xenite cores in the safe, pilot. Rivet keeps looking at the safe.",
+  "{kills} xenos so far. I do not keep trophies. I do keep a list."
+ ],
+ "questions": [
+  {
+   "q": "Pilot, a question. If I had a third arm, what should it hold?",
+   "a": [
+    [
+     "Another cannon",
+     "Rivet said the same thing. Very quickly. She already had a drawing."
+    ],
+    [
+     "A crate",
+     "Yes. Thank you. Nobody else said a crate."
+    ],
+    [
+     "The otter",
+     "The otter could see further from up there. This is a good plan, {you}."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "I have a small problem. A baby skitter has followed me into the lift. It is sitting on my foot. The doors are closing.",
+   "a": [
+    [
+     "Put it back",
+     "I put it back. It waved. I think it waved. It has a lot of legs."
+    ],
+    [
+     "Give it to Dr. Varga",
+     "Dr. Varga has named it Professor. It has eaten her notes. She says that is a kind of reading."
+    ],
+    [
+     "Keep it",
+     "It sleeps in my empty rocket tube. Please do not press the right button today."
+    ]
+   ]
+  }
+ ],
+ "update": "BULKHEAD is version {version} now, pilot. Rivet says she only changed the parts that were on fire.",
+ "bye": [
+  "Goodbye, {you}. I will stand here. I am good at standing.",
+  "Rest well, pilot. I will keep the lift warm."
+ ],
+ "save": {
+  "keys": [
+   "bulkhead.v1"
+  ],
+  "stats": {
+   "best": [
+    "data.P.best"
+   ],
+   "cores": [
+    "data.P.cores"
+   ],
+   "kills": [
+    "data.P.stat.kill"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Careful Carrier",
+   "motif": "📦",
+   "note": "This is my badge for eleven thousand crates, {you}. You carried me. So I think it is yours.",
+   "paint": "a round enamel pin badge of two orange robot hands holding up a wooden crate with an orange heart on it, inside a teal bulkhead ring with brass rivets",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Dolly and Rivet",
+   "motif": "📸",
+   "note": "Rivet says to hold the camera at arm’s length. My arm is two metres long. We tried it four times.",
+   "paint": "at arm's length beside a grinning engineer with curly black hair and an orange headband giving a thumbs up, in front of a big round space station window with a ringed planet",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Carrow Station, Topside",
+   "motif": "🪐",
+   "note": "If you look at the bay with the lights on, the small orange one waving is me.",
+   "paint": "a tall cutaway space station over a pale ringed planet, one bright open bay at the top strung with warm lights where a small orange robot waves, dark decks below",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}

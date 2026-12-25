@@ -1,0 +1,422 @@
+[
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Key art, wide: a chunky bipedal loader mech with reverse-jointed legs, scuffed safety-orange armour with cream panels, one round amber cockpit window like a friendly eye, an autocannon on its right arm and a box rocket launcher on its left shoulder, stomping through a broken bulkhead door of a dark space station corridor, muzzle flash lighting glossy black eyeless insectoid xeno creatures with glowing teal seams pouring from vents around it. Low heroic angle, mech on the right two thirds, darker empty space at the upper left for a title.",
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Character portrait, chest up, facing the viewer: Oda Finch, the station quartermaster, a stout woman in her fifties with cropped silver hair, brown skin, reading glasses on a cord, an orange quilted work vest covered in pockets and pencils, a wry unimpressed half smile, one eyebrow up. Background: shelves of ammunition boxes and battery cells in teal shadow.",
+   "aspect_ratio": "4:5",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic top-down view, even diffuse lighting with no shadows or highlights baked in: a space station deck floor made of 2 by 2 large square cream-grey metal plates with bevelled seams, corner bolts, scuffs, worn paint, one inset strip of diamond tread, faint orange stencil edging. Painted gouache style, medium contrast. The pattern fills the entire frame edge to edge. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x4 sheet of sixteen separate game item icons, evenly spaced in four rows of four, each centred in its cell with wide magenta margins. Row 1: a canister of orange repair foam; a chunky glowing teal battery cell; a drum of autocannon ammunition; a bundle of three small rockets. Row 2: a coiled copper overdrive coil glowing amber; a handheld motion scanner with a round teal screen; a folded tripod sentry gun; a round proximity mine with a red light. Row 3: a frosty blue cryo canister; a pack of plastic explosive with a timer; a beeping toy-like decoy robot; a small shield projector with a hexagonal lens. Row 4: a glossy black alien gland with teal glow in a jar; a jar of golden glowing royal jelly; a cracked grey alien egg; a curved black alien claw.",
+   "aspect_ratio": "1:1",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Character portrait, chest up, facing the viewer: Mr. Quill, a salvage broker, a very thin tall man in his sixties with a waxed grey moustache, pale skin, a brass jeweller's loupe over one eye, a shabby plum velvet jacket over a pressure suit collar, delicate gloved fingers holding a small glowing trinket, a delighted greedy smile. Background: a cluttered stall of clocks, wires and curios in teal shadow.",
+   "aspect_ratio": "4:5",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Character portrait, chest up, facing the viewer: Rivet, a mech engineer in her late twenties, dark brown skin, big curly black hair tied up with an orange bandana, welding goggles pushed up on her forehead, grease on one cheek, sleeveless coveralls, a big wrench over her shoulder, a wide confident grin. Background: a workshop with hanging mech parts and welding sparks.",
+   "aspect_ratio": "4:5",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Character portrait, chest up, facing the viewer: Dr. Ilse Varga, a xenobiologist in her forties, East Asian, straight black hair with one white streak in a loose bun, tired bright eyes, a stained white lab coat over a teal jumpsuit, one mechanical hand holding a small specimen jar with a glowing teal grub, an unsettlingly enthusiastic expression. Background: a cramped lab with glowing specimen tanks.",
+   "aspect_ratio": "4:5",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Close-up character portrait of Dolly, a friendly chunky loader mech: her scuffed safety-orange and cream armoured torso-head fills the frame, one large round glowing amber cockpit window like a single friendly eye, a small dent on one side with a child's sticker of an otter, a stubby antenna, tilted slightly as if curious. Background: a dark teal hangar with warm lamps.",
+   "aspect_ratio": "4:5",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Wide establishing painting: the abandoned habitat ring of a deep space mining station, a curving corridor of cream panels, bunks and a galley with chairs overturned, laundry still hanging, one flickering orange lamp, thin black resin strands creeping from a vent. No people. Eerie and quiet.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Wide establishing painting: the foundry decks of a space mining station, giant smelter crucibles pouring molten orange slag into channels, catwalks, hanging chains and hooks, heavy steam, rust-brown machinery, black alien resin growing around a furnace. No people.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Wide establishing painting: a secret xenobiology laboratory on a space station, clean pale teal and white panels gone wrong, rows of tall cracked specimen tanks glowing cyan, one tank burst open from the inside, papers floating, violet emergency light. No people.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Wide establishing painting: a space station deck completely swallowed by an alien hive, ribbed glossy black resin vaults like a cathedral, clusters of glowing crimson and magenta egg sacs, a single half-buried orange station lamp and a sunken bulkhead door still visible. No people.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Monster splash painting: the Broodguard, a hulking eyeless insectoid alien with a massive battering-ram skull plate, six thick legs, glossy black chitin with glowing orange-red seams, torn lift cables wrapped around it, bursting out of a wrecked elevator shaft toward the viewer. Original creature design.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Monster splash painting: Slagmaw, a huge squat toad-like insectoid alien fused with a foundry crucible, its back a cracked cauldron of glowing molten slag, a wide round mouth of grinding plates dripping orange metal, heavy front claws, rising from a pool of molten metal in a smelter. Original creature design.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Monster splash painting: the Choir, three tall slender eyeless aliens with long crescent-shaped heads and translucent violet membranes like veils, standing in a triangle in a ruined laboratory, their open throats glowing, visible sound rings linking them, one brightly lit and two in shadow. Original creature design.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Monster splash painting: the Matriarch, a colossal ancient insectoid alien queen, broad crown-like crest of chitin plates glowing crimson at the edges, many folded scythe limbs, a vast luminous egg-filled abdomen fused into a cathedral of black resin and broken station girders, looming over a tiny orange loader mech with one headlight. Original creature design, awe and scale.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Melancholy painting: a wrecked orange and cream loader mech slumped against a bulkhead in a dark station corridor, its round amber window dimming, sparks, black resin already creeping over one foot, its cockpit hatch open and a small rescue drone carrying the pilot away up a lit lift shaft.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Triumphant painting: a battered orange and cream loader mech with a round amber cockpit window standing at a huge panoramic window at the top of a space station, sunrise breaking over a pale ringed planet, golden light flooding the hangar, four small figures of station crew beside her feet waving, station lights coming back on deck by deck.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style for every picture: retro-futurist industrial science fiction painted like a 1980s paperback cover, chunky gouache brushwork, bold readable shapes, warm amber and safety-orange light against deep teal and ink-blue shadow, slight film grain. No text, no letters, no logos, no UI, no watermark.",
+   "prompt": "Wide establishing painting: the top deck hangar of a space mining station turned into a cosy refuge market, warm string lamps, stalls of ammunition and salvage, an engineer's gantry with chains, a big round lift platform with orange hazard stripes in the middle leading down into darkness, a wide window with stars. No people in focus.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: 1960s space programme propaganda posters, flat gouache shapes, limited palette of orange, cream, teal and ink blue, worn paper edges. Absolutely no text, no letters, no numbers. Plain black gaps between the posters.",
+   "prompt": "A 4x2 sheet of eight separate small vertical wall posters with black gaps between them: a miner's helmet with a sunburst; a clean pair of hands under a tap; a smiling otter in a space helmet; a lift going down into a planet; a tin of peaches glowing like a sun; a big eye watching an airlock; a loader mech carrying a crate; a sleeping worker under a crescent moon.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic top-down view, even diffuse lighting with no shadows or highlights baked in: a foundry floor made of large dark rust-brown iron plates, some with diamond tread, some with a grid of drainage slots, bevelled seams, rivets, soot and dried slag splashes, faint yellow hazard paint at some edges. Painted gouache style, medium contrast. The pattern fills the entire frame edge to edge. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic top-down view, even diffuse lighting with no shadows or highlights baked in: a laboratory floor made of pale teal and off-white hexagonal and square ceramic tiles in a regular pattern with steel trim strips, some tiles cracked, small dark stains. Painted gouache style, medium contrast. The pattern fills the entire frame edge to edge. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic top-down view, even diffuse lighting with no shadows or highlights baked in: an alien hive floor of ribbed dark plum and charcoal resin strands flowing over half-buried metal deck plates, organic ridges, small pores, faint dull crimson veins. Painted gouache style, medium contrast. The pattern fills the entire frame edge to edge. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic front view, even diffuse lighting: a space station interior wall of cream and grey-orange padded panels with recessed vents, a horizontal orange stripe, bolts, small pipes and a cable tray running horizontally. Painted gouache style, medium contrast, fills the frame edge to edge, repeats horizontally. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic front view, even diffuse lighting: a foundry wall of heavy dark iron plates with thick rust-red pipes, rivets, pressure valves, heat-stained panels and one yellow and black hazard band running horizontally. Painted gouache style, medium contrast, fills the frame edge to edge, repeats horizontally. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic front view, even diffuse lighting: a laboratory wall of smooth pale teal and white panels with recessed steel seams, small round ports, a dark glass strip and thin cable conduits running horizontally. Painted gouache style, medium contrast, fills the frame edge to edge, repeats horizontally. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "Seamless tileable game texture, perfectly flat orthographic front view, even diffuse lighting: an alien hive wall of glossy ribbed black and deep plum resin, vertical organic ribs like tendons, pores, a few faint crimson veins, a sliver of buried orange station metal. Painted gouache style, medium contrast, fills the frame edge to edge, repeats horizontally. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "A 2x2 sheet of four square game textures with no gaps between them, each perfectly flat orthographic front view filling its quarter edge to edge, painted gouache style. Top left: the face of a teal-grey steel supply crate with reinforced corners, straps and a latch. Top right: the face of a red-orange explosive crate with black and yellow hazard corners and a big flame pictogram. Bottom left: the face of a cream ammunition locker with orange bands and a bullet pictogram. Bottom right: the lid of a heavy brass-trimmed strongbox with a round amber lock. No text, no letters, no numbers, no perspective.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x4 sheet of sixteen separate game item icons, evenly spaced in four rows of four, each centred in its cell with wide magenta margins. Row 1: a tangled coil of gold wiring; a glowing blue data core cartridge; an old brass officer's wristwatch; a square bottle of whisky. Row 2: an open tin of peaches; a worn plush otter toy; a glowing green reactor pellet in a clamp; a small carved stone miners' idol with a lamp. Row 3: a blue security keycard; a yellow security keycard; a red security keycard; a gold vault keycard. Row 4: a stack of stamped metal scrip coins; a faceted glowing teal crystal core; a heart-shaped alien hive organ in crimson; a folded paper contract with a wax seal.",
+   "aspect_ratio": "1:1",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x4 sheet of sixteen separate game ability icons, evenly spaced in four rows of four, each centred in its cell with wide magenta margins. Row 1: a heavy mech foot stomping; a gear with sharp teeth eating scrap metal; an armour plate crackling with electricity; an exploding alien bug. Row 2: two planted mech feet with a crosshair; a hydraulic leg piston with steam; a horseshoe magnet pulling coins; a bundle of dynamite. Row 3: a row of teal capacitors with sparks; a welded armour plate; a crosshair on a cracked skull plate; a dripping icicle pipe. Row 4: a fist breaking a door; a small hovering round drone with a gun; a lucky golden rivet with a sparkle; a rocket tube with a spare rocket.",
+   "aspect_ratio": "1:1",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x4 sheet of sixteen separate workshop upgrade icons, evenly spaced in four rows of four, each centred in its cell with wide magenta margins. Row 1: an orange mech torso frame; a glowing blue shield coil; a big deep-cycle teal battery; a mech knee servo motor. Row 2: a targeting computer with a round lens; an open missile bay; a large ammunition drum with a belt; a workbench with a glowing hammer. Row 3: an open cargo box; a small cash tin with coins; an umbrella over a mech; a pair of dice with a round arrow. Row 4: a lift platform with a downward arrow; a robot arm welding; an orange flight recorder box; a round drone sitting in a cradle.",
+   "aspect_ratio": "1:1",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x3 sheet of twelve separate mech weapon icons, evenly spaced in three rows of four, all pointing right, each centred in its cell with wide magenta margins. Row 1: a stubby multi-barrel autocannon; a wide double-barrelled scattergun; a slag thrower flame gun with a fuel tank and molten nozzle; a sleek teal pulse laser. Row 2: an arc welder gun with a glowing blue lightning fork; a long violet rail driver with magnetic coils; an orange high-explosive rocket; four small yellow swarm rockets. Row 3: a frosty blue cryo rocket; a red breach rocket with bomblets; a shoulder rocket box; a mech dash thruster with flame.",
+   "aspect_ratio": "4:3",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache creature illustrations, retro-futurist sci-fi, glossy black chitin with glowing coloured seams, eyeless original insectoid aliens, bold silhouettes, thin rim light so they read clearly. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 3x3 sheet of nine separate alien creatures, evenly spaced in three rows of three, each centred in its cell with wide magenta margins. Row 1: a dog-sized skittering six-legged bug with teal seams; an upright spitter with a swollen glowing lime-green throat sac; a folded-up long-legged leaping lurker with rose-pink seams. Row 2: a round bloated walking boiler-like bug full of glowing orange fluid; a huge armoured charging brute with a flat shield skull and red seams; a graceful weaver with violet silk spinnerets and floating threads. Row 3: a slim translucent pale-blue stalker with blade arms; a yellow-lit station sentry turret overgrown with black alien flesh; a beating crimson hive heart rooted in black resin.",
+   "aspect_ratio": "1:1",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "One single game app icon subject, very large and centred, filling most of the frame: the front of a chunky friendly loader mech torso in scuffed safety orange and cream with one big round glowing amber cockpit window like an eye, a rocket box on one shoulder and an autocannon on the other side.",
+   "aspect_ratio": "1:1",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2/edit",
+  "input": {
+   "prompt": "Keep this painting exactly the same, but replace the small yellow bulldozer in the lower right with a small chunky two-legged orange and cream loader mech standing upright, seen from behind, with one round amber lamp casting the same light beam at the creature. Nothing else changes.",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/PLACEHOLDER"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2/edit",
+  "input": {
+   "prompt": "Keep this painting exactly the same, but replace the small yellow bulldozer in the lower right with a small chunky two-legged orange and cream loader mech standing upright, seen from behind, with one round amber lamp casting the same light beam at the creature. Nothing else changes.",
+   "image_urls": [
+    "https://v3b.fal.media/files/b/0ab7dcb1/h_TO_hVfx4V05RWgeFxRz_d0d5ab8fdf694684a6a328a748637277.png"
+   ],
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "A cute chibi character avatar portrait for a phone messaging app contact picture. Head and shoulders, centered, facing the viewer with a warm friendly expression and big shiny eyes. Polished painterly 3D-rendered cartoon style, soft rim light, glossy highlights, high contrast so it reads at 32 pixels. Square, full-bleed, a simple soft background that reaches every edge. No border, no frame, no circle, no text, no letters. Character: Dolly, a chunky friendly loader mech robot with a rounded scuffed orange and cream torso-head, one single big round glowing amber window like a happy eye with a soft highlight, a stubby antenna, a small otter sticker on her cheek panel. Background: a dark teal space station hangar with warm string lamps, softly blurred.",
+   "aspect_ratio": "1:1",
+   "resolution": "0.5K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "16-bit pixel art JRPG character turnaround sheet, SNES overworld sprite style, chibi, chunky proportions about 2.5 heads tall with a big head, thick sturdy limbs and a bold simple silhouette. Character: Dolly, a chunky friendly loader mech robot with a rounded orange and cream torso-head, one single big round glowing amber window like an eye, a stubby antenna, short thick orange arms and two sturdy orange and cream legs. Five full-body standing views of this same character in one horizontal row, evenly spaced, same size, feet level, gaps between them. Left to right: front view; three-quarter front view turned right; right side profile; three-quarter back view; back view. Crisp pixels, thick dark outline, saturated colours, strong two-tone cel shading with bright highlights. Flat solid pure green (#00FF00) background, no shadows, no text.",
+   "aspect_ratio": "16:9",
+   "resolution": "1K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "A single collectible enamel pin badge, product shot, centered and filling most of the frame, glossy hard enamel with polished gold metal edges and a little sparkle, soft studio light. Cute painterly 3D-rendered cartoon style. Plain flat light grey background that reaches every edge. No text, no letters, no words, no numbers. The badge: a round enamel pin of a wooden cargo crate with a small orange heart on it, held up by two orange robot hands, on a deep teal background with a ring of twelve small gold rivets.",
+   "aspect_ratio": "1:1",
+   "resolution": "0.5K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "A cute chibi character taking a selfie, seen from the camera at arm's length, looking into the lens with a warm happy expression. Polished painterly 3D-rendered cartoon style with soft rim light and glossy highlights, bright and friendly, full-bleed square photo. No phone visible, no text, no letters, no border, no frame. Character: Dolly, a chunky friendly loader mech robot with a rounded scuffed orange and cream torso-head, one single big round glowing amber window like a happy eye, a stubby antenna, a small otter sticker on her cheek panel. The selfie: Dolly leaning into frame in front of a big space station window with a pale ringed planet, a grinning engineer with big curly black hair and an orange bandana squeezed in beside her giving a thumbs up.",
+   "aspect_ratio": "1:1",
+   "resolution": "0.5K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "prompt": "A picture-postcard view of a place in a video game world, wide landscape, cosy painterly 3D-rendered cartoon style with soft warm light, gentle depth. Full-bleed. No text, no letters, no words, no border, no stamp. The view: a tall round mining space station floating above a pale ringed planet, twelve stacked decks with warm lit windows on the top deck and dark decks below, string lamps glowing in the big hangar window at the top, a tiny orange loader mech waving from it.",
+   "aspect_ratio": "3:2",
+   "resolution": "0.5K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x4 sheet of sixteen separate game ability icons, evenly spaced in four rows of four, each centred in its cell with wide magenta margins. Row 1: a mech foot running and leaving a trail of flames; a burning alien bug passing fire to another; a cracked frozen alien bug bursting into ice shards; a pair of jumper cable clamps with a blue spark between them. Row 2: a broken teal shield with small rockets flying out; an orange bullet bouncing off a metal wall; a red rocket bursting into small round bombs; a red explosive crate with a curved return arrow and a rocket. Row 3: a grey supply crate exploding; two different guns crossed with circular swap arrows; a metal hand slapping back a green acid blob; a heavy cargo net full of junk hanging from a hook. Row 4: a golden armour plate made of coins; a bullet passing right through one skull into another; a glass cockpit dome with a crack and a bright red glow; a small round drone with an antenna and target lines.",
+   "aspect_ratio": "1:1",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ },
+ {
+  "model": "fal-ai/nano-banana-2",
+  "input": {
+   "system_prompt": "Style: chunky gouache game icons, retro-futurist industrial sci-fi, bold silhouettes, thick dark outline, warm amber and orange with teal accents. Plain flat solid magenta (#ff00ff) background everywhere. No text, no letters, no numbers, no grid lines, no captions, no frames.",
+   "prompt": "A 4x2 sheet of eight separate game icons, evenly spaced in two rows of four, each centred in its cell with wide magenta margins. Row 1: an industrial rivet gun with a drum of glowing red-hot rivets, pointing right; a launcher gun loaded with a big round circular saw blade, pointing right; a rolled engineering blueprint with a wrench; a red rotating alarm siren lamp. Row 2: a two-legged orange and cream loader mech robot with one round amber window, standing; a very bulky heavy blue-grey two-legged loader mech with one round amber window and thick bulldozer armour, standing; a slim light two-legged yellow and white courier mech with one round amber window and thin long legs, standing; a teal and white two-legged technician mech with one round amber window and glowing battery coils on its back, standing.",
+   "aspect_ratio": "16:9",
+   "resolution": "2K",
+   "output_format": "png"
+  }
+ }
+]

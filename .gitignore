@@ -72,3 +72,6 @@ game-181/dev/audio/urls.txt
 # Local secrets written by `elevenlabs onboard`
 /.env
 game-183/dev/raw/
+
+# BULKHEAD: raw fal pictures (~100 MB) stay out of git; see game-191/dev/art/README.md
+game-191/dev/art/raw/
