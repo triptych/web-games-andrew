@@ -45,6 +45,19 @@
             font-family: 'Courier New', monospace;
         }
         canvas { display: block; }
+        button {
+            font: inherit; color: #eef3ff; background: #212a41;
+            border: 1px solid #677da6; border-radius: 8px;
+            min-height: 44px; padding: 8px 14px; cursor: pointer;
+        }
+        button:focus-visible { outline: 2px solid #ffcf56; outline-offset: 2px; }
+        #games {
+            position: absolute; top: max(8px, env(safe-area-inset-top));
+            left: max(8px, env(safe-area-inset-left)); z-index: 1;
+            font: 13px Arial, sans-serif; color: white; background: #121724;
+            border: 1px solid #677da6; border-radius: 6px;
+            padding: 8px 12px; text-decoration: none;
+        }
 
         /* HUD overlay — drawn over the WebGL canvas */
         #ui-overlay {
@@ -57,35 +70,63 @@
         #hud {
             display: flex;
             justify-content: space-between;
-            padding: 12px 20px;
-            font-size: 16px;
-            letter-spacing: 2px;
+            padding: calc(60px + env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 0 max(18px, env(safe-area-inset-left));
+            font-size: clamp(13px, 3.6vw, 16px);
+            letter-spacing: 1px;
             text-transform: uppercase;
         }
         #hud > div { text-align: center; }
         #combat-indicator {
-            position: absolute;
-            top: 60px; left: 50%;
-            transform: translate(-50%, 0);
-            font-size: 14px;
-            letter-spacing: 3px;
-            text-transform: uppercase;
-            color: #ff5050;
+            text-align: center;
+            margin: 10px 12px 0;
+            font-size: clamp(12px, 3.2vw, 14px);
+            color: #ffda85;
+            text-shadow: 0 1px 2px black;
         }
         #message {
             position: absolute;
             top: 50%; left: 50%;
             transform: translate(-50%, -50%);
             text-align: center;
+            width: min(92%, 560px);
+            text-shadow: 0 1px 3px black;
         }
         #message h1 {
-            font-size: 52px;
-            letter-spacing: 6px;
+            font-size: clamp(28px, 8vw, 52px);
+            letter-spacing: 3px;
             text-transform: uppercase;
             margin-bottom: 16px;
             color: #64c8ff;
         }
-        #message p { font-size: 16px; margin-top: 6px; letter-spacing: 2px; }
+        #message p { font-size: 15px; margin-top: 8px; }
+        #message .message-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+        #message button, #pause { pointer-events: auto; }
+        #version { display: block; margin-top: 10px; color: #aeb8cb; }
+        #pause {
+            position: absolute; top: max(8px, env(safe-area-inset-top));
+            right: max(8px, env(safe-area-inset-right));
+        }
+        #touch-controls, .touch-copy { display: none; }
+        @media (any-pointer: coarse) {
+            #touch-controls {
+                position: absolute; inset: auto max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+                display: flex; align-items: end; justify-content: space-between;
+            }
+            #touch-controls button {
+                pointer-events: auto; touch-action: none; user-select: none;
+                background: #192135ed; padding: 0; min-width: 48px;
+            }
+            #touch-controls button:active { background: #475a7a; }
+            #touch-controls button:disabled { visibility: hidden; }
+            #dpad { display: grid; grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 44px); gap: 3px; font-size: 20px; }
+            [data-action="forward"] { grid-area: 1 / 2; }
+            [data-action="left"] { grid-area: 2 / 1; }
+            [data-action="right"] { grid-area: 2 / 3; }
+            [data-action="back"] { grid-area: 3 / 2; }
+            #touch-controls [data-action="swing"] { width: 76px; min-height: 60px; }
+            .touch-copy { display: block; }
+            .keyboard-copy { display: none; }
+        }
         .hidden { display: none !important; }
 
         /* Loot comparison / shop modal — receives pointer events */
@@ -95,22 +136,35 @@
             width: 100%; height: 100%;
             pointer-events: none;
         }
-        #modal-root.active { pointer-events: auto; }
+        #modal-root.active { pointer-events: auto; z-index: 2; }
     </style>
 </head>
 <body>
-    <a href="../index.html" style="position:fixed;top:8px;left:8px;z-index:99999;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#fff;background:rgba(0,0,0,0.55);padding:6px 12px;border-radius:6px;text-decoration:none;pointer-events:auto;border:1px solid rgba(255,255,255,0.25);" onmouseover="this.style.background='rgba(0,0,0,0.8)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'">← Games</a>
+    <a id="games" href="../index.html">← Games</a>
     <div id="ui-overlay">
         <div id="hud">
             <div><div>HP</div><div id="hp-val">0 / 0</div></div>
             <div><div>DISTANCE</div><div id="score-val">0m</div></div>
             <div><div>COINS</div><div id="lives-val">0</div></div>
         </div>
-        <div id="combat-indicator" class="hidden">&#9876; In Combat &mdash; W/S to move, Space to swing</div>
+        <div id="combat-indicator" class="hidden">In combat &mdash; step out of amber rings</div>
+        <button id="pause" class="hidden">Pause</button>
         <div id="message">
             <h1>Wayfarer's Path</h1>
-            <p>PRESS ANY KEY OR CLICK TO START</p>
-            <p style="opacity:0.6">WASD to walk, SPACE to swing your sword</p>
+            <p class="keyboard-copy">WASD or arrows to move &middot; Space to swing</p>
+            <p class="touch-copy">Hold the arrows to move and Swing to attack.</p>
+            <p>Walk automatically between fights. Step out of amber attack rings.</p>
+            <div class="message-actions"><button id="start">Start journey</button></div>
+            <small id="version"></small>
+        </div>
+        <div id="touch-controls" class="hidden">
+            <div id="dpad" role="group" aria-label="Movement">
+                <button data-action="forward" aria-label="Move forward" disabled>&uarr;</button>
+                <button data-action="left" aria-label="Move left">&larr;</button>
+                <button data-action="right" aria-label="Move right">&rarr;</button>
+                <button data-action="back" aria-label="Move back" disabled>&darr;</button>
+            </div>
+            <button data-action="swing">Swing</button>
         </div>
     </div>
     <div id="modal-root"></div>

@@ -7,11 +7,11 @@
 
 import { state }  from './state.js';
 import { events } from './events.js';
-import { WEAPON_ATTRS, ARMOR_ATTRS, POTION_COST, POTION_HEAL } from './config.js';
+import { VERSION, WEAPON_ATTRS, ARMOR_ATTRS, POTION_COST, POTION_HEAL } from './config.js';
 import { getSaleValue } from './loot.js';
 import { playUiClick, playCoinPickup } from './sounds.js';
 
-let $hp, $distance, $coins, $message, $modalRoot, $combatIndicator;
+let $hp, $distance, $coins, $message, $modalRoot, $combatIndicator, $pause, $touchControls, $arenaButtons;
 
 export function initUI() {
     $hp              = document.getElementById('hp-val');
@@ -20,13 +20,16 @@ export function initUI() {
     $message         = document.getElementById('message');
     $modalRoot       = document.getElementById('modal-root');
     $combatIndicator = document.getElementById('combat-indicator');
+    $pause           = document.getElementById('pause');
+    $touchControls   = document.getElementById('touch-controls');
+    $arenaButtons    = $touchControls.querySelectorAll('[data-action="forward"], [data-action="back"]');
+    document.getElementById('version').textContent = `v${VERSION}`;
 
     _render();
 
     events.on('hpChanged',       _render);
     events.on('coinsChanged',    _render);
     events.on('distanceChanged', _render);
-    events.on('gameOver',        _showGameOver);
 }
 
 function _render() {
@@ -35,35 +38,38 @@ function _render() {
     if ($coins)    $coins.textContent = String(state.coins);
 }
 
-export function hideSplash() {
-    if ($message) $message.classList.add('hidden');
-}
-
 export function setCombatIndicator(active) {
-    if ($combatIndicator) $combatIndicator.classList.toggle('hidden', !active);
+    $combatIndicator.classList.toggle('hidden', !active);
+    for (const button of $arenaButtons) button.disabled = !active;
 }
 
-export function showPaused() {
-    if (!$message) return;
-    $message.innerHTML = `
-        <h1>PAUSED</h1>
-        <p style="opacity:0.6">Press P to resume</p>
-    `;
-    $message.classList.remove('hidden');
-}
-
-export function hidePaused() {
-    if ($message) $message.classList.add('hidden');
-}
-
-function _showGameOver() {
-    if (!$message) return;
-    $message.innerHTML = `
-        <h1 style="color:#ff5050">YOU DIED</h1>
-        <p>Distance walked: ${Math.floor(state.distance)}m — Coins: ${state.coins}</p>
-        <p style="opacity:0.6">Press R to restart</p>
-    `;
-    $message.classList.remove('hidden');
+export function setModeUI(mode) {
+    const playing = mode === 'playing';
+    if (playing && ($message.contains(document.activeElement) || $modalRoot.contains(document.activeElement))) {
+        document.activeElement.blur();
+    }
+    $pause.classList.toggle('hidden', !playing);
+    $touchControls.classList.toggle('hidden', !playing);
+    $message.classList.toggle('hidden', mode !== 'paused' && mode !== 'gameover');
+    const modal = mode === 'town' || mode === 'paused-for-loot';
+    document.getElementById('games').inert = modal;
+    if (mode === 'paused') {
+        $message.innerHTML = `
+            <h1>Paused</h1>
+            <p class="keyboard-copy">Press P to resume or R to restart.</p>
+            <div class="message-actions"><button id="resume">Resume</button><button id="restart">Restart</button></div>
+        `;
+        document.getElementById('resume').focus();
+    } else if (mode === 'gameover') {
+        setCombatIndicator(false);
+        $message.innerHTML = `
+            <h1 style="color:#ff5050">You died</h1>
+            <p>Distance walked: ${Math.floor(state.distance)}m &mdash; Coins: ${state.coins}</p>
+            <p class="keyboard-copy">Press R to restart.</p>
+            <div class="message-actions"><button id="restart">Restart</button></div>
+        `;
+        document.getElementById('restart').focus();
+    }
 }
 
 // ============================================================
@@ -105,8 +111,8 @@ export function showLootComparison(newItem, saleValue = 0) {
 
         $modalRoot.innerHTML = `
             <div class="loot-compare-backdrop">
-                <div class="loot-compare-panel">
-                    <h2>New ${slot} found!</h2>
+                <div class="loot-compare-panel" role="dialog" aria-modal="true" aria-labelledby="loot-title" tabindex="-1">
+                    <h2 id="loot-title">New ${slot} found!</h2>
                     <div class="loot-compare-columns">
                         ${_renderItemColumn('Equipped', equipped, attrs)}
                         ${_renderItemColumn('New', newItem, attrs, equipped)}
@@ -129,6 +135,7 @@ export function showLootComparison(newItem, saleValue = 0) {
 
         document.getElementById('btn-equip').onclick = () => { playUiClick(); cleanup('equip'); };
         document.getElementById('btn-sell').onclick  = () => { playUiClick(); cleanup('sell'); };
+        $modalRoot.querySelector('[role="dialog"]').focus();
     });
 }
 
@@ -165,33 +172,33 @@ function _injectStylesOnce() {
             position: absolute; inset: 0;
             background: rgba(0,0,0,0.65);
             display: flex; align-items: center; justify-content: center;
+            padding: 14px;
         }
         .loot-compare-panel {
             background: #14141f; border: 1px solid #383858;
-            border-radius: 8px; padding: 24px 32px; min-width: 420px;
+            border-radius: 8px; padding: clamp(14px, 4vw, 24px);
+            width: min(100%, 460px); max-height: 100%; overflow: auto;
             color: #dcdcf0;
         }
         .loot-compare-panel h2 { margin-bottom: 16px; font-size: 18px; letter-spacing: 1px; }
-        .loot-compare-columns { display: flex; gap: 24px; }
-        .loot-compare-col { flex: 1; }
+        .loot-compare-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(10px, 4vw, 24px); }
         .loot-compare-col h3 { font-size: 12px; opacity: 0.6; margin-bottom: 6px; text-transform: uppercase; }
         .item-name { font-size: 15px; margin-bottom: 10px; }
         .rarity-common   { color: #cccccc; }
         .rarity-uncommon { color: #50dc64; }
         .rarity-rare     { color: #64c8ff; }
         .rarity-epic     { color: #b060ff; }
-        .attr-row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+        .attr-row { display: flex; justify-content: space-between; gap: 4px; font-size: 13px; padding: 3px 0; }
         .arrow.up   { color: #50dc64; }
         .arrow.down { color: #ff5050; }
         .empty { opacity: 0.4; font-size: 13px; }
-        .loot-compare-actions { margin-top: 20px; display: flex; gap: 12px; justify-content: flex-end; }
+        .loot-compare-actions { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: flex-end; }
         .loot-compare-actions button {
             font-family: inherit; font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
             background: #232338; border: 1px solid #4a4a70; color: #dcdcf0;
             padding: 8px 16px; border-radius: 4px; cursor: pointer;
         }
         .loot-compare-actions button:hover { background: #2e2e4a; }
-        .shop-panel { min-width: 380px; }
         .shop-coins { opacity: 0.7; font-size: 13px; margin-bottom: 16px; }
         .shop-section { margin-bottom: 16px; }
         .shop-section h3 { font-size: 12px; opacity: 0.6; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
@@ -217,7 +224,7 @@ function _injectStylesOnce() {
 // There's no bag (per the design's "equip or sell, no inventory" rule), so
 // "sell inventory" here means selling whatever is *currently equipped* —
 // reverting to bare hands/no armor in exchange for coins. Buying is limited
-// to a heal potion (full-HP restore for a flat coin cost) rather than new
+// to a healing potion rather than new
 // gear, since gear only ever comes from loot drops in this design.
 
 export function showShop() {
@@ -225,8 +232,8 @@ export function showShop() {
         const render = () => {
             $modalRoot.innerHTML = `
                 <div class="loot-compare-backdrop">
-                    <div class="loot-compare-panel shop-panel">
-                        <h2>Town Shop</h2>
+                    <div class="loot-compare-panel" role="dialog" aria-modal="true" aria-labelledby="shop-title" tabindex="-1">
+                        <h2 id="shop-title">Town Shop</h2>
                         <p class="shop-coins">Coins: ${state.coins}</p>
                         <div class="shop-section">
                             <h3>Sell Equipped Gear</h3>
@@ -238,7 +245,7 @@ export function showShop() {
                             <div class="shop-row">
                                 <span>Healing Potion (restores ${POTION_HEAL} HP)</span>
                                 <button id="btn-buy-potion" ${state.coins < POTION_COST || state.hp >= state.maxHp ? 'disabled' : ''}>
-                                    Buy for ${POTION_COST}
+                                    Buy for ${POTION_COST} coins
                                 </button>
                             </div>
                         </div>
@@ -278,6 +285,7 @@ export function showShop() {
                 $modalRoot.innerHTML = '';
                 resolve();
             };
+            $modalRoot.querySelector('[role="dialog"]').focus();
         };
         render();
     });

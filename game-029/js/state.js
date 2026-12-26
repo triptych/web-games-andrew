@@ -68,6 +68,7 @@ class GameState {
     get maxHp() { return this._maxHp; }
     set maxHp(val) {
         this._maxHp = Math.max(1, val);
+        this._hp = Math.min(this._hp, this._maxHp);
         events.emit('hpChanged', this._hp, this._maxHp);
     }
 

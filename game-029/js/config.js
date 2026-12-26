@@ -2,6 +2,8 @@
 // Wayfarer's Path — Configuration
 // ============================================================
 
+export const VERSION = '1.7.0';
+
 // --- Starting resources ---
 export const STARTING_HP    = 30;
 export const STARTING_COINS = 0;
@@ -55,17 +57,17 @@ export const MONSTER_TIERS = [
 export const MONSTER_ARCHETYPES = [
     {
         key: 'skirmisher', weight: 2,
-        hpMult: 0.65, damageMult: 0.8, chaseSpeedMult: 1.8,
+        hpMult: 0.65, damageMult: 0.8, chaseSpeedMult: 1.8, windup: 0.55,
         color: 0x50dc64, geo: 'cone', scale: 0.75,
     },
     {
         key: 'brute', weight: 2,
-        hpMult: 1.8, damageMult: 1.4, chaseSpeedMult: 0.55,
+        hpMult: 1.8, damageMult: 1.4, chaseSpeedMult: 0.55, windup: 0.9,
         color: 0xb06060, geo: 'box', scale: 1.35,
     },
     {
         key: 'stalker', weight: 3,
-        hpMult: 1.0, damageMult: 1.0, chaseSpeedMult: 1.0,
+        hpMult: 1.0, damageMult: 1.0, chaseSpeedMult: 1.0, windup: 0.75,
         color: 0x64c8ff, geo: 'cone', scale: 1.0,
     },
 ];
@@ -98,8 +100,8 @@ export const SWORD_RANGE        = 2.2;  // reach from player z-position
 export const SWORD_ARC_HALF_WIDTH = 1.6; // lateral half-width of the swing hitbox
 export const SWORD_SWING_DURATION = 0.25; // seconds the hitbox is active
 export const SWORD_SWING_COOLDOWN = 0.35; // seconds between swings
-export const MONSTER_CONTACT_RANGE = 1.4; // distance at which a monster can hit the player
-export const MONSTER_ATTACK_COOLDOWN = 1.0; // seconds between monster attacks
+export const MONSTER_ATTACK_RANGE = 1.55; // warning and damage share this radius
+export const MONSTER_ATTACK_COOLDOWN = 1.0; // recovery between attack windups
 
 // --- Combat arena ---
 // When the player's forward position comes within ARENA_LOCK_RANGE of any
@@ -119,5 +121,5 @@ export const MONSTER_MAX_PER_CHUNK = 2;
 export const FIRST_ENCOUNTER_DISTANCE = 10; // world units into chunk 0 — first fight is guaranteed here, not rolled
 
 // --- Shop ---
-export const POTION_COST   = 15;  // coins to buy a healing potion in town
+export const POTION_COST   = 10;  // coins to buy a healing potion in town
 export const POTION_HEAL   = 20;  // HP restored per potion

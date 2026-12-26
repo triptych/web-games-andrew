@@ -3,7 +3,7 @@
 **Genre:** Endless walker / action RPG with procedural loot
 **Engine:** three.js r165 (ES6 modules via import map)
 **Target Resolution:** Fullscreen (responsive, `renderer.setSize(innerWidth, innerHeight)`)
-**Status:** Phase 3 complete
+**Status:** Playable, v1.7.0
 
 ---
 
@@ -18,10 +18,9 @@ wearing — and you choose to equip it or convert it straight to coins.
 
 The road starts easy, with weak, low-level monsters near the start, and gets
 harder the farther you walk. Periodically the path leads into a town: a safe
-rest stop with a shop where you can cash in coins, sell unwanted gear, and
-(later) buy upgrades before setting back out onto the road. Every road
-segment, every monster, every item, and every town is procedurally generated
-— no two runs look the same.
+rest stop with a shop where you can sell unwanted gear and buy healing
+potions before setting back out onto the road. The opening fight teaches
+combat and loot; later encounters, items, and towns vary each run.
 
 ---
 
@@ -62,13 +61,15 @@ within the arena's fixed radius.
 
 Pressing the attack key swings the equipped sword in an arc; monsters
 within range (now checked symmetrically fwd/back, since arena monsters can
-end up behind the player) and swing timing take damage. Monsters attack
-back on contact/cooldown. Player HP is shown in the HUD; hitting 0 HP ends
-the run.
+end up behind the player) and swing timing take damage. When a monster gets
+into range, it stops moving and marks the ground with an amber ring. Move
+outside the ring before it flashes red, or kill the monster before it
+strikes. Skirmishers wind up faster than stalkers, and brutes take the
+longest. Player HP is shown in the HUD; hitting 0 HP ends the run.
 
 ### 4. Procedural Loot & the Comparison UI
-Monster kills roll for a coin drop and a chance at an equipment drop (see
-`RARITY` in `config.js`). When gear drops, gameplay pauses and
+Monster kills drop coins. The first fight always drops gear; later kills
+have a chance to drop it (see `RARITY` in `config.js`). When gear drops, gameplay pauses and
 `showLootComparison()` (in `ui.js`) renders the new item next to the
 currently equipped item in the same slot, attribute by attribute, with a ▲
 (green, better) or ▼ (red, worse) arrow per stat. The player picks **Equip**
@@ -84,35 +85,34 @@ walk from the last town.
 ### 6. Towns & the Shop
 Every `CHUNKS_BETWEEN_TOWNS` road chunks, the path opens into a town — a
 guaranteed-safe zone with no monster spawns. Walking into the shop trigger
-opens the shop modal, where coins are the only currency: sell any unwanted
-gear you're still holding, then continue down the road. (Buying new
-gear/upgrades from the shop is a stretch goal — see Open Questions.)
+opens the shop modal. Sell equipped gear for coins or spend 10 coins to
+heal up to 20 HP immediately. You can afford a potion from the first loot
+sale alone, but you can't buy one when at full health.
 
 ---
 
 ## Game Loop
 
-1. Splash screen → press any key / click to start.
+1. Select **Start journey** or press a key to start.
 2. Player auto-walks forward along the generated road.
 3. Monsters appear; player fights them with the sword (steer + attack).
 4. Kills drop coins (auto-collected) and sometimes gear (comparison modal,
    game paused while the player decides).
-5. Every few chunks, the player reaches a town: shop modal to cash in/sell.
+5. Every six road chunks, the player reaches a town to heal or sell gear.
 6. Repeat, with monsters scaling up, until player HP reaches 0.
-7. Game over screen shows total distance walked and coins collected; press R
-   to restart from a fresh seed.
+7. Game over screen shows total distance and coins; select **Restart** or press R.
 
 ---
 
 ## Player Controls
 
-| Action        | Key(s)              |
-|---------------|----------------------|
-| Steer left/right | A/D or Left/Right Arrow |
-| Move fwd/back (combat arena only) | W/S or Up/Down Arrow |
-| Attack (swing sword) | Space |
-| Pause         | P |
-| Restart       | R (from game-over screen) |
+| Action | Keyboard | Touch |
+|---|---|---|
+| Steer left/right | A/D or Left/Right Arrow | Hold ← / → |
+| Move forward/back in combat | W/S or Up/Down Arrow | Hold ↑ / ↓ |
+| Attack | Space (hold to repeat) | Swing (hold to repeat) |
+| Pause/resume | P | Pause / Resume |
+| Restart | R | Restart from pause or game over |
 
 Fwd/back movement only does anything while combat-locked (see Combat
 Arena below) — outside combat the player auto-walks forward and only
@@ -506,3 +506,16 @@ buyable-gear inventory later.
   town buildings/well/stall rendering without z-fighting or floating,
   hit particles/screen shake not feeling excessive, and the shop's
   sell→buy-potion flow updating coins/HP correctly in place.
+
+### v1.7.0 — Touch controls and attack windups
+
+The opener is a single stalker with a guaranteed gear drop. Combat only
+activates monsters in the current encounter, and each amber ground ring marks
+the exact area hit at the end of the windup. The existing potion now costs 10
+coins, which gives the equip-or-sell choice a concrete trade-off on the first
+road. Gameplay input is cleared when a menu opens or the window loses focus.
+
+With Playwright installed under `dev/`, serve the repository root using
+`python -m http.server 18529 --bind 127.0.0.1` and run
+`node game-029/dev/browsertest.mjs`. The seeded Chromium run covers keyboard
+and touch through the first fight, both loot choices, and a town purchase.
