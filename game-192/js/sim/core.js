@@ -162,7 +162,7 @@ export function dropTo(G, room) {
 export function clone(G) {
     const { events, hist, check, rng, ...rest } = G;
     const H = JSON.parse(JSON.stringify(rest));
-    H.events = []; H.rngState = rng.state();
+    H.events = []; H.rngState = rng ? rng.state() : G.rngState;
     return H;
 }
 export { EDGE };

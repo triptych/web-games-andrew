@@ -11,7 +11,7 @@ export const SYS = {
     lure:    { name: 'Intercom', icon: '♪', cost: 1, cd: 3, night: 2, text: 'Play a voice in any room. Everything within 3 rooms goes that way this turn, and listens when it gets there. The Stowaway never believes the same room twice in a night.' },
     water:   { name: 'Sprinklers', icon: '☂', cost: 1, cd: 2, night: 3, text: 'Soaks a room for 3 turns. Water doubles what Arc and Cryo do and puts out fires. In Hydroponics, vines grow and snare the next thing to walk in.' },
     arc:     { name: 'Arc', icon: 'ϟ', cost: 1, cd: 2, night: 4, type: 'shock', text: '1 shock damage to everything in the room. In a soaked room: 3 damage and a lost turn.' },
-    airlock: { name: 'Airlock', icon: '◎', cost: 2, cd: 4, night: 5, text: 'Cycles at the end of the turn, after they have moved. Whatever is in the room goes outside.' },
+    airlock: { name: 'Airlock', icon: '◎', cost: 2, cd: 4, night: 5, text: 'Cycles at the end of the turn, after they have moved, and whatever is in the room goes outside. Anything with more than 5 health clings on and takes 3.' },
     bot:     { name: 'Repair bot', icon: '⚙', cost: 1, night: 6, text: 'Sends the bot up to 3 rooms. On arrival it mends every broken door and system there. Creatures stop to tear it up.' },
     lift:    { name: 'Lifts', icon: '⇕', cost: 1, cd: 1, night: 7, type: 'crush', text: 'Moves a lift car. The car plugs the shaft at its deck, and does 2 damage to anything it lands on.' },
     cryo:    { name: 'Cryo', icon: '❄', cost: 2, cd: 3, night: 7, text: 'Everything in the room loses a turn. In a soaked room: two turns, and the next hit does 2 more.' },
@@ -35,7 +35,7 @@ export const TYPES = { shot: 'gunfire', heat: 'heat', shock: 'shock', crush: 'fa
 // Spawns: [turn, kind, room, { overrides }]. Power is per turn.
 export const NIGHTS = [
     null,
-    { len: 8, power: 3, spawn: [[1, 'stow', 'cargo', { hp: 5, acts: 1 }]] },
+    { len: 10, power: 3, spawn: [[1, 'stow', 'port', { hp: 6, acts: 1 }]] },
     { len: 9, power: 3, spawn: [[1, 'stow', 'cargo', { hp: 8 }], [5, 'skit', 'port']] },
     { len: 10, power: 3, spawn: [[1, 'stow', 'cargo', { hp: 8 }], [4, 'skit', 'port'], [7, 'skit', 'bridge']] },
     { len: 10, power: 4, spawn: [[1, 'skit', 'engine'], [1, 'stow', 'cargo', { hp: 10 }], [4, 'skit', 'bridge'], [4, 'skit', 'port'], [7, 'skit', 'cargo']] },

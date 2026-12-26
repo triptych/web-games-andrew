@@ -2337,6 +2337,18 @@ h1 {
     box-shadow: 0 0 14px rgba(255, 154, 60, 0.55);
 }
 
+/* Dead Still (game-192) */
+.game-preview.dead-still,
+.carousel-slide-bg.dead-still {
+    background: radial-gradient(circle at 78% 42%, rgba(154, 240, 208, .75), transparent 20%), radial-gradient(circle at 22% 66%, rgba(255, 96, 70, .55), transparent 26%), linear-gradient(135deg, #12323a, #071013 65%);
+}
+
+.game-card.dead-still .play-button {
+    background: linear-gradient(135deg, #9af0d0, #4fb89a);
+    color: #06211a;
+    box-shadow: 0 0 14px #9af0d088;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
