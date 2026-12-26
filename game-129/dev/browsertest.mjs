@@ -10,18 +10,23 @@
  * phones (touch only, real CDP touches) at 390×844 and 844×390: taps through the town and the gate, the walking pad
  *   moves the party, a battle by taps (tap a command, tap a monster), controls ≥ 44 px and on screen, no sideways
  *   scroll, the canvas matches the visible viewport.
+ * checkpoint: Continue from seeded B16F and B20F saves, then play by keys or touch.
  * nostorage: localStorage throws; the game still boots, starts and walks.
  * Fails on any console error, page error or failed request.
  *
  *   python3 -m http.server 8129          # from the REPO ROOT
  *   node game-129/dev/browsertest.mjs
  *
- * Env: BASE (default http://127.0.0.1:8129), ONLY=desktop,phones,nostorage, THREE_PKG.
+ * Env: BASE (default http://127.0.0.1:8129), ONLY=desktop,phones,checkpoint,nostorage, THREE_PKG, GPU=1.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SAVE_KEY } from '../js/config.js';
+import { act, getFloor, newGame, serialize } from '../js/sim/game.js';
+import { botCommand, makeBot } from '../js/sim/bot.js';
+import { ahead } from '../js/sim/dungeon.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PKG = process.env.THREE_PKG ?? [path.join(HERE, 'package'), path.join(HERE, '../../dev/package')].find((p) => fs.existsSync(p));
@@ -29,24 +34,32 @@ const BASE = process.env.BASE ?? 'http://127.0.0.1:8129';
 const OUT = path.join(HERE, 'shots');
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const want = (n) => !ONLY.length || ONLY.includes(n);
+const GPU = process.env.GPU === '1';
 fs.mkdirSync(OUT, { recursive: true });
 
 let fails = 0;
 let errors = [];
 let browser = null;
 
-async function open(viewport, { touch = false, nostorage = false } = {}) {
+async function open(viewport, { touch = false, nostorage = false, save = null, fast = 4 } = {}) {
     if (browser) await browser.close();
     browser = await chromium.launch({
         executablePath: process.env.PW_CHROMIUM_PATH || undefined,
-        args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'],
+        headless: !GPU,
+        args: [
+            ...(GPU ? [] : ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']),
+            '--no-sandbox', '--autoplay-policy=no-user-gesture-required',
+        ],
     });
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
-    await ctx.addInitScript((ns) => {
+    await ctx.addInitScript(({ ns, save, key }) => {
         if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
-        else try { localStorage.clear(); } catch { /* */ }
+        else try {
+            localStorage.clear();
+            if (save) localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), data: save }));
+        } catch { /* */ }
         window.confirm = () => true;
-    }, nostorage);
+    }, { ns: nostorage, save, key: SAVE_KEY });
     const page = await ctx.newPage();
     if (PKG) {
         await page.route('https://unpkg.com/**', (route) => {
@@ -61,8 +74,19 @@ async function open(viewport, { touch = false, nostorage = false } = {}) {
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     page.on('requestfailed', (r) => { if (!r.url().includes('favicon')) errors.push(`requestfailed: ${r.url()} ${r.failure()?.errorText}`); });
-    await page.goto(`${BASE}/game-129/index.html?debug=1&fast=4`);
+    await page.goto(`${BASE}/game-129/index.html?debug=1&fast=${fast}`);
     await page.waitForFunction(() => window.__hd && __hd.mode === 'title', null, { timeout: 60000 });
+    if (GPU) {
+        const renderer = await page.evaluate(() => {
+            const gl = __hd.view.renderer.getContext();
+            const info = gl.getExtension('WEBGL_debug_renderer_info');
+            return info && gl.getParameter(info.UNMASKED_RENDERER_WEBGL);
+        });
+        if (!renderer || /swiftshader|software|llvmpipe|warp|basic render/i.test(renderer)) {
+            throw new Error(`hardware WebGL not verified: ${renderer}`);
+        }
+        console.log(`  WebGL renderer: ${renderer}`);
+    }
     return page;
 }
 
@@ -90,6 +114,20 @@ const layout = (page) => Q(page, () => {
 });
 const reportErrors = (label) => { check(errors.length === 0, `${label}: no console errors, page errors or failed requests`); for (const e of errors.slice(0, 8)) console.log('    ', e); };
 const idle = (page) => page.waitForFunction(() => __hd.idle, null, { timeout: 30000, polling: 100 }).catch(() => {});
+const point = (page, sel) => Q(page, (s) => {
+    const e = document.querySelector(s);
+    if (!e) return null;
+    e.scrollIntoView({ block: 'center' });
+    const b = e.getBoundingClientRect();
+    return { x: b.left + b.width / 2, y: b.top + b.height / 2 };
+}, sel);
+const activate = async (page, sel, touch) => {
+    const p = await point(page, sel);
+    if (!p) return false;
+    if (touch) await page.touchscreen.tap(p.x, p.y);
+    else await page.mouse.click(p.x, p.y);
+    return true;
+};
 
 // ======================================================================
 async function desktop() {
@@ -260,12 +298,7 @@ async function desktop() {
 async function phone(w, h) {
     console.log(`\n== phone ${w}×${h} (touch only)`);
     const page = await open({ width: w, height: h }, { touch: true });
-    const tapSel = async (sel) => {
-        const r = await Q(page, (s) => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'center' }); const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, sel);
-        if (!r) return false;
-        await page.touchscreen.tap(r.x, r.y);
-        return true;
-    };
+    const tapSel = (sel) => activate(page, sel, true);
     check(await backLinkOk(page), '← Games link is on top');
     await tapSel('#title-menu [data-act="new"]');
     await until(page, () => __hd.G?.mode === 'town', 'a tap on New Game starts in town');
@@ -321,6 +354,84 @@ async function phone(w, h) {
     reportErrors(`phone ${w}×${h}`);
 }
 
+function checkpointSaves() {
+    const G = newGame(2), bot = makeBot({ seed: 2 });
+    let b16, b20;
+    for (let i = 1; i <= 16000; i++) {
+        const cmd = botCommand(G, bot);
+        if (G.mode === 'dungeon' && G.floor === 20 && cmd.t === 'move') {
+            const boss = getFloor(G.seed, G.floor).boss;
+            const p = ahead(G.pos.x, G.pos.y, G.pos.d);
+            if (p.x === boss.x && p.y === boss.y && cmd.dir === 'f') b20 = serialize(G);
+        }
+        act(G, cmd);
+        if (!b16 && G.mode === 'dungeon' && G.floor === 16) b16 = serialize(G);
+        if (b20 && G.battle?.kind === 'boss') {
+            console.log(`  seed 2: B20F guardian reached in ${i} bot commands`);
+            return { b16, b20 };
+        }
+        G.events.length = 0;
+    }
+    throw new Error('seed 2 did not reach the B20F guardian');
+}
+
+async function checkpoint(touch, { b16, b20 }) {
+    const label = touch ? 'touch' : 'desktop';
+    console.log(`\n== B16F/B20F checkpoint (${label})`);
+    const viewport = touch ? { width: 390, height: 844 } : { width: 1280, height: 760 };
+    let page = await open(viewport, { touch, save: b16, fast: 1 });
+    await activate(page, '#btn-continue', touch);
+    await until(page, () => __hd.G?.floor === 16 && __hd.G.mode === 'dungeon' && __hd.idle, 'Continue loads the bot-earned B16F checkpoint');
+    const pad = await point(page, '#pad [data-move="f"]');
+    const forward = () => touch ? page.touchscreen.tap(pad.x, pad.y) : page.keyboard.press('KeyW');
+    await Q(page, (touch) => {
+        // Widen the animation window so slow CI can deliver the second real press reliably.
+        __hd.view.speed = 0.5;
+        window.__stepPresses = [];
+        window.addEventListener(touch ? 'pointerdown' : 'keydown', (e) => {
+            if (touch ? e.target.closest('#pad [data-move="f"]') : e.code === 'KeyW') {
+                window.__stepPresses.push({ busy: __hd.view.busy, steps: __hd.seen.step || 0 });
+            }
+        }, true);
+    }, touch);
+    await forward();
+    await forward();
+    const presses = await Q(page, () => window.__stepPresses);
+    check(presses.length === 2 && !presses[0].busy && presses[1].busy && presses[1].steps === 1, 'second forward press arrives during the first step animation');
+    await page.waitForFunction(() => __hd.idle && __hd.seen.step >= 2, null, { timeout: 5000 }).catch(() => {});
+    const steps = await Q(page, () => __hd.seen.step || 0);
+    check(steps === 2, `two short forward presses walk exactly two cells (got ${steps})`);
+    if (!touch && steps === 2) {
+        await forward();
+        await forward();
+        await page.keyboard.press('Escape');
+        await until(page, () => __hd.stack.includes('camp') && !__hd.view.busy, 'camp opens before the next queued step');
+        await page.keyboard.press('Escape');
+        await page.waitForFunction(() => !__hd.stack.includes('camp'));
+        await Q(page, () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+        const afterCamp = await Q(page, () => ({ steps: __hd.seen.step, busy: window.__stepPresses[3]?.busy }));
+        check(afterCamp.busy && afterCamp.steps === 3, 'opening camp discards the queued step instead of walking on close');
+    }
+    await shot(page, `checkpoint-${label}-b16`);
+    reportErrors(`B16F ${label}`);
+
+    page = await open(viewport, { touch, save: b20 });
+    await activate(page, '#btn-continue', touch);
+    await until(page, () => __hd.G?.floor === 20 && __hd.G.mode === 'dungeon' && __hd.idle, 'Continue loads the save in front of the B20F guardian');
+    if (touch) await activate(page, '#pad [data-move="f"]', true);
+    else await page.keyboard.press('KeyW');
+    await until(page, () => __hd.G.battle?.kind === 'boss' && !document.getElementById('battle-menu').hidden, 'walking forward confronts the guardian');
+    await shot(page, `checkpoint-${label}-b20`);
+    for (let i = 0; i < 40 && await Q(page, () => __hd.G.mode === 'battle'); i++) {
+        await page.waitForFunction(() => __hd.G.mode !== 'battle' || (!document.getElementById('battle-menu').hidden && !__hd.battle.busy));
+        if (await Q(page, () => __hd.G.mode !== 'battle')) break;
+        if (touch) await activate(page, '#bm-list [data-key="6"]', true);
+        else await page.keyboard.press('Digit6');
+    }
+    await until(page, () => __hd.G.warps.includes(21) && document.getElementById('battle').hidden, 'Auto defeats the guardian and unlocks the B21F warp');
+    reportErrors(`B20F ${label}`);
+}
+
 // ======================================================================
 async function nostorage() {
     console.log('\n== blocked storage');
@@ -336,6 +447,11 @@ async function nostorage() {
 try {
     if (want('desktop')) await desktop();
     if (want('phones')) { await phone(390, 844); await phone(844, 390); }
+    if (want('checkpoint')) {
+        const saves = checkpointSaves();
+        await checkpoint(false, saves);
+        await checkpoint(true, saves);
+    }
     if (want('nostorage')) await nostorage();
 } catch (err) {
     fails++;

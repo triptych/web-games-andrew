@@ -436,16 +436,17 @@ const games = [
     {
         id: 'game-029',
         title: "Wayfarer's Path",
-        description: 'An endless procedurally generated road RPG built in three.js. Walk forever, fight monsters with your sword, and loot coins and gear along the way. New weapons and armor pop up in a side-by-side comparison panel against your current gear — up/down arrows show every stat change — so you can equip or sell on the spot. Rest at towns to cash in coins and sell extra loot before the road gets harder.',
+        description: 'An endless road RPG in three.js. Dodge monsters’ amber attack rings and swing your sword with keyboard or touch controls. Compare new gear side by side, equip it or sell it on the spot, and spend coins on healing potions in town before the road gets harder.',
         icon: '🥾',
         folder: 'game-029',
-        version: '1.6.1',
+        version: '1.7.0',
         cssClass: 'wayfarers-path',
         genre: 'rpg',
         tags: [
             { emoji: '⚔️', label: 'RPG' },
             { emoji: '🎲', label: 'Procedural' },
-            { emoji: '⌨️', label: 'Keyboard' }
+            { emoji: '⌨️', label: 'Keyboard' },
+            { emoji: '📱', label: 'Touch' }
         ]
     },
     {
@@ -1985,7 +1986,7 @@ const games = [
         description: "A first-person dungeon crawler in the tradition of Wizardry and Etrian Odyssey, with PlayStation 2-era looks: painted walls under torchlight in three.js, fog closing the corridor, and big painted monsters standing in front of you, art generated with fal and music, sound and every voice generated with ElevenLabs. Forty years ago the ground under the mountain town of Brindlemoor split open, and the hole has no bottom anyone has found. Hire up to five delvers at the Adventurers' Guild from six classes (Fighter, Knight, Thief, Mage, Priest, Ranger; 33 skills), three in the front row and two shooting and casting from the back; gear them at Odo's, rest them at Marta's inn (or the stables when you're broke), raise the fallen at the Temple of the Dawn, and take work from the voiced townsfolk and the tavern's bounty board: slay the guardians, find a lost locket or a moonpetal, rescue delvers who then join you. Then walk through Old Ansel's gate one grid square at a time, filling in the automap, opening chests, drinking from fountains and dodging the Lantern Reaper that hunts you on deeper floors. Battles are turn-based Wizardry rounds against 48 monsters across eight strata (catacombs, a glowing grotto, drowned halls, a dwarven foundry, a frozen ossuary, a thornwood, a clockwork vault, a starsunk sanctum), with rows, weaknesses, statuses and spells. Every fifth floor a guardian stands in the only way down; beat it and the warp stones send you straight past it next time. Past floor 40 the strata return as Echoes, stronger and stranger: the dungeon never ends. Narrated, voiced heroes, nine music tracks; keyboard, gamepad or touch.",
         icon: '🏰',
         folder: 'game-129',
-        version: '1.3.0',
+        version: '1.3.1',
         cssClass: 'hollowdeep',
         genre: 'dungeon',
         tags: [
