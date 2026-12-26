@@ -1,0 +1,12 @@
+// The 1200x630 share picture (garden/img/games/game-193.jpg): a battle at its best moment. node game-193/dev/preview.mjs
+import { chromium } from 'playwright'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), b = await chromium.launch({ args: ['--no-sandbox'] }), p = await (await b.newContext({ viewport: { width: 1200, height: 630 } })).newPage();
+await p.goto(`${process.env.BASE ?? 'http://127.0.0.1:8193'}/game-193/index.html?debug=1`); await p.waitForFunction(() => window.__iv);
+await p.evaluate(async () => {
+    const iv = window.__iv, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), G = iv.start(3); G.hero.level = 28; for (const c in G.comp) { G.comp[c].joined = true; G.comp[c].bond = 40; } G.party = ['shiori', 'mei']; G.hero.resolveAll = 9;
+    const B = await import('/game-193/js/sim/battle.js'); B.startBattle(G, { kind: 'boss', list: ['orochi'], lvl: 30, bg: '6' }); iv.flush(); await sleep(400); const st = iv.stage; for (const v of Object.values(st.vm)) await v.pup.art.promise; st.skip(); st.tweens = []; for (const v of Object.values(st.vm)) Object.assign(v.pup, { dx: 0, dy: 0, rot: 0, alpha: 1 }); st.curtain = 1; st.flats = 1; st.fx = [];
+    document.getElementById('hand').hidden = true; document.getElementById('hand').style.display = 'none'; for (const s of ['#units', '#stagebar', '#wings', '#banner', '#back-link']) document.querySelector(s).style.display = 'none'; await sleep(300);
+    const t = document.createElement('div'); t.innerHTML = 'Ink Against <span style="color:#d3412a">the Void</span>'; t.style.cssText = 'position:fixed;left:0;right:0;bottom:22px;text-align:center;font:88px "Kaushan Script";color:#f6ecd6;text-shadow:0 4px 0 #17100c,0 0 26px #000,0 0 10px #000;z-index:99'; document.body.append(t);
+    const h = st.vm.p0.pup; Object.assign(h, { dx: 90, dy: -40, arm: -0.9, bend: -0.1 }); Object.assign(st.vm.e0.pup, { gather: 1, glow: 0.4, glowCol: '#e0492e' }); st.update = () => { st.t += 0.016; }; st.fx = [{ k: 'slash', el: 'fire', from: h, ts: [{ x: st.vm.e0.pup.x - 230, h: 330, centre: () => ({ x: st.vm.e0.pup.x - 230, y: st.vm.e0.pup.y - 240 }) }], t: 0.3, d: 0.8, big: true, seed: 4 }]; await sleep(500);
+});
+await p.screenshot({ path: path.join(HERE, '..', '..', 'garden', 'img', 'games', 'game-193.jpg'), type: 'jpeg', quality: 86 }); await b.close();

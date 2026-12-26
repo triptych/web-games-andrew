@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Ink Against the Void** (game-193) v1.0.0: [a cultivation RPG in ink and paper](game-193/). A village boy of twenty takes his grandmother's brush through seven lands, fights or frees more than forty folklore creatures in a paper puppet theatre, builds a home that banks 25 hours of karma, and faces the blank paper under the world.
+  - [Battles](game-193/js/sim/battle.js): chain the five phases into a Flow and write a Great Character, cut a puppet's strings so it Collapses, and either finish a creature or give it what it wants and let it go. The paper tags say exactly what foes will do.
+  - Layers: 41 brushmarks, eight home stations, six Arts, two paths, realms and tribulations, six companions with five campfire chapters and an errand each, three endings, a wedding, echoes, an endless mode and a new scroll.
+  - View: Canvas 2D [puppets cut into jointed pieces](game-193/js/view/puppet.js), with [props on rods and thread](game-193/js/view/props.js) for each stroke. An opening film of nine shots.
+  - Art, film, music, effects and voices were made with fal ([art](game-193/dev/art/README.md), [sound](game-193/dev/audio/README.md)).
+  - Tests: [dev/simtest.mjs](game-193/dev/simtest.mjs), [dev/browsertest.mjs](game-193/dev/browsertest.mjs), [dev/balance.mjs](game-193/dev/balance.mjs) and [dev/ablate.mjs](game-193/dev/ablate.mjs).
+  - ☁️ Cloud Save, launcher card, garden entry, Grandmother Shou as its Messages character, and [notes for the next game](docs/generic/learnings.md#game-193-ink-against-the-void-measure-what-a-choice-is-worth).
 - **Dead Still** (game-192) v1.0.0: [a turn-based thriller in a ship seen in cross-section](game-192/). You cannot move from the infirmary bed, so you fight a killer alien with the ship for nine nights: doors, steam, turrets, a thrown voice, water and current, frost, fire, gravity, lifts and airlocks. Rescue Bosun, the ship's cat, and he pushes crates and rides lifts for you.
   - [Simulation](game-192/js/sim/game.js), pure and with no dice in play: [the creatures' turn](game-192/js/sim/turn.js) runs on a copy to draw an exact forecast, and every command can be undone until the turn ends. [Every number](game-192/js/sim/data/rules.js) and [every line of the story](game-192/js/sim/data/story.js) is in a table.
   - View: [three.js](game-192/js/view/view.js) with 23 furnished rooms lit by [one shader](game-192/js/view/kit.js), creatures and a cat on jointed legs. Mouse, touch, keyboard and gamepad.
