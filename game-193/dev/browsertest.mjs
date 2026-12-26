@@ -164,7 +164,7 @@ const tests = {
     },
     /** The road on every screen: with every rule, nine marks, a full party and a task to claim, the way on can always be touched. */
     async roads() {
-        await Promise.all([[390, 844], [360, 640], [375, 667], [844, 390], [1280, 760], [1920, 989]].map(async ([w, h]) => {
+        await Promise.all([[390, 844], [360, 640], [375, 667], [844, 390], [667, 375], [740, 360], [932, 430], [1280, 760], [1920, 989]].map(async ([w, h]) => {
             const T = await open(`road ${w}x${h}`, w, h, { touch: w < 900 }), { Q } = T, bad = await Q(async () => {
                 const out = [], sleep = (t) => new Promise((r) => setTimeout(r, t)), { MARKS } = await import('/game-193/js/sim/data/marks.js');
                 for (const echo of [0, 2, 4, 6]) for (const region of [1, 4]) for (const seed of [3, 8]) {
@@ -173,6 +173,11 @@ const tests = {
                         if (y) { G.J.at = { y: y - 1, i: 0 }; G.J.chosen = Array(y).fill(0); __iv.closeAll(); __iv.go(); } const way = [...document.querySelectorAll('#road .stop.open')]; if (!way.length) out.push(`echo ${echo} row ${y}: no way on`);
                         for (const e of way) { const q = e.getBoundingClientRect(), pts = [[0.5, 0.5], [0.5, 0.12], [0.5, 0.88], [0.12, 0.5], [0.88, 0.5]]; if (pts.some(([a, b]) => { const t = document.elementFromPoint(q.left + q.width * a, q.top + q.height * b); return !t || t.closest('.stop') !== e; })) out.push(`echo ${echo} land ${region} row ${y}: covered`); if (q.width < 44) out.push('small'); }
                     }
+                    // the foot: a claim, a level to rise to, and still everybody's name and HP in one line
+                    G.res.karma = 1e7; G.J.hp = { hero: 0.31, sunniva: 0.5, killa: 1 }; for (const lv of [4, 39]) { G.hero.level = lv === 4 ? 3 : 39; __iv.closeAll(); __iv.go(); const F = document.querySelector('#road .foot').getBoundingClientRect(); if (!document.querySelector('#road .claim') || !document.querySelector('#road [data-k="rise"]')) out.push('the foot is missing a button');
+                        for (const m of document.querySelectorAll('#road .mate')) { const t = m.querySelector('small'), q = t.getBoundingClientRect(), c = m.querySelector('.bar').getBoundingClientRect(); if (t.scrollWidth > t.parentElement.clientWidth + 1 || q.height > 26 || c.width < 40) out.push(`the foot squeezes HP: ${Math.round(c.width)}px`); }
+                        for (const e of document.querySelectorAll('#road .foot button')) { const q = e.getBoundingClientRect(); if (q.width && !e.closest('.marks') && (q.right > innerWidth + 1 || q.left < -1 || q.bottom > F.bottom + 1 || q.height < 43)) out.push('foot button off: ' + e.textContent.trim()); } }
+                    for (const c of document.querySelectorAll('#road .stop .cap')) { const q = c.getBoundingClientRect(); if (q.width && (q.left < -0.5 || q.right > innerWidth + 0.5)) out.push('a caption leaves the screen'); }
                     await sleep(5);
                 }
                 if (document.documentElement.scrollWidth > innerWidth + 1) out.push('sideways'); return [...new Set(out)];

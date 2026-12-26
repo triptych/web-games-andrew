@@ -1,6 +1,6 @@
 # Ink Against the Void
 
-**Genre:** cultivation RPG, turn-based, idle · **Engine:** Canvas 2D and DOM, sim/view layout, no libraries · **Status:** v1.0.2
+**Genre:** cultivation RPG, turn-based, idle · **Engine:** Canvas 2D and DOM, sim/view layout, no libraries · **Status:** v1.0.3
 
 ## Concept
 
@@ -52,6 +52,7 @@ See [dev/README.md](dev/README.md).
 
 ## Changelog
 
+- **1.0.3**: on a phone held sideways the road's foot keeps everybody's HP readable, with the marks behind one button. The Endless Scroll's mark choice has its own words, the shop uses the full width on phones, a road with few rules says what they do, and a sheet with more below shows it.
 - **1.0.2**: a pass for soft locks, screens and guides. An auction nobody could afford and the Endless Scroll with every mark held no longer stop the game. The road's name, rules and marks have their own rows, so no stop is ever covered. Endings and weddings survive a reload. A land is read aloud on the map, where its words are. Shou's lesson comes back after leaving for the title. Several texts corrected.
 - **1.0.1**: at home, creatures walk in front of the buildings and stop on open ground, and signs are never covered. A voice starts with its own line and stops when the page is turned; three campfire recordings moved to the page they belong to. A Great Character's name no longer sinks behind the footlights.
 - **1.0.0**: first release.
