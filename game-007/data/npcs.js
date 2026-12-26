@@ -50,7 +50,7 @@ export const NPCS = {
                 },
                 "puzzle": {
                     keywords: ["puzzle", "altar", "lock", "door", "solve", "unlock", "how"],
-                    text: "Many of the temple's chambers are sealed with celestial locks — puzzles that require knowledge of the celestial order. The sequence Sun-Moon-Star-Comet appears on locks, altars, and doors throughout the temple. Trust the sequence, and the way will open. The altar in the ritual chamber and the Crystal's pedestal in the inner sanctum both respond to this order."
+                    text: "The altar in the ritual chamber records the celestial order. It is the pedestal in the inner sanctum that responds. Once you have fitted the shards, press Sun, Moon, Star, and Comet in that order to restore the Crystal."
                 }
             },
             give_stone_tablet: "The Sacred Tablets of Foundation... I had thought these lost forever. You found them in the entrance hall? Of course — I placed them there as a guide for any worthy seeker. Take this in exchange — the Moonfire Charm. I created it long ago for navigating the deeper tunnels. It provides constant light and will never be extinguished. Guard it well, traveler.",

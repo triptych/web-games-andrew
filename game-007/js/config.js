@@ -1,5 +1,7 @@
 // Game configuration and constants
 
+export const VERSION = '1.6.0';
+
 export const CONFIG = {
     // Display settings
     SCREEN_WIDTH: 900,

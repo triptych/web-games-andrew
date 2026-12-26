@@ -6,6 +6,8 @@ export class TextEngine {
     constructor() {
         this.textBuffer = document.getElementById('text-buffer');
         this.textDisplay = document.getElementById('text-display');
+        this.announcement = document.getElementById('announcement');
+        this.reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         this.buffer = []; // Array of text line objects
         this.maxLines = CONFIG.MAX_BUFFER_LINES;
         
@@ -26,7 +28,7 @@ export class TextEngine {
      */
     print(text, options = {}) {
         const colorClass = this.getColorClass(options.color || CONFIG.COLORS.TEXT_PRIMARY);
-        const instant = options.instant || !CONFIG.TYPEWRITER_ENABLED;
+        const instant = options.instant || !CONFIG.TYPEWRITER_ENABLED || this.reducedMotion.matches;
         
         // Word wrap text to fit terminal width
         const lines = this.wordWrap(text, CONFIG.MAX_LINE_WIDTH);
@@ -36,11 +38,13 @@ export class TextEngine {
             lines.forEach(line => {
                 this.addLineToBuffer(line, colorClass);
             });
+            if (options.announce !== false) this.announce(text);
             this.scrollToBottom();
         } else {
             // Queue for typewriter effect
             this.typewriterQueue.push({
                 lines,
+                text,
                 colorClass,
                 lineIndex: 0
             });
@@ -82,7 +86,7 @@ export class TextEngine {
      * Print system message
      */
     printSystem(text) {
-        this.printColored(text, 'TEXT_SYSTEM', true);
+        this.print(text, { color: CONFIG.COLORS.TEXT_SYSTEM, instant: true, announce: !text.startsWith('> ') });
     }
 
     /**
@@ -93,6 +97,7 @@ export class TextEngine {
         lines.forEach(line => {
             this.addLineToBuffer(line, 'text-npc');
         });
+        this.announce(text);
         this.scrollToBottom();
     }
 
@@ -102,6 +107,7 @@ export class TextEngine {
     printNPCName(text) {
         this.addLineToBuffer('', 'text-npc');
         this.addLineToBuffer(text, 'text-npc-name');
+        this.announce(text);
         this.scrollToBottom();
     }
 
@@ -109,12 +115,16 @@ export class TextEngine {
      * Word wrap text to specified width
      */
     wordWrap(text, maxWidth) {
-        const words = text.split(' ');
+        return text.split('\n').flatMap(line => this.wrapLine(line, maxWidth));
+    }
+
+    wrapLine(text, maxWidth) {
+        const words = text.trimEnd().split(' ');
         const lines = [];
-        let currentLine = '';
+        let currentLine = words.shift() || '';
 
         words.forEach(word => {
-            const testLine = currentLine + (currentLine ? ' ' : '') + word;
+            const testLine = currentLine + ' ' + word;
             if (testLine.length <= maxWidth) {
                 currentLine = testLine;
             } else {
@@ -132,6 +142,14 @@ export class TextEngine {
         return lines.length > 0 ? lines : [''];
     }
 
+    announce(text) {
+        if (!this.announcement || !text.trim()) return;
+        const message = document.createElement('div');
+        message.textContent = text;
+        this.announcement.appendChild(message);
+        if (this.announcement.childElementCount > 5) this.announcement.firstElementChild.remove();
+    }
+
     /**
      * Add a line to the text buffer
      */
@@ -140,20 +158,15 @@ export class TextEngine {
         lineElement.className = `text-line ${colorClass}`;
         lineElement.textContent = text;
         this.textBuffer.appendChild(lineElement);
+        this.rememberLine(lineElement);
+    }
 
-        this.buffer.push({
-            text,
-            colorClass,
-            timestamp: Date.now(),
-            element: lineElement
-        });
+    rememberLine(element) {
+        this.buffer.push(element);
 
         // Trim buffer if too large
         if (this.buffer.length > this.maxLines) {
-            const removed = this.buffer.shift();
-            if (removed.element && removed.element.parentNode) {
-                removed.element.parentNode.removeChild(removed.element);
-            }
+            this.buffer.shift().remove();
         }
     }
 
@@ -176,9 +189,7 @@ export class TextEngine {
             this.lastTypeTime = Date.now();
             
             // Create a new line element for typing
-            this.currentLine = document.createElement('div');
-            this.currentLine.className = `text-line ${current.colorClass} typing-cursor`;
-            this.textBuffer.appendChild(this.currentLine);
+            this.createTypingLine(current.colorClass);
         }
     }
 
@@ -219,6 +230,8 @@ export class TextEngine {
                 // Remove typing cursor
                 if (this.currentLine) {
                     this.currentLine.classList.remove('typing-cursor');
+                    this.currentLine.removeAttribute('aria-hidden');
+                    this.rememberLine(this.currentLine);
                 }
                 
                 this.scrollToBottom();
@@ -232,12 +245,11 @@ export class TextEngine {
                     this.currentIndex = 0;
                     
                     // Create new line element
-                    this.currentLine = document.createElement('div');
-                    this.currentLine.className = `text-line ${current.colorClass} typing-cursor`;
-                    this.textBuffer.appendChild(this.currentLine);
+                    this.createTypingLine(current.colorClass);
                 } else {
                     // All lines done, remove from queue
                     this.typewriterQueue.shift();
+                    this.announce(current.text);
                     
                     if (this.typewriterQueue.length > 0) {
                         this.startTypewriter();
@@ -250,6 +262,13 @@ export class TextEngine {
                 }
             }
         }
+    }
+
+    createTypingLine(colorClass) {
+        this.currentLine = document.createElement('div');
+        this.currentLine.className = `text-line ${colorClass} typing-cursor`;
+        this.currentLine.setAttribute('aria-hidden', 'true');
+        this.textBuffer.appendChild(this.currentLine);
     }
 
     /**
@@ -271,6 +290,7 @@ export class TextEngine {
             for (let i = current.lineIndex; i < current.lines.length; i++) {
                 this.addLineToBuffer(current.lines[i], current.colorClass);
             }
+            this.announce(current.text);
         }
 
         this.currentlyTyping = false;
@@ -285,6 +305,7 @@ export class TextEngine {
      */
     clear() {
         this.textBuffer.innerHTML = '';
+        this.announcement?.replaceChildren();
         this.buffer = [];
         this.typewriterQueue = [];
         this.currentlyTyping = false;

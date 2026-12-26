@@ -2,7 +2,9 @@
 
 import { CONFIG } from './config.js';
 import { Inventory } from './inventory.js';
-import { getItem, getItemName } from '../data/items.js';
+import { getItem } from '../data/items.js';
+
+const withoutArticle = term => term.replace(/^the /, '');
 
 export class Parser {
     constructor(world, textEngine, npcSystem = null, saveSystem = null, onRestart = null) {
@@ -49,7 +51,7 @@ export class Parser {
      */
     initCommands() {
         return {
-            'look': () => this.look(),
+            'look': args => args[0] === 'at' ? this.examine(args.slice(1)) : this.look(),
             'examine': (args) => this.examine(args),
             'north': () => this.go(['north']),
             'south': () => this.go(['south']),
@@ -67,6 +69,12 @@ export class Parser {
             'take': (args) => this.take(args),
             'drop': (args) => this.drop(args),
             'use': (args) => this.use(args),
+            'press': args => this.textEngine.print(
+                this.world.temple.press(withoutArticle(args.join(' ')).replace(/ symbol$/, '')),
+                { instant: true }
+            ),
+            'hint': () => this.textEngine.printSystem(this.world.temple.hint()),
+            'epilogue': () => this.textEngine.print(this.world.temple.epilogue(), { instant: true }),
             'combine': (args) => this.combine(args),
             'equip': (args) => this.equip(args),
             'unequip': (args) => this.unequip(args),
@@ -101,7 +109,12 @@ export class Parser {
             return;
         }
 
-        const searchTerm = args.join(' ');
+        const searchTerm = withoutArticle(args.join(' '));
+        const temple = this.world.temple;
+        if (temple.atPedestal() && temple.restored && temple.isPedestal(searchTerm)) {
+            this.textEngine.print(temple.pedestal());
+            return;
+        }
 
         // Try to find item in inventory first
         const invItemId = this.inventory.findItemByName(searchTerm);
@@ -147,7 +160,7 @@ export class Parser {
             return;
         }
 
-        const direction = args[0];
+        const direction = CONFIG.ALIASES[args[0]] || args[0];
         const result = this.world.move(direction);
 
         if (result.success) {
@@ -166,7 +179,7 @@ export class Parser {
             return;
         }
 
-        const searchTerm = args.join(' ');
+        const searchTerm = withoutArticle(args.join(' '));
         const roomItems = this.world.getRoomItems();
         
         // Find item in room
@@ -175,7 +188,11 @@ export class Parser {
             if (item && (item.id === searchTerm || 
                          item.name.toLowerCase().includes(searchTerm) ||
                          item.name.toLowerCase().replace(/\s+/g, '_') === searchTerm)) {
-                
+                if (itemId === 'crystal_of_light' && this.world.temple.restored) {
+                    this.textEngine.printError('The restored Crystal of Light belongs on its pedestal.');
+                    return;
+                }
+
                 const result = this.inventory.addItem(itemId);
                 if (result.success) {
                     this.world.removeItemFromRoom(itemId);
@@ -199,11 +216,16 @@ export class Parser {
             return;
         }
 
-        const searchTerm = args.join(' ');
+        const searchTerm = withoutArticle(args.join(' '));
         const itemId = this.inventory.findItemByName(searchTerm);
         
         if (!itemId) {
             this.textEngine.printError(`You don't have any ${searchTerm}.`);
+            return;
+        }
+
+        if (itemId === 'crystal_of_light' && this.world.temple.atPedestal()) {
+            this.textEngine.print(this.world.temple.fit(itemId, this.inventory));
             return;
         }
 
@@ -246,9 +268,17 @@ export class Parser {
             targetSearch = null;
         }
 
+        itemSearch = withoutArticle(itemSearch);
+        if (targetSearch) targetSearch = withoutArticle(targetSearch);
         const itemId = this.inventory.findItemByName(itemSearch);
         if (!itemId) {
             this.textEngine.printError(`You don't have any ${itemSearch}.`);
+            return;
+        }
+
+        const temple = this.world.temple;
+        if (targetSearch && temple.isPedestal(targetSearch) && temple.accepts(itemId)) {
+            this.textEngine.print(temple.fit(itemId, this.inventory), { instant: true });
             return;
         }
 
@@ -589,6 +619,7 @@ ACTIONS:
   DROP [item] - Drop an item
   USE [item] - Use an item
   USE [item] ON [target] - Use item on something
+  PRESS [symbol] - Press a movable symbol
   COMBINE [item1] WITH [item2] - Combine items
   EQUIP [item] - Equip a weapon or tool
   UNEQUIP [item] - Unequip an item
@@ -605,12 +636,13 @@ SYSTEM:
   SAVES        - List all save slots
   RESTART      - Restart from the beginning
   HELP         - Show this help text
+  HINT         - Ask for a nudge; repeat for more detail
+  EPILOGUE     - Read the ending after restoring the crystal
   CLEAR        - Clear the screen
   QUIT         - Exit the game
 
 ========================================
-TIP: You can click anywhere or press 
-SPACE to skip text animations.
+TIP: Use Skip text or click the transcript to finish an animation.
 ========================================
         `.trim();
         

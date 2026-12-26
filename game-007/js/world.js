@@ -1,6 +1,7 @@
 // World and room management system
 
 import { getItem, getItemName } from '../data/items.js';
+import { TemplePuzzle } from './puzzles.js';
 
 export class World {
     constructor(roomData) {
@@ -9,6 +10,7 @@ export class World {
         this.inventory = null; // Will be set by parser
         this.npcSystem = null; // Will be set by main
         this.initRooms(roomData);
+        this.temple = new TemplePuzzle(this);
     }
 
     /**
@@ -33,7 +35,11 @@ export class World {
             this.rooms.set(room.id, {
                 ...room,
                 visited: false,
-                items: room.items || [],
+                items: [...(room.items || [])],
+                exits: { ...room.exits },
+                examinable: Object.fromEntries(Object.entries(room.examinable || {}).map(
+                    ([key, object]) => [key, { ...object }]
+                )),
                 npcs: room.npcs || []
             });
         });
@@ -74,7 +80,7 @@ export class World {
         if (!room) return "You are nowhere.";
 
         // Check if room is dark and player has no light
-        if (room.dark && this.inventory && !this.inventory.hasLightSource()) {
+        if (this.isDark(room) && !this.hasLight()) {
             return "It is pitch black. You can't see anything. You need a light source.";
         }
 
@@ -84,6 +90,9 @@ export class World {
 
         // Build full description with items and exits
         let fullDesc = description;
+        if (this.temple.restored && room.id === 'inner_sanctum') {
+            fullDesc += '\n\nThe restored Crystal of Light casts a warm glow down the passage. Type EPILOGUE to read the ending again.';
+        }
 
         // Collect items and NPCs for "You can see:" section
         const visibleThings = [];
@@ -159,7 +168,7 @@ export class World {
         }
 
         // Check if new room is dark and player has no light
-        if (newRoom.dark && !this.hasLight()) {
+        if (this.isDark(newRoom) && !this.hasLight()) {
             return {
                 success: false,
                 message: "It is pitch black. You need a light source to go that way."
@@ -168,13 +177,12 @@ export class World {
 
         // Successfully move
         this.currentRoomId = newRoomId;
-        if (!newRoom.visited) {
-            newRoom.visited = true;
-        }
+        const description = this.getRoomDescription();
+        newRoom.visited = true;
 
         return {
             success: true,
-            message: this.getRoomDescription()
+            message: description
         };
     }
 
@@ -183,6 +191,10 @@ export class World {
      */
     hasLight() {
         return this.inventory ? this.inventory.hasLightSource() : true;
+    }
+
+    isDark(room) {
+        return room.dark && !(room.id === 'crypt' && this.temple.restored);
     }
 
     /**
@@ -262,7 +274,11 @@ export class World {
             const aliasMatch = obj.aliases && obj.aliases.some(a => a.toLowerCase().includes(search));
 
             if (nameMatch || aliasMatch) {
-                const result = { description: obj.description };
+                const result = {
+                    description: key === 'pedestal' && this.temple.atPedestal()
+                        ? this.temple.pedestal()
+                        : obj.description
+                };
 
                 // Reveal hidden exit if not already revealed
                 if (obj.revealsExit && !obj.revealed) {
