@@ -8461,3 +8461,6 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **Let something press at random, and reload.** A bot that plays by the rules gives up when it is stuck, which hides soft locks. A random player on the real buttons ([monkey.mjs](../../game-193/dev/monkey.mjs)) found a crash on its first run. It missed two rare locks that a reader found by asking of every choice: can it cost more than you have, and what if there is nothing left to offer?
 - **A review looks where you point it.** Five reviews measured battles and scored a 9.0, and none opened the road map on a phone, where the last stop was covered. List every screen first, then test each one.
 
+### Game 194: Mode-aware picking
+
+[Kaiju Kitbash](../../game-194/kaiju-kitbash.html) reuses the same meshes in the workshop and arena. When walking up a raycast hit’s parent chain, stop at a part only in the workshop. In battle keep walking to the unit, or a click on its torso can return slot 1 instead of tile 4. Test by clicking the miniature itself, not just the tile.
