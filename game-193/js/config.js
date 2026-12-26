@@ -28,7 +28,7 @@ export const RELEASE_AT = 0.35;          // share of HP under which a foe will l
 export const WEAK = 1.5, FED = 0.75;
 
 export const DIFFICULTY = {
-    story: { name: 'Lantern-lit', foe: 0.78, desc: 'For the tale. Foes hit softly and a lost battle can be tried again.' },
-    balanced: { name: 'Ink-stained', foe: 1, desc: 'The intended telling. Plan your strokes.' },
-    strict: { name: 'Bone brush', foe: 1.22, desc: 'Foes hit hard and live long. For players who read every tag.' },
+    story: { name: 'Lantern-lit', foe: 0.7, hp: 0.62, again: 0.12, desc: 'For the tale. Foes are gentler, and a lost battle can be tried again as often as you like, a little easier each time.' },
+    balanced: { name: 'Ink-stained', foe: 1, hp: 1, again: 0.08, desc: 'The intended telling. Plan your strokes.' },
+    strict: { name: 'Bone brush', foe: 1.22, hp: 1.11, again: 0, desc: 'Foes hit hard and live long. For players who read every tag.' },
 };

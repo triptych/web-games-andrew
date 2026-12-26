@@ -11,6 +11,8 @@ import { kitOf } from '../sim/stats.js';
 import { battleMove } from '../sim/bot.js';
 
 const st_ = (n) => innerWidth < 560 ? n.split(' ')[0].replace(/^Yamata.*/, 'Orochi') : n;
+const thin = () => innerWidth < 560, slim = () => thin() || innerHeight < 460;          // a phone held upright: tags become pictures and numbers
+const stIcon = { fray: 'wave', weak: 'willow', curse: 'thorn', burn: 'flame', blank: 'page' };
 const stName = (k) => STATUS[k]?.name || k;
 export class BattleUI {
     constructor(app) { this.app = app; this.who = null; this.sel = null; this.aim = null; this.auto = false; this.hover = null; this.say = null; this.tip = null; }
@@ -34,24 +36,25 @@ export class BattleUI {
         el.hidden = !!v.out; if (v.out) return;
         const ready = this.ready(), u = B_.unit(this.B, id), foe = v.side === 'e', act = ready && this.actor();
         const pct = v.hp / v.maxhp * 100, rel = foe && u && v.alive ? B_.releaseAt(this.B, u) : 0;
-        const sts = Object.keys(v.st).map((k) => `<span class="${STATUS[k]?.bad ? '' : 'good'}">${stName(k)}</span>`).join('') + (v.shield > 0 ? `<span class="shd">Shield ${num(v.shield)}</span>` : '');
+        const sts = Object.keys(v.st).map((k) => `<span class="${STATUS[k]?.bad ? '' : 'good'}">${stName(k)}</span>`).join('') + (v.shield > 0 ? `<span class="shd">${slim() ? '⛨' : 'Shield '}${num(v.shield)}</span>` : '');
         let intent = '';
-        if (foe && ready && v.alive && u) intent = u.collapsed === 1 ? '<span>Down: misses its turn</span>' : u.gone ? '<span>Out of reach</span>' : u.intents.map((it) => this.tag(u, it)).join('');
+        if (foe && ready && v.alive && u) intent = u.collapsed === 1 ? `<span>${slim() ? 'Down' : 'Down: misses its turn'}</span>` : u.gone ? '<span>Out of reach</span>' : u.intents.map((it) => this.tag(u, it)).join('');
         let pv = ''; const s = this.sel && act ? this.skill(this.sel, act) : null;
         if (s || this.sel === 'release') pv = this.preview(act, s, u);
         const can = ready && act && this.valid(act).includes(id);
-        el.className = `unit ${foe ? 'foe' : 'ally'} ${can ? 'hit' : ''} ${can && this.aim === id ? 'aim' : ''} ${!foe && act?.uid === id ? 'turn' : ''} ${!foe && u?.acted && this.B.phase === 'party' ? 'done' : ''}`;
+        const over = 78 - (v.home.y - v.home.h); el.style.setProperty('--it', Math.max(0, over) + 'px');
+        el.className = `unit ${foe && over > 0 && u?.boss ? 'tall ' : ''}${foe ? 'foe' : 'ally'} ${can ? 'hit' : ''} ${can && this.aim === id ? 'aim' : ''} ${!foe && act?.uid === id ? 'turn' : ''} ${!foe && u?.acted && this.B.phase === 'party' ? 'done' : ''}`;
         el.setAttribute('aria-label', `${v.name}, ${v.hp} of ${v.maxhp} HP${foe ? ', ' + EL[v.el].name + ', ' + v.strings + ' strings' : ''}`);
         const beat = foe && v.el !== 'ink' ? overcomeBy(v.el) : null, plea = foe && ready && u && B_.listens(this.B, u) && !B_.pleaMet(this.B, u) ? PLEAS[u.ref][1] : '';
-        if (plea) intent += `<span class="plea">Wants: ${esc(plea)}</span>`;
+        if (plea) intent += slim() ? '<span class="plea">wants…</span>' : `<span class="plea">Wants: ${esc(plea)}</span>`;
         const strs = foe && v.alive ? `<span title="strings">${v.down ? 'down' : '𝄁'.repeat(0) + v.strings + ' string' + (v.strings === 1 ? '' : 's')}</span>` : '';
-        el.innerHTML = v.alive || v.hp > 0 ? `${intent ? `<div class="intent">${intent}</div>` : ''}${pv}<div class="plate"><b>${foe ? `<span class="glyph" style="color:${v.el === 'ink' ? '#fff' : ({ wood: '#8fd0ab', fire: '#ff9a80', earth: '#f0c56d', metal: '#dcd6c8', water: '#9dbbf2' })[v.el]}">${EL[v.el].glyph}</span> ` : ''}${esc(st_(v.name))}</b><div class="hp"><i style="width:${pct}%"></i><u style="width:${Math.min(100, v.shield / v.maxhp * 100)}%"></u>${rel ? `<s style="left:${rel * 100}%"></s>` : ''}</div><span class="hpn">${num(Math.ceil(v.hp))}${foe ? ` · ${strs}` : `<span class="mx"> / ${num(v.maxhp)}</span>`}</span>${beat ? `<span class="beat">weak to <b class="glyph el-${beat}">${EL[beat].glyph}</b> ${EL[beat].name}</span>` : ''}${sts ? `<div class="sts">${sts}</div>` : ''}</div>` : '';
+        el.innerHTML = v.alive || v.hp > 0 ? `${intent ? `<div class="intent">${intent}</div>` : ''}${pv}<div class="plate"><b>${foe && !thin() ? `<span class="glyph" style="color:${v.el === 'ink' ? '#fff' : ({ wood: '#8fd0ab', fire: '#ff9a80', earth: '#f0c56d', metal: '#dcd6c8', water: '#9dbbf2' })[v.el]}">${EL[v.el].glyph}</span> ` : ''}${esc(st_(v.name))}${beat && slim() && !thin() ? ` <span class="glyph mini el-${beat}" title="weak to ${EL[beat].name}">${EL[beat].glyph}</span>` : ''}</b><div class="hp"><i style="width:${pct}%"></i><u style="width:${Math.min(100, v.shield / v.maxhp * 100)}%"></u>${rel ? `<s style="left:${rel * 100}%"></s>` : ''}</div><span class="hpn">${num(Math.ceil(v.hp))}${foe ? (slim() ? `<i class="ticks" aria-label="${v.strings} strings">${'<u></u>'.repeat(Math.max(0, Math.min(8, v.strings)))}</i>` : ` · ${strs}`) : `<span class="mx"> / ${num(v.maxhp)}</span>`}</span>${beat && !slim() ? `<span class="beat">weak to <b class="glyph el-${beat}">${EL[beat].glyph}</b> ${EL[beat].name}</span>` : ''}${foe && thin() ? `<div class="pair"><span class="glyph">${EL[v.el].glyph}</span>${beat ? `<i>◂</i><span class="glyph el-${beat} on" title="weak to ${EL[beat].name}">${EL[beat].glyph}</span>` : ''}</div>` : ''}${sts ? `<div class="sts">${sts}</div>` : ''}</div>` : '';
     }
     tag(u, it) {
-        const up = it.getup ? 'Gets up: ' : '', B = this.B, d = B_.intentDamage(B, u, it), t = it.target && B_.unit(B, it.target), who = it.k === 'all' || it.all ? 'all' : t ? esc(t.name.split(' ')[0]) : '';
-        if (it.k === 'charge') return `<span class="bad">Gathering: ${esc(it.name)}</span>`;
-        if (d) return `<span class="${it.k === 'unleash' || d > (t?.hp || 1e9) * 0.4 ? 'bad' : ''}">${up}<b>${num(d)}</b> → ${who}${it.st ? ` <i>${stName(it.st)}</i>` : ''}</span>`;
-        return `<span>${({ smudge: 'Smudge Flow', heal: 'Mend itself', shield: 'Shield', curse: stName(it.st) + ' → ' + who, summon: 'Call for help', blank: 'Blank → ' + who, buff: 'Grow bold' })[it.k] || esc(it.name)}</span>`;
+        const up = it.getup ? 'Gets up: ' : '', B = this.B, d = B_.intentDamage(B, u, it), t = it.target && B_.unit(B, it.target), who = it.k === 'all' || it.all ? 'all' : t ? (slim() ? `<img class="tf" src="${t.ref === 'hero' ? this.app.heroPor() : por(t.ref)}" alt="${esc(t.name.split(' ')[0])}">` : esc(t.name.split(' ')[0])) : '', sti = it.st ? (slim() && stIcon[it.st] ? ic(stIcon[it.st]) : ` <i>${stName(it.st)}</i>`) : '';
+        if (it.k === 'charge') return `<span class="bad">${slim() ? 'Gathering' : 'Gathering: ' + esc(it.name)}</span>`;
+        if (d) return `<span class="${it.k === 'unleash' || d > (t?.hp || 1e9) * 0.4 ? 'bad' : ''}">${slim() ? (up ? '↑' : '') : up}<b>${num(d)}</b>${slim() ? ' ' : ' → '}${who}${sti}</span>`;
+        return `<span>${({ smudge: 'Smudge Flow', heal: 'Mend itself', shield: 'Shield', curse: slim() && stIcon[it.st] ? ic(stIcon[it.st]) + ' ' + who : stName(it.st) + ' → ' + who, summon: 'Call for help', blank: 'Blank → ' + who, buff: 'Grow bold' })[it.k] || esc(it.name)}</span>`;
     }
     /** What the chosen stroke would do to this figure. */
     preview(a, s, u) {
@@ -74,7 +77,7 @@ export class BattleUI {
     }
 
     // ------------------------------------------------------------------ the hand
-    refresh() { if (!this.B) return; this.layout(); this.hand(); }
+    refresh() { if (!this.B) return; this.layout(); this.hand(); if (slim()) this.wings(); }
     hand() {
         const B = this.B, G = this.G; if (!B) return;
         const ready = this.ready(), a = ready ? this.actor() : null, el = $('#hand');
@@ -91,7 +94,7 @@ export class BattleUI {
             const kit = ['basic', ...kitOf(G, show.ref)]; if (B_.foes(B).some((x) => B_.canRelease(B, x))) kit.push('release'); kit.push('brace');
             cards = kit.map((id, i) => {
                 const sk = id === 'brace' ? { name: 'Brace', el: 'ink', icon: 'shell', desc: `Halve the next blows, a small Shield, 1 Qi. ${B.m.braceFlow ? 'Moves the Flow on a step.' : 'Holds the Flow.'}` } : id === 'release' ? { name: 'Release', el: 'wood', icon: 'crane', desc: 'Speak to a spent foe and let it go. Ends its fight. Compassion instead of Resolve.' } : this.skill(id, show);
-                const on = !!a && (!step || step.s === id) && (id === 'release' ? B_.foes(B).some((x) => B_.canRelease(B, x)) : B_.usable(G, B, a, id)), c = id === 'basic' || id === 'brace' ? '+1' : id === 'release' ? (B.m.releaseQi ? '+' + B.m.releaseQi : 1) : B_.costOf(G, B, show, sk);
+                const on = !!a && (!step || step.any || step.s === id) && (id === 'release' ? B_.foes(B).some((x) => B_.canRelease(B, x)) : B_.usable(G, B, a, id)), c = id === 'basic' || id === 'brace' ? '+1' : id === 'release' ? (B.m.releaseQi ? '+' + B.m.releaseQi : 1) : B_.costOf(G, B, show, sk);
                 const e = id === 'brace' || id === 'release' ? null : B_.strokeEl(B, show, sk.el), grow = on && e && B_.nextFlow(B, e).move === 'grow';
                 return `<button class="card el-${sk.el} ${this.sel === id ? 'sel' : ''} ${grow ? 'grow' : ''} ${step?.s === id ? 'teach' : ''}" data-ui="card:${id}" data-k="card-${id}" ${on ? '' : 'disabled'}><span class="t">${ic(sk.icon)}<span>${esc(sk.name.replace('Duet: ', '♥ '))}</span></span><span class="c">${c}</span>${e ? `<span class="ph el-${e}"><b class="glyph">${EL[e].glyph}</b> ${EL[e].name}</span>` : ''}<span class="d">${id === 'basic' ? 'A plain strike; gives 1 Qi.' : esc(sk.desc)}</span><kbd>${i + 1}</kbd></button>`;
             }).join('');
@@ -106,7 +109,7 @@ export class BattleUI {
     pick(id) {
         const a = this.actor(); if (!this.ready() || !a) return;
         if (this.sel === id) { this.confirm(); return; }
-        if (this.step && this.step.s !== id) return;
+        if (this.step && !this.step.any && this.step.s !== id) return;
         if (id !== 'release' && !B_.usable(this.G, this.B, a, id)) return;
         this.app.audio.fx('tap', { vol: 0.5 });
         if (id === 'brace') { this.go({ t: 'act', u: a.uid, s: 'brace' }); return; }
@@ -138,13 +141,24 @@ export class BattleUI {
         const es = B_.foes(B), a = this.actor(), say = (k) => { if (seen[k]) return false; seen[k] = 1; this.tip = TIPS[k]; this.wings(); return true; };
         if (es.some((f) => f.intents.some((i) => i.k === 'charge' || i.k === 'unleash')) && say('gather')) return;
         if (B.slain.length && say('kill')) return;
+        const aimed = {}; for (const f of es) for (const i of f.intents) if (i.target && B_.intentDamage(B, f, i)) aimed[i.target] = (aimed[i.target] || 0) + 1;
+        if (Object.values(aimed).some((n) => n > 1) && say('two')) return;
         if (es.some((f) => B_.listens(B, f) && !B_.pleaMet(B, f)) && say('listen')) return;
         if (B.flow.n >= 3 && say('flow3')) return;
         if (B_.allies(B).some((u) => u.hp < u.maxhp * 0.45) && Object.values(G.teas).some((n) => n > 0) && !B.tea && say('tea')) return;
         if (B.qi <= 0 && say('qi')) return;
         if (a && ['basic', ...kitOf(G, a.ref)].some((id) => { const k = this.skill(id, a); return k.kind === 'dmg' && es.some((f) => B_.matchup(k.el, f.el) > 1); })) say('overcome');
     }
-    wings() { const w = $('#wings'); if (!w) return; w.innerHTML = this.tip ? `<img src="${por('shou')}" alt=""><p>${txt(this.tip)}</p>${this.step ? '<button class="btn quiet" data-ui="unlesson">I know how</button>' : '<button class="btn quiet" data-ui="tipok" aria-label="Thank you">✓</button>'}` : ''; w.hidden = !this.tip; }
+    /** Her strip. On a phone it is always there, one height, and says something useful when she does not: what a creature wants, or what comes next. */
+    wings() {
+        const w = $('#wings'); if (!w) return; const B = this.B; let html = '';
+        if (this.tip) html = `<img src="${por('shou')}" alt=""><p>${txt(this.tip)}</p>${this.step ? '<button class="btn quiet" data-ui="unlesson">I know how</button>' : '<button class="btn quiet" data-ui="tipok" aria-label="Thank you">✓</button>'}`;
+        else if (slim() && B) {
+            const es = B_.foes(B), f = es.find((u) => u.uid === this.aim && B_.listens(B, u) && !B_.pleaMet(B, u)) || es.find((u) => B_.listens(B, u) && !B_.pleaMet(B, u)), fl = this.ready() ? B.flow : this.flow;
+            html = f ? `<img src="art/pup/${f.ref}.webp" alt="" class="crea"><p><b>${esc(f.name)}</b> would listen. ${esc(PLEAS[f.ref][1])}.</p>` : !thin() ? '' : fl.n ? `<p class="hint">Flow ${fl.n}. <b class="el-${feeds(fl.last)}"><span class="glyph">${EL[feeds(fl.last)].glyph}</span> ${EL[feeds(fl.last)].name}</b> feeds it.</p>` : '<p class="hint">Begin a Flow with any stroke.</p>';
+        }
+        w.innerHTML = html; w.hidden = !html;
+    }
     event(e) { if (e.type === 'rule') this.shout(RULES[e.id].name, 900); if (e.type === 'act' && this.tip) { this.tip = null; this.wings(); } if (e.type === 'flow') { this.flow = { last: e.last, n: e.n }; this.hand(); } if (e.type === 'qi') this.hand(); if (['half', 'say'].includes(e.type)) this.shout(e.text, 2300); if (e.type === 'late') this.shout('The candles are burning low. Foes grow fiercer.', 1800); if (e.type === 'foesturn') { this.hand(); this.clear(); } if (e.type === 'round') this.layout(); }
     clear() { $$('#units .intent, #units .pv').forEach((x) => x.remove()); $$('#units .hit').forEach((x) => x.classList.remove('hit', 'aim')); }
     shout(t, ms = 1800) { const b = $('#banner'); b.innerHTML = `<div>${txt(t)}</div>`; clearTimeout(this.bt); this.bt = setTimeout(() => { b.innerHTML = ''; }, ms / this.app.set.speed + 300); }

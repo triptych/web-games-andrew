@@ -90,7 +90,7 @@ export function makeFoe(G, id, lvl, uid, { hpMul = 1, atkMul = 1, elder = false 
     if (f.boss) { hpMul *= BOSS.hp; atkMul *= BOSS.atk; }
     if (elder) { hpMul *= 1.75; atkMul *= 1.12; }
     if (G.scroll > 1) { hpMul *= 1 + 0.06 * (G.scroll - 1); atkMul *= 1 + 0.06 * (G.scroll - 1); }
-    const hp = Math.round(FOE_BASE.hp * p * f.hp * hpMul * (0.5 + 0.5 * d));
+    const hp = Math.round(FOE_BASE.hp * p * f.hp * hpMul * (DIFFICULTY[G.diff]?.hp ?? 1));
     return {
         uid, side: 'e', ref: id, name: elder ? 'Elder ' + f.name.replace(/^The /, '') : f.name, el: f.el, lvl, hp, maxhp: hp, atk: FOE_BASE.atk * p * f.atk * atkMul * d, guard: FOE_BASE.guard * p * f.guard,
         strings: f.strings + (elder ? 1 : 0), maxStrings: f.strings + (elder ? 1 : 0), elder, collapsed: 0, st: {}, shield: 0, acts: f.acts || 1, intents: [], alive: true, boss: !!f.boss, elite: !!f.elite, trait: f.trait || null,

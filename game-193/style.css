@@ -115,3 +115,18 @@ label.set { display: flex; justify-content: space-between; align-items: center; 
 #app, .view, #stage { overflow: clip; }
 @media (max-width: 560px) { .unit.foe:has(.plea) + .unit.foe:has(.plea) .intent { transform: translate(-58%, -54px); } .unit .sts span { font-size: .6rem; padding: 0 2px; } }
 @media (max-height: 460px) and (orientation: landscape) { .pick .btn { padding: 6px 8px; gap: 2px; } .pick .ic { width: 34px; height: 34px; } .pick p { font-size: .84rem; line-height: 1.1; } .sheet > .body { padding: 6px 14px; } .sheet > .body > p { margin: 2px 0 5px; font-size: .92rem; } .unit .hpn { font-size: .64rem; } }
+
+/* the strip above the hand on phones; toasts at the foot, where no title is */
+#battle { position: absolute; } .unit .mini { display: inline; background: #f6ecd6; border-radius: 3px; padding: 0 2px; font-size: .95em; } .ticks { display: inline-flex; gap: 2px; margin-left: 5px; vertical-align: -1px; } .ticks u { width: 2px; height: 9px; background: #f1e3c5; } .intent .tf { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; vertical-align: -5px; border: 1px solid #4a2c1c; } .intent .ic { width: 17px; height: 17px; vertical-align: -3px; background: #f6ecd6; border-radius: 50%; }
+#toasts { top: auto; bottom: calc(22px + var(--sb)); }
+@media (max-width: 559.9px) {
+    #battle #wings { position: relative; left: 0; top: 0; width: 100%; flex: none; height: 76px; border-width: 0 0 0 5px; border-radius: 0; box-shadow: none; border-top: 3px solid #4a2c1c; padding: 4px 8px; animation: none; overflow: hidden; } #battle #wings[hidden] { display: flex; visibility: hidden; }
+    #wings p { font-size: .93rem; line-height: 1.16; max-height: 100%; overflow-y: auto; } #wings .hint { text-align: center; color: var(--dim); } #wings .crea { border-radius: 6px; object-fit: contain; background: #efe3c8; }
+    #hand { border-top: 1px solid var(--line); } #hand .list { height: 250px; max-height: 32vh; grid-auto-rows: minmax(74px, 1fr); align-content: stretch; } .wheel { width: 100px; height: 92px; } .unit .hpn { white-space: nowrap; } .intent .plea { max-width: none; } .unit.foe:has(.plea) + .unit.foe:has(.plea) .intent { transform: translateX(-50%); } .intent { gap: 2px; } .intent span { padding: 0 5px; }
+}
+.unit.tall .intent { bottom: auto; top: var(--it, 0); flex-direction: row; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 130%; }
+@media (max-width: 559.9px) { #battle #wings { height: 84px; } #wings p { font-size: .88rem; line-height: 1.13; } .card { padding: 4px 7px; } .card .ph { position: absolute; right: 7px; top: 27px; font-size: .74rem; } .card .t { font-size: .94rem; min-height: 30px; padding-right: 26px; } .card .d { font-size: .77rem; line-height: 1.13; margin-top: 7px; padding-right: 0; -webkit-line-clamp: 2; } .unit.tall .intent { max-width: 190px; } #hand .list { height: 254px; } }
+@media (max-width: 559.9px) { .unit .plate .mini { position: absolute; right: 2px; top: 2px; line-height: 1.15; font-size: .8em; } .unit.foe .plate b { padding-right: 13px; } }
+.unit .pair { font-size: .74rem; line-height: 1.05; } .unit .pair i { font-style: normal; opacity: .75; margin: 0 2px; } .unit .pair .on { background: #f6ecd6; border-radius: 3px; padding: 0 2px; }
+@media (max-width: 559.9px) { .unit.foe .plate b { padding-right: 0; font-size: .7rem; } }
+@media (max-height: 460px) and (orientation: landscape) { .unit .plate .mini { display: inline; } .unit .plate .sts { display: none; } .intent .plea { width: auto; } }

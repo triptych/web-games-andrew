@@ -8,12 +8,13 @@ Six puppets hold something in front of themselves. For those the body comes from
 between the two pictures. Also cuts the stage props and scenery flats. Polygons are in tenths of the puppet's own box.
 """
 import json, os, sys
+from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage as nd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from export import cut, fit, cells
-HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.normpath(os.path.join(HERE, '..', '..', 'art')); RAW = sys.argv[1]
+HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.normpath(os.path.join(HERE, '..', '..', 'art')); RAW = sys.argv[1] if len(sys.argv) > 1 else '.'
 SHEET = ['hero-warrior', 'hero-healer', 'oye', 'killa', 'sunniva', 'shiori']
 ell = lambda x, y, a, b: [(x + a * np.cos(t), y + b * np.sin(t)) for t in np.linspace(0, 6.28, 40)]
 # name: [(part, kind, polygon, pivot, radius of body kept under the joint, z, polygon removed from the body or None = the same)]
@@ -55,6 +56,43 @@ R = {
     'void1': [('arm', 'arm', [(0, 5.3), (1, 5.3), (2, 3.8), (2.6, 4.6), (2.9, 7.4), (2.9, 9), (0, 9)], (2.4, 4.3), .9, 1, None), ('back', 'arm2', [(8, 3.8), (9, 5.3), (10, 5.3), (10, 9), (7.1, 9), (7.1, 7.4), (7.4, 4.6)], (7.6, 4.3), .9, 1, None)],
     'void2': [('arm', 'arm', [(0, 5.6), (2.6, 5), (2.9, 5.9), (1.2, 7.4), (0, 7.4)], (2.6, 5.45), .35, 1, None)],
 }
+H, A, A2, T, M, W1, W2, WH = 'head', 'arm', 'arm2', 'tail', 'maw', 'wing', 'wing2', 'whip'
+R.update({
+    'kappa': [(H, H, [(0, 0), (7, 0), (7, 2.2), (5.6, 3.2), (4.4, 3.5), (1, 3.6), (0, 2)], (4.6, 3.1), .8, 1, None), (A, A, [(0, 4.9), (2.4, 4.6), (3.6, 3.7), (3.6, 5.3), (1.9, 7.4), (0, 7.4)], (3.2, 4.4), .5, 1, None)],
+    'kasa': [(T, T, [(3.2, 6.2), (6.2, 6.2), (6.2, 10), (3.2, 10)], (5, 6.4), .4, -1, None), (A, A, [(6.2, 5.3), (9, 5.6), (9, 7), (6.6, 6.9)], (6.7, 5.7), .3, 1, None)],
+    'wisp': [(T, T, [(7.2, 4.8), (10, 4.8), (10, 8.6), (7.1, 8.6)], (7.2, 7.7), .5, 1, None), (A, A, [(0, 5.2), (3.3, 5.2), (3.3, 6.9), (2.6, 7.2), (3.1, 10), (0, 10)], (3.2, 6.3), .4, 1, None)],
+    'jackalope': [(H, H, [(0, 0), (8, 0), (8, 2.4), (5, 4), (4, 4.3), (0, 4)], (4.3, 3.9), .9, 1, None), (A, A, [(0, 4.9), (2.8, 5), (3.2, 6), (2.6, 7.4), (1.4, 7.4), (0, 6.5)], (3, 5.6), .5, 1, None)],
+    'domovoi': [(H, H, [(3.4, .9), (8, .9), (8, 3), (7, 3.6), (6.9, 5.3), (5, 6), (4, 4.4), (3.4, 3)], (6, 3.6), .9, 1, [(3.4, .9), (8, .9), (7.8, 2.8), (6.6, 3.4), (4, 3.4)]), (A, A, [(0, 0), (3, 0), (3, 4), (3.4, 4.8), (4.3, 5), (4.3, 6), (3.3, 6), (3.6, 8.6), (3.6, 9.7), (1.6, 9.7), (1.9, 5.6), (1.2, 5)], (4, 5.4), .5, 1, None)],
+    'duende': [(H, H, [(1.3, 0), (10, 0), (10, 3), (9.2, 4.7), (6.5, 3.9), (6.3, 5), (4.6, 5.6), (3.6, 4.6), (1.3, 3.8)], (5.6, 4.7), .6, 1, None), (A, A, [(0, 3.8), (3, 3.8), (4.6, 6.2), (4.4, 8.5), (3, 8.5), (2.6, 6.6), (0, 5.4)], (4.5, 7), .5, 1, None)],
+    'tsuchigumo': [(A2, A2, [(7, 1.9), (7.9, 2.6), (10, 6), (10, 10), (8, 10), (7.4, 5)], (7.2, 3.2), .4, -1, None), (A, A, [(0, 1.5), (3, 1.1), (3.4, 3), (2.9, 4.2), (2.6, 9), (0, 10)], (3.2, 3.6), .5, 1, None), (H, M, [(2.5, 3.6), (5.4, 3.6), (5.4, 6.4), (4.6, 8), (2.4, 8)], (4.6, 5), 0, 1, [])],
+    'cusith': [(T, T, [(6.8, 0), (10, 0), (10, 4.6), (8, 4.4), (8.1, 3.2), (6.8, 2)], (8.1, 3.7), .5, -1, None), (H, M, [(0, 0), (3, 0), (3.6, 1.6), (2.9, 3.4), (1.4, 4), (0, 3)], (2.9, 2.4), .8, 1, [(0, 0), (2.5, 0), (2.6, 1.8), (1.4, 3), (0, 2.7)])],
+    'kitsunebi': [(T, T, [(6.5, 0), (9.2, 0), (9.3, 5.6), (7, 5.4), (6.6, 4.6)], (7, 5), .5, -1, None), (H, M, [(1.6, .8), (4.2, .8), (4.2, 4.4), (3, 5), (1.6, 4.4)], (2.9, 4.3), .7, 1, None)],
+    'tikbalang': [(A2, A2, [(7.2, 2.3), (8.6, 2.4), (10, 6), (10, 8), (7.8, 8), (8, 5)], (7.4, 2.7), .5, 1, None), (H, M, [(1.4, 0), (8, 0), (8, 2.4), (5.6, 2.4), (4.6, 2.6), (1.4, 2.6)], (5, 2.3), .7, 1, None), (A, A, [(0, 5.8), (2.6, 3.6), (3.9, 2.3), (4.3, 3.4), (3, 5.8), (2, 7.6), (0, 7.4)], (3.9, 2.8), .5, 1, None)],
+    'kelpie': [(T, T, [(8, 3.9), (10, 4.2), (10, 9.4), (8.2, 9)], (8.2, 4.4), .5, -1, None), (H, M, [(0, 0), (5, 0), (5, 3.2), (3.2, 3), (2, 3.8), (0, 4.4)], (2.6, 2.9), 1, 1, [(0, 0), (2.4, 0), (2.6, 1.6), (1.6, 3.2), (0, 3.9)]), (A, A, [(0, 4.6), (1.7, 4.7), (2, 5.6), (3.2, 8.3), (1, 8), (0, 7.6)], (2, 5.4), .5, 1, None)],
+    'draugr': [(H, H, [(4, 0), (6.3, 0), (6.3, 2), (5.7, 2.9), (4.6, 2.9), (4, 1.6)], (5.2, 2.2), .7, 1, None), (A, A, [(0, 1.9), (2.2, 2.1), (3.2, 4.5), (4.3, 4.2), (4.4, 5.2), (3.4, 6.8), (2.6, 6.7), (0, 4)], (4.1, 4.8), .5, 1, None)],
+    'karkinos': [(A2, A2, [(7.4, 2.7), (9, 3), (9, 5.2), (8.3, 6), (7.2, 5.9), (7.2, 5)], (7.5, 5.5), .4, 1, None), (A, A, [(0, 0), (5.6, 0), (5.6, 3), (3, 4), (2.2, 4.5), (2.9, 5), (2.6, 5.9), (1, 5.6), (.7, 4)], (2.5, 5.4), .4, 1, None)],
+    'ahuizotl': [(T, WH, [(5.8, 0), (10, 0), (10, 6.6), (7.6, 6.7), (7, 5.6), (7.4, 4)], (7.1, 6), .5, -1, None), (H, M, [(0, .4), (2.9, .4), (2.9, 3.2), (1.6, 4.4), (0, 3.8)], (2.4, 3.2), .7, 1, None)],
+    'siren': [(A2, W2, [(6.4, 2.4), (7.2, 1), (10, 1), (10, 7.6), (7.6, 7.4), (7, 4)], (6.6, 2.8), .5, 1, None), (A, W1, [(0, 1), (2.6, 1), (3.6, 2.4), (3, 4), (2.6, 7.6), (0, 7.6)], (3.4, 2.8), .5, 1, None), (H, H, [(3.4, 0), (6.6, 0), (6.6, 2.2), (5.8, 2.7), (4, 2.6), (3.4, 1.6)], (5, 2.4), .6, 1, None)],
+    'ghoul': [(H, M, [(1.8, 0), (4.6, 0), (4.6, 2.6), (3.4, 3.2), (1.8, 2.8)], (4, 2), .6, 1, None), (A2, A2, [(2.6, 5), (4.6, 4.2), (5.8, 4), (5.6, 5.2), (4.8, 6.6), (4.5, 7.8), (2.6, 7.6)], (5.4, 4.4), .4, 1, None), (A, A, [(0, 3.5), (3.6, 3.4), (4.8, 3), (4.9, 4.6), (2, 5.3), (0, 5.5)], (4.5, 3.9), .4, 1, None)],
+    'manticore': [(T, WH, [(3.6, 0), (10, 0), (10, 4.4), (8.9, 4.9), (7.8, 4.6), (7.6, 3), (3.6, 2.6)], (8.6, 4.5), .4, -1, None), (H, M, [(0, 2.7), (3.8, 2.7), (4.2, 4.8), (3.7, 7), (2.4, 8), (.6, 6.6), (0, 4.8)], (3.4, 4.8), .6, 1, [(0, 2.7), (3.6, 2.7), (3.7, 4.4), (2.6, 6.2), (.5, 6), (0, 4.8)])],
+    'scorpionman': [(T, WH, [(6.8, 1.4), (10, 1.4), (10, 6), (8.6, 6.6), (8.4, 5), (6.8, 3.2)], (8.9, 5.8), .5, -1, None), (H, H, [(2.6, 0), (5.1, 0), (5.1, 2.8), (4.2, 3.6), (3, 3.4), (2.6, 2)], (4, 2.8), .6, 1, None), (A, A, [(0, 1), (2.3, 1), (2.9, 3.9), (2.9, 4.6), (2.3, 7.3), (.9, 7.2), (0, 4.4)], (2.9, 4.2), .3, 1, None)],
+    'salamander': [(T, T, [(0, 5.3), (3.6, 5.3), (3.4, 6.6), (1.8, 7), (1.6, 9.6), (0, 9)], (3.3, 6.1), .5, 1, None), (H, M, [(0, 1), (3, 1), (3.2, 3.4), (1.6, 3.2), (0, 2.7)], (2.9, 2.4), .6, 1, None)],
+    'sphinx': [(T, T, [(6.8, 4.4), (8.6, 4.4), (8.6, 9.6), (6.4, 9.6), (7.2, 8)], (6.7, 9), .4, -1, None), (A, W2, [(3.3, 5), (4.6, 1.5), (9.6, 0), (10, .6), (8, 3.8), (6, 5.6), (4.6, 6.3)], (3.8, 5), .7, -1, None), (H, H, [(0, 1), (3.2, 1), (3.3, 5), (0, 5)], (1.6, 4), .9, 1, [(0, 1), (3.2, 1), (3.2, 3.6), (0, 3.6)])],
+    'yeti': [(A2, A2, [(6.9, 2), (8.4, 3), (10, 6), (10, 8), (7.9, 8), (7.8, 6), (7.2, 4.4)], (7.1, 3), .6, 1, None), (A, A, [(0, 3.6), (1.6, 2.6), (3, 2.5), (3.1, 4.6), (2.2, 6), (1.9, 8.3), (0, 8.3)], (2.5, 3.2), .6, 1, None), (H, H, [(2, 0), (5, 0), (5, 2), (4.2, 3.4), (2.2, 3.3), (2, 2)], (4, 2.4), .7, 1, None)],
+    'yukionna': [(H, H, [(4.2, 0), (6.8, 0), (6.6, 2), (5.6, 2.5), (4.4, 2.2)], (5.6, 2.2), .6, 1, None), (A, A, [(0, .6), (4.2, 1.6), (4.1, 2.8), (4.8, 3.3), (5, 5), (4.9, 7.4), (3, 7.4), (3.2, 4), (2.4, 3.5), (0, 3.5)], (4.7, 3.2), .5, 1, None)],
+    'krampus': [(T, T, [(7.9, 4.2), (10, 4.2), (10, 7.2), (8, 7)], (8, 6.6), .4, -1, None), (H, M, [(2, 0), (6.7, 0), (6.7, 1), (5, 1.6), (5, 3), (3.6, 3.4), (2.9, 4.3), (2, 4.2)], (4.7, 2.8), .7, 1, None), (A, A, [(0, 2.6), (2, 2.9), (2.8, 4.6), (4.3, 4.4), (4.3, 5.4), (3.5, 6.4), (2.2, 6), (2.2, 8.2), (1.4, 8.2), (1.5, 5.2), (0, 3.6)], (4.1, 4.9), .5, 1, None)],
+    'strix': [(A2, W2, [(10.2, -.2), (6.2, -.2), (5.95, 3.3), (6, 6.2), (10.2, 6.5)], (6, 4.6), .5, -1, None), (A, W1, [(-.2, -.2), (3.9, -.2), (4.1, 3.3), (4.1, 6.2), (-.2, 6.5)], (4.1, 4.6), .5, -1, None)],
+    'griffin': [(T, T, [(8, 3.8), (10, 3.8), (10, 7.4), (7.8, 7.4)], (8, 6.7), .4, -1, None), (A2, W2, [(3.9, 4.6), (4.1, 1.8), (8, 0), (10, 0), (10, 2), (8, 4.6), (6, 5.6), (4.6, 5.4)], (4.4, 4.8), .7, 1, None), (H, M, [(1.4, 1.4), (4, 1.4), (4, 3), (3.4, 4), (2.4, 4), (1.4, 3.2)], (3.2, 3.6), .7, 1, None), (A, A, [(0, 3.6), (1.3, 3.6), (1.6, 5), (2.4, 5.6), (2.2, 6.6), (1, 6.2), (0, 4.8)], (2.3, 6), .4, 1, None)],
+    'jiangshi': [(H, H, [(4.2, 0), (8.6, 0), (8.4, 1.9), (7.4, 2.3), (6, 2.3), (4.2, 2)], (7, 2), .6, 1, None), (A, A, [(0, 2.4), (4, 2.3), (6.3, 2.3), (6.8, 4.6), (2.6, 4.8), (0, 4.4)], (6.7, 3.2), .7, 1, None)],
+    'camazotz': [(A2, W2, [(6.7, 3.2), (7, 0), (10, 1), (10, 8), (9, 8), (8, 6), (7.5, 4.6)], (6.8, 3.4), .5, -1, None), (A, W1, [(0, 0), (3, 0), (3.5, 3.2), (2.6, 4.8), (2.5, 5.9), (1, 8), (0, 8)], (3.4, 3.4), .5, -1, None), (H, M, [(3.5, .4), (6.1, .4), (6, 2.6), (5, 3.4), (3.5, 3)], (5, 2.8), .6, 1, None)],
+    'banshee': [(H, H, [(1, 0), (10, 0), (10, 3.2), (5, 2.6), (3.4, 2.4), (1.8, 2.2)], (3.2, 2), .7, 1, None)],
+    'gargoyle': [(A2, W2, [(4.3, 3.6), (2.6, -.1), (6.5, -.2), (10.2, 3), (10.2, 8.6), (8.4, 8.4), (7, 5), (5.4, 4.6)], (5, 3.7), .6, -1, None), (H, M, [(0, 1.2), (3.2, 1.2), (3.4, 3.4), (2.4, 4.8), (0, 4.7)], (3, 3.4), .7, 1, None)],
+    'dullahan': [(T, T, [(8.2, 4), (10, 4), (10, 8), (8.6, 7.6)], (8.4, 4.6), .5, -1, None), (H, M, [(0, 1.6), (2.4, 1.6), (3, 3), (2.6, 4.2), (1, 5), (0, 4.6)], (2.4, 3.8), .7, 1, None), (A, A, [(2, 0), (3.8, 0), (5, 1.2), (5, 2.2), (3.9, 2.2), (2.8, 2.3), (2, 2.3)], (4.8, 1.6), .4, 1, None)],
+    'doll': [(A2, A2, [(10, 7.6), (10, 6), (7.6, 3.2), (6.3, 2.4), (5.8, 3.1), (7.2, 5), (8.4, 7.6)], (6.2, 2.8), .5, 1, None), (H, H, [(3.4, 0), (6.6, 0), (6.6, 2.1), (5.4, 2.5), (4.6, 2.5), (3.4, 2)], (5, 2.3), .5, 1, None), (A, A, [(0, 7.6), (0, 6), (2.4, 3.2), (3.7, 2.4), (4.2, 3.1), (2.8, 5), (1.6, 7.6)], (3.8, 2.8), .5, 1, None)],
+    'moth': [(A, W1, [(-.2, -.2), (3.4, -.2), (4.6, 2), (4.7, 9), (-.2, 10.2)], (4.7, 4.5), .3, -1, None), (A2, W2, [(10.2, -.2), (6.6, -.2), (5.4, 2), (5.3, 9), (10.2, 10.2)], (5.3, 4.5), .3, -1, None)],
+    'unfinished': [(H, H, [(4.6, 0), (8, 0), (8, 1.6), (7, 2.6), (5.6, 2.8), (4.8, 2)], (6, 2.4), .6, 1, None), (A, A, [(0, 0), (1.6, 0), (1.7, 4), (3.6, 3.9), (3.7, 4.8), (1.9, 5), (2.4, 9.9), (1.4, 9.9), (.6, 5), (0, 3.6)], (3.6, 4.4), .5, 1, None)],
+    'crane': [(A2, W2, [(4.8, 3), (7, 0), (8.4, 0), (7.4, 3), (10.2, 2.4), (10.2, 3.4), (8, 5.3), (6.5, 5.6), (5.6, 4.4)], (5.6, 4.4), .6, -1, None), (H, M, [(1, 1.2), (3.3, 1.2), (4.1, 4.4), (3.2, 4.4), (2.6, 2.4), (1.2, 3)], (3.8, 4.4), .4, 1, None), (A, A, [(0, 3.8), (3, 4), (3.2, 5), (1.6, 5.2), (0, 4.4)], (3.2, 4.6), .4, 1, None)],
+})
 BODY2 = {'shiori': 'rig-bodies-2'}
 
 
@@ -87,9 +125,9 @@ def second(name, w, h):
     return out.crop((round(pad * sx), round(pad * sy), round((pad + dw) * sx), round((pad + dh) * sy))).resize((w, h), Image.LANCZOS)
 
 
-def main():
-    out = os.path.join(ART, 'rig'); os.makedirs(out, exist_ok=True); meta = {}
-    for name, parts in R.items():
+def rig(name):
+    out = os.path.join(ART, 'rig'); parts = R[name]; meta = {}
+    if True:
         src = Image.open(os.path.join(ART, 'pup', name + '.webp')).convert('RGBA'); w, h = src.size
         a = clean(np.array(src)); Image.fromarray(a).save(os.path.join(ART, 'pup', name + '.webp'), quality=88, method=6)
         two = name in SHEET; body = clean(np.array(second(name, w, h))) if two else a.copy()
@@ -114,15 +152,45 @@ def main():
         body[..., 3] = np.clip(keepa * 255, 0, 255)
         l, n = nd.label(body[..., 3] > 40); s = nd.sum(body[..., 3] > 40, l, range(1, n + 1)); small = np.isin(l, [i + 1 for i in range(n) if s[i] < .004 * w * h]); body[..., 3] = np.where(small, 0, body[..., 3])
         Image.fromarray(body).save(os.path.join(out, name + '-body.webp'), quality=88, method=6); meta[name] = ps
-    sizes = {}
-    for f, ids in {'props-1': ['phoenix', 'tiger', 'wave', 'mountain', 'boulder', 'shell'], 'props-2': ['lotus', 'bell', 'star', 'sun', 'condor', 'willow'], 'props-3': ['armink', 'armred', 'snowcloud', 'flat7', 'fox', 'cranes'], 'flats-1': ['flat1', 'flat2', 'flat3', 'flat4', 'flat5', 'flat6']}.items():
+    return meta
+
+
+PROPS = {'props-1': ['phoenix', 'tiger', 'wave', 'mountain', 'boulder', 'shell'], 'props-2': ['lotus', 'bell', 'star', 'sun', 'condor', 'willow'], 'props-3': ['armink', 'armred', 'snowcloud', 'flat7', 'fox', 'cranes'], 'flats-1': ['flat1', 'flat2', 'flat3', 'flat4', 'flat5', 'flat6']}
+
+
+def nobase(p, keep=5):
+    """The printed sheet left some props standing on a slab of bare card: take away what is card-coloured and touches the bottom."""
+    a = np.array(p); rgb = a[..., :3].astype(int); card = (np.abs(rgb - [250, 240, 222]).max(-1) < 34) & (a[..., 3] > 100); l, n = nd.label(card); low = set(l[-10:].ravel()) - {0}
+    slab = np.isin(l, list(low)); rest = (a[..., 3] > 100) & ~slab; border = nd.binary_dilation(nd.binary_opening(rest, iterations=2), iterations=keep)
+    lowpart = np.arange(a.shape[0])[:, None] > a.shape[0] * .6
+    a[..., 3] = np.where(lowpart & (slab | (a[..., 3] <= 100)) & ~border, 0, a[..., 3]); p = Image.fromarray(a); return p.crop(p.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox())
+
+
+def props(f):
+    sizes = {}; ids = PROPS[f]
+    if True:
         im = Image.open(os.path.join(RAW, f + '.png')).convert('RGB')
         for pid, (c, fo) in zip(ids, cells(im, 3, 2, 0 if f != 'flats-1' else .01)):
             if f != 'flats-1': c = c.crop((14, 14, c.width - 14, c.height - 14)); fo = None
             p = fit(cut(c, fo), 460 if pid.startswith('flat') else 420); p = Image.fromarray(clean(np.array(p))) if pid not in ('phoenix', 'condor', 'armred') else p
+            if pid in ('wave', 'flat2'): p = nobase(p.crop((0, 0, p.width, p.height - (10 if pid == 'flat2' else 0))))
             os.makedirs(os.path.join(ART, 'prop'), exist_ok=True); p.save(os.path.join(ART, 'prop', pid + '.webp'), quality=86, method=6); sizes[pid] = list(p.size)
+    return sizes
+
+
+def main():
+    os.makedirs(os.path.join(ART, 'rig'), exist_ok=True); meta = {}; sizes = {}
+    js = os.path.join(HERE, '..', '..', 'js', 'view', 'rig.js'); only = [n for n in os.environ.get('ONLY', '').split(',') if n]
+    if only:                                                    # just these puppets; the rest of rig.js stays
+        old = open(js).read(); meta = json.loads(old.split('RIG = ')[1].split(';\n')[0]); sizes = json.loads(old.split('PROP = ')[1].split(';\n')[0]); PROPS.clear()
+        for n in [n for n in R if n not in only]: R.pop(n)
+    with ProcessPoolExecutor() as ex:
+        a = [ex.submit(rig, n) for n in R]; b = [ex.submit(props, f) for f in PROPS]
+        for j in a: meta.update(j.result())
+        for j in b: sizes.update(j.result())
     with open(os.path.join(HERE, '..', '..', 'js', 'view', 'rig.js'), 'w') as fh:
         fh.write('// written by dev/art/rig.py. Each part: id, kind, pivot x y, z, then its box, all in shares of the puppet.\nexport const RIG = ' + json.dumps(meta) + ';\nexport const PROP = ' + json.dumps(sizes) + ';\n')
 
 
-main()
+if __name__ == '__main__':
+    main()

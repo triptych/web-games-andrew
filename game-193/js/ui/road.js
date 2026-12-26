@@ -6,6 +6,7 @@ import { QUESTS } from '../sim/data/quests.js';
 import { EVENTS } from '../sim/data/events.js';
 import { FOES } from '../sim/data/foes.js';
 import { COMPANIONS } from '../sim/data/companions.js';
+import { DIFFICULTY } from '../config.js';
 import { FINAL_CHOICE } from '../sim/data/story.js';
 import { MATS, MEALS } from '../sim/data/base.js';
 import * as J from '../sim/journey.js';
@@ -46,7 +47,16 @@ export class RoadUI {
         return { title: Q.title, icon: 'heart', body: `<div class="talk">${face}<div class="grow"><p>${txt(Q.after)}</p><p>${txt(Q.q)}</p></div></div><div class="grid" style="margin-top:10px">${Q.a.map((a, i) => { const k = KEEPSAKES[q.who][i]; return `<button class="tile" data-ui="questend:${i}" data-k="q${i}"><div><b class="brush">${txt(a[0])}</b><p>You keep <b>${k.name}</b>, for good: ${k.desc}</p></div></button>`; }).join('')}</div>` };
     }
     questEnd(i) { const who = this.G.J.quest.who, Q = QUESTS[who]; if (this.app.do({ t: 'quest', i }, { hold: true })) { closeSheet('quest', true); talk(this.app, [{ who, warm: true, text: Q.a[i][1] }], () => this.app.refresh(), { names: { [who]: COMPANIONS[who].name }, last: 'On we go, together' }); } }
-    p_retry() { const j = this.G.J; return { cls: 'narrow', title: 'The curtain falls', body: '<p style="font-size:1.12rem">But it is only paper. We can raise it again.</p>' + (this.G.diff === 'story' ? '' : '<p class="dim">Once a journey the company may try the same battle again, patched up.</p>'), foot: `<button class="btn" ${doo({ t: 'retry', yes: false })}>Go home to the fire</button><button class="btn red" ${doo({ t: 'retry', yes: true })} data-k="again">Raise the curtain again</button>` }; }
+    p_retry() { const j = this.G.J; return { cls: 'narrow', title: 'The curtain falls', body: '<p style="font-size:1.12rem">But it is only paper. We can raise it again.</p>' + (this.G.diff === 'story' ? '' : '<p class="dim">Once a journey the company may try the same battle again, patched up.</p>') + (DIFFICULTY[this.G.diff].again ? '<p>The children in the front row have started shouting advice. It helps: the foes are a little weaker each time.</p>' : '') + ((j.tries || 0) >= 1 ? `<div class="talk" style="align-items:center"><img src="${por('shou')}" alt="" style="width:84px"><p>${this.advice()}</p></div>` : ''), foot: `<button class="btn" ${doo({ t: 'retry', yes: false })}>Go home to the fire</button><button class="btn red" ${doo({ t: 'retry', yes: true })} data-k="again">Raise the curtain again</button>` }; }
+    /** After a second loss: one thing that would really help, from what is lying unused. */
+    advice() {
+        const G = this.G, st = G.stations, teas = Object.values(G.teas).reduce((a, b) => a + b, 0);
+        if (!H.atGate(G) && G.hero.level < 40 && G.res.karma >= H.levelCost(G.hero.level)) return '"You have karma in your bowl," says Grandmother Shou, from somewhere. "*Sit down* and use it. Then try."';
+        if (H.atGate(G)) return '"You are standing at a gate," says Grandmother Shou. "Come home and go through it. There is no shame in home."';
+        if (st.forge && G.hero.temper < st.forge.lvl) return '"Your blades are soft," says Grandmother Shou. "The Forge is *there*. It is large. It has a chimney."';
+        if (!teas) return '"You went without *tea*?" says Grandmother Shou. Nobody can look at her.';
+        const r = Object.keys(G.regions).filter((x) => G.regions[x].done).pop(); return `"Walk an easier road first," says Grandmother Shou. "${r ? REGIONS[r - 1].name + ' has an echo in it these days. Good practice.' : 'Build something. Breathe. Go again.'}"`;
+    }
     p_fate() {
         const G = this.G, b = G.J.fate, f = FOES[b];
         if (b === 'void2') {

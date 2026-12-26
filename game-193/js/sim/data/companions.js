@@ -10,7 +10,7 @@ const C = (id, o) => ({ id, ...o });
 export const COMPANIONS = Object.fromEntries([
     C('mei', {
         name: 'Mei Lian', age: 25, role: 'Herbalist', el: 'wood', color: '#3f7d5c', joins: 0,
-        stats: { hp: 0.95, might: 0.6, brush: 0.95, mercy: 1.25, guard: 0.9, grace: 1 },
+        stats: { hp: 1, might: 0.6, brush: 1.05, mercy: 1.3, guard: 0.9, grace: 1 },
         skills: ['mei1', 'mei2', 'mei3', 'mei4'], basic: 'Lantern Tap',
         passive: { id: 'tend', name: 'Tending', desc: 'At the start of each round the most hurt ally heals a little.' },
         dojo: 'mercy', gift: 'herb',
@@ -82,7 +82,7 @@ export const COMPANIONS = Object.fromEntries([
     }),
     C('idris', {
         name: 'Idris', age: 28, role: 'Astronomer', el: 'fire', color: '#c8402a', joins: 4,
-        stats: { hp: 0.88, might: 0.6, brush: 1.35, mercy: 0.75, guard: 0.8, grace: 1.15 },
+        stats: { hp: 1, might: 0.6, brush: 1.4, mercy: 0.8, guard: 0.95, grace: 1.2 },
         skills: ['idris1', 'idris2', 'idris3', 'idris4'], basic: 'Spark',
         passive: { id: 'kindling', name: 'Kindling', desc: 'Burns set by the party hurt 50% more.' },
         dojo: 'brush', gift: 'grain',

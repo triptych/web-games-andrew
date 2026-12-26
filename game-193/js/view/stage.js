@@ -2,7 +2,7 @@
 // events one after another. Reads the simulation, never changes it. `vm` is what the audience has seen so far; the DOM
 // follows vm, so a number never drops before the blow lands.
 import { Puppet, loadPuppet, prop } from './puppet.js';
-import { signature } from './props.js';
+import { signature, foeWay } from './props.js';
 import { EL, CHARACTERS } from '../sim/data/elements.js';
 import { FOES } from '../sim/data/foes.js';
 import { REALMS } from '../sim/data/base.js';
@@ -123,7 +123,7 @@ export class Stage {
         case 'act': {
             const t = e.to && this.vm[e.to]?.pup, foe = this.order.map((i) => this.vm[i]).filter((u) => u.side === 'e' && u.alive).map((u) => u.pup), pals = this.order.map((i) => this.vm[i]).filter((u) => u.side === 'p' && u.alive).map((u) => u.pup);
             this.actor = p; this.actEl = e.el; p.flip = 1;
-            const ts = e.target === 'foes' ? foe : e.target === 'allies' ? pals : t ? [t] : [p], sig = signature(this, e.s, { from: p, ts, el: e.el, e });
+            const ts = e.target === 'foes' ? foe : e.target === 'allies' ? pals : t ? [t] : [p], sig = signature(this, e.s === 'basic' ? 'basic:' + v.ref : e.s, { from: p, ts, el: e.el, e });
             if (e.duet) { this.quake = 1; const h = this.order.map((i) => this.vm[i]).find((u) => u.ref === 'hero')?.pup; if (h && h !== p) this.swing(h, W * 0.09); }
             if (sig) return sig;
             const goes = e.kind === 'dmg' && e.target === 'foe' && t;
@@ -163,6 +163,7 @@ export class Stage {
         case 'foesturn': return 220;
         case 'foeact': {
             const t = e.to && this.vm[e.to]?.pup; p.flip = 1; this.num(p, e.name, 'move'); this.actEl = v.el; if (e.k === 'unleash') { p.gather = 0; this.tween(p, { glow: 0 }, 600); }
+            const aim = t || this.order.map((i) => this.vm[i]).find((u) => u.side === 'p' && u.alive)?.pup, way = v.boss ? 0 : foeWay(this, v.ref, p, aim, e); if (way) { if (e.k === 'unleash') this.quake = 1; return way; }
             if (['hit', 'unleash', 'all', 'steal'].includes(e.k)) {
                 const reach = t && !e.all ? -(Math.max(0, p.x - t.x - (t.w + p.w) * 0.4)) : -W * 0.08, d = e.k === 'unleash' ? 300 : 190;
                 const far = v.ref === 'umibozu' || v.ref === 'ifrit', stay = far || ['orochi', 'leshy', 'void1', 'void2'].includes(v.ref); if (v.ref === 'orochi') p.strike = [0, 5, 6, 1, 3][Math.floor(Math.random() * 5)];

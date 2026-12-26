@@ -120,6 +120,60 @@ if (want('rules')) {
     }
     ok(told > 400 && lies === 0, `no foe ever does what its tag did not say (${told} actions, ${lies} lies)`);
 }
+if (want('marks')) {
+    section('every mark does what it says');
+    // one battle, twice: with the mark and without. set() prepares both; play() acts; read() measures.
+    const two = (id, set, play, read, list = ['yeti'], o = {}) => [[], [id]].map((marks) => {
+        const G = Gm.newGame(11); G.hero.level = 20; G.hero.el = o.el || 'metal'; for (const c of ['mei', 'oye', 'killa', 'idris']) G.comp[c].joined = true; G.party = o.party || ['oye']; const sk = o.skills || ['ember', 'crescent', 'willow', 'rain']; for (const k of sk) G.hero.skills[k] = { rank: 1, tech: null }; G.hero.loadout = sk;
+        G.J = { marks, region: 1, freed: o.freed || 0, slain: o.slain || 0, hp: {}, rules: [] }; for (const f of o.spirits || []) G.spirits[f] = 1; Bt.startBattle(G, { list, lvl: 28, kind: o.kind || 'fight', rules: [] }); for (const u of G.B.units) { u.crit = o.crit || 0; if (u.side === 'p') { u.might *= 40; u.brush *= 40; } else { u.hp *= 60; u.maxhp *= 60; } } if (set) set(G, G.B); G.events.length = 0; play?.(G, G.B); return read(G, G.B);
+    });
+    const A = (G, u, s, to = 'e0') => { const k = Gm.act(G, { t: 'act', u, s, ...(to ? { to } : {}) }); if (!k) throw new Error('mark test: refused ' + s); }, end = (G) => Gm.act(G, { t: 'end' }), hp = (n = 'e0') => (G, B) => Bt.unit(B, n).hp, lost = (n = 'e0') => (G, B) => Bt.unit(B, n).maxhp - Bt.unit(B, n).hp, burn = (v = 40, n = 3) => (G, B) => { Bt.foes(B)[0].st.burn = { n, v }; };
+    const down = (G, B) => Bt.cut(G, B, Bt.foes(B)[0], 9), ratio = (r, a, b = a) => r[1] / r[0] >= a - 0.02 && r[1] / r[0] <= b + 0.02;
+    let r; const M = (id, c, m) => { done.add(id); ok(c, `${id}: ${m} (${JSON.stringify(r)})`); }, done = new Set();
+    r = two('longline', (G, B) => { B.flow = { last: 'wood', n: 2 }; }, (G) => A(G, 'p0', 'ember'), lost()); M('longline', ratio(r, 1.52 / 1.36), '+8% per step of Flow');
+    r = two('wetbrush', null, null, (G, B) => B.flow.n); M('wetbrush', r[0] === 0 && r[1] === 2, 'a Flow of 2 to begin');
+    r = two('brokenline', (G, B) => { B.flow = { last: 'wood', n: 3 }; }, (G) => A(G, 'p0', 'crescent'), hp('e1'), ['yeti', 'yeti']); M('brokenline', r[1] < r[0], 'breaking the Flow hurts the other foe too');
+    r = two('echo', (G, B) => { B.flow = { last: 'wood', n: 4 }; }, (G) => A(G, 'p0', 'ember'), (G, B) => B.flow.n); M('echo', r[0] === 0 && r[1] === 2, 'Flow restarts at 2');
+    r = two('widdershins', (G, B) => { B.flow = { last: 'earth', n: 2 }; }, (G) => A(G, 'p0', 'ember'), (G, B) => B.flow.n); M('widdershins', r[0] === 1 && r[1] === 3, 'the Flow grows backwards');
+    r = two('fourstroke', (G, B) => { B.flow = { last: 'wood', n: 3 }; }, (G) => A(G, 'p0', 'ember'), (G, B) => B.chars); M('fourstroke', r[0] === 0 && r[1] === 1, 'a character at 4');
+    r = two('scissors', null, (G) => A(G, 'p0', 'crescent'), lost()); M('scissors', ratio(r, 1.25), '+25% from cutting strokes');
+    r = two('looseknot', null, null, (G, B) => Bt.foes(B)[0].strings); M('looseknot', r[1] === r[0] - 1, 'a string already cut');
+    r = two('heapofsticks', null, down, (G, B) => lost()(G, B) / Bt.foes(B)[0].maxhp); M('heapofsticks', r[0] === 0 && near(r[1], 0.07), '7% torn off');
+    r = two('interrupt', (G, B) => { B.qi = 1; me(G).hp = 50; Bt.foes(B)[0].intents = [{ k: 'charge', name: 'x', target: 'p0' }]; }, down, (G, B) => [B.qi, me(G).hp]); M('interrupt', r[1][0] === r[0][0] + 3 && r[1][1] > r[0][1], '3 Qi and mending');
+    r = two('gravity', (G, B) => { B.qi = 1; }, (G, B) => { down(G, B); A(G, 'p1', 'basic'); }, (G, B) => [B.qi, Bt.unit(B, 'e1').strings, lost()(G, B)], ['yeti', 'yeti']); M('gravity', r[1][0] === r[0][0] + 2 && r[1][1] === r[0][1] - 1 && r[1][2] > r[0][2] * 1.1, '2 Qi, a string, 25% more');
+    r = two('tinder', null, (G) => A(G, 'p0', 'ember'), (G, B) => Bt.foes(B)[0].st.burn.v); M('tinder', ratio(r, 2), 'Burns twice as strong');
+    r = two('lampoil', null, (G, B) => { A(G, 'p1', 'basic'); }, (G, B) => Bt.foes(B)[0].st.burn?.n || 0, ['yeti'], { party: ['idris'] }); const r2 = two('lampoil', null, (G) => A(G, 'p0', 'ember'), (G, B) => Bt.foes(B)[0].st.burn.n); M('lampoil', r[0] === 0 && r[1] > 0 && r2[1] === r2[0] + 1, 'every Fire stroke Burns, a turn longer');
+    r = two('spreading', burn(), down, (G, B) => Bt.unit(B, 'e1').st.burn?.v || 0, ['yeti', 'yeti']); const r3 = two('spreading', burn(100), end, lost()), r4 = two('spreading', (G, B) => { burn()(G, B); const f = Bt.foes(B)[0]; f.hp = 1; }, (G) => A(G, 'p0', 'basic'), (G, B) => Bt.unit(B, 'e1').st.burn?.v || 0, ['yeti', 'yeti']); M('spreading', r[0] === 0 && r[1] === 40 && r3[0] === 100 && r3[1] === 200 && r4[1] === 40, 'jumps on a Collapse and on leaving; a lone foe Burns double');
+    r = two('smoke', null, (G) => A(G, 'p0', 'ember'), (G, B) => !!Bt.foes(B)[0].st.weak); M('smoke', !r[0] && r[1], 'Burning foes are Weak');
+    r = two('crackers', burn(50), (G) => A(G, 'p0', 'basic'), (G, B) => [lost()(G, B), !!Bt.foes(B)[0].st.burn]); M('crackers', near(r[1][0] - r[0][0], 50) && r[1][1], 'the Burn goes off and stays lit');
+    r = two('thickpaper', null, null, (G) => me(G).maxhp); M('thickpaper', ratio(r, 1.18), '+18% HP');
+    r = two('overflow', null, (G) => A(G, 'p0', 'rain', 'p0'), (G) => me(G).shield); M('overflow', r[0] === 0 && r[1] > 0, 'spare healing is a Shield');
+    r = two('needlework', (G) => { me(G).hp = 20; }, (G) => A(G, 'p0', 'rain', 'p0'), lost()); M('needlework', r[0] === 0 && r[1] > 20, 'healing strikes');
+    r = two('shellgame', (G, B) => { if (!me(G).shield) return; Bt.foes(B)[0].intents = [{ k: 'hit', name: 'x', pow: 1, target: 'p0' }]; }, end, (G, B) => lost()(G, B)); M('shellgame', r[0] === 0 && r[1] > 0, 'what the Shield stops goes back');
+    r = two('secondskin', (G, B) => { me(G).hp = 1; Bt.foes(B)[0].intents = [{ k: 'hit', name: 'x', pow: 3, target: 'p0' }]; }, end, (G) => [me(G).alive, me(G).hp >= me(G).maxhp * 0.49, !!me(G).st.might]); M('secondskin', !r[0][0] && r[1].every(Boolean), 'up again, half HP, Bold');
+    r = two('goodmanners', null, null, (G, B) => Bt.releaseAt(B, Bt.foes(B)[0])); M('goodmanners', near(r[1] - r[0], 0.12), 'listens at 12% more');
+    r = two('gifts', (G, B) => { B.qi = 2; me(G).hp = 40; me(G, 1).hp = 40; const f = Bt.foes(B)[0]; f.hp = 1; B.poured = true; }, (G) => A(G, 'p0', 'release'), (G, B) => [B.qi, me(G, 1).hp], ['yeti', 'yeti']); M('gifts', r[1][0] === r[0][0] + 3 && r[1][1] > 40, 'mends the party; 2 Qi instead of costing 1');
+    r = two('reputation', null, (G) => A(G, 'p0', 'basic'), lost(), ['yeti'], { freed: 3, spirits: ['kasa', 'wisp'] }); M('reputation', ratio(r, 1.14), '4% each and 1% a kind');
+    r = two('eyetoeye', null, (G) => A(G, 'p0', 'basic'), lost()); M('eyetoeye', ratio(r, 1.28), '+28% against one'); r = two('eyetoeye', null, (G) => A(G, 'p0', 'basic'), lost(), ['yeti', 'yeti']); ok(ratio(r, 1), 'eyetoeye: nothing against two');
+    r = [[], ['eye']].map((marks) => { const G = Gm.newGame(3); G.J = { marks, freed: 0, slain: 0 }; return St.statsOf(G, 'hero').crit; }); M('eye', near(r[1] - r[0], 0.12), '+12% critical chance');
+    r = two('trophy', null, (G) => A(G, 'p0', 'basic'), lost(), ['yeti'], { slain: 5 }); M('trophy', ratio(r, 1.2), '4% each');
+    r = two('laststand', (G) => { me(G).hp = 10; }, (G) => A(G, 'p0', 'basic'), lost()); M('laststand', ratio(r, 1.4), '+40% with someone low');
+    r = two('encore', (G, B) => { Bt.foes(B)[0].hp = 1; }, (G) => A(G, 'p0', 'basic'), (G) => me(G).acted, ['yeti', 'yeti']); M('encore', r[0] && !r[1], 'acts again');
+    r = two('breathing', (G, B) => { B.flow = { last: 'wood', n: 2 }; }, (G) => A(G, 'p0', 'brace', null), (G, B) => B.flow.n); M('breathing', r[0] === 2 && r[1] === 3, 'bracing moves the Flow');
+    r = two('deepbreath', null, null, (G, B) => B.qi); M('deepbreath', r[1] === r[0] + 2, '2 more Qi');
+    r = two('fullcup', (G, B) => { B.qi = 6; }, (G) => A(G, 'p0', 'ember'), lost()); M('fullcup', ratio(r, 1.3), '+30% at 6 Qi'); r = two('fullcup', (G, B) => { B.qi = 5; }, (G) => A(G, 'p0', 'ember'), lost()); ok(ratio(r, 1), 'fullcup: nothing at 5');
+    r = two('emptycup', (G, B) => { B.qi = 2; }, (G) => A(G, 'p0', 'basic'), (G, B) => [lost()(G, B), Bt.foes(B)[0].strings]); M('emptycup', near(r[1][0], r[0][0] * 2, 0.03) && r[1][1] === r[0][1] - 1, 'double, and a string');
+    r = two('wellspring', (G, B) => { B.qi = 2; }, (G) => { A(G, 'p1', 'oye2'); end(G); }, (G, B) => [B.qi, lost()(G, B)]); M('wellspring', r[1][0] === r[0][0] + 1 && r[1][1] > r[0][1] * 1.05, 'a Qi a round, 20% on dear strokes');
+    r = two('phoenixscript', (G, B) => { B.flow = { last: 'earth', n: 4 }; }, (G) => A(G, 'p0', 'crescent'), (G, B) => Bt.unit(B, 'e1').st.burn?.n || 0, ['yeti', 'yeti']); M('phoenixscript', r[0] === 0 && r[1] === 4, 'any character sets all Burning for 4');
+    r = two('cutloose', null, down, (G, B) => Bt.canRelease(B, Bt.foes(B)[0])); const r5 = two('cutloose', (G) => { me(G).hp = 20; }, down, (G) => me(G).hp, ['leshy'], { kind: 'boss' }); M('cutloose', !r[0] && r[1] && r5[1] > r5[0], 'any Collapsed foe listens; lords mend you');
+    r = two('livingletters', (G, B) => { B.flow = { last: 'wood', n: 2 }; me(G, 1).hp = 50; }, (G) => A(G, 'p0', 'ember'), (G) => me(G, 1).hp); M('livingletters', r[1] > r[0], 'the Flow mends');
+    r = two('courtesy', down, (G) => A(G, 'p0', 'basic'), (G) => G.events.some((e) => e.type === 'hit' && e.crit)); M('courtesy', !r[0] && r[1], 'always critical');
+    r = two('unbrokenbreath', (G, B) => { B.flow = { last: 'wood', n: 2 }; B.qi = 4; }, (G) => A(G, 'p0', 'ember'), (G, B) => B.qi); M('unbrokenbreath', r[1] === r[0] + 1, '1 Qi back');
+    r = two('hearth', (G, B) => { burn(100)(G, B); Bt.foes(B)[0].intents = []; me(G).hp = 40; me(G, 1).hp = 40; }, end, (G) => me(G).hp + me(G, 1).hp); M('hearth', near(r[1] - r[0], 50, 0.03), 'half the Burn mends');
+    r = two('bothhands', null, (G) => A(G, 'p0', 'basic'), lost(), ['leshy'], { kind: 'boss' }); M('bothhands', ratio(r, 1.25), '+25% against a lord');
+    { const g = [[], ['warmsoup']].map((marks) => { const G = Gm.newGame(5); G.flags.prologue = true; Gm.act(G, { t: 'setout', region: 1 }); G.J.pick = null; G.J.marks = marks; Gm.act(G, { t: 'go', i: 0 }); for (const u of G.B.units) if (u.side === 'p') u.hp = 30; for (const f of Bt.foes(G.B)) f.hp = 1; Gm.act(G, { t: 'act', u: 'p0', s: 'basic', to: 'e0' }); if (G.B.phase === 'party') Gm.act(G, { t: 'act', u: 'p1', s: 'basic', to: Bt.foes(G.B)[0].uid }); Gm.act(G, { t: 'curtain' }); return G.J.hp.hero; }); r = g; M('warmsoup', near(r[1] - r[0], 0.12), '12% after a battle'); }
+    ok(Object.keys(MARKS).every((id) => done.has(id)), 'all of them: ' + Object.keys(MARKS).filter((id) => !done.has(id)).join(' '));
+}
 if (want('home')) {
     section('home');
     let G = Gm.newGame(1);

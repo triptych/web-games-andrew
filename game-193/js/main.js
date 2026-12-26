@@ -59,7 +59,7 @@ app.enter = function (evs) {
 const feel = { build: 'build', temper: 'metal', carve: 'wood', cook: 'fire', brew: 'water', learn: 'scroll', deepen: 'scroll', tech: 'brush', level: 'heal', node: 'gong', perk: 'build', insight: 'gong', collect: 'coins', goal: 'coins', bought: 'coins', gift: 'heal', mark: 'brush', helper: 'release', step: 'scroll', setout: 'curtain', realm: 'break' };
 app.note = function (e) {
     const G = this.G, a = this.audio; if (feel[e.type]) a.fx(feel[e.type], { vol: 0.7 });
-    if (e.type === 'art') toast(`${ic(ARTS[e.k].icon)} ${ARTS[e.k].name} is now ${e.lv}`);
+    if (e.type === 'art') { (this.arts ||= {})[e.k] = e.lv; clearTimeout(this.artT); this.artT = setTimeout(() => { const a2 = this.arts; this.arts = null; if (a2 && this.mode !== 'battle') toast(Object.entries(a2).map(([k, l]) => `${ic(ARTS[k].icon)} ${ARTS[k].name} ${l}`).join(' &nbsp; ')); }, 500); }
     if (e.type === 'level') toast(`Level ${e.level}. ${e.level % 5 === 0 ? 'You stand at a gate.' : 'The world leans in a little.'}`);
     if (e.type === 'collect' && e.h >= 1) this.away = e;
     if (e.type === 'goal') { G.flags.praise = (G.flags.praise || 0) + 1; toast(`${txt(PRAISE[G.flags.praise % PRAISE.length])}<br><small>${Object.entries(e.got).map(([k, v]) => `${ic(MATS[k].icon)} ${num(v)}`).join(' &nbsp; ')}</small>`); }

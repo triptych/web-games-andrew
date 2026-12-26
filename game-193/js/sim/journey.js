@@ -54,7 +54,7 @@ export function setOut(G, r, echo = 0) {
     if (G.J || G.B || G.camp || !canGo(G, r) || (r && echo > maxEcho(G, r)) || G.pendingInsight) return false;
     const road = r ? roadOf(G, r) : 'far', friend = r ? questReady(G) : null;
     if (echo && road === 'near') return false;
-    G.J = { region: r, road, rules: r ? rulesFor(r, road, echo) : [], walker: G.walker && G.spirits[G.walker] ? G.walker : null, whet: G.whet, echo: r ? echo : 0, path: r ? makePath(G.rng, r, road) : null, quest: null, at: null, marks: [], hp: {}, meal: G.meal, freed: 0, slain: 0, pick: null, event: null, shop: null, seenEvents: [], floor: 0, retries: { story: 99, balanced: 1, strict: 0 }[G.diff] * (r && echo >= 5 ? 0 : 1), got: {}, chosen: [] };
+    G.J = { region: r, road, rules: r ? [...new Set([...rulesFor(r, road, echo), ...(G.scroll > 1 ? [ECHO_RULES[(r * 2 + G.scroll + (road === 'far' ? 1 : 0)) % 4]] : [])])] : [], walker: G.walker && G.spirits[G.walker] ? G.walker : null, whet: G.whet, echo: r ? echo : 0, path: r ? makePath(G.rng, r, road) : null, quest: null, at: null, marks: [], hp: {}, meal: G.meal, freed: 0, slain: 0, pick: null, event: null, shop: null, seenEvents: [], floor: 0, retries: { story: 99, balanced: 1, strict: 0 }[G.diff] * (r && echo >= 5 ? 0 : 1), got: {}, chosen: [] };
     G.meal = null; G.whet = null; G.flags.set = true;
     if (friend) { const row = G.J.path[2]; row[G.rng.int(0, row.length - 1)] = { ...row[0], k: 'quest', who: friend, to: row[0].to }; for (const n of row) if (n.k === 'quest') n.to = row.length > 1 ? [...new Set(row.flatMap((x) => x.to))].sort() : n.to; }
     if (G.copied) { G.J.marks.push(G.copied); G.copied = null; }
@@ -82,7 +82,7 @@ function fightList(G, n, k) {
     for (let i = 0; i < size; i++) out.push(i < 2 || rng.chance(0.6) ? pool[i % pool.length] : rng.pick(R.foes));
     return out;
 }
-function fight(G, o) { const J = G.J; o = { rules: J.rules, ...o }; if (J.rules.includes('elders') && o.kind === 'fight') o.elder = true; G.J.setup = { o, hp: { ...G.J.hp }, teas: { ...G.teas } }; startBattle(G, o); }
+function fight(G, o) { const J = G.J; J.tries = 0; o = { rules: J.rules, ...o }; if (J.rules.includes('elders') && o.kind === 'fight') o.elder = true; G.J.setup = { o, hp: { ...G.J.hp }, teas: { ...G.teas } }; startBattle(G, o); }
 
 export function go(G, i) {
     const J = G.J;
@@ -91,12 +91,12 @@ export function go(G, i) {
     J.chosen.push(i);
     const n = J.path[J.at.y][i], R = region(J.region), lvl = lvlAt(G, J.at.y);
     ev(G, 'step', { k: n.k });
-    if (n.k === 'fight') fight(G, { kind: 'fight', list: fightList(G, n, 'fight'), lvl, bg: R.bg });
+    if (n.k === 'fight') fight(G, { gentle: J.region === 1 && J.road === 'near' && !G.regions[1]?.near ? [0.3, 0.3, 0.2, 0.1, 0][Math.min(4, J.at.y)] : 0, kind: 'fight', list: fightList(G, n, 'fight'), lvl, bg: R.bg });
     if (n.k === 'elite') fight(G, { kind: 'elite', list: fightList(G, n, 'elite'), lvl: lvl + 1, bg: R.bg, elder: J.road === 'near' });
     if (n.k === 'gate') fight(G, { kind: 'elite', list: fightList(G, n, 'gate'), lvl: endLvl(R.id, 'near'), bg: R.bg, hpMul: R.id === 1 ? 0.75 : 0.95, atkMul: R.id === 1 ? 0.85 : 1 });
     if (n.k === 'quest') J.quest = { who: n.who, step: 0 };
     if (n.k === 'boss') fight(G, { kind: 'boss', list: [R.boss], lvl: endLvl(R.id, 'far', J.echo), bg: R.bg });
-    if (n.k === 'event') { const pool = EVENTS.filter((e) => !J.seenEvents.includes(e.id) && !(G.lastEvents || []).includes(e.id)); const e = G.rng.pick(pool.length ? pool : EVENTS); J.event = e.id; J.seenEvents.push(e.id); G.lastEvents = [...(G.lastEvents || []), e.id].slice(-6); }
+    if (n.k === 'event') { const pool = EVENTS.filter((e) => (e.scroll || 1) <= G.scroll && !J.seenEvents.includes(e.id) && !(G.lastEvents || []).includes(e.id)); const e = G.rng.pick(pool.length ? pool : EVENTS); J.event = e.id; J.seenEvents.push(e.id); G.lastEvents = [...(G.lastEvents || []), e.id].slice(-6); }
     if (n.k === 'chest') { const s = matScale(R.id) * 1.35 ** J.echo; const m = R.mats[G.rng.int(0, 1)]; loot(G, m, 7 * s); loot(G, 'coin', 12 * s); loot(G, 'page', 1 + (gather(G).pages || 0) + (G.rng.chance(0.4) ? 1 : 0)); offerMarks(G, 0.3); }
     if (n.k === 'rest') J.rest = true;
     if (n.k === 'shop') J.shop = makeShop(G);
@@ -242,7 +242,8 @@ export function retry(G, yes) {
     if (!yes) { endJourney(G, false); return true; }
     J.retries--; J.hp = { ...J.setup.hp }; G.teas = { ...J.setup.teas };
     for (const id of ['hero', ...G.party]) J.hp[id] = Math.max(0.6, J.hp[id] ?? 1);
-    startBattle(G, J.setup.o);
+    J.tries = (J.tries || 0) + 1; const ease = (1 - (DIFFICULTY[G.diff].again || 0)) ** J.tries;                     // the children in the front row shout advice
+    startBattle(G, { ...J.setup.o, hpMul: (J.setup.o.hpMul || 1) * ease, atkMul: (J.setup.o.atkMul || 1) * ease });
     return true;
 }
 /** The lord of the land is on its knees. slay or free: each gives its own lasting boon (the first time). */

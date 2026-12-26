@@ -20,17 +20,17 @@ export const unit = (B, uid) => B.units.find((u) => u.uid === uid);
 export const foes = (B) => alive(B, 'e');
 export const allies = (B) => alive(B, 'p');
 
-export function startBattle(G, { kind = 'fight', list, lvl, bg = '1', party = null, hpMul = 1, atkMul = 1, say = null, rules = [], elder = false, lesson = false }) {
+export function startBattle(G, { kind = 'fight', list, lvl, bg = '1', party = null, hpMul = 1, atkMul = 1, say = null, rules = [], elder = false, lesson = false, gentle = 0 }) {
     const m = gather(G), has = (r) => rules.includes(r);
     if (has('thinair')) m.qiMax = (m.qiMax || 0) - 2;
     if (has('dry')) m.qiStart = (m.qiStart || 0) - 1;
     const ids = party || ['hero', ...G.party];
     const B = G.B = {
-        kind, bg, lvl, rules, lesson: lesson ? 0 : null, round: 0, phase: 'party', units: [], qi: QI.start + (m.qiStart || 0), qiMax: QI.max + (m.qiMax || 0),
+        kind, bg, lvl, rules, lesson: lesson ? 0 : null, gentle, round: 0, phase: 'party', units: [], qi: QI.start + (m.qiStart || 0), qiMax: QI.max + (m.qiMax || 0),
         flow: { last: null, n: 0 }, best: 0, tea: false, freed: [], slain: [], firstUsed: false, revived: false, unbroken: false, m, nextUid: 0, chars: 0, say, lastSkill: null,
     };
     ids.forEach((id, i) => B.units.push(makeAlly(G, id, 'p' + i, m)));
-    list.forEach((id, i) => { const f = addFoe(G, B, id, lvl, { hpMul, atkMul, elder: elder && i === 0 }); if (has('stiff')) f.strings = ++f.maxStrings; if (has('remembers') && f.boss) f.acts++; if (has('nightmarket')) f.shield = Math.round(f.maxhp * 0.12); });
+    list.forEach((id, i) => { const f = addFoe(G, B, id, lvl, { hpMul, atkMul: atkMul * (1 - gentle), elder: elder && i === 0 }); if (has('stiff')) f.strings = ++f.maxStrings; if (has('remembers') && f.boss) f.acts++; if (has('nightmarket')) f.shield = Math.round(f.maxhp * 0.12); });
     for (const f of foes(B)) G.seen[f.ref] = { met: 0, slain: 0, freed: 0, ...G.seen[f.ref] }, G.seen[f.ref].met++;
     if (m.flowStart) { B.flow.last = fedBy(B.units[0].el === 'ink' ? 'wood' : B.units[0].el); B.flow.n = Math.min(2, m.flowStart); }
     for (const u of allies(B)) {
@@ -44,7 +44,9 @@ export function startBattle(G, { kind = 'fight', list, lvl, bg = '1', party = nu
     if (say) ev(G, 'say', { text: say });
     const swift = foes(B).filter((f) => f.trait === 'swift');
     planIntents(G, B);
+    B.soon = [];
     if (swift.length) { ev(G, 'swift', { uids: swift.map((f) => f.uid) }); for (const f of swift) for (const it of f.intents) if (f.alive) foeMove(G, B, f, it); }
+    frayNow(G, B);
     newRound(G, B);
     return B;
 }
@@ -86,6 +88,7 @@ function newRound(G, B) {
     if (B.round > 1) planIntents(G, B);
     const er = foes(B).find((f) => f.trait === 'erase' && !f.collapsed);
     if (er && B.round > 1) { const t = G.rng.pick(allies(B)); if (t) { t.st.blank = { n: 1 }; ev(G, 'status', { uid: t.uid, st: 'blank', on: true }); } }
+    if (B.lesson !== null && LESSON[B.lesson]?.any) for (const f of foes(B)) f.hp = Math.min(f.hp, Math.round(f.maxhp * 0.07));      // one stroke would do it, either way
     if (B.round === LATE + 1) ev(G, 'late');
     ev(G, 'round', { n: B.round });
 }
@@ -114,7 +117,9 @@ function planIntents(G, B) {
 }
 /** Who a blow is for: whoever is Standing Out, else a friend at random. Decided when the tag is written, and shown on it. */
 function aimAt(G, B, keep = null) {
-    const p = allies(B), t = p.find((u) => u.st.taunt) || (keep && p.find((u) => u.uid === keep)) || G.rng.pick(p);
+    let p = allies(B); const stand = p.find((u) => u.st.taunt);
+    if (B.gentle && !stand && p.length > 1) { const free = p.filter((u) => !foes(B).some((f) => f.intents.some((i) => i.target === u.uid))); if (free.length) p = free; }
+    const t = stand || (keep && p.find((u) => u.uid === keep)) || G.rng.pick(p);
     return t?.uid ?? null;
 }
 /** Somebody stands out, or falls: every tag that named another is written again, in front of the player. */
@@ -270,7 +275,7 @@ function hurtFoe(G, B, u, f, v, o = {}) {
         if (half.act === 'buff') addSt(G, f, 'might', 3);
         if (half.act === 'heal') { const h = Math.round(f.maxhp * 0.12); f.hp += h; ev(G, 'heal', { uid: f.uid, v: h }); }
     }
-    if (B.lesson !== null) f.hp = Math.max(f.hp, Math.round(f.maxhp * 0.22));
+    if (B.lesson !== null && B.lesson < LESSON.length) f.hp = Math.max(f.hp, 2);
     if (f.hp <= 0) fell(G, B, f, u);
     return v;
 }
@@ -389,7 +394,7 @@ export function battleAct(G, cmd) {
     const B = G.B;
     if (!B || B.phase !== 'party') return false;
     if (cmd.t === 'unlesson') { B.lesson = null; return true; }
-    if (B.lesson !== null) { const l = LESSON[B.lesson]; if (l && cmd.t === 'act' && cmd.u === l.u && cmd.s === l.s) B.lesson++; else B.lesson = null; }
+    if (B.lesson !== null) { const l = LESSON[B.lesson]; if (l && cmd.t === 'act' && (l.any || (cmd.u === l.u && cmd.s === l.s))) B.lesson++; else B.lesson = null; }
     if (cmd.t === 'end') { endParty(G, B); return true; }
     if (cmd.t === 'tea') return drinkTea(G, B, cmd);
     const u = unit(B, cmd.u);
@@ -496,9 +501,9 @@ function drinkTea(G, B, { id, to }) {
 // ------------------------------------------------------------------ the foes' turn
 function endParty(G, B) {
     B.phase = 'foes';
-    ev(G, 'foesturn');
+    ev(G, 'foesturn'); B.soon = [];                        // Frayed by a foe takes hold when they have all moved, so every tag stays true
     // burning, on both sides
-    for (const f of foes(B)) if (f.st.burn) hurtFoe(G, B, null, f, f.st.burn.v || f.maxhp * 0.04, { el: 'fire', dot: true });
+    for (const f of foes(B)) if (f.st.burn) hurtFoe(G, B, null, f, (f.st.burn.v || f.maxhp * 0.04) * (B.m.burnSpread && foes(B).length === 1 ? 2 : 1), { el: 'fire', dot: true });
     settle(G, B); if (B.phase !== 'foes') return;
     for (const f of foes(B)) {
         if (!f.alive) continue;
@@ -518,9 +523,11 @@ function endParty(G, B) {
         if (u.side === 'p') u.shield = Math.floor(u.shield * 0.5);
         else u.shield = Math.floor(u.shield * 0.6);
     }
+    frayNow(G, B);
     settle(G, B);
     if (B.phase === 'foes') newRound(G, B);
 }
+function frayNow(G, B) { for (const [id, n] of B.soon || []) { const u = unit(B, id); if (u?.alive && n > 1) addSt(G, u, 'fray', n - 1); } B.soon = []; }
 function harm(G, B, t, f, v, o = {}) {
     if (!t.alive) return;
     v = Math.max(1, Math.round(v));
@@ -543,7 +550,7 @@ function foeMove(G, B, f, it) {
     ev(G, 'foeact', { uid: f.uid, k: it.k, name: it.name, to: it.all || it.k === 'all' ? null : t.uid, all: !!(it.all || it.k === 'all') });
     const strike = (x, pow) => {
         harm(G, B, x, f, foeHit(B, f, x, pow));
-        if (x.alive && it.st) addSt(G, x, it.st, it.turns || 2, it.st === 'burn' ? f.atk * 0.28 : 0);
+        if (x.alive && it.st === 'fray') B.soon.push([x.uid, it.turns || 2]); else if (x.alive && it.st) addSt(G, x, it.st, it.turns || 2, it.st === 'burn' ? f.atk * 0.28 : 0);
         if (f.trait === 'snip' && B.flow.n > 0) { B.flow.n--; if (!B.flow.n) B.flow.last = null; ev(G, 'flow', { ...B.flow, move: 'snip' }); }
         if (f.trait === 'web' && B.qi > 0) { B.qi--; ev(G, 'qi', { n: -1 }); }
     };
@@ -555,7 +562,7 @@ function foeMove(G, B, f, it) {
     else if (it.k === 'shield') { f.shield += Math.round(f.guard * (it.pow || 1.5)); ev(G, 'shield', { uid: f.uid, v: f.shield }); }
     else if (it.k === 'smudge') { B.flow.n = Math.max(0, B.flow.n - 2); if (!B.flow.n) B.flow.last = null; ev(G, 'flow', { ...B.flow, move: 'smudge' }); }
     else if (it.k === 'steal') { const n = Math.min(2, B.qi); B.qi -= n; if (n) ev(G, 'qi', { n: -n }); strike(t, powOf(it)); }
-    else if (it.k === 'curse') { for (const x of it.all ? party : [t]) addSt(G, x, it.st, it.turns || 2); }
+    else if (it.k === 'curse') { for (const x of it.all ? party : [t]) if (it.st === 'fray') B.soon.push([x.uid, it.turns || 2]); else addSt(G, x, it.st, it.turns || 2); }
     else if (it.k === 'blank') { addSt(G, t, 'blank', 2); }
     else if (it.k === 'summon') { const n = addFoe(G, B, it.id, Math.max(1, B.lvl - 3), { hpMul: 0.5, atkMul: 0.65 }); G.seen[it.id] = { met: 0, slain: 0, freed: 0, ...G.seen[it.id] }; G.seen[it.id].met++; ev(G, 'summon', { uid: n.uid, ref: it.id }); }
 }

@@ -127,6 +127,9 @@ export class Puppet {
         case 'arm2': return [-(this.arm * 0.5 - this.gather * 0.5) * d + idle(1.3, 0.05, 2) - this.slump * 0.5 * d, 0, 0];
         case 'thrust': return [idle(1.4, 0.02) + this.slump * 0.5, this.arm * 0.26, -this.arm * 0.2];
         case 'tail': return [idle(1.9, 0.11) + this.bend * 0.5 + this.gather * 0.2, 0, 0];
+        case 'wing': { const f = Math.sin(tick * 3.1 + this.seed) * 0.1 * amp * (1 - this.slump) + this.arm * 0.45 - this.gather * 0.25; return [-f, 0, 0]; }
+        case 'wing2': { const f = Math.sin(tick * 3.1 + this.seed) * 0.1 * amp * (1 - this.slump) + this.arm * 0.45 - this.gather * 0.25; return [f, 0, 0]; }
+        case 'whip': return [idle(1.6, 0.09) - this.arm * 0.6 + this.gather * 0.25, 0, 0];
         case 'neck': { const s = this.strike === p.n ? this.arm : 0, left = p.px < 0.55 ? 1 : -1; return [idle(1.2 + p.n * 0.13, 0.09, p.n * 1.7) + this.gather * 0.16 * left - s * 0.35 * left - this.slump * 0.5 * left, -s * 0.2, s * 0.1]; }
         default: return [0, 0, 0];
         }

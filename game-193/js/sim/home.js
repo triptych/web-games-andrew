@@ -148,9 +148,8 @@ export function collect(G) {
     let bed = null;
     if (h >= 4 && G.bed && stationLvl(G, 'garden') && teaCount(G) < teaCap(G) + 1) { bed = G.bed; G.teas[bed] = (G.teas[bed] || 0) + 1; }
     const names = Object.values(G.stations).map((s) => s.helper).filter(Boolean);
-    const tale = () => { const f = G.rng.pick(names); return { f, text: G.rng.pick(AWAY).replace('{s}', 'The ' + FOES[f].name.replace(/^The /, '')) }; };
+    const who = names.slice(), lines = AWAY.slice(), tale = () => { const f = who.splice(G.rng.int(0, who.length - 1), 1)[0], line = lines.splice(G.rng.int(0, lines.length - 1), 1)[0]; return { f, text: line.replace('{s}', 'The ' + FOES[f].name.replace(/^The /, '')) }; };
     const notes = names.length && h >= 1 ? [tale(), ...(names.length > 1 && h > 6 ? [tale()] : [])] : [], note = notes[0]?.text || null;
-    if (notes[1] && notes[1].text === notes[0].text) notes.pop();
     ev(G, 'collect', { got, h, note, notes, bed });
     G.lastNote = note;
     return true;
