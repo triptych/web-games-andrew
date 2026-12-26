@@ -1,0 +1,107 @@
+{
+  "id": "game-195",
+  "name": "Port",
+  "role": "Webmaster",
+  "emoji": "🛡️",
+  "color": "#cd3838",
+  "bio": "A shield knight who keeps the last Guestbook online.",
+  "portrait": {
+    "subject": "A silver helmeted knight with a red plume and scarf",
+    "background": "a crimson homepage"
+  },
+  "request": "Port here. Can I add you to my Webring?",
+  "hello": [
+    "Good ping! You made it."
+  ],
+  "about": "I keep the GIFs off our Script-Mage while we track down the 404 Daemon.",
+  "how": "W and S step, A and D turn. Face a link or ZIP and hit Space. Reload at @ to save.",
+  "tips": [
+    "Face a trap and interact before stepping on it.",
+    "Take the Key-Cookie to htpasswd.",
+    "Use my Firewall to draw hits while our Script-Mage heals."
+  ],
+  "chat": [
+    "My first shield was a floppy disk.",
+    "I bookmarked a wall yesterday.",
+    "A hornet offered me free MIDI. Nice try.",
+    "I miss signing guestbooks."
+  ],
+  "nudge": [
+    "One more domain? My modem is warm."
+  ],
+  "idle": [
+    "Last ping: {ago}. Still online?"
+  ],
+  "progress": [
+    "Level {level}! Our connection keeps getting stronger."
+  ],
+  "questions": [
+    {
+      "q": "Which link?",
+      "a": [
+        [
+          "Blue",
+          "New territory!"
+        ],
+        [
+          "Purple",
+          "Good, we know the way."
+        ]
+      ]
+    }
+  ],
+  "update": "Web92 {version} just finished downloading!",
+  "bye": [
+    "Bookmark me!"
+  ],
+  "save": {
+    "keys": [
+      "web92_save_v1"
+    ],
+    "stats": {
+      "level": [
+        "level"
+      ]
+    }
+  },
+  "gifts": [
+    {
+      "kind": "badge",
+      "id": "badge",
+      "name": "Firewall",
+      "motif": "🛡️",
+      "note": "I forged it from a broken link.",
+      "paint": "An enamel shield of interlocking blue chains"
+    },
+    {
+      "kind": "selfie",
+      "id": "selfie",
+      "name": "Dial-up",
+      "motif": "☎️",
+      "note": "Hear that squeal?",
+      "paint": "Holding a beige handset beside a glowing CRT"
+    },
+    {
+      "kind": "postcard",
+      "id": "postcard",
+      "name": "The Lost Webring",
+      "motif": "🏰",
+      "note": "Meet me by the gate.",
+      "paint": "A castle of computer monitors with a cyan gateway under stars"
+    }
+  ],
+  "sprite": {
+    "art": "elevenlabs",
+    "w": 32,
+    "h": 40,
+    "rows": [
+      "s",
+      "se",
+      "e",
+      "ne",
+      "n"
+    ],
+    "frames": 3
+  },
+  "art": "fal"
+}

@@ -8462,3 +8462,7 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 ### Game 194: Mode-aware picking
 
 [Kaiju Kitbash](../../game-194/kaiju-kitbash.html) reuses the same meshes in the workshop and arena. When walking up a raycast hit’s parent chain, stop at a part only in the workshop. In battle keep walking to the unit, or a click on its torso can return slot 1 instead of tile 4. Test by clicking the miniature itself, not just the tile.
+
+### Game 195: Standalone browser tests
+
+For a single-file game, test its file URL directly as well as the launcher redirect. Use Playwright's page clock to advance combat delays, and route through actual movement commands instead of assigning coordinates: this catches mismatched stair destinations and keys placed behind their own doors.
