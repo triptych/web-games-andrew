@@ -4,8 +4,9 @@
  */
 
 import { Scene, Math as PhaserMath } from '../../lib/phaser/phaser-4.0.0/dist/phaser.esm.js';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './config.js';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, TOUCH_LAYOUT, VERSION } from './config.js';
 import { initAudio, playUiClick } from './sounds.js';
+import { bindControls, showTitleControls } from './controls.js';
 
 function hex(arr) { return '#' + arr.map(v => v.toString(16).padStart(2, '0')).join(''); }
 function toHexInt(arr) { return (arr[0] << 16) | (arr[1] << 8) | arr[2]; }
@@ -69,21 +70,21 @@ export class SplashScene extends Scene {
         }).setOrigin(0.5);
 
         // Blinking prompt
-        this._prompt = this.add.text(CX, CY + 90, 'PRESS ANY KEY OR CLICK TO START', {
-            fontSize: '16px',
+        this._prompt = this.add.text(CX, CY + 90, 'TAP, CLICK OR PRESS ANY KEY TO START', {
+            fontSize: TOUCH_LAYOUT ? '36px' : '20px',
             color: hex(COLORS.text),
             fontFamily: 'monospace',
         }).setOrigin(0.5);
 
         // Controls hint
-        this.add.text(CX, CY + 140, 'MOUSE / LEFT-RIGHT ARROWS to move paddle   •   P to pause   •   M to mute', {
-            fontSize: '11px',
-            color: '#606080',
+        this.add.text(CX, CY + 140, TOUCH_LAYOUT ? 'Drag the board · Tap Launch' : 'Drag / Mouse / Arrows to aim · Space or click to launch', {
+            fontSize: TOUCH_LAYOUT ? '40px' : '16px',
+            color: '#a595c4',
             fontFamily: 'monospace',
         }).setOrigin(0.5);
 
         // Version tag
-        this.add.text(GAME_WIDTH - 10, GAME_HEIGHT - 10, 'Phase 1', {
+        this.add.text(GAME_WIDTH - 10, GAME_HEIGHT - 10, `v${VERSION}`, {
             fontSize: '10px',
             color: '#282840',
             fontFamily: 'monospace',
@@ -91,11 +92,19 @@ export class SplashScene extends Scene {
 
         // Input
         this._started = false;
+        const controller = new AbortController();
+        const { signal } = controller;
+        showTitleControls();
+        bindControls({ action: () => this._goToGame() }, signal);
         this.input.keyboard.on('keydown', (e) => {
-            if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+            if (e.repeat || e.target?.closest?.('button, a') ||
+                ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return;
             this._goToGame();
         });
-        this.input.on('pointerdown', () => this._goToGame());
+        this.game.canvas.addEventListener('pointerdown', (e) => {
+            if (e.button === 0) this._goToGame();
+        }, { signal });
+        this.sys.events.once('shutdown', () => controller.abort());
 
         this._blinkTimer = 0;
 

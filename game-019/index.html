@@ -40,12 +40,46 @@
         body {
             background: #000;
             overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100vw;
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr) auto;
             height: 100vh;
+            height: 100dvh;
+            padding: env(safe-area-inset-top) env(safe-area-inset-right)
+                     env(safe-area-inset-bottom) env(safe-area-inset-left);
+            color: #e8deff;
+            font: 14px system-ui, sans-serif;
         }
+        header, #controls {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 4px 8px;
+            background: #10091f;
+        }
+        header a, #controls button {
+            display: inline-grid;
+            place-items: center;
+            min-height: 44px;
+            min-width: 48px;
+            padding: 0 9px;
+            border: 1px solid #744aab;
+            border-radius: 7px;
+            color: inherit;
+            background: #23133e;
+            text-decoration: none;
+            font: inherit;
+            font-weight: 650;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        header { justify-content: space-between; }
+        #status { text-align: right; }
+        #controls button[hidden] { display: none; }
+        #action { color: #7ceaff; border-color: #4ab2ca; }
+        #action[aria-disabled="true"] { color: #a99ac5; border-color: #54466b; cursor: default; }
+        #board { min-width: 0; min-height: 0; overflow: hidden; }
+        #board canvas { touch-action: none; }
         canvas { display: block; }
         #crt-overlay {
             position: fixed;
@@ -57,7 +91,19 @@
     </style>
 </head>
 <body>
-    <a href="../index.html" style="position:fixed;top:8px;left:8px;z-index:99999;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#fff;background:rgba(0,0,0,0.55);padding:6px 12px;border-radius:6px;text-decoration:none;pointer-events:auto;border:1px solid rgba(255,255,255,0.25);" onmouseover="this.style.background='rgba(0,0,0,0.8)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'">← Games</a>
+    <header>
+        <a href="../index.html">← Games</a>
+        <p id="status">Synthwave Breakout</p>
+    </header>
+    <main id="board" aria-label="Synthwave Breakout playfield"></main>
+    <div id="controls" role="group" aria-label="Game controls">
+        <button id="action" type="button">Start</button>
+        <button id="pause" type="button" hidden>Pause</button>
+        <button id="restart" type="button" hidden>Restart</button>
+        <button id="menu" type="button" hidden>Menu</button>
+        <button id="sound" type="button" hidden>Mute</button>
+        <span id="hint">Drag or move to aim</span>
+    </div>
     <canvas id="crt-overlay"></canvas>
     <script type="module" src="js/main.js"></script>
     <script>

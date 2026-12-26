@@ -1,77 +1,61 @@
 /**
  * UIScene — HUD overlay, runs in parallel with GameScene.
- * Shows score, lives, level, combo counter, active powerup timers.
+ * Shows combo, powerups and overlays; the HTML controls show score and lives.
  */
 
 import { Scene } from '../../lib/phaser/phaser-4.0.0/dist/phaser.esm.js';
 import { state }  from './state.js';
 import { events } from './events.js';
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './config.js';
+import { GAME_WIDTH, GAME_HEIGHT, COLORS, TOUCH_LAYOUT } from './config.js';
 
 function hex(arr) { return '#' + arr.map(v => v.toString(16).padStart(2, '0')).join(''); }
-function toHexInt(arr) { return (arr[0] << 16) | (arr[1] << 8) | arr[2]; }
 
 export class UIScene extends Scene {
     constructor() { super({ key: 'UIScene' }); }
 
     create() {
-        const topY = 10;
-
-        // Score — top-left
-        this._scoreLabel = this.add.text(14, topY, `SCORE  ${state.score}`, {
-            fontSize: '16px',
-            color: hex(COLORS.text),
-            fontFamily: 'monospace',
-        }).setOrigin(0, 0);
-
-        // Level — top center
-        this._levelLabel = this.add.text(GAME_WIDTH / 2, topY, `LEVEL ${state.level}`, {
-            fontSize: '16px',
-            color: hex(COLORS.accent2),
-            fontFamily: 'monospace',
-        }).setOrigin(0.5, 0);
-
-        // Lives — top-right
-        this._livesLabel = this.add.text(GAME_WIDTH - 14, topY, this._livesStr(), {
-            fontSize: '16px',
-            color: hex(COLORS.danger),
-            fontFamily: 'monospace',
-        }).setOrigin(1, 0);
-
         // Combo label (hidden by default)
-        this._comboLabel = this.add.text(GAME_WIDTH / 2, 36, '', {
-            fontSize: '14px',
+        this._comboLabel = this.add.text(GAME_WIDTH / 2, 14, '', {
+            fontSize: TOUCH_LAYOUT ? '40px' : '18px',
             color: hex(COLORS.gold),
             fontFamily: 'monospace',
         }).setOrigin(0.5, 0).setAlpha(0);
 
         // Powerup status row
-        this._powerupLabel = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 26, '', {
-            fontSize: '11px',
+        this._powerupLabel = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT - 10, '', {
+            fontSize: TOUCH_LAYOUT ? '32px' : '16px',
             color: hex(COLORS.accent3),
             fontFamily: 'monospace',
-        }).setOrigin(0.5, 0);
+        }).setOrigin(0.5, 1);
 
-        // Pause hint
-        this.add.text(GAME_WIDTH - 14, GAME_HEIGHT - 10, 'P=Pause  R=Restart  ESC=Menu', {
-            fontSize: '10px',
-            color: '#303050',
+        const cx = GAME_WIDTH / 2;
+        const cy = GAME_HEIGHT / 2;
+        const shade = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.55);
+        const pausedLabel = this.add.text(cx, cy, 'PAUSED', {
+            fontSize: '64px',
+            color: hex(COLORS.accent2),
             fontFamily: 'monospace',
-        }).setOrigin(1, 1);
+        }).setOrigin(0.5);
+        const pauseOverlay = this.add.container(0, 0, [shade, pausedLabel]).setDepth(400).setVisible(false);
 
         this._comboTimer = 0;
 
         this._offs = [
-            events.on('scoreChanged',  (v) => { this._scoreLabel.setText(`SCORE  ${v}`); }),
-            events.on('livesChanged',  (v) => { this._livesLabel.setText(this._livesStr()); }),
             events.on('gameOver',      ()  => { this._showGameOver(); }),
             events.on('levelComplete', ()  => { this._showLevelComplete(); }),
+            events.on('pauseChanged', (paused) => {
+                this.tweens.paused = paused;
+                pauseOverlay.setVisible(paused);
+            }),
             events.on('powerupCollected', (t) => { this._flashPowerup(t); }),
             events.on('brickDestroyed',   ()  => { this._updateCombo(); }),
         ];
+        this.tweens.paused = false;
+        this.sys.events.once('shutdown', () => this._offs.forEach(off => off()));
     }
 
     update(time, delta) {
+        if (state.isPaused) return;
         const dt = delta / 1000;
 
         // Combo fade
@@ -87,13 +71,6 @@ export class UIScene extends Scene {
         if (state.activePowerups.multiball)   active.push('MULTI');
         if (state.activePowerups.laserPaddle) active.push('LASER');
         this._powerupLabel.setText(active.length ? `[ ${active.join('  ') } ]` : '');
-
-        // Level sync
-        this._levelLabel.setText(`LEVEL ${state.level}`);
-    }
-
-    _livesStr() {
-        return 'LIVES  ' + '♥ '.repeat(Math.max(0, state.lives)).trim();
     }
 
     _updateCombo() {
@@ -108,7 +85,7 @@ export class UIScene extends Scene {
     _flashPowerup(type) {
         const msgs = { wide: 'WIDE PADDLE!', slow: 'SLOW BALL!', multiball: 'MULTIBALL!', laser: 'LASER!' };
         const flash = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 60, msgs[type] || type.toUpperCase(), {
-            fontSize: '28px',
+            fontSize: TOUCH_LAYOUT ? '46px' : '28px',
             color: hex(COLORS.gold),
             fontFamily: 'monospace',
             fontStyle: 'bold',
@@ -128,37 +105,17 @@ export class UIScene extends Scene {
         const CX = GAME_WIDTH  / 2;
         const CY = GAME_HEIGHT / 2;
 
-        const overlay = this.add.rectangle(CX, CY, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0);
-        this.tweens.add({ targets: overlay, fillAlpha: 0.65, duration: 400 });
-
-        this.time.delayedCall(300, () => {
-            this.add.text(CX, CY - 60, 'GAME OVER', {
-                fontSize: '60px',
-                color: hex(COLORS.danger),
-                fontFamily: 'monospace',
-                fontStyle: 'bold',
-                stroke: '#ff0000',
-                strokeThickness: 2,
-            }).setOrigin(0.5).setDepth(300);
-
-            this.add.text(CX, CY + 10, `FINAL SCORE:  ${state.score}`, {
-                fontSize: '26px',
-                color: hex(COLORS.text),
-                fontFamily: 'monospace',
-            }).setOrigin(0.5).setDepth(300);
-
-            this.add.text(CX, CY + 60, `LEVEL REACHED:  ${state.level}`, {
-                fontSize: '18px',
-                color: hex(COLORS.accent2),
-                fontFamily: 'monospace',
-            }).setOrigin(0.5).setDepth(300);
-
-            this.add.text(CX, CY + 110, 'R to restart   ESC for menu', {
-                fontSize: '14px',
-                color: hex(COLORS.accent),
-                fontFamily: 'monospace',
-            }).setOrigin(0.5).setDepth(300);
-        });
+        const shade = this.add.rectangle(CX, CY, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.65);
+        const label = this.add.text(CX, CY, 'GAME OVER', {
+            fontSize: '64px',
+            color: hex(COLORS.danger),
+            fontFamily: 'monospace',
+            fontStyle: 'bold',
+            stroke: '#ff0000',
+            strokeThickness: 2,
+        }).setOrigin(0.5);
+        const overlay = this.add.container(0, 0, [shade, label]).setDepth(300).setAlpha(0);
+        this.tweens.add({ targets: overlay, alpha: 1, duration: 400 });
     }
 
     _showLevelComplete() {
@@ -184,9 +141,5 @@ export class UIScene extends Scene {
             hold: 800,
             onComplete: () => msg.destroy(),
         });
-    }
-
-    shutdown() {
-        this._offs.forEach(off => off());
     }
 }

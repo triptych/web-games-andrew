@@ -146,6 +146,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Depths Unknown** (game-022) v1.4.2 remembers explored fog across reloads, including Seismic Scan discoveries, without moving the last gameplay checkpoint. New Game clears the map; older saves still load. Fixed falling into the entry shaft and holding the touch drill/winch controls. [Browser coverage](game-022/dev/browsertest.mjs) plays the first haul and tests the Singing Vein ending on keyboard and touch.
+- **Synthwave Breakout** (game-019) v1.3.0: drag to aim on phones, with on-screen launch, laser, pause/resume, mute, restart and menu controls. Keyboard pause can resume, the held ball is visible, and clearing a board advances the level without resetting score or lives.
+- **HOLLOWDEEP** (game-129) v1.3.1: quick keyboard and touch-pad steps no longer disappear during a camera animation. The next step waits for the camera and is cleared on opening a menu, starting a fight or changing floors. Turn timing and dungeon balance are unchanged.
+- **Wayfarer's Path** (game-029) v1.7.0: the opening fight now reliably spawns and drops a piece of gear to equip or sell. Play with a multitouch D-pad and Swing button or the original keyboard controls. Monsters hold still during amber attack warnings and hit only inside the marked radius; towns offer a 10-coin healing potion.
 - **Ink Against the Void** (game-193) v1.0.2, a pass for soft locks, screens and guides:
   - **Soft locks**: an auction where both choices cost coin you might not have, and the Endless Scroll once you hold all 41 marks ([journey.js](game-193/js/sim/journey.js)). A save already stuck on the empty scroll now has a way home.
   - **The road map on phones**: the land's rules and the claim button lay over the stops. They have their own rows now ([road.js](game-193/js/ui/road.js)).
