@@ -141,16 +141,33 @@ balance bands. `browsertest.mjs`: desktop with real keys, two touch-only phones 
 - First pass: monsters had flat stats across depth and the party lost 2–3% HP a fight. Monster scaling now follows the
   absolute floor, with ×3 health; the party now needs its priest's MP to keep going, and turns home after ~15–20 fights.
 - The bot found a softlock: a broke party with hurt members could neither rest nor earn. The stables fixed it.
-- Guardians fall at the first attempt at about level 9 (B5), 13 (B10), 17–25 (B15). The gap between B15 and B20 is
-  the slowest stretch.
+- Guardians usually fall at the first attempt at about level 9 (B5), 13 (B10), 17–25 (B15). A follow-up measured the
+  B16F warp arrival (after B15F's guardian) through the B21F arrival (after B20F's guardian). Counts include retreat
+  and restocking commands; each run uses the same seed for the game and careful bot.
+
+| Seed | B11F → B16F commands | B16F → B21F commands | B16F → B21F steps / fights / town returns | B20F guardian attempts |
+|---|---:|---:|---:|---:|
+| 2 | 1,762 | 7,547 | 5,122 / 268 / 21 | 1 |
+| 3 | 1,896 | 4,682 | 3,317 / 160 / 12 | 2 |
+| 4 | 7,596 | 2,490 | 1,709 / 90 / 6 | 1 |
+
+Seed 1 did not clear B10F in 60,000 commands. For seed 2, 4,314 commands fell between first reaching B20F and
+reaching B21F, but only 609 were spent on B20F itself: 12 town returns sent the bot back through the Foundry,
+and the guardian fell on the first attempt. The bot waits for sufficient HP, MP and level before approaching
+guardians; these variable results do not isolate a boss-stat problem, so balance was left alone.
 
 ## Open questions / next steps
 
-- A human pass on real hardware: the bot is not a person, and SwiftShader is not a GPU.
+- A hands-on pass on a physical phone and desktop. Automated Chromium inputs covered the opening and the seeded
+  B16F/B20F checkpoints, including a headed run on Intel UHD (ANGLE/Direct3D 11). Touch was emulated, not a physical device.
 - More floor variety (doors, one-way walls, dark zones, traps on the map) in the Etrian style.
 - Class changes and a skill-point tree; more guardians past the Echoes.
 
 ## Changelog
+
+### v1.3.1
+- A quick second step via keyboard or touch pad is no longer lost while the camera is moving. Only the latest
+  waiting step is kept; it is discarded on opening a menu, starting a battle, changing floors or losing focus.
 
 ### v1.2.0 (2026-11-14)
 - Gear that would be an upgrade says so, with the difference: a green ▲ and the hero's name, then each stat that changes (green for a gain, red for a loss, ±ranged when a bow is swapped). Shown in the shop's Buy and Sell lists, Camp → Items, the "Equip on whom?" list, Camp → Party's "Could wear" (now sorted best first), and the toasts for a chest find and for battle spoils (battle drops were not announced before). "Better" is weighed per class (`compareGear` in stats.js).

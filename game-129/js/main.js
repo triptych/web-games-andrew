@@ -40,6 +40,7 @@ let mode = 'title';            // title | game
 const seen = {};
 let bot = null;
 const stack = [];              // open screens, top last
+let queuedStep = null;
 
 const send = (cmd) => {
     if (!G) return false;
@@ -76,6 +77,7 @@ audio.onSubtitle = (id, text) => {
 // ------------------------------------------------------------------ screens
 function openScreen(id) {
     if (stack[stack.length - 1] === id) return;
+    queuedStep = null;
     $(id).hidden = false;
     if (stack.includes(id)) stack.splice(stack.indexOf(id), 1);
     stack.push(id);
@@ -136,6 +138,7 @@ $('title-menu').addEventListener('click', (e) => {
 });
 
 function startGame(g, fresh) {
+    queuedStep = null;
     G = g;
     mode = 'game';
     closeScreen('title');
@@ -155,6 +158,7 @@ function startGame(g, fresh) {
 }
 
 function toTitle() {
+    queuedStep = null;
     for (const id of [...stack]) closeScreen(id);
     mode = 'title';
     G = null;
@@ -220,6 +224,7 @@ let reaperWarned = null;
 function flush(cmd) {
     if (!G || !G.events.length) return;
     const ev = G.events.splice(0);
+    if (ev.some((e) => e.type === 'floor' || e.type === 'battle' || e.type === 'town')) queuedStep = null;
     for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
     view.onEvents(G, ev);
     battle.onEvents(G, ev);
@@ -282,7 +287,29 @@ let lastDevice = 'keys';
 // then every TURN_EVERY ms. Walking still repeats as soon as each step ends.
 const TURN_HOLD = 420, TURN_EVERY = 300;
 const turnPress = { at: 0, sent: true, last: 0, cmd: null };
-function pressTurn(cmd) { turnPress.at = performance.now(); turnPress.sent = false; turnPress.cmd = cmd; }
+function pressTurn(cmd) {
+    queuedStep = null;
+    turnPress.at = performance.now(); turnPress.sent = false; turnPress.cmd = cmd;
+}
+
+const canExplore = () => mode === 'game' && G?.mode === 'dungeon' && !battle.active && !stack.length;
+function playStep() {
+    if (!queuedStep || !canExplore() || view.busy) return false;
+    const cmd = queuedStep;
+    queuedStep = null;
+    return tryMove(cmd);
+}
+function pressMove(cmd) {
+    if (!canExplore()) return;
+    if (cmd[0] === 'turn') {
+        pressTurn(cmd);
+        tryMove(cmd);
+    } else {
+        // Keep only the next step, even if the key or finger comes up before the animation ends.
+        queuedStep = cmd;
+        playStep();
+    }
+}
 
 window.addEventListener('keydown', (e) => {
     const tag = e.target?.tagName;
@@ -303,11 +330,11 @@ window.addEventListener('keydown', (e) => {
         if (e.code === 'KeyM') { openScreen('mapview'); return; }
         if ((e.code === 'Enter' || e.code === 'Space') && tag !== 'BUTTON') { const t = tileAt(G, G.pos.x, G.pos.y); if (t === 'up' || t === 'down') send({ t: 'stairs' }); return; }
         const m = MOVE_KEYS[e.code];
-        if (m) { held.add(e.code); if (!e.repeat) { if (m[0] === 'turn') pressTurn(m); tryMove(m); } }
+        if (m && canExplore()) { held.add(e.code); if (!e.repeat) pressMove(m); }
     } else if (G.mode === 'town' && (e.code === 'ArrowDown' || e.code === 'ArrowUp')) moveFocus('town-body', e.code === 'ArrowDown' ? 1 : -1);
 });
 window.addEventListener('keyup', (e) => held.delete(e.code));
-window.addEventListener('blur', () => held.clear());
+window.addEventListener('blur', clearMovement);
 
 function moveFocus(id, dir) {
     const list = [...$(id).querySelectorAll('button:not([disabled]), select, input')].filter((b) => b.offsetParent !== null || getComputedStyle(b).position === 'fixed');
@@ -318,7 +345,7 @@ function moveFocus(id, dir) {
 }
 
 function tryMove([t, v]) {
-    if (!G || G.mode !== 'dungeon' || view.busy || stack.length) return false;
+    if (!canExplore() || view.busy) return false;
     if (t === 'turn') {
         // the press's own turn goes as soon as the view is free; repeats wait for a real hold
         const now = performance.now();
@@ -331,12 +358,16 @@ function tryMove([t, v]) {
 
 // touch pad: acts on finger-down and repeats while held
 let padTimer = null;
+function clearMovement() {
+    held.clear();
+    queuedStep = null;
+    clearInterval(padTimer);
+}
 for (const b of document.querySelectorAll('#pad button')) {
     const cmd = b.dataset.move ? ['move', b.dataset.move] : ['turn', +b.dataset.turn];
     b.addEventListener('pointerdown', (e) => {
         e.preventDefault();
-        if (cmd[0] === 'turn') pressTurn(cmd);
-        tryMove(cmd);
+        pressMove(cmd);
         clearInterval(padTimer);
         padTimer = setInterval(() => tryMove(cmd), 230);
     });
@@ -392,7 +423,7 @@ function frame(now) {
         // held keys keep walking once each step's animation ends
         // a turn tapped during the last animation still happens, even if the key is already up
         if (G.mode === 'dungeon' && !view.busy && !turnPress.sent && performance.now() - turnPress.at < TURN_HOLD) tryMove(turnPress.cmd);
-        if (G.mode === 'dungeon' && !view.busy) for (const k of held) { if (MOVE_KEYS[k] && tryMove(MOVE_KEYS[k])) break; }
+        if (!playStep() && G.mode === 'dungeon' && !view.busy) for (const k of held) { if (MOVE_KEYS[k] && tryMove(MOVE_KEYS[k])) break; }
         if (bot && !view.busy && !battle.busy && !stack.length) {
             for (let i = 0; i < FAST; i++) { const c = botCommand(G, bot); send(c); if (G.mode === 'battle' || view.busy) break; }
         }
@@ -402,7 +433,7 @@ function frame(now) {
 }
 requestAnimationFrame((t) => { last = t; frame(t); });
 
-document.addEventListener('visibilitychange', () => { if (document.hidden) { held.clear(); save(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { clearMovement(); save(); } });
 window.addEventListener('pagehide', () => save());
 
 // ☁️ Cloud Save (lib/core/cloud-ui.js): one sign-in for every game on the site; this game's rows are 'game-129'.
