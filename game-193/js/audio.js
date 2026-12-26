@@ -1,6 +1,6 @@
 // Sound. Music, effects and voices were made on fal (ElevenLabs models); see dev/audio/README.md. Koto plucks for the Flow and a
 // soft fallback for anything that fails to load are made here. ../lib/page-audio.js silences a hidden tab.
-const SFX = ['brush', 'hit', 'tear', 'fire', 'water', 'wood', 'earth', 'metal', 'ink', 'heal', 'snap', 'collapse', 'gong', 'curtain', 'scroll', 'build', 'coins', 'break', 'void', 'applause', 'tap', 'roar', 'shield', 'release'];
+const SFX = ['brush', 'hit', 'tear', 'fire', 'water', 'wood', 'earth', 'metal', 'ink', 'heal', 'snap', 'collapse', 'gong', 'curtain', 'scroll', 'build', 'coins', 'break', 'void', 'applause', 'tap', 'roar', 'shield', 'release', 'clapper', 'lord-nian', 'lord-leshy', 'lord-umibozu', 'lord-ifrit', 'lord-fenrir', 'lord-orochi'];
 const PENTA = [293.66, 349.23, 392, 440, 523.25, 587.33];       // each step of Flow is one note higher
 export class Audio {
     constructor() { this.ctx = null; this.vol = { sfx: 0.8, music: 0.55, voice: 0.95 }; this.buf = {}; this.tracks = {}; this.cur = null; this.want = null; this.voiceEnd = 0; this.last = {}; }
@@ -41,7 +41,7 @@ export class Audio {
     play(n) {
         this.want = n; if (!this.ctx || this.cur === n) return; this.cur = n; const t = this.ctx.currentTime, on = n === 'camp' ? ['camp', 'camp-fire'] : n ? [n] : [];
         for (const [k, el] of Object.entries(this.tracks)) if (!on.includes(k)) { el.g.gain.cancelScheduledValues(t); el.g.gain.setTargetAtTime(0, t, 0.35); setTimeout(() => { if (!(this.cur === k || (this.cur === 'camp' && k === 'camp-fire'))) el.pause(); }, 1700); }
-        for (const k of on) { const el = this.track(k); if (['battle', 'boss', 'wedding', 'void'].includes(k)) el.currentTime = 0; el.g.gain.cancelScheduledValues(t); el.g.gain.setTargetAtTime(k === 'camp-fire' ? 0.8 : 1, t, 0.4); el.play().catch(() => { /* waits for a gesture */ }); }
+        for (const k of on) { const el = this.track(k); if (['battle', 'battle2', 'battle3', 'battle4', 'boss', 'wedding', 'void'].includes(k)) el.currentTime = 0; el.g.gain.cancelScheduledValues(t); el.g.gain.setTargetAtTime(k === 'camp-fire' ? 0.8 : 1, t, 0.4); el.play().catch(() => { /* waits for a gesture */ }); }
     }
     /** What each moment of a battle sounds like. Called as the audience sees it, not when the rules decided it. */
     battle(e, vm) {

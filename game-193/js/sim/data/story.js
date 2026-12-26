@@ -33,7 +33,7 @@ export const LESSON = [
 export const TIPS = {
     overcome: 'That one is *weak* to what you are holding. Each phase overcomes the one two along the wheel: half again the harm, and it cuts a string.',
     gather: 'Red tag! It is *gathering*. Next round that lands. Cut its strings before then and it will forget what it was doing.',
-    listen: 'It is nearly spent, but it will not listen yet. Read what it wants, under its name. They all want *something*.',
+    listen: 'It is nearly spent, but it will not listen yet. Read the green tag: that is what it wants. They all want *something*.',
     tea: 'Somebody is leaning. Pour a tea: it does not cost anyone their turn.',
     kill: 'You struck it down. The others flinch, see, and you feel quicker. That is what Resolve is. Mind you do not get to like it.',
     qi: 'You are out of Qi. Plain strikes and bracing give it back. Everybody drinks from the same cup.',

@@ -93,7 +93,7 @@ export function go(G, i) {
     ev(G, 'step', { k: n.k });
     if (n.k === 'fight') fight(G, { kind: 'fight', list: fightList(G, n, 'fight'), lvl, bg: R.bg });
     if (n.k === 'elite') fight(G, { kind: 'elite', list: fightList(G, n, 'elite'), lvl: lvl + 1, bg: R.bg, elder: J.road === 'near' });
-    if (n.k === 'gate') fight(G, { kind: 'elite', list: fightList(G, n, 'gate'), lvl: endLvl(R.id, 'near'), bg: R.bg, hpMul: 0.95 });
+    if (n.k === 'gate') fight(G, { kind: 'elite', list: fightList(G, n, 'gate'), lvl: endLvl(R.id, 'near'), bg: R.bg, hpMul: R.id === 1 ? 0.75 : 0.95, atkMul: R.id === 1 ? 0.85 : 1 });
     if (n.k === 'quest') J.quest = { who: n.who, step: 0 };
     if (n.k === 'boss') fight(G, { kind: 'boss', list: [R.boss], lvl: endLvl(R.id, 'far', J.echo), bg: R.bg });
     if (n.k === 'event') { const pool = EVENTS.filter((e) => !J.seenEvents.includes(e.id) && !(G.lastEvents || []).includes(e.id)); const e = G.rng.pick(pool.length ? pool : EVENTS); J.event = e.id; J.seenEvents.push(e.id); G.lastEvents = [...(G.lastEvents || []), e.id].slice(-6); }

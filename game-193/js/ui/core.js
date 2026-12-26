@@ -37,7 +37,7 @@ export function closeSheet(id, quiet = false) {
 }
 export const topSheet = () => sheets[sheets.length - 1] || null;
 export function closeAll() { while (sheets.length) closeSheet(sheets[0].id, true); }
-export function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; $('#toasts').append(d); while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove(); setTimeout(() => d.remove(), 3200); window.A11Y?.announce?.(d.textContent); }
+export function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; $('#toasts').append(d); while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove(); setTimeout(() => d.remove(), 3200); window.A11Y?.announce?.(d.textContent); }
 
 /** A conversation, line by line. lines: [{ who, text }]. who: hero, shou, void, anansi, a companion id, or null for the narrator. */
 export function talk(app, lines, done, { names = {}, last = 'Go on' } = {}) {

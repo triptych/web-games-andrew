@@ -2349,6 +2349,22 @@ h1 {
     box-shadow: 0 0 14px #9af0d088;
 }
 
+/* Ink Against the Void (game-193) */
+.game-preview.ink-void,
+.carousel-slide-bg.ink-void {
+    background:
+        radial-gradient(circle at 78% 44%, #0c0807 0 17%, rgba(12, 8, 7, .35) 19%, transparent 25%),
+        radial-gradient(ellipse 70% 22% at 26% 74%, #a8301d, transparent 70%),
+        radial-gradient(ellipse 60% 26% at 30% 80%, #211a15, transparent 72%),
+        linear-gradient(170deg, #f6ecd6, #e4d2ab);
+}
+
+.game-card.ink-void .play-button {
+    background: linear-gradient(135deg, #a8301d, #6d1a0e);
+    color: #fff3df;
+    box-shadow: 0 0 14px rgba(168, 48, 29, .55);
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
