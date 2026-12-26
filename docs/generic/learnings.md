@@ -8458,6 +8458,8 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **Test every blessing against its own sentence.** Play the same battle with and without each one and measure the number the text promises (`ONLY=marks` in [simtest.mjs](../../game-193/dev/simtest.mjs)). One of 41 did not do what it said.
 - **Measure text and labels at real phone widths.** Screenshots at 390 px looked fine while the tutorial was cut off at 360. A test now puts every line in the box at seven sizes, and checks that no two labels overlap.
 - **Where figures overlap, a finger means the nearest middle.** The topmost element is often the neighbour. And tap for real in the test: calling the handler passed while the puppets ignored touches.
+- **Let something press at random, and reload.** A bot that plays by the rules gives up when it is stuck, which hides soft locks. A random player on the real buttons ([monkey.mjs](../../game-193/dev/monkey.mjs)) found a crash on its first run. It missed two rare locks that a reader found by asking of every choice: can it cost more than you have, and what if there is nothing left to offer?
+- **A review looks where you point it.** Five reviews measured battles and scored a 9.0, and none opened the road map on a phone, where the last stop was covered. List every screen first, then test each one.
 
 ### Game 194: Mode-aware picking
 

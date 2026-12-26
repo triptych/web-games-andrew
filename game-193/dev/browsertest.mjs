@@ -36,7 +36,7 @@ const tests = {
         T.ok(await Q(() => !document.querySelector('#btn-continue')), 'no Continue without a save'); await T.shot('title');
         await p.keyboard.press('Enter'); await T.until(() => document.querySelector('[data-id="new"]'), 'Enter on the focused New Game opens the new scroll');
         await p.fill('#heroname', 'Tam'); await p.keyboard.press('Escape'); await T.until(() => !document.querySelector('.veil'), 'Escape closes it even from the name field'); await T.tap('#btn-new'); await p.fill('#heroname', 'Tam'); await T.tap('[data-k="d-story"]'); T.ok(await Q(() => document.querySelector('#heroname').value === 'Tam'), 'choosing how it is told keeps the name'); await T.tap('[data-k="begin"]');
-        await T.until(() => __iv.cine.on && document.querySelector('#cine .cap').textContent.length > 20, 'the opening film plays with its words'); await p.waitForTimeout(400); T.ok(await Q(() => { const c = document.querySelector('#cine canvas'), d = c.getContext('2d').getImageData(c.width / 2 - 60, c.height / 2 - 60, 120, 120).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } return hi - lo > 25; }), 'and there is a picture in it'); await T.shot('cine');
+        await T.until(() => __iv.cine.on && document.querySelector('#cine .cap').textContent.length > 20, 'the opening film plays with its words'); await T.until(() => { const c = document.querySelector('#cine canvas'); if (!c?.width) return false; const d = c.getContext('2d').getImageData(c.width / 2 - 60, c.height / 2 - 60, 120, 120).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); } return hi - lo > 25; }, 'and there is a picture in it'); await T.shot('cine');
         await T.until(() => __iv.cine.i >= 1, 'it moves on to the next shot by itself'); await p.keyboard.press('Escape'); await T.until(() => !__iv.cine.on && document.querySelector('[data-id="talk"]'), 'Escape skips it, and Grandmother Shou is waiting');
         for (let i = 0; i < 5; i++) { await p.keyboard.press('Enter'); await p.waitForTimeout(90); }
         await T.until(ready, 'Enter pages her talk into the first battle'); T.ok(await Q(() => __iv.G.name === 'Tam' && __iv.G.diff === 'story' && __iv.G.B.kind === 'prologue'), 'with the name and telling you chose'); await T.shot('prologue');
@@ -117,6 +117,67 @@ const tests = {
             await Q(() => __iv.bui.info('p0')); await T.until(() => /Burn/.test(document.querySelector('.sheet').textContent) && /Shield/.test(document.querySelector('.sheet').textContent), 'and a friend\'s page lists them'); await p.keyboard.press('Escape');
             await T.done();
         }
+    },
+    /** Freed creatures walk about at home: always in front of the buildings, and they stop where nothing is. */
+    async village() {
+        await Promise.all([[1920, 989], [1280, 760], [844, 390], [390, 844]].map(async ([w, h]) => {
+            const T = await open(`village ${w}x${h}`, w, h), { p, Q } = T;
+            await Q(() => { const G = __iv.start(3), F = ['jackalope', 'domovoi', 'cusith', 'kelpie', 'griffin', 'strix', 'yeti']; for (const f of F) G.spirits[f] = 1; for (const s of ['shrine', 'garden', 'forge', 'mill', 'scribe', 'wood', 'dojo', 'grove']) G.stations[s] = { lvl: 7, perks: [], helper: null }; G.flags.met = true; __iv.closeAll(); __iv.go(); __iv.closeAll(); });
+            await p.waitForFunction(() => [...document.querySelectorAll('#home .paint img')].every((i) => i.complete && i.naturalWidth), null, { timeout: 15000 }); await p.waitForTimeout(300);
+            for (let turn = 0; turn < 4; turn++) {
+                const got = await Q(() => { const zs = [...document.querySelectorAll('#home .plot')].map((e) => +getComputedStyle(e.querySelector('img')).zIndex), out = [...document.querySelectorAll('#home .wander')].map((e) => { const t = __iv.home.walk[e.dataset.w]; return { f: e.dataset.w, front: +getComputedStyle(e).zIndex > Math.max(...zs), part: __iv.home.crowd(e, t[0], t[1]) / (e.offsetWidth * e.offsetHeight) }; }); return { n: out.length, behind: out.filter((o) => !o.front).map((o) => o.f), on: out.filter((o) => o.part > 0.02).map((o) => `${o.f} ${o.part.toFixed(2)}`) }; });
+                T.ok(got.n === 7 && !got.behind.length, 'seven creatures, none behind a building ' + got.behind); const lost = got.on.filter((x) => +x.split(' ')[1] > (w > 1000 ? 0.02 : 0.35)); T.ok(!lost.length, (w > 1000 ? 'all on open ground ' : 'nobody far over a building ') + lost.join(', ')); await Q(() => { for (let i = 0; i < 6; i++) __iv.home.stroll(); });
+            }
+            const hid = await Q(() => [...document.querySelectorAll('#home .plot .nm')].filter((n) => { const q = n.getBoundingClientRect(); return [0.12, 0.5, 0.88].some((k) => { const x = q.left + q.width * k, y = q.top + q.height / 2; return x > 0 && x < innerWidth && document.elementFromPoint(x, y) !== n; }); }).map((n) => n.textContent));
+            T.ok(!hid.length, 'every sign can be read ' + hid.join(', ')); await p.waitForTimeout(5200); await T.shot('home'); await T.done();
+        }));
+    },
+    /** A voice starts with its own line and stops when the line goes; a Great Character's name stands clear of the footlights. */
+    async voices() {
+        const T = await open('voices', 1280, 760), { p, Q } = T, now = () => Q(() => __iv.audio.speaking || ''); await p.mouse.click(640, 5); await Q(() => __iv.audio.init());
+        const line = (t) => p.waitForFunction((t) => (__iv.audio.speaking || '') === t, t, { timeout: 5000 }).then(() => true, () => false);
+        await Q(() => { const G = __iv.start(3); G.flags.prologue = true; G.flags.tut1 = false; G.flags.bowed = true; G.flags.kappa = 'freed'; __iv.closeAll(); __iv.mode = ''; __iv.go(); __iv.refresh(); }); const has = await Q(() => document.querySelector('[data-id="talk"]')?.textContent.includes('art') || false);
+        if (T.ok(has, 'Shou speaks after the first battle')) {
+            await p.waitForTimeout(500); T.ok(await now() === '', 'Mei is not heard over her'); await T.tap('[data-ui="talknext"]'); T.ok(await line('mei-join'), 'Mei is heard on her own line'); await T.tap('[data-ui="talknext"]'); await p.waitForTimeout(300); T.ok(await now() === '', 'and falls silent when it is Shou\'s turn'); await T.tap('[data-ui="talknext"]');
+        }
+        await Q(() => { __iv.closeAll(); __iv.home.told = null; __iv.home.map(); }); T.ok(await line('region-1'), 'a new land is read aloud where its words are'); await Q(() => { __iv.do({ t: 'setout', region: 1 }); }); await p.waitForTimeout(900); T.ok(await now() === '', 'and not over the next sheet'); await Q(() => { const G = __iv.start(3); G.flags.prologue = true; });
+        await Q(() => { __iv.audio.say('region-1', { force: true }); __iv.audio.hush(); }); await p.waitForTimeout(700); T.ok(await now() === '', 'a recording that arrives after the page was turned is not played');
+        await Q(() => { const G = __iv.G; __iv.closeAll(); G.camp = { region: 1, road: 'near', won: true, got: {}, joined: [], sat: ['oye'], scene: { who: 'oye', ch: 4 } }; for (const c in G.comp) G.comp[c].joined = true; __iv.refresh(); }); await T.until(() => __iv.mode === 'camp' && document.querySelector('[data-ui="camppage"]'), 'a story at the fire'); await p.waitForTimeout(300);
+        T.ok(await now() === '', 'its first page is quiet'); await T.tap('[data-ui="camppage"]'); T.ok(await line('oye-c5'), 'the spoken line is on the second'); await T.tap('[data-ui="camppage"]'); await p.waitForTimeout(250); T.ok(await now() === '', 'and stops with it');
+        await Q(() => __iv.show.wedding('mei', () => {})); T.ok(await line('wedding'), 'the wedding is announced'); await Q(() => __iv.show.next()); T.ok(await line('mei-vow'), 'her vow'); await Q(() => __iv.show.next()); await p.waitForTimeout(250); T.ok(await now() === '', 'and yours in silence');
+        const low = await Q(() => { const st = __iv.stage, c = document.createElement('canvas').getContext('2d'), out = []; for (const [W, H] of [[1920, 750], [1280, 520], [844, 235], [390, 315], [360, 215], [2560, 1100]]) { const s = Object.assign(Object.create(Object.getPrototypeOf(st)), st, { W, H, gl: null }); s.hB = Math.round(Math.min(W / 8.1, H * 0.17)); s.hL = Math.round(Math.min(W / 13, H * 0.1)); s.floor = H - Math.max(s.hL * 0.92 + H * 0.045, W < 560 ? 65 : H < 300 ? 47 : 60); s.glyph(c, { el: 'fire', seed: 1 }, 0.5); if (s.gl.foot > s.floor || s.gl.head < s.hB) out.push(`${W}x${H}`); } return out; });
+        T.ok(!low.length, 'a Great Character and its name fit between the beam and the boards ' + low); await T.done();
+    },
+    /** Reload in the middle of things: you are back in the same place, with something to press, and no scene is lost. */
+    async reloads() {
+        await Promise.all([[390, 844], [1280, 760]].map(async ([w, h]) => {
+            const T = await open(`reloads ${w}`, w, h), { p, Q } = T, again = async () => { await Q(() => __iv.save()); await p.reload(); await p.waitForFunction(() => window.__iv); await T.tap('#btn-continue'); };
+            await Q(() => { __iv.start(3); __iv.G.flags = {}; __iv.do({ t: 'prologue' }); }); await T.until(ready, 'the lesson'); await Q(() => { __iv.do({ t: 'act', u: 'p1', s: 'basic', to: 'e0' }); }); await again(); await T.until(ready, 'a battle goes on after a reload'); T.ok(await Q(() => document.querySelectorAll('#hand .card').length > 3 && !!document.querySelector('#units .foe .plate')), 'with its cards and its puppets');
+            await Q(() => { for (const u of __iv.G.B.units) if (u.side === 'e') u.hp = 1; __iv.G.B.lesson = null; __iv.do({ t: 'act', u: 'p0', s: 'basic', to: 'e0' }); }); await again(); await T.until(() => __iv.mode === 'home' && !__iv.G.B, 'a battle already won goes home by itself');
+            await Q(() => { const G = __iv.start(3); for (const c in G.comp) { G.comp[c].joined = true; G.comp[c].bond = 60; G.comp[c].ch = 5; } G.ending = 'middle'; __iv.do({ t: 'wed', id: 'mei' }); }); await T.until(() => __iv.mode === 'show', 'a wedding'); await Q(() => __iv.show.next()); await again(); await T.until(() => __iv.mode === 'show' && document.querySelector('#show button'), 'is still on after a reload');
+            for (let i = 0; i < 4; i++) await Q(() => __iv.show.next?.()); await T.until(() => __iv.mode === 'home', 'and leads home');
+            await Q(() => { __iv.start(3); __iv.G.flags = {}; __iv.do({ t: 'prologue' }); }); await T.until(() => document.querySelector('#wings p')?.textContent.length > 40, 'the lesson speaks'); await Q(() => { __iv.save(); __iv.title(); }); await T.tap('#btn-continue'); await T.until(ready, 'the lesson goes on'); await T.until(() => document.querySelector('#wings p')?.textContent.length > 40 && document.querySelector('.card.teach'), 'and speaks again after leaving for the title');
+            await Q(() => { for (const u of __iv.G.B.units) if (u.side === 'e') u.hp = 1; __iv.G.B.lesson = null; __iv.do({ t: 'act', u: 'p0', s: 'basic', to: 'e0' }); }); await p.waitForFunction(() => __iv.ended, null, { timeout: 9000 }); await Q(() => { __iv.save(); __iv.title(); }); await p.waitForTimeout(500); await T.tap('#btn-continue'); await T.until(() => __iv.mode === 'home', 'leaving as the curtain falls does no harm');
+            await Q(() => { const G = __iv.start(3); G.ending = 'middle'; __iv.do({ t: 'setout', region: 0 }); G.B = null; G.J.pick = null; __iv.closeAll(); __iv.mode = ''; __iv.go(); }); await T.tap('#road [data-ui="giveupyes"]'); await T.until(() => !__iv.G.J, 'an empty road has a way home'); await again(); await T.until(() => __iv.mode && __iv.mode !== 'show' && __iv.mode !== 'title', 'once only');
+            await Q(() => { const G = __iv.start(3); G.ending = 'middle'; G.flags.show = ['ending', 'middle']; }); await again(); await T.until(() => __iv.mode === 'show' && document.querySelector('#show button'), 'an ending is still on after a reload'); for (let i = 0; i < 6; i++) await Q(() => __iv.show.next?.()); await T.until(() => __iv.mode === 'home' && !__iv.G.flags.show, 'and leads home'); await T.done();
+        }));
+    },
+    /** The road on every screen: with every rule, nine marks, a full party and a task to claim, the way on can always be touched. */
+    async roads() {
+        await Promise.all([[390, 844], [360, 640], [375, 667], [844, 390], [1280, 760], [1920, 989]].map(async ([w, h]) => {
+            const T = await open(`road ${w}x${h}`, w, h, { touch: w < 900 }), { Q } = T, bad = await Q(async () => {
+                const out = [], sleep = (t) => new Promise((r) => setTimeout(r, t)), { MARKS } = await import('/game-193/js/sim/data/marks.js');
+                for (const echo of [0, 2, 4, 6]) for (const region of [1, 4]) for (const seed of [3, 8]) {
+                    const G = __iv.start(seed); G.name = 'Wwwwwwwwwwwwww'; for (const c in G.comp) G.comp[c].joined = true; G.party = ['sunniva', 'killa']; G.regions[region] = { done: 9, near: true, echo: 6 }; G.stats.battles = 1; if (region > 1) for (let q = 1; q < region; q++) G.regions[q] = { done: 1, near: true, echo: 0 }; __iv.do({ t: 'setout', region, echo }); if (!G.J) { out.push('did not set out'); continue; } G.J.pick = null; G.J.marks = Object.keys(MARKS).slice(0, 9); __iv.closeAll(); __iv.go();
+                    for (let y = 0; y < G.J.path.length; y++) {
+                        if (y) { G.J.at = { y: y - 1, i: 0 }; G.J.chosen = Array(y).fill(0); __iv.closeAll(); __iv.go(); } const way = [...document.querySelectorAll('#road .stop.open')]; if (!way.length) out.push(`echo ${echo} row ${y}: no way on`);
+                        for (const e of way) { const q = e.getBoundingClientRect(), pts = [[0.5, 0.5], [0.5, 0.12], [0.5, 0.88], [0.12, 0.5], [0.88, 0.5]]; if (pts.some(([a, b]) => { const t = document.elementFromPoint(q.left + q.width * a, q.top + q.height * b); return !t || t.closest('.stop') !== e; })) out.push(`echo ${echo} land ${region} row ${y}: covered`); if (q.width < 44) out.push('small'); }
+                    }
+                    await sleep(5);
+                }
+                if (document.documentElement.scrollWidth > innerWidth + 1) out.push('sideways'); return [...new Set(out)];
+            }); T.ok(!bad.length, 'every way on can be touched, at every echo ' + bad.slice(0, 6).join('; ')); await T.shot('road'); await T.done();
+        }));
     },
     phone1: () => phone('phone1', 390, 844), phone2: () => phone('phone2', 844, 390),
     async nostorage() { const T = await open('nostorage', 1000, 700, { nostorage: true }); await T.Q(() => { __iv.start(2); __iv.do({ t: 'setout', region: 1 }); __iv.G.J.pick = null; __iv.do({ t: 'go', i: 0 }); }); await T.until(ready, 'plays with storage blocked'); T.ok(await T.Q(() => __iv.slot.save(__iv.G) === false), 'saving fails quietly'); await T.done(); },

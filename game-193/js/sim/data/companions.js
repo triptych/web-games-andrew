@@ -119,3 +119,6 @@ export const COMPANIONS = Object.fromEntries([
 ].map((c) => [c.id, c]));
 
 export const COMPANION_IDS = Object.keys(COMPANIONS);
+
+/** The page of each chapter on which its recorded line stands. */
+export const VOICE = { mei: [2, 2, 1, 1, 2], oye: [1, 0, 1, 0, 1], killa: [1, 0, 1, 1, 1], sunniva: [1, 0, 2, 1, 1], idris: [0, 1, 1, 1, 1], shiori: [0, 1, 0, 2, 1] };

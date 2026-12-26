@@ -63,7 +63,7 @@ export class ShowUI {
     pages(list, done) {
         let i = 0; const el = $('#show'); this.app.view('show');
         const draw = () => { const p = list[i]; el.innerHTML = `<div class="pic" style="background-image:url(art/bg/${p.bg}.webp);background-position:${p.at || 'center'}"></div>${p.petals ? petals(26) : ''}<div class="words">${p.title ? `<h2>${p.title}</h2>` : ''}${p.text.map((t) => `<p>${txt(t)}</p>`).join('')}${p.html || ''}<div class="row" style="justify-content:center;margin-top:10px"><button class="btn red" data-ui="shownext">${p.label || 'Go on'}</button></div></div>`; p.on?.(); $('.btn.red', el).focus({ preventScroll: true }); };
-        this.next = () => { i++; if (i >= list.length) { this.next = null; el.innerHTML = ''; done(); } else draw(); }; draw();
+        this.next = () => { i++; this.app.audio.hush(); if (i >= list.length) { this.next = null; el.innerHTML = ''; done(); } else draw(); }; draw();
     }
     ending(kind, done) {
         const E = ENDINGS[kind], G = this.app.G, a = this.app.audio; a.play('title'); a.fx('gong');

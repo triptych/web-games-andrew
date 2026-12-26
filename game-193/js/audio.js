@@ -24,16 +24,21 @@ export class Audio {
     /** A koto-like pluck: a quick bright triangle over a softer sine. */
     pluck(f, vol = 0.22, dur = 0.7) { if (!this.ok) return; const t = this.ctx.currentTime; for (const [m, v, ty] of [[1, vol, 'triangle'], [2.01, vol * 0.35, 'sine'], [3.02, vol * 0.12, 'sine']]) { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = ty; o.frequency.setValueAtTime(f * m * 1.012, t); o.frequency.exponentialRampToValueAtTime(f * m, t + 0.06); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + dur / m ** 0.5); o.connect(g); g.connect(this.sfx); o.start(t); o.stop(t + dur + 0.05); } }
     flow(n, move) { if (move === 'grow' || move === 'start') this.pluck(PENTA[Math.min(5, Math.max(0, n - 1))], 0.26); else if (move === 'break' || move === 'snip' || move === 'smudge') this.pluck(196, 0.14, 0.35); }
-    /** One voice at a time; music steps back while someone speaks. Returns the length in seconds, or 0. */
+    /** One voice at a time; music steps back while someone speaks. Returns the length in seconds, or 0.
+     *  A voice belongs to the words on the screen: whoever turns the page calls hush(), and a recording still loading by then is never played. */
     async say(n, { force = false, chance = 1 } = {}) {
         if (!this.ctx || this.vol.voice <= 0 || Math.random() > chance) return 0;
         if (this.ctx.currentTime < this.voiceEnd && !force) return 0;
-        const b = await this.load('vo-' + n); if (!b || !this.ok) return 0;
-        this.hush(); const s = this.voiceSrc = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.voice); s.start(); const t = this.ctx.currentTime; this.voiceEnd = t + b.duration;
+        this.hush(); const turn = this.turn, b = await this.load('vo-' + n); if (!b || !this.ok || turn !== this.turn) return 0;
+        const t = this.ctx.currentTime, s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.connect(g); g.connect(this.voice); s.start(); this.voiceSrc = { s, g }; this.speaking = n; this.voiceEnd = t + b.duration; s.onended = () => { if (this.voiceSrc?.s === s) { this.voiceSrc = null; this.speaking = null; } };
         this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(0.38, t, 0.12); this.duck.gain.setTargetAtTime(1, t + b.duration, 0.5);
         return b.duration;
     }
-    hush() { if (this.voiceSrc) { try { this.voiceSrc.stop(); } catch { /* it had finished */ } this.voiceSrc = null; this.voiceEnd = 0; if (this.ctx) { this.duck.gain.cancelScheduledValues(this.ctx.currentTime); this.duck.gain.setTargetAtTime(1, this.ctx.currentTime, 0.2); } } }
+    hush() {
+        this.turn = (this.turn || 0) + 1; const v = this.voiceSrc; this.voiceSrc = null; this.speaking = null; this.voiceEnd = 0; if (!v) return;
+        const t = this.ctx.currentTime; v.g.gain.setTargetAtTime(0, t, 0.025); try { v.s.stop(t + 0.15); } catch { /* it had finished */ }
+        this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(1, t, 0.2);
+    }
     track(n) {
         if (this.tracks[n]) return this.tracks[n];
         const el = new window.Audio(`audio/${n === 'camp-fire' ? 'sfx-camp' : 'music-' + n}.mp3`); el.loop = true; el.preload = 'auto'; const g = this.ctx.createGain(); g.gain.value = 0; try { this.ctx.createMediaElementSource(el).connect(g); } catch { /* */ } g.connect(this.duck); el.g = g; return this.tracks[n] = el;

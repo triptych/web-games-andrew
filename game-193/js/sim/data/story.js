@@ -38,7 +38,7 @@ export const TIPS = {
     tea: 'Somebody is leaning. Pour a tea: it does not cost anyone their turn.',
     kill: 'You struck it down. The others flinch, see, and you feel quicker. That is what Resolve is. Mind you do not get to like it.',
     qi: 'You are out of Qi. Plain strikes and bracing give it back. Everybody drinks from the same cup.',
-    flow3: 'Flow of three! From here *every* hit cuts a string. Two more and you may write something.',
+    flow3: 'See how it *flows*! From three on, every hit cuts a string as well. Keep feeding it, and you may write something.',
 };
 export const AFTER_NEAR = {
     1: [{ who: 'shou', text: 'So you have got past the domovoi, and brought home a blacksmith. He has already told me my kettle is badly made. I like him.' }, { who: 'shou', text: 'That was only the *near* road. Past the millrace is the far one, and it is nearly New Year. Take something loud.' }],

@@ -299,7 +299,7 @@ export class Stage {
         }
     }
     glyph(c, f, k) {
-        const { W, H } = this, ch = CHARACTERS[f.el], col = EL[f.el], S = Math.min(W * 0.6, H * 0.66), a = k < 0.12 ? k / 0.12 : k > 0.72 ? 1 - (k - 0.72) / 0.28 : 1;
+        const { W, H } = this, ch = CHARACTERS[f.el], col = EL[f.el], room = this.floor - this.hB, S = Math.min(W * 0.6, room * 0.74), cy = this.hB + room * 0.44, a = k < 0.12 ? k / 0.12 : k > 0.72 ? 1 - (k - 0.72) / 0.28 : 1;
         c.globalAlpha = a * 0.82; c.fillStyle = '#f6ecd6'; c.fillRect(-10, 0, W + 20, H);
         if (!this.gl || this.gl.el !== f.el || this.gl.S !== S) { const o = document.createElement('canvas'); o.width = o.height = Math.ceil(S * 1.3); this.gl = { el: f.el, S, o }; }
         const o = this.gl.o, x = o.getContext('2d'), z = o.width; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, z, z);
@@ -307,8 +307,8 @@ export class Stage {
         // reveal in five sweeps, the way it would be written
         const r = Math.min(1, k / 0.42); if (r < 1) { x.globalCompositeOperation = 'destination-in'; x.beginPath(); const rows = 5; for (let i = 0; i < rows; i++) { const p = Math.max(0, Math.min(1, r * rows - i)); if (p > 0) x.rect(0, z * i / rows - 1, z * p, z / rows + 2); } x.fill(); }
         const pop = 1 + (1 - Math.min(1, k * 3)) * 0.25 + (k > 0.72 ? (k - 0.72) * 1.2 : 0);
-        c.globalAlpha = a * 0.5; if (ok(this.splat)) { c.save(); c.translate(W / 2, H * 0.5); c.rotate(f.seed); const q = S * 1.5 * Math.min(1, k * 5); c.drawImage(this.splat, -q / 2, -q / 2, q, q); c.restore(); }
-        c.globalAlpha = a; c.translate(W / 2, H * 0.5); c.rotate(-0.04); c.scale(pop, pop); c.shadowColor = '#f6ecd6'; c.shadowBlur = 26; c.drawImage(o, -z / 2, -z / 2);
+        c.globalAlpha = a * 0.5; if (ok(this.splat)) { c.save(); c.translate(W / 2, cy); c.rotate(f.seed); const q = S * 1.5 * Math.min(1, k * 5); c.drawImage(this.splat, -q / 2, -q / 2, q, q); c.restore(); }
+        c.globalAlpha = a; c.translate(W / 2, cy); c.rotate(-0.04); this.gl.foot = cy + S * 0.65 + 4; this.gl.head = cy - S * 0.5; c.scale(pop, pop); c.shadowColor = '#f6ecd6'; c.shadowBlur = 26; c.drawImage(o, -z / 2, -z / 2);
         c.shadowBlur = 0; c.scale(1 / pop, 1 / pop); c.font = `${Math.max(18, S * 0.12)}px "Kaushan Script", serif`; c.textAlign = 'center'; c.fillStyle = '#f6ecd6'; c.strokeStyle = '#17120f'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeText(ch.name, 0, S * 0.6); c.fillText(ch.name, 0, S * 0.6);
     }
     drawNums(c) {
@@ -316,7 +316,7 @@ export class Stage {
         for (const n of this.nums) {
             const life = ['move', 'word', 'low', 'free'].includes(n.kind) ? 1.35 : 1.05, k = n.t / life, sz = B * ({ crit: 1.55, weak: 1.25, hurt: 1.1, fed: 0.8, move: 0.72, word: 0.78, low: 0.78, free: 0.95, heal: 0.95 }[n.kind] || 1) * (k < 0.1 ? 0.6 + k * 5 : 1.1 - Math.min(0.1, (k - 0.1)));
             c.globalAlpha = k > 0.7 ? 1 - (k - 0.7) / 0.3 : 1; c.font = `${sz}px "Kaushan Script", serif`;
-            const y = n.y - out(k) * this.H * 0.09, x = Math.max(sz * n.text.length * 0.27 + 6, Math.min(this.W - sz * n.text.length * 0.27 - 6, n.x));
+            const y = Math.max(this.hB + sz * (n.sub ? 1.9 : 1.05), n.y - out(k) * this.H * 0.09), x = Math.max(sz * n.text.length * 0.27 + 6, Math.min(this.W - sz * n.text.length * 0.27 - 6, n.x));
             c.lineWidth = sz * 0.22; c.strokeStyle = n.kind === 'move' ? 'rgba(30,16,8,.85)' : '#fdf4df'; c.strokeText(n.text, x, y); c.fillStyle = { crit: '#c1301a', weak: '#c1301a', hurt: '#7d1a12', heal: '#2f6b46', free: '#2f6b46', fed: '#7b7264', move: '#fdf0d2', word: '#33241a', low: '#33241a' }[n.kind] || '#1d1713'; c.fillText(n.text, x, y);
             if (n.sub) { c.font = `${sz * 0.45}px "Kaushan Script", serif`; c.strokeText(n.sub, x, y - sz * 0.85); c.fillText(n.sub, x, y - sz * 0.85); }
         }

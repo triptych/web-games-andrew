@@ -1,5 +1,5 @@
 // Willowmere and its scrolls: the painted meadow with eight plots, cultivation, companions, the bestiary, and the map.
-import { $, esc, txt, ic, num, cost, doo, elTag, bar, por, openSheet } from './core.js';
+import { $, esc, txt, ic, num, cost, doo, elTag, bar, por, openSheet, sheets } from './core.js';
 import { PERK_AT, MATS, STATIONS, STATION_IDS, TEAS, MEALS, CHARMS, ARTS, ART_IDS, REALMS, INSIGHTS, PATHS, MAX_STATION } from '../sim/data/base.js';
 import { SKILLS, HERO_SKILLS, RANK_PAGES, MAX_RANK } from '../sim/data/skills.js';
 import { COMPANIONS, COMPANION_IDS, BOND_AT, BOND_WED } from '../sim/data/companions.js';
@@ -9,6 +9,7 @@ import { REGIONS, FAR, RULES, ECHO_RULES, GATE } from '../sim/data/regions.js';
 import { MARKS, BOONS, KEEPSAKES } from '../sim/data/marks.js';
 import { EL, WHEEL, feeds, overcomes } from '../sim/data/elements.js';
 import { BANK_HOURS, MAX_LEVEL } from '../config.js';
+import { PUP } from '../view/pupsize.js';
 import * as H from '../sim/home.js';
 import * as J from '../sim/journey.js';
 import { openGoals, canWed, closest } from '../sim/game.js';
@@ -29,24 +30,41 @@ export class HomeUI {
     canGrow(id) { const G = this.G; return H.openPerk(G, id) || (H.isUnlocked(G, id) && stationLvl(G, id) < H.stationCap(G) && H.afford(G, H.stationCost(G, id))); }
     render() {
         const G = this.G, el = $('#home'), d = this.dots(), goals = openGoals(G), done = goals.filter((g) => g.done).length, bk = H.banked(G), any = Object.values(bk).some((v) => v > 0), k = G.bank.h / BANK_HOURS;
-        if (!$('.land', el)) { el.innerHTML = '<header class="top"></header><div class="land"><div class="paint"></div></div><div class="dock"></div>'; new ResizeObserver(() => this.fit()).observe($('.land', el)); }
+        if (!$('.land', el)) { el.innerHTML = '<header class="top"></header><div class="land"><div class="paint"></div></div><div class="dock"></div>'; new ResizeObserver(() => { this.fit(); this.settle(); }).observe($('.land', el)); let t; $('.paint', el).addEventListener('load', () => { clearTimeout(t); t = setTimeout(() => this.settle(), 60); }, true);          /* a building is as tall as its picture, once it is here */ }
         $('.top', el).innerHTML = `${resBar(G)}<button class="ibtn" data-ui="menu" aria-label="Menu">☰</button>`;
         const key = document.activeElement?.dataset?.k;
         $('.paint', el).innerHTML = STATION_IDS.map((id) => {
             const s = G.stations[id], l = s?.lvl || 0, open = H.isUnlocked(G, id), tier = l >= 7 ? 3 : l >= 4 ? 2 : 1;
-            return `<button class="plot ${l ? '' : 'empty'} ${this.canGrow(id) ? 'can' : ''}" style="left:${PLOTS[id][0]}%;top:${PLOTS[id][1]}%;${id === 'grove' ? 'width:12%;' : ''}z-index:${Math.round(PLOTS[id][1])}" data-ui="station:${id}" data-k="plot-${id}"><img src="art/build/${id}${l ? tier : 1}.webp" alt="" class="${l ? '' : 'ghost'}"><span class="nm">${open || l ? STATIONS[id].name + (l ? ' ' + l : '') : STATIONS[id].name}</span>${s?.helper ? `<img class="help" src="art/pup/${s.helper}.webp" alt="">` : ''}</button>`;
+            return `<button class="plot ${l ? '' : 'empty'} ${this.canGrow(id) ? 'can' : ''}" style="left:${PLOTS[id][0] - 50}%;right:${50 - PLOTS[id][0]}%;bottom:calc(${93 - PLOTS[id][1]}% - 6px);--z:${Math.round(PLOTS[id][1])};${id === 'grove' ? 'width:12%;' : ''}" data-ui="station:${id}" data-k="plot-${id}"><img src="art/build/${id}${l ? tier : 1}.webp" alt="" class="${l ? '' : 'ghost'}"><span class="nm">${open || l ? STATIONS[id].name + (l ? ' ' + l : '') : STATIONS[id].name}</span>${s?.helper ? `<img class="help" src="art/pup/${s.helper}.webp" alt="">` : ''}</button>`;
         }).join('') + this.wanderers();
         const heir = G.flags.shou ?? 0;
         $('.dock', el).innerHTML = `<div class="panel clock"><div class="ring">${ring(k)}${ic('incense')}</div><div class="grow"><p style="margin:0"><b>Incense clock</b> ${hrs(G.bank.h)} of ${BANK_HOURS} h</p><p class="dim" style="margin:0">${stationLvl(G, 'shrine') || Object.keys(G.stations).length ? (any ? Object.entries(bk).filter(([, v]) => v > 0).map(([m, v]) => m === 'art' ? `${ARTS[G.focus].name} training` : `${num(v)} ${MATS[m].name.toLowerCase()}`).join(', ') : 'Burning. Come back in a while.') : 'Build something, and it will work while you are away.'}</p></div><button class="btn ${k > 0.3 && any ? 'red' : ''}" ${doo({ t: 'collect' })} data-k="collect" ${any ? '' : 'disabled'}>Gather</button></div>
             <div class="panel goal"><img class="por" style="width:52px;height:52px" src="${por('shou')}" alt="Grandmother Shou"><div class="grow">${goals.length ? goals.slice(0, 3).map((g) => `<p class="${g.done ? 'ok' : ''}">${g.done ? '✓' : '○'} ${txt(g.text)} <small class="dim">${Object.entries(g.reward).map(([m, v]) => `${num(v)} ${MATS[m].name.toLowerCase()}`).join(', ')}</small></p>`).join('') : `<p>${txt(SHOU_IDLE[heir % SHOU_IDLE.length])}</p>`}</div>${done ? `<button class="btn red" ${doo({ t: 'goal' })} data-k="goal">Claim${done > 1 ? ' ' + done : ''}</button>` : ''}</div>
             <nav class="nav"><button class="btn ${d.rise || d.path || d.strokes ? 'dot' : ''}" data-ui="self" data-k="self">Cultivate</button><button class="btn" data-ui="friends" data-k="friends">Friends</button><button class="btn" data-ui="beasts" data-k="beasts">Creatures</button><button class="btn" data-ui="pack" data-k="pack">Pack</button><button class="btn red" data-ui="map" data-k="map">Set out</button></nav>`;
         if (key) document.querySelector(`#home [data-k="${key}"]`)?.focus({ preventScroll: true });
-        this.fit();
+        this.fit(); this.settle();
     }
     /** The whole painting, as large as it fits; on a phone held upright it may run a little off the sides. */
     fit() { const l = $('#home .land'), p = $('#home .paint'); if (!l?.clientWidth) return; const W = l.clientWidth, Hh = l.clientHeight, w = Math.min(W * (W < Hh * 1.5 ? 1.2 : 1), Hh * 1.06 * 16 / 9); p.style.width = w + 'px'; p.style.height = w * 9 / 16 + 'px'; }
-    wanderers() { const G = this.G, used = new Set(Object.values(G.stations).map((s) => s.helper)); return Object.keys(G.spirits).filter((f) => !used.has(f)).slice(-7).map((f, i) => { const w = this.walk[f] || (this.walk[f] = [30 + (i * 37) % 50, 42 + (i * 23) % 46]); return `<span class="wander" data-w="${f}" style="left:${w[0]}%;top:${w[1]}%"><img src="art/pup/${f}.webp" alt=""></span>`; }).join(''); }
-    stroll() { for (const el of document.querySelectorAll('#home .wander')) if (Math.random() < 0.5) { const w = this.walk[el.dataset.w]; w[0] = Math.max(14, Math.min(88, w[0] + (Math.random() - 0.5) * 22)); w[1] = Math.max(40, Math.min(94, w[1] + (Math.random() - 0.5) * 16)); el.style.left = w[0] + '%'; el.style.top = w[1] + '%'; } }
+    wanderers() { const G = this.G, used = new Set(Object.values(G.stations).map((s) => s.helper)); return Object.keys(G.spirits).filter((f) => !used.has(f)).slice(-7).map((f, i) => { const w = this.walk[f] || (this.walk[f] = [30 + (i * 37) % 50, 42 + (i * 23) % 46]); return `<span class="wander" data-w="${f}" style="left:${w[0]}%;top:${w[1]}%;z-index:${100 + Math.round(w[1])}"><img src="art/pup/${f}.webp" alt="" style="display:block;aspect-ratio:${(PUP[f] || [1, 1]).join('/')}"></span>`; }).join(''); }
+    /** How much of a creature standing at (x, y) would be over a building or its sign, over another creature, or off the painting. 0 is open ground. */
+    crowd(el, x, y) {
+        const P = $('#home .paint').getBoundingClientRect(), L = $('#home .land').getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight, cx = P.left + P.width * x / 100, by = P.top + P.height * y / 100, a = { left: cx - w / 2, right: cx + w / 2, top: by - h, bottom: by };
+        const over = (b) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+        let sum = Math.max(0, L.left + 4 - a.left, a.right - L.right + 4) * h + Math.max(0, a.bottom - L.bottom + 4) * w * 3;
+        if (FOES[el.dataset.w]?.el !== 'water' && x > 97 - Math.max(0, y - 42) * 0.62) sum += w * h * 0.5;                   // the river is for those who like it
+        for (const b of document.querySelectorAll('#home .plot > *')) sum += over(b.getBoundingClientRect());
+        for (const o of document.querySelectorAll('#home .wander')) if (o !== el) { const q = this.walk[o.dataset.w], ox = P.left + P.width * q[0] / 100, oy = P.top + P.height * q[1] / 100; sum += over({ left: ox - o.offsetWidth / 2, right: ox + o.offsetWidth / 2, top: oy - o.offsetHeight, bottom: oy }); }
+        return sum;
+    }
+    /** Send one to the clearest of some places within reach. In front of the buildings always; among themselves, the nearer covers the farther. */
+    send(el, far) {
+        const w = this.walk[el.dataset.w]; let best = null, least = Infinity;
+        for (let i = 0; i < 200 && least > 0; i++) { const f = i < 60 ? far : 180, x = Math.max(8, Math.min(92, w[0] + (Math.random() - 0.5) * f)), y = Math.max(36, Math.min(97, w[1] + (Math.random() - 0.5) * f * 0.8)), c = this.crowd(el, x, y); if (c < least) { least = c; best = [x, y]; } }
+        if (best) { w[0] = best[0]; w[1] = best[1]; } el.style.left = w[0] + '%'; el.style.top = w[1] + '%'; el.style.zIndex = 100 + Math.round(w[1]);
+    }
+    settle() { if (!$('#home .paint')?.clientWidth) return; for (const el of document.querySelectorAll('#home .wander')) { const w = this.walk[el.dataset.w]; if (this.crowd(el, w[0], w[1]) > 0) { el.style.transition = 'none'; this.send(el, 130); void el.offsetWidth; el.style.transition = ''; } } }
+    stroll() { if (!$('#home .paint')?.clientWidth) return; for (const el of document.querySelectorAll('#home .wander')) if (Math.random() < 0.5) this.send(el, 40); }
 
     // ------------------------------------------------------------------ a station
     station(id) {
@@ -137,6 +155,11 @@ export class HomeUI {
 
     // ------------------------------------------------------------------ setting out
     pack() { const G = this.G; openSheet('pack', () => ({ title: 'What you carry', icon: 'coin', body: `<div class="grid">${RES.map((k) => `<div class="tile">${ic(MATS[k].icon, 'l')}<div><b>${MATS[k].name}</b><p>${{ karma: 'Rise in level. From battles, the Shrine and kind acts.', timber: 'Building and carving.', ore: 'The Forge.', herb: 'Teas.', grain: 'Packed meals.', page: 'Learn and deepen strokes.', coin: 'Tempering, charms, Anansi.' }[k]}</p></div><b>${num(G.res[k])}</b></div>`).join('')}</div><p>Teas: ${Object.entries(TEAS).map(([id, t]) => `${t.name} ×${G.teas[id] || 0}`).join(', ')}</p><p>Meal: ${G.meal ? MEALS[G.meal].name + ', ' + MEALS[G.meal].desc : 'none packed'}</p><p>Charms: ${G.hero.charms.map((c) => CHARMS[c].name).join(', ') || 'none'}</p><p class="dim">Battles ${G.stats.battles} · journeys ${G.stats.journeys} · Great Characters ${G.stats.characters} · Collapses ${G.stats.collapses}</p>` })); }
+    /** The first time you look at a new land, its words are read aloud, for as long as they are on the screen. */
+    tell() {
+        const G = this.G, n = this.land, s = sheets.find((x) => x.id === 'map'), a = this.app.audio; if (!s) return; a.hush(); s.hush = () => a.hush();
+        if (!G.regions[n]?.near && this.told !== G.seed + ':' + n) { this.told = G.seed + ':' + n; a.say('region-' + n, { force: true }); }
+    }
     map(r) {
         const G = this.G; if (r !== undefined) { this.land = r; this.echo = 0; } else { let n = 1; while (n < 7 && G.regions[n]?.done) n++; this.land = n; this.echo = 0; }
         openSheet('map', () => {
@@ -146,7 +169,7 @@ export class HomeUI {
                 ${me2 ? `<div class="row"><b>Echo</b>${Array.from({ length: me2 + 1 }, (_, i) => `<button class="btn ${echo === i ? 'dark' : ''}" style="min-width:46px;padding:6px" data-ui="echo:${i}" data-k="echo-${i}">${i}</button>`).join('')}<small>Each echo: foes 3 levels stronger, a third more spoils, and one more rule.</small></div>` : ''}
                 <p>With you: ${G.party.map((c) => COMPANIONS[c].name).join(' and ') || 'nobody'}. ${G.meal ? 'Packed: ' + MEALS[G.meal].name + '.' : stationLvl(G, 'mill') ? '<span class="el-fire">No meal packed.</span>' : ''} ${H.teaCount(G)} tea${H.teaCount(G) === 1 ? '' : 's'}.</p></div>`,
             foot: `${G.ending ? '<button class="btn" data-ui="newscroll" data-k="ns">A new scroll</button>' : ''}${G.ending ? '<button class="btn" data-ui="endless" data-k="endless">The Endless Scroll' + (G.endless ? ` <small>furthest: ${G.endless}</small>` : '') + '</button>' : ''}<button class="btn" data-ui="friends" data-k="fr">Friends</button><button class="btn red" ${doo({ t: 'setout', region: this.land, echo })} data-k="go">Set out</button>` };
-        });
+        }); this.tell();
     }
 }
 function ring(k) { const r = 27, c = 2 * Math.PI * r; return `<svg viewBox="0 0 62 62" width="100%" height="100%" aria-hidden="true"><circle cx="31" cy="31" r="${r}" fill="none" stroke="rgba(50,34,22,.18)" stroke-width="6"/><circle cx="31" cy="31" r="${r}" fill="none" stroke="#a8301d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c * k} ${c}" transform="rotate(-90 31 31)"/></svg>`; }

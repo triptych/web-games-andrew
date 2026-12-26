@@ -1,24 +1,25 @@
 // The campfire at the end of every journey. Sit down beside one person; if they trust you, they go on with their story.
 import { $, esc, txt, num, por, doo, ic } from './core.js';
-import { COMPANIONS, COMPANION_IDS } from '../sim/data/companions.js';
+import { COMPANIONS, COMPANION_IDS, VOICE } from '../sim/data/companions.js';
 import { REGIONS } from '../sim/data/regions.js';
 import { MATS } from '../sim/data/base.js';
 import { bondOf } from '../sim/stats.js';
 import * as J from '../sim/journey.js';
-// the page on which each chapter's spoken line falls
-const VOICE = { mei: [2, 2, 1, 1, 2], oye: [1, 0, 1, 0, 0], killa: [1, 0, 1, 1, 1], sunniva: [1, 1, 2, 1, 1], idris: [0, 1, 1, 1, 1], shiori: [0, 1, 0, 1, 1] };
 export class CampUI {
     constructor(app) { this.app = app; this.page = 0; }
-    begin() { this.page = 0; }
-    /** One line of each chapter is spoken aloud, on the page where it is said. */
-    speak() { const sc = this.app.G.camp?.scene, id = sc && sc.ch !== undefined && sc.said === undefined ? `${sc.who}-c${sc.ch + 1}` : null; if (!id || this.spoke === id) return; const ch = COMPANIONS[sc.who].chapters[sc.ch], at = VOICE[sc.who][sc.ch]; if (this.page === Math.min(at, ch.text.length - 1)) { this.spoke = id; this.app.audio.say(id, { force: true }); } }
+    begin() { this.page = 0; this.at = ''; }
+    /** One line of each chapter is spoken aloud, on the page where it is said, and stops when the page is turned. */
+    speak() {
+        const c = this.app.G.camp, sc = this.choosing ? null : c?.scene, at = sc ? [c.region, (c.sat || []).length, sc.who, sc.ch, this.page, sc.said].join() : ''; if (this.at === at) return; if (this.at) this.app.audio.hush(); this.at = at;
+        if (sc && sc.ch !== undefined && sc.said === undefined && this.page === VOICE[sc.who][sc.ch]) this.app.audio.say(`${sc.who}-c${sc.ch + 1}`, { force: true });
+    }
     render() {
         const G = this.app.G, c = G.camp, el = $('#camp'); if (!c) return;
         const R = REGIONS.find((r) => r.id === c.region), sc = c.scene, n = (c.sat || []).length; let low;
         if (this.n !== n) { this.n = n; this.choosing = false; this.page = 0; }
         const left = J.SITS - (c.sat || []).length, more = left > 0 && COMPANION_IDS.some((id) => G.comp[id].joined && !(c.sat || []).includes(id)), over = (l = 'Sleep, and home in the morning') => `<button class="btn ${more ? '' : 'red'}" ${doo({ t: 'breakcamp' })} data-k="go">${l}</button>${more ? '<button class="btn red" data-ui="campmore" data-k="more">Sit beside somebody else</button>' : ''}`;
         if (!sc || this.choosing) {
-            low = `<h2>${c.won ? (c.region ? (c.road === 'near' ? `Past the gate: ${R.name}` : `Through ${R.name}`) : `The Endless Scroll, page ${c.floor}`) : c.region ? 'Home the short way' : `The Endless Scroll, page ${c.floor}`}</h2><p class="dim">${Object.entries(c.got).filter(([, v]) => v).map(([k, v]) => `${ic(MATS[k].icon)} ${num(v)} ${MATS[k].name.toLowerCase()}`).join(' &nbsp; ') || 'Nothing but sore feet.'}</p><p>${left > 1 ? 'The fire is going. There is time to sit with two of them.' : 'The fire is lower. One more.'}</p>
+            low = `<h2>${c.won ? (c.region ? (c.road === 'near' ? `Past the gate: ${R.name}` : `Through ${R.name.replace(/^The /, 'the ')}`) : `The Endless Scroll, page ${c.floor}`) : c.region ? 'Home the short way' : `The Endless Scroll, page ${c.floor}`}</h2><p class="dim">${Object.entries(c.got).filter(([, v]) => v).map(([k, v]) => `${ic(MATS[k].icon)} ${num(v)} ${MATS[k].name.toLowerCase()}`).join(' &nbsp; ') || 'Nothing but sore feet.'}</p><p>${left > 1 ? 'The fire is going. There is time to sit with two of them.' : 'The fire is lower. One more.'}</p>
                 <div class="faces">${COMPANION_IDS.filter((id) => G.comp[id].joined && !(c.sat || []).includes(id)).map((id) => { const st = J.chapterReady(G, id); return `<button class="face ${st ? 'story' : ''}" ${doo({ t: 'sit', id })} data-k="sit-${id}"><img src="${por(id, true)}" alt=""><b>${COMPANIONS[id].name.split(' ')[0]}</b><small>${st ? 'wants to talk' : '♥'.repeat(bondOf(G, id)) || 'a new friend'}</small></button>`; }).join('')}</div>`;
         } else {
             const C = COMPANIONS[sc.who], ch = sc.ch !== undefined ? C.chapters[sc.ch] : null;

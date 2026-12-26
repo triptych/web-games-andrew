@@ -116,6 +116,7 @@ function offerMarks(G, luck = 0, more = 1) {
         out.push(G.rng.pick(list).id);
     }
     if (out.length) { J.pick = out; J.more = more - 1; J.luck = luck; }
+    else { J.more = 0; if (J.region === 0) nextFloor(G); }           // every mark is on your sleeve already: turn the page
 }
 export function pickMark(G, id) {
     const J = G.J;
