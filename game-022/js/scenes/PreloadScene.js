@@ -5,10 +5,8 @@
 
 import * as Phaser from '../../../lib/phaser/phaser-4.0.0/dist/phaser.esm.js';
 import { SCENE, GAME_WIDTH, GAME_HEIGHT, COLORS } from '../config.js';
-import { GameState, setUpgradeData } from '../systems/GameState.js';
-import { UPGRADES } from '../data/upgrades.js';
+import { GameState } from '../systems/GameState.js';
 import { generateWorld } from '../systems/WorldGen.js';
-import { WORLD_COLS, WORLD_ROWS } from '../config.js';
 
 function hex(arr) { return '#' + arr.map(v => v.toString(16).padStart(2, '0')).join(''); }
 
@@ -16,12 +14,6 @@ export class PreloadScene extends Phaser.Scene {
     constructor() { super({ key: SCENE.PRELOAD }); }
 
     create() {
-        // Wire up the upgrade data reference needed by GameState
-        setUpgradeData({ UPGRADES });
-
-        // Load persistent state
-        GameState.load();
-
         const CX = GAME_WIDTH / 2, CY = GAME_HEIGHT / 2;
 
         // Background
@@ -45,12 +37,8 @@ export class PreloadScene extends Phaser.Scene {
             // Generate world
             const world = generateWorld(GameState.worldSeed);
 
-            // Explored tiles array
-            const exploredTiles = new Uint8Array(WORLD_COLS * WORLD_ROWS);
-
             // Store in registry for GameScene
             this.registry.set('world', world);
-            this.registry.set('exploredTiles', exploredTiles);
 
             barFill.width = barW;
 

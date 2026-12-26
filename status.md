@@ -29,7 +29,7 @@ Completion audit of all games in this repo, based on each game's own game-plan.m
 | [game-019](game-019/index.html) | Synthwave brick-breaker | Solid · v1.3.0 | Touch drag and on-screen controls; cleared boards advance with score and lives intact; no bosses |
 | [game-020](game-020/index.html) | The River | **Complete** | "Phase 3 Complete," all features (companions, crafting, endings) verified in code |
 | [game-021](game-021/index.html) | Dungeon Blobber | **Complete** | All 3 phases done, no TODOs found |
-| [game-022](game-022/index.html) | Depths Unknown | Solid | Core mining loop works, and since v1.4 it has an ending: bringing Singing Vein ore home plays an epilogue and offers keep mining / new game (`dev/browsertest.mjs` covers it). Phase 2 polish and hostile entities, the lore screen and minimap (Phase 3) are still unbuilt |
+| [game-022](game-022/index.html) | Depths Unknown | Solid | v1.4.2 saves explored fog across reloads and fixes entry-shaft gravity and touch controls. Seismic Scan and the Depth Radar minimap are implemented; the lore screen and hostile entities are still unbuilt. The [browser harness](game-022/dev/browsertest.mjs) covers the first haul, saves, and the Singing Vein ending on desktop and touch |
 | [game-023](game-023/index.html) | Synthwave Invaders | **Complete** | "Phase 2 Complete," everything checked off |
 | [game-024](game-024/index.html) | Neon Vanguard | Near-Complete | Explicitly "feature-complete," only a balance pass open; endless design is intentional |
 | [game-025](game-025/index.html) | Crypt Crawler | **Complete** | Phases 1–5 done, no open TODOs |

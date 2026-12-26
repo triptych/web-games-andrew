@@ -330,7 +330,7 @@ const games = [
         description: 'A 2D mining adventure blending fantasy and sci-fi. Pilot AXIOM-7, a drill machine, through 7 depth tiers — from surface soil to the mysterious Void Layer. Collect 16 ore types, manage fuel and hull integrity, and spend credits on 38 upgrades across 7 categories. Uncover the fate of the lost Delverhaven colony, and bring the Singing Vein home to end the mission.',
         icon: '⛏️',
         folder: 'game-022',
-        version: '1.4.1',
+        version: '1.4.2',
         cssClass: 'depths-unknown',
         genre: 'rpg',
         tags: [

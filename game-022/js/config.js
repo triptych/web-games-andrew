@@ -2,6 +2,8 @@
 // Depths Unknown — Configuration
 // ============================================================
 
+export const VERSION = '1.4.2';
+
 // --- Canvas ---
 export const GAME_WIDTH  = 480;
 export const GAME_HEIGHT = 720;
