@@ -26,7 +26,8 @@ export function openSheet(id, make, { modal = false, onClose = null } = {}) {
 export function draw(s, fresh = false) {
     const m = s.make(), old = $('.body', s.veil), top = old?.scrollTop || 0, key = document.activeElement?.dataset?.k;
     s.veil.innerHTML = `<div class="sheet ${m.cls || ''}" role="dialog" aria-modal="true" aria-label="${esc(m.title || '')}" ${fresh ? '' : 'style="animation:none"'}>${m.title || !s.modal ? `<header>${m.icon ? ic(m.icon, 'l') : ''}<h2>${m.title || ''}</h2>${s.modal ? '' : '<button class="btn" data-ui="close" data-k="x" aria-label="Close">✕</button>'}</header>` : ''}${m.tabs ? `<nav class="tabs">${m.tabs.map((t) => `<button data-ui="tab:${t.id}" data-k="tab-${t.id}" class="${t.on ? 'on' : ''} ${t.dot ? 'dot' : ''}">${t.name}</button>`).join('')}</nav>` : ''}<div class="body">${m.body}</div>${m.foot ? `<footer>${m.foot}</footer>` : ''}</div>`;
-    if (!fresh) $('.body', s.veil).scrollTop = top;
+    const b = $('.body', s.veil), more = () => b.classList.toggle('more', b.scrollHeight - b.scrollTop - b.clientHeight > 14); b.addEventListener('scroll', more, { passive: true }); b.addEventListener('load', more, true); requestAnimationFrame(more);
+    if (!fresh) b.scrollTop = top;
     const f = (!fresh && key && $$('[data-k]', s.veil).find((b) => b.dataset.k === key && !b.disabled)) || (fresh && ($('footer .btn.red:not(:disabled)', s.veil) || $('.body button:not(:disabled)', s.veil) || $('button', s.veil)));
     if (f) f.focus({ preventScroll: true });
 }

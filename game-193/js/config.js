@@ -1,7 +1,7 @@
 // Ink Against the Void: version, save key and the numbers everything else is tuned from.
 // Shared by the sim, the view and the tests.
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.0.3';
 export const SAVE_KEY = 'ink-against-the-void.v1';
 
 export const MAX_FRAME = 0.05;
