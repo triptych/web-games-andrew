@@ -1,6 +1,6 @@
 // BULKHEAD: tuning and constants, shared by the sim, the view and the tests. One unit is one deck tile (about a metre).
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.0.1';
 export const SAVE_KEY = 'bulkhead.v1';
 
 export const STEP = 1 / 60;               // fixed simulation step (s)
