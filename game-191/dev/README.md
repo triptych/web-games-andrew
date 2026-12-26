@@ -12,7 +12,7 @@
 | `bottest.mjs` | `god seeds decks`, or `run runs skill campaigns firstseed` for whole campaigns |
 | `bosstest.mjs` | A decently equipped bot against each boss: `seeds skill`. Prints wins and how long the fights last |
 | `winrate.mjs` | How often a bot wins: `skill alert upgrades(0..1) seeds`, four at a time. `BY=1` adds what killed it |
-| `wobble.mjs` | Measures how much Dolly rocks, bobs and stutters at five walking speeds on 60 and 144 Hz screens |
+| `wobble.mjs` | Measures Dolly's stride and how much she rocks, bobs and stutters at five walking speeds on 60 and 144 Hz screens |
 | `thumbs.mjs` | Samples boss fights on three phone sizes and counts how often Dolly is under a button |
 | `stuck.mjs` | Why the bot stalled on a deck: `deck seed seconds`, `AT=x,y` draws the floor round a point |
 | `art/` | How the pictures were made, and `export.py`, which turns the originals into `../art` |
