@@ -31,6 +31,11 @@ import { GAME_WIDTH, GAME_HEIGHT, COLORS, SCENE } from './config.js';
 
 // Wire upgrade data into GameState (avoids circular imports)
 setUpgradeData({ UPGRADES });
+GameState.load();
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) GameState.saveExploration();
+});
+window.addEventListener('pagehide', () => GameState.saveExploration());
 
 function rgb(arr) { return (arr[0] << 16) | (arr[1] << 8) | arr[2]; }
 

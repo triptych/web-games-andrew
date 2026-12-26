@@ -1,8 +1,9 @@
 import * as Phaser from '../../../lib/phaser/phaser-4.0.0/dist/phaser.esm.js';
-import { SCENE, GAME_WIDTH, GAME_HEIGHT, COLORS } from '../config.js';
+import { VERSION, SCENE, GAME_WIDTH, GAME_HEIGHT, COLORS } from '../config.js';
 import { STORY_INTRO } from '../data/lore.js';
 import { initAudio, playUiClick } from '../systems/SoundManager.js';
 import { GameState } from '../systems/GameState.js';
+import { generateWorld } from '../systems/WorldGen.js';
 
 function hex(arr) { return '#' + arr.map(v => v.toString(16).padStart(2, '0')).join(''); }
 
@@ -75,7 +76,7 @@ export class SplashScene extends Phaser.Scene {
         }).setOrigin(0.5);
 
         // Version
-        this.add.text(GAME_WIDTH - 8, GAME_HEIGHT - 8, 'v1.4', {
+        this.add.text(GAME_WIDTH - 8, GAME_HEIGHT - 8, `v${VERSION}`, {
             fontSize: '9px', color: '#333344', fontFamily: 'monospace',
         }).setOrigin(1, 1);
 
@@ -105,7 +106,10 @@ export class SplashScene extends Phaser.Scene {
         this._started = true;
         initAudio();
         playUiClick();
-        if (newGame) GameState.resetForNewGame();
+        if (newGame) {
+            GameState.resetForNewGame();
+            this.registry.set('world', generateWorld(GameState.worldSeed));
+        }
         this.scene.start(SCENE.GAME);
         this.scene.launch(SCENE.UI);
     }

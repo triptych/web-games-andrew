@@ -31,7 +31,8 @@ export class SaveSystem {
             currentRoomId: this.world.currentRoomId,
             rooms: this._serializeWorld(),
             inventory: this.inventory.serialize(),
-            npcs: this.npcSystem.serialize()
+            npcs: this.npcSystem.serialize(),
+            temple: this.world.temple.serialize()
         };
 
         try {
@@ -66,6 +67,7 @@ export class SaveSystem {
             this.world.deserialize(state.rooms, state.currentRoomId, ROOMS);
             this.inventory.deserialize(state.inventory);
             this.npcSystem.deserialize(state.npcs);
+            this.world.temple.restore(state.temple);
 
             const savedAt = new Date(state.savedAt).toLocaleString();
             return {

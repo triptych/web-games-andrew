@@ -7,6 +7,7 @@ import { NPCSystem } from './npc.js';
 import { SaveSystem } from './saveload.js';
 import { ROOMS } from '../data/rooms.js';
 import { NPCS } from '../data/npcs.js';
+import { VERSION } from './config.js';
 
 // Game state
 let textEngine;
@@ -24,6 +25,7 @@ function init() {
     commandInput = document.getElementById('command-input');
     statusBarRoomName = document.getElementById('room-name');
     statusBarInventoryInfo = document.getElementById('inventory-info');
+    document.getElementById('game-version').textContent = `· v${VERSION}`;
 
     // Create game systems
     textEngine = new TextEngine();
@@ -67,14 +69,19 @@ function setupSplash() {
         if (dismissed) return;
         dismissed = true;
         splash.classList.add('hidden');
+        splash.inert = true;
+        document.getElementById('game-container').inert = false;
+        textEngine.skipTypewriter();
         setTimeout(() => { splash.style.display = 'none'; }, 400);
         commandInput.focus();
         document.removeEventListener('keydown', onKey);
     }
 
     function onKey(e) {
-        // Ignore modifier-only keys
-        if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+        // Leave links and buttons to their native keyboard behavior.
+        if (e.target !== document.body || e.ctrlKey || e.metaKey || e.altKey ||
+            ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'Escape'].includes(e.key)) return;
+        e.preventDefault();
         dismiss();
     }
 
@@ -93,7 +100,7 @@ function showIntro() {
 ========================================
 
 Type HELP for a list of commands.
-Press SPACE or click to skip text.
+Type HINT for a nudge, or use Skip text to finish an animation.
 
 ========================================
     `;
@@ -115,22 +122,23 @@ Press SPACE or click to skip text.
  * Setup keyboard and mouse input
  */
 function setupInput() {
-    // Handle enter key for command submission
-    commandInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-            const command = commandInput.value.trim();
-            if (command && !textEngine.currentlyTyping) {
-                executeCommand(command);
-                commandInput.value = '';
-            }
+    document.getElementById('input-line').addEventListener('submit', e => {
+        e.preventDefault();
+        const command = commandInput.value.trim();
+        if (command) {
+            executeCommand(command);
+            commandInput.value = '';
+            if (e.submitter && e.submitter !== commandInput) commandInput.focus();
         }
     });
+    document.getElementById('hint-button').addEventListener('click', () => executeCommand('hint'));
+    document.getElementById('skip-button').addEventListener('click', () => textEngine.skipTypewriter());
 
     // Handle space bar for skipping typewriter
     document.addEventListener('keydown', (e) => {
         if (e.key === ' ' && textEngine.currentlyTyping) {
             // Only skip if not typing in input field
-            if (document.activeElement !== commandInput) {
+            if (!e.target.closest('input, button, a')) {
                 e.preventDefault();
                 textEngine.skipTypewriter();
             }
@@ -143,30 +151,16 @@ function setupInput() {
             textEngine.skipTypewriter();
         }
     });
-
-    // Keep focus on input
-    document.addEventListener('click', (e) => {
-        // Don't focus if clicking on text display for selection
-        if (e.target.id !== 'text-display' && e.target.id !== 'text-buffer') {
-            commandInput.focus();
-        }
-    });
 }
 
 /**
  * Execute a player command
  */
 function executeCommand(command) {
-    // Echo command
-    textEngine.printSystem(`> ${command}`);
-    
-    // Parse and execute
-    parser.parse(command);
-    
-    // Add spacing
+    textEngine.skipTypewriter();
     textEngine.print('', { instant: true });
-    
-    // Update status bar
+    textEngine.printSystem(`> ${command}`);
+    parser.parse(command);
     updateStatusBar();
 }
 
@@ -205,11 +199,8 @@ function gameLoop() {
 }
 
 // Start the game when DOM is ready
-console.log('Script loaded, document state:', document.readyState);
 if (document.readyState === 'loading') {
-    console.log('Waiting for DOMContentLoaded...');
     document.addEventListener('DOMContentLoaded', init);
 } else {
-    console.log('DOM already loaded, initializing immediately...');
     init();
 }

@@ -74,9 +74,9 @@ export class BaseScene extends Phaser.Scene {
         }
         this._switchTab(TAB.SELL);
 
+        if (missionDone) GameState.stats.missionComplete = true;
+        GameState.save();
         if (missionDone) {
-            GameState.stats.missionComplete = true;
-            GameState.save();
             this.scene.launch(SCENE.ENDING, { veinValue: vein.value * vein.qty });
             this.scene.bringToTop(SCENE.ENDING);
             this.scene.pause();

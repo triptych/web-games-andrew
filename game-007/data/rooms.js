@@ -77,8 +77,8 @@ export const ROOMS = [
     {
         id: "temple_entrance",
         name: "Temple Entrance",
-        description: "You stand before the grand entrance to an ancient temple. Massive stone columns rise on either side, carved with intricate hieroglyphics depicting forgotten gods and long-dead kings. The archway is imposing, the stonework immaculate. A heavy wooden door to the north is locked with an iron lock. To the west, a crumbling archway leads outside to an overgrown garden.",
-        shortDescription: "The grand entrance to an ancient temple. A locked door stands to the north.",
+        description: "You stand before the grand entrance to an ancient temple. Massive stone columns rise on either side, carved with intricate hieroglyphics depicting forgotten gods and long-dead kings. The archway is imposing, the stonework immaculate. A heavy wooden door with an iron lock stands to the north. To the west, a crumbling archway leads outside to an overgrown garden.",
+        shortDescription: "The grand entrance to an ancient temple. A door stands to the north.",
         exits: {
             east: "narrow_corridor",
             north: "inner_sanctum",
@@ -109,8 +109,8 @@ export const ROOMS = [
     {
         id: "inner_sanctum",
         name: "Inner Sanctum",
-        description: "You have entered the inner sanctum of the ancient temple. The air here feels heavy with age and mystery. At the center, a stone pedestal holds a magnificent crystal that pulses with inner light. Ancient murals cover the walls, telling stories of a civilization long forgotten. A bronze-locked door stands to the west. Another passage leads east into a circular chamber. A stone trapdoor in the floor, with an iron ring, descends into darkness below.",
-        shortDescription: "The inner sanctum. A glowing crystal rests on a pedestal. Passages lead east and west.",
+        description: "You have entered the inner sanctum of the ancient temple. The air here feels heavy with age and mystery. A carved stone pedestal stands at the center of the room. Ancient murals cover the walls, telling stories of a civilization long forgotten. A door with a bronze lock stands to the west. Another passage leads east into a circular chamber. A stone trapdoor in the floor, with an iron ring, descends into darkness below.",
+        shortDescription: "A carved pedestal stands at the center of the inner sanctum. Passages lead east and west.",
         exits: {
             south: "temple_entrance",
             west: "library",
@@ -128,7 +128,6 @@ export const ROOMS = [
                 aliases: ["mural", "paintings", "painting", "wall art", "wall paintings"]
             },
             "pedestal": {
-                description: "The stone pedestal is carved with celestial symbols matching those on the stone tablet. At its base, an inscription reads: 'The Crystal holds only a fraction of its ancient power. Unite the shards to restore what was lost.' This suggests the crystal is incomplete.",
                 aliases: ["stone pedestal", "crystal pedestal"]
             },
             "trapdoor": {
@@ -403,8 +402,8 @@ export const ROOMS = [
     {
         id: "upper_balcony",
         name: "Upper Balcony",
-        description: "You pull yourself up through the window onto a stone balcony running along the outside of the library's upper wall. The view is remarkable — the entire temple garden spreads out below, and beyond it, the ruins of the surrounding settlement stretch to the horizon. The balcony is narrow, with a low stone railing. At one end, a stone niche in the wall holds something that catches the light — a glittering crystal shard, placed here deliberately.",
-        shortDescription: "A narrow stone balcony above the library. A crystal shard glints in a niche.",
+        description: "You pull yourself up through the window onto a stone balcony running along the outside of the library's upper wall. The view is remarkable — the entire temple garden spreads out below, and beyond it, the ruins of the surrounding settlement stretch to the horizon. The balcony is narrow, with a low stone railing. At one end, a small overhang protects a stone niche from the elements.",
+        shortDescription: "A narrow stone balcony above the library, with an inset stone niche.",
         exits: {
             down: "library"
         },
@@ -429,8 +428,8 @@ export const ROOMS = [
     {
         id: "ritual_chamber",
         name: "Ritual Chamber",
-        description: "A large circular chamber with a domed ceiling painted with stars and celestial symbols in deep midnight blue and gold. The floor is inlaid with a magnificent mosaic compass rose, with carved symbols at each cardinal point: Sun to the north, Moon to the south, Star to the east, Comet to the west. At the center, a stone altar holds a ceremonial dagger and a warmly glowing fire shard. Stone stairs in the corner lead up to a bell tower.",
-        shortDescription: "A circular ritual chamber with celestial mosaics. An altar holds a dagger and glowing fire shard.",
+        description: "A large circular chamber with a domed ceiling painted with stars and celestial symbols in deep midnight blue and gold. The floor is inlaid with a magnificent mosaic compass rose, with carved symbols at each cardinal point: Sun to the north, Moon to the south, Star to the east, Comet to the west. At the center is a stone altar. Stone stairs in the corner lead up to a bell tower.",
+        shortDescription: "A circular ritual chamber with celestial mosaics and a stone altar.",
         exits: {
             west: "inner_sanctum",
             up: "bell_tower"
@@ -442,7 +441,7 @@ export const ROOMS = [
                 aliases: ["stone altar", "sacrifice altar", "central altar"]
             },
             "mosaic": {
-                description: "The floor mosaic is a masterwork of colored stone tiles. The compass rose design uses gold for the Sun, silver for the Moon, white for the Star, and blue-grey for the Comet. At the very center, where the lines of the compass meet, there is a small circular depression — as if something round should rest there. It is the exact size of the crystal shard.",
+                description: "The floor mosaic is a masterwork of colored stone tiles. The compass rose design uses gold for the Sun, silver for the Moon, white for the Star, and blue-grey for the Comet. At the very center, where the lines of the compass meet, worn tiles suggest that priests once stood there to recite the order engraved on the altar.",
                 aliases: ["floor mosaic", "compass rose", "inlaid floor", "mosaic floor", "tiles", "floor tiles"]
             },
             "ceiling": {
@@ -482,8 +481,8 @@ export const ROOMS = [
     {
         id: "crypt",
         name: "Temple Crypt",
-        description: "You descend through the trapdoor into the temple crypt. The air is cold and absolutely still, carrying the smell of old stone. Stone sarcophagi line the walls, their lids carved with the faces of the priests who rest within. At the far end, a larger sarcophagus stands on a raised platform, its lid inlaid with the four celestial symbols in precious stones. Resting atop this great sarcophagus is a glowing stone — a moon stone, one of the crystal shards.",
-        shortDescription: "The temple crypt. Stone sarcophagi line the walls. A moon stone glows on the largest.",
+        description: "You descend through the trapdoor into the temple crypt. The air is cold and absolutely still, carrying the smell of old stone. Stone sarcophagi line the walls, their lids carved with the faces of the priests who rest within. At the far end, a larger sarcophagus stands on a raised platform, its lid inlaid with the four celestial symbols in precious stones.",
+        shortDescription: "The temple crypt. Stone sarcophagi line the walls. Precious stones adorn the largest lid.",
         exits: {
             up: "inner_sanctum"
         },

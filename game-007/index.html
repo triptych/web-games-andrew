@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#000000">
     <script src="../lib/page-audio.js"></script>
     <script src="../lib/ios-audio.js"></script>
@@ -38,11 +38,12 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <a href="../index.html" style="position:fixed;top:8px;left:8px;z-index:99999;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#fff;background:rgba(0,0,0,0.55);padding:6px 12px;border-radius:6px;text-decoration:none;pointer-events:auto;border:1px solid rgba(255,255,255,0.25);" onmouseover="this.style.background='rgba(0,0,0,0.8)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'">← Games</a>
+    <a href="../index.html" id="back-link">← Games</a>
     <!-- Splash Screen -->
     <div id="splash-screen">
         <div id="splash-content">
-            <pre id="splash-art">
+            <h1 class="sr-only">The Forgotten Temple</h1>
+            <pre id="splash-art" aria-hidden="true">
 ╔══════════════════════════════════════════════════════════╗
 ║                                                          ║
 ║                                                          ║
@@ -57,12 +58,12 @@
 ║                                                          ║
 ║                                                          ║
 ╚══════════════════════════════════════════════════════════╝</pre>
-            <div id="splash-prompt">[ PRESS ANY KEY OR CLICK TO BEGIN ]</div>
-            <div id="splash-hint">SAVE · LOAD · RESTART · HELP</div>
+            <button id="splash-prompt" type="button">Begin adventure</button>
+            <div id="splash-hint">SAVE · LOAD · RESTART · HELP <span id="game-version"></span></div>
         </div>
     </div>
 
-    <div id="game-container">
+    <main id="game-container" aria-label="The Forgotten Temple" inert>
         <!-- Status Bar -->
         <div id="status-bar">
             <div id="room-name">Unknown</div>
@@ -70,16 +71,21 @@
         </div>
 
         <!-- Text Display Area -->
-        <div id="text-display">
+        <div id="text-display" role="region" aria-label="Adventure transcript" tabindex="0">
             <div id="text-buffer"></div>
         </div>
+        <div id="announcement" class="sr-only" role="log" aria-label="New adventure messages"></div>
 
         <!-- Input Line -->
-        <div id="input-line">
-            <span class="prompt">&gt;</span>
-            <input type="text" id="command-input" autocomplete="off" spellcheck="false">
-        </div>
-    </div>
+        <form id="input-line">
+            <label for="command-input" class="sr-only">Command</label>
+            <span class="prompt" aria-hidden="true">&gt;</span>
+            <input type="text" id="command-input" autocomplete="off" autocapitalize="none" enterkeyhint="send" spellcheck="false">
+            <button type="submit">Send</button>
+            <button type="button" id="hint-button">Hint</button>
+            <button type="button" id="skip-button">Skip text</button>
+        </form>
+    </main>
     
     <!-- Load game (ES6 modules) -->
     <script type="module" src="js/main.js"></script>

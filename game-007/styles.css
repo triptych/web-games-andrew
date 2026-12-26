@@ -11,14 +11,37 @@ body {
     background-color: #000000;
     color: #00FF00;
     overflow: hidden;
-    width: 100vw;
-    height: 100vh;
+    padding: max(48px, env(safe-area-inset-top)) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    height: 100dvh;
+}
+
+#back-link {
+    position: absolute;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(8px, env(safe-area-inset-left));
+    z-index: 1001;
+    color: #fff;
+    padding: 5px 12px;
+    border: 1px solid #808080;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 
 #game-container {
-    width: 900px;
-    height: 600px;
-    margin: 20px auto;
+    width: min(900px, 100%);
+    height: min(600px, 100%);
+    margin: 0 auto;
     background-color: #000000;
     border: 2px solid #00FF00;
     display: flex;
@@ -51,7 +74,8 @@ body {
 
 /* Text Display Area */
 #text-display {
-    flex: 1;
+    flex: 1 1 0;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     padding: 20px;
@@ -82,7 +106,7 @@ body {
 }
 
 .text-error {
-    color: #FF0000;
+    color: #FF6868;
 }
 
 .text-system {
@@ -100,11 +124,12 @@ body {
 
 /* Input Line */
 #input-line {
-    height: 40px;
+    min-height: 50px;
     border-top: 2px solid #00c800;
     display: flex;
     align-items: center;
-    padding: 0 20px;
+    padding: 2px 12px;
+    gap: 6px;
     background-color: #000000;
     flex-shrink: 0;
 }
@@ -112,18 +137,34 @@ body {
 .prompt {
     color: #00FF00;
     font-size: 16px;
-    margin-right: 10px;
 }
 
 #command-input {
     flex: 1;
+    min-width: 0;
+    min-height: 44px;
     background: transparent;
     border: none;
-    outline: none;
     color: #00FF00;
     font-family: 'Courier New', Consolas, Monaco, 'Lucida Console', monospace;
     font-size: 16px;
     caret-color: #00FF00;
+}
+
+button {
+    min-height: 44px;
+    padding: 0 8px;
+    color: #00ff00;
+    background: #092009;
+    border: 1px solid #00c800;
+    border-radius: 3px;
+    font: inherit;
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 2px solid #ffff00;
+    outline-offset: 2px;
 }
 
 #command-input::selection {
@@ -195,13 +236,14 @@ body {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100vw;
-    height: 100vh;
+    width: 100%;
+    height: 100dvh;
     background: #000000;
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1000;
+    overflow: auto;
     cursor: pointer;
     transition: opacity 0.4s ease;
 }
@@ -218,7 +260,7 @@ body {
 
 #splash-art {
     color: #00FF00;
-    font-size: 16px;
+    font-size: clamp(7px, 2.45vw, 16px);
     line-height: 1.4;
     display: inline-block;
     text-align: left;
@@ -230,8 +272,8 @@ body {
     color: #FFFF00;
     font-size: 18px;
     font-family: 'Courier New', monospace;
-    animation: blink 1s step-end infinite;
-    margin-bottom: 12px;
+    display: block;
+    margin: 0 auto 12px;
     text-shadow: 0 0 8px rgba(255, 255, 0, 0.5);
 }
 
@@ -243,11 +285,31 @@ body {
 }
 
 /* Responsive adjustments */
-@media (max-width: 920px) {
+@media (max-width: 600px) {
     #game-container {
-        width: 100%;
-        height: 100vh;
-        margin: 0;
+        height: 100%;
         border: none;
+    }
+
+    #input-line {
+        padding-inline: 8px;
+    }
+
+    #input-line button {
+        font-size: 14px;
+    }
+
+    #text-display {
+        padding: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #splash-screen {
+        transition: none;
+    }
+
+    .typing-cursor::after {
+        animation: none;
     }
 }

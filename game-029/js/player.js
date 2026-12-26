@@ -22,11 +22,10 @@ import {
 } from './config.js';
 import { getRoadHalfWidth } from './path.js';
 import { getShakeOffset } from './fx.js';
+import { readInput } from './input.js';
 
 let mesh, swordPivot;
 let _x = 0;                 // lateral offset from road center
-let _steerDir = 0;          // -1, 0, 1 — set by input
-let _moveDir = 0;           // -1, 0, 1 — forward/back input, only applied while combat-locked
 let _swingTimer = 0;        // >0 while the swing hitbox is active
 let _swingCooldown = 0;
 let _hitThisSwing = new Set(); // monster objects already hit during the current swing
@@ -36,8 +35,6 @@ let _zOffset = 0;           // fwd/back offset from _lockedZ, only nonzero while
 
 export function initPlayer() {
     _x = 0;
-    _steerDir = 0;
-    _moveDir = 0;
     _swingTimer = 0;
     _swingCooldown = 0;
     _hitThisSwing.clear();
@@ -71,14 +68,9 @@ export function initPlayer() {
 
     mesh = group;
     scene.add(mesh);
-
-    document.addEventListener('keydown', _onKeyDown);
-    document.addEventListener('keyup', _onKeyUp);
 }
 
 export function teardownPlayer() {
-    document.removeEventListener('keydown', _onKeyDown);
-    document.removeEventListener('keyup', _onKeyUp);
     if (mesh) {
         scene.remove(mesh);
         mesh.traverse((obj) => {
@@ -97,12 +89,16 @@ export function updatePlayer(dt) {
     const armor = state.equipped.armor;
     const moveSpeed = PLAYER_STEER_SPEED + (armor ? armor.moveSpeed : 0);
     const halfWidth = getRoadHalfWidth() - 0.6;
-    _x = Math.max(-halfWidth, Math.min(halfWidth, _x + _steerDir * moveSpeed * dt));
+    const input = readInput();
+    const zDir = _inCombat ? input.z : 0;
+    const step = moveSpeed * dt / (Math.hypot(input.x, zDir) || 1);
+    _x = Math.max(-halfWidth, Math.min(halfWidth, _x + input.x * step));
 
     // Forward/back movement only applies while combat-locked — otherwise
     // state.distance itself is the forward position (see main.js).
     if (_inCombat) {
-        _zOffset = Math.max(-ARENA_Z_RADIUS, Math.min(ARENA_Z_RADIUS, _zOffset + _moveDir * moveSpeed * dt));
+        const backLimit = Math.max(-_lockedZ, -ARENA_Z_RADIUS);
+        _zOffset = Math.max(backLimit, Math.min(ARENA_Z_RADIUS, _zOffset + zDir * step));
     }
 
     const z = _inCombat ? _lockedZ + _zOffset : state.distance;
@@ -112,10 +108,10 @@ export function updatePlayer(dt) {
     if (_swingCooldown > 0) _swingCooldown -= dt;
     if (_swingTimer > 0) {
         _swingTimer -= dt;
-        swordPivot.visible = true;
         swordPivot.rotation.y = Math.sin((1 - _swingTimer / SWORD_SWING_DURATION) * Math.PI) * 1.2 - 0.6;
         if (_swingTimer <= 0) swordPivot.visible = false;
     }
+    if (input.swing) _swing();
 
     // Camera trails behind/above the player but stays fixed laterally, so
     // steering visibly moves the player left/right on screen instead of
@@ -175,24 +171,9 @@ function _swing() {
     const attackSpeed = weapon ? weapon.attackSpeed : 1.0;
     _swingTimer = SWORD_SWING_DURATION;
     _swingCooldown = SWORD_SWING_COOLDOWN / attackSpeed;
+    swordPivot.visible = true;
+    swordPivot.rotation.y = -0.6;
     _hitThisSwing.clear();
     playSwordSwing();
     events.emit('swordSwing');
-}
-
-function _onKeyDown(e) {
-    if (state.isGameOver || state.isPaused) return;
-    if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft')  _steerDir = 1;
-    if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') _steerDir = -1;
-    // Fwd/back only has an effect while combat-locked (see updatePlayer).
-    if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp')   _moveDir = 1;
-    if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') _moveDir = -1;
-    if (e.key === ' ') _swing();
-}
-
-function _onKeyUp(e) {
-    if ((e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') && _steerDir === 1) _steerDir = 0;
-    if ((e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') && _steerDir === -1) _steerDir = 0;
-    if ((e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') && _moveDir === 1) _moveDir = 0;
-    if ((e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') && _moveDir === -1) _moveDir = 0;
 }

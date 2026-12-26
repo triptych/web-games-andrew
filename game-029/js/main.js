@@ -9,15 +9,15 @@
 import { initScene, renderer, scene, camera, clock } from './scene.js';
 import { state }  from './state.js';
 import { events } from './events.js';
-import { initUI, hideSplash, showLootComparison, showShop, showPaused, hidePaused, setCombatIndicator } from './ui.js';
+import { initUI, showLootComparison, showShop, setModeUI, setCombatIndicator } from './ui.js';
 import { initAudio, playUiClick } from './sounds.js';
-import { WALK_SPEED } from './config.js';
+import { ARENA_LOCK_RANGE, WALK_SPEED } from './config.js';
+import { clearInput, initInput } from './input.js';
 
 import { initPath, updatePath }         from './path.js';
 import { initPlayer, updatePlayer, setCombatLock, clearCombatLock } from './player.js';
 import { initMonsters, updateMonsters, trySpawnInChunk, findEncounterAhead, isEncounterClear } from './monsters.js';
 import { updateParticles, updateShake } from './fx.js';
-import { ARENA_LOCK_RANGE } from './config.js';
 
 // ============================================================
 // THREE.JS GOTCHAS (read before adding anything)
@@ -52,59 +52,78 @@ initUI();
 let mode = 'splash';   // 'splash' | 'playing' | 'paused' | 'paused-for-loot' | 'town' | 'gameover'
 let _lockedChunkIndex = null; // set while forward auto-walk is halted for a combat encounter
 
+function setMode(nextMode) {
+    clearInput();
+    mode = nextMode;
+    state.isPaused = mode === 'paused';
+    setModeUI(mode);
+}
+
 function startGame() {
-    if (mode === 'playing') return;
-    mode = 'playing';
+    if (mode !== 'splash') return;
     _lockedChunkIndex = null;
     state.reset();
     initAudio();
+    initMonsters();
     initPath();
     initPlayer();
-    initMonsters();
     playUiClick();
-    hideSplash();
     setCombatIndicator(false);
+    setMode('playing');
 }
 
-events.on('gameOver', () => { mode = 'gameover'; });
+events.on('gameOver', () => setMode('gameover'));
 events.on('chunkSpawned', (chunk) => trySpawnInChunk(chunk));
 
 events.on('townEntered', async () => {
     if (mode !== 'playing') return;
-    mode = 'town';
+    state.isInTown = true;
+    setMode('town');
     await showShop();
-    mode = 'playing';
+    setMode('playing');
 });
+events.on('townExited', () => { state.isInTown = false; });
 
 events.on('lootFound', async (item, saleValue) => {
     if (mode !== 'playing') return;
-    mode = 'paused-for-loot';
+    setMode('paused-for-loot');
     const choice = await showLootComparison(item, saleValue);
     if (choice === 'equip') state.equip(item);
     else state.addCoins(saleValue);
-    mode = 'playing';
+    setMode('playing');
 });
 
 // ============================================================
 // Input
 // ============================================================
 
-function onAnyKey(e) {
-    if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+function togglePause() {
+    if (mode === 'playing') setMode('paused');
+    else if (mode === 'paused') setMode('playing');
+}
+
+function restart() {
+    location.reload();
+}
+
+document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || ['Shift', 'Control', 'Alt', 'Meta', 'Tab'].includes(e.key)) return;
+    const key = e.key.toLowerCase();
     if (mode === 'splash') {
-        startGame();
+        if (!e.target.closest('button, a')) startGame();
         return;
     }
-    if (e.key === 'r' || e.key === 'R') {
-        location.reload();
-    }
-    if (e.key === 'p' || e.key === 'P') {
-        if (mode === 'playing') { mode = 'paused'; state.isPaused = true; showPaused(); }
-        else if (mode === 'paused') { mode = 'playing'; state.isPaused = false; hidePaused(); }
-    }
-}
-document.addEventListener('keydown', onAnyKey);
-document.addEventListener('click',   () => { if (mode === 'splash') startGame(); });
+    if (!e.repeat && key === 'r') restart();
+    if (!e.repeat && key === 'p') togglePause();
+});
+document.addEventListener('click', (e) => { if (!e.target.closest('button, a')) startGame(); });
+document.getElementById('start').onclick = startGame;
+document.getElementById('pause').onclick = togglePause;
+document.getElementById('message').addEventListener('click', ({ target }) => {
+    if (target.id === 'resume') togglePause();
+    if (target.id === 'restart') restart();
+});
+initInput(() => mode === 'playing');
 
 // ============================================================
 // Render loop
@@ -122,7 +141,7 @@ function animate() {
             clearCombatLock();
             setCombatIndicator(false);
         }
-        if (_lockedChunkIndex === null) {
+        if (_lockedChunkIndex === null && !state.isInTown) {
             const encounterChunk = findEncounterAhead(state.distance, ARENA_LOCK_RANGE);
             if (encounterChunk !== null) {
                 _lockedChunkIndex = encounterChunk;
@@ -135,8 +154,10 @@ function animate() {
             state.distance += WALK_SPEED * dt;
         }
         updatePath(state.distance);
-        updatePlayer(dt);
-        updateMonsters(dt, _lockedChunkIndex !== null);
+        if (mode === 'playing') {
+            updatePlayer(dt);
+            updateMonsters(dt, _lockedChunkIndex);
+        }
     }
 
     // Particles/shake keep animating through pause-for-loot/town so a kill's

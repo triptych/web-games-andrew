@@ -4,6 +4,7 @@ export const actions = { left: false, right: false, up: false, down: false, use:
 
 let _keys = null;
 let _scene = null;
+const _dpad = { left: false, right: false, up: false, down: false, use: false };
 
 export function isMobileDevice() {
     return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth <= 600;
@@ -11,6 +12,7 @@ export function isMobileDevice() {
 
 export function init(scene) {
     _scene = scene;
+    for (const direction in _dpad) _dpad[direction] = false;
     _keys = scene.input.keyboard.addKeys({
         left1:  Phaser.Input.Keyboard.KeyCodes.LEFT,
         left2:  Phaser.Input.Keyboard.KeyCodes.A,
@@ -20,7 +22,6 @@ export function init(scene) {
         up2:    Phaser.Input.Keyboard.KeyCodes.W,
         down1:  Phaser.Input.Keyboard.KeyCodes.DOWN,
         down2:  Phaser.Input.Keyboard.KeyCodes.S,
-        use1:   Phaser.Input.Keyboard.KeyCodes.SPACE,
         pause1: Phaser.Input.Keyboard.KeyCodes.ESC,
         pause2: Phaser.Input.Keyboard.KeyCodes.P,
     });
@@ -28,21 +29,21 @@ export function init(scene) {
 
 // Called from UIScene to set d-pad button state
 export function setDPad(direction, pressed) {
-    if (direction === 'left')  actions.left  = pressed;
-    if (direction === 'right') actions.right = pressed;
-    if (direction === 'up')    actions.up    = pressed;
-    if (direction === 'down')  actions.down  = pressed;
-    if (direction === 'use')   actions.use   = pressed;
+    if (direction === 'use') {
+        if (pressed) _dpad.use = true;
+    } else {
+        _dpad[direction] = pressed;
+    }
 }
 
 export function update() {
     if (!_keys) return;
-    // Keyboard overrides (OR with d-pad)
-    actions.left  = _keys.left1.isDown  || _keys.left2.isDown  || actions.left;
-    actions.right = _keys.right1.isDown || _keys.right2.isDown || actions.right;
-    actions.up    = _keys.up1.isDown    || _keys.up2.isDown    || actions.up;
-    actions.down  = _keys.down1.isDown  || _keys.down2.isDown  || actions.down;
-    actions.use   = _keys.use1.isDown   || actions.use;
+    actions.left  = _keys.left1.isDown  || _keys.left2.isDown  || _dpad.left;
+    actions.right = _keys.right1.isDown || _keys.right2.isDown || _dpad.right;
+    actions.up    = _keys.up1.isDown    || _keys.up2.isDown    || _dpad.up;
+    actions.down  = _keys.down1.isDown  || _keys.down2.isDown  || _dpad.down;
+    actions.use   = _dpad.use;
+    _dpad.use = false;
     // Pause is checked as JustDown in the scene itself
 }
 
@@ -50,14 +51,6 @@ export function justPaused() {
     if (!_keys) return false;
     return Phaser.Input.Keyboard.JustDown(_keys.pause1) ||
            Phaser.Input.Keyboard.JustDown(_keys.pause2);
-}
-
-export function resetDPad() {
-    actions.left  = false;
-    actions.right = false;
-    actions.up    = false;
-    actions.down  = false;
-    actions.use   = false;
 }
 
 // Must be called at the END of each update tick to clear keyboard state
