@@ -103,7 +103,7 @@ const games = [
         description: 'Classic text adventure set in an ancient temple. Explore 20 interconnected rooms, solve puzzles, manage your inventory, and uncover the mystery of the Crystal of Light. Features NPCs with dialogue, hidden passages, dark rooms, and a full save/load system.',
         icon: '📜',
         folder: 'game-007',
-        version: '1.5.2',
+        version: '1.6.0',
         cssClass: 'interactive-fiction',
         genre: 'story',
         tags: [

@@ -185,6 +185,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `dev/check-avatars.mjs` warned that Nonogram Fleet (game-011) has no save keys: it has none worth backing up (only a music switch). An avatar can now say so with `"save": { "keys": [], "none": "why" }` ([docs/generic/avatars.md](docs/generic/avatars.md)).
 - **LANTERNFALL** (game-179) v1.0.1: flying enemies no longer stay hanging in the air when they die. A Stormray shot down now falls to the floor ([js/sim/enemies.js](game-179/js/sim/enemies.js)), and every corpse fades out completely ([js/view/fpsview.js](game-179/js/view/fpsview.js)); before, the fade stopped at 20% and a body was only removed once a drop had more than 60 enemies. [dev/simtest.mjs](game-179/dev/simtest.mjs) checks that a Stormray killed in the air lands within 1.5 s.
 - **Mossbell Cottage** (game-178) v1.0.1: Mira now swings both arms opposite her steps. The two old poses held her legs in nearly the same position; the new walk cycle follows distance traveled instead.
+- **The Forgotten Temple** (game-007) v1.6.0: the three shards can now restore the Crystal of Light. Fit them to the pedestal, decipher the celestial order and see why the temple was built. `HINT` starts with a nudge before giving the answer; save slots resume mid-ritual and still load older saves. The terminal works with keyboard and touch, announces new responses to screen readers, and respects reduced motion. [Controls and playtesting](game-007/game-plan.md#released-adventure).
 
 ### Added
 

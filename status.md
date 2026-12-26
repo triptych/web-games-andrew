@@ -14,7 +14,7 @@ Completion audit of all games in this repo, based on each game's own game-plan.m
 | [game-004](game-004/index.html) | Tower Defense | Near-Complete | Core (5 towers, 5 enemies, economy) fully done; Phase 5 polish wishlist open |
 | [game-005](game-005/index.html) | Bullet Heaven | Solid | Phases 1–6 done; advanced patterns/meta-progression (7–11) not built |
 | [game-006](game-006/index.html) | Dungeon Crawler FPS | Solid | Phases 1–3 confirmed done via PHASE-COMPLETE docs; plan.md itself is stale/unchecked despite this |
-| [game-007](game-007/index.html) | The Forgotten Temple | Playable-but-partial | Only text engine + inventory phases confirmed; no combat.js/puzzles.js; several phases unbuilt |
+| [game-007](game-007/index.html) | The Forgotten Temple | **Complete** | v1.6.0: Three shards, a celestial ritual and a story ending; progressive hints and three compatible local save slots. [Desktop and touch walkthrough tests](game-007/dev/browsertest.mjs). Combat remains outside the released scope. |
 | [game-008](game-008/index.html) | Centipede Tower Defense | **Complete** | Explicitly "v1.0 shipped," all 6 phases done — most finished game in the repo |
 | [game-009](game-009/index.html) | Chronicles of the Ember Crown | Solid | Phases 1–4 + bonus (journey map, NG+) done; polish/endgame phases unchecked |
 | [game-010](game-010/index.html) | Tiny Town | **Complete** | All 4 phases checked off, no open TODOs |

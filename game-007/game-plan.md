@@ -1,5 +1,18 @@
 # Game 007: Interactive Fiction Text Adventure
 
+## Released adventure
+
+[Play The Forgotten Temple](index.html). v1.6.0 completes the original Crystal of Light quest as a parser-based adventure in plain HTML, CSS and JavaScript. The older design notes below are historical; combat is not part of the released game.
+
+- Type a command and press Enter or tap **Send**. `HELP` lists commands; `LOOK` shows your room and `EXAMINE` inspects its details. Tap **Skip text** if you prefer to read at your own pace. Reduced-motion mode shows text immediately.
+- Use `HINT` or the **Hint** button for a nudge about your next step. Repeat it for a more specific clue. Clues change with your progress.
+- To finish the adventure, reunite the three fragments with the Crystal of Light and follow the temple's celestial order. Read `EPILOGUE` after restoring the crystal, or keep exploring.
+- `SAVE 1` through `SAVE 3` store your game in the browser. After reopening the game, choose Begin and type `LOAD` to list slots or `LOAD 1` (or `2` or `3`) to resume. Old saves retain rooms, inventory and dialogue; new saves also retain fitted shards, lit symbols and hint progress.
+
+### Browser regression test
+
+With Playwright installed under `dev/` and its Chromium browser installed, serve the repo root (`python -m http.server 8000`). Run `node game-007/dev/browsertest.mjs`, optionally passing a different server origin as its first argument. The test plays through the real parser to the ending on desktop and on a touch-emulated phone, including reloads before and during the ritual.
+
 ## Genre Definition
 A retro-style text adventure game with interactive fiction elements, featuring clickable text progression, inventory management, and an authentic old-school terminal aesthetic. Built with Kaplay for text rendering and UI management.
 
