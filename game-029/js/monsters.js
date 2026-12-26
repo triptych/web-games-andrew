@@ -1,6 +1,6 @@
 /**
  * monsters.js — spawns monsters along road chunks, active chase AI,
- * contact damage against the player, and death -> coin/loot roll.
+ * telegraphed attacks, and death -> coin/loot roll.
  *
  * Monster tier is chosen from MONSTER_TIERS by the chunk's start distance,
  * so difficulty is purely a function of how far the player has walked.
@@ -21,7 +21,7 @@ import { generateItem, getSaleValue } from './loot.js';
 import { spawnHitParticles, triggerShake } from './fx.js';
 import {
     MONSTER_TIERS, MONSTER_SPAWN_CHANCE_PER_CHUNK, MONSTER_MAX_PER_CHUNK,
-    MONSTER_CONTACT_RANGE, MONSTER_ATTACK_COOLDOWN, ROAD_WIDTH,
+    MONSTER_ATTACK_RANGE, MONSTER_ATTACK_COOLDOWN, ROAD_WIDTH,
     MONSTER_CHASE_SPEED, FIRST_ENCOUNTER_DISTANCE, MONSTER_ARCHETYPES,
 } from './config.js';
 import { getPlayerX, getPlayerZ, trySwordHit } from './player.js';
@@ -46,20 +46,19 @@ export function trySpawnInChunk(chunk) {
     if (chunk.type !== 'road' || chunk.monsterSpawned) return;
     chunk.monsterSpawned = true;
 
-    // Guarantee the very first road chunk always spawns an encounter, close
-    // to the start, so the player is never left walking for several chunks
-    // before their first fight regardless of the spawn-chance roll.
-    const isFirstRoadChunk = chunk.index === 0;
-    if (!isFirstRoadChunk && Math.random() > MONSTER_SPAWN_CHANCE_PER_CHUNK) return;
+    if (chunk.index === 0) {
+        // One readable fight and a loot choice before the procedural ramp.
+        _spawnMonster(0, chunk.z0 + FIRST_ENCOUNTER_DISTANCE, chunk.z0, chunk.index, MONSTER_ARCHETYPES.find(a => a.key === 'stalker'));
+        return;
+    }
+    if (Math.random() > MONSTER_SPAWN_CHANCE_PER_CHUNK) return;
 
     // All monsters in an encounter cluster tightly around one point in the
     // chunk (rather than scattering independently across the full chunk
     // length) so every member stays reachable within the combat arena's
     // fixed radius once the player locks into the fight.
     const count = 1 + Math.floor(Math.random() * MONSTER_MAX_PER_CHUNK);
-    const clusterZ = isFirstRoadChunk
-        ? chunk.z0 + FIRST_ENCOUNTER_DISTANCE
-        : chunk.z0 + 4 + Math.random() * (chunk.z1 - chunk.z0 - 8);
+    const clusterZ = chunk.z0 + 4 + Math.random() * (chunk.z1 - chunk.z0 - 8);
     for (let i = 0; i < count; i++) {
         const z = clusterZ + (Math.random() - 0.5) * 4;
         const x = (Math.random() - 0.5) * (ROAD_WIDTH - 1.5);
@@ -89,10 +88,13 @@ const _monsterGeoCache = {
     cone: new THREE.ConeGeometry(0.6, 1.6, 6),
     box: new THREE.BoxGeometry(0.9, 1.4, 0.9),
 };
+const _warningDisk = new THREE.CircleGeometry(MONSTER_ATTACK_RANGE, 40);
+const _warningRing = new THREE.RingGeometry(MONSTER_ATTACK_RANGE - 0.11, MONSTER_ATTACK_RANGE, 40);
+const _warningMarker = new THREE.OctahedronGeometry(0.21);
+const _impactTime = 0.14;
 
-function _spawnMonster(x, z, distance, chunkIndex) {
+function _spawnMonster(x, z, distance, chunkIndex, archetype = _rollArchetype()) {
     const tier = _tierForDistance(distance);
-    const archetype = _rollArchetype();
     const mesh = new THREE.Mesh(
         _monsterGeoCache[archetype.geo] ?? _monsterGeoCache.cone,
         new THREE.MeshStandardMaterial({ color: archetype.color }),
@@ -101,9 +103,26 @@ function _spawnMonster(x, z, distance, chunkIndex) {
     mesh.position.set(x, 0.8 * archetype.scale, z);
     scene.add(mesh);
 
+    const warning = new THREE.Group();
+    for (const geometry of [_warningDisk, _warningRing]) {
+        const overlay = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+            color: 0xffc04f, transparent: true, depthWrite: false,
+        }));
+        overlay.rotation.x = -Math.PI / 2;
+        overlay.renderOrder = geometry === _warningDisk ? 1 : 2;
+        warning.add(overlay);
+    }
+    const marker = new THREE.Mesh(_warningMarker, new THREE.MeshBasicMaterial({ color: 0xffc04f }));
+    marker.position.y = 1.6 * archetype.scale + 0.85;
+    marker.scale.y = 1.45;
+    warning.add(marker);
+    warning.visible = false;
+    scene.add(warning);
+
     const hp = Math.round(tier.hp * archetype.hpMult);
     _monsters.push({
         mesh,
+        warning,
         x, z,
         spawnZ: z,       // original spawn position — used to find/trigger the encounter,
         chunkIndex,      // stable even as the monster chases the player around the arena
@@ -112,54 +131,77 @@ function _spawnMonster(x, z, distance, chunkIndex) {
         hp,
         maxHp: hp,
         attackCooldown: 0,
+        windup: 0,
         dead: false,
     });
 }
 
-export function updateMonsters(dt, inCombat) {
+export function updateMonsters(dt, encounterChunk) {
     const playerX = getPlayerX();
     const playerZ = getPlayerZ();
 
     for (const m of _monsters) {
-        if (m.dead) continue;
+        if (m.dead || m.chunkIndex !== encounterChunk) continue;
 
-        if (inCombat) {
-            // Actively chase the player's exact position once combat locks.
-            // Chase speed is scaled per archetype (skirmishers dart in fast,
-            // brutes lumber) rather than a single shared speed.
-            const dx = playerX - m.x;
-            const dz = playerZ - m.z;
-            const dist = Math.hypot(dx, dz);
-            const chaseSpeed = MONSTER_CHASE_SPEED * m.archetype.chaseSpeedMult;
-            if (dist > MONSTER_CONTACT_RANGE * 0.6) {
-                m.x += (dx / dist) * chaseSpeed * dt;
-                m.z += (dz / dist) * chaseSpeed * dt;
-                m.mesh.position.set(m.x, m.mesh.position.y, m.z);
-            }
+        m.attackCooldown = Math.max(0, m.attackCooldown - dt);
+        const dx = playerX - m.x;
+        const dz = playerZ - m.z;
+        const dist = Math.hypot(dx, dz);
+        if (m.windup === 0 && m.attackCooldown <= MONSTER_ATTACK_COOLDOWN - _impactTime &&
+            dist > MONSTER_ATTACK_RANGE * 0.6) {
+            const step = Math.min(dist, MONSTER_CHASE_SPEED * m.archetype.chaseSpeedMult * dt);
+            m.x += (dx / dist) * step;
+            m.z += (dz / dist) * step;
+            m.mesh.position.set(m.x, m.mesh.position.y, m.z);
         }
 
-        // Sword hit check.
         if (trySwordHit(m, m.x, m.z)) {
-            _damageMonster(m, _rolledWeaponDamage());
+            if (_damageMonster(m, _rolledWeaponDamage())) break; // open only one loot modal at a time
+            if (m.dead) continue;
         }
-
-        // Contact damage against the player.
-        if (m.attackCooldown > 0) m.attackCooldown -= dt;
-        const distToPlayer = Math.hypot(m.x - playerX, m.z - playerZ);
-        if (distToPlayer <= MONSTER_CONTACT_RANGE && m.attackCooldown <= 0) {
-            m.attackCooldown = MONSTER_ATTACK_COOLDOWN;
-            playPlayerHurt();
-            state.takeDamage(Math.round(m.tier.damage * m.archetype.damageMult));
-            spawnHitParticles(playerX, 1.2, playerZ, 0xff5050);
-            triggerShake(0.25, 0.2);
-        }
+        _updateMonsterAttack(m, playerX, playerZ, dt);
+        if (state.isGameOver) break;
     }
 
-    // Sweep dead monsters out.
     _monsters = _monsters.filter((m) => {
         if (m.dead) { _disposeMonster(m); return false; }
         return true;
     });
+}
+
+function _updateMonsterAttack(m, playerX, playerZ, dt) {
+    const inRange = Math.hypot(m.x - playerX, m.z - playerZ) <= MONSTER_ATTACK_RANGE;
+    if (m.windup > 0) {
+        m.windup = Math.max(0, m.windup - dt);
+        if (m.windup > 0) {
+            _showWarning(m, 0xffc04f, 0.16 + 0.38 * (1 - m.windup / m.archetype.windup));
+        } else {
+            m.attackCooldown = MONSTER_ATTACK_COOLDOWN;
+            _showWarning(m, 0xff5448, 0.6);
+            if (inRange) {
+                playPlayerHurt();
+                state.takeDamage(Math.round(m.tier.damage * m.archetype.damageMult));
+                spawnHitParticles(playerX, 1.2, playerZ, 0xff5050);
+                triggerShake(0.25, 0.2);
+            }
+        }
+    } else if (m.attackCooldown === 0 && inRange) {
+        m.windup = m.archetype.windup;
+        _showWarning(m, 0xffc04f, 0.16);
+    } else if (m.attackCooldown <= MONSTER_ATTACK_COOLDOWN - _impactTime) {
+        m.warning.visible = false;
+    }
+}
+
+function _showWarning(m, color, opacity) {
+    m.warning.position.set(m.x, 0.035, m.z);
+    const [disk, rim, marker] = m.warning.children;
+    disk.material.color.setHex(color);
+    rim.material.color.setHex(color);
+    marker.material.color.setHex(color);
+    disk.material.opacity = opacity;
+    rim.material.opacity = 0.95;
+    m.warning.visible = true;
 }
 
 /**
@@ -206,8 +248,9 @@ function _damageMonster(m, dmg) {
     if (m.hp <= 0) {
         m.dead = true;
         playMonsterDeath();
-        _onMonsterKilled(m);
+        return _onMonsterKilled(m);
     }
+    return false;
 }
 
 function _onMonsterKilled(m) {
@@ -215,18 +258,22 @@ function _onMonsterKilled(m) {
     const coins = minCoin + Math.floor(Math.random() * (maxCoin - minCoin + 1));
     state.addCoins(coins);
 
-    // ~25% chance of an equipment drop on top of the coin reward.
-    if (Math.random() < 0.25) {
+    // The opener teaches equip-or-sell; later drops remain random.
+    if (m.chunkIndex === 0 || Math.random() < 0.25) {
         const item = generateItem(m.tier);
         const saleValue = getSaleValue(item);
         events.emit('lootFound', item, saleValue);
+        return true;
     }
+    return false;
 }
 
 function _disposeMonster(m) {
     scene.remove(m.mesh);
+    scene.remove(m.warning);
     // Geometry comes from _monsterGeoCache and is shared across every
     // monster of that archetype — never dispose it here, only the
     // per-monster material (each monster gets its own material instance).
     m.mesh.material.dispose();
+    for (const { material } of m.warning.children) material.dispose();
 }

@@ -435,16 +435,17 @@ const games = [
     {
         id: 'game-029',
         title: "Wayfarer's Path",
-        description: 'An endless procedurally generated road RPG built in three.js. Walk forever, fight monsters with your sword, and loot coins and gear along the way. New weapons and armor pop up in a side-by-side comparison panel against your current gear — up/down arrows show every stat change — so you can equip or sell on the spot. Rest at towns to cash in coins and sell extra loot before the road gets harder.',
+        description: 'An endless road RPG in three.js. Dodge monsters’ amber attack rings and swing your sword with keyboard or touch controls. Compare new gear side by side, equip it or sell it on the spot, and spend coins on healing potions in town before the road gets harder.',
         icon: '🥾',
         folder: 'game-029',
-        version: '1.6.1',
+        version: '1.7.0',
         cssClass: 'wayfarers-path',
         genre: 'rpg',
         tags: [
             { emoji: '⚔️', label: 'RPG' },
             { emoji: '🎲', label: 'Procedural' },
-            { emoji: '⌨️', label: 'Keyboard' }
+            { emoji: '⌨️', label: 'Keyboard' },
+            { emoji: '📱', label: 'Touch' }
         ]
     },
     {
