@@ -3098,6 +3098,21 @@ const games = [
             { emoji: '⏳', label: 'Idle' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-194',
+        title: 'Kaiju Kitbash',
+        description: 'Snap together a miniature mech, finish each plate with stat-changing paint and fight rival kits on a six-by-six cutting mat. Dodge a giant kaiju every third wave and snip new parts off the runner.',
+        icon: '🤖',
+        folder: 'game-194',
+        version: '1.0.0',
+        cssClass: 'kaiju-kitbash',
+        genre: 'strategy',
+        tags: [
+            { emoji: '♟️', label: 'Turn-based' },
+            { emoji: '🎨', label: 'Model kits' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 

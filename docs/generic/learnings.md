@@ -8459,3 +8459,6 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **Measure text and labels at real phone widths.** Screenshots at 390 px looked fine while the tutorial was cut off at 360. A test now puts every line in the box at seven sizes, and checks that no two labels overlap.
 - **Where figures overlap, a finger means the nearest middle.** The topmost element is often the neighbour. And tap for real in the test: calling the handler passed while the puppets ignored touches.
 
+### Game 194: Mode-aware picking
+
+[Kaiju Kitbash](../../game-194/kaiju-kitbash.html) reuses the same meshes in the workshop and arena. When walking up a raycast hit’s parent chain, stop at a part only in the workshop. In battle keep walking to the unit, or a click on its torso can return slot 1 instead of tile 4. Test by clicking the miniature itself, not just the tile.
