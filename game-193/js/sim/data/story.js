@@ -21,20 +21,20 @@ export const PROLOGUE = [
 
 // The first battle is a lesson. One idea a round; the interface points at the card, and leaving the script ends the lesson.
 export const LESSON = [
-    { u: 'p1', s: 'basic', text: 'Look at the paper tag over its head. That is what it will do, and to whom. It *never* lies. Now: Mei is Wood. Let her strike first.' },
+    { u: 'p1', s: 'basic', text: 'See the paper tag over its head? That is what it will do, and to whom. It *never* lies. Mei is Wood: let her strike first.' },
     { u: 'p0', s: 'ember', text: 'Wood *feeds* Fire. See the wheel? Your stroke comes after hers, so it is stronger. That is the Flow. Everything is the Flow.' },
-    { u: 'p0', s: 'bow', text: 'Fire feeds Earth. And this is a kappa: there is water in the dish on its head. So, before anything else, boy, some *manners*. Bow.' },
-    { u: 'p1', s: 'brace', text: 'It bowed back! They cannot help it. All its strings are cut: it has *Collapsed*, and it loses its turn. Mei, catch your breath. Bracing holds the Flow, and gives you Qi.' },
+    { u: 'p0', s: 'bow', text: 'Fire feeds Earth. And this is a kappa, with water in the dish on its head. So: some *manners*, boy. Bow.' },
+    { u: 'p1', s: 'brace', text: 'It bowed back! All its strings are cut: it has *Collapsed*, and loses its turn. Mei, *brace*. That holds the Flow and gives Qi.' },
     { u: 'p0', s: 'crescent', text: 'Earth feeds Metal. It is still down, and it takes half again the harm while it lies there. Cut.' },
     { u: 'p1', s: 'mei2', text: 'Four in a row. Metal feeds Water: one more. *Five*. Go on, child. Watch the sky.' },
-    { u: 'p0', s: 'release', text: 'THAT is a Great Character. Now look at it. Wet, and tired, and it only wanted a cucumber. You could strike. Or you could let it go. Whichever you like. The world keeps count of both.', any: true },
+    { u: 'p0', s: 'release', text: 'THAT is a Great Character. Now look: wet, tired, and it only wanted a cucumber. Strike, or let it go. As you like. The world counts both.', any: true },
 ];
 // What Shou calls from the wings the first time something matters. when: checked by the interface.
 export const TIPS = {
-    two: 'Two tags on one friend! You need not take both. *Brace* them and the blows are halved, bow to a foe and it is Weak, or cut its strings and it does not happen at all.',
+    two: 'Two tags on one friend! *Brace* them and the blows are halved. Or bow to a foe, or cut its strings before it moves.',
     overcome: 'That one is *weak* to what you are holding. Each phase overcomes the one two along the wheel: half again the harm, and it cuts a string.',
     gather: 'Red tag! It is *gathering*. Next round that lands. Cut its strings before then and it will forget what it was doing.',
-    listen: 'It is nearly spent, but it will not listen yet. Read the green tag: that is what it wants. They all want *something*.',
+    listen: 'It is nearly spent, but it will not listen yet. See the green on its tag: it *wants* something. Point at it, and I will tell you what.',
     tea: 'Somebody is leaning. Pour a tea: it does not cost anyone their turn.',
     kill: 'You struck it down. The others flinch, see, and you feel quicker. That is what Resolve is. Mind you do not get to like it.',
     qi: 'You are out of Qi. Plain strikes and bracing give it back. Everybody drinks from the same cup.',

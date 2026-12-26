@@ -165,7 +165,10 @@ document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-do], [data-ui], .unit');
     if (!b) { if (e.target.classList?.contains('veil') && !topSheet()?.modal && downAt) closeSheet(); return; }
     if (b.disabled) return; if (e.detail && b.closest('.veil') && !downAt) return;     // a press that began outside a sheet does not act in it
-    if (b.classList.contains('unit')) { bui.target(b.dataset.uid); return; }
+    if (b.classList.contains('unit')) {                    // puppets overlap on a narrow stage: a finger means the one whose middle is nearest
+        const mid = (x) => { const r = x.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - e.clientX); };
+        const u = e.detail ? $$('#units .hit, #units .ask').filter((x) => x.classList.contains('hit') === b.classList.contains('hit') || x.classList.contains('hit')).sort((x, y) => mid(x) - mid(y))[0] || b : b; bui.target(u.dataset.uid); return;
+    }
     if (b.dataset.do) { app.audio.fx('tap', { vol: 0.5 }); app.noReport = false; app.do(JSON.parse(b.dataset.do)); return; }
     const [k, ...r] = b.dataset.ui.split(':'); UI[k]?.(r.join(':'));
 });

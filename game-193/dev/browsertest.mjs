@@ -67,6 +67,36 @@ const tests = {
         await T.until(() => __iv.mode === 'home', 'home'); await Q(() => { __iv.closeAll(); for (let i = 1; i < 7; i++) __iv.G.flags['after' + i] = __iv.G.flags['near' + i] = false; __iv.go(); }); await T.tap('[data-k="friends"]'); await T.tap('[data-k="we-oye"]'); await T.tap('[data-ui="talknext"]'); await T.tap('[data-ui="talknext"]'); await T.tap('[data-ui="wedyes:oye"]'); await T.until(() => __iv.mode === 'show' && __iv.G.wed === 'oye', 'Oye says yes'); await T.tap('[data-ui="shownext"]'); await p.waitForTimeout(300); await T.shot('wedding'); T.ok(await Q(() => /slowly\. With you/.test(document.querySelector('#show').textContent)), 'with his vow'); for (let i = 0; i < 3; i++) await T.tap('[data-ui="shownext"]'); await T.until(() => __iv.mode === 'home', 'home, together');
         await T.tap('[data-k="map"]'); await T.tap('[data-k="endless"]'); await T.until(() => __iv.G.B && __iv.G.J.region === 0, 'the Endless Scroll begins'); await T.done();
     },
+    /** Everything Shou says, and three foes that all want something, at the widths phones come in. */
+    async strips() {
+        for (const [w, h] of [[360, 640], [360, 740], [360, 800], [375, 667], [390, 844], [412, 915], [844, 390]]) {
+            const T = await open(`${w}x${h}`, w, h, { touch: true }), { p, Q } = T;
+            await Q(() => { __iv.start(3); __iv.G.flags = {}; __iv.do({ t: 'prologue' }); }); await T.until(ready, 'the lesson');
+            const cut = await Q(async () => {
+                const S = await import('/game-193/js/sim/data/story.js'), b = __iv.bui, out = [];
+                const see = (n) => { const e = document.querySelector('#wings p'), r = e.getBoundingClientRect(), q = document.querySelector('#wings').getBoundingClientRect(); if (e.scrollHeight > e.clientHeight + 1 || r.bottom > q.bottom + 1 || r.top < q.top - 1) out.push(`${n} ${e.scrollHeight}>${e.clientHeight}`); };
+                for (const [i, l] of S.LESSON.entries()) { __iv.G.B.lesson = i; b.tip = l.text; b.wings(); see('step ' + (i + 1)); }
+                __iv.G.B.lesson = null; for (const k in S.TIPS) { b.tip = S.TIPS[k]; b.wings(); see(k); }
+                b.tip = null; return out;
+            });
+            T.ok(!cut.length, 'nothing Shou says is cut off ' + JSON.stringify(cut));
+            for (const list of [['jiangshi', 'banshee', 'gargoyle'], ['kasa', 'domovoi', 'wisp'], ['camazotz', 'dullahan', 'strix']]) {
+                await Q(async (list) => {
+                    const G = __iv.start(3), B = await import('/game-193/js/sim/battle.js'); G.hero.level = 30; for (const c in G.comp) G.comp[c].joined = true; G.party = ['mei', 'killa'];
+                    G.flags.tips = Object.fromEntries(['two', 'overcome', 'gather', 'listen', 'tea', 'kill', 'qi', 'flow3'].map((k) => [k, 1]));
+                    B.startBattle(G, { kind: 'fight', list, lvl: 30, bg: '6' }); for (const u of G.B.units) if (u.side === 'e') u.hp = Math.round(u.maxhp * 0.2); __iv.flush();
+                }, list); await T.until(ready, list.join(', '));
+                const got = await Q(() => {
+                    __iv.bui.refresh(); const R = (e) => e.getBoundingClientRect(), st = R(document.querySelector('#stage')), tags = [...document.querySelectorAll('#units .foe .intent')].map(R), out = [];
+                    tags.forEach((a, i) => { if (a.left < st.left - 1 || a.right > st.right + 1 || a.top < st.top - 1 || a.bottom > st.bottom) out.push('off ' + i); tags.slice(i + 1).forEach((b, j) => { if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${i} over ${i + 1 + j}`); }); });
+                    for (const e of document.querySelectorAll('#units .foe .plate')) if (R(e).bottom > st.bottom + 1) out.push('plate cut');
+                    return { out, n: tags.length };
+                });
+                T.ok(got.n === 3 && !got.out.length, 'three foes, every tag and plate clear ' + JSON.stringify(got)); if (list[0] === 'jiangshi') { await T.shot('three'); const last = await Q(() => { const u = __iv.G.B.units.at(-1), r = document.querySelector(`#units [data-uid="${u.uid}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; }); await p.touchscreen.tap(last.x, last.y); await T.until(() => document.querySelector('#wings p').textContent.includes(__iv.G.B.units.at(-1).name), 'a finger on a creature tells you what it wants'); await p.touchscreen.tap(last.x, last.y); await T.until(() => document.querySelector('.veil'), 'and a second touch opens its page'); await p.keyboard.press('Escape'); await T.until(() => !document.querySelector('.veil'), 'which closes'); }
+            }
+            await T.done();
+        }
+    },
     phone1: () => phone('phone1', 390, 844), phone2: () => phone('phone2', 844, 390),
     async nostorage() { const T = await open('nostorage', 1000, 700, { nostorage: true }); await T.Q(() => { __iv.start(2); __iv.do({ t: 'setout', region: 1 }); __iv.G.J.pick = null; __iv.do({ t: 'go', i: 0 }); }); await T.until(ready, 'plays with storage blocked'); T.ok(await T.Q(() => __iv.slot.save(__iv.G) === false), 'saving fails quietly'); await T.done(); },
 };

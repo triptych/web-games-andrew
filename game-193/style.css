@@ -130,3 +130,9 @@ label.set { display: flex; justify-content: space-between; align-items: center; 
 .unit .pair { font-size: .74rem; line-height: 1.05; } .unit .pair i { font-style: normal; opacity: .75; margin: 0 2px; } .unit .pair .on { background: #f6ecd6; border-radius: 3px; padding: 0 2px; }
 @media (max-width: 559.9px) { .unit.foe .plate b { padding-right: 0; font-size: .7rem; } }
 @media (max-height: 460px) and (orientation: landscape) { .unit .plate .mini { display: inline; } .unit .plate .sts { display: none; } .intent .plea { width: auto; } }
+
+/* a green seal on the tag: this one would listen */
+.intent .want { display: inline-block; width: 11px; height: 11px; margin-left: 4px; border-radius: 50%; background: #58b27a; border: 1.5px solid #f6ecd6; box-shadow: 0 0 0 1.5px #1f4a30; }
+@media (max-width: 559.9px) { #battle #wings { height: 92px; gap: 8px; padding: 4px 6px; } #wings img { width: 42px; height: 42px; } #wings .btn { padding: 4px 6px; min-width: 44px; } #wings p { font-size: .88rem; line-height: 1.13; } .ctl .btn { min-width: 40%; } #hand .list { height: 246px; max-height: 31vh; } }
+@media (max-height: 460px) and (orientation: landscape) { #battle #wings p { line-height: 1.32; padding: 1px 0; } }
+.unit.ask { pointer-events: auto; cursor: help; }

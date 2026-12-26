@@ -35,7 +35,7 @@ export class Stage {
         if (!W || !H || (W === this.W && H === this.H && d === this.d)) return;
         this.W = W; this.H = H; this.d = d;
         this.canvas.width = W * d; this.canvas.height = H * d; this.canvas.style.width = W + 'px'; this.canvas.style.height = H + 'px';
-        this.hB = Math.round(Math.min(W / 8.1, H * 0.17)); this.hL = Math.round(Math.min(W / 13, H * 0.1)); this.floor = H - Math.max(this.hL * 0.92 + H * 0.045, W < 560 ? 58 : H < 300 ? 47 : 60);
+        this.hB = Math.round(Math.min(W / 8.1, H * 0.17)); this.hL = Math.round(Math.min(W / 13, H * 0.1)); this.floor = H - Math.max(this.hL * 0.92 + H * 0.045, W < 560 ? 65 : H < 300 ? 47 : 60);
         this.frame = null; this.place(true);
     }
 

@@ -30,5 +30,5 @@ export const WEAK = 1.5, FED = 0.75;
 export const DIFFICULTY = {
     story: { name: 'Lantern-lit', foe: 0.7, hp: 0.62, again: 0.12, desc: 'For the tale. Foes are gentler, and a lost battle can be tried again as often as you like, a little easier each time.' },
     balanced: { name: 'Ink-stained', foe: 1, hp: 1, again: 0.08, desc: 'The intended telling. Plan your strokes.' },
-    strict: { name: 'Bone brush', foe: 1.22, hp: 1.11, again: 0, desc: 'Foes hit hard and live long. For players who read every tag.' },
+    strict: { name: 'Bone brush', foe: 1.22, hp: 1.11, again: 0, desc: 'Foes hit hard and live long, and a lost battle stays lost. Expect to lose your first road. For players who read every tag.' },
 };
