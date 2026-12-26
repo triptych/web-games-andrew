@@ -2365,6 +2365,17 @@ h1 {
     box-shadow: 0 0 14px rgba(168, 48, 29, .55);
 }
 
+.game-preview.kaiju-kitbash,
+.carousel-slide-bg.kaiju-kitbash {
+    background: linear-gradient(135deg, #202b30, #266456, #eab074);
+}
+
+.game-card.kaiju-kitbash .play-button {
+    background: linear-gradient(135deg, #ff602b, #ffc276);
+    color: #202b30;
+    box-shadow: 0 0 14px #ff602b66;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -1,0 +1,106 @@
+{
+  "id": "game-194",
+  "name": "Rivet",
+  "role": "Workbench test pilot",
+  "emoji": "🤖",
+  "color": "#ff7127",
+  "bio": "A palm-sized test pilot with a crooked antenna and a perfect record against paint pots.",
+  "portrait": {
+    "subject": "An ivory and blue miniature robot with gold horns and a red chin",
+    "background": "a green cutting mat"
+  },
+  "sprite": {
+    "art": "procedural",
+    "w": 32,
+    "h": 40,
+    "rows": [
+      "s",
+      "se",
+      "e",
+      "ne",
+      "n"
+    ],
+    "frames": 3
+  },
+  "request": "Rivet here. I landed behind the glue bottle. Can I call you for a pickup?",
+  "hello": [
+    "Back on the bench! Both feet accounted for."
+  ],
+  "about": "I test your builds in Kaiju Kitbash. One grid square is a long way when you're this small.",
+  "how": "Cycle parts with the arrows. Pick a plate in Paint Bay. In battle, tap cyan to move, then choose an attack and tap an orange target.",
+  "tips": [
+    "Matte coats help me dodge.",
+    "The Titan marks its slam in red. Move clear!",
+    "Overclock before firing a missile barrage."
+  ],
+  "chat": [
+    "I found my missing claw in the pencil sharpener.",
+    "The ruler says I grew a millimeter.",
+    "I like the smell of fresh acrylic.",
+    "Treads are terrible on the stairs."
+  ],
+  "nudge": [
+    "Got a minute to clip another runner?"
+  ],
+  "idle": [
+    "It's been {ago}. My paint is definitely dry."
+  ],
+  "progress": [
+    "Wave {wave} cleared. Not a scratch on the mat!"
+  ],
+  "questions": [
+    {
+      "q": "New arms?",
+      "a": [
+        [
+          "Claws",
+          "I'll get in close."
+        ],
+        [
+          "Cannons",
+          "I'll keep my distance."
+        ]
+      ]
+    }
+  ],
+  "update": "Kitbash {version} arrived in a box taller than me!",
+  "bye": [
+    "Back in the hangar. Mind the antenna."
+  ],
+  "save": {
+    "keys": [
+      "kaiju_kitbash_save_v1"
+    ],
+    "stats": {
+      "wave": [
+        "highest"
+      ]
+    }
+  },
+  "gifts": [
+    {
+      "kind": "badge",
+      "name": "Gold Fin",
+      "motif": "⚡",
+      "note": "A spare fin for your jacket.",
+      "paint": "Two gold fins around a red enamel bolt",
+      "id": "badge"
+    },
+    {
+      "kind": "selfie",
+      "name": "Fresh Coat",
+      "motif": "🎨",
+      "note": "Still wet. Don't touch!",
+      "paint": "Posing with a paintbrush on a cutting mat",
+      "id": "selfie"
+    },
+    {
+      "kind": "postcard",
+      "name": "Desk at Dawn",
+      "motif": "☀️",
+      "note": "That's my whole world.",
+      "paint": "Sunrise on a wooden desk with scattered model pieces",
+      "id": "postcard"
+    }
+  ]
+}

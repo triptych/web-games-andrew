@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Kaiju Kitbash** (game-194) v1.0.0: [single-file model workshop and tactics game](game-194/kaiju-kitbash.html).
+  - Twenty procedural parts, acrylic finishes and decals, six hangar bays, Web Audio effects and boss waves.
+  - Garden launcher entry, preview and [browser checks](game-194/dev/browsertest.mjs).
 - **Ink Against the Void** (game-193) v1.0.0: [a cultivation RPG in ink and paper](game-193/). A village boy of twenty takes his grandmother's brush through seven lands, fights or frees more than forty folklore creatures in a paper puppet theatre, builds a home that banks 25 hours of karma, and faces the blank paper under the world.
   - [Battles](game-193/js/sim/battle.js): chain the five phases into a Flow and write a Great Character, cut a puppet's strings so it Collapses, and either finish a creature or give it what it wants and let it go. The paper tags say exactly what foes will do.
   - Layers: 41 brushmarks, eight home stations, six Arts, two paths, realms and tribulations, six companions with five campfire chapters and an errand each, three endings, a wedding, echoes, an endless mode and a new scroll.

@@ -1,0 +1,55 @@
+﻿import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import path from 'node:path';
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
+try {
+ const page=await browser.newPage({viewport:{width:1200,height:680}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ if(process.env.THREE_CACHE)await page.route('**/three.min.js',r=>r.fulfill({path:process.env.THREE_CACHE}));
+ const click=cmd=>page.locator('[data-cmd="'+cmd+'"]').first().click({timeout:10000});
+ const evaluate=fn=>page.evaluate(fn);
+ await page.goto(pathToFileURL(path.resolve('game-194/kaiju-kitbash.html')).href);
+ await page.waitForTimeout(900);
+ assert.deepEqual(errors,[]);
+ if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/bench.jpg'});
+ for(let i=0;i<5;i++){
+  const prev=await evaluate(()=>RigBuilder.stats(ui.data.kit));
+  await page.evaluate(i=>ui.command("next",i),i);
+  assert.notDeepEqual(await evaluate(()=>RigBuilder.stats(ui.data.kit)),prev);
+  if(i===2)assert.match(await page.locator('.weapons').innerText(),/Beam Rifle[\s\S]*Range 2–4/);
+  await page.evaluate(i=>ui.command("prev",i),i);
+ }
+ await click('slot:0');await click('mode:1');
+ await page.waitForTimeout(550);
+ await page.mouse.click(...await evaluate(()=>engine.project(engine.rig.children[1].localToWorld(new THREE.Vector3(0,0,.87)))));
+ assert.equal(await evaluate(()=>ui.slot),1);
+ await click('color:10');await click('finish:3');await page.locator('[aria-label="Decal"]').selectOption('3');
+ await page.waitForTimeout(400);
+ assert.equal(await evaluate(()=>engine.rig.children[1].children.every(o=>!o.material||!o.material.emissive.getHex())),true);
+ await click('mode:0');await click('hangar');await click('save:0');await click('close');
+ await click('mode:2');await page.waitForTimeout(1400);
+ const tile=async n=>page.mouse.click(...await page.evaluate(i=>engine.project(engine.tiles[i].position),n));
+ await tile(15);await page.waitForTimeout(450);assert.equal(await evaluate(()=>ui.b.hero.pos),15);
+ assert.equal(await evaluate(()=>ui.b.mode),'Special');
+ assert.match(await page.locator('#intel').innerText(),/3 away/);
+ assert.match(await page.locator('.hp.target').innerText(),/−38/);
+ await click('act:Special');await page.mouse.click(...await evaluate(()=>engine.project(engine.models.get(ui.b.units[1]).g.localToWorld(new THREE.Vector3(0,1,0)))));
+ await page.locator('dialog[open]').waitFor({timeout:6000});await click('runner');
+ await page.waitForTimeout(1200);await page.mouse.click(...await evaluate(()=>engine.project(engine.carrier.position)));await page.waitForFunction(()=>ui.mode===0);
+ await page.reload();await page.waitForTimeout(600);
+ assert.deepEqual(await evaluate(()=>[ui.data.scrap,ui.data.highest,ui.data.hangar[0][1],ui.data.unlocked[4],ui.data.kit[4].id]),[30,1,{id:0,color:10,finish:3,decal:3},[0,1,2],2]);
+ await page.setViewportSize({width:390,height:844});await click('mode:1');await page.waitForTimeout(1000);
+ if(process.env.CAPTURE)await page.screenshot({path:process.env.CAPTURE+'/mobile.jpg'});
+ await click('mode:2');await page.waitForTimeout(1200);
+ await click('act:End');await page.waitForFunction(()=>ui.b.round===2);
+  await evaluate(()=>{ui.b.hero.hp=1;ui.b.hero.eva=0;ui.b.units[1].pos=25});
+ await click('act:End');await page.getByText('Kit knocked out').waitFor({timeout:10000});
+ await click('go:2');assert.equal(await evaluate(()=>ui.b.round),1);
+ await click('mode:1');await click('go:1');await click('color:14');await click('buy:14');
+ await page.reload();assert.equal(await evaluate(()=>ui.data.paints.includes(14)&&ui.data.scrap===10),true);
+ await page.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}}));
+ await page.reload();await click('next:0');assert.equal(await evaluate(()=>ui.volatile),true);
+ assert.deepEqual(errors,[]);console.log('PASS: all slots, raycast, paint, hangar, move, special, win, snip, reload, mobile turn');
+}finally{await browser.close()}
