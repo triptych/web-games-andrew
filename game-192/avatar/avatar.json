@@ -1,0 +1,151 @@
+{
+ "id": "game-192",
+ "name": "Bosun",
+ "role": "Ship’s cat, the Corrigan",
+ "emoji": "🐈",
+ "color": "#f08a34",
+ "bio": "Four kilos of ginger cat. Pushes crates, rides lifts, sleeps on the patient. WARD, who is a bed, does his typing.",
+ "portrait": {
+  "subject": "Bosun, a brave ginger tabby ship's cat with a white muzzle and chest, big bright yellow-green eyes, one slightly notched ear and a glowing mint-green collar with a small round tag",
+  "background": "a dim teal spaceship infirmary with one warm lamp, softly blurred"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Bosun, a chubby ginger tabby cat standing upright on his hind legs like a little sailor, white muzzle, chest and paws, big yellow eyes, orange stripes, a glowing cyan collar with a round tag, a long striped tail"
+ },
+ "request": "(WARD here, typing for a cat.) Bosun has sat on your name in the crew list. He has not got up. I believe this is a friend request.",
+ "hello": [
+  "Bosun says hello, {you}. He said it by looking at the wall behind you, but I know him.",
+  "He is on the keyboard, {you}. gggggggggv. He means it kindly."
+ ],
+ "about": "He is ship’s cat on the Corrigan, game 192, DEAD STILL. The patient cannot move, something walks the decks at night, and the two of us keep it out of the infirmary. He is the one with legs.",
+ "how": "Pick a room and see what it can do. Each thing costs power. The dotted line is where they will go when you end the turn. Arrows pick rooms, 1 to 9 do things, E ends the turn, Z takes it back. On a phone, just tap.",
+ "tips": [
+  "Water first, {you}, then the Arc. Three damage and it loses a turn. Bosun stands well back for this one.",
+  "Call them into an airlock and cycle it. They walk in by themselves. He watches from the window.",
+  "Steam sends a thing back the way it came. Shut that door first and the wall hurts it too.",
+  "The motors only hold two doors shut at once. Opening one is free, so let the far one go.",
+  "He can push a crate down the lift shaft. Three damage. He would do it for nothing.",
+  "Water the Hydroponics before they get there. The vines take hold of the first one in.",
+  "Whatever hurts the Stowaway most tonight will hurt it less tomorrow. Do not always use the same thing."
+ ],
+ "chat": [
+  "He brought the patient half a skitter this morning. I have filed it under rent.",
+  "Bosun has found the one warm vent on deck two. He has told it that it is his.",
+  "He hissed at an empty corner for ten minutes. I turned the sprinklers on. It was not empty.",
+  "He purrs at twenty-six hertz. It is good for bones. I have put it on the chart.",
+  "Captain Finch asked who is in command over here. I said the cat. There was a pause. She said fair enough.",
+  "He has knocked my best thermometer off the shelf. He looked at me first."
+ ],
+ "nudge": [
+  "The sunlamps go down soon, {you}. He is already sitting by the door.",
+  "Bosun has put one paw on the big red button. I think he wants to play."
+ ],
+ "idle": [
+  "It has been {ago}, {you}. He checks the airlock window every hour. He says he is only stretching.",
+  "{ago} without you. The scratching in the hull has moved up a deck. No hurry. Some hurry."
+ ],
+ "progress": [
+  "You have come through to night {night}, {you}. He has nine lives. You have been very careful with the one.",
+  "{lives} lives left, and night {night} tonight. He asked me not to make a fuss about it.",
+  "There is {scrap} scrap in the workshop. He is sitting on it, so you may need to ask."
+ ],
+ "questions": [
+  {
+   "q": "He has one tin of tuna left. Should he eat it now?",
+   "a": [
+    [
+     "Yes, now",
+     "It is gone. I had not finished typing the question."
+    ],
+    [
+     "Save it for the last night",
+     "He has buried it in the patient’s blanket. I cannot tell the patient. They would laugh, and that hurts them."
+    ],
+    [
+     "Share it with the patient",
+     "He has put a piece on their chin. They blinked twice. That means thank you."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "We need you, {you}. Something is in the Quarantine corridor and it has not noticed him yet. He is behind a crate. What should he do?",
+   "a": [
+    [
+     "Push the crate",
+     "It is across the doorway. The thing is reading the label. He walked home with his tail straight up."
+    ],
+    [
+     "Yowl, and run",
+     "It followed him into the wet room. I turned on the floor. He is on my blanket now, licking one foot, as if nothing happened."
+    ],
+    [
+     "Stay very still",
+     "It went past. He counted all six legs. He says the patient taught him that one."
+    ]
+   ]
+  }
+ ],
+ "update": "DEAD STILL is version {version} now. Bosun has smelled every change and sat on two of them.",
+ "bye": [
+  "He is asleep, {you}. I will keep the lamp low. Good night.",
+  "One slow blink. That is the most he ever says."
+ ],
+ "save": {
+  "keys": [
+   "dead-still.v1"
+  ],
+  "stats": {
+   "night": [
+    "data.night"
+   ],
+   "lives": [
+    "data.cat.lives"
+   ],
+   "scrap": [
+    "data.scrap"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Nine Lives Watch",
+   "motif": "🐾",
+   "note": "This is the night watch badge, {you}. There were nineteen. He carried this one to me in his mouth and looked at your name.",
+   "paint": "a round enamel pin badge of an orange cat paw print over a mint green heartbeat line, inside a dark teal porthole ring with nine tiny brass stars around the rim",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Bosun on the bed",
+   "motif": "📸",
+   "note": "I took this from the ceiling lamp. He was told not to lie on the monitor leads. You can see how that went.",
+   "paint": "curled up very pleased on a mint blanket on a hospital bed in a small spaceship infirmary, one paw on a tangle of wires, a glowing ring lamp above, stars in a round window",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The Corrigan, by night",
+   "motif": "🌙",
+   "note": "Captain Finch took this on the way in. Ours is the window with the light on. He is the small shape in it.",
+   "paint": "a long old cargo spaceship seen from outside in deep space near a pale banded planet, all its windows dark but one glowing mint green, with the tiny silhouette of a sitting cat in it",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}

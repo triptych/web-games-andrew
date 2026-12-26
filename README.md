@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-191 games, `game-001` through `game-191`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+192 games, `game-001` through `game-192`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -232,6 +232,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 189 | [CLAIM ALL](game-189/) | A casual game made only of the tricks mobile games use to keep you playing: daily coins, streaks, a wheel, scratch cards, slots, chests, capsules and a Claim All button, with the odds printed and every trick explained. | DOM + Canvas 2D |
 | 190 | [Starfallow](game-190/) | A cozy colony life on a new planet: grow glowing crops, milk mooncows, clear the woods, build machines that scrub the old murk away, raise nine colony buildings, and befriend, date and marry one of six neighbours in an illustrated visual novel. Painted art, music and voices | Canvas 2D |
 | 191 | [Bulkhead](game-191/) | A mech roguelike: drive a loader mech down through generated decks of a station full of xenomorphs, with eight upgradable guns, rockets, exploding crates, keycards, salvage to use or sell, a store, a workshop of permanent upgrades, four chassis, jobs, achievements and ten Alert levels. Painted art, code-made sound | three.js |
+| 192 | [Dead Still](game-192/) | A turn-based thriller: paralysed in the infirmary, hold off a killer alien for nine nights by running the ship, with doors, steam, water and current, airlocks, lifts and a cat who pushes crates | three.js |
 
 ### Highlights
 
