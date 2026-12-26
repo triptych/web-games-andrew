@@ -8,14 +8,16 @@ export const MAX_FRAME = 0.05;
 export const BANK_HOURS = 25;            // the incense clock: how much cultivation can be banked while away
 export const REALM_LEVELS = 5;           // levels per realm; the last one needs a tribulation to pass
 export const MAX_LEVEL = 40;
+export const MATS_GROW = 1.42, KARMA_GROW = 1.158;     // how spoils and karma grow with the land and the foe's level
 
 // growth per level. Foes grow faster than bare levels do: arts, weapons, skill ranks and paths fill the gap.
-export const GROW = 1.085;
-export const FOE_GROW = 1.112;
+export const GROW = 1.05;
+export const FOE_GROW = 1.09;
 
+export const ART_STEP = 0.02;           // what one level of an Art adds
 export const HERO_BASE = { hp: 118, might: 20, brush: 20, mercy: 20, guard: 16, grace: 5 };
-export const FOE_BASE = { hp: 122, atk: 23, guard: 16 };
-export const BOSS = { hp: 0.62, atk: 0.78 };      // lords are long fights, not walls: their own tricks are the danger
+export const FOE_BASE = { hp: 212, atk: 32, guard: 16 };
+export const BOSS = { hp: 0.78, atk: 0.95 };      // lords are long fights, not walls: their own tricks are the danger
 
 
 export const QI = { start: 3, round: 3, max: 8 };

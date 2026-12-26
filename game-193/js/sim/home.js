@@ -1,8 +1,9 @@
 // Willowmere: building, crafting, learning, cultivating, and what the incense clock banks while you are away.
 import { BANK_HOURS, REALM_LEVELS, MAX_LEVEL } from '../config.js';
-import { STATIONS, STATION_IDS, MATS, MAX_STATION, TEAS, MEALS, CHARMS, INSIGHTS, PATHS, TIER_NEEDS, ART_IDS } from './data/base.js';
+import { PERK_AT, STATIONS, STATION_IDS, MATS, MAX_STATION, TEAS, MEALS, CHARMS, INSIGHTS, PATHS, TIER_NEEDS, ART_IDS } from './data/base.js';
 import { HERO_SKILLS, RANK_PAGES, MAX_RANK, SKILLS } from './data/skills.js';
 import { COMPANIONS } from './data/companions.js';
+import { MARKS } from './data/marks.js';
 import { AWAY } from './data/story.js';
 import { FOES } from './data/foes.js';
 import { gather, realmOf, stationLvl, nodeById, perkById, loadoutSize } from './stats.js';
@@ -14,7 +15,7 @@ export function pay(G, cost) { if (!afford(G, cost)) return false; for (const k 
 export function gain(G, k, n) { n = Math.round(n); if (n > 0) { G.res[k] += n; ev(G, 'gain', { k, n }); } return n; }
 
 // ------------------------------------------------------------------ cultivation
-export const levelCost = (L) => Math.round(30 * 1.168 ** (L - 1) * (1 + (L - 1) * 0.06));
+export const levelCost = (L) => Math.round(35 * 1.168 ** (L - 1) * (1 + (L - 1) * 0.06));
 export const atGate = (G) => G.hero.level % REALM_LEVELS === 0 && G.hero.level < MAX_LEVEL;      // the next level is a new realm
 export function cultivate(G) {
     if (G.hero.level >= MAX_LEVEL || atGate(G)) return false;
@@ -28,7 +29,7 @@ export function trial(G) {
     if (!atGate(G) || G.J || G.B) return false;
     if (!pay(G, { karma: levelCost(G.hero.level) })) return false;
     const r = realmOf(G);
-    startBattle(G, { kind: 'trial', list: ['shadow'], lvl: G.hero.level, bg: '7', party: ['hero'], hpMul: (0.72 + r * 0.045) * (1 - (gather(G).trial || 0)), atkMul: 0.98 + r * 0.02, say: null });
+    startBattle(G, { kind: 'trial', list: ['shadow'], lvl: G.hero.level, bg: '7', party: ['hero'], hpMul: (0.3 + r * 0.055) * (1 - (gather(G).trial || 0)), atkMul: 0.6 + r * 0.045, say: null });
     return true;
 }
 export function insight(G, id) {
@@ -81,7 +82,7 @@ export function build(G, id) {
 }
 export function openPerk(G, id) {
     const s = G.stations[id]; if (!s) return 0;
-    for (const at of [4, 8]) if (s.lvl >= at && !s.perks.some((p) => STATIONS[id].perks[at].some((x) => x.id === p))) return at;
+    for (const at of PERK_AT) if (s.lvl >= at && !s.perks.some((p) => STATIONS[id].perks[at].some((x) => x.id === p))) return at;
     return 0;
 }
 export function choosePerk(G, id, perk) {
@@ -106,6 +107,8 @@ export function setHelper(G, id, foe) {
 }
 
 // ------------------------------------------------------------------ the incense clock
+/** What sort of incense is burning: it leans the whole clock one way. */
+export const BURN = { even: { karma: 1, art: 1, goods: 1 }, sandal: { karma: 1.5, art: 0.7, goods: 0.7 }, pine: { karma: 0.7, art: 1.9, goods: 0.7 }, cedar: { karma: 0.7, art: 0.7, goods: 1.5 } };
 /** What one hour banks, per material, and how much training. */
 export function rates(G) {
     const out = {}, realm = realmOf(G), hp = helperPower(G);
@@ -120,6 +123,7 @@ export function rates(G) {
                 : k === 'art' ? artCost(G.hero.arts[G.focus].lv) * 0.075 * (1 + 0.1 * (s.lvl - 1))
                     : k === 'page' ? v * (1 + 0.25 * (s.lvl - 1)) * (1 + 0.08 * realm) : v * (1 + 0.42 * (s.lvl - 1)) * (1 + 0.16 * realm);
             for (const p of s.perks) r *= 1 + (perkById(id, p)?.idle?.[k] || 0);
+            r *= BURN[G.burn || 'even'][k === 'karma' ? 'karma' : k === 'art' ? 'art' : 'goods'];
             if (k === 'karma') r *= 1 + (gather(G, { journey: false }).karma || 0);
             out[k] = (out[k] || 0) + r * helper * all;
         }
@@ -141,9 +145,13 @@ export function collect(G) {
         artXp(G, G.focus, got.art);
         if (G.spar && G.comp[G.spar]?.joined) { artXp(G, COMPANIONS[G.spar].dojo, got.art * 0.6); addBond(G, G.spar, Math.min(2.5, h * 0.1)); }
     }
+    let bed = null;
+    if (h >= 4 && G.bed && stationLvl(G, 'garden') && teaCount(G) < teaCap(G) + 1) { bed = G.bed; G.teas[bed] = (G.teas[bed] || 0) + 1; }
     const names = Object.values(G.stations).map((s) => s.helper).filter(Boolean);
-    const note = names.length && h >= 1 ? G.rng.pick(AWAY).replace('{s}', 'The ' + FOES[G.rng.pick(names)].name.replace(/^The /, '')) : null;
-    ev(G, 'collect', { got, h, note });
+    const tale = () => { const f = G.rng.pick(names); return { f, text: G.rng.pick(AWAY).replace('{s}', 'The ' + FOES[f].name.replace(/^The /, '')) }; };
+    const notes = names.length && h >= 1 ? [tale(), ...(names.length > 1 && h > 6 ? [tale()] : [])] : [], note = notes[0]?.text || null;
+    if (notes[1] && notes[1].text === notes[0].text) notes.pop();
+    ev(G, 'collect', { got, h, note, notes, bed });
     G.lastNote = note;
     return true;
 }
@@ -153,7 +161,7 @@ export const teaCap = (G) => 2 + Math.floor(stationLvl(G, 'garden') / 3) + (gath
 export const teaCount = (G) => Object.values(G.teas).reduce((a, b) => a + b, 0);
 export function brew(G, id) {
     const t = TEAS[id];
-    if (!t || !stationLvl(G, 'garden') || realmOf(G) < t.realm || teaCount(G) >= teaCap(G)) return false;
+    if (!t || t.cross || !stationLvl(G, 'garden') || realmOf(G) < t.realm || teaCount(G) >= teaCap(G)) return false;
     if (!pay(G, { herb: teaCost(G, id) })) return false;
     G.teas[id] = (G.teas[id] || 0) + 1; ev(G, 'brew', { id });
     return true;
@@ -162,7 +170,7 @@ export const teaCost = (G, id) => Math.round(TEAS[id].herb * (1 + realmOf(G) * 0
 export const mealCost = (G, id) => Math.round(MEALS[id].grain * (1 + realmOf(G) * 0.45));
 export function cook(G, id) {
     const m = MEALS[id];
-    if (!m || stationLvl(G, 'mill') < m.lvl || G.meal) return false;
+    if (!m || stationLvl(G, 'mill') < m.lvl || (m.land && !G.regions[m.land]?.done) || G.meal) return false;
     if (!pay(G, { grain: mealCost(G, id) })) return false;
     G.meal = id; G.flags.cooked = true; ev(G, 'cook', { id });
     return true;
@@ -241,3 +249,17 @@ export function gift(G, id) {
     return true;
 }
 export { ART_IDS, MATS };
+
+// ------------------------------------------------------------------ one small decision per station, made again every journey
+/** Garden: what is planted in the two beds. Crossed, they give one special tea every time the clock is gathered (4 h or more). */
+export function plant(G, id) { if (!stationLvl(G, 'garden') || (id && !TEAS[id]?.cross) || (id && realmOf(G) < TEAS[id].realm)) return false; G.bed = id || null; ev(G, 'brew', { id }); return true; }
+/** Forge: whet everybody's edge for one phase: +20% on the next journey. */
+export const whetCost = (G) => ({ ore: Math.round(6 * (1 + realmOf(G) * 0.8)) });
+export function whet(G, el) { if (!stationLvl(G, 'forge') || !['wood', 'fire', 'earth', 'metal', 'water'].includes(el) || G.whet === el) return false; if (!G.whet && !pay(G, whetCost(G))) return false; G.whet = el; ev(G, 'temper', { whet: el }); return true; }
+/** Scriptorium: copy out one mark you have carried before, common or rare, to begin the next journey with. */
+export const copyCost = (r) => ({ page: r === 2 ? 5 : 3 });
+export function copyMark(G, id) { const m = MARKS[id]; if (!stationLvl(G, 'scribe') || !m || m.r > 2 || !G.known?.[id] || G.copied) return false; if (!pay(G, copyCost(m.r))) return false; G.copied = id; ev(G, 'learn', { mark: id }); return true; }
+/** Shrine: which incense. */
+export function burn(G, k) { if (!stationLvl(G, 'shrine') || !BURN[k]) return false; G.burn = k; return true; }
+/** Spirit Grove: one freed creature walks with you. */
+export function setWalker(G, id) { if (!stationLvl(G, 'grove') || (id && !G.spirits[id])) return false; G.walker = id || null; ev(G, 'helper', { walker: id }); return true; }

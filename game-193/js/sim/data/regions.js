@@ -17,5 +17,33 @@ export const REGIONS = [
 ];
 export const NODE = {
     fight: { name: 'Battle', icon: 'swords' }, elite: { name: 'Strong foe', icon: 'mask' }, boss: { name: 'Lord of the land', icon: 'tiger' },
-    event: { name: 'Something strange', icon: 'scroll' }, rest: { name: 'Tea house', icon: 'cup' }, shop: { name: 'Anansi\'s web', icon: 'coin' }, chest: { name: 'Offering box', icon: 'charm' },
+    event: { name: 'Something strange', icon: 'scroll' }, rest: { name: 'Tea house', icon: 'cup' }, shop: { name: 'Anansi\'s web', icon: 'coin' }, chest: { name: 'Offering box', icon: 'charm' }, quest: { name: 'A friend\'s errand', icon: 'heart' }, gate: { name: 'The gate', icon: 'mask' },
 };
+
+// Every land is walked twice: in by the near road, to whoever keeps its gate, and on by the far road, to its lord. The far road
+// has a rule of its own. Gate foes come with friends. Lands 1 to 6; the Blank has only one road, and no rule but itself.
+export const FAR = {
+    1: { rule: 'festival', name: 'Festival Eve', say: 'It is the last night of the year in Reedwater. Every door has red paper on it, and somewhere past the millrace something large is not looking forward to midnight.' },
+    2: { rule: 'listening', name: 'The Wood Listens', say: 'Past the crossroads the trees stop pretending. They lean. Speak clearly and finish your sentences: the wood does not like a broken line.' },
+    3: { rule: 'springtide', name: 'Spring Tide', say: 'The moon is close and the tide is coming up the beach like something with an appointment. Whatever you hide behind, it will want.' },
+    4: { rule: 'noon', name: 'Noon', say: 'The deep desert keeps one hour and it is noon. Travel by water, even if you have to imagine it.' },
+    5: { rule: 'thinair', name: 'Thin Air', say: 'Above the last cairn there is not much air and none of it is spare. Say less. Mean it more.' },
+    6: { rule: 'nightmarket', name: 'The Night Market', say: 'The dead keep shop until late. Everything is for sale, including second cups. The customers have brought umbrellas, and shields.' },
+};
+export const RULES = {
+    festival: { name: 'Festival Eve', icon: 'lantern', desc: 'Great Characters also give 2 Qi.' },
+    listening: { name: 'The Wood Listens', icon: 'willow', desc: 'Whenever you break the Flow, every foe mends 5%.' },
+    springtide: { name: 'Spring Tide', icon: 'wave', desc: 'At the start of every third round the tide takes everyone\'s Shields, yours and theirs.' },
+    noon: { name: 'Noon', icon: 'sunfist', desc: 'From round 3, any round without a Water stroke costs each of you 5% HP.' },
+    thinair: { name: 'Thin Air', icon: 'gust', desc: 'You hold 2 less Qi at most. Strokes that cost 2 or more do 25% more.' },
+    nightmarket: { name: 'The Night Market', icon: 'tea', desc: 'Two teas a round. Foes begin with Shields.' },
+    // echoes add one of these each, on top of the last
+    stiff: { name: 'Stiffer Strings', icon: 'thorn', desc: 'Every foe has 1 more string.' },
+    grudge: { name: 'Long Memories', icon: 'fist', desc: 'From round 4 foes do 25% more harm.' },
+    dry: { name: 'Dry Inkstone', icon: 'inkstone', desc: 'You begin battles with 1 less Qi.' },
+    elders: { name: 'Elders', icon: 'mask', desc: 'One foe in every ordinary battle is an elder of its kind.' },
+    nocurtain: { name: 'No Second Curtain', icon: 'scroll', desc: 'A lost battle cannot be tried again.' },
+    remembers: { name: 'The Lord Remembers', icon: 'tiger', desc: 'Lords act one more time each round.' },
+};
+export const ECHO_RULES = ['stiff', 'grudge', 'dry', 'elders', 'nocurtain', 'remembers'];
+export const GATE = { 1: 'the gate of Reedwater', 2: 'the crossroads', 3: 'the harbour mouth', 4: 'the last well', 5: 'the cairn', 6: 'the ferry stair' };

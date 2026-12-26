@@ -1,0 +1,151 @@
+{
+ "id": "game-193",
+ "name": "Grandmother Shou",
+ "role": "Village scribe, Willowmere",
+ "emoji": "🖌️",
+ "color": "#a8301d",
+ "bio": "Eighty years old, tiny, ink to the elbows. Gave away her best brush and will not say she misses it. Grows cucumbers, chiefly for kappas.",
+ "portrait": {
+  "subject": "Grandmother Shou, a tiny eighty-year-old village calligrapher with a white hair bun held by two crossed ink brushes, rosy wrinkled cheeks, a smudge of black ink on her nose and a grey-indigo padded robe with a vermilion collar",
+  "background": "warm cream rice paper with one bold black ink circle brushstroke behind her"
+ },
+ "sprite": {
+  "art": "elevenlabs",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Grandmother Shou, a tiny old village calligrapher with a white hair bun held by two crossed ink brushes, rosy cheeks, a grey-indigo padded robe with a vermilion collar and sash, straw sandals, carrying a big calligraphy brush"
+ },
+ "request": "I am told this is how one writes letters now. There is no brush. There is no *paper*. I am Shou. Sit up straight and accept.",
+ "hello": [
+  "Good. You write quickly, {you}. We will work on neatly.",
+  "The boy showed me which button. He is off saving the world, so if I press the wrong one, that is that."
+ ],
+ "about": "I am the scribe in Willowmere, in game 193, INK AGAINST THE VOID. The world there is painted on a scroll, and the scroll has begun to take itself back. I gave my brush to a boy from the rice fields. He was late. He has been doing rather well.",
+ "how": "Everybody makes one stroke a round, in any order. Wood feeds Fire, Fire feeds Earth, Earth feeds Metal, Metal feeds Water, Water feeds Wood: follow that and your Flow grows. Tap a stroke, then the target. Number keys and Enter do it too, E ends the turn. Read the paper tags. They never lie.",
+ "tips": [
+  "Cut a puppet's strings and it falls in a heap and forgets what it was about to do, {you}. Save that for the big red tag.",
+  "It does not matter who makes the next stroke, only that it is the right phase. Let Mei start in Wood and somebody else bring the Fire.",
+  "There is a pale mark on a monster's HP bar. Below it, it will listen. You would be surprised who only wanted bread and milk.",
+  "Bow to a kappa. If you cannot bow, hit it with something made of Earth. It comes to the same thing.",
+  "One stick of incense burns for twenty-five hours. Whatever you have built will work all that time. You do not have to watch it.",
+  "Hold your tea for the round when nobody has a stroke to spare. Drinking it does not cost a turn.",
+  "Sit by the same person at the fire more than once. People do not tell you the real thing the first night."
+ ],
+ "chat": [
+  "I have been painting the same bamboo for seventy years. Today it looked back. I think that means it is finished.",
+  "The domovoi has reorganised my kitchen. Everything is in the correct place. I am furious.",
+  "A one-eyed umbrella followed the boy home. It cries when it rains. I have knitted it a hat.",
+  "Your handwriting is probably fine. I say that to everyone. It is never true.",
+  "Somebody has been leaving cucumbers *back* on my step. Three. With a little bow in the mud.",
+  "The stream says it will rain. The stream is a gossip, but it is usually right."
+ ],
+ "nudge": [
+  "The curtain is down and the children are asking what happens next, {you}. I said I would ask you.",
+  "There is a stroke half finished on the table. It is yours. I am not touching it."
+ ],
+ "idle": [
+  "It has been {ago}. The incense has been burning nicely. Come and see what the kappa has done with the herbs, {you}.",
+  "{ago}, {you}. I have not been counting. The *clock* counts. I merely looked at it."
+ ],
+ "progress": [
+  "Level {level}, they tell me. When he left he was level sandals. Do not let it go to your head.",
+  "You have come home from {journeys} journeys, {you}, and every time with all your fingers. I do notice these things.",
+  "{karma} karma in the bowl! In my day we had a thimble. Sit down and *use* it."
+ ],
+ "questions": [
+  {
+   "q": "A kappa is in my cucumbers. What would you do?",
+   "a": [
+    [
+     "Bow to it",
+     "It bowed back and spilled its dish all over my shoes. We are both very embarrassed. Good. That is what manners are for."
+    ],
+    [
+     "Chase it off",
+     "It has gone. So have nine cucumbers. You did not think that through, did you."
+    ],
+    [
+     "Plant more cucumbers",
+     "Ha! You will make somebody a very good grandmother one day."
+    ]
+   ]
+  },
+  {
+   "scene": true,
+   "q": "{you}, there is a white patch on the hill behind the mill this morning. No grass. No hill. It is about as big as a door. I have my second best brush. What shall I put there?",
+   "a": [
+    [
+     "Paint the hill back",
+     "I have. My hand shook a little. It is a *slightly* different hill. Nobody has noticed but the goats, and they approve."
+    ],
+    [
+     "Paint a door",
+     "A yellow one. I do not know why yellow. Somebody will be glad of it, I think."
+    ],
+    [
+     "Leave it blank",
+     "...Yes. Hm. A picture needs somewhere to breathe. I have sat beside it all morning, {you}. It is quite good company."
+    ]
+   ]
+  }
+ ],
+ "update": "There is a new sheet pasted into the scroll. They call it version {version}. I have checked the spelling.",
+ "bye": [
+  "Go to bed, {you}. The ink has to dry as well.",
+  "I shall leave the lamp on. Not for you. For the umbrella."
+ ],
+ "save": {
+  "keys": [
+   "ink-against-the-void.v1"
+  ],
+  "stats": {
+   "level": [
+    "data.hero.level"
+   ],
+   "karma": [
+    "data.res.karma"
+   ],
+   "journeys": [
+    "data.stats.journeys"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "One Good Stroke",
+   "motif": "🖌️",
+   "note": "I give these to pupils who sit still for a whole hour, {you}. There are four in the world. Do not lose it in the rice.",
+   "paint": "a round enamel pin badge with one bold black ink circle brushstroke on cream enamel, a crossed pair of tiny calligraphy brushes in the middle and a small vermilion lantern charm hanging below, gold rim",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "At the puppet show",
+   "motif": "📸",
+   "note": "The kappa pressed the button. The umbrella was not invited into the picture, and yet.",
+   "paint": "holding the camera at arm's length and winking, with a small sheepish kappa and a one-eyed paper umbrella creature squeezing into the picture, in front of a wooden puppet theatre with red lanterns",
+   "art": "elevenlabs"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Willowmere at dusk",
+   "motif": "🏮",
+   "note": "This is home. The white at the top is on purpose. We leave a little, now.",
+   "paint": "a riverside village at dusk with a watermill, a glowing forge and a huge willow hung with red paper lanterns, misty mountains behind, the sky fading into calm blank white paper at the top",
+   "art": "elevenlabs"
+  }
+ ],
+ "art": "fal"
+}

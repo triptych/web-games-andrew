@@ -19,6 +19,35 @@ export const PROLOGUE = [
     { who: 'shou', text: 'By somebody who has cultivated enough karma to pick up a brush and *not be erased*. That will take you years. So you had better begin with the kappa in my cucumbers.' },
 ];
 
+// The first battle is a lesson. One idea a round; the interface points at the card, and leaving the script ends the lesson.
+export const LESSON = [
+    { u: 'p1', s: 'basic', text: 'Look at the paper tag over its head. That is what it will do, and to whom. It *never* lies. Now: Mei is Wood. Let her strike first.' },
+    { u: 'p0', s: 'ember', text: 'Wood *feeds* Fire. See the wheel? Your stroke comes after hers, so it is stronger. That is the Flow. Everything is the Flow.' },
+    { u: 'p0', s: 'bow', text: 'Fire feeds Earth. And this is a kappa: there is water in the dish on its head. So, before anything else, boy, some *manners*. Bow.' },
+    { u: 'p1', s: 'brace', text: 'It bowed back! They cannot help it. All its strings are cut: it has *Collapsed*, and it loses its turn. Mei, catch your breath. Bracing holds the Flow, and gives you Qi.' },
+    { u: 'p0', s: 'crescent', text: 'Earth feeds Metal. It is still down, and it takes half again the harm while it lies there. Cut.' },
+    { u: 'p1', s: 'mei2', text: 'Four in a row. Metal feeds Water: one more. *Five*. Go on, child. Watch the sky.' },
+    { u: 'p0', s: 'release', text: 'THAT is a Great Character. Now look at it. Wet, and tired, and it only wanted a cucumber. You could strike. Or you could let it go. The world keeps count of both.' },
+];
+// What Shou calls from the wings the first time something matters. when: checked by the interface.
+export const TIPS = {
+    overcome: 'That one is *weak* to what you are holding. Each phase overcomes the one two along the wheel: half again the harm, and it cuts a string.',
+    gather: 'Red tag! It is *gathering*. Next round that lands. Cut its strings before then and it will forget what it was doing.',
+    listen: 'It is nearly spent, but it will not listen yet. Read what it wants, under its name. They all want *something*.',
+    tea: 'Somebody is leaning. Pour a tea: it does not cost anyone their turn.',
+    kill: 'You struck it down. The others flinch, see, and you feel quicker. That is what Resolve is. Mind you do not get to like it.',
+    qi: 'You are out of Qi. Plain strikes and bracing give it back. Everybody drinks from the same cup.',
+    flow3: 'Flow of three! From here *every* hit cuts a string. Two more and you may write something.',
+};
+export const AFTER_NEAR = {
+    1: [{ who: 'shou', text: 'So you have got past the domovoi, and brought home a blacksmith. He has already told me my kettle is badly made. I like him.' }, { who: 'shou', text: 'That was only the *near* road. Past the millrace is the far one, and it is nearly New Year. Take something loud.' }],
+    2: [{ who: 'shou', text: 'You came out of the wood with more people than you went in with. That is not what usually happens in woods.' }, { who: 'shou', text: 'The far road goes to the middle. The one in the middle is older than the word for it. Finish your sentences, in there.' }],
+    3: [{ who: 'shou', text: 'That girl has eaten everything. *Everything*. There was a jar at the back I was keeping for my funeral. It is good to have a noisy kitchen.' }, { who: 'shou', text: 'The harbour is the near road. The far one goes out along the sand at low water. It does not stay low.' }],
+    4: [{ who: 'shou', text: 'An astronomer. He bowed to me, and then he bowed to the *teapot*. He says the sky is losing its small stars first. I had noticed. I had thought it was my eyes.' }],
+    5: [{ who: 'shou', text: 'I knew it. I *knew* you would bring back a fox. She looked at my shelves and said "hm". In sixty years nobody has said anything so cutting.' }],
+    6: [{ who: 'shou', text: 'You have been down among the dead. Did they give you change? Count it. The ferry stair is the near road; the thing with eight heads keeps the far one. Take cups.' }],
+};
+
 export const AFTER_REGION = {
     1: [{ who: 'shou', text: 'The Nian! In *my* fields! And here you are with all your fingers. Hm. Perhaps I will stop calling you boy.' }, { who: 'shou', text: 'I won\'t, though.' }],
     2: [{ who: 'shou', text: 'You smell of moss. Did he offer you cards? Never play a leshy at cards. I lost a very good squirrel.' }],
@@ -50,30 +79,36 @@ export const TRIAL_SAY = ['It has your face. It looks tired.', '"You left the ri
 
 // Guidance: one next step at a time, in order; reward on completion. test is a key the game checks (see game.js GOALS).
 export const GOALS = [
-    { id: 'g_battle', text: 'Win your first battle in Reedwater Fields', reward: { karma: 30, page: 2 } },
-    { id: 'g_level', text: 'Spend karma to rise a level (Cultivate)', reward: { timber: 6, ore: 4, grain: 4 } },
+    { id: 'g_battle', text: 'Win your first battle in Reedwater Fields', reward: { karma: 20, page: 2 } },
     { id: 'g_shrine', text: 'Build the Shrine at home', reward: { timber: 6, grain: 6, herb: 4 } },
+    { id: 'g_level', text: 'Spend karma to rise a level (Cultivate)', reward: { timber: 6, ore: 4, grain: 4 } },
+    { id: 'g_character', text: 'Write a Great Character of your own: five strokes, each feeding the next', reward: { karma: 50, page: 2 } },
+    { id: 'g_talk', text: 'Hear a companion\'s story at the campfire', reward: { karma: 40, herb: 6 } },
     { id: 'g_garden', text: 'Build the Garden', reward: { herb: 8, coin: 20 } },
-    { id: 'g_character', text: 'Write a Great Character: five strokes, each feeding the next', reward: { karma: 60, page: 2 } },
-    { id: 'g_release', text: 'Release a creature instead of defeating it', reward: { karma: 60, herb: 6 } },
-    { id: 'g_nian', text: 'Reach the end of Reedwater Fields and face the Nian', reward: { timber: 10, ore: 10, page: 3 } },
-    { id: 'g_talk', text: 'Hear a companion\'s story at the campfire', reward: { karma: 100 } },
-    { id: 'g_realm', text: 'Pass your first tribulation', reward: { page: 4, ore: 8 } },
+    { id: 'g_collapse', text: 'Make three foes Collapse', reward: { ore: 8, coin: 20 } },
+    { id: 'g_release', text: 'Give a creature what it wants, and Release it', reward: { karma: 60, herb: 6 } },
+    { id: 'g_domovoi', text: 'Come to the gate of Reedwater', reward: { timber: 10, ore: 10, page: 3 } },
     { id: 'g_forge', text: 'Build the Forge and temper your arms once', reward: { ore: 14, coin: 40 } },
-    { id: 'g_scribe', text: 'Build the Scriptorium and learn a new stroke', reward: { page: 5 } },
+    { id: 'g_scribe', text: 'Build the Scriptorium and learn a new stroke', reward: { page: 4 } },
+    { id: 'g_nian', text: 'Take the far road and face the Nian', reward: { timber: 14, ore: 14, page: 4 } },
+    { id: 'g_realm', text: 'Pass your first tribulation', reward: { page: 4, ore: 8 } },
     { id: 'g_mill', text: 'Build the Mill and pack a meal for a journey', reward: { grain: 16 } },
+    { id: 'g_seven', text: 'Carry seven brushmarks on one journey', reward: { page: 4, coin: 40 } },
     { id: 'g_leshy', text: 'Come out the other side of Thornwhisper Wood', reward: { timber: 24, herb: 16, page: 4 } },
     { id: 'g_grove', text: 'Build the Spirit Grove and give a spirit work to do', reward: { herb: 20 } },
     { id: 'g_dojo', text: 'Build the Training Yard and choose a sparring partner', reward: { grain: 24 } },
     { id: 'g_wood', text: 'Build the Wood Shop and wear a charm', reward: { timber: 24, coin: 60 } },
     { id: 'g_path', text: 'Walk four steps along either path', reward: { page: 6 } },
     { id: 'g_umibozu', text: 'Lend the sea monk a barrel', reward: { ore: 40, coin: 100, page: 5 } },
+    { id: 'g_errand', text: 'Go with a friend on an errand of their own (three stories told)', reward: { page: 8, coin: 120 } },
     { id: 'g_ifrit', text: 'Cross the Ember Desert', reward: { herb: 40, coin: 140, page: 6 } },
-    { id: 'g_bond', text: 'Reach bond 4 with someone', reward: { karma: 2500 } },
+    { id: 'g_bond', text: 'Reach bond 4 with someone, and learn a Duet', reward: { karma: 900 } },
     { id: 'g_fenrir', text: 'Come down from the High Snow', reward: { ore: 60, coin: 200, page: 8 } },
+    { id: 'g_perk', text: 'Raise a station to level 6 and choose its second power-up', reward: { timber: 80, coin: 200 } },
     { id: 'g_orochi', text: 'Pour eight cups in the Lantern Deep', reward: { grain: 70, coin: 260, page: 10 } },
     { id: 'g_void', text: 'Go to the edge of the paper', reward: { karma: 1 } },
 ];
 
+export const PRAISE = ['Grandmother Shou nods. High praise.', '"Hm," says Grandmother Shou. You will treasure it.', '"Again," says Grandmother Shou, "but as if you meant it." She is smiling.', 'Grandmother Shou writes your name on the good paper, and lets it dry.', '"I knew a girl who could do that at nine," says Grandmother Shou. "It was me."', 'Grandmother Shou tells the cucumbers about it, within your hearing.'];
 export const SHOU_IDLE = ['"The stream says it will rain. The stream is a gossip."', '"Sit up straight. The mountain can see you."', '"I found one of your sandals in the mill. Don\'t tell me."', '"You\'re thinking too loudly, boy."', '"When you have finished saving the world the gate needs oiling."', '"I have been painting the same bamboo for seventy years. It is *starting* to look like something."'];
 export const AWAY = ['{s} rearranged the tools by smell.', '{s} and the domestic frogs held a meeting. No minutes were kept.', '{s} fell asleep in the grain. It counts as guarding.', 'Somebody has painted a small moustache on the scarecrow. {s} says nothing.', '{s} learned to whistle. Everyone is being very patient.', 'It rained, kindly. {s} stood in it.'];

@@ -65,7 +65,7 @@ app.note = function (e) {
     if (e.type === 'temper') toast(`Every blade and brush is now +${e.n}`);
     if (e.type === 'gift') toast(`${COMPANIONS[e.id].name} is pleased, and hides it badly.`);
     if (e.type === 'rested') toast({ sleep: 'You sleep like stones.', talk: 'The tea goes cold. Nobody minds.', train: 'Blisters. Good ones.' }[e.how]);
-    if (e.type === 'setout' && e.region) { const n = e.region; setTimeout(() => a.say('region-' + n), 500); if (!G.regions[n]) toast(txt(REGIONS[n - 1].say)); }
+    if (e.type === 'setout' && e.region) { const n = e.region; setTimeout(() => a.say('region-' + n), 500); }
     if (e.type === 'join') a.say(e.id + '-join', { force: true });
     if (e.type === 'realm') this.realm = e.realm;
     if (e.type === 'trialfail') toast('Your shadow bows, not unkindly, and shows you out. Most of the karma comes back.');

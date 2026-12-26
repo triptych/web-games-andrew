@@ -2,7 +2,7 @@
 // bond: 0..5. A chapter is told at the campfire when the bond points reach BOND_AT[chapter].
 // Each choice at the end of a chapter gives bond, and a "resonant" answer (r) gives more: it is the one that listens.
 
-export const BOND_AT = [3, 9, 17, 27, 40];        // points for bond 1..5; chapter n opens at bond n
+export const BOND_AT = [3, 9, 16, 25, 36];        // points for bond 1..5; chapter n opens at bond n. Everyone joins at 3
 export const BOND_WED = 4;                        // bond needed to be asked, or to ask, at the end
 
 const C = (id, o) => ({ id, ...o });

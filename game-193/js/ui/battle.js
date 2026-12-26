@@ -13,7 +13,7 @@ const stName = (k) => STATUS[k]?.name || k;
 export class BattleUI {
     constructor(app) { this.app = app; this.who = null; this.sel = null; this.aim = null; this.auto = false; this.hover = null; this.say = null; }
     get G() { return this.app.G; } get B() { return this.app.G?.B; } get stage() { return this.app.stage; }
-    begin() { this.who = null; this.sel = null; this.aim = null; this.flow = { last: this.B.flow.last, n: this.B.flow.n }; this.built = ''; this.flow = { last: null, n: 0 }; this.hand(); }
+    begin() { $('#banner').innerHTML = ''; this.who = null; this.sel = null; this.aim = null; this.built = ''; this.flow = { last: null, n: 0 }; this.hand(); }
     ready() { return this.B?.phase === 'party' && !this.stage.busy; }
     skill(id, u) { return id === 'basic' ? B_.BASIC(u) : SKILLS[id]; }
     actor() { const a = B_.allies(this.B).filter((u) => !u.acted); return a.find((u) => u.uid === this.who) || a[0] || null; }

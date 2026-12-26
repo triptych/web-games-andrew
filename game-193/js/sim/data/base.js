@@ -1,5 +1,5 @@
 // The home base at Willowmere: eight stations, each with its own power-up that grows with its level and with your realm.
-// yields: what it banks per hour (the incense clock holds 25 hours). perks: at levels 4 and 8 you choose one of two.
+// yields: what it banks per hour (the incense clock holds 25 hours). perks: at levels 3 and 6 you choose one of two.
 
 export const MATS = {
     karma: { name: 'Karma', icon: 'karma' },
@@ -7,32 +7,33 @@ export const MATS = {
     grain: { name: 'Grain', icon: 'grain' }, page: { name: 'Pages', icon: 'page' }, coin: { name: 'Coin', icon: 'coin' },
 };
 export const MAX_STATION = 10;
+export const PERK_AT = [3, 6];            // station levels where you choose a power-up
 
 export const STATIONS = {
     shrine: { name: 'Shrine', icon: 'incense', unlock: 0, yields: { karma: 1 }, cost: { timber: 2, ore: 2, herb: 1 }, blurb: 'Incense burns here while you are away. Meditation banks karma.',
         power: (l) => `+${l * 6}% karma from everything`, mods: (l) => ({ karma: l * 0.06 }),
-        perks: { 4: [{ id: 'sh4a', name: 'Long Incense', desc: 'Meditation banks 35% more karma.', idle: { karma: 0.35 } }, { id: 'sh4b', name: 'Battle Sutra', desc: '+20% karma from battles.', mods: { karmaFight: 0.2 } }], 8: [{ id: 'sh8a', name: 'Still Water', desc: 'Begin each battle with 1 more Qi.', mods: { qiStart: 1 } }, { id: 'sh8b', name: 'Bright Mirror', desc: 'Tribulations: your shadow has 20% less HP.', mods: { trial: 0.2 } }] } },
+        perks: { 3: [{ id: 'sh4a', name: 'Long Incense', desc: 'Meditation banks 35% more karma.', idle: { karma: 0.35 } }, { id: 'sh4b', name: 'Battle Sutra', desc: '+30% karma from battles.', mods: { karmaFight: 0.3 } }], 6: [{ id: 'sh8a', name: 'Still Water', desc: 'Begin each battle with 1 more Qi.', mods: { qiStart: 1 } }, { id: 'sh8b', name: 'Bright Mirror', desc: 'Tribulations: your shadow has 20% less HP.', mods: { trial: 0.2 } }] } },
     garden: { name: 'Garden', icon: 'herb', unlock: 0, yields: { herb: 1.4 }, cost: { timber: 2, grain: 3 }, blurb: 'Herbs for teas. A tea can be drunk in battle without using a turn.',
         power: (l) => `teas heal ${20 + l * 3}% HP, carry ${2 + Math.floor(l / 3)}`, mods: (l) => ({ tea: 0.2 + l * 0.03 }),
-        perks: { 4: [{ id: 'ga4a', name: 'Ginger Bed', desc: 'Drinking a tea also gives 1 Qi.', mods: { teaQi: 1 } }, { id: 'ga4b', name: 'Night Jasmine', desc: 'The party heals 6% HP after every battle.', mods: { afterHeal: 0.06 } }], 8: [{ id: 'ga8a', name: 'Lotus Pond', desc: '+15% to all healing.', mods: { heal: 0.15 } }, { id: 'ga8b', name: 'Medicine Wall', desc: 'Carry 2 more teas.', mods: { teaSlots: 2 } }] } },
+        perks: { 3: [{ id: 'ga4a', name: 'Ginger Bed', desc: 'Drinking a tea also gives 1 Qi.', mods: { teaQi: 1 } }, { id: 'ga4b', name: 'Night Jasmine', desc: 'The party heals 8% HP after every battle.', mods: { afterHeal: 0.08 } }], 6: [{ id: 'ga8a', name: 'Lotus Pond', desc: '+25% to all healing.', mods: { heal: 0.25 } }, { id: 'ga8b', name: 'Medicine Wall', desc: 'Carry 2 more teas.', mods: { teaSlots: 2 } }] } },
     forge: { name: 'Forge', icon: 'ore', unlock: 1, yields: { ore: 1.2 }, cost: { timber: 2, ore: 4 }, blurb: 'Temper everyone\'s arms. The forge\'s level is the highest tempering it can reach.',
         power: (l) => `tempering up to +${l}`, mods: () => ({}),
-        perks: { 4: [{ id: 'fo4a', name: 'Folded Edge', desc: 'Every string-cutting stroke does 15% more harm.', mods: { cutDmg: 0.15 } }, { id: 'fo4b', name: 'Lamellar', desc: '+12% Guard for all.', mods: { guard: 0.12 } }], 8: [{ id: 'fo8a', name: 'Sun-tempered', desc: '+12% to all harm.', mods: { dmg: 0.12 } }, { id: 'fo8b', name: 'Moon-tempered', desc: 'Shields are 25% deeper.', mods: { shield: 0.25 } }] } },
+        perks: { 3: [{ id: 'fo4a', name: 'Folded Edge', desc: 'Every string-cutting stroke does 25% more harm.', mods: { cutDmg: 0.25 } }, { id: 'fo4b', name: 'Lamellar', desc: '+20% Guard, and Shields 15% deeper.', mods: { guard: 0.2, shield: 0.15 } }], 6: [{ id: 'fo8a', name: 'Sun-tempered', desc: '+18% to all harm.', mods: { dmg: 0.18 } }, { id: 'fo8b', name: 'Moon-tempered', desc: '+15% HP, and Shields 25% deeper.', mods: { shield: 0.25, hp: 0.15 } }] } },
     mill: { name: 'Mill', icon: 'grain', unlock: 1, yields: { grain: 1.6 }, cost: { timber: 2, grain: 4 }, blurb: 'Grain becomes a packed meal: one blessing for the whole of the next journey.',
         power: (l) => `meals are ${100 + (l - 1) * 8}% as filling`, mods: () => ({}),
-        perks: { 4: [{ id: 'mi4a', name: 'Second Helping', desc: 'Meals also give +5% HP.', mods: {}, meal: { hp: 0.05 } }, { id: 'mi4b', name: 'Miller\'s Toll', desc: '+20% coin.', mods: { coin: 0.2 } }], 8: [{ id: 'mi8a', name: 'Nine-grain Loaf', desc: '+10% HP for all.', mods: { hp: 0.1 } }, { id: 'mi8b', name: 'Village Granary', desc: 'Stations bank 15% more.', idle: { all: 0.15 } }] } },
+        perks: { 3: [{ id: 'mi4a', name: 'Second Helping', desc: 'Meals also give +10% HP.', mods: {}, meal: { hp: 0.1 } }, { id: 'mi4b', name: 'Miller\'s Toll', desc: '+20% coin.', mods: { coin: 0.2 } }], 6: [{ id: 'mi8a', name: 'Nine-grain Loaf', desc: '+15% HP for all.', mods: { hp: 0.15 } }, { id: 'mi8b', name: 'Village Granary', desc: 'Stations bank 15% more.', idle: { all: 0.15 } }] } },
     scribe: { name: 'Scriptorium', icon: 'page', unlock: 1, yields: { page: 0.28 }, cost: { timber: 2, herb: 4 }, blurb: 'Learn new strokes and deepen old ones with pages.',
         power: (l) => `strokes can reach rank ${Math.min(5, 1 + Math.ceil(l / 2))}`, mods: () => ({}),
-        perks: { 4: [{ id: 'sc4a', name: 'Running Hand', desc: 'Flow adds 4% more per step.', mods: { flow: 0.04 } }, { id: 'sc4b', name: 'Copyist', desc: 'Elites and treasures give 1 more page.', mods: { pages: 1 } }], 8: [{ id: 'sc8a', name: 'Seal Script', desc: 'Great Characters are 30% stronger.', mods: { character: 0.3 } }, { id: 'sc8b', name: 'Wet Ink', desc: 'Begin each battle with a Flow of 1.', mods: { flowStart: 1 } }] } },
+        perks: { 3: [{ id: 'sc4a', name: 'Running Hand', desc: 'Flow adds 6% more per step.', mods: { flow: 0.06 } }, { id: 'sc4b', name: 'Copyist', desc: 'Elites and treasures give 1 more page.', mods: { pages: 1 } }], 6: [{ id: 'sc8a', name: 'Seal Script', desc: 'Great Characters are 60% stronger.', mods: { character: 0.6 } }, { id: 'sc8b', name: 'Wet Ink', desc: 'Begin each battle with a Flow of 1.', mods: { flowStart: 1 } }] } },
     wood: { name: 'Wood Shop', icon: 'timber', unlock: 2, yields: { timber: 1.6 }, cost: { timber: 3, ore: 3 }, blurb: 'Carve charms. Wear two; a third at level 6.',
         power: (l) => `${Math.min(10, 2 + l)} patterns, charms at ${100 + (l - 1) * 7}%`, mods: () => ({}),
-        perks: { 4: [{ id: 'wo4a', name: 'Lucky Offcuts', desc: '+8% critical chance.', mods: { crit: 0.08 } }, { id: 'wo4b', name: 'Puppet Joinery', desc: 'Everyone starts battle with a small Shield.', mods: { startShield: 0.08 } }], 8: [{ id: 'wo8a', name: 'Heartwood', desc: 'Once a battle, the first ally to fall gets up with 25% HP.', mods: { revive: 0.25 } }, { id: 'wo8b', name: 'Strings of Your Own', desc: 'Collapsed foes take 15% more harm.', mods: { collapse: 0.15 } }] } },
+        perks: { 3: [{ id: 'wo4a', name: 'Lucky Offcuts', desc: '+12% critical chance.', mods: { crit: 0.12 } }, { id: 'wo4b', name: 'Puppet Joinery', desc: 'Everyone starts battle with a small Shield.', mods: { startShield: 0.08 } }], 6: [{ id: 'wo8a', name: 'Heartwood', desc: 'Once a battle, the first ally to fall gets up with 25% HP.', mods: { revive: 0.25 } }, { id: 'wo8b', name: 'Strings of Your Own', desc: 'Collapsed foes take 30% more harm.', mods: { collapse: 0.3 } }] } },
     dojo: { name: 'Training Yard', icon: 'fist', unlock: 2, yields: { art: 1 }, cost: { ore: 3, grain: 5 }, blurb: 'Train an Art while away. A companion sparring here doubles their own Art and grows closer.',
         power: (l) => `+${l * 12}% training`, mods: (l) => ({ artxp: l * 0.12 }),
-        perks: { 4: [{ id: 'do4a', name: 'Dawn Forms', desc: 'Every Art counts as 2 higher.', mods: { arts: 2 } }, { id: 'do4b', name: 'Shared Rice', desc: 'Bonds grow 25% faster.', mods: { bond: 0.25 } }], 8: [{ id: 'do8a', name: 'One Breath', desc: '+1 to the most Qi you can hold, and 1 more each round for the first 2 rounds.', mods: { qiMax: 1, qiEarly: 1 } }, { id: 'do8b', name: 'Duet Practice', desc: 'Duets cost 1 less and do 25% more.', mods: { duet: 0.25 } }] } },
+        perks: { 3: [{ id: 'do4a', name: 'Dawn Forms', desc: 'Every Art counts as 4 higher.', mods: { arts: 4 } }, { id: 'do4b', name: 'Shared Rice', desc: 'Bonds grow 25% faster.', mods: { bond: 0.25 } }], 6: [{ id: 'do8a', name: 'One Breath', desc: '+1 to the most Qi you can hold, and 1 more each round for the first 2 rounds.', mods: { qiMax: 1, qiEarly: 1 } }, { id: 'do8b', name: 'Duet Practice', desc: 'Duets cost 1 less and do 25% more.', mods: { duet: 0.25 } }] } },
     grove: { name: 'Spirit Grove', icon: 'lamp', unlock: 2, yields: {}, cost: { herb: 6, grain: 2 }, blurb: 'Creatures you Release can live here and help at the stations.',
         power: (l) => `${Math.min(7, 1 + Math.ceil(l * 0.6))} helpers, each +${15 + l * 3}% at their station`, mods: () => ({}),
-        perks: { 4: [{ id: 'gr4a', name: 'Open Gate', desc: 'Foes listen sooner: Release at 8% more HP.', mods: { release: 0.08 } }, { id: 'gr4b', name: 'Old Debts', desc: 'Each kind of creature living here adds 0.6% harm (up to 15%).', mods: { kinDmg: 0.006 } }], 8: [{ id: 'gr8a', name: 'Procession', desc: 'At round 3 a grateful spirit cuts a string from every foe.', mods: { procession: 1 } }, { id: 'gr8b', name: 'Guardian Tree', desc: '+8% HP and healing.', mods: { hp: 0.08, heal: 0.08 } }] } },
+        perks: { 3: [{ id: 'gr4a', name: 'Open Gate', desc: 'Foes listen sooner: Release at 8% more HP.', mods: { release: 0.08 } }, { id: 'gr4b', name: 'Old Debts', desc: 'Each kind of creature living here adds 1% harm (up to 20%).', mods: { kinDmg: 0.01 } }], 6: [{ id: 'gr8a', name: 'Procession', desc: 'At round 3 a grateful spirit cuts a string from every foe.', mods: { procession: 1 } }, { id: 'gr8b', name: 'Guardian Tree', desc: '+12% HP and healing.', mods: { hp: 0.12, heal: 0.12 } }] } },
 };
 export const STATION_IDS = Object.keys(STATIONS);
 
@@ -40,28 +41,35 @@ export const TEAS = {
     ginger: { name: 'Ginger Tea', icon: 'tea', herb: 2, realm: 0, desc: 'Heals one ally.' },
     jasmine: { name: 'Jasmine Tea', icon: 'cup', herb: 4, realm: 1, desc: '3 Qi.' },
     chrysanth: { name: 'Chrysanthemum Tea', icon: 'lotus', herb: 5, realm: 2, desc: 'Cleanses the party and heals a little.' },
+    // grown, not brewed: two beds side by side at the Garden
+    cloud: { name: 'Cloud Tea', icon: 'gust', cross: ['Ginger', 'Jasmine'], realm: 0, desc: '2 Qi, and heals the whole party.' },
+    ember: { name: 'Ember Tea', icon: 'flame', cross: ['Ginger', 'Chrysanthemum'], realm: 1, desc: 'Everyone is Bold for 3 turns.' },
+    moon: { name: 'Moon Tea', icon: 'halo', cross: ['Jasmine', 'Chrysanthemum'], realm: 2, desc: 'Cleanses everyone; Clear and Mending for 3 turns.' },
 };
 
 export const MEALS = {
-    congee: { name: 'Rice Congee', grain: 4, lvl: 1, mods: { hp: 0.1 }, desc: '+10% HP' },
-    dumpling: { name: 'Pan Dumplings', grain: 5, lvl: 1, mods: { dmg: 0.08 }, desc: '+8% harm' },
-    injera: { name: 'Injera and Stew', grain: 7, lvl: 3, mods: { flow: 0.04 }, desc: 'Flow +4% per step' },
+    congee: { name: 'Rice Congee', grain: 4, lvl: 1, mods: { hp: 0.14 }, desc: '+14% HP' },
+    dumpling: { name: 'Pan Dumplings', grain: 5, lvl: 1, mods: { dmg: 0.11 }, desc: '+11% harm' },
+    injera: { name: 'Injera and Stew', grain: 7, lvl: 3, mods: { flow: 0.06 }, desc: 'Flow +6% per step' },
     honeycake: { name: 'Honey Cake', grain: 8, lvl: 4, mods: { heal: 0.15, release: 0.05 }, desc: '+15% healing, foes listen sooner' },
     tamales: { name: 'Tamales', grain: 10, lvl: 5, mods: { qiStart: 1 }, desc: '1 more Qi at the start of battle' },
+    barnacle: { name: 'Harbour Stew', grain: 9, lvl: 2, land: 3, mods: { shield: 0.25, guard: 0.1 }, desc: 'Shields 25% deeper, +10% Guard' },
+    datebread: { name: 'Date Bread', grain: 11, lvl: 3, land: 4, mods: { crit: 0.12 }, desc: '+12% critical chance' },
+    snowsoup: { name: 'Butter Tea Soup', grain: 13, lvl: 4, land: 5, mods: { afterHeal: 0.1, hp: 0.05 }, desc: 'Mend 10% after each battle, +5% HP' },
     feast: { name: 'Wedding Feast', grain: 16, lvl: 8, mods: { hp: 0.1, dmg: 0.08, heal: 0.08 }, desc: '+10% HP, +8% harm, +8% healing' },
 };
 
 export const CHARMS = {
-    tigerclaw: { name: 'Tiger Claw', icon: 'tiger', timber: 6, coin: 20, mods: { dmg: 0.07 }, desc: '+7% harm' },
-    peachpit: { name: 'Peach Pit', icon: 'heart', timber: 6, coin: 20, mods: { hp: 0.08 }, desc: '+8% HP' },
-    crossedthread: { name: 'Crossed Thread', icon: 'snip', timber: 9, coin: 35, mods: { cutDmg: 0.14 }, desc: '+14% harm from string-cutting strokes' },
-    jadedisc: { name: 'Jade Disc', icon: 'charm', timber: 10, coin: 40, mods: { heal: 0.12 }, desc: '+12% healing' },
-    fivebead: { name: 'Five Beads', icon: 'karma', timber: 14, coin: 60, mods: { flow: 0.035 }, desc: 'Flow +3.5% per step' },
-    turtlecomb: { name: 'Turtle Comb', icon: 'shell', timber: 14, coin: 60, mods: { guard: 0.12, shield: 0.12 }, desc: '+12% Guard and Shields' },
+    tigerclaw: { name: 'Tiger Claw', icon: 'tiger', timber: 6, coin: 20, mods: { dmg: 0.1 }, desc: '+10% harm' },
+    peachpit: { name: 'Peach Pit', icon: 'heart', timber: 6, coin: 20, mods: { hp: 0.12 }, desc: '+12% HP' },
+    crossedthread: { name: 'Crossed Thread', icon: 'snip', timber: 9, coin: 35, mods: { cutDmg: 0.2 }, desc: '+20% harm from string-cutting strokes' },
+    jadedisc: { name: 'Jade Disc', icon: 'charm', timber: 10, coin: 40, mods: { heal: 0.18 }, desc: '+18% healing' },
+    fivebead: { name: 'Five Beads', icon: 'karma', timber: 14, coin: 60, mods: { flow: 0.05 }, desc: 'Flow +5% per step' },
+    turtlecomb: { name: 'Turtle Comb', icon: 'shell', timber: 14, coin: 60, mods: { guard: 0.18, shield: 0.18 }, desc: '+18% Guard and Shields' },
     oxbell: { name: 'Ox Bell', icon: 'bell', timber: 20, coin: 90, mods: { qiStart: 1 }, desc: '1 more Qi at the start of battle' },
-    foxknot: { name: 'Fox Knot', icon: 'tail', timber: 22, coin: 110, mods: { crit: 0.1 }, desc: '+10% critical chance' },
-    lanternframe: { name: 'Lantern Frame', icon: 'lantern', timber: 30, coin: 150, mods: { character: 0.3 }, desc: 'Great Characters 30% stronger' },
-    maskofmany: { name: 'Mask of Many', icon: 'mask', timber: 36, coin: 200, mods: { collapse: 0.2, release: 0.06 }, desc: '+20% to Collapsed foes, foes listen sooner' },
+    foxknot: { name: 'Fox Knot', icon: 'tail', timber: 22, coin: 110, mods: { crit: 0.14 }, desc: '+14% critical chance' },
+    lanternframe: { name: 'Lantern Frame', icon: 'lantern', timber: 30, coin: 150, mods: { character: 0.5 }, desc: 'Great Characters 50% stronger' },
+    maskofmany: { name: 'Mask of Many', icon: 'mask', timber: 36, coin: 200, mods: { collapse: 0.3, release: 0.06 }, desc: '+30% to Collapsed foes, foes listen sooner' },
 };
 export const CHARM_IDS = Object.keys(CHARMS);
 
