@@ -54,6 +54,7 @@ export class Stage {
             const v = this.vm[id];
             let x = n === 1 ? (big ? 0.74 : 0.72) : n === 2 ? (big ? [0.8, 0.59][i] : [0.65, 0.86][i]) : (narrow ? [0.62, 0.76, 0.9] : [0.61, 0.75, 0.89])[i];
             if (big && v.boss) x = n > 1 ? 0.8 : 0.74;
+            if (big && n === 3) x = v.boss ? 0.76 : E.filter((o) => !this.vm[o].boss).indexOf(id) ? (narrow ? 0.915 : 0.905) : (narrow ? 0.605 : 0.615);          // a lord between his two hounds
             const y = 0;
             let h = unitH * (SCALE[v.ref] || 1);
             const maxH = this.floor - this.hB * 0.8; if (h > maxH) h = maxH;

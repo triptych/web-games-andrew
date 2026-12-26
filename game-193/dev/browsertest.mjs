@@ -69,7 +69,7 @@ const tests = {
     },
     /** Everything Shou says, and three foes that all want something, at the widths phones come in. */
     async strips() {
-        for (const [w, h] of [[360, 640], [360, 740], [360, 800], [375, 667], [390, 844], [412, 915], [844, 390]]) {
+        for (const [w, h] of [[360, 640], [360, 740], [360, 800], [375, 667], [390, 844], [412, 915], [844, 390], [1280, 760]]) {
             const T = await open(`${w}x${h}`, w, h, { touch: true }), { p, Q } = T;
             await Q(() => { __iv.start(3); __iv.G.flags = {}; __iv.do({ t: 'prologue' }); }); await T.until(ready, 'the lesson');
             const cut = await Q(async () => {
@@ -92,8 +92,29 @@ const tests = {
                     for (const e of document.querySelectorAll('#units .foe .plate')) if (R(e).bottom > st.bottom + 1) out.push('plate cut');
                     return { out, n: tags.length };
                 });
-                T.ok(got.n === 3 && !got.out.length, 'three foes, every tag and plate clear ' + JSON.stringify(got)); if (list[0] === 'jiangshi') { await T.shot('three'); const last = await Q(() => { const u = __iv.G.B.units.at(-1), r = document.querySelector(`#units [data-uid="${u.uid}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; }); await p.touchscreen.tap(last.x, last.y); await T.until(() => document.querySelector('#wings p').textContent.includes(__iv.G.B.units.at(-1).name), 'a finger on a creature tells you what it wants'); await p.touchscreen.tap(last.x, last.y); await T.until(() => document.querySelector('.veil'), 'and a second touch opens its page'); await p.keyboard.press('Escape'); await T.until(() => !document.querySelector('.veil'), 'which closes'); }
+                T.ok(got.n === 3 && !got.out.length, 'three foes, every tag and plate clear ' + JSON.stringify(got)); if (list[0] === 'jiangshi' && w < 1000) { await T.shot('three'); const last = await Q(() => { const u = __iv.G.B.units.at(-1), r = document.querySelector(`#units [data-uid="${u.uid}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height * 0.6 }; }); await p.touchscreen.tap(last.x, last.y); await T.until(() => document.querySelector('#wings p').textContent.includes(__iv.G.B.units.at(-1).name), 'a finger on a creature tells you what it wants'); await p.touchscreen.tap(last.x, last.y); await T.until(() => document.querySelector('.veil'), 'and a second touch opens its page'); await p.keyboard.press('Escape'); await T.until(() => !document.querySelector('.veil'), 'which closes'); }
             }
+            // everybody Burning and Weak and shielded, in ordinary line-ups and beside the figures that stand lowest
+            for (const [i, list] of [['jiangshi', 'banshee', 'gargoyle'], ['kappa'], ['void2'], ['orochi'], ['leshy', 'cusith', 'cusith'], ['fenrir']].entries()) {
+                await Q(async (list) => {
+                    const G = __iv.start(3), B = await import('/game-193/js/sim/battle.js'); G.hero.level = 30; for (const c in G.comp) G.comp[c].joined = true; G.party = ['mei', 'killa'];
+                    G.flags.tips = Object.fromEntries(['two', 'overcome', 'gather', 'listen', 'tea', 'kill', 'qi', 'flow3'].map((k) => [k, 1])); G.flags.void2 = true;
+                    B.startBattle(G, { kind: 'fight', list, lvl: 30, bg: '6' }); for (const u of G.B.units) { u.st.burn = { n: 3, v: 20 }; u.st.weak = { n: 2, v: 0 }; u.shield = 124; } __iv.flush();
+                }, list); await T.until(ready, 'afflicted: ' + list.join(', '));
+                const got = await Q(() => {
+                    __iv.stage.sync(); __iv.bui.refresh(); const R = (e) => e.getBoundingClientRect(), st = R(document.querySelector('#stage')), out = [], over = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, us = [...document.querySelectorAll('#units .unit')].filter((u) => !u.hidden);
+                    for (const u of us) {
+                        const id = u.dataset.uid, pl = R(u.querySelector('.plate')), ms = [...u.querySelectorAll('.sts span')], b = u.querySelector('.plate b'); if (ms.length !== 3) out.push(`${id} shows ${ms.length}`);
+                        for (const e of [u.querySelector('.plate'), ...ms]) { const q = R(e); if (q.width < 8 || q.left < st.left - 1 || q.right > st.right + 1 || q.top < st.top || q.bottom > st.bottom + 1) out.push(`${id} cut: ${e.className}`); }
+                        for (const o of us) if (o !== u) { const op = R(o.querySelector('.plate')); if (over(pl, op)) out.push(`${id} plate over ${o.dataset.uid}`); for (const e of ms) if (over(R(e), op)) out.push(`${id} ${e.className} under ${o.dataset.uid}`); }
+                        if (/^(The|A)$/.test(b.textContent.trim())) out.push(id + ' has half a name'); if (b.textContent.includes('Void') && b.scrollWidth > b.clientWidth + 1) out.push('the Void is cut short');
+                    }
+                    const tags = [...document.querySelectorAll('#units .foe .intent')]; for (const t of tags) { for (const m of document.querySelectorAll('#units .sts span')) if (over(R(t), R(m))) out.push('a tag over a seal'); for (const o of tags) if (o !== t && over(R(t), R(o))) out.push('tag over tag'); if (R(t).top < st.top) out.push('tag off the top'); }
+                    return [...new Set(out)];
+                });
+                T.ok(!got.length, 'every seal, Shield and plate is whole ' + JSON.stringify(got)); await T.shot('ail' + i);
+            }
+            await Q(() => __iv.bui.info('p0')); await T.until(() => /Burn/.test(document.querySelector('.sheet').textContent) && /Shield/.test(document.querySelector('.sheet').textContent), 'and a friend\'s page lists them'); await p.keyboard.press('Escape');
             await T.done();
         }
     },

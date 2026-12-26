@@ -8454,4 +8454,7 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **Effects from the theatre's own means.** A paper tiger on a stick, needles on thread and a wave on a runner read better than particles, and one painted sheet makes six of them ([props.js](../../game-193/js/view/props.js)).
 - **Teach by letting them do it once.** The first battle is a script of seven strokes. One card is enabled at a time, and anything else ends the lesson. A test plays the script on 30 seeds.
 - **`overflow: hidden` still scrolls.** Focus or `scrollIntoView` moved the whole stage under the interface on phones. `overflow: clip` does not.
+- **Test every blessing against its own sentence.** Play the same battle with and without each one and measure the number the text promises (`ONLY=marks` in [simtest.mjs](../../game-193/dev/simtest.mjs)). One of 41 did not do what it said.
+- **Measure text and labels at real phone widths.** Screenshots at 390 px looked fine while the tutorial was cut off at 360. A test now puts every line in the box at seven sizes, and checks that no two labels overlap.
+- **Where figures overlap, a finger means the nearest middle.** The topmost element is often the neighbour. And tap for real in the test: calling the handler passed while the puppets ignored touches.
 

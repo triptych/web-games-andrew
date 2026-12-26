@@ -28,7 +28,7 @@ export const COMPANIONS = Object.fromEntries([
     }),
     C('oye', {
         name: 'Oyelaran', age: 29, role: 'Bronze-smith', el: 'metal', color: '#b17a24', joins: 1,
-        stats: { hp: 1.1, might: 1.25, brush: 0.6, mercy: 0.6, guard: 1.05, grace: 0.8 },
+        stats: { hp: 1.1, might: 1.18, brush: 0.6, mercy: 0.6, guard: 1.05, grace: 0.8 },
         skills: ['oye1', 'oye2', 'oye3', 'oye4'], basic: 'Hammer Tap',
         passive: { id: 'finish', name: 'Strike While It\'s Down', desc: '30% more harm to Collapsed foes.' },
         dojo: 'might', gift: 'ore',
@@ -100,7 +100,7 @@ export const COMPANIONS = Object.fromEntries([
     }),
     C('shiori', {
         name: 'Shiori', age: 'nine hundred and some', role: 'Archivist, fox', el: 'ink', color: '#4a4440', joins: 5,
-        stats: { hp: 0.95, might: 0.7, brush: 1.25, mercy: 0.85, guard: 0.85, grace: 1.25 },
+        stats: { hp: 0.95, might: 0.7, brush: 1.19, mercy: 0.85, guard: 0.85, grace: 1.25 },
         skills: ['shiori1', 'shiori2', 'shiori3', 'shiori4'], basic: 'Marginal Note',
         passive: { id: 'wild', name: 'Between the Lines', desc: 'Her ink strokes count as whichever phase your Flow needs next.' },
         dojo: 'grace', gift: 'page',

@@ -10,9 +10,9 @@ import * as B_ from '../sim/battle.js';
 import { kitOf } from '../sim/stats.js';
 import { battleMove } from '../sim/bot.js';
 
-const st_ = (n) => innerWidth < 560 ? n.split(' ')[0].replace(/^Yamata.*/, 'Orochi') : n;
+const st_ = (n) => innerWidth < 560 ? n.replace(/^The /, '').split(' ')[0].replace(/^Yamata.*/, 'Orochi') : n;
 const thin = () => innerWidth < 560, slim = () => thin() || innerHeight < 460;          // a phone held upright: tags become pictures and numbers
-const stIcon = { fray: 'wave', weak: 'willow', curse: 'thorn', burn: 'flame', blank: 'page' };
+const stIcon = { fray: 'wave', weak: 'willow', curse: 'thorn', burn: 'flame', blank: 'page', might: 'fist', focus: 'halo', regen: 'herb', taunt: 'helmet' };
 const stName = (k) => STATUS[k]?.name || k;
 export class BattleUI {
     constructor(app) { this.app = app; this.who = null; this.sel = null; this.aim = null; this.auto = false; this.hover = null; this.say = null; this.tip = null; }
@@ -29,7 +29,7 @@ export class BattleUI {
     layout() {
         const st = this.stage, box = $('#units'); if (!this.B) { box.innerHTML = ''; return; }
         const ids = st.order.join(); if (ids !== this.built) { this.built = ids; box.innerHTML = st.order.map((id) => `<button class="unit ${st.vm[id].side === 'p' ? 'ally' : 'foe'}" data-uid="${id}" tabindex="-1"></button>`).join(''); }
-        for (const id of st.order) { const v = st.vm[id], el = $(`[data-uid="${id}"]`, box), h = v.home?.h || 100, w = Math.min(h * v.pup.art.w / v.pup.art.h, h * 1.1); el.style.left = v.home.x + 'px'; el.style.top = v.home.y - h + 'px'; el.style.width = Math.max(70, w) + 'px'; el.style.height = h + 'px'; el.style.setProperty('--pw', Math.min(180, Math.max(46, st.gap[v.side] - 6)) + 'px'); el.style.zIndex = Math.round(v.home.y); this.unit(id); }
+        for (const id of st.order) { const v = st.vm[id], el = $(`[data-uid="${id}"]`, box), h = v.home?.h || 100, w = Math.min(h * v.pup.art.w / v.pup.art.h, h * 1.1); el.style.left = v.home.x + 'px'; el.style.top = v.home.y - h + 'px'; el.style.width = Math.max(70, w) + 'px'; el.style.height = h + 'px'; el.style.setProperty('--pw', Math.min(180, Math.max(44, Math.min(...st.order.filter((o) => o !== id && st.vm[o].side === v.side && !st.vm[o].out && st.vm[o].home).map((o) => Math.abs(st.vm[o].home.x - v.home.x)), 2 * (st.W - v.home.x) + 6, 2 * v.home.x + 6, 186) - 6)) + 'px'); el.style.zIndex = Math.round(v.home.y); this.unit(id); }
     }
     unit(id) {
         const v = this.stage.vm[id], el = $(`#units [data-uid="${id}"]`); if (!v || !el) return;
@@ -37,6 +37,7 @@ export class BattleUI {
         const ready = this.ready(), u = B_.unit(this.B, id), foe = v.side === 'e', act = ready && this.actor();
         const pct = v.hp / v.maxhp * 100, rel = foe && u && v.alive ? B_.releaseAt(this.B, u) : 0;
         const sts = Object.keys(v.st).map((k) => `<span class="${STATUS[k]?.bad ? '' : 'good'}">${stName(k)}</span>`).join('') + (v.shield > 0 ? `<span class="shd">${slim() ? '⛨' : 'Shield '}${num(v.shield)}</span>` : '');
+        const marks = slim() ? Object.keys(v.st).map((k) => `<span class="si ${STATUS[k]?.bad ? '' : 'good'}" title="${stName(k)}" aria-label="${stName(k)}">${ic(stIcon[k] || 'ink')}</span>`).join('') + (v.shield > 0 ? `<span class="shd">⛨${num(v.shield)}</span>` : '') : sts;
         let intent = '';
         if (foe && ready && v.alive && u) intent = u.collapsed === 1 ? `<span>${slim() ? 'Down' : 'Down: misses its turn'}</span>` : u.gone ? '<span>Out of reach</span>' : u.intents.map((it) => this.tag(u, it)).join('');
         let pv = ''; const s = this.sel && act ? this.skill(this.sel, act) : null;
@@ -48,7 +49,8 @@ export class BattleUI {
         const beat = foe && v.el !== 'ink' ? overcomeBy(v.el) : null, plea = foe && ready && u && B_.listens(this.B, u) && !B_.pleaMet(this.B, u) ? PLEAS[u.ref][1] : '';
         if (plea && slim()) intent = intent.replace('</span>', '<i class="want" title="it would listen"></i></span>'); else if (plea) intent += `<span class="plea">Wants: ${esc(plea)}</span>`;
         const strs = foe && v.alive ? `<span title="strings">${v.down ? 'down' : '𝄁'.repeat(0) + v.strings + ' string' + (v.strings === 1 ? '' : 's')}</span>` : '';
-        el.innerHTML = v.alive || v.hp > 0 ? `${intent ? `<div class="intent">${intent}</div>` : ''}${pv}<div class="plate"><b>${foe && !thin() ? `<span class="glyph" style="color:${v.el === 'ink' ? '#fff' : ({ wood: '#8fd0ab', fire: '#ff9a80', earth: '#f0c56d', metal: '#dcd6c8', water: '#9dbbf2' })[v.el]}">${EL[v.el].glyph}</span> ` : ''}${esc(st_(v.name))}${beat && slim() && !thin() ? ` <span class="glyph mini el-${beat}" title="weak to ${EL[beat].name}">${EL[beat].glyph}</span>` : ''}</b><div class="hp"><i style="width:${pct}%"></i><u style="width:${Math.min(100, v.shield / v.maxhp * 100)}%"></u>${rel ? `<s style="left:${rel * 100}%"></s>` : ''}</div><span class="hpn">${num(Math.ceil(v.hp))}${foe ? (slim() ? `<i class="ticks" aria-label="${v.strings} strings">${'<u></u>'.repeat(Math.max(0, Math.min(8, v.strings)))}</i>` : ` · ${strs}`) : `<span class="mx"> / ${num(v.maxhp)}</span>`}</span>${beat && !slim() ? `<span class="beat">weak to <b class="glyph el-${beat}">${EL[beat].glyph}</b> ${EL[beat].name}</span>` : ''}${foe && thin() ? `<div class="pair"><span class="glyph">${EL[v.el].glyph}</span>${beat ? `<i>◂</i><span class="glyph el-${beat} on" title="weak to ${EL[beat].name}">${EL[beat].glyph}</span>` : ''}</div>` : ''}${sts ? `<div class="sts">${sts}</div>` : ''}</div>` : '';
+        el.innerHTML = v.alive || v.hp > 0 ? `${intent ? `<div class="intent">${intent}</div>` : ''}${pv}<div class="plate"><b>${foe && !thin() ? `<span class="glyph" style="color:${v.el === 'ink' ? '#fff' : ({ wood: '#8fd0ab', fire: '#ff9a80', earth: '#f0c56d', metal: '#dcd6c8', water: '#9dbbf2' })[v.el]}">${EL[v.el].glyph}</span> ` : ''}${esc(st_(v.name))}${beat && slim() && !thin() ? ` <span class="glyph mini el-${beat}" title="weak to ${EL[beat].name}">${EL[beat].glyph}</span>` : ''}</b><div class="hp"><i style="width:${pct}%"></i><u style="width:${Math.min(100, v.shield / v.maxhp * 100)}%"></u>${rel ? `<s style="left:${rel * 100}%"></s>` : ''}</div><span class="hpn">${num(Math.ceil(v.hp))}${foe ? (slim() ? `<i class="ticks" aria-label="${v.strings} strings">${'<u></u>'.repeat(Math.max(0, Math.min(8, v.strings)))}</i>` : ` · ${strs}`) : `<span class="mx"> / ${num(v.maxhp)}</span>`}</span>${beat && !slim() ? `<span class="beat">weak to <b class="glyph el-${beat}">${EL[beat].glyph}</b> ${EL[beat].name}</span>` : ''}${foe && thin() ? `<div class="pair"><span class="glyph">${EL[v.el].glyph}</span>${beat ? `<i>◂</i><span class="glyph el-${beat} on" title="weak to ${EL[beat].name}">${EL[beat].glyph}</span>` : ''}</div>` : ''}${marks ? `<div class="sts">${marks}</div>` : ''}</div>` : '';
+        const pl = $('.plate', el); if (pl) { const q = pl.getBoundingClientRect(), low = q.bottom - ($('#stage').getBoundingClientRect().bottom - 2); if (low > 0) pl.style.translate = `0 ${-low}px`; }          // whole, however low the figure stands
     }
     tag(u, it) {
         const up = it.getup ? 'Gets up: ' : '', B = this.B, d = B_.intentDamage(B, u, it), t = it.target && B_.unit(B, it.target), who = it.k === 'all' || it.all ? 'all' : t ? (slim() ? `<img class="tf" src="${t.ref === 'hero' ? this.app.heroPor() : por(t.ref)}" alt="${esc(t.name.split(' ')[0])}">` : esc(t.name.split(' ')[0])) : '', sti = it.st ? (slim() && stIcon[it.st] ? ic(stIcon[it.st]) : ` <i>${stName(it.st)}</i>`) : '';
@@ -80,14 +82,15 @@ export class BattleUI {
     refresh() { if (!this.B) return; this.layout(); this.hand(); if (slim()) this.wings(); this.untangle(); }
     /** No tag may hide another, or run off the stage: whoever is in the way moves down or up until it is clear. */
     untangle() {
-        const box = $('#stage').getBoundingClientRect(), bar = $('#stagebar').getBoundingClientRect(), placed = [];
+        const box = $('#stage').getBoundingClientRect(), bar = $('#stagebar').getBoundingClientRect(), placed = [], seals = slim() ? $$('#units .sts span').map((x) => x.getBoundingClientRect()) : [];
         const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         for (const el of $$('#units .foe .intent')) {
             el.style.translate = ''; const q = el.getBoundingClientRect(); if (!q.width) continue;
             const dx = Math.min(0, box.right - 4 - q.right) + Math.max(0, box.left + 4 - q.left);
             const at = (y) => ({ left: q.left + dx, right: q.right + dx, top: y, bottom: y + q.height });
-            const clear = (y) => y >= box.top + 3 && !hit(at(y), bar) && !placed.some((p) => hit(at(y), p));
-            let y = q.top; for (let k = 1; k < 60 && !clear(y); k++) y = q.top + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 5;
+            const clear = (y, all) => y >= box.top + 3 && !hit(at(y), bar) && ![...placed, ...(all ? seals : [])].some((p) => hit(at(y), p));
+            let y = null; for (const all of [true, false]) for (let k = 0; k < 60 && y === null; k++) { const t = q.top + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 5; if (clear(t, all)) y = t; }
+            y ??= q.top;
             placed.push(at(y)); if (dx || y !== q.top) el.style.translate = `${dx}px ${y - q.top}px`;
         }
     }
@@ -137,8 +140,11 @@ export class BattleUI {
     move(d) { const a = this.actor(), v = this.sel && a ? this.valid(a) : []; if (v.length > 1 && this.aim) { this.aim = v[(v.indexOf(this.aim) + d + v.length) % v.length]; this.refresh(); return; } const l = B_.allies(this.B).filter((u) => !u.acted); if (l.length) { const i = l.findIndex((u) => u.uid === a?.uid); this.who = l[(i + d + l.length) % l.length].uid; this.sel = null; this.refresh(); } }
     info(uid) {
         const v = this.stage.vm[uid]; if (!v) return;
-        const f = FOES[v.ref]; if (!f) return; const u = B_.unit(this.B, uid), beat = f.el === 'ink' ? null : overcomeBy(v.el);
-        openSheet('foe', () => ({ cls: 'narrow', title: esc(f.name), body: `<div class="talk"><img src="art/pup/${v.ref}.webp" alt="" style="object-fit:contain;background:#efe3c8"><div><p><span class="tag el-${v.el}">${EL[v.el].name}</span> ${f.from ? `<span class="dim">from ${esc(f.from)}</span>` : ''}</p>${beat ? `<p><b class="el-${beat}">${EL[beat].name}</b> overcomes it: half again the harm, and a string cut.</p>` : '<p>Ink. No phase overcomes it.</p>'}<p>${u.strings} of ${u.maxStrings} strings. ${B_.releaseAt(this.B, u) ? `Listens below ${Math.round(B_.releaseAt(this.B, u) * 100)}% HP. <b>${esc(PLEAS[v.ref]?.[1] || '')}.</b>` : 'It will kneel, and then you may choose.'}</p>${f.trait ? `<p><b>${txt(TRAITS[f.trait])}</b></p>` : ''}</div></div><p class="dim">${txt(f.lore)}</p>` }));
+        const f = FOES[v.ref], u = B_.unit(this.B, uid); if (!u) return;
+        const has = Object.entries(u.st).filter(([, x]) => x).map(([k, x]) => `<p style="display:flex;gap:8px;align-items:center">${ic(stIcon[k] || 'ink')} <span><b>${stName(k)}</b>${x.n || x > 0 ? `, ${x.n || x} more turn${(x.n || x) === 1 ? '' : 's'}` : ''}: ${STATUS[k]?.desc || ''}${k === 'burn' && x.v ? ` (${num(x.v)})` : ''}.</span></p>`).join('') + (u.shield > 0 ? `<p><b>⛨ Shield ${num(u.shield)}</b> takes the next blows first.</p>` : '');
+        if (!f) { openSheet('foe', () => ({ cls: 'narrow', title: esc(u.name), body: `<div class="talk"><img src="${u.ref === 'hero' ? this.app.heroPor() : por(u.ref)}" alt=""><div><p>${num(u.hp)} of ${num(u.maxhp)} HP.</p>${has || '<p class="dim">Nothing ails them, and nothing helps.</p>'}</div></div>` })); return; }
+        const beat = f.el === 'ink' ? null : overcomeBy(v.el);
+        openSheet('foe', () => ({ cls: 'narrow', title: esc(f.name), body: `<div class="talk"><img src="art/pup/${v.ref}.webp" alt="" style="object-fit:contain;background:#efe3c8"><div><p><span class="tag el-${v.el}">${EL[v.el].name}</span> ${f.from ? `<span class="dim">from ${esc(f.from)}</span>` : ''}</p>${beat ? `<p><b class="el-${beat}">${EL[beat].name}</b> overcomes it: half again the harm, and a string cut.</p>` : '<p>Ink. No phase overcomes it.</p>'}<p>${u.strings} of ${u.maxStrings} strings. ${B_.releaseAt(this.B, u) ? `Listens below ${Math.round(B_.releaseAt(this.B, u) * 100)}% HP. <b>${esc(PLEAS[v.ref]?.[1] || '')}.</b>` : 'It will kneel, and then you may choose.'}</p>${has}${f.trait ? `<p><b>${txt(TRAITS[f.trait])}</b></p>` : ''}</div></div><p class="dim">${txt(f.lore)}</p>` }));
     }
     teas() { openSheet('tea', () => ({ cls: 'narrow', title: 'Tea', icon: 'tea', body: `<p class="dim">${this.B.rules.includes('nightmarket') ? 'Two pots' : 'One pot'} a round. It does not use anybody's turn.</p>` + Object.entries(TEAS).filter(([id]) => this.G.teas[id] > 0).map(([id, t]) => id === 'ginger' ? B_.allies(this.B).map((u) => `<button class="tile" data-ui="drink:${id}:${u.uid}">${ic(t.icon, 'l')}<div><b>${t.name} for ${esc(u.name)}</b><p>${num(u.hp)} / ${num(u.maxhp)} HP · ${this.G.teas[id]} left</p></div></button>`).join('') : `<button class="tile" data-ui="drink:${id}:">${ic(t.icon, 'l')}<div><b>${t.name}</b><p>${t.desc} · ${this.G.teas[id]} left</p></div></button>`).join('') })); }
     help() { openSheet('flow', () => ({ cls: 'narrow', title: 'Flow', body: `<p>Every stroke belongs to one of five phases. Each phase <b>feeds</b> the next one round the wheel:</p><p class="center" style="font-size:1.25rem">${WHEEL.map((e) => `<span class="el-${e}"><span class="glyph">${EL[e].glyph}</span> ${EL[e].name}</span>`).join(' → ')} → ${EL.wood.name}</p><p>Use a stroke that is fed by the last one and the <b>Flow</b> grows: more harm, more healing, and from step 3 every hit cuts a string. The same phase again holds it. Anything else starts over at 1. It does not matter who makes the stroke, so <b>order your friends</b>.</p><p>At ${B_.charAt(this.B)} steps you write a <b>Great Character</b>, named by the last stroke:</p>${WHEEL.map((e) => `<p><span class="glyph el-${e}" style="font-size:1.5rem">${CHARACTERS[e].glyph}</span> <b>${CHARACTERS[e].name}</b> ${CHARACTERS[e].desc}.</p>`).join('')}<p>Each phase also <b>overcomes</b> the one two steps along: Wood beats Earth, Earth beats Water, Water beats Fire, Fire beats Metal, Metal beats Wood.</p>` })); }

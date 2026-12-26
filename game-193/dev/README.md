@@ -4,8 +4,8 @@ Serve the repo root first: `python3 -m http.server 8193` (`BASE=` for another ad
 
 | Command | What it does |
 |---|---|
-| `node game-193/dev/simtest.mjs` | Rules, data, home, journeys, saves and whole lives by a bot, in Node. `ONLY=rules,home` `SEEDS=6` `VERBOSE=1` |
-| `node game-193/dev/browsertest.mjs` | The real page: desktop by keys and mouse, the story to the wedding, two touch phones, blocked storage. `ONLY=desktop,story,phone1,phone2,nostorage` |
+| `node game-193/dev/simtest.mjs` | Rules, data, home, journeys, saves and whole lives by a bot, in Node. `ONLY=rules,marks,home` `SEEDS=6` `VERBOSE=1` |
+| `node game-193/dev/browsertest.mjs` | The real page: desktop by keys and mouse, the story to the wedding, every tip and tag at seven phone sizes, two touch phones, blocked storage. `ONLY=desktop,story,strips,phone1,phone2,nostorage` |
 | `node game-193/dev/balance.mjs` | Whole lives as a table: win rate, rounds and levels per stop. `SEEDS` `SKILL` `AWAY` `MERCY` `DIFF` `V=1` |
 | `node game-193/dev/ablate.mjs` | What each layer is worth in lord and three-foe battles. `ONLY=level,marks,home,mercy,pairs,each` `N` `LIVES` |
 | `node game-193/dev/roadcheck.mjs` | Whether the map's strength reading tells the truth |
