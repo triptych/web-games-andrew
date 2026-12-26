@@ -60,7 +60,7 @@ if (want('data')) {
     for (const s of Object.values(STATIONS)) for (const p of Object.values(s.perks).flat()) add(p.mods);
     for (const k of keys) ok(new RegExp(`\\bm\\??\\.${k}\\b|\\(G\\)\\.${k}\\b|\\}\\)\\.${k}\\b`).test(code), `modifier "${k}" is read by a rule`);
     for (const e of WHEEL) ok(overcomes(e) === feeds(feeds(e)), e + ' overcomes the phase two along');
-    ok(EVENTS.every((e) => icon.has(e.icon) && e.choices.length === 2), 'events');
+    ok(EVENTS.every((e) => icon.has(e.icon) && e.choices.length >= 2), 'events');
     ok(CINE.length === 9 && CINE.every((c) => fs.existsSync(path.join(ROOT, 'art', c.img + '.webp'))), 'nine cinematic stills');
 }
 if (want('rules')) {
@@ -124,6 +124,13 @@ if (want('voices')) {
     section('every recorded line is read where it is written');
     const { VOICE } = await import('../js/sim/data/companions.js'), said = JSON.parse((await import('fs')).readFileSync(new URL('./audio/prompts.json', import.meta.url))).filter((x) => x.input?.voice).slice(-30).map((x) => x.input.text || x.input.prompt), words = (t) => t.toLowerCase().replace(/\[.*?\]/g, '').replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean); let i = 0;
     for (const k in VOICE) VOICE[k].forEach((p, c) => { const a = words(said[i++]), page = new Set(words(COMPANIONS[k].chapters[c].text[p] || '')); ok(a.filter((w) => page.has(w)).length / a.length >= 0.8, `${k}, chapter ${c + 1}: the voice says what page ${p + 1} says`); });
+}
+if (want('ways')) {
+    section('there is always a way on');
+    const { EVENTS } = await import('../js/sim/data/events.js');
+    for (const e of EVENTS) ok(e.choices.some((c) => !(c.out.coin < 0) && !(c.out.grain < 0)), e.id + ': a choice that costs nothing');
+    const G = Gm.newGame(9); G.ending = 'middle'; G.regions[7] = { done: 1, near: true, echo: 0 }; Gm.act(G, { t: 'setout', region: 0 }); ok(G.B && G.J.floor === 1, 'the Endless Scroll begins'); G.J.marks = Object.keys(MARKS);
+    for (let f = 1; f <= 6; f++) { for (const u of G.B.units) if (u.side === 'e') { u.hp = 1; u.shield = 0; } let n = 0; while (G.B?.phase === 'party' && n++ < 40) { for (const u of G.B.units) if (u.side === 'p') u.hp = u.maxhp; const a = G.B.units.find((u) => u.side === 'p' && u.alive && !u.acted), t = Bt.foes(G.B)[0]; Gm.act(G, a && t ? { t: 'act', u: a.uid, s: 'basic', to: t.uid } : { t: 'end' }); for (const u of G.B?.units || []) if (u.side === 'e' && u.alive) u.hp = Math.min(u.hp, 1); } Gm.act(G, { t: 'curtain' }); ok(!!G.B || !!G.J?.pick, `with every mark held, page ${f} still turns`); if (!G.B) break; }
 }
 if (want('marks')) {
     section('every mark does what it says');

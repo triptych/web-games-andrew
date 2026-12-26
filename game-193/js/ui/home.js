@@ -1,5 +1,5 @@
 // Willowmere and its scrolls: the painted meadow with eight plots, cultivation, companions, the bestiary, and the map.
-import { $, esc, txt, ic, num, cost, doo, elTag, bar, por, openSheet } from './core.js';
+import { $, esc, txt, ic, num, cost, doo, elTag, bar, por, openSheet, sheets } from './core.js';
 import { PERK_AT, MATS, STATIONS, STATION_IDS, TEAS, MEALS, CHARMS, ARTS, ART_IDS, REALMS, INSIGHTS, PATHS, MAX_STATION } from '../sim/data/base.js';
 import { SKILLS, HERO_SKILLS, RANK_PAGES, MAX_RANK } from '../sim/data/skills.js';
 import { COMPANIONS, COMPANION_IDS, BOND_AT, BOND_WED } from '../sim/data/companions.js';
@@ -155,6 +155,11 @@ export class HomeUI {
 
     // ------------------------------------------------------------------ setting out
     pack() { const G = this.G; openSheet('pack', () => ({ title: 'What you carry', icon: 'coin', body: `<div class="grid">${RES.map((k) => `<div class="tile">${ic(MATS[k].icon, 'l')}<div><b>${MATS[k].name}</b><p>${{ karma: 'Rise in level. From battles, the Shrine and kind acts.', timber: 'Building and carving.', ore: 'The Forge.', herb: 'Teas.', grain: 'Packed meals.', page: 'Learn and deepen strokes.', coin: 'Tempering, charms, Anansi.' }[k]}</p></div><b>${num(G.res[k])}</b></div>`).join('')}</div><p>Teas: ${Object.entries(TEAS).map(([id, t]) => `${t.name} ×${G.teas[id] || 0}`).join(', ')}</p><p>Meal: ${G.meal ? MEALS[G.meal].name + ', ' + MEALS[G.meal].desc : 'none packed'}</p><p>Charms: ${G.hero.charms.map((c) => CHARMS[c].name).join(', ') || 'none'}</p><p class="dim">Battles ${G.stats.battles} · journeys ${G.stats.journeys} · Great Characters ${G.stats.characters} · Collapses ${G.stats.collapses}</p>` })); }
+    /** The first time you look at a new land, its words are read aloud, for as long as they are on the screen. */
+    tell() {
+        const G = this.G, n = this.land, s = sheets.find((x) => x.id === 'map'), a = this.app.audio; if (!s) return; a.hush(); s.hush = () => a.hush();
+        if (!G.regions[n]?.near && this.told !== G.seed + ':' + n) { this.told = G.seed + ':' + n; a.say('region-' + n, { force: true }); }
+    }
     map(r) {
         const G = this.G; if (r !== undefined) { this.land = r; this.echo = 0; } else { let n = 1; while (n < 7 && G.regions[n]?.done) n++; this.land = n; this.echo = 0; }
         openSheet('map', () => {
@@ -164,7 +169,7 @@ export class HomeUI {
                 ${me2 ? `<div class="row"><b>Echo</b>${Array.from({ length: me2 + 1 }, (_, i) => `<button class="btn ${echo === i ? 'dark' : ''}" style="min-width:46px;padding:6px" data-ui="echo:${i}" data-k="echo-${i}">${i}</button>`).join('')}<small>Each echo: foes 3 levels stronger, a third more spoils, and one more rule.</small></div>` : ''}
                 <p>With you: ${G.party.map((c) => COMPANIONS[c].name).join(' and ') || 'nobody'}. ${G.meal ? 'Packed: ' + MEALS[G.meal].name + '.' : stationLvl(G, 'mill') ? '<span class="el-fire">No meal packed.</span>' : ''} ${H.teaCount(G)} tea${H.teaCount(G) === 1 ? '' : 's'}.</p></div>`,
             foot: `${G.ending ? '<button class="btn" data-ui="newscroll" data-k="ns">A new scroll</button>' : ''}${G.ending ? '<button class="btn" data-ui="endless" data-k="endless">The Endless Scroll' + (G.endless ? ` <small>furthest: ${G.endless}</small>` : '') + '</button>' : ''}<button class="btn" data-ui="friends" data-k="fr">Friends</button><button class="btn red" ${doo({ t: 'setout', region: this.land, echo })} data-k="go">Set out</button>` };
-        });
+        }); this.tell();
     }
 }
 function ring(k) { const r = 27, c = 2 * Math.PI * r; return `<svg viewBox="0 0 62 62" width="100%" height="100%" aria-hidden="true"><circle cx="31" cy="31" r="${r}" fill="none" stroke="rgba(50,34,22,.18)" stroke-width="6"/><circle cx="31" cy="31" r="${r}" fill="none" stroke="#a8301d" stroke-width="6" stroke-linecap="round" stroke-dasharray="${c * k} ${c}" transform="rotate(-90 31 31)"/></svg>`; }

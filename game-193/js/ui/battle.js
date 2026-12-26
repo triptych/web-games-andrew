@@ -15,11 +15,11 @@ const thin = () => innerWidth < 560, slim = () => thin() || innerHeight < 460;  
 const stIcon = { fray: 'wave', weak: 'willow', curse: 'thorn', burn: 'flame', blank: 'page', might: 'fist', focus: 'halo', regen: 'herb', taunt: 'helmet' };
 const stName = (k) => STATUS[k]?.name || k;
 export class BattleUI {
-    constructor(app) { this.app = app; this.who = null; this.sel = null; this.aim = null; this.auto = false; this.hover = null; this.say = null; this.tip = null; }
+    constructor(app) { this.app = app; this.who = null; this.sel = null; this.aim = null; this.auto = false; this.hover = null; this.say = null; this.tip = null; this.flow = { last: null, n: 0 }; }
     get G() { return this.app.G; } get B() { return this.app.G?.B; } get stage() { return this.app.stage; }
     /** They may play by themselves only on roads you have already come to the end of, and never against a lord or your shadow. */
     canAuto() { const G = this.G, B = this.B; return !!B && !['boss', 'trial', 'prologue'].includes(B.kind) && !G.J?.quest && (!G.J || G.J.region === 0 || (G.J.road === 'near' ? !!G.regions[G.J.region]?.near : !!G.regions[G.J.region]?.done)); }
-    begin() { this.look = null; $('#banner').innerHTML = ''; this.tip = null; this.wings(); if (!this.canAuto()) this.auto = false; this.who = null; this.sel = null; this.aim = null; this.built = ''; this.flow = { last: null, n: 0 }; this.hand(); }
+    begin() { this.look = null; this.was = false; this.flow = { last: null, n: 0 }; $('#banner').innerHTML = ''; this.tip = null; this.wings(); if (!this.canAuto()) this.auto = false; this.who = null; this.sel = null; this.aim = null; this.built = ''; this.hand(); }
     ready() { return this.B?.phase === 'party' && !this.stage.busy; }
     skill(id, u) { return id === 'basic' ? B_.BASIC(u) : SKILLS[id]; }
     get step() { const B = this.B; return B && B.lesson !== null && B.lesson !== undefined ? LESSON[B.lesson] || null : null; }

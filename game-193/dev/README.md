@@ -4,8 +4,9 @@ Serve the repo root first: `python3 -m http.server 8193` (`BASE=` for another ad
 
 | Command | What it does |
 |---|---|
-| `node game-193/dev/simtest.mjs` | Rules, data, home, journeys, saves and whole lives by a bot, in Node. `ONLY=rules,marks,voices,home` `SEEDS=6` `VERBOSE=1` |
-| `node game-193/dev/browsertest.mjs` | The real page: desktop by keys and mouse, the story to the wedding, every tip and tag at seven phone sizes, two touch phones, blocked storage. the village at home, voices on their lines. `ONLY=desktop,story,strips,village,voices,phone1,phone2,nostorage` |
+| `node game-193/dev/simtest.mjs` | Rules, data, home, journeys, saves and whole lives by a bot, in Node. `ONLY=rules,ways,marks,voices,home` `SEEDS=6` `VERBOSE=1` |
+| `node game-193/dev/browsertest.mjs` | The real page: desktop by keys and mouse, the story to the wedding, every tip and tag at seven phone sizes, two touch phones, blocked storage. the village at home, voices on their lines, every road at every echo, reloads in the middle of things. `ONLY=desktop,story,strips,village,voices,roads,reloads,phone1,phone2,nostorage` |
+| `node game-193/dev/monkey.mjs` | A random player: buttons, keys, new window sizes, reloads anywhere. Fails when nothing can be pressed, nothing changes for 14 s, or the road has no way on that can be touched. `SEEDS=4` `FROM=1` `SECONDS=50` `START=late,early,both` |
 | `node game-193/dev/balance.mjs` | Whole lives as a table: win rate, rounds and levels per stop. `SEEDS` `SKILL` `AWAY` `MERCY` `DIFF` `V=1` |
 | `node game-193/dev/ablate.mjs` | What each layer is worth in lord and three-foe battles. `ONLY=level,marks,home,mercy,pairs,each` `N` `LIVES` |
 | `node game-193/dev/roadcheck.mjs` | Whether the map's strength reading tells the truth |

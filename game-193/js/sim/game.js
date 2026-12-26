@@ -25,7 +25,7 @@ export function newGame(seed = 1, { name = 'Ren', diff = 'balanced', carry = nul
 }
 
 const goalMet = {
-    g_battle: (G) => G.stats.battles > 0, g_collapse: (G) => G.stats.collapses >= 3, g_domovoi: (G) => !!G.regions[1]?.near, g_seven: (G) => (G.J?.marks.length || 0) >= 7 || !!G.flags.seven, g_errand: (G) => !!G.flags.errand, g_perk: (G) => Object.values(G.stations).some((s) => s.perks.length >= 2), g_level: (G) => G.hero.level > 1, g_shrine: (G) => stationLvl(G, 'shrine') > 0, g_garden: (G) => stationLvl(G, 'garden') > 0,
+    g_battle: (G) => G.stats.battles > 0, g_collapse: (G) => G.stats.collapses >= 3, g_domovoi: (G) => !!G.regions[1]?.near, g_seven: (G) => (G.J?.marks.length || 0) >= 7 || !!G.flags.seven, g_errand: (G) => !!G.flags.errand || Object.keys(G.keepsakes || {}).length >= 6, g_perk: (G) => Object.values(G.stations).some((s) => s.perks.length >= 2), g_level: (G) => G.hero.level > 1, g_shrine: (G) => stationLvl(G, 'shrine') > 0, g_garden: (G) => stationLvl(G, 'garden') > 0,
     g_character: (G) => G.stats.characters > 0, g_release: (G) => !!G.flags.freed, g_nian: (G) => !!G.regions[1]?.done, g_talk: (G) => !!G.flags.talked, g_realm: (G) => realmOf(G) >= 1,
     g_forge: (G) => G.hero.temper > 0, g_scribe: (G) => !!G.flags.learned, g_mill: (G) => !!G.flags.cooked, g_leshy: (G) => !!G.regions[2]?.done, g_grove: (G) => H.helpersUsed(G) > 0,
     g_dojo: (G) => stationLvl(G, 'dojo') > 0 && !!G.spar, g_wood: (G) => G.hero.charms.length > 0, g_path: (G) => G.hero.nodes.length >= 4, g_umibozu: (G) => !!G.regions[3]?.done, g_ifrit: (G) => !!G.regions[4]?.done,

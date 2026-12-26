@@ -63,17 +63,16 @@ app.note = function (e) {
     if (e.type === 'level') toast(`Level ${e.level}. ${e.level % 5 === 0 ? 'You stand at a gate.' : 'The world leans in a little.'}`);
     if (e.type === 'collect' && e.h >= 1) this.away = e;
     if (e.type === 'goal') { G.flags.praise = (G.flags.praise || 0) + 1; toast(`${txt(PRAISE[G.flags.praise % PRAISE.length])}<br><small>${Object.entries(e.got).map(([k, v]) => `${ic(MATS[k].icon)} ${num(v)}`).join(' &nbsp; ')}</small>`); }
-    if (e.type === 'seal') toast(`A seal on the Endless Scroll: the ${e.n}th. +2% harm, HP and healing, for good.`);
+    if (e.type === 'seal') toast(`A seal on the Endless Scroll: the ${e.n}${(e.n % 100 > 10 && e.n % 100 < 14) ? 'th' : ['th', 'st', 'nd', 'rd'][e.n % 10] || 'th'}. +2% harm, HP and healing, for good.`);
     if (e.type === 'keepsake') toast(`You keep <b>${KEEPSAKES[e.who][e.i].name}</b>.`);
     if (e.type === 'temper' && e.n) toast(`Every blade and brush is now +${e.n}`);
     if (e.type === 'gift') toast(`${COMPANIONS[e.id].name} is pleased, and hides it badly.`);
     if (e.type === 'rested') toast({ sleep: 'You sleep like stones.', talk: 'The tea goes cold. Nobody minds.', train: 'Blisters. Good ones.' }[e.how]);
-    if (e.type === 'setout' && e.region) { const n = e.region; if (!G.regions[n]?.near) setTimeout(() => a.say('region-' + n), 500); }
     if (e.type === 'realm') this.realm = e.realm;
     if (e.type === 'trialfail') toast('Your shadow bows, not unkindly, and shows you out. Most of the karma comes back.');
     if (e.type === 'void2') this.void2 = true;
-    if (e.type === 'ending') this.endKind = e.kind;
-    if (e.type === 'wedding') this.wed = e.id;
+    if (e.type === 'ending') G.flags.show = ['ending', e.kind];
+    if (e.type === 'wedding') G.flags.show = ['wedding', e.id];
 };
 
 // ------------------------------------------------------------------ which screen
@@ -81,9 +80,8 @@ app.refresh = function () {
     const G = this.G; if (!G) { title(); return; }
     if (G.B) { if (this.mode !== 'battle') this.enter([]); bui.refresh(); redraw(); return; }
     stage.end();
-    if (this.endKind) { const k = this.endKind; this.endKind = null; closeAll(); show.ending(k, () => { this.refresh(); }); return; }
-    if (this.wed) { const w = this.wed; this.wed = null; closeAll(); show.wedding(w, () => { this.audio.play('home'); this.refresh(); }); return; }
     if (this.mode === 'show' && show.next) return;
+    if (G.flags.show) { const [what, which] = G.flags.show; closeAll(); show[what](which, () => { G.flags.show = null; if (what === 'wedding') this.audio.play('home'); this.save(); this.refresh(); }); return; }          // kept in the save until it has been seen to the end
     if (G.camp) { if (this.mode !== 'camp') { closeAll(); camp.begin(); camp.choosing = false; this.view('camp'); this.audio.play('camp'); const j = G.camp.joined; if (j.length && !topSheet()) talk(this, j.flatMap((id) => [{ who: id, text: COMPANIONS[id].join[0], vo: id + '-join' }, { who: null, text: `**${COMPANIONS[id].name}** will walk with you. ${COMPANIONS[id].passive.name}: ${COMPANIONS[id].passive.desc}`.replace(/\*\*/g, '*') }]), () => camp.render(), { names: Object.fromEntries(j.map((id) => [id, COMPANIONS[id].name])), last: 'Sit down' }); } camp.render(); return; }
     if (G.J) { if (this.mode !== 'road') { closeAll(); this.view('road'); this.audio.play('title'); } road.render(); redraw(); return; }
     if (this.mode !== 'home') { closeAll(); this.view('home'); this.audio.play('home'); }
@@ -111,6 +109,7 @@ function curtain() {
     const G = app.G, B = G.B; if (app.ended) return; app.ended = true;
     const wait = (B.phase === 'won' ? 650 : 250) / FAST, kind = B.kind, won = B.phase === 'won', hadVoid = B.units.some((u) => u.ref === 'void2' && u.kneel);
     setTimeout(() => {
+        if (app.G !== G || G.B !== B) return;                    // left for the title while it was falling: Continue brings it down again
         act(G, { t: 'curtain' }); app.flush(); app.save();
         if (G.B) { talkOver(); return; }
         app.refresh(); if (hadVoid && won) app.audio.say('void-asked'); if (!won) app.audio.say('lost');
@@ -144,7 +143,7 @@ const UI = {
     close: () => { app.audio.fx('tap', { vol: 0.4 }); closeSheet(); }, new: newSheet, begin, continue: resume, cine: () => cine.start(title), cineskip: () => cine.finish(), how, settings: setSheet, menu, cloud: () => cloud.open(),
     quit: () => { app.save(); cloud.autosave({ force: true }); title(); }, diff: (k) => { app.newName = $('#heroname')?.value; pickDiff = k; redraw(); },
     talknext: () => sheets.find((s) => s.id === 'talk')?.next(), talkskip: () => sheets.find((s) => s.id === 'talk')?.skip(), shownext: () => { app.audio.fx('scroll', { vol: 0.4 }); show.next?.(); },
-    station: (id) => home.station(id), self: () => home.self(), friends: () => home.friends(), beasts: () => home.beasts(), beast: (id) => home.beast(id), pack: () => home.pack(), map: () => home.map(), land: (n) => { home.land = +n; home.echo = 0; redraw(); }, echo: (n) => { home.echo = +n; redraw(); }, tab: (t) => { home.tab = t; const s = topSheet(); draw(s); $('.body', s.veil).scrollTop = 0; }, recall: (id) => home.recall(id),
+    station: (id) => home.station(id), self: (tab) => home.self(tab || undefined), friends: () => home.friends(), beasts: () => home.beasts(), beast: (id) => home.beast(id), pack: () => home.pack(), map: () => home.map(), land: (n) => { home.land = +n; home.echo = 0; redraw(); home.tell(); }, echo: (n) => { home.echo = +n; redraw(); }, tab: (t) => { home.tab = t; const s = topSheet(); draw(s); $('.body', s.veil).scrollTop = 0; }, recall: (id) => home.recall(id),
     endless: () => app.do({ t: 'setout', region: 0 }), propose: (id) => { const c = COMPANIONS[id]; talk(app, [{ who: null, text: `You find ${c.name.split(' ')[0]} at home, doing nothing in particular. You had planned to wait for a better moment. It occurs to you that this is one.` }, { who: id, warm: true, text: '"You have the face you had when you met the Nian," says ' + c.name.split(' ')[0] + '. "What is it?"' }], () => ask(id), { names: { [id]: c.name }, last: 'Ask' }); }, wedyes: (id) => { closeAll(); app.do({ t: 'wed', id }); },
     campmore: () => { camp.choosing = true; camp.page = 0; camp.render(); }, questend: (i) => road.questEnd(+i), rule: (id) => toast(`${ic(RULES[id].icon)} <b>${RULES[id].name}</b>: ${RULES[id].desc}`), unlesson: () => { act(app.G, { t: 'unlesson' }); bui.tip = null; bui.wings(); bui.refresh(); }, tipok: () => { bui.tip = null; bui.wings(); }, awayburn: () => { closeSheet('away', true); home.station('shrine'); },
     newscroll: () => openSheet('newscroll', () => ({ title: 'A new scroll', icon: 'scroll', body: `<p>"Again?" says Grandmother Shou, and pulls the paper down fresh from the roll. "Good. The second time you notice the <em>drawing</em>."</p><p class="dim">The tale begins again. You keep your keepsakes, the scroll of creatures, the marks the Scriptorium knows, and one boon. Foes are ${Math.round(6 * app.G.scroll)}% stronger than the first time. This replaces the tale you are in.</p><div class="grid">${Object.entries(app.G.boons).map(([b, h]) => `<button class="tile" data-ui="newscrollgo:${b}" data-k="nb-${b}"><div><b class="brush">${BOONS[b][h].name}</b><p>${BOONS[b][h].desc}</p></div></button>`).join('')}</div>` })), newscrollgo: (b) => { const N = newScroll(app.G, b); if (N) { closeAll(); app.G = N; app.mode = ''; app.save(); app.refresh(); } },

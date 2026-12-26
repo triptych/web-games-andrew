@@ -33,7 +33,7 @@ export function draw(s, fresh = false) {
 export function redraw() { for (const s of sheets) draw(s); }
 export function closeSheet(id, quiet = false) {
     const i = id ? sheets.findIndex((s) => s.id === id) : sheets.length - 1; if (i < 0) return false;
-    const [s] = sheets.splice(i, 1); s.veil.remove(); if (!quiet) { s.onClose?.(); s.from?.isConnected && s.from.focus?.({ preventScroll: true }); } return true;
+    const [s] = sheets.splice(i, 1); s.veil.remove(); s.hush?.(); if (!quiet) { s.onClose?.(); s.from?.isConnected && s.from.focus?.({ preventScroll: true }); } return true;
 }
 export const topSheet = () => sheets[sheets.length - 1] || null;
 export function closeAll() { while (sheets.length) closeSheet(sheets[0].id, true); }
