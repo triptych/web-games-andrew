@@ -20,7 +20,10 @@ class GameState {
         this._combo      = 0;
         this._maxCombo   = 0;
 
-        // Active powerups
+        this.resetPowerups();
+    }
+
+    resetPowerups() {
         this.activePowerups = {
             widePaddle:   false,
             slowBall:     false,

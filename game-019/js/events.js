@@ -18,6 +18,7 @@
  *   ballLost()
  *   powerupCollected(type)
  *   levelComplete()
+ *   pauseChanged(isPaused)
  */
 export class EventBus {
     constructor() {

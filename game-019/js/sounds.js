@@ -12,13 +12,16 @@ export function initAudio() {
     if (audioCtx) return;
     audioCtx   = new (window.AudioContext || window.webkitAudioContext)();
     masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.22;
+    masterGain.gain.value = _enabled ? 0.22 : 0;
     masterGain.connect(audioCtx.destination);
 }
 
-export function setSoundEnabled(val) { _enabled = val; }
+export function setSoundEnabled(val) {
+    _enabled = val;
+    if (masterGain) masterGain.gain.value = _enabled ? 0.22 : 0;
+}
 export function isSoundEnabled()     { return _enabled; }
-export function toggleSound()        { _enabled = !_enabled; return _enabled; }
+export function toggleSound()        { setSoundEnabled(!_enabled); return _enabled; }
 
 // --- Internal helpers ---
 
