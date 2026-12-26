@@ -165,15 +165,15 @@ Categories: Hull (5 tiers), Drill (5 tiers), Fuel Tank (5 tiers), Engine (5 tier
 - [ ] Particle effects (drill sparks, ore collect burst, hull damage flash)
 - [ ] Background gradient per tier (lerped as camera descends)
 - [ ] Void anomaly entities (drifting hazards in Void Layer)
-- [ ] Seismic scan consumable implementation
-- [ ] Save explorer tiles to localStorage
+- [x] Seismic Scan consumable reveals a strip below the drill
+- [x] Save explored tiles to localStorage (v1.4.2)
 
 ### Phase 3 — Content & Endings
 - [ ] Hostile entities (Crystal Golems tier 3, Alien Drones tier 5, Void Wraiths tier 6)
 - [x] Ending: bringing Singing Vein ore back to base plays an epilogue and offers keep mining / new game (v1.4)
 - [ ] 3-fragment Singing Vein quest (would replace the single-ore trigger above)
 - [ ] Full lore log screen (accessible from base)
-- [ ] Minimap (Depth Radar upgrade)
+- [x] Minimap (Depth Radar upgrade)
 
 ---
 
@@ -181,7 +181,7 @@ Categories: Hull (5 tiers), Drill (5 tiers), Fuel Tank (5 tiers), Engine (5 tier
 
 | File | Responsibility |
 |------|---------------|
-| `js/main.js` | Phaser.Game init, scene boot |
+| `js/main.js` | Save load, Phaser.Game init, scene boot |
 | `js/config.js` | All constants, depth tiers, color palette |
 | `js/data/ores.js` | Block/ore definitions and tier spawn tables |
 | `js/data/upgrades.js` | Upgrade tree + consumables catalog |
@@ -193,20 +193,19 @@ Categories: Hull (5 tiers), Drill (5 tiers), Fuel Tank (5 tiers), Engine (5 tier
 | `js/systems/InputManager.js` | Keyboard + touch d-pad normalized to action booleans |
 | `js/systems/SoundManager.js` | Procedural WebAudio sound effects + ambient |
 | `js/scenes/BootScene.js` | Boot → Preload |
-| `js/scenes/PreloadScene.js` | World gen, state load, passes data via registry |
+| `js/scenes/PreloadScene.js` | World gen, passes the mine to scenes via the registry |
 | `js/scenes/SplashScene.js` | Title screen, new game / continue |
 | `js/scenes/GameScene.js` | Core game loop, camera, lore triggers |
 | `js/scenes/UIScene.js` | HUD, alerts, lore display, mobile d-pad |
 | `js/scenes/BaseScene.js` | Sell cargo, upgrades, consumables shop |
 | `js/scenes/GameOverScene.js` | Machine destroyed — rebuild or new game |
 | `js/scenes/EndingScene.js` | Mission complete — epilogue, stats, keep mining / new game / menu |
-| `dev/browsertest.mjs` | Playwright test of the ending flow on desktop and a touch phone |
+| `dev/browsertest.mjs` | Playwright checks for a first haul, saved fog, and the ending on desktop and a touch phone |
 
 ---
 
 ## Open Questions
 
-- [ ] Should explored tiles persist across browser reloads? (currently lost on reload)
 - [ ] Balance: is the early-game economy too tight or too generous?
 - [ ] Should diagonal drilling be visible in the UI (diagonal move animation)?
 - [ ] Void anomalies: patrol pattern or random drift?
@@ -214,6 +213,10 @@ Categories: Hull (5 tiers), Drill (5 tiers), Fuel Tank (5 tiers), Engine (5 tier
 ---
 
 ## Changelog
+
+### v1.4.2 — Persistent mine map
+- Explored tiles use one bit per tile (about 8 KB base64 for the entire mine). Leaving or reloading the page saves fog, including scans, without moving the last gameplay checkpoint. The mine still regenerates from its seed on reload; mined blocks are not saved. Older saves begin with blank fog; New Game makes a new mine and clears the map.
+- Fixed gravity in the starting shaft and held touch controls for drilling and winching.
 
 ### v1.4 — An ending (2026-10-04)
 - Carrying Singing Vein ore back to base completes the mission: `EndingScene` plays an epilogue over the paused base, shows the run's numbers and offers keep mining, new game or main menu. Its buttons wait until the text has played, so a stray tap can't skip it

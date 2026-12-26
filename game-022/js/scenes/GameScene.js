@@ -19,9 +19,10 @@ export class GameScene extends Phaser.Scene {
     create() {
         initAudio();
         GameState.stats.totalRuns = (GameState.stats.totalRuns || 0) + 1;
+        if (GameState.stats.totalRuns === 1) GameState.save();
 
         const world        = this.registry.get('world');
-        const exploredTiles = this.registry.get('exploredTiles');
+        const exploredTiles = GameState.exploredTiles;
 
         // Background gradient graphics (behind tiles)
         this._bgGfx = this.add.graphics().setDepth(-1).setScrollFactor(0);
@@ -53,7 +54,10 @@ export class GameScene extends Phaser.Scene {
         InputManager.init(this);
         this._pauseKey = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.P);
         this._escKey   = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-        this._useKey   = this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE);
+        this._usePressed = false;
+        this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.SPACE).on('down', () => {
+            this._usePressed = true;
+        });
 
         // State
         this._paused = false;
@@ -82,11 +86,11 @@ export class GameScene extends Phaser.Scene {
         }
 
         // Refresh input
-        InputManager.resetDPad();
         InputManager.update();
 
         // Use consumable
-        if (Phaser.Input.Keyboard.JustDown(this._useKey) || InputManager.actions.use) {
+        if (this._usePressed || InputManager.actions.use) {
+            this._usePressed = false;
             this._useConsumable();
         }
 

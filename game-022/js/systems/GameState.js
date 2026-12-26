@@ -5,11 +5,43 @@
 
 import {
     START_CREDITS, START_HULL_MAX, START_FUEL_MAX, START_CARGO_SLOTS,
-    START_DRILL_POWER, START_LIGHT_RADIUS, START_SPEED_TILES_PER_SEC,
-    START_WINCH_TILES_PER_SEC,
+    START_DRILL_POWER, START_LIGHT_RADIUS, WORLD_COLS, WORLD_ROWS,
 } from '../config.js';
 
 const SAVE_KEY = 'depths_unknown_save';
+const TILE_COUNT = WORLD_COLS * WORLD_ROWS;
+const FOG_BYTES = Math.ceil(TILE_COUNT / 8);
+const FOG_PREFIX = `v1:${WORLD_COLS}x${WORLD_ROWS}:`;
+const FOG_LENGTH = FOG_PREFIX.length + Math.ceil(FOG_BYTES / 3) * 4;
+
+function packFog(tiles) {
+    if (!tiles) return null;
+    let bytes = '';
+    // One bit per tile (8 KB as base64 for the entire mine).
+    for (let i = 0; i < TILE_COUNT; i += 8) {
+        let byte = 0;
+        for (let bit = 0; bit < 8; bit++) {
+            if (tiles[i + bit]) byte |= 1 << bit;
+        }
+        bytes += String.fromCharCode(byte);
+    }
+    return FOG_PREFIX + btoa(bytes);
+}
+
+function unpackFog(value) {
+    if (typeof value !== 'string' || value.length !== FOG_LENGTH || !value.startsWith(FOG_PREFIX)) return null;
+    try {
+        const bytes = atob(value.slice(FOG_PREFIX.length));
+        if (bytes.length !== FOG_BYTES) return null;
+        const tiles = new Uint8Array(TILE_COUNT);
+        for (let i = 0; i < TILE_COUNT; i++) {
+            tiles[i] = (bytes.charCodeAt(i >> 3) >> (i & 7)) & 1;
+        }
+        return tiles;
+    } catch (_e) {
+        return null;
+    }
+}
 
 const DEFAULT_STATE = {
     credits: START_CREDITS,
@@ -67,11 +99,10 @@ const DEFAULT_STATE = {
         missionComplete: false,   // Singing Vein ore brought back to base (the ending)
         loreUnlocked:   [],
     },
-    // Runtime (not persisted across browser reload, but carried between runs in a session)
     worldSeed:   Math.floor(Math.random() * 999999),
     playerCol:   60,
     playerRow:   0,
-    exploredTiles: null,   // set to new Uint8Array after world gen
+    exploredTiles: null,   // decoded lazily to a blank map if the save has no fog
 };
 
 // Deep clone utility
@@ -91,6 +122,7 @@ class GameStateClass {
                 const parsed = JSON.parse(saved);
                 // Merge into default to handle missing keys from older saves
                 this._state = Object.assign(deepClone(DEFAULT_STATE), parsed);
+                this._state.exploredTiles = unpackFog(parsed.exploredTiles);
                 // Always recalculate derived on load
                 this.recalculateDerived();
             }
@@ -102,8 +134,21 @@ class GameStateClass {
 
     save() {
         try {
-            const toSave = { ...this._state, exploredTiles: null }; // don't persist huge array
+            const toSave = { ...this._state, exploredTiles: packFog(this._state.exploredTiles) };
             localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
+        } catch (_e) { /* quota exceeded or private mode */ }
+    }
+
+    saveExploration() {
+        if (!this._state.exploredTiles) return;
+        try {
+            // Save the map on exit without moving the last gameplay checkpoint underground.
+            const checkpoint = JSON.parse(localStorage.getItem(SAVE_KEY));
+            if (checkpoint?.worldSeed !== this.worldSeed) return;
+            const fog = packFog(this._state.exploredTiles);
+            if (checkpoint.exploredTiles === fog) return;
+            checkpoint.exploredTiles = fog;
+            localStorage.setItem(SAVE_KEY, JSON.stringify(checkpoint));
         } catch (_e) { /* quota exceeded or private mode */ }
     }
 
@@ -125,6 +170,7 @@ class GameStateClass {
     get derived()   { return this._state.derived; }
     get stats()     { return this._state.stats; }
     get worldSeed() { return this._state.worldSeed; }
+    get exploredTiles() { return this._state.exploredTiles ??= new Uint8Array(TILE_COUNT); }
     get playerCol() { return this._state.playerCol; }
     get playerRow() { return this._state.playerRow; }
 

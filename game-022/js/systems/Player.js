@@ -110,7 +110,7 @@ export class Player {
         if (!this._drilling && !this._winching) {
             const blockBelow = getBlock(this._world, this._tileRow + 1, this._tileCol);
             const onGround   = blockBelow !== BLOCK.AIR || this._tileRow >= WORLD_ROWS - 1;
-            if (!onGround && this._moveAccY === 0) {
+            if (!onGround && (this._falling || this._moveAccY === 0)) {
                 this._falling = true;
                 this._fallSpeed = Math.min(this._fallSpeed + dt * 200, 400);
             } else {
@@ -119,6 +119,7 @@ export class Player {
                     const impactDmg = Math.floor((this._fallSpeed - 200) / 20);
                     this._takeDamage(impactDmg, 'impact');
                 }
+                if (this._falling) this._moveAccY = 0;
                 this._falling = false;
                 this._fallSpeed = 0;
             }
