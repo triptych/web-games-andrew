@@ -118,6 +118,20 @@ const tests = {
             await T.done();
         }
     },
+    /** Freed creatures walk about at home: always in front of the buildings, and they stop where nothing is. */
+    async village() {
+        await Promise.all([[1920, 989], [1280, 760], [844, 390], [390, 844]].map(async ([w, h]) => {
+            const T = await open(`village ${w}x${h}`, w, h), { p, Q } = T;
+            await Q(() => { const G = __iv.start(3), F = ['jackalope', 'domovoi', 'cusith', 'kelpie', 'griffin', 'strix', 'yeti']; for (const f of F) G.spirits[f] = 1; for (const s of ['shrine', 'garden', 'forge', 'mill', 'scribe', 'wood', 'dojo', 'grove']) G.stations[s] = { lvl: 7, perks: [], helper: null }; G.flags.met = true; __iv.closeAll(); __iv.go(); __iv.closeAll(); });
+            await p.waitForTimeout(900);
+            for (let turn = 0; turn < 4; turn++) {
+                const got = await Q(() => { const zs = [...document.querySelectorAll('#home .plot')].map((e) => +getComputedStyle(e.querySelector('img')).zIndex), out = [...document.querySelectorAll('#home .wander')].map((e) => { const t = __iv.home.walk[e.dataset.w]; return { f: e.dataset.w, front: +getComputedStyle(e).zIndex > Math.max(...zs), part: __iv.home.crowd(e, t[0], t[1]) / (e.offsetWidth * e.offsetHeight) }; }); return { n: out.length, behind: out.filter((o) => !o.front).map((o) => o.f), on: out.filter((o) => o.part > 0.02).map((o) => `${o.f} ${o.part.toFixed(2)}`) }; });
+                T.ok(got.n === 7 && !got.behind.length, 'seven creatures, none behind a building ' + got.behind); const lost = got.on.filter((x) => +x.split(' ')[1] > (w > 1000 ? 0.02 : 0.35)); T.ok(!lost.length, (w > 1000 ? 'all on open ground ' : 'nobody far over a building ') + lost.join(', ')); await Q(() => { for (let i = 0; i < 6; i++) __iv.home.stroll(); });
+            }
+            const hid = await Q(() => [...document.querySelectorAll('#home .plot .nm')].filter((n) => { const q = n.getBoundingClientRect(); return [0.12, 0.5, 0.88].some((k) => { const x = q.left + q.width * k, y = q.top + q.height / 2; return x > 0 && x < innerWidth && document.elementFromPoint(x, y) !== n; }); }).map((n) => n.textContent));
+            T.ok(!hid.length, 'every sign can be read ' + hid.join(', ')); await p.waitForTimeout(5200); await T.shot('home'); await T.done();
+        }));
+    },
     phone1: () => phone('phone1', 390, 844), phone2: () => phone('phone2', 844, 390),
     async nostorage() { const T = await open('nostorage', 1000, 700, { nostorage: true }); await T.Q(() => { __iv.start(2); __iv.do({ t: 'setout', region: 1 }); __iv.G.J.pick = null; __iv.do({ t: 'go', i: 0 }); }); await T.until(ready, 'plays with storage blocked'); T.ok(await T.Q(() => __iv.slot.save(__iv.G) === false), 'saving fails quietly'); await T.done(); },
 };
