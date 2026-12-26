@@ -8,6 +8,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Dead Still** (game-192) v1.0.0: [a turn-based thriller in a ship seen in cross-section](game-192/). You cannot move from the infirmary bed, so you fight a killer alien with the ship for nine nights: doors, steam, turrets, a thrown voice, water and current, frost, fire, gravity, lifts and airlocks. Rescue Bosun, the ship's cat, and he pushes crates and rides lifts for you.
+  - [Simulation](game-192/js/sim/game.js), pure and with no dice in play: [the creatures' turn](game-192/js/sim/turn.js) runs on a copy to draw an exact forecast, and every command can be undone until the turn ends. [Every number](game-192/js/sim/data/rules.js) and [every line of the story](game-192/js/sim/data/story.js) is in a table.
+  - View: [three.js](game-192/js/view/view.js) with 23 furnished rooms lit by [one shader](game-192/js/view/kit.js), creatures and a cat on jointed legs. Mouse, touch, keyboard and gamepad.
+  - The Long Dark, an endless mode; twelve repairs; three levels; Ask WARD for advice.
+  - Tests: [dev/simtest.mjs](game-192/dev/simtest.mjs), [dev/browsertest.mjs](game-192/dev/browsertest.mjs) and [dev/balance.mjs](game-192/dev/balance.mjs).
+  - ☁️ Cloud Save, launcher card, garden entry, Bosun as its Messages character (portrait, sprite and gifts painted), and [notes for the next game](docs/generic/learnings.md#game-192-dead-still-a-forecast-that-cannot-lie-and-doors-that-won-every-night).
 - **Bulkhead** (game-191) v1.0.0: [a mech roguelike in a space station full of xenomorphs](game-191/). Drive Dolly, a loader mech, down twelve generated decks, bring back salvage to use or sell, and choose after every deck whether to go on down or ride up.
   - [Simulation](game-191/js/sim/game.js), pure and seeded: [connected decks](game-191/js/sim/gen.js) that are walked and proved finishable before you see them, [guns, rockets and explosions](game-191/js/sim/combat.js), [xenos](game-191/js/sim/foes.js) and [four bosses](game-191/js/sim/bosses.js), and a [store, workshop and salvage buyer](game-191/js/sim/shop.js).
   - Builds: eight guns with two refits each, four warheads, 32 Field Mods that lean toward what you already carry, four chassis, blueprints, 16 permanent upgrades and ten Alert levels after the first win.

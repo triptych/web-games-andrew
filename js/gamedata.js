@@ -3066,6 +3066,22 @@ const games = [
             { emoji: '🛠️', label: 'Upgrades' },
             { emoji: '🧊', label: 'three.js' }
         ]
+    },
+    {
+        id: 'game-192',
+        title: 'Dead Still',
+        description: 'A turn-based thriller in a ship you see in cross-section. You were stung in the spine and cannot move from the infirmary bed. Something is aboard, and every night it walks toward you. The computer has wired the ship to your eyelids, so you fight with the building: shut doors, blow steam, soak a room and run the floor current through it, throw your voice, freeze, burn, flip the gravity, drop a lift on its head, or call it into an airlock and open the outside. A dotted line shows exactly what each creature will do next, so every turn is a puzzle you can win. Nine nights until help arrives, a new system working each night, and an enemy that learns whatever hurt it most. Rescue Bosun, the ship’s cat, earn his trust, and he will push crates down lift shafts for you. Then try the Long Dark, which does not end.',
+        icon: '🐈',
+        folder: 'game-192',
+        version: '1.0.0',
+        cssClass: 'dead-still',
+        genre: 'strategy',
+        tags: [
+            { emoji: '♟️', label: 'Turn-based tactics' },
+            { emoji: '👁️', label: 'Thriller' },
+            { emoji: '🐈', label: 'Ship’s cat' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 
