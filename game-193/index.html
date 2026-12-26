@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#2a1b14">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="A cultivation RPG painted in ink. You are a village boy with your grandmother's brush, and the paper the world is painted on wants its silence back. Fight folklore monsters from forty stories in a paper puppet theatre, or set them free; build a home, bank 25 hours of karma, hear your friends' stories by the fire, and become a god of one kind or the other.">
+    <title>Ink Against the Void</title>
+    <script src="../lib/page-audio.js"></script>
+    <script src="../lib/ios-audio.js"></script>
+    <script src="../lib/a11y.js"></script>
+    <link rel="stylesheet" href="../lib/fonts/alegreya.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <a id="back-link" href="../index.html">← Games</a>
+    <main id="app">
+        <section id="title" class="view"></section>
+        <section id="home" class="view" hidden></section>
+        <section id="road" class="view" hidden></section>
+        <section id="battle" class="view" hidden>
+            <div id="stage"><canvas id="view" aria-label="The puppet stage"></canvas><div id="units"></div><div id="banner" aria-live="polite"></div><div id="stagebar"></div></div>
+            <div id="hand"></div>
+        </section>
+        <section id="camp" class="view" hidden></section>
+        <section id="show" class="view" hidden></section>
+    </main>
+    <div id="sheets"></div>
+    <div id="cine" hidden></div>
+    <div id="toasts"></div>
+    <noscript><p class="noscript">Ink Against the Void needs JavaScript.</p></noscript>
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

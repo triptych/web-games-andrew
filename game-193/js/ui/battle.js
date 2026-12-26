@@ -1,0 +1,129 @@
+// The hand under the stage: whose turn, the Flow wheel, Qi, the strokes as cards, and what each would do before you commit.
+import { $, $$, esc, txt, ic, num, por, toast, openSheet } from './core.js';
+import { EL, WHEEL, feeds, overcomeBy, CHARACTERS } from '../sim/data/elements.js';
+import { SKILLS, STATUS } from '../sim/data/skills.js';
+import { FOES, TRAITS } from '../sim/data/foes.js';
+import { TEAS } from '../sim/data/base.js';
+import * as B_ from '../sim/battle.js';
+import { kitOf } from '../sim/stats.js';
+import { battleMove } from '../sim/bot.js';
+
+const st_ = (n) => innerWidth < 560 ? n.split(' ')[0].replace(/^Yamata.*/, 'Orochi') : n;
+const stName = (k) => STATUS[k]?.name || k;
+export class BattleUI {
+    constructor(app) { this.app = app; this.who = null; this.sel = null; this.aim = null; this.auto = false; this.hover = null; this.say = null; }
+    get G() { return this.app.G; } get B() { return this.app.G?.B; } get stage() { return this.app.stage; }
+    begin() { this.who = null; this.sel = null; this.aim = null; this.flow = { last: this.B.flow.last, n: this.B.flow.n }; this.built = ''; this.flow = { last: null, n: 0 }; this.hand(); }
+    ready() { return this.B?.phase === 'party' && !this.stage.busy; }
+    skill(id, u) { return id === 'basic' ? B_.BASIC(u) : SKILLS[id]; }
+    actor() { const a = B_.allies(this.B).filter((u) => !u.acted); return a.find((u) => u.uid === this.who) || a[0] || null; }
+
+    // ------------------------------------------------------------------ the figures: names, HP, strings, tags
+    layout() {
+        const st = this.stage, box = $('#units'); if (!this.B) { box.innerHTML = ''; return; }
+        const ids = st.order.join(); if (ids !== this.built) { this.built = ids; box.innerHTML = st.order.map((id) => `<button class="unit ${st.vm[id].side === 'p' ? 'ally' : 'foe'}" data-uid="${id}" tabindex="-1"></button>`).join(''); }
+        for (const id of st.order) { const v = st.vm[id], el = $(`[data-uid="${id}"]`, box), h = v.home?.h || 100, w = Math.min(h * v.pup.art.w / v.pup.art.h, h * 1.1); el.style.left = v.home.x + 'px'; el.style.top = v.home.y - h + 'px'; el.style.width = Math.max(70, w) + 'px'; el.style.height = h + 'px'; el.style.setProperty('--pw', Math.min(180, Math.max(46, st.gap[v.side] - 6)) + 'px'); el.style.zIndex = Math.round(v.home.y); this.unit(id); }
+    }
+    unit(id) {
+        const v = this.stage.vm[id], el = $(`#units [data-uid="${id}"]`); if (!v || !el) return;
+        el.hidden = !!v.out; if (v.out) return;
+        const ready = this.ready(), u = B_.unit(this.B, id), foe = v.side === 'e', act = ready && this.actor();
+        const pct = v.hp / v.maxhp * 100, rel = foe && u && v.alive ? B_.releaseAt(this.B, u) : 0;
+        const sts = Object.keys(v.st).map((k) => `<span class="${STATUS[k]?.bad ? '' : 'good'}">${stName(k)}</span>`).join('') + (v.shield > 0 ? `<span class="shd">Shield ${num(v.shield)}</span>` : '');
+        let intent = '';
+        if (foe && ready && v.alive && u) intent = u.collapsed ? '<span>Collapsed</span>' : u.gone ? '<span>Out of reach</span>' : u.intents.map((it) => this.tag(u, it)).join('');
+        let pv = ''; const s = this.sel && act ? this.skill(this.sel, act) : null;
+        if (s || this.sel === 'release') pv = this.preview(act, s, u);
+        const can = ready && act && this.valid(act).includes(id);
+        el.className = `unit ${foe ? 'foe' : 'ally'} ${can ? 'hit' : ''} ${can && this.aim === id ? 'aim' : ''} ${!foe && act?.uid === id ? 'turn' : ''} ${!foe && u?.acted && this.B.phase === 'party' ? 'done' : ''}`;
+        el.setAttribute('aria-label', `${v.name}, ${v.hp} of ${v.maxhp} HP${foe ? ', ' + EL[v.el].name + ', ' + v.strings + ' strings' : ''}`);
+        const strs = foe && v.alive ? `<span title="strings">${v.down ? 'down' : '𝄁'.repeat(0) + v.strings + ' string' + (v.strings === 1 ? '' : 's')}</span>` : '';
+        el.innerHTML = v.alive || v.hp > 0 ? `${intent ? `<div class="intent">${intent}</div>` : ''}${pv}<div class="plate"><b>${foe ? `<span class="glyph" style="color:${v.el === 'ink' ? '#fff' : ({ wood: '#8fd0ab', fire: '#ff9a80', earth: '#f0c56d', metal: '#dcd6c8', water: '#9dbbf2' })[v.el]}">${EL[v.el].glyph}</span> ` : ''}${esc(st_(v.name))}</b><div class="hp"><i style="width:${pct}%"></i><u style="width:${Math.min(100, v.shield / v.maxhp * 100)}%"></u>${rel ? `<s style="left:${rel * 100}%"></s>` : ''}</div><span class="hpn">${num(Math.ceil(v.hp))}${foe ? ` · ${strs}` : `<span class="mx"> / ${num(v.maxhp)}</span>`}</span>${sts ? `<div class="sts">${sts}</div>` : ''}</div>` : '';
+    }
+    tag(u, it) {
+        const B = this.B, d = B_.intentDamage(B, u, it), t = it.target && B_.unit(B, it.target), who = it.k === 'all' || it.all ? 'all' : t ? esc(t.name.split(' ')[0]) : '';
+        if (it.k === 'charge') return `<span class="bad">Gathering: ${esc(it.name)}</span>`;
+        if (d) return `<span class="${it.k === 'unleash' || d > (t?.hp || 1e9) * 0.4 ? 'bad' : ''}"><b>${num(d)}</b> → ${who}</span>`;
+        return `<span>${({ smudge: 'Smudge Flow', heal: 'Mend itself', shield: 'Shield', curse: stName(it.st) + ' → ' + who, summon: 'Call for help', blank: 'Blank → ' + who, buff: 'Grow bold' })[it.k] || esc(it.name)}</span>`;
+    }
+    /** What the chosen stroke would do to this figure. */
+    preview(a, s, u) {
+        if (!a || !u || !u.alive) return '';
+        const B = this.B, G = this.G;
+        if (this.sel === 'release') return B_.canRelease(B, u) ? '<div class="pv">Let it go</div>' : '';
+        if (s.kind === 'dmg' && u.side === 'e' && (s.target === 'foes' || this.aim === u.uid || (this.aim === null && s.target === 'foe') || this.hover === u.uid)) {
+            const el = B_.strokeEl(B, a, s.el), nf = B_.nextFlow(B, el), d = B_.expect(G, B, a, s, u), m = B_.matchup(el, u.el);
+            let c = u.collapsed ? 0 : (s.cut || 0) + (m > 1 ? 1 : 0) + (nf.n >= 3 ? 1 : 0) + (u.trait === 'dread' && el === 'fire' ? 1 : 0); if (u.trait === 'dish' && el === 'earth' && !u.spilt) c = 9;
+            const note = [m > 1 ? 'overcomes' : m < 1 ? 'feeds it' : '', d >= u.hp + u.shield ? 'finishes it' : '', c >= u.strings && !u.collapsed && c ? 'Collapse!' : c ? `cuts ${c}` : ''].filter(Boolean).join(' · ');
+            return `<div class="pv">${num(d)}${note ? `<small>${note}</small>` : ''}</div>`;
+        }
+        if (s.kind !== 'dmg' && u.side === 'p' && (s.target === 'allies' || (s.target === 'self' && u === a) || (s.target === 'ally' && (this.aim === u.uid || this.aim === null)))) { const v = s.pow ? B_.expectHeal(G, B, a, s) : 0; return `<div class="pv">${v ? (s.kind === 'heal' ? '+' : 'Shield ') + num(v) : s.name.startsWith('Duet') ? 'Duet' : (s.fx || []).map((f) => stName(f[0])).join(', ') || 'Flow'}</div>`; }
+        return '';
+    }
+    valid(a) {
+        if (!this.sel || !a) return []; const B = this.B;
+        if (this.sel === 'release') return B_.foes(B).filter((f) => B_.canRelease(B, f)).map((f) => f.uid);
+        const s = this.skill(this.sel, a); return s.target === 'foe' ? B_.foes(B).filter((f) => !f.gone || B_.foes(B).length === 1).map((f) => f.uid) : s.target === 'ally' ? B_.allies(B).map((f) => f.uid) : s.target === 'foes' ? B_.foes(B).map((f) => f.uid) : s.target === 'allies' ? B_.allies(B).map((f) => f.uid) : [a.uid];
+    }
+
+    // ------------------------------------------------------------------ the hand
+    refresh() { if (!this.B) return; this.layout(); this.hand(); }
+    hand() {
+        const B = this.B, G = this.G; if (!B) return;
+        const ready = this.ready(), a = ready ? this.actor() : null, el = $('#hand');
+        if (a && this.who !== a.uid) { this.who = a.uid; this.sel = null; this.aim = null; }
+        const f = ready ? B.flow : this.flow, s = this.sel && a && this.sel !== 'release' ? this.skill(this.sel, a) : null, use = s && this.sel !== 'basic' ? B_.costOf(G, B, a, s) : 0;
+        const pos = WHEEL.map((_, i) => { const t = -Math.PI / 2 + i * Math.PI * 2 / 5; return [50 + Math.cos(t) * 38, 53 + Math.sin(t) * 40]; });
+        const wheel = `<button class="wheel" data-ui="flowhelp" style="border:0;background:none;padding:0" aria-label="Flow ${f.n}${f.last ? ', next ' + EL[feeds(f.last)].name : ''}">${WHEEL.map((e, i) => `<span class="ph el-${e} ${f.last === e && f.n ? 'last' : ''} ${f.last && f.n && feeds(f.last) === e ? 'next' : ''}" style="left:${pos[i][0]}%;top:${pos[i][1]}%;border-color:currentColor"><span class="glyph">${EL[e].glyph}</span></span>`).join('')}<span class="n"><b>${f.n}</b><small>of ${B_.charAt(B)}</small></span></button>`;
+        const qi = `<div class="qi" title="Qi" aria-label="${B.qi} Qi">${Array.from({ length: B.qiMax }, (_, i) => `<i class="${i < B.qi ? (i >= B.qi - use ? 'use' : 'on') : ''}"></i>`).join('')}</div>`;
+        const who = B.units.filter((u) => u.side === 'p').map((u, i) => `<button data-ui="who:${u.uid}" class="${a?.uid === u.uid ? 'on' : ''} ${u.acted || !u.alive ? 'done' : ''}" ${ready && u.alive && !u.acted ? '' : 'disabled'} data-k="who${i}"><img src="${u.ref === 'hero' ? this.app.heroPor() : por(u.ref)}" alt=""><span>${esc(u.name.split(' ')[0])}</span></button>`).join('');
+        let cards = '';
+        const show = a || B_.allies(B).find((u) => u.uid === this.who) || B_.allies(B)[0];
+        if (show) {
+            const kit = ['basic', ...kitOf(G, show.ref)]; if (B_.foes(B).some((x) => B_.canRelease(B, x))) kit.push('release'); kit.push('brace');
+            cards = kit.map((id, i) => {
+                const sk = id === 'brace' ? { name: 'Brace', el: 'ink', icon: 'shell', desc: 'Halve the next blows, a small Shield, 1 Qi. Holds the Flow.' } : id === 'release' ? { name: 'Release', el: 'wood', icon: 'crane', desc: 'Speak to a spent foe and let it go. Ends its fight. Compassion instead of Resolve.' } : this.skill(id, show);
+                const on = !!a && (id === 'release' ? B_.foes(B).some((x) => B_.canRelease(B, x)) : B_.usable(G, B, a, id)), c = id === 'basic' || id === 'brace' ? '+1' : id === 'release' ? (B.m.releaseQi ? '+' + B.m.releaseQi : 1) : B_.costOf(G, B, show, sk);
+                const e = id === 'brace' || id === 'release' ? null : B_.strokeEl(B, show, sk.el), grow = on && e && B_.nextFlow(B, e).move === 'grow';
+                return `<button class="card el-${sk.el} ${this.sel === id ? 'sel' : ''} ${grow ? 'grow' : ''}" data-ui="card:${id}" data-k="card-${id}" ${on ? '' : 'disabled'}><span class="t">${ic(sk.icon)}<span>${esc(sk.name.replace('Duet: ', '♥ '))}</span></span><span class="c">${c}</span><span class="d">${id === 'basic' ? `${EL[sk.el].name}. A plain strike; gives 1 Qi.` : esc(sk.desc)}</span><kbd>${i + 1}</kbd></button>`;
+            }).join('');
+        }
+        const teas = Object.entries(G.teas).filter(([, n]) => n > 0), can = this.sel && a;
+        const ctl = `<button class="btn red" data-ui="confirm" data-k="confirm" ${can ? '' : 'disabled'}>${this.sel === 'release' ? 'Release' : 'Do it'}</button><button class="btn" data-ui="tea" ${ready && teas.length && !B.tea ? '' : 'disabled'} data-k="tea">Tea ${teas.reduce((n, t) => n + t[1], 0)}</button><button class="btn" data-ui="endturn" data-k="end" ${ready ? '' : 'disabled'}>End turn</button>`;
+        const key = document.activeElement?.dataset?.k, sc = $('.list', el)?.scrollLeft || 0;
+        el.innerHTML = `<div class="flow">${wheel}${qi}</div><div class="cards"><div class="who">${who}</div><div class="list">${cards}</div></div><div class="ctl">${ctl}</div>`;
+        $('.list', el).scrollLeft = sc; if (key) $$('[data-k]', el).find((b) => b.dataset.k === key && !b.disabled)?.focus({ preventScroll: true });
+        $('#stagebar').innerHTML = `<button class="ibtn ${this.auto ? 'on' : ''}" data-ui="auto" aria-pressed="${this.auto}" title="Let them play (A)" aria-label="Let them play by themselves">▶</button><button class="ibtn" data-ui="speed" aria-label="Speed" title="Speed">${this.app.set.speed}×</button><button class="ibtn" data-ui="menu" aria-label="Menu">☰</button>`;
+    }
+    pick(id) {
+        const a = this.actor(); if (!this.ready() || !a) return;
+        if (this.sel === id) { this.confirm(); return; }
+        if (id !== 'release' && !B_.usable(this.G, this.B, a, id)) return;
+        this.app.audio.fx('tap', { vol: 0.5 });
+        if (id === 'brace') { this.go({ t: 'act', u: a.uid, s: 'brace' }); return; }
+        this.sel = id; const v = this.valid(a); this.aim = id === 'release' || this.skill(id, a).target === 'foe' ? this.best(a, id, v) : this.skill(id, a).target === 'ally' ? v.slice().sort((x, y) => { const p = B_.unit(this.B, x), q = B_.unit(this.B, y); return p.hp / p.maxhp - q.hp / q.maxhp; })[0] : null;
+        if (this.app.set.quick && v.length === 1) { this.confirm(); return; }
+        this.refresh();
+    }
+    best(a, id, v) { if (id === 'release') return v[0]; const s = this.skill(id, a); return v.slice().sort((x, y) => { const f = (q) => { const u = B_.unit(this.B, q), d = B_.expect(this.G, this.B, a, s, u); return (d >= u.hp + u.shield ? 1e6 : 0) + d / u.maxhp * 100 + (B_.matchup(s.el, u.el) - 1) * 100; }; return f(y) - f(x); })[0]; }
+    target(uid) { const a = this.actor(); if (!this.sel || !a || !this.valid(a).includes(uid)) { this.info(uid); return; } const multi = this.sel !== 'release' && ['foes', 'allies', 'self'].includes(this.skill(this.sel, a).target); if (multi || this.aim === uid) this.confirm(); else { this.aim = uid; this.confirm(); } }
+    confirm() { const a = this.actor(); if (!this.sel || !a || !this.ready()) return; const s = this.sel === 'release' ? null : this.skill(this.sel, a), need = !s || s.target === 'foe' || s.target === 'ally'; if (need && !this.aim) this.aim = this.valid(a)[0]; this.go({ t: 'act', u: a.uid, s: this.sel, ...(need ? { to: this.aim } : {}) }); }
+    go(cmd) { this.sel = null; this.aim = null; if (this.app.do(cmd)) { const s = SKILLS[cmd.s], u = cmd.u && B_.unit(this.B, cmd.u); if (u && u.ref !== 'hero' && (s?.duet || s?.cost >= 3)) this.app.audio.say(u.ref + '-cry', { chance: s.duet ? 1 : 0.5 }); } this.refresh(); }
+    move(d) { const a = this.actor(), v = this.sel && a ? this.valid(a) : []; if (v.length > 1 && this.aim) { this.aim = v[(v.indexOf(this.aim) + d + v.length) % v.length]; this.refresh(); return; } const l = B_.allies(this.B).filter((u) => !u.acted); if (l.length) { const i = l.findIndex((u) => u.uid === a?.uid); this.who = l[(i + d + l.length) % l.length].uid; this.sel = null; this.refresh(); } }
+    info(uid) {
+        const v = this.stage.vm[uid]; if (!v) return;
+        const f = FOES[v.ref]; if (!f) return; const u = B_.unit(this.B, uid), beat = f.el === 'ink' ? null : overcomeBy(v.el);
+        openSheet('foe', () => ({ cls: 'narrow', title: esc(f.name), body: `<div class="talk"><img src="art/pup/${v.ref}.webp" alt="" style="object-fit:contain;background:#efe3c8"><div><p><span class="tag el-${v.el}">${EL[v.el].name}</span> ${f.from ? `<span class="dim">from ${esc(f.from)}</span>` : ''}</p>${beat ? `<p><b class="el-${beat}">${EL[beat].name}</b> overcomes it: half again the harm, and a string cut.</p>` : '<p>Ink. No phase overcomes it.</p>'}<p>${u.strings} of ${u.maxStrings} strings. ${B_.releaseAt(this.B, u) ? `Listens below ${Math.round(B_.releaseAt(this.B, u) * 100)}% HP.` : 'It will kneel, and then you may choose.'}</p>${f.trait ? `<p><b>${txt(TRAITS[f.trait])}</b></p>` : ''}</div></div><p class="dim">${txt(f.lore)}</p>` }));
+    }
+    teas() { openSheet('tea', () => ({ cls: 'narrow', title: 'Tea', icon: 'tea', body: '<p class="dim">One pot a round. It does not use anybody\'s turn.</p>' + Object.entries(TEAS).filter(([id]) => this.G.teas[id] > 0).map(([id, t]) => id === 'ginger' ? B_.allies(this.B).map((u) => `<button class="tile" data-ui="drink:${id}:${u.uid}">${ic(t.icon, 'l')}<div><b>${t.name} for ${esc(u.name)}</b><p>${num(u.hp)} / ${num(u.maxhp)} HP · ${this.G.teas[id]} left</p></div></button>`).join('') : `<button class="tile" data-ui="drink:${id}:">${ic(t.icon, 'l')}<div><b>${t.name}</b><p>${t.desc} · ${this.G.teas[id]} left</p></div></button>`).join('') })); }
+    help() { openSheet('flow', () => ({ cls: 'narrow', title: 'Flow', body: `<p>Every stroke belongs to one of five phases. Each phase <b>feeds</b> the next one round the wheel:</p><p class="center" style="font-size:1.25rem">${WHEEL.map((e) => `<span class="el-${e}"><span class="glyph">${EL[e].glyph}</span> ${EL[e].name}</span>`).join(' → ')} → ${EL.wood.name}</p><p>Use a stroke that is fed by the last one and the <b>Flow</b> grows: more harm, more healing, and from step 3 every hit cuts a string. The same phase again holds it. Anything else starts over at 1. It does not matter who makes the stroke, so <b>order your friends</b>.</p><p>At ${B_.charAt(this.B)} steps you write a <b>Great Character</b>, named by the last stroke:</p>${WHEEL.map((e) => `<p><span class="glyph el-${e}" style="font-size:1.5rem">${CHARACTERS[e].glyph}</span> <b>${CHARACTERS[e].name}</b> ${CHARACTERS[e].desc}.</p>`).join('')}<p>Each phase also <b>overcomes</b> the one two steps along: Wood beats Earth, Earth beats Water, Water beats Fire, Fire beats Metal, Metal beats Wood.</p>` })); }
+    /** Called every frame by main: when the last gesture is over, hand the turn back, or let the bot play. */
+    tick() {
+        const r = this.ready(); if (r && !this.was) { this.refresh(); this.t = 0; } this.was = r;
+        if (r && this.auto && !document.querySelector('#sheets .veil')) { this.t = (this.t || 0) + 1; if (this.t > 8 / this.app.set.speed) { this.t = 0; const a = battleMove(this.G, { skill: 1, mercy: 0.5, rng: Math.random }); this.go(a); } }
+    }
+    event(e) { if (e.type === 'flow') { this.flow = { last: e.last, n: e.n }; this.hand(); } if (e.type === 'qi') this.hand(); if (['half', 'say'].includes(e.type)) this.shout(e.text, 2300); if (e.type === 'late') this.shout('The candles are burning low. Foes grow fiercer.', 1800); if (e.type === 'foesturn') { this.hand(); this.clear(); } if (e.type === 'round') this.layout(); }
+    clear() { $$('#units .intent, #units .pv').forEach((x) => x.remove()); $$('#units .hit').forEach((x) => x.classList.remove('hit', 'aim')); }
+    shout(t, ms = 1800) { const b = $('#banner'); b.innerHTML = `<div>${txt(t)}</div>`; clearTimeout(this.bt); this.bt = setTimeout(() => { b.innerHTML = ''; }, ms / this.app.set.speed + 300); }
+}
+export { toast };
