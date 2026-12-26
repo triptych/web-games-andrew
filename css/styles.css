@@ -2376,6 +2376,16 @@ h1 {
     box-shadow: 0 0 14px #ff602b66;
 }
 
+.game-preview.web92-dungeon,
+.carousel-slide-bg.web92-dungeon {
+    background: repeating-linear-gradient(45deg, navy 0 20px, #171752 20px 40px);
+}
+.game-card.web92-dungeon .play-button {
+    background: silver;
+    color: navy;
+    border: 3px outset;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

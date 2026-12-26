@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- **Web92: Dungeon Crawler** (game-195) v1.0.0: [offline browser RPG](game-195/web92-dungeon.html) with three linked domains, animated GIF enemies, Web Audio and local bookmarks.
+  - Garden entry, fal artwork, [browser tests](game-195/dev/browsertest.mjs) and [testing notes](docs/generic/learnings.md#game-195-standalone-browser-tests).
+
 - **Kaiju Kitbash** (game-194) v1.0.0: [single-file model workshop and tactics game](game-194/kaiju-kitbash.html).
   - Twenty procedural parts, acrylic finishes and decals, six hangar bays, Web Audio effects and boss waves.
   - Garden launcher entry, preview and [browser checks](game-194/dev/browsertest.mjs).

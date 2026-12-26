@@ -3113,6 +3113,21 @@ const games = [
             { emoji: '🎨', label: 'Model kits' },
             { emoji: '🧊', label: 'three.js' }
         ]
+    },
+    {
+        id: 'game-195',
+        title: 'Web92: Dungeon Crawler',
+        description: 'Explore a haunted Webring in a 1993 browser. Map three domains, battle corrupted GIFs with a party of three and recover the lost Guestbook.',
+        icon: '🖥️',
+        folder: 'game-195',
+        version: '1.0.0',
+        cssClass: 'web92-dungeon',
+        genre: 'dungeon',
+        tags: [
+            { emoji: '🏰', label: 'Dungeon' },
+            { emoji: '⚔️', label: 'Turn-based' },
+            { emoji: '🎨', label: 'Canvas 2D' }
+        ]
     }
 ];
 
