@@ -8443,3 +8443,15 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 - **Show actions on the thing they act on.** Picking a room lists everything that can be done to it from anywhere (a turret next door, a voice, the cat, a lift). There is no targeting mode, so touch, keys and gamepad need no extra steps.
 - **Light a dollhouse in the shader.** Each room is one merged mesh with its own box and lamp as uniforms: a clamped point on a lamp strip, and corner darkness from the distance to the walls. No lights, no shadow maps, one draw call a room, and wet, frost, fire and alarm are four more numbers ([kit.js](../../game-192/js/view/kit.js)).
 - **A head that looks at the camera must undo the body's turn.** Mirroring a body with `rotation.y = PI` also turns its face to the back wall. Add `-PI * turn` to the head, and look at every creature facing both ways.
+
+### game-193 (Ink Against the Void): measure what a choice is worth
+
+- **Price every layer in levels.** Save the game as the bot has it on first reaching each boss, change one thing, and play that fight many times ([ablate.mjs](../../game-193/dev/ablate.mjs)). It showed one level beating a whole journey of blessings, which no win rate had. The fix was slower growth per level and stronger choices.
+- **Let a critic play before it scores.** A separate agent in the role of a strict designer, told to play the page with no cheats, look at screenshots, write its own bots and give numbers, found that a tutorial goal was impossible with the starting kit and that a foe could act without a tag. The author's tests had passed all along.
+- **Test the promise, not the rule.** "Foes do what their tags say" became a test: collect the tags, end the turn, compare with what happened. Taunts and foes getting up had both broken it.
+- **Two ways to win a fight need two prices.** Sparing creatures was better in every way until sparing needed a condition from each creature's story and killing gave an immediate edge. Compare a bot that always spares with one that never does.
+- **Joints from a flat painting.** Cut the arm and head out with polygons, keep a disc of body under each pivot, and the hole never shows. Where a weapon crosses the body, have the image model repaint the same sheet without it: the pieces are the difference between the two pictures ([rig.py](../../game-193/dev/art/rig.py)).
+- **Effects from the theatre's own means.** A paper tiger on a stick, needles on thread and a wave on a runner read better than particles, and one painted sheet makes six of them ([props.js](../../game-193/js/view/props.js)).
+- **Teach by letting them do it once.** The first battle is a script of seven strokes. One card is enabled at a time, and anything else ends the lesson. A test plays the script on 30 seeds.
+- **`overflow: hidden` still scrolls.** Focus or `scrollIntoView` moved the whole stage under the interface on phones. `overflow: clip` does not.
+
