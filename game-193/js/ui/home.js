@@ -60,7 +60,7 @@ export class HomeUI {
     /** Send one to the clearest of some places within reach. In front of the buildings always; among themselves, the nearer covers the farther. */
     send(el, far) {
         const w = this.walk[el.dataset.w]; let best = null, least = Infinity;
-        for (let i = 0; i < 60 && least > 0; i++) { const x = Math.max(8, Math.min(92, w[0] + (Math.random() - 0.5) * far)), y = Math.max(36, Math.min(97, w[1] + (Math.random() - 0.5) * far * 0.8)), c = this.crowd(el, x, y); if (c < least) { least = c; best = [x, y]; } }
+        for (let i = 0; i < 200 && least > 0; i++) { const f = i < 60 ? far : 180, x = Math.max(8, Math.min(92, w[0] + (Math.random() - 0.5) * f)), y = Math.max(36, Math.min(97, w[1] + (Math.random() - 0.5) * f * 0.8)), c = this.crowd(el, x, y); if (c < least) { least = c; best = [x, y]; } }
         if (best) { w[0] = best[0]; w[1] = best[1]; } el.style.left = w[0] + '%'; el.style.top = w[1] + '%'; el.style.zIndex = 100 + Math.round(w[1]);
     }
     settle() { if (!$('#home .paint')?.clientWidth) return; for (const el of document.querySelectorAll('#home .wander')) { const w = this.walk[el.dataset.w]; if (this.crowd(el, w[0], w[1]) > 0) { el.style.transition = 'none'; this.send(el, 130); void el.offsetWidth; el.style.transition = ''; } } }

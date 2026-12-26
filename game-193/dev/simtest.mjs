@@ -120,6 +120,11 @@ if (want('rules')) {
     }
     ok(told > 400 && lies === 0, `no foe ever does what its tag did not say (${told} actions, ${lies} lies)`);
 }
+if (want('voices')) {
+    section('every recorded line is read where it is written');
+    const { VOICE } = await import('../js/sim/data/companions.js'), said = JSON.parse((await import('fs')).readFileSync(new URL('./audio/prompts.json', import.meta.url))).filter((x) => x.input?.voice).slice(-30).map((x) => x.input.text || x.input.prompt), words = (t) => t.toLowerCase().replace(/\[.*?\]/g, '').replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean); let i = 0;
+    for (const k in VOICE) VOICE[k].forEach((p, c) => { const a = words(said[i++]), page = new Set(words(COMPANIONS[k].chapters[c].text[p] || '')); ok(a.filter((w) => page.has(w)).length / a.length >= 0.8, `${k}, chapter ${c + 1}: the voice says what page ${p + 1} says`); });
+}
 if (want('marks')) {
     section('every mark does what it says');
     // one battle, twice: with the mark and without. set() prepares both; play() acts; read() measures.

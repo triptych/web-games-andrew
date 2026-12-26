@@ -28,7 +28,7 @@ const app = window.__app = {
     G: null, set: settings.load(), audio: new Audio(), mode: 'title', fast: FAST, seen: {},
     heroPor() { const h = heroRef(this.G); return h === 'hero-warrior' ? 'art/por/hero-warrior.webp' : h === 'hero-healer' ? 'art/por/hero-healer.webp' : 'art/por/hero.webp'; },
     heroPup() { return heroRef(this.G); },
-    view(id) { for (const v of $$('.view')) v.hidden = v.id !== id; this.mode = id; },
+    view(id) { if (id !== this.mode) this.audio.hush(); for (const v of $$('.view')) v.hidden = v.id !== id; this.mode = id; },
     /** One simulation command, its events, and the screen that follows. hold: the caller refreshes later. */
     do(cmd, { hold = false } = {}) { const ok = act(this.G, cmd); if (ok) { this.flush(); if (!hold) this.refresh(); if (!this.G.B) this.save(); } return ok; },
     save() { if (this.G) { slot.save(this.G); cloud?.autosave(); } },
@@ -69,7 +69,6 @@ app.note = function (e) {
     if (e.type === 'gift') toast(`${COMPANIONS[e.id].name} is pleased, and hides it badly.`);
     if (e.type === 'rested') toast({ sleep: 'You sleep like stones.', talk: 'The tea goes cold. Nobody minds.', train: 'Blisters. Good ones.' }[e.how]);
     if (e.type === 'setout' && e.region) { const n = e.region; if (!G.regions[n]?.near) setTimeout(() => a.say('region-' + n), 500); }
-    if (e.type === 'join') a.say(e.id + '-join', { force: true });
     if (e.type === 'realm') this.realm = e.realm;
     if (e.type === 'trialfail') toast('Your shadow bows, not unkindly, and shows you out. Most of the karma comes back.');
     if (e.type === 'void2') this.void2 = true;
@@ -85,7 +84,7 @@ app.refresh = function () {
     if (this.endKind) { const k = this.endKind; this.endKind = null; closeAll(); show.ending(k, () => { this.refresh(); }); return; }
     if (this.wed) { const w = this.wed; this.wed = null; closeAll(); show.wedding(w, () => { this.audio.play('home'); this.refresh(); }); return; }
     if (this.mode === 'show' && show.next) return;
-    if (G.camp) { if (this.mode !== 'camp') { closeAll(); camp.begin(); camp.choosing = false; this.view('camp'); this.audio.play('camp'); const j = G.camp.joined; if (j.length && !topSheet()) talk(this, j.flatMap((id) => [{ who: id, text: COMPANIONS[id].join[0] }, { who: null, text: `**${COMPANIONS[id].name}** will walk with you. ${COMPANIONS[id].passive.name}: ${COMPANIONS[id].passive.desc}`.replace(/\*\*/g, '*') }]), () => camp.render(), { names: Object.fromEntries(j.map((id) => [id, COMPANIONS[id].name])), last: 'Sit down' }); } camp.render(); return; }
+    if (G.camp) { if (this.mode !== 'camp') { closeAll(); camp.begin(); camp.choosing = false; this.view('camp'); this.audio.play('camp'); const j = G.camp.joined; if (j.length && !topSheet()) talk(this, j.flatMap((id) => [{ who: id, text: COMPANIONS[id].join[0], vo: id + '-join' }, { who: null, text: `**${COMPANIONS[id].name}** will walk with you. ${COMPANIONS[id].passive.name}: ${COMPANIONS[id].passive.desc}`.replace(/\*\*/g, '*') }]), () => camp.render(), { names: Object.fromEntries(j.map((id) => [id, COMPANIONS[id].name])), last: 'Sit down' }); } camp.render(); return; }
     if (G.J) { if (this.mode !== 'road') { closeAll(); this.view('road'); this.audio.play('title'); } road.render(); redraw(); return; }
     if (this.mode !== 'home') { closeAll(); this.view('home'); this.audio.play('home'); }
     home.render(); redraw(); homeStory();
@@ -98,7 +97,7 @@ function homeStory() {
     if (G.pendingInsight) { const r = G.pendingInsight; app.audio.fx('break'); openSheet('insight', () => ({ title: REALMS[r].name, body: `<div class="talk"><img src="art/pup/${app.heroPup()}.webp" alt="" style="object-fit:contain;aspect-ratio:3/4;background:rgba(255,250,238,.6)"><div><p style="font-size:1.12rem">${txt(REALMS[r].say)}</p><p class="dim">Your shadow walks behind you now, where shadows go. One insight stays with you. Choose it.</p></div></div><div class="pick" style="grid-template-columns:1fr 1fr">${INSIGHTS[r].map((i) => `<button class="btn r2" data-do='${JSON.stringify({ t: 'insight', id: i.id })}' data-k="${i.id}"><div><span class="brush">${i.name}</span><p>${i.desc}</p></div></button>`).join('')}</div>` }), { modal: true }); return; }
     if (!G.flags.tut1 && G.flags.prologue && !G.stats.journeys) {
         G.flags.tut1 = true; const f = G.flags, kappa = f.bowed && f.kappa === 'freed' ? 'You bowed to it, and it bowed back, and then you let it go. Hm. *Good.* That is half of the art, and the half nobody practises.' : f.bowed ? 'You bowed to it, and it bowed back. That is the *first* half of the art. We will work on what you do after.' : f.kappa === 'freed' ? 'You let it go. Hm. *Good.* Next time bow first. It makes a great deal of difference to a kappa.' : 'Well. The cucumbers are safe. Nobody in that field had any manners whatsoever.';
-        talk(app, [{ who: 'shou', text: kappa }, { who: 'mei', text: 'I\'m Mei. I patch people up. You look like you\'ll keep me busy.' }, { who: 'shou', text: 'She goes with you. When there is karma in your bowl, sit and *cultivate*. When there is timber, build. Whatever you build here works while you are gone, or asleep, for as long as one stick of incense burns: twenty-five hours.' }], null, { names: { mei: 'Mei Lian' }, last: 'Yes, Grandmother' }); app.audio.say('mei-join'); app.save(); return;
+        talk(app, [{ who: 'shou', text: kappa }, { who: 'mei', text: 'I\'m Mei. I patch people up. You look like you\'ll keep me busy.', vo: 'mei-join' }, { who: 'shou', text: 'She goes with you. When there is karma in your bowl, sit and *cultivate*. When there is timber, build. Whatever you build here works while you are gone, or asleep, for as long as one stick of incense burns: twenty-five hours.' }], null, { names: { mei: 'Mei Lian' }, last: 'Yes, Grandmother' }); app.save(); return;
     }
     for (let r = 1; r <= 6; r++) if (G.flags['near' + r]) { G.flags['near' + r] = false; talk(app, AFTER_NEAR[r], null, { last: 'Yes, Grandmother' }); app.save(); return; }
     for (let r = 1; r <= 6; r++) if (G.flags['after' + r]) { G.flags['after' + r] = false; talk(app, AFTER_REGION[r], null, { last: 'Yes, Grandmother' }); app.save(); return; }
@@ -111,16 +110,14 @@ function awaySheet(e) {
 function curtain() {
     const G = app.G, B = G.B; if (app.ended) return; app.ended = true;
     const wait = (B.phase === 'won' ? 650 : 250) / FAST, kind = B.kind, won = B.phase === 'won', hadVoid = B.units.some((u) => u.ref === 'void2' && u.kneel);
-    if (!won) app.audio.say('lost');
     setTimeout(() => {
         act(G, { t: 'curtain' }); app.flush(); app.save();
         if (G.B) { talkOver(); return; }
-        if (hadVoid && won) app.audio.say('void-asked');
-        app.refresh();
+        app.refresh(); if (hadVoid && won) app.audio.say('void-asked'); if (!won) app.audio.say('lost');
         if (kind === 'prologue') toast(G.flags.kappa === 'freed' ? 'The Kappa bows, and goes back to the river with one cucumber.' : 'Something green and offended swims off down the ditch.');
     }, wait);
 }
-function talkOver() { if (app.void2) { app.void2 = false; app.audio.say('void-half', { force: true }); talk(app, FINAL_BEFORE, null, { last: 'Raise the brush' }); } }
+function talkOver() { if (app.void2) { app.void2 = false; talk(app, FINAL_BEFORE.map((l, i) => i ? l : { ...l, vo: 'void-half' }), null, { last: 'Raise the brush' }); } }
 
 // ------------------------------------------------------------------ title and menus
 function title() {

@@ -123,7 +123,7 @@ const tests = {
         await Promise.all([[1920, 989], [1280, 760], [844, 390], [390, 844]].map(async ([w, h]) => {
             const T = await open(`village ${w}x${h}`, w, h), { p, Q } = T;
             await Q(() => { const G = __iv.start(3), F = ['jackalope', 'domovoi', 'cusith', 'kelpie', 'griffin', 'strix', 'yeti']; for (const f of F) G.spirits[f] = 1; for (const s of ['shrine', 'garden', 'forge', 'mill', 'scribe', 'wood', 'dojo', 'grove']) G.stations[s] = { lvl: 7, perks: [], helper: null }; G.flags.met = true; __iv.closeAll(); __iv.go(); __iv.closeAll(); });
-            await p.waitForTimeout(900);
+            await p.waitForFunction(() => [...document.querySelectorAll('#home .paint img')].every((i) => i.complete && i.naturalWidth), null, { timeout: 15000 }); await p.waitForTimeout(300);
             for (let turn = 0; turn < 4; turn++) {
                 const got = await Q(() => { const zs = [...document.querySelectorAll('#home .plot')].map((e) => +getComputedStyle(e.querySelector('img')).zIndex), out = [...document.querySelectorAll('#home .wander')].map((e) => { const t = __iv.home.walk[e.dataset.w]; return { f: e.dataset.w, front: +getComputedStyle(e).zIndex > Math.max(...zs), part: __iv.home.crowd(e, t[0], t[1]) / (e.offsetWidth * e.offsetHeight) }; }); return { n: out.length, behind: out.filter((o) => !o.front).map((o) => o.f), on: out.filter((o) => o.part > 0.02).map((o) => `${o.f} ${o.part.toFixed(2)}`) }; });
                 T.ok(got.n === 7 && !got.behind.length, 'seven creatures, none behind a building ' + got.behind); const lost = got.on.filter((x) => +x.split(' ')[1] > (w > 1000 ? 0.02 : 0.35)); T.ok(!lost.length, (w > 1000 ? 'all on open ground ' : 'nobody far over a building ') + lost.join(', ')); await Q(() => { for (let i = 0; i < 6; i++) __iv.home.stroll(); });
@@ -131,6 +131,21 @@ const tests = {
             const hid = await Q(() => [...document.querySelectorAll('#home .plot .nm')].filter((n) => { const q = n.getBoundingClientRect(); return [0.12, 0.5, 0.88].some((k) => { const x = q.left + q.width * k, y = q.top + q.height / 2; return x > 0 && x < innerWidth && document.elementFromPoint(x, y) !== n; }); }).map((n) => n.textContent));
             T.ok(!hid.length, 'every sign can be read ' + hid.join(', ')); await p.waitForTimeout(5200); await T.shot('home'); await T.done();
         }));
+    },
+    /** A voice starts with its own line and stops when the line goes; a Great Character's name stands clear of the footlights. */
+    async voices() {
+        const T = await open('voices', 1280, 760), { p, Q } = T, now = () => Q(() => __iv.audio.speaking || ''); await p.mouse.click(640, 5); await Q(() => __iv.audio.init());
+        const line = (t) => p.waitForFunction((t) => (__iv.audio.speaking || '') === t, t, { timeout: 5000 }).then(() => true, () => false);
+        await Q(() => { const G = __iv.start(3); G.flags.prologue = true; G.flags.tut1 = false; G.flags.bowed = true; G.flags.kappa = 'freed'; __iv.closeAll(); __iv.mode = ''; __iv.go(); __iv.refresh(); }); const has = await Q(() => document.querySelector('[data-id="talk"]')?.textContent.includes('art') || false);
+        if (T.ok(has, 'Shou speaks after the first battle')) {
+            await p.waitForTimeout(500); T.ok(await now() === '', 'Mei is not heard over her'); await T.tap('[data-ui="talknext"]'); T.ok(await line('mei-join'), 'Mei is heard on her own line'); await T.tap('[data-ui="talknext"]'); await p.waitForTimeout(300); T.ok(await now() === '', 'and falls silent when it is Shou\'s turn'); await T.tap('[data-ui="talknext"]');
+        }
+        await Q(() => { __iv.audio.say('region-1', { force: true }); __iv.audio.hush(); }); await p.waitForTimeout(700); T.ok(await now() === '', 'a recording that arrives after the page was turned is not played');
+        await Q(() => { const G = __iv.G; __iv.closeAll(); G.camp = { region: 1, road: 'near', won: true, got: {}, joined: [], sat: ['oye'], scene: { who: 'oye', ch: 4 } }; for (const c in G.comp) G.comp[c].joined = true; __iv.refresh(); }); await T.until(() => __iv.mode === 'camp' && document.querySelector('[data-ui="camppage"]'), 'a story at the fire'); await p.waitForTimeout(300);
+        T.ok(await now() === '', 'its first page is quiet'); await T.tap('[data-ui="camppage"]'); T.ok(await line('oye-c5'), 'the spoken line is on the second'); await T.tap('[data-ui="camppage"]'); await p.waitForTimeout(250); T.ok(await now() === '', 'and stops with it');
+        await Q(() => __iv.show.wedding('mei', () => {})); T.ok(await line('wedding'), 'the wedding is announced'); await Q(() => __iv.show.next()); T.ok(await line('mei-vow'), 'her vow'); await Q(() => __iv.show.next()); await p.waitForTimeout(250); T.ok(await now() === '', 'and yours in silence');
+        const low = await Q(() => { const st = __iv.stage, c = document.createElement('canvas').getContext('2d'), out = []; for (const [W, H] of [[1920, 750], [1280, 520], [844, 235], [390, 315], [360, 215], [2560, 1100]]) { const s = Object.assign(Object.create(Object.getPrototypeOf(st)), st, { W, H, gl: null }); s.hB = Math.round(Math.min(W / 8.1, H * 0.17)); s.hL = Math.round(Math.min(W / 13, H * 0.1)); s.floor = H - Math.max(s.hL * 0.92 + H * 0.045, W < 560 ? 65 : H < 300 ? 47 : 60); s.glyph(c, { el: 'fire', seed: 1 }, 0.5); if (s.gl.foot > s.floor || s.gl.head < s.hB) out.push(`${W}x${H}`); } return out; });
+        T.ok(!low.length, 'a Great Character and its name fit between the beam and the boards ' + low); await T.done();
     },
     phone1: () => phone('phone1', 390, 844), phone2: () => phone('phone2', 844, 390),
     async nostorage() { const T = await open('nostorage', 1000, 700, { nostorage: true }); await T.Q(() => { __iv.start(2); __iv.do({ t: 'setout', region: 1 }); __iv.G.J.pick = null; __iv.do({ t: 'go', i: 0 }); }); await T.until(ready, 'plays with storage blocked'); T.ok(await T.Q(() => __iv.slot.save(__iv.G) === false), 'saving fails quietly'); await T.done(); },

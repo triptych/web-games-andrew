@@ -1,6 +1,6 @@
 # Ink Against the Void
 
-**Genre:** cultivation RPG, turn-based, idle · **Engine:** Canvas 2D and DOM, sim/view layout, no libraries · **Status:** v1.0.0
+**Genre:** cultivation RPG, turn-based, idle · **Engine:** Canvas 2D and DOM, sim/view layout, no libraries · **Status:** v1.0.1
 
 ## Concept
 
@@ -52,4 +52,5 @@ See [dev/README.md](dev/README.md).
 
 ## Changelog
 
+- **1.0.1**: at home, creatures walk in front of the buildings and stop on open ground, and signs are never covered. A voice starts with its own line and stops when the page is turned; three campfire recordings moved to the page they belong to. A Great Character's name no longer sinks behind the footlights.
 - **1.0.0**: first release.

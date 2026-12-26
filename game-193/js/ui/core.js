@@ -39,15 +39,16 @@ export const topSheet = () => sheets[sheets.length - 1] || null;
 export function closeAll() { while (sheets.length) closeSheet(sheets[0].id, true); }
 export function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.innerHTML = t; $('#toasts').append(d); while ($('#toasts').children.length > 2) $('#toasts').firstChild.remove(); setTimeout(() => d.remove(), 3200); window.A11Y?.announce?.(d.textContent); }
 
-/** A conversation, line by line. lines: [{ who, text }]. who: hero, shou, void, anansi, a companion id, or null for the narrator. */
+/** A conversation, line by line. lines: [{ who, text, vo }], vo: the recording of that very line. who: hero, shou, void, anansi, a companion id, or null for the narrator. */
 export function talk(app, lines, done, { names = {}, last = 'Go on' } = {}) {
     let i = 0;
-    const next = () => { i++; if (i >= lines.length) { closeSheet('talk', true); done?.(); } else { draw(s, true); app.audio.fx('scroll', { vol: 0.35 }); } };
+    const speak = () => { app.audio.hush(); if (lines[i]?.vo) app.audio.say(lines[i].vo, { force: true }); };
+    const next = () => { i++; speak(); if (i >= lines.length) { closeSheet('talk', true); done?.(); } else { draw(s, true); app.audio.fx('scroll', { vol: 0.35 }); } };
     const s = openSheet('talk', () => {
         const l = lines[i], n = l.who === 'hero' ? app.G.name : l.who === 'shou' ? 'Grandmother Shou' : l.who === 'void' ? 'The Void' : l.who === 'anansi' ? 'Anansi' : names[l.who] || '';
         const face = l.who === 'hero' ? app.heroPor() : l.who === 'void' ? 'art/pup/void2.webp' : l.who ? por(l.who, l.warm) : null;
         return { cls: 'narrow', title: n, body: `<div class="talk">${face ? `<img src="${face}" alt="" ${l.who === 'void' ? 'style="object-position:30% 8%;background:#e9e2d2"' : ''}>` : ''}<div>${[].concat(l.text).map((p) => `<p>${txt(p)}</p>`).join('')}</div></div>`, foot: `${lines.length > 2 ? `<button class="btn quiet" data-ui="talkskip">Skip</button>` : ''}<button class="btn red" data-ui="talknext" data-k="next">${i === lines.length - 1 ? last : 'Go on'}</button>` };
     }, { modal: true });
-    s.next = next; s.skip = () => { i = lines.length - 1; next(); };
+    speak(); s.next = next; s.skip = () => { i = lines.length - 1; next(); };
     return s;
 }

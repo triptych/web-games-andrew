@@ -3089,7 +3089,7 @@ const games = [
         description: 'A cultivation RPG painted in ink. The world is a scroll, and the blank paper under it wants its silence back. You are twenty, up to your knees in rice, and they still call you boy. Take your grandmother’s brush on the road through seven lands and fight more than forty creatures from the world’s folklore in a paper puppet theatre: chain the five phases into a Flow until you write a Great Character, cut a monster’s strings so it collapses in a heap, or talk it down and let it go. Creatures you free come home and help at your forge, garden, mill and wood shop, which bank up to twenty-five hours of karma while you are away. Six companions tell you their stories by the campfire, one evening at a time. Become a godlike warrior, a godlike healer, or something in between, and when it is over, ask one of them to marry you.',
         icon: '🖌️',
         folder: 'game-193',
-        version: '1.0.0',
+        version: '1.0.1',
         cssClass: 'ink-void',
         genre: 'rpg',
         tags: [

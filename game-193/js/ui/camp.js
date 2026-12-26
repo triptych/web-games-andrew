@@ -1,17 +1,18 @@
 // The campfire at the end of every journey. Sit down beside one person; if they trust you, they go on with their story.
 import { $, esc, txt, num, por, doo, ic } from './core.js';
-import { COMPANIONS, COMPANION_IDS } from '../sim/data/companions.js';
+import { COMPANIONS, COMPANION_IDS, VOICE } from '../sim/data/companions.js';
 import { REGIONS } from '../sim/data/regions.js';
 import { MATS } from '../sim/data/base.js';
 import { bondOf } from '../sim/stats.js';
 import * as J from '../sim/journey.js';
-// the page on which each chapter's spoken line falls
-const VOICE = { mei: [2, 2, 1, 1, 2], oye: [1, 0, 1, 0, 0], killa: [1, 0, 1, 1, 1], sunniva: [1, 1, 2, 1, 1], idris: [0, 1, 1, 1, 1], shiori: [0, 1, 0, 1, 1] };
 export class CampUI {
     constructor(app) { this.app = app; this.page = 0; }
-    begin() { this.page = 0; }
-    /** One line of each chapter is spoken aloud, on the page where it is said. */
-    speak() { const sc = this.app.G.camp?.scene, id = sc && sc.ch !== undefined && sc.said === undefined ? `${sc.who}-c${sc.ch + 1}` : null; if (!id || this.spoke === id) return; const ch = COMPANIONS[sc.who].chapters[sc.ch], at = VOICE[sc.who][sc.ch]; if (this.page === Math.min(at, ch.text.length - 1)) { this.spoke = id; this.app.audio.say(id, { force: true }); } }
+    begin() { this.page = 0; this.at = ''; }
+    /** One line of each chapter is spoken aloud, on the page where it is said, and stops when the page is turned. */
+    speak() {
+        const c = this.app.G.camp, sc = this.choosing ? null : c?.scene, at = sc ? [c.region, (c.sat || []).length, sc.who, sc.ch, this.page, sc.said].join() : ''; if (this.at === at) return; if (this.at) this.app.audio.hush(); this.at = at;
+        if (sc && sc.ch !== undefined && sc.said === undefined && this.page === VOICE[sc.who][sc.ch]) this.app.audio.say(`${sc.who}-c${sc.ch + 1}`, { force: true });
+    }
     render() {
         const G = this.app.G, c = G.camp, el = $('#camp'); if (!c) return;
         const R = REGIONS.find((r) => r.id === c.region), sc = c.scene, n = (c.sat || []).length; let low;
