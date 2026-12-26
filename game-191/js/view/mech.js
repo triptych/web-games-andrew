@@ -7,6 +7,7 @@ import { WARHEADS } from '../sim/data/weapons.js';
 let OR = 0xe8842c, OD = 0xb35c1c, CR = 0xe9dcc0;
 const G1 = 0x747a86, G2 = 0x454a55, G3 = 0x292d36, AM = 0xffb648;
 const L1 = 0.9, L2 = 0.98;
+const HIP = 0.56, WIDE = 0.74;      // half the distance between the hips, and between the feet
 /** The four she can be: main, dark, light, how broad, and what is bolted on. */
 const RIDES = {
     loader: { c: [0xe8842c, 0xb35c1c, 0xe9dcc0], s: [1, 1, 1] },
@@ -82,7 +83,7 @@ export class Mech {
 
     dispose() { this.scene.remove(this.root); for (const o of [...this.legs.flatMap((l) => [l.thigh, l.shin, l.foot]), ...this.drones]) { this.scene.remove(o); o.geometry.dispose(); } this.root.traverse((q) => q.geometry?.dispose()); this.mat.dispose(); }
 
-    place(m) { this.lx = m.x; this.ly = m.y; this.vx = this.vy = 0; for (const l of this.legs) { const c = Math.cos(m.face), s = Math.sin(m.face); l.x = l.fx = l.tx = m.x - s * l.s * 0.54; l.z = l.fz = l.tz = m.y + c * l.s * 0.54; l.t = 1; l.y = 0; l.yaw = m.face; } }
+    place(m) { this.lx = m.x; this.ly = m.y; this.vx = this.vy = 0; for (const l of this.legs) { const c = Math.cos(m.face), s = Math.sin(m.face); l.x = l.fx = l.tx = m.x - s * l.s * WIDE; l.z = l.fz = l.tz = m.y + c * l.s * WIDE; l.t = 1; l.y = 0; l.yaw = m.face; } }
 
     update(dt, time, G) {
         const m = G.m;
@@ -93,26 +94,35 @@ export class Mech {
         this.root.position.set(m.x, 0, m.y);
         // feet
         const c = Math.cos(m.face), s = Math.sin(m.face), dash = m.dashT > 0;
-        // how hard she is walking, 0 to 1: slow steps are long, low and quiet, or a crawl rocks her like a run
-        this.gait += (Math.min(1, sp / 6) - this.gait) * Math.min(1, dt * 6); const w = this.gait, dur = Math.max(0.11, 0.38 - w * 0.25), reach = 0.34 + w * 0.3, lift = 0.14 + 0.2 * w;
+        // How hard she is walking, 0 to 1. A foot is planted `half` metres ahead of the hip and stays there until it is that far
+        // behind: long strides at any speed, only slower, lower and quieter ones when she is in no hurry.
+        this.gait += (Math.min(1, sp / 6) - this.gait) * Math.min(1, dt * 6); const w = this.gait, half = 0.62 + 0.4 * w, dur = dash ? 0.09 : 0.44 - 0.23 * w, lift = 0.24 + 0.2 * w, go = sp > 0.3, ux = go ? vx / sp : 0, uz = go ? vy / sp : 0, H = half * Math.min(1, sp / 0.9);
+        for (const l of this.legs) { l.hx = m.x - s * l.s * WIDE; l.hz = m.y + c * l.s * WIDE; l.along = (l.x - l.hx) * ux + (l.z - l.hz) * uz; l.off = Math.hypot(l.x - l.hx, l.z - l.hz); }
         for (const l of this.legs) {
-            const o = this.legs[l.s < 0 ? 1 : 0], hx = m.x - s * l.s * 0.54, hz = m.y + c * l.s * 0.54, wx = hx + vx * dur * 1.05, wz = hz + vy * dur * 1.05;
-            if (l.t >= 1) { const d = Math.hypot(l.x - hx, l.z - hz); if ((d > reach && (o.t >= 1 || o.t > 0.55)) || d > 1.6 || (sp < 0.3 && d > 0.2 && o.t >= 1)) { l.t = 0; l.fx = l.x; l.fz = l.z; l.y0 = l.yaw; } }
-            if (l.t < 1) { l.t = Math.min(1, l.t + dt / (dash ? 0.08 : dur)); const k = l.t * l.t * (3 - 2 * l.t); l.x = l.fx + (wx - l.fx) * k; l.z = l.fz + (wz - l.fz) * k; l.y = Math.sin(l.t * Math.PI) * (dash ? 0.12 : lift); let dy = m.face - l.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); l.yaw += dy * k; if (l.t >= 1) { l.y = 0; if (sp > 0.6) { this.bob = -0.085 * w * w; this.onStep?.(l.x, l.z, w); } } }
+            const o = this.legs[l.s < 0 ? 1 : 0];
+            if (l.t >= 1) {
+                const last = o.t >= 1 && l.along <= o.along, stood = Math.abs(l.along - o.along) < half * 0.5;        // from a stand the first step comes at once
+                const due = go ? (last && l.along < (stood ? -0.08 : -H * 0.92)) || (o.t > 0.6 && l.along < -H * 1.1) || l.off > half + 0.45 : l.off > 0.16 && o.t >= 1 && l.off >= o.off;
+                if (due) { l.t = 0; l.fx = l.x; l.fz = l.z; }
+            }
+            if (l.t < 1) {
+                l.t = Math.min(1, l.t + dt / dur); const k = l.t * l.t * (3 - 2 * l.t), wx = l.hx + ux * H, wz = l.hz + uz * H; l.x = l.fx + (wx - l.fx) * k; l.z = l.fz + (wz - l.fz) * k; l.y = Math.sin(Math.PI * l.t ** 0.85) * (dash ? 0.12 : lift);
+                let dy = m.face + l.s * 0.1 - l.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); l.yaw += dy * k; if (l.t >= 1) { l.y = 0; if (sp > 0.6) { this.bob = -0.1 * w * w; this.onStep?.(l.x, l.z, w); } }
+            }
         }
         const air = this.legs.reduce((q, l) => q + l.y, 0);
         this.bob += (0 - this.bob) * Math.min(1, dt * 9); const breathe = Math.sin(time * 1.9) * 0.018;
-        const Y = (dash ? 1.24 : 1.48) + this.bob + air * 0.12 + breathe - D * 0.88;
+        const Y = (dash ? 1.2 : 1.46 - 0.06 * w) + this.bob + air * 0.09 + breathe - D * 0.88;
         this.y += (Y - this.y) * Math.min(1, dt * 16);
         // the body leans into a turn of speed
         this.lean[0] += (vx * 0.022 - this.lean[0]) * Math.min(1, dt * 7); this.lean[1] += (vy * 0.022 - this.lean[1]) * Math.min(1, dt * 7);
         this.hips.position.y = this.y; this.hips.rotation.set(0, -m.face, 0);
-        this.sway += ((this.legs[0].y - this.legs[1].y) * (0.05 + 0.24 * w * w) - this.sway) * Math.min(1, dt * (12 + 14 * w));
+        this.sway += ((this.legs[0].y - this.legs[1].y) * (0.04 + 0.13 * w * w) - this.sway) * Math.min(1, dt * (12 + 14 * w));
         this.recoil += (0 - this.recoil) * Math.min(1, dt * 14); this.podKick += (0 - this.podKick) * Math.min(1, dt * 8);
         this.torso.position.set(0, this.y + 0.24, 0); this.torso.rotation.set(0, 0, 0); this.torso.rotateOnWorldAxis(X, this.lean[1] + this.sway * c); this.torso.rotateOnWorldAxis(Z, -this.lean[0] - this.sway * s); this.torso.rotateY(-m.aim); if (D > 0.01) this.torso.rotateZ(-0.55 * D);
         this.gun.position.x = 0.1 - this.recoil * 0.28; this.armR.rotation.z = -D * 0.8; this.armL.rotation.z = Math.sin(time * 1.3) * 0.05 - D * 0.9 + (dash ? -0.4 : 0) + (m.carry ? 0.35 : 0); this.pod.position.x = -0.1 - this.podKick * 0.3;
         for (const l of this.legs) {
-            A.set(m.x - s * l.s * 0.5, this.y, m.y + c * l.s * 0.5); B.set(l.x, l.y + 0.24, l.z); D3.subVectors(B, A); let d = D3.length(); const max = L1 + L2 - 0.02; if (d > max) { D3.multiplyScalar(max / d); B.addVectors(A, D3); d = max; }
+            A.set(m.x - s * l.s * HIP, this.y, m.y + c * l.s * HIP); B.set(l.x, l.y + 0.24, l.z); D3.subVectors(B, A); let d = D3.length(); const max = L1 + L2 - 0.02; if (d > max) { D3.multiplyScalar(max / d); B.addVectors(A, D3); d = max; }
             const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)); D3.normalize();
             // the knee goes backwards, as on a bird
             K.set(-c, 0.15, -s).addScaledVector(D3, -(-c * D3.x + 0.15 * D3.y - s * D3.z)).normalize(); KN.copy(A).addScaledVector(D3, a).addScaledVector(K, h);
