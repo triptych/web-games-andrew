@@ -2,8 +2,8 @@
 
 **Genre:** Arcade / Brick Breaker
 **Engine:** Phaser 4.0.0
-**Target Resolution:** 1280 × 720
-**Status:** Planning — Phase 1
+**Target Resolution:** 1280 × 720 (1280 × 960 when opened in portrait on a touch screen)
+**Status:** Playable — core loop and touch/desktop controls implemented
 
 ---
 
@@ -54,15 +54,17 @@ When all bricks are destroyed the level completes, score and lives carry over, a
 
 ## Player Controls
 
-| Action | Key(s) |
-|--------|--------|
-| Move paddle | Mouse / Left-Right Arrows / A-D |
-| Launch ball | Left Click / Space |
-| Fire laser | Z / Right Click (laser powerup active) |
-| Pause | P |
-| Restart | R |
-| Menu | Escape |
-| Mute | M |
+| Action | Touch | Mouse / keyboard |
+|--------|-------|------------------|
+| Start | Tap the board or **Start** | Click the board or press a key |
+| Move paddle | Drag horizontally anywhere on the board | Move the mouse / Left–Right Arrows / A–D |
+| Launch ball | Tap **Launch** once the ball is ready | Left click on the board / Space |
+| Fire laser | Tap **Fire laser** when the red laser powerup is active | Right click (hold to repeat) / Z |
+| Pause / resume | **Pause** / **Resume** | P |
+| Restart / menu | **Restart** / **Menu** on the pause or game-over screen | R / Escape |
+| Mute / unmute | **Mute** / **Unmute** | M |
+
+Run the Chromium control and level-transition checks with `node game-019/dev/browsertest.mjs` (Playwright installed in `dev/`).
 
 ---
 

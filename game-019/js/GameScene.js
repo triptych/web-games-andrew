@@ -2,7 +2,7 @@
  * GameScene — Main Synthwave Breakout gameplay.
  *
  * Features:
- *  - Paddle controlled by mouse or left/right arrows
+ *  - Paddle controlled by touch, mouse or left/right arrows
  *  - Ball with speed escalation and angle control
  *  - Bricks with HP tiers, neon colors, and particle explosions
  *  - Combo multiplier (resets on ball loss)
@@ -14,6 +14,7 @@
 import { Scene, Math as PhaserMath, Input as PhaserInput, Geom } from '../../lib/phaser/phaser-4.0.0/dist/phaser.esm.js';
 import { state }  from './state.js';
 import { events } from './events.js';
+import { bindControls, showGameControls } from './controls.js';
 import {
     GAME_WIDTH, GAME_HEIGHT, COLORS,
     PADDLE_WIDTH, PADDLE_HEIGHT, PADDLE_SPEED, PADDLE_Y,
@@ -26,7 +27,7 @@ import {
 import {
     playPaddleHit, playBrickHit, playBrickDestroy, playWallBounce,
     playBallLost, playPowerupCollect, playComboJingle, playLevelComplete,
-    playLaser,
+    playLaser, isSoundEnabled, toggleSound,
 } from './sounds.js';
 
 function toHexInt(arr) { return (arr[0] << 16) | (arr[1] << 8) | arr[2]; }
@@ -54,17 +55,27 @@ const POWERUP_COLORS = {
 export class GameScene extends Scene {
     constructor() { super({ key: 'GameScene' }); }
 
-    create() {
-        state.reset();
+    create({ nextLevel = false } = {}) {
+        if (nextLevel) {
+            state.level++;
+            state.resetCombo();
+            state.resetPowerups();
+        } else {
+            state.reset();
+        }
+        this.time.paused = false;
 
         this._bricksBroken  = 0;
         this._totalBricks   = 0;
         this._ballLaunched  = false;
+        this._levelCleared  = false;
+        this._slowBallTimer = 0;
         this._laserCooldown = 0;
         this._lasers        = [];
         this._powerups      = [];
         this._balls         = [];
         this._particles     = [];
+        this._controlState  = '';
 
         this._buildBackground();
         this._buildBricks();
@@ -77,6 +88,8 @@ export class GameScene extends Scene {
             events.on('gameOver',     () => this._handleGameOver()),
             events.on('levelComplete',() => this._handleLevelComplete()),
         ];
+        this.sys.events.once('shutdown', () => this._offs.forEach(off => off()));
+        this._syncControls();
     }
 
     // --------------------------------------------------------
@@ -232,8 +245,9 @@ export class GameScene extends Scene {
     }
 
     _buildBall() {
-        this._spawnBall(GAME_WIDTH / 2, PADDLE_Y - BALL_RADIUS - 6, null);
+        this._spawnBall(this._paddleX, PADDLE_Y - BALL_RADIUS - 8, null);
         this._ballLaunched = false;
+        this._stickBallToPaddle();
     }
 
     _spawnBall(x, y, angle) {
@@ -273,12 +287,75 @@ export class GameScene extends Scene {
             right:   PhaserInput.Keyboard.KeyCodes.RIGHT,
             a:       PhaserInput.Keyboard.KeyCodes.A,
             d:       PhaserInput.Keyboard.KeyCodes.D,
-            space:   PhaserInput.Keyboard.KeyCodes.SPACE,
-            restart: PhaserInput.Keyboard.KeyCodes.R,
-            pause:   PhaserInput.Keyboard.KeyCodes.P,
-            escape:  PhaserInput.Keyboard.KeyCodes.ESC,
-            mute:    PhaserInput.Keyboard.KeyCodes.M,
-            laser:   PhaserInput.Keyboard.KeyCodes.Z,
+        }, false);
+
+        const canvas = this.game.canvas;
+        const controller = new AbortController();
+        const { signal } = controller;
+        this._dragPointer = null;
+        this._mouseLaser = null;
+
+        const aim = (e) => {
+            const bounds = canvas.getBoundingClientRect();
+            this._setPaddleX((e.clientX - bounds.left) * GAME_WIDTH / bounds.width);
+        };
+        const release = (e) => {
+            if (this._dragPointer === e.pointerId) this._dragPointer = null;
+            if (this._mouseLaser === e.pointerId) this._mouseLaser = null;
+        };
+
+        canvas.addEventListener('pointerdown', (e) => {
+            if (!this._canPlay()) return;
+            if (e.pointerType !== 'mouse') {
+                if (this._dragPointer !== null || e.button !== 0) return;
+                this._dragPointer = e.pointerId;
+                canvas.setPointerCapture(e.pointerId);
+                aim(e);
+            } else if (e.button === 0 || e.button === 2) {
+                aim(e);
+                if (e.button === 0) this._launchBall();
+                else {
+                    this._mouseLaser = e.pointerId;
+                    canvas.setPointerCapture(e.pointerId);
+                    this._tryFire();
+                }
+            }
+        }, { signal });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!this._canPlay()) return;
+            if (this._dragPointer === e.pointerId ||
+                (e.pointerType === 'mouse' && this._dragPointer === null)) aim(e);
+            if (this._mouseLaser === e.pointerId && !(e.buttons & 2)) this._mouseLaser = null;
+        }, { signal });
+        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+            canvas.addEventListener(event, release, { signal });
+        }
+        canvas.addEventListener('contextmenu', (e) => e.preventDefault(), { signal });
+        window.addEventListener('blur', () => this._releasePointers(), { signal });
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
+            switch (e.key.toLowerCase()) {
+                case ' ': if (!e.target.closest?.('button')) this._launchBall(); break;
+                case 'z': this._tryFire(); break;
+                case 'p': this._togglePause(); break;
+                case 'r': this._restart(); break;
+                case 'escape': this._goToMenu(); break;
+                case 'm': this._toggleMute(); break;
+            }
+        }, { signal });
+        bindControls({
+            action: () => {
+                if (this._ballLaunched) this._tryFire();
+                else this._launchBall();
+            },
+            pause: () => this._togglePause(),
+            restart: () => this._restart(),
+            menu: () => this._goToMenu(),
+            sound: () => this._toggleMute(),
+        }, signal);
+        this.sys.events.once('shutdown', () => {
+            this._releasePointers();
+            controller.abort();
         });
     }
 
@@ -287,14 +364,21 @@ export class GameScene extends Scene {
     // --------------------------------------------------------
 
     update(time, delta) {
-        if (state.isGameOver) return;
-        if (state.isPaused)   return;
+        this._syncControls();
+        if (!this._canPlay()) return;
 
         const dt = delta / 1000;
 
-        this._handleInput(dt);
+        const left = this._keys.left.isDown || this._keys.a.isDown;
+        const right = this._keys.right.isDown || this._keys.d.isDown;
+        if (this._dragPointer === null && left !== right) {
+            this._setPaddleX(this._paddleX + (right ? 1 : -1) * PADDLE_SPEED * dt);
+        }
+        if (this._mouseLaser !== null) this._tryFire();
         this._updateBalls(dt);
+        if (this._levelCleared || state.isGameOver) return;
         this._updateLasers(dt);
+        if (this._levelCleared) return;
         this._updatePowerups(dt);
         this._updateParticles(dt);
         this._updatePowerupTimers(dt);
@@ -307,61 +391,70 @@ export class GameScene extends Scene {
     // Input
     // --------------------------------------------------------
 
-    _handleInput(dt) {
-        const leftDown  = this._keys.left.isDown  || this._keys.a.isDown;
-        const rightDown = this._keys.right.isDown || this._keys.d.isDown;
-        const mouseX    = this.input.mousePointer.x / this.scale.displayScale.x;
+    _canPlay() {
+        return !state.isPaused && !state.isGameOver && !this._levelCleared;
+    }
 
-        // Mouse takes priority if it moved recently
-        if (Math.abs(mouseX - this._paddleX) > 2) {
-            this._paddleX = PhaserMath.Clamp(mouseX, this._paddleW / 2, GAME_WIDTH - this._paddleW / 2);
+    _releasePointers() {
+        const canvas = this.game.canvas;
+        for (const id of [this._dragPointer, this._mouseLaser]) {
+            if (id !== null && canvas.hasPointerCapture(id)) canvas.releasePointerCapture(id);
         }
+        this._dragPointer = this._mouseLaser = null;
+    }
 
-        if (leftDown)  this._paddleX = Math.max(this._paddleW / 2,                this._paddleX - PADDLE_SPEED * dt);
-        if (rightDown) this._paddleX = Math.min(GAME_WIDTH - this._paddleW / 2,   this._paddleX + PADDLE_SPEED * dt);
+    _setPaddleX(x) {
+        this._paddleX = PhaserMath.Clamp(x, this._paddleW / 2, GAME_WIDTH - this._paddleW / 2);
+        this._stickBallToPaddle();
+    }
 
-        // Launch ball
-        if (PhaserInput.Keyboard.JustDown(this._keys.space) ||
-            this.input.mousePointer.leftButtonDown()) {
-            if (!this._ballLaunched) {
-                this._launchBall();
-            }
-        }
+    _stickBallToPaddle() {
+        const ball = this._balls[0];
+        if (this._ballLaunched || !ball) return;
+        ball.x = this._paddleX;
+        ball.y = PADDLE_Y - BALL_RADIUS - 8;
+        this._drawBallWithTrail(ball);
+    }
 
-        // Laser fire
-        if ((PhaserInput.Keyboard.JustDown(this._keys.laser) ||
-             this.input.mousePointer.rightButtonDown()) &&
-            state.activePowerups.laserPaddle) {
-            this._fireLaser();
-        }
+    _togglePause() {
+        if (state.isGameOver) return;
+        state.isPaused = !state.isPaused;
+        this.time.paused = state.isPaused;
+        if (state.isPaused) this._releasePointers();
+        events.emit('pauseChanged', state.isPaused);
+        this._syncControls();
+    }
 
-        // Stick unlaunched ball to paddle
-        if (!this._ballLaunched && this._balls.length > 0) {
-            const b = this._balls[0];
-            b.x = this._paddleX;
-            b.y = PADDLE_Y - BALL_RADIUS - 6;
-            b.gfx.x = b.x;
-            b.gfx.y = b.y;
-        }
+    _toggleMute() {
+        toggleSound();
+        this._syncControls();
+    }
 
-        // Keys
-        if (PhaserInput.Keyboard.JustDown(this._keys.restart)) this._restart();
-        if (PhaserInput.Keyboard.JustDown(this._keys.pause))   state.isPaused = !state.isPaused;
-        if (PhaserInput.Keyboard.JustDown(this._keys.escape))  this._goToMenu();
-        if (PhaserInput.Keyboard.JustDown(this._keys.mute)) {
-            const { toggleSound } = require('./sounds.js');
-            toggleSound();
-        }
+    _syncControls() {
+        const { score, lives, level, isPaused: paused, isGameOver: over } = state;
+        const muted = !isSoundEnabled();
+        const action = this._levelCleared ? 'Level clear' :
+            !this._ballLaunched ? (this._balls.length ? 'Launch' : 'Get ready') :
+            state.activePowerups.laserPaddle ? 'Fire laser' : 'In play';
+        const key = `${score}/${lives}/${level}/${paused}/${over}/${muted}/${action}`;
+        if (this._controlState === key) return;
+        this._controlState = key;
+        showGameControls({ score, lives, level, paused, over, action, muted });
+    }
+
+    _tryFire() {
+        if (this._canPlay() && state.activePowerups.laserPaddle) this._fireLaser();
     }
 
     _launchBall() {
+        if (!this._canPlay() || this._ballLaunched || !this._balls.length) return;
+        this._stickBallToPaddle();
         this._ballLaunched = true;
         const angle = -Math.PI / 2 + PhaserMath.FloatBetween(-0.4, 0.4);
-        if (this._balls.length > 0) {
-            const b = this._balls[0];
-            b.vx = Math.cos(angle) * BALL_SPEED_INIT;
-            b.vy = Math.sin(angle) * BALL_SPEED_INIT;
-        }
+        const b = this._balls[0];
+        b.vx = Math.cos(angle) * BALL_SPEED_INIT;
+        b.vy = Math.sin(angle) * BALL_SPEED_INIT;
+        this._syncControls();
     }
 
     // --------------------------------------------------------
@@ -424,6 +517,7 @@ export class GameScene extends Scene {
 
             // Brick collision
             this._checkBrickCollision(ball);
+            if (this._levelCleared) return;
 
             // Ball lost
             if (ball.y - BALL_RADIUS > GAME_HEIGHT) {
@@ -647,6 +741,7 @@ export class GameScene extends Scene {
                     else { this._drawBrickGraphic(brick.gfx, brick.hp, brick.color); playBrickHit(); }
                     laser.alive = false;
                     laser.gfx.destroy();
+                    if (this._levelCleared) return;
                     break;
                 }
             }
@@ -715,6 +810,7 @@ export class GameScene extends Scene {
             case 'wide':
                 state.activePowerups.widePaddle = true;
                 this._paddleW = PADDLE_WIDTH * 1.7;
+                this._setPaddleX(this._paddleX);
                 this._widePaddleTimer = 10;
                 break;
             case 'slow':
@@ -847,33 +943,24 @@ export class GameScene extends Scene {
 
     _handleGameOver() {
         // Freeze — UIScene shows overlay
+        this._releasePointers();
         for (const b of this._balls) { b.vx = 0; b.vy = 0; }
     }
 
     _handleLevelComplete() {
+        this._levelCleared = true;
+        this._releasePointers();
         playLevelComplete();
-        state.level++;
-        // Small delay, then restart level with same score/lives
-        this.time.delayedCall(1500, () => {
-            events.clearAll();
-            this.scene.restart();
-            this.scene.get('UIScene').scene.restart();
-        });
+        this.time.delayedCall(1500, () => this._restart(true));
     }
 
-    _restart() {
-        events.clearAll();
-        this.scene.restart();
+    _restart(nextLevel = false) {
+        this.scene.restart({ nextLevel });
         this.scene.get('UIScene').scene.restart();
     }
 
     _goToMenu() {
-        events.clearAll();
         this.scene.stop('UIScene');
         this.scene.start('SplashScene');
-    }
-
-    shutdown() {
-        this._offs.forEach(off => off());
     }
 }

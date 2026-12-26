@@ -3,8 +3,11 @@
 // ============================================================
 
 // --- Canvas ---
+export const VERSION     = '1.3.0';
+export const TOUCH_LAYOUT = matchMedia('(any-pointer: coarse)').matches &&
+    matchMedia('(orientation: portrait)').matches;
 export const GAME_WIDTH  = 1280;
-export const GAME_HEIGHT = 720;
+export const GAME_HEIGHT = TOUCH_LAYOUT ? 960 : 720;
 
 // --- Starting resources ---
 export const STARTING_SCORE = 0;

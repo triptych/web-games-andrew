@@ -284,12 +284,13 @@ const games = [
         description: 'Neon-drenched brick-breaker with synthwave aesthetics! Smash 8 rows of vivid neon bricks, build combo multipliers, and catch explosive powerups — wide paddle, multiball, laser cannon, and slow-mo. Particle explosions and a perspective grid backdrop set the mood.',
         icon: '🧱',
         folder: 'game-019',
-        version: '1.2.1',
+        version: '1.3.0',
         cssClass: 'synthwave-breakout',
         genre: 'arcade',
         tags: [
             { emoji: '🕹️', label: 'Arcade' },
             { emoji: '🖱️', label: 'Mouse' },
+            { emoji: '👆', label: 'Touch' },
             { emoji: '🌈', label: 'Synthwave' }
         ]
     },
