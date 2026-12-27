@@ -50,8 +50,8 @@ export class BattleView {
         if (alive.length <= 1) return fn(alive[0]?.ref);
         clear(this.cmdEl);
         this.say('Choose a target');
-        for (const f of alive) { const b = h('button', { class: 'btn' }, `${f.name}`, h('small', {}, `${f.hp}/${f.maxHp} ${ELEM_ICON[f.elem] ?? ''}`)); b.onclick = () => fn(f.ref); this.cmdEl.append(b); }
-        const back = h('button', { class: 'btn' }, '↩ Back'); back.onclick = () => this.menu(); this.cmdEl.append(back);
+        for (const f of alive) { const b = h('button', { class: 'btn' }, `${f.name}`, h('small', {}, `${f.hp}/${f.maxHp} ${ELEM_ICON[f.elem] ?? ''}`)); b.onclick = () => { if (!this.busy) fn(f.ref); }; this.cmdEl.append(b); }
+        const back = h('button', { class: 'btn' }, '↩ Back'); back.onclick = () => { if (!this.busy) this.menu(); }; this.cmdEl.append(back);
     }
     skillMenu() {
         const g = this.game, P = this.B.allies[0];
@@ -59,10 +59,10 @@ export class BattleView {
         for (const S of SKILLS.filter(s => g.p.level >= s.lv)) {
             const b = h('button', { class: 'btn' }, `${S.name}`, h('small', {}, `${S.sp} SP · ${S.desc}`));
             b.disabled = P.sp < S.sp;
-            b.onclick = () => { if (S.target === 'one') this.target(t => this.act({ type: 'skill', skill: S.id, target: t })); else this.act({ type: 'skill', skill: S.id }); };
+            b.onclick = () => { if (this.busy) return; if (S.target === 'one') this.target(t => this.act({ type: 'skill', skill: S.id, target: t })); else this.act({ type: 'skill', skill: S.id }); };
             this.cmdEl.append(b);
         }
-        const back = h('button', { class: 'btn' }, '↩ Back'); back.onclick = () => this.menu(); this.cmdEl.append(back);
+        const back = h('button', { class: 'btn' }, '↩ Back'); back.onclick = () => { if (!this.busy) this.menu(); }; this.cmdEl.append(back);
     }
     itemMenu() {
         const g = this.game;
@@ -73,14 +73,14 @@ export class BattleView {
             const s = g.s.inv[i];
             if (!s || seen.has(s.id)) continue;
             const it = ITEM[s.id];
-            if (!it.food || (!it.food.hp && !it.food.sp)) continue;
+            if (!it?.food || (!it.food.hp && !it.food.sp)) continue;
             seen.add(s.id); n++;
             const b = h('button', { class: 'btn' }, iconEl(this.ui.sprites, s.id, 20), ` ${it.name}`, h('small', {}, `×${g.count(s.id)} · ${it.food.hp ? '+' + it.food.hp + ' HP ' : ''}${it.food.sp ? '+' + it.food.sp + ' SP' : ''}`));
-            b.onclick = () => this.act({ type: 'item', id: s.id });
+            b.onclick = () => { if (!this.busy) this.act({ type: 'item', id: s.id }); };
             this.cmdEl.append(b);
         }
         if (!n) this.cmdEl.append(h('div', { class: 'muted wide' }, 'No food or potions in your backpack.'));
-        const back = h('button', { class: 'btn' }, '↩ Back'); back.onclick = () => this.menu(); this.cmdEl.append(back);
+        const back = h('button', { class: 'btn' }, '↩ Back'); back.onclick = () => { if (!this.busy) this.menu(); }; this.cmdEl.append(back);
     }
     act(action) {
         if (this.busy) return;
@@ -115,13 +115,13 @@ export class BattleView {
             case 'guard': this.say(`${name(e.a)} guards.`); sfx('guard'); wait = 280; break;
             case 'charge': this.say(`${name(e.a)} is winding up a big attack! 💢`); sfx('charge'); if (this.anim[e.a]) this.anim[e.a].flash = 0.6; break;
             case 'cast': this.say(`${name(e.a)} unleashes ${e.elem} power!`); sfx('cast'); this.sparks('p', ELEM_HUE[e.elem]); wait = 350; break;
-            case 'heal': this.disp[e.target] = Math.min(this.game.actorByRef(B, e.target).maxHp, (this.disp[e.target] ?? 0) + e.amt); this.float(e.target, '+' + e.amt, '#8ef08a'); this.say(`${name(e.target)} recovers ${e.amt} HP${e.item ? ` (${e.item})` : ''}.`); sfx('heal'); break;
+            case 'heal': this.disp[e.target] = Math.min((this.game.actorByRef(B, e.target)?.maxHp ?? this.disp[e.target] ?? 0), (this.disp[e.target] ?? 0) + e.amt); this.float(e.target, '+' + e.amt, '#8ef08a'); this.say(`${name(e.target)} recovers ${e.amt} HP${e.item ? ` (${e.item})` : ''}.`); sfx('heal'); break;
             case 'sp': this.float(e.target, '+' + e.amt + ' SP', '#9ac3ff'); sfx('heal'); break;
             case 'buff': this.say(`${name(e.target)}: ${e.text}`); sfx('buff'); break;
             case 'debuff': this.say(`${name(e.target)}: ${e.text}`); sfx('debuff'); this.float(e.target, e.text, '#d8a0ff'); break;
             case 'burn': this.disp[e.target] = Math.max(0, (this.disp[e.target] ?? 0) - e.dmg); this.float(e.target, `${e.dmg}`, '#d8a0ff'); wait = 300; break;
-            case 'die': this.anim[e.target].dying = 1; this.say(`${name(e.target)} ${e.target[0] === 'f' ? 'is defeated!' : 'falls!'}`); sfx(e.target[0] === 'f' ? 'defeat' : 'faint'); wait = 500; break;
-            case 'summon': this.disp[e.foe] = this.game.actorByRef(B, e.foe).hp; this.anim[e.foe] = { lunge: 0, flash: 1, dead: 0 }; this.say(`${name(e.a)} calls a ${e.name}!`); sfx('summon'); break;
+            case 'die': if (this.anim[e.target]) this.anim[e.target].dying = 1; this.say(`${name(e.target)} ${e.target[0] === 'f' ? 'is defeated!' : 'falls!'}`); sfx(e.target[0] === 'f' ? 'defeat' : 'faint'); wait = 500; break;
+            case 'summon': this.disp[e.foe] = (this.game.actorByRef(B, e.foe)?.hp ?? 0); this.anim[e.foe] = { lunge: 0, flash: 1, dead: 0 }; this.say(`${name(e.a)} calls a ${e.name}!`); sfx('summon'); break;
             case 'flee-ok': this.say('You got away safely!'); sfx('flee'); break;
             case 'flee-fail': this.say("Couldn't get away!"); sfx('deny'); break;
             case 'text': this.say(e.text); break;
@@ -136,7 +136,7 @@ export class BattleView {
         let text;
         if (B.over === 'win') {
             const r = B.rewards ?? { xp: 0, gold: 0, drops: [] };
-            text = `Victory! +${r.xp} XP, +${r.gold} gold${r.drops.length ? ', ' + r.drops.map(([id, n]) => `${n} ${ITEM[id].name}`).join(', ') : ''}.`;
+            text = `Victory! +${r.xp} XP, +${r.gold} gold${r.drops.length ? ', ' + r.drops.map(([id, n]) => `${n} ${ITEM[id]?.name ?? id}`).join(', ') : ''}.`;
             this.ui.audio.sfx('victory');
         } else if (B.over === 'lose') { text = 'You collapse… Everything goes dark.'; this.ui.audio.sfx('faint'); }
         else text = 'You got away.';
@@ -206,7 +206,7 @@ export class BattleView {
             const a = this.anim[al.ref]; if (!a) continue;
             const p = this.pos(al.ref, W, H);
             const look = al.ref === 'p' ? game.p.look : game.people[al.job].look;
-            const frame = a.lunge > 0 ? 3 : (B.over === 'lose' && al.ref === 'p' ? 0 : Math.floor(this.t * 2) % 2 ? 0 : 0);
+            const frame = a.lunge > 0 ? 3 : (B.over === 'lose' && al.ref === 'p' ? 0 : Math.floor(this.t * 2) % 2);
             const c = sp.person(look, 2, frame);
             const w = c.width * p.s, hh = c.height * p.s;
             const lx = a.lunge > 0 ? -Math.sin(a.lunge * Math.PI) * 10 : 0;
@@ -214,7 +214,7 @@ export class BattleView {
             g.fillStyle = 'rgba(0,0,0,0.25)'; g.beginPath(); g.ellipse(p.x, p.y + 2, w * 0.35, w * 0.1, 0, 0, 7); g.fill();
             g.globalAlpha = al.hp <= 0 ? 0.4 : 1;
             g.drawImage(c, Math.round(p.x - w / 2 + lx), Math.round(p.y - hh), w, hh);
-            if (a.flash > 0) { g.fillStyle = `rgba(255,80,80,${a.flash * 0.35})`; g.fillRect(p.x - w / 2, p.y - hh, w, hh); a.flash = Math.max(0, a.flash - dt * 4); }
+            if (a.flash > 0) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = a.flash * 0.8; g.drawImage(c, Math.round(p.x - w / 2 + lx), Math.round(p.y - hh), w, hh); g.globalCompositeOperation = 'source-over'; a.flash = Math.max(0, a.flash - dt * 4); }
             g.globalAlpha = 1;
             if (al.status.guard) T(p.x - w / 2 - 6, p.y - hh / 2, '🛡', { size: 16, stroke: null });
             this.hpBar(g, p.x - 22, p.y - hh - 10, 44, this.disp[al.ref] / al.maxHp, '#6fce6a');
@@ -222,11 +222,11 @@ export class BattleView {
             T(p.x, p.y - hh - 14, `${al.name} ${Math.max(0, Math.round(this.disp[al.ref]))}/${al.maxHp}`, { size: 11 });
         }
         // effects
-        this.fx = this.fx.filter(f => (f.t += dt) < (f.spark ? 0.5 : 1.1));
+        for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; if ((f.t += dt) >= (f.spark ? 0.5 : 1.1)) this.fx.splice(i, 1); } const counts = Object.create(null);
         for (const f of this.fx) {
             const p = this.pos(f.ref, W, H);
             if (f.spark) { g.fillStyle = `hsla(${f.hue},90%,65%,${1 - f.t * 2})`; g.fillRect(p.x + Math.cos(f.a) * f.v * f.t * 2, p.y - 16 + Math.sin(f.a) * f.v * f.t * 2, 2, 2); continue; }
-            const k = this.fx.filter(o => !o.spark && o.ref === f.ref && o.t < f.t).length;
+            const k = counts[f.ref] ?? 0; counts[f.ref] = k + 1;
             T(p.x, p.y - 44 - f.t * 18 - k * 12, f.text, { size: 16, color: f.color, alpha: Math.min(1, 2 - f.t * 1.8) });
         }
     }
