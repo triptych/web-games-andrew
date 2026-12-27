@@ -207,7 +207,8 @@ console.log('     render:', JSON.stringify(perf));
 await G('(() => { const f = g.foundry; g.controls.teleport(12, 14, 0); g.controls.walkTo([{ x: 12, z: 19.3 }]); })()');
 await until('g.roomKind === "works"', 300000);
 check(true, 'walking back into the lift takes you up to the Works');
-await frames(30);
+// the car rises into the Works, opens its gate and walks you out (works-lift.js)
+await until('!g.works.riding && !g.controls.route', 300000);
 check(await G('Math.hypot(g.controls.pos.x - g.works.liftOut.x, g.controls.pos.z - g.works.liftOut.z) < 0.5'), 'and you step out in front of it');
 check(await G('document.getElementById("foundry-hud").hidden'), 'the Foundry panel is put away');
 await shot('12-back');
