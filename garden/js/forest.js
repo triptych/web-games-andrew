@@ -68,7 +68,8 @@ void main() {
     float w = sin(p.x * 1.3 + uTime * 0.8 + sin(p.y * 0.9 + uTime * 0.5)) * sin(p.y * 1.1 - uTime * 0.6 + sin(p.x * 0.7));
     vec3 c = mix(uDeep, uSky, 0.3 + fres * 0.6 + w * 0.05);
     // fine glitter, not blobs: two quick ripples crossing, where the slow swell lifts them
-    float g = sin(p.x * 7.1 + p.y * 2.3 + uTime * 1.9) * sin(p.y * 8.3 - p.x * 1.7 - uTime * 1.6);
+    vec2 k = p + 0.7 * vec2(sin(p.y * 1.7 + uTime * 0.4), sin(p.x * 2.1 - uTime * 0.3)) + 0.3 * sin(p.yx * 4.3 + uTime);
+    float g = sin(k.x * 6.1 + k.y * 2.3 + uTime * 1.3) * sin(k.y * 7.3 - k.x * 1.7 - uTime * 1.1);
     c += pow(max(g, 0.0), 10.0) * smoothstep(0.0, 0.8, w) * uDay * 0.55;
     float f = smoothstep(uNear, uFar, distance(vW, cameraPosition));
     gl_FragColor = vec4(mix(c, uFog, f), mix(0.84, 1.0, f));
@@ -614,8 +615,9 @@ export class Forest {
         this.domeU.uTop.value.lerp(NIGHT_TOP, night * 0.5);
         this.domeU.uNight.value = night;
         this.hemi.color.copy(this.domeU.uTop.value).lerp(C('#ffffff'), 0.35);
-        this.hemi.intensity = 0.35 + 1.0 * day;
-        this.sun.intensity = sky?.sunElev > -0.05 ? 2.1 * sunUp * day : 0.45 * night;
+        // plenty of light off the sky and the grass: trunks, stones and walls in the shade keep their colours
+        this.hemi.intensity = 0.5 + 1.7 * day;
+        this.sun.intensity = sky?.sunElev > -0.05 ? 1.75 * sunUp * day : 0.45 * night;
         this.uni.uDapple.value = 0.9 * sunUp * day;
         // a little by day too, so blossom and lit windows stay bright in the shade
         this.uni.uGlow.value = 0.22 * day + night * 1.15;

@@ -670,7 +670,7 @@ function pickBiome(r, w) {
 }
 
 const GRASS = { blossom: C('#7fae4c'), bluebell: C('#5c8a40'), birch: C('#98b856'), meadow: C('#86bd4c') };
-const HAZE = { blossom: C('#f2b8cf'), bluebell: C('#7076d0'), birch: C('#e8e070'), meadow: C('#f4f0a0') };
+const HAZE = { blossom: C('#c8de88'), bluebell: C('#7076d0'), birch: C('#e8e070'), meadow: C('#f4f0a0') };
 const DIRT = C('#a08058'), MUD = C('#6a5a40'), BED = C('#4a5a38');
 
 const BIOMES = ['blossom', 'bluebell', 'birch', 'meadow'];
@@ -798,7 +798,7 @@ function ground(acc, x0, z0, step, shades) {
                 haze.g += HAZE[b].g * k;
                 haze.b += HAZE[b].b * k;
             }
-            // a haze of flowers in drifts: petals under the blossom, a blue mist of bluebells, primroses, buttercups
+            // a haze in drifts: pale new grass under the blossom (pink over green only looks like mud), a blue mist of bluebells, primroses, buttercups
             const drift = smoothstep(0.05, 0.45, fbm2(x * 0.09 + 7, z * 0.09 - 3, 3));
             tmp.lerp(haze, drift * (0.28 + w.bluebell * 0.35));
             tmp.multiplyScalar(0.9 + 0.12 * fbm2(x * 0.3, z * 0.3, 2));

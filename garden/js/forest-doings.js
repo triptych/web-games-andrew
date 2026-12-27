@@ -144,7 +144,7 @@ export class Doings {
         const c = new THREE.Color();
         this.lanterns.forEach((l, i) => {
             l.lit = !!this.forest.log[l.def.id];
-            this.orbs.setColorAt(i, l.lit ? c.set(l.def.accent).multiplyScalar(1.5) : c.set('#3c4a52'));
+            this.orbs.setColorAt(i, l.lit ? c.set(l.def.accent).offsetHSL(0, 0.25, -0.1) : c.set('#3c4a52'));
         });
         this.orbs.instanceColor.needsUpdate = true;
     }

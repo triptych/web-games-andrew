@@ -6,14 +6,16 @@
  * home with the button, and goes through again by walking (the wood is made
  * again). The fox: the garden's fox runs home through the door; in the wood it
  * greets you, follows, can be petted, and leads you to a place you haven't
- * found. Then a touch-only phone in portrait taps the ground to walk. Fails on
+ * found. The doings: every special place's things to touch, by real clicks and
+ * the Enter key; walks that go round trees; the fingerposts, the lanterns by the
+ * door, and that nothing is left behind on leaving. Then a touch-only phone in portrait taps the ground to walk. Fails on
  * any console or page error. Needs ?debug (the harness handle).
  *
  *   python3 -m http.server 8077            # from the REPO ROOT
  *   node garden/dev/foresttest.mjs
  *
  * Env: BASE, THREE_PKG (see browsertest.mjs), SHOTS=0 to skip screenshots,
- * ONLY=desktop|fox|phone to run one part.
+ * ONLY=desktop|fox|doings|phone to run one part.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -277,6 +279,205 @@ if (!ONLY || ONLY === 'fox') {
     check(await G(`${ff}.state !== 'lead'`), 'and it stops leading once you have found it');
     await shot('11-fox-arrived');
     check(errors.length === 0, 'no errors: ' + errors.join(' | '));
+    await ctx.close();
+}
+
+// ---------------------------------------------------------------- things to do
+if (!ONLY || ONLY === 'doings') {
+    const { ctx, page, G, until, frames, shot } = await open({ width: 1000, height: 640 });
+    await page.goto(`${BASE}/index.html?debug&enter&pr=0.6&t=0.4&fox=0&w=clear`);
+    await until('g?.entered', 240000);
+    await G('g.throughDoor(true, "forest")');
+    await until(inForest, 60000);
+    await frames(10);
+    const D = 'g.forest.doings';
+    // software GL draws a frame or two a second: play is stepped here at a steady 20 updates a second
+    const step = (s) => page.evaluate((s) => {
+        const g = window.__garden;
+        for (let i = 0; i < s * 20; i++) {
+            g.controls.update(0.05);
+            g.forest.update(0.05, (window.__ft = (window.__ft ?? 1000) + 0.05), g.camera, g.sky.state);
+        }
+    }, s);
+    const hint = () => page.evaluate(() => document.getElementById('hint').textContent);
+    const spots = await page.evaluate(async () => {
+        const land = await import('./garden/js/forest-land.js');
+        const out = {};
+        for (let r = 0; r < 14; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) {
+            const f = land.featureIn(i, j);
+            if (f && !out[f.kind]) out[f.kind] = { x: f.x, z: f.z, r: f.r, R: f.R, yaw: f.yaw };
+        }
+        return out;
+    });
+    const go = async (x, z, tx, tz) => {
+        await G(`(() => { const c = g.controls, F = g.forest; c.teleport(${x}, ${z}, ${Math.atan2(x - tx, z - tz)}); F._chunks(c.pos, true); })()`);
+        await step(0.6);
+    };
+    // aim at a thing with the head, and click it with the mouse
+    const click = async (id, n = 0) => {
+        const xy = await page.evaluate(([id, n]) => {
+            const g = window.__garden, c = g.controls, F = g.forest;
+            const th = F.doings.things().filter((t) => t.id === id).sort((a, b) => Math.hypot(a.x - c.pos.x, a.z - c.pos.z) - Math.hypot(b.x - c.pos.x, b.z - c.pos.z))[n];
+            if (!th) return null;
+            const dx = th.x - c.pos.x, dz = th.z - c.pos.z;
+            c.yaw = Math.atan2(-dx, -dz);
+            c.pitch = Math.atan2(th.y - c.eyeY, Math.hypot(dx, dz)) + 0.02;
+            c.update(0.001);
+            g.camera.updateMatrixWorld();
+            const p = g.camera.position.clone().set(th.x, th.y, th.z).project(g.camera);
+            return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight };
+        }, [id, n]);
+        check(xy, `there is a ${id} to touch`);
+        await page.mouse.click(xy.x, xy.y);
+        await step(4);
+    };
+    const at = async (kind, d) => {
+        const f = spots[kind];
+        await go(f.x + Math.sin(f.yaw) * d, f.z + Math.cos(f.yaw) * d, f.x, f.z);
+    };
+
+    // the lanterns by the door
+    check(await G(`${D}.lanterns.every((l) => !l.lit)`), 'the seven lanterns are dark on a first visit');
+    await go(0, 9, 0, 0);
+    await G(`g.controls.walkTo([{ x: g.forest.doings.lanterns[4].x + 1, z: g.forest.doings.lanterns[4].z + 1.6 }])`);
+    await step(4);
+    await click('lantern');
+    check(await G('g.forest.fox.state === "lead" && g.forest.fox.lead.asked'), `a lantern sends the fox to lead you to its place (“${await hint()}”)`);
+
+    // each place, by the mouse
+    await at('cottage', 8);
+    check(await G(`${D}.lanterns.filter((l) => l.lit).length === 1`), 'finding a place lights its lantern');
+    check(/Knock/.test(await hint()), `you are told what there is to do (“${await hint()}”)`);
+    await click('door');
+    check(/^Knock, knock/.test(await hint()), `knocking at the cottage walks you to the door and gets an answer (“${await hint()}”)`);
+    await click('window');
+    check(await G(`${D}.count.window >= 0`), 'you can peep in at the window');
+    await shot('12-cottage');
+    await at('picnic', 3);
+    for (const id of ['teapot', 'cake', 'bear']) {
+        await click(id);
+        check(await G(`${D}.count.${id} >= 0`), `the ${id} answers (“${await hint()}”)`);
+    }
+    await at('fairyring', 1);
+    await step(1);
+    check(await G('g.controls.gravity < 0.5'), 'inside the fairy ring you weigh next to nothing');
+    await at('fairyring', 5);
+    await step(1);
+    check(await G('g.controls.gravity === 1'), 'and outside it you are yourself again');
+    await click('toadstool');
+    check(await G(`${D}.count.toadstool >= 0`), 'the toadstools ring');
+    await at('stones', 3.2);
+    const nStones = await G('g.forest.doings.things().filter((t) => t.id === "stone").length');
+    // by the keyboard: turn to each and press Enter
+    for (let k = 0; k < nStones; k++) {
+        await page.evaluate((k) => {
+            const g = window.__garden, c = g.controls;
+            const th = g.forest.doings.things().filter((t) => t.id === 'stone')[k];
+            const f = th.f, dx = th.x - f.x, dz = th.z - f.z, l = Math.hypot(dx, dz);
+            c.teleport(f.x + (dx / l) * 3, f.z + (dz / l) * 3, Math.atan2(-dx, -dz));
+        }, k);
+        await page.keyboard.press('Enter');
+        await step(0.3);
+        if (k === nStones - 2) check(/One stone/.test(await hint()), 'the stones keep count of the ones still silent');
+    }
+    check(/whole ring sings/.test(await hint()), `Enter wakes the standing stones, and all ${nStones} together sing`);
+    await step(1.5);
+    await shot('13-stones');
+    await at('well', 4);
+    for (let k = 0; k < 3; k++) {
+        await click('well');
+        await step(1);
+        check(/petals|firefl|fox|already/i.test(await hint()), `wish ${k + 1} is granted (“${await hint()}”)`);
+    }
+    await at('elder', 7);
+    await click('bench');
+    await step(2);
+    check(await G(`!!${D}.seat && g.camera.position.y < g.controls.eyeY - 0.25`), 'you can sit on the bench under the Elder Blossom');
+    await shot('14-bench');
+    await page.keyboard.down('w');
+    await step(0.5);
+    await page.keyboard.up('w');
+    await step(2);
+    check(await G(`!${D}.seat && Math.abs(g.camera.position.y - g.controls.eyeY) < 0.1`), 'and get up by walking off');
+    await go(spots.elder.x + 3, spots.elder.z, spots.elder.x, spots.elder.z);
+    await click('bark');
+    check(await G(`${D}.count.bark >= 0`), 'you can lay a hand on the tree');
+
+    // the pond: a click on the water skips a stone
+    await at('pond', spots.pond.R + 4);
+    const w = await page.evaluate(({ x, z }) => {
+        const g = window.__garden, c = g.controls;
+        c.pitch = -0.3;
+        c.update(0.001);
+        g.camera.updateMatrixWorld();
+        const p = g.camera.position.clone().set(x, 0, z).project(g.camera);
+        return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight };
+    }, spots.pond);
+    await page.mouse.click(w.x, w.y);
+    await step(0.8);
+    check(await G(`${D}.rings.some((r) => r.m.visible)`), 'a click on the water skips a stone, with ripples');
+    await shot('15-pond');
+    await step(2);
+    check(/skip|Plop/.test(await hint()), `and counts the skips (“${await hint()}”)`);
+
+    // all seven found: back at the door the lanterns burn
+    check(await G(`${D}.lanterns.every((l) => l.lit)`), 'all seven lanterns are lit once every kind of place is found');
+    await go(0, 9, 0, 0);
+    await step(4);
+    check(/All seven/.test(await hint()), 'and the wood marks it when you come back to the door');
+    await shot('16-lanterns');
+
+    // walks go round what is in the way: from every side of a clearing across to the other
+    const walks = await page.evaluate(() => {
+        const g = window.__garden, c = g.controls, F = g.forest;
+        let bad = 0, n = 0;
+        for (const [cx, cz] of [[60, 60], [-70, 30], [40, -90]]) {
+            c.teleport(cx, cz, 0);
+            F._chunks(c.pos, true);
+            for (let k = 0; k < 6; k++) {
+                const a = k * 1.05, free = (x, z) => F.world.island.heightAt(x, z) > 0.6 && !F.world.collidersNear(x, z).some((o) => Math.hypot(x - o.x, z - o.z) < o.r + 0.6);
+                const A = [cx + Math.sin(a) * 14, cz + Math.cos(a) * 14], B = [cx - Math.sin(a) * 14, cz - Math.cos(a) * 14];
+                if (!free(...A) || !free(...B)) continue;
+                n++;
+                c.teleport(...A, 0);
+                c.walkTo([{ x: B[0], z: B[1] }]);
+                for (let i = 0; i < 600 && c.route; i++) c.update(0.05);
+                if (Math.hypot(c.pos.x - B[0], c.pos.z - B[1]) > 0.8) bad++;
+            }
+        }
+        return { n, bad };
+    });
+    check(walks.n >= 8 && walks.bad === 0, `clicked walks through the trees all arrive (${walks.n - walks.bad} of ${walks.n})`);
+
+    // the trails: each starts in its clearing, ends on a footpath, and nothing stands on it
+    const trails = await page.evaluate(async () => {
+        const land = await import('./garden/js/forest-land.js');
+        const F = window.__garden.forest;
+        let n = 0, off = 0, blocked = 0;
+        for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+            const f = land.featureIn(i, j);
+            if (!f || f.kind === 'pond') continue;
+            land.trailsNear(f.x, f.z);
+            if (!f.trail) continue;
+            n++;
+            F._chunks({ x: f.x, z: f.z }, true);
+            for (const p of f.trail.pts.slice(2)) {
+                if (land.pathAt(p.x, p.z) < 0.9) off++;
+                if (F.world.collidersNear(p.x, p.z).some((o) => Math.hypot(p.x - o.x, p.z - o.z) < o.r + 0.32)) blocked++;
+            }
+        }
+        return { n, off, blocked };
+    });
+    check(trails.n >= 3 && !trails.off && !trails.blocked, `trails lead from the footpaths to the places, clear all the way (${JSON.stringify(trails)})`);
+
+    // leaving from inside the fairy ring leaves nothing behind
+    await at('fairyring', 1);
+    await step(0.5);
+    const mem0 = await G('g.renderer?.info?.memory?.geometries ?? -1');
+    await page.click('#forest-home');
+    await until('!g.below', 60000);
+    check(await G(`g.controls.gravity === 1 && ${D}.later.length === 0 && ${D}.parts.length === 0`), 'leaving from the fairy ring gives you your weight back');
+    check(errors.length === 0, `no errors (${mem0} geometries)` + errors.join(' | '));
     await ctx.close();
 }
 
