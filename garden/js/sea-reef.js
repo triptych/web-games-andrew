@@ -85,9 +85,11 @@ varying vec3 vWP; varying float vWNy; varying float vGlow;
 ${CAUSTIC}`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 float cst = caustic(vWP.xz, uTime) * uCaustic * clamp(vWNy * 0.8 + 0.25, 0.0, 1.0) * exp(vWP.y * 0.04);
-totalEmissiveRadiance += diffuseColor.rgb * cst * vec3(0.9, 1.05, 1.1) + diffuseColor.rgb * vGlow * uGlow;`);
+totalEmissiveRadiance += diffuseColor.rgb * cst * vec3(0.9, 1.05, 1.1) + diffuseColor.rgb * vGlow * uGlow;
+// light scattered back from the water all round: what faces sideways (a hull, an anchor) isn't black against the blue
+totalEmissiveRadiance += diffuseColor.rgb * uCaustic * 0.6 * (1.0 - clamp(vWNy, 0.0, 1.0));`);
     };
-    m.customProgramCacheKey = () => 'garden-reef-1';
+    m.customProgramCacheKey = () => 'garden-reef-2';
     return m;
 }
 

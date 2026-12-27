@@ -341,6 +341,7 @@ if (!ONLY || ONLY === 'desktop') {
     const pos = await G('({ x: g.controls.pos.x, z: g.controls.pos.z })');
     check(Math.hypot(pos.x - st.x, pos.z - st.z) < 0.5, 'Esc brings you back to the fountain');
     check(await page.isHidden('#sea'), 'the porthole is gone');
+    check(await page.evaluate(() => { const h = document.getElementById('hint'); return h.classList.contains('faded') || !/arrow|sea log/.test(h.textContent); }), 'and nothing said down there is still up');
     check(await G('g.undersea.chunks.size') === 0 && await G('g.undersea.life.items.length') === 0, 'the sea is let go');
     await until('g.fountainSub.state === "circle"', 300000);
     check(true, 'the submarine bobs up and carries on round the fountain');

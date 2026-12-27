@@ -479,6 +479,7 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this.drag = null;
         this.course = null;
         this.sound?.stop();
+        $('hint').classList.add('faded');     // what was said down there means nothing up here
         this.life.clear();
         for (const ch of this.chunks.values()) this._drop(ch);
         this.chunks.clear();
