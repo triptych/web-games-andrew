@@ -109,7 +109,19 @@ await page.keyboard.up('s');
 check(true, 'S brakes the cart to a stand');
 await until('g.mine.v > 0.8');
 check(true, 'and let go, it rolls on by itself');
-await G('g.mine.s = 900');
+// the same by the buttons on the screen, with a held press; and they keep out of the way
+const hold = async (id, expr) => {
+    const b = await page.locator(id).boundingBox();
+    check(b.width >= 44 && b.height >= 44, `${id} is big enough to press (${Math.round(b.width)}x${Math.round(b.height)})`);
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await until(expr);
+    await page.mouse.up();
+    check(await G('g.mine.held.size') === 0, `${id} works while it is held`);
+};
+await G('(g.mine.s = 900, g.mine.v = 0)');
+await hold('#cart-hurry', 'g.mine.v > 6.5');
+await hold('#cart-brake', 'g.mine.v < 0.05');
 await page.keyboard.press(' ');
 check(await G('g.mine.crystals.chime > 0'), 'the bell sets the gems ringing');
 const drawn = await G('g.mine.stretches.map((p) => +p.on).join("")');
@@ -135,11 +147,12 @@ const at = await page.evaluate(() => {
 await page.mouse.click(at.x, at.y);
 await until("g.mine.state === 'riding'");
 check(await G('g.mine.dir') === -1, 'a click on the cart takes you home');
-await G('g.mine.s = 45');
+check((await page.textContent('#cart-skip')).includes('station'), 'the skip button knows which way you are going');
+await page.click('#cart-skip');
 await until("g.place === 'cove' && !g.below");
-await G('g.mine.s = 12');
 // (this waited for the state 'free', which the station never shows: the cart is parked, 'idle', in the same call)
 await until("g.mine.state === 'idle'");
+check(await page.locator('#cart-ride').isHidden(), 'the ride buttons are put away');
 check(await G('g.place') === 'cove' && await G('!g.controls.seated'), 'back at the station');
 check(await page.evaluate(() => /Station/i.test(document.getElementById('hud').textContent)), 'and the sign says so');
 await G('g.travelToGarden()');
@@ -160,5 +173,16 @@ await G('g.travelToGarden(true)');
 await until("g.place === 'garden'");
 await page.waitForTimeout(1500);
 check(await G('!g.mine && !g.below && !g.controls.seated'), 'you can leave from the cart at any moment');
+check(await page.locator('#cart-ride').count() === 0, 'and its buttons go with it');
+// the mine is built afresh for every visit: nothing of the last one may stay on the GPU
+const before = await G('g.renderer.info.memory.geometries');
+await G('g.travelToCove()');
+await until("g.place === 'cove'");
+await page.waitForTimeout(1500);
+await G('g.travelToGarden()');
+await until("g.place === 'garden'");
+await page.waitForTimeout(1500);
+const after = await G('g.renderer.info.memory.geometries');
+check(after - before < 4, `another visit leaves nothing behind (${before} → ${after} geometries)`);
 check(errors.length === 0, 'no console errors' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
 await browser.close();

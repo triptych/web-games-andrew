@@ -147,6 +147,7 @@ export class Mine {
         this.onEvent = null;        // (name, data) => void, for the host
         this._onKey = (e) => this._key(e);
         this._onBlur = () => this.held.clear();
+        this._buttons();
         this.sky = { color: new THREE.Color(0.5, 0.65, 0.95), amount: 1, flash: 0 };
     }
 
@@ -180,6 +181,8 @@ export class Mine {
         this.scene.environment = this.envRT.texture;
         this.scene.environmentIntensity = 0.12;
         pm.dispose();
+        // the lamps were only there to be photographed
+        for (const o of e.children) o.geometry.dispose(), o.material.dispose();
     }
 
     _track() {
@@ -723,6 +726,65 @@ export class Mine {
         this.onEvent?.('board', { dir });
     }
 
+    /** Brake, skip and hurry on the screen while the cart rolls, set out like the Violet Line's doze button. */
+    _buttons() {
+        const row = this.row = document.createElement('div');
+        row.id = 'cart-ride';
+        row.hidden = true;
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', 'The mine cart');
+        const make = (id, text, label) => {
+            const b = document.createElement('button');
+            b.className = 'btn';
+            b.id = id;
+            b.type = 'button';
+            b.textContent = text;
+            if (label) b.setAttribute('aria-label', label);
+            b.style.cssText = 'min-height:44px;padding:.5em .85em;background:rgba(10,13,26,.72);white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+            row.append(b);
+            return b;
+        };
+        const hold = (b, name) => {
+            const set = (on) => {
+                if (on && this.state === 'riding') this.held.add(name);
+                else this.held.delete(name);
+                b.style.borderColor = this.held.has(name) ? 'var(--gold)' : '';
+            };
+            b.addEventListener('pointerdown', (e) => {
+                if (e.button) return;
+                b.setPointerCapture?.(e.pointerId);
+                set(true);
+            });
+            for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(n, () => set(false));
+            b.addEventListener('contextmenu', (e) => e.preventDefault());
+            for (const n of ['keydown', 'keyup']) {
+                b.addEventListener(n, (e) => {
+                    if (e.key !== ' ' && e.key !== 'Enter') return;
+                    e.preventDefault();
+                    set(n === 'keydown');
+                });
+            }
+            return b;
+        };
+        hold(make('cart-brake', 'Brake', 'Brake, hold'), 'brake');
+        this.skipBtn = make('cart-skip', '');
+        this.skipBtn.addEventListener('click', () => this.skip());
+        hold(make('cart-hurry', 'Hurry', 'Hurry, hold'), 'hurry');
+        document.body.append(row);
+    }
+
+    _showButtons() {
+        const on = this.state === 'riding';
+        if (on === this.row.hidden) {
+            this.row.hidden = !on;
+            this.row.style.cssText = on ? 'position:fixed;left:50%;bottom:calc(104px + var(--safe-b));transform:translateX(-50%);z-index:7;display:flex;gap:8px' : '';
+            if (on) this.skipBtn.textContent = `Skip to ${this.dir > 0 ? 'the Heartfire' : 'the station'}`;
+            else if (this.row.contains(document.activeElement)) document.activeElement.blur();
+        }
+        // (kept in its place, so the other two don't shift under a thumb)
+        if (on) this.skipBtn.style.visibility = this._canSkip() ? '' : 'hidden';
+    }
+
     // ---- the rider's hands: the brake, the bell and a look around, from the keyboard
 
     _listen(on) {
@@ -760,9 +822,13 @@ export class Mine {
 
     /** Had enough: on to the end of the line (the host covers the jump, then calls jump()). */
     skip() {
-        if (this.state !== 'riding' || this.skipping || (this.dir > 0 ? this.s > END_S - 30 : this.s < 14)) return;
+        if (!this._canSkip()) return;
         this.skipping = true;
         this.onEvent?.('skip');
+    }
+
+    _canSkip() {
+        return this.state === 'riding' && !this.skipping && (this.dir > 0 ? this.s < END_S - 30 : this.s > 14);
     }
 
     jump() {
@@ -825,7 +891,7 @@ export class Mine {
             let target = speedAt(this.s) * (home ? 1.45 : 1);
             target = Math.max(target, home ? 1.4 : 0.9);
             // the rider's say: lean on it, or on the brake (held, it stops: there is a lot to look at)
-            const push = this.held.has('w') || this.held.has('arrowup'), brake = this.held.has('s') || this.held.has('arrowdown');
+            const push = this.held.has('hurry') || this.held.has('w') || this.held.has('arrowup'), brake = this.held.has('brake') || this.held.has('s') || this.held.has('arrowdown');
             if (brake) target = 0;
             else if (push) target *= home ? 1.25 : 1.5;
             if (this.dir > 0 && this.s > END_S - 8) target = Math.min(target, 0.45 + (END_S - this.s) * 0.45);
@@ -881,6 +947,7 @@ export class Mine {
             }
         }
 
+        this._showButtons();
         this._cull();
         // ambience by position
         const s = this.s;
@@ -940,6 +1007,7 @@ export class Mine {
         for (const w of this.cart.wheels) w.rotation.x = 0;
         this.cart.lantern.rotation.z = 0;
         this.state = 'idle';
+        this._showButtons();
         this.inside = false;
     }
 
@@ -947,6 +1015,7 @@ export class Mine {
     dispose() {
         const cart = this.cart.group;
         this._listen(false);
+        this.row.remove();
         // the wood, iron and brass are the garden's own: throwing them out made it upload every one again
         const seen = new Set(Object.values(this.env.mats).filter((m) => m?.isMaterial));
         const keep = new Set();
