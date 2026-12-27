@@ -13,7 +13,7 @@ import { rng, clamp, lerp } from './util.js';
 
 const V3 = THREE.Vector3;
 const UP = new V3(0, 1, 0);
-const _q = new THREE.Quaternion(), _d = new V3(), _s = new V3();
+const _q = new THREE.Quaternion(), _d = new V3(), _s = new V3(), _e = new THREE.Euler();
 
 const PAINT = rusty('#46625a', 0.62, 0.9);
 const PAINT2 = rusty('#6a6a5a', 0.7, 1.1);
@@ -34,6 +34,10 @@ export class Robot {
         this.mesh = new THREE.Mesh(acc.build(), material);
         this.mesh.frustumCulled = false;
         scene.add(this.mesh);
+        this.head = new THREE.Mesh(this.headAcc.build(), material);
+        this.H.decompose(this.head.position, this.slump = new THREE.Quaternion(), _s);
+        this.head.quaternion.copy(this.slump);
+        scene.add(this.head);
         this._stencil();
         this._glows();
         // generous targets to click
@@ -45,7 +49,17 @@ export class Robot {
             scene.add(m);
             this.hits.push(m);
         }
+        // the hand that lies palm up: once the giant is awake it will carry you
+        this.palmAt = new V3(-14.8, this.floorY + 2, 15.4);
+        const palm = new THREE.Mesh(new THREE.BoxGeometry(6, 3.4, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        palm.position.copy(this.palmAt);
+        palm.userData.kind = 'palm';
+        scene.add(palm);
+        this.hits.push(palm);
         this.wake = 0;
+        this.awake = false;
+        this.rise = 0;       // 0 slumped .. 1 head up
+        this.look = 0;       // which way the head is turned
     }
 
     /** A box from a to b (its long axis), w x d across. */
@@ -160,16 +174,18 @@ export class Robot {
         acc.add(cyl(12), at(0, 16, -1.5, 0, 1.8, 2.2, 1.8), { colorFn: DARK });
         const H = at(0, 18, -1.2, 0.25, 1, 1, 1, 0.75, 0.28);
         this.H = H;
-        const ha = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, tx = 0, tz = 0) => H.clone().multiply(mat(x, y, z, ry, sx, sy, sz, tx, tz));
-        acc.box(8, 6.5, 7, ha(0, 0, 0), { colorFn: PAINT });
-        acc.box(6.4, 1.4, 0.6, ha(0, 3.6, 3.35), { color: C('#080808') });
-        acc.box(8.4, 0.6, 7.4, ha(0, 6.3, 0), { colorFn: PAINT2 });
-        for (let k = -2; k <= 2; k++) acc.box(0.25, 1.6, 0.3, ha(k * 0.7, 0.8, 3.5), { colorFn: DARK });
-        for (const s of [-1, 1]) acc.add(cyl(14), ha(s * 4.1, 3.2, 0, 0, 1.4, 0.6, 1.4, 0, Math.PI / 2 * s), { colorFn: DARK });
-        acc.add(cyl(5), ha(2.5, 6.6, -1.5, 0, 0.12, 4, 0.12, 0.2, -0.9), { colorFn: DARK });
-        acc.add(sphere(8, 6), ha(-1.7, 4.3, 3.55, 0, 0.62), { color: C('#1a1410') });
-        acc.add(sphere(8, 6), ha(1.7, 4.3, 3.55, 0, 0.62), { color: C('#ffb050'), glow: 4, flick: 0.37 });
-        this.eyeAt = new V3(1.7, 4.3, 4.2).applyMatrix4(H);
+        {
+            const ha = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, tx = 0, tz = 0) => mat(x, y, z, ry, sx, sy, sz, tx, tz);
+            const acc = (this.headAcc = new Acc());   // the head is its own piece, so that it can lift
+            acc.box(8, 6.5, 7, ha(0, 0, 0), { colorFn: PAINT });
+            acc.box(6.4, 1.4, 0.6, ha(0, 3.6, 3.35), { color: C('#080808') });
+            acc.box(8.4, 0.6, 7.4, ha(0, 6.3, 0), { colorFn: PAINT2 });
+            for (let k = -2; k <= 2; k++) acc.box(0.25, 1.6, 0.3, ha(k * 0.7, 0.8, 3.5), { colorFn: DARK });
+            for (const s of [-1, 1]) acc.add(cyl(14), ha(s * 4.1, 3.2, 0, 0, 1.4, 0.6, 1.4, 0, Math.PI / 2 * s), { colorFn: DARK });
+            acc.add(cyl(5), ha(2.5, 6.6, -1.5, 0, 0.12, 4, 0.12, 0.2, -0.9), { colorFn: DARK });
+            acc.add(sphere(8, 6), ha(-1.7, 4.3, 3.55, 0, 0.62), { color: C('#1a1410') });
+            acc.add(sphere(8, 6), ha(1.7, 4.3, 3.55, 0, 0.62), { color: C('#ffb050'), glow: 4, flick: 0.37 });
+        }
         this.headAt = new V3(0, 3, 0).applyMatrix4(H);
     }
 
@@ -259,7 +275,31 @@ export class Robot {
         this.coreLight = new THREE.PointLight(0x6affd0, 120, 40, 1.4);
         this.coreLight.position.copy(this.coreAt).add(new V3(0, 0, 3));
         this.eyeLight = new THREE.PointLight(0xffa040, 30, 14, 1.6);
-        this.eyeLight.position.copy(this.eyeAt).add(new V3(0, -0.3, 1.2));
+        this.eyeLight.position.set(1.7, 4, 5.4);
+        this.head.add(this.eyeLight);
+        // awake: both eyes lit, and the four memory cogs turning in the chest
+        this.eyeMat = new THREE.MeshBasicMaterial({ color: 0xffc070 });
+        this.eyes = new THREE.Group();
+        for (const s of [-1, 1]) {
+            const e = new THREE.Mesh(new THREE.SphereGeometry(0.72, 12, 8), this.eyeMat);
+            e.position.set(s * 1.7, 4.3, 3.5);
+            this.eyes.add(e);
+        }
+        this.eyes.visible = false;
+        this.head.add(this.eyes);
+        this.cogs = new THREE.Group();
+        this.cogs.matrixAutoUpdate = false;
+        this.cogs.matrix.copy(this.T);
+        this.cogMat = new THREE.MeshStandardMaterial({ color: 0xd8a040, emissive: 0xff9a30, emissiveIntensity: 0.9, roughness: 0.4, metalness: 0.3 });
+        [[-2.4, 10], [2.6, 10.2], [-2.6, 5.6], [2.8, 5.4]].forEach(([x, y]) => {
+            const c = new THREE.Mesh(gearGeo(0), this.cogMat);
+            c.position.set(x, y, 5.1);
+            c.rotation.x = Math.PI / 2;
+            c.scale.setScalar(1.15);
+            this.cogs.add(c);
+        });
+        this.cogs.visible = false;
+        this.scene.add(this.cogs);
         // the crater's own light, from the glowing ground
         this.craterLight = new THREE.PointLight(0x5affd0, 400, 150, 1.2);
         this.craterLight.position.set(0, F + 12, 16);
@@ -288,7 +328,7 @@ void main() {
         }));
         this.column.frustumCulled = false;
         this.column.renderOrder = 2;
-        this.scene.add(this.core, this.coreLight, this.eyeLight, this.craterLight, this.column);
+        this.scene.add(this.core, this.coreLight, this.craterLight, this.column);
     }
 
     /** Touched: the eye flares and the core brightens for a moment. */
@@ -296,14 +336,33 @@ void main() {
         this.wake = 1;
     }
 
-    update(dt, t, flick) {
+    /** Its memory cogs are back: the head comes up and the gears turn. `instant` when it was woken on an earlier visit. */
+    awaken(instant = false) {
+        this.awake = true;
+        this.eyes.visible = this.cogs.visible = true;
+        if (instant) this.rise = 1;
+        else this.wake = 1;
+    }
+
+    /** `p` is where you are: once awake, it watches you. */
+    update(dt, t, flick, p) {
         this.wake = Math.max(0, this.wake - dt * 0.35);
         const pulse = 0.75 + 0.25 * Math.sin(t * 1.2);
         this.coreMat.color.setRGB(0.4 * pulse, 1.0 * pulse, 0.85 * pulse).multiplyScalar(1 + this.wake * 2);
         this.core.rotation.y += dt * 0.4;
         this.core.rotation.x += dt * 0.23;
+        if (this.awake) {
+            this.rise = Math.min(1, this.rise + dt / 5);
+            const want = p && p.z > -8 ? clamp(Math.atan2(p.x - this.head.position.x, p.z - this.head.position.z), -1, 1) : 0;
+            this.look += (want - this.look) * Math.min(1, dt * 1.2);
+            const k = this.rise * this.rise * (3 - 2 * this.rise);
+            _q.setFromEuler(_e.set(0.16 + Math.sin(t * 0.5) * 0.02, this.look, 0, 'YXZ'));
+            this.head.quaternion.slerpQuaternions(this.slump, _q, k);
+            this.cogs.children.forEach((c, i) => (c.rotation.y += dt * (i % 2 ? -1 : 1) * (0.5 + k)));
+            this.eyeMat.color.setRGB(1, 0.72, 0.4).multiplyScalar(0.5 + k * 1.6);
+        }
         this.coreLight.intensity = (90 + 40 * pulse) * (1 + this.wake * 2);
-        this.eyeLight.intensity = 30 * flick(t, 0.37) * (1 + this.wake * 4);
+        this.eyeLight.intensity = (this.awake ? 45 : 30 * flick(t, 0.37)) * (1 + this.wake * 4);
         this.craterLight.intensity = 360 + 80 * Math.sin(t * 1.2);
         this.columnU.uTime.value = t;
     }

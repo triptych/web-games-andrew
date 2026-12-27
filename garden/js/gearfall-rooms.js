@@ -39,9 +39,14 @@ export function buildBuilding(ctx, b) {
         ctx.cols.push({ x: p.x, z: p.z, r: rad });
     };
     const colLine = (ax, az, bx, bz, rad = 0.22) => {
-        const L = Math.hypot(bx - ax, bz - az);
+        // the end circles stop flush with the end of the wall, so a doorway is as wide to walk through as it looks
+        const L = Math.hypot(bx - ax, bz - az), e = Math.min(0.5, rad / Math.max(L, 1e-3));
         const n = Math.max(1, Math.ceil(L / 0.38));
-        for (let i = 0; i <= n; i++) col(lerp(ax, bx, i / n), lerp(az, bz, i / n), rad);
+        for (let i = 0; i <= n; i++) {
+            const k = e + (1 - 2 * e) * (i / n);
+            col(lerp(ax, bx, k), lerp(az, bz, k), rad);
+            if (e === 0.5) break;
+        }
     };
     const light = (lx, ly, lz, o = {}) => {
         const p = W(lx, lz);
@@ -62,7 +67,7 @@ export function buildBuilding(ctx, b) {
 
     // ----------------------------------------------------------- the outside walls, with their openings
     // openings are { a, b, y0, y1 } along a wall's run; y0 = 0 is a doorway
-    const dw = kind === 'house' || kind === 'shack' ? 1.1 : kind === 'flat' ? 1.5 : kind === 'warehouse' ? 1.2 : 2.4;
+    const dw = kind === 'house' || kind === 'shack' ? 1.35 : kind === 'flat' ? 1.5 : kind === 'warehouse' ? 1.2 : 2.4;
     const doorX = clamp(r.range(-w / 2 + 1.6, w / 2 - 1.6) * (kind === 'tower' || kind === 'office' ? 0.2 : 0.7), -w / 2 + dw / 2 + 0.6, w / 2 - dw / 2 - 0.6);
     const doorH = Math.min(gH - 0.4, kind === 'tower' || kind === 'office' || kind === 'shop' ? 2.8 : 2.15);
     const front = [{ a: doorX - dw / 2, b: doorX + dw / 2, y0: 0, y1: doorH, door: true }];
@@ -138,7 +143,7 @@ export function buildBuilding(ctx, b) {
             const s = lerp(op.a, op.b, r());
             const off = out * r.range(0.25, 1.1) * (r() < 0.5 ? 1 : -1);
             const lx = alongX ? s : fixed + off, lz = alongX ? fixed + off : s;
-            acc.add(quad(), at(lx, 0.02, lz, r() * TAU, r.range(0.06, 0.2), 1, r.range(0.05, 0.16)), { color: GLASS, inside: 0.6 });
+            acc.add(quad(), at(lx, 0.027 + i * 0.002, lz, r() * TAU, r.range(0.06, 0.2), 1, r.range(0.05, 0.16)), { color: GLASS, inside: 0.6 });
         }
     };
     wallRun('front', front);
@@ -159,8 +164,8 @@ export function buildBuilding(ctx, b) {
             acc.box(lw * 0.95, 0.05, op.y1 - 0.06, at(op.a + lw / 2 + r.range(-0.2, 0.2), 0.03, d / 2 - T - 1.2 - r() * 0.4, r.range(-0.3, 0.3)), { color: leafCol, inside: 1 });
         }
         // the frame
-        acc.box(0.08, op.y1, T + 0.04, at(op.a - 0.04, 0, d / 2 - T / 2), { color: WOOD_D });
-        acc.box(0.08, op.y1, T + 0.04, at(op.b + 0.04, 0, d / 2 - T / 2), { color: WOOD_D });
+        acc.box(0.08, op.y1, T + 0.04, at(op.a - 0.03, 0, d / 2 - T / 2), { color: WOOD_D });
+        acc.box(0.08, op.y1, T + 0.04, at(op.b + 0.03, 0, d / 2 - T / 2), { color: WOOD_D });
     }
     for (const op of front.filter((o) => o.loading)) {
         // a roller shutter rolled up, with its torn bottom hanging
@@ -192,16 +197,29 @@ export function buildBuilding(ctx, b) {
         let s = (splitX ? rect.x0 : rect.z0) + len * r.range(0.38, 0.62);
         // keep partitions clear of the front door
         if (splitX && Math.abs(s - doorX) < dw / 2 + 0.7) s = doorX + (s < doorX ? -1 : 1) * (dw / 2 + 0.7);
+        // nor may a wall end in the middle of a doorway cut earlier: shift it along, or leave the room whole
+        const inWay = (v) => clear.some((c) => c.gap && (splitX
+            ? Math.abs(c.x - v) < 1.0 && c.z > rect.z0 - 0.3 && c.z < rect.z1 + 0.3 && Math.min(c.z - rect.z0, rect.z1 - c.z) < 0.3
+            : Math.abs(c.z - v) < 1.0 && c.x > rect.x0 - 0.3 && c.x < rect.x1 + 0.3 && Math.min(c.x - rect.x0, rect.x1 - c.x) < 0.3));
+        if (inWay(s)) {
+            const lo = splitX ? rect.x0 : rect.z0;
+            const k = [0.5, 0.42, 0.58, 0.34, 0.66].find((q) => !inWay(lo + len * q) && !(splitX && Math.abs(lo + len * q - doorX) < dw / 2 + 0.7));
+            if (k === undefined) {
+                rooms.push(rect);
+                return;
+            }
+            s = lo + len * k;
+        }
         const span0 = splitX ? rect.z0 : rect.x0, span1 = splitX ? rect.z1 : rect.x1;
-        const gap = Math.min(1.1, (span1 - span0) - 1.0);
+        const gap = Math.min(1.35, (span1 - span0) - 1.0);
         const gp = r.range(span0 + 0.5 + gap / 2, span1 - 0.5 - gap / 2);
         partition(splitX, s, span0, span1, gp, gap);
         if (splitX) {
-            clear.push({ x: s, z: gp, r: 1.0 });
+            clear.push({ x: s, z: gp, r: 1.0, gap: true });
             parts({ ...rect, x1: s - 0.075 }, depth + 1);
             parts({ ...rect, x0: s + 0.075 }, depth + 1);
         } else {
-            clear.push({ x: gp, z: s, r: 1.0 });
+            clear.push({ x: gp, z: s, r: 1.0, gap: true });
             parts({ ...rect, z1: s - 0.075 }, depth + 1);
             parts({ ...rect, z0: s + 0.075 }, depth + 1);
         }
@@ -228,6 +246,8 @@ export function buildBuilding(ctx, b) {
     };
     parts(inner, 0);
     furnish(ctx, b, r, at, rooms, clear, col, light, inCol);
+    // where you can stand: just inside the front door, and in each doorway beyond it
+    return clear.map((c) => W(c.x, c.z));
 }
 
 // ------------------------------------------------------------------ floors above and the roof
@@ -719,7 +739,7 @@ function furnish(ctx, b, r, at, rooms, clear, col, light, inCol) {
         const np = clamp(Math.round(area / 2.5), 4, 30);
         for (let i = 0; i < np; i++) {
             const x = r.range(rect.x0 + 0.15, rect.x1 - 0.15), z = r.range(rect.z0 + 0.15, rect.z1 - 0.15);
-            acc.add(quad(), at(x, 0.008 + i * 0.0006, z, r() * TAU, 0.21, 1, 0.29), { color: C(r.pick(PAPER)).multiplyScalar(0.7 + r() * 0.3), inside: 1 });
+            acc.add(quad(), at(x, 0.026 + i * 0.0006, z, r() * TAU, 0.21, 1, 0.29), { color: C(r.pick(PAPER)).multiplyScalar(0.7 + r() * 0.3), inside: 1 });
         }
         // a light: a bare bulb or a strip light, flickering if it works at all
         if (r() < (kind === 'warehouse' || kind === 'tower' ? 0.55 : 0.4)) {

@@ -314,6 +314,24 @@ export class GearfallAudio {
         a._noiseBurst(t + 9.5, 1.2, 90, 1, 0.4, 'lowpass');
     }
 
+    /** The giant wakes: a rising chord, one note for each cog. */
+    waking() {
+        const a = this.audio, ctx = a.ctx;
+        if (!ctx) return;
+        [220, 277.2, 329.6, 440].forEach((hz, i) => {
+            const t = ctx.currentTime + 0.4 + i * 0.7;
+            const o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = 'triangle';
+            o.frequency.value = hz;
+            g.gain.setValueAtTime(0, t);
+            g.gain.linearRampToValueAtTime(0.07, t + 0.25);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 6 - i * 0.5);
+            o.connect(g).connect(a.sfx);
+            o.start(t);
+            o.stop(t + 6);
+        });
+    }
+
     /** The giant, touched: a deep, slow groan of iron. */
     robot() {
         const a = this.audio, ctx = a.ctx;
