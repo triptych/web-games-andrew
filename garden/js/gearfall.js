@@ -17,11 +17,13 @@ import { Bunker, LADDER } from './gearfall-bunker.js';
 import { Robot } from './gearfall-robot.js';
 import { GearfallFX } from './gearfall-fx.js';
 import { GearfallAudio } from './gearfall-audio.js';
-import { Keypad } from './gearfall-ui.js';
+import { Cogs, CityNav } from './gearfall-cogs.js';
+import { Keypad, CityPage } from './gearfall-ui.js';
 import { clamp, damp, store, smoothstep, lerp, TAU } from './util.js';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
+const touch = () => matchMedia('(pointer: coarse)').matches;
 export const CODE = '1337';
 
 const TIER = {
@@ -33,12 +35,12 @@ const TIER = {
 export const PLACES = [
     { id: 'hall', name: 'The Long Hall', sub: 'Pipes, steam and dying lamps', accent: '#d8b070', note: 'Something down here still has power, just.' },
     { id: 'door', name: 'The Vault Door', sub: 'It still remembers its code', accent: '#7aff9a', note: 'The door is open. It will stay open for you now.' },
-    { id: 'road', name: 'The Dirt Road', sub: 'Across the wasteland to the city', accent: '#c8a878', note: 'Follow the road and the poles. The city is that way, under the glow.' },
+    { id: 'road', name: 'The Dirt Road', sub: 'Across the wasteland to the city', accent: '#c8a878', note: 'Follow the poles to the city. Something out there still ticks: look for a thin amber light standing over the roofs.' },
     { id: 'outskirts', name: 'The Outskirts', sub: 'Little houses with their doors hanging open', accent: '#b8a890', note: 'Every door is open. Go in, if you dare.' },
     { id: 'midtown', name: 'Midtown', sub: 'Shops, flats and warehouses, all empty', accent: '#e0a070', note: 'Some of the signs still flicker.' },
     { id: 'downtown', name: 'Downtown', sub: 'Towers, some of them broken off short', accent: '#a0b8c8', note: 'The nearer the glow, the worse the damage.' },
     { id: 'crater', name: 'The Crater', sub: 'Where something very large came down', accent: '#6affd0', note: 'The ground here is glass, and it glows.' },
-    { id: 'robot', name: 'Unit 1337', sub: 'The giant in the crater, its gears spilled out', accent: '#ffb050', note: 'It is still warm. One eye is still lit.' },
+    { id: 'robot', name: 'Unit 1337', sub: 'The giant in the crater, its gears spilled out', accent: '#ffb050', note: 'It is still warm. There are four empty spindles in its chest.' },
 ];
 const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
@@ -67,6 +69,7 @@ void main() {
 
 // at night the sky still gives a cold, moonlit fill, so the streets read as shapes, not black
 const MOON_FILL = C('#8e9ab8'), MOON_GROUND = C('#5c5e6a'), DAY_GROUND = C('#4a4034');
+const DUST = C('#b8a88c'), MOON = C('#8a94b0');
 const HAZE_DAY = C('#a89a80'), HAZE_NIGHT = C('#252633'), TOP_DAY = C('#8a9098'), TOP_NIGHT = C('#0b0d17'), HALL_FOG = C('#1a1814');
 
 export class Gearfall {
@@ -79,7 +82,7 @@ export class Gearfall {
         this.fogColor = HAZE_DAY.clone();
         this.scene.background = this.fogColor;
         this.scene.fog = new THREE.FogExp2(this.fogColor, 0.004);
-        this.uni = { uTime: { value: 0 }, uWind: { value: 1 }, uNight: { value: 0 }, uInDim: { value: 0.24 }, uSky: { value: C('#8a9098') } };
+        this.uni = { uTime: { value: 0 }, uWind: { value: 1 }, uNight: { value: 0 }, uInDim: { value: 0.24 }, uSky: { value: C('#8a9098') }, uPower: { value: 0 } };
         this.mat = cityMaterial(this.uni);
         this.signMat = signMaterial(this.uni);
         this.chunks = new Map();
@@ -96,6 +99,11 @@ export class Gearfall {
         this._ground();
         this.bunker = new Bunker({ scene: this.scene, material: this.mat, signMat: this.signMat });
         this.robot = new Robot({ scene: this.scene, material: this.mat });
+        this.cogs = new Cogs(this.scene, this.uni);
+        if (store.get('gearfallAwake', false)) {
+            this.robot.awaken(true);
+            this.uni.uPower.value = 1;
+        }
         for (const c of [...this.bunker.cols, ...this.robot.cols]) this._addCol(c, null);
         this._skyline();
         this.fx = new GearfallFX(this.scene, this.cfg);
@@ -111,7 +119,14 @@ export class Gearfall {
             onDeck: () => false,
             collidersNear: (x, z) => self._collidersNear(x, z),
             onArrive: (r) => r?.then?.(),
+            // the streets, the road and the hall's grating are good going: you lengthen your stride on them
+            paved: (x, z) => self._paved(x, z),
         };
+        this.world.nav = new CityNav(this.world);
+        addEventListener('keydown', (e) => {
+            if (!self.inside || self.riding || !self.controls?.enabled || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'Enter' && !self.env.ui?.blocking && !e.target.closest?.('button, a, input, select, textarea, summary') && self.useNear()) e.preventDefault();
+        });
     }
 
     // ------------------------------------------------------------ building the view
@@ -172,16 +187,27 @@ export class Gearfall {
             this.env.audio?.click();
             this.onExit?.();
         });
+        // one more row in the panel: the way to the next thing worth finding
+        const row = document.createElement('div');
+        row.className = 'fh-row city-goal';
+        row.innerHTML = '<span class="fh-arrow" aria-hidden="true"><span class="city-goal-arrow">&#10148;</span></span><div><span class="fh-label"></span><strong></strong></div>';
+        this.dom.root?.prepend(row);
+        Object.assign(this.dom, { goal: row, goalArrow: row.querySelector('.city-goal-arrow'), goalLabel: row.querySelector('.fh-label'), goalDist: row.querySelector('strong') });
+        this.page = new CityPage();
+        this.page.onClose = () => {
+            if (this.controls && this.inside) this.controls.enabled = true;
+        };
         this.keypad = new Keypad();
+        this.keypad.reminder = CODE.split('').join(' ');
         this.keypad.check = (c) => c === CODE;
         this.keypad.onBeep = (n) => this.sound?.beep(n);
         this.keypad.onDenied = () => {
             this.sound?.denied();
-            this.env.ui?.hint('ACCESS DENIED · the code must be written down somewhere', 4000);
+            this.env.ui?.hint(store.get('gearfallNote', false) ? 'ACCESS DENIED · check the digits against H.’s log' : 'ACCESS DENIED · there is a card taped to the wall beside the keypad', 5000);
         };
         this.keypad.onGranted = () => this.sound?.granted();
         this.keypad.onOpen = () => this.openDoor();
-        this.keypad.onClose = () => {
+        this.keypad.onLeave = () => {
             if (this.controls) this.controls.enabled = true;
         };
     }
@@ -216,6 +242,8 @@ export class Gearfall {
         if (!this.inside) return;
         this.inside = false;
         this.keypad.close();
+        this.page.close();
+        this.riding = false;
         if (this.dom.root) this.dom.root.hidden = true;
         document.body.classList.remove('in-city');
         this.sound?.stop();
@@ -310,6 +338,12 @@ export class Gearfall {
     /** The right code: the door opens, and stays open from now on. */
     openDoor() {
         if (this.bunker.state !== 'locked') return;
+        if (!this.inside) {
+            // you were already on your way up the ladder: it opens behind you
+            this.bunker.unlock(true);
+            store.set('gearfallOpen', true);
+            return;
+        }
         this.bunker.unlock();
         store.set('gearfallOpen', true);
         this.sound?.opening();
@@ -328,7 +362,8 @@ export class Gearfall {
         const p = this.controls.pos;
         this.fwd.set(-Math.sin(this.controls.yaw), 0, -Math.cos(this.controls.yaw));
         this._chunks(p, false);
-        if (this.queue.length) this._buildNext();
+        // one every third frame, so that crossing into new streets does not stutter; what is close by, at once
+        if (this.queue.length && (this.queue[0].d < 2 || (this.beat = ((this.beat || 0) + 1) % 3) === 0)) this._buildNext();
         const night = sky?.night ?? 0;
         const hall = p.z > DOOR_Z - 0.5 && Math.abs(p.x) < HALL_W / 2 + 1;
         this.indoor = damp(this.indoor ?? 1, hall ? 1 : this._inBuilding(p.x, p.z) ? 0.75 : 0, 3, dt);
@@ -338,7 +373,14 @@ export class Gearfall {
             this.doorShown = true;
             this._found('door');
         }
-        this.robot.update(dt, tt, flick);
+        this.robot.update(dt, tt, flick, p);
+        if (this.robot.awake) this.uni.uPower.value = Math.min(1, this.uni.uPower.value + dt / 6);
+        this.cogs.update(dt, tt);
+        if (this.controls.enabled && !this.riding) {
+            const c = this.cogs.nearest(p);
+            if (c && Math.hypot(c.x - p.x, c.z - p.z) < 1.3) this.takeCog(c);
+        }
+        this.bunker.show(this.bunker.state === 'locked' ? 'ENTER CODE' : this.robot.awake ? 'CALL 1337' : 'OPEN');
         this._pool(dt, tt, p);
 
         // the ladder home
@@ -351,7 +393,7 @@ export class Gearfall {
         }
         if (!this.keypadHint && Math.hypot(p.x - this.bunker.keypadAt.x, p.z - this.bunker.keypadAt.z) < 7 && this.bunker.state === 'locked') {
             this.keypadHint = true;
-            this.env.ui?.hint('The vault door is locked · a keypad glows on the post beside it · click it to enter a code', 7000);
+            this.env.ui?.hint(`The vault door is locked · a keypad glows on the post beside it · ${touch() ? 'tap it' : 'click it, or stand by it and press Enter,'} to enter a code`, 7000);
         }
 
         // where you are
@@ -416,6 +458,7 @@ export class Gearfall {
         const hall = this.indoor > 0.9 && cam.z > DOOR_Z - 1 ? 1 : 0;
         this.hallK = damp(this.hallK ?? 1, hall, 2, dt);
         this.fogColor.lerp(HALL_FOG, this.hallK * 0.85);
+        this.uni.uInDim.value = lerp(0.24, 0.42, this.hallK);
         const d = Math.hypot(cam.x, cam.z);
         this.scene.fog.density = lerp(lerp(0.0042, 0.0016, smoothstep(500, 1250, d)), 0.012, this.hallK);
         this.domeU.uNight.value = night;
@@ -426,7 +469,9 @@ export class Gearfall {
         this.hemi.color.copy(this.domeU.uTop.value).lerp(C('#c8c0b0'), 0.4).lerp(MOON_FILL, night);
         this.hemi.groundColor.copy(DAY_GROUND).lerp(MOON_GROUND, night);
         this.hemi.intensity = lerp(0.78, 1.07, day);
-        this.moonFill.intensity = 1.1 * night;
+        // (by day it is the dust in the air that lights the shady side of the street)
+        this.moonFill.color.copy(DUST).lerp(MOON, night);
+        this.moonFill.intensity = lerp(1.5, 1.1, night);
         this.sun.intensity = sky?.sunElev > -0.05 ? 1.7 * sunUp * day : 0.75 * night;
         this.dome.position.copy(cam);
         this.plane.position.set(Math.round(cam.x / 20) * 20, 0, Math.round(cam.z / 20) * 20);
@@ -444,6 +489,7 @@ export class Gearfall {
                 if (d < 50 * 50) cand.push({ l, d });
             };
             for (const l of this.bunker.lights) near(l);
+            for (const c of this.cogs.list) if (!c.taken) near(c.light);
             for (const ch of this.chunks.values()) {
                 if (Math.abs(ch.i * CHUNK + CHUNK / 2 - p.x) > 100 || Math.abs(ch.j * CHUNK + CHUNK / 2 - p.z) > 100) continue;
                 for (const l of ch.lights) near(l);
@@ -525,7 +571,86 @@ export class Gearfall {
         const want = Math.atan2(-dx, -dz);
         const rel = ((want - this.controls.yaw) * 180) / Math.PI;
         d.arrow.style.transform = `rotate(${-rel}deg)`;
+        const g = this._goal(p);
+        d.goal.hidden = !g;
+        if (g) {
+            const gd = Math.hypot(g.x - p.x, g.z - p.z);
+            d.goalLabel.textContent = g.label;
+            d.goalDist.textContent = gd < 1000 ? `${Math.round(gd)} m` : `${(gd / 1000).toFixed(1)} km`;
+            d.goalArrow.style.transform = `rotate(${((this.controls.yaw - Math.atan2(p.x - g.x, p.z - g.z)) * 180) / Math.PI}deg)`;
+        }
         if (all) d.found.textContent = `${PLACES.filter((x) => this.log[x.id]).length} / ${PLACES.length}`;
+    }
+
+    /** The next thing worth finding from here: { x, z, label }, or null when it is all done. */
+    _goal(p) {
+        if (this.bunker.state === 'locked') return { x: this.bunker.keypadAt.x, z: this.bunker.keypadAt.z, label: 'The vault door' };
+        if (this.robot.awake) return null;
+        const c = this.cogs.nearest(p), n = this.cogs.list.length;
+        return c ? { x: c.x, z: c.z, label: `Memory cog ${n - this.cogs.left.length + 1} of ${n}` } : { x: 0, z: 14, label: 'Bring them to it' };
+    }
+
+    // ------------------------------------------------------------ the memory cogs, and the giant
+
+    /** Pick up a cog: the page of the log beside it opens. */
+    takeCog(c) {
+        if (c.taken) return;
+        this.cogs.take(c);
+        this.env.audio?.sparkle();
+        const left = this.cogs.left.length, n = this.cogs.list.length;
+        this.controls.keys.clear();
+        this.controls.route = null;
+        this.controls.joy = null;
+        this.controls.enabled = false;
+        this.page.read({
+            head: `Memory cog ${n - left} of ${n} \u00b7 a page of the log`, title: c.title, page: c.page,
+            next: left ? `The cog is warm, and it pulls at your hand, as if there were another. ${left} left to find.` : 'That is all four. They pull towards the crater: take them to Unit 1337.',
+        });
+        this._dash(true);
+    }
+
+    /** All four are back on their spindles. */
+    wakeRobot() {
+        if (this.robot.awake) return;
+        store.set('gearfallAwake', true);
+        this.robot.awaken();
+        this.sound?.robot();
+        this.sound?.waking?.();
+        this.env.ui?.zone('Unit 1337', 'wakes, and the lights come on', '#ffb050');
+        this.env.ui?.hint(`The four cogs jump to their spindles, and window by window the city lights itself · ${touch() ? 'tap' : 'click'} its open palm and it will carry you`, 14000);
+        this._dash(true);
+    }
+
+    /** The giant carries you across its city: 'crater' or 'home' (the foot of the ladder). */
+    ride(to) {
+        if (this.riding) return;
+        this.riding = true;
+        const c = this.controls;
+        c.route = null;
+        c.keys.clear();
+        this.sound?.robot();
+        this.env.ui?.flash?.(true);
+        setTimeout(() => {
+            if (this.inside) {
+                if (to === 'home') c.teleport(0, LADDER.z - 7, Math.PI);
+                else c.teleport(-13, 27, 5.9);
+                c.vel?.set(0, 0);
+                this._chunks(c.pos, true);
+                this.zone = null;
+                this.env.ui?.hint(to === 'home' ? 'Set down, very gently, at the foot of the ladder' : 'A hand the size of a house sets you down in the crater', 5000);
+            }
+            this.riding = false;
+            this.env.ui?.flash?.(false);
+        }, 450);
+    }
+
+    /** Whether (x, z) is a good surface to stride along. */
+    _paved(x, z) {
+        if (z > DOOR_Z - 0.5 && Math.abs(x) < HALL_W / 2 + 1) return true;
+        const d = Math.hypot(x, z);
+        if (d > EDGE) return Math.abs(x) < 4.4 && z > 0 && z < DOOR_Z;
+        const g = Math.abs(x - Math.round(x / BLOCK) * BLOCK), h = Math.abs(z - Math.round(z / BLOCK) * BLOCK);
+        return Math.min(g, h) < ROAD && d > CRATER_R;
     }
 
     // ------------------------------------------------------------ touching things
@@ -551,11 +676,12 @@ export class Gearfall {
     /** What a ray points at: { type: 'keypad' | 'ladder' | 'robot' | 'door' | 'ground' | 'wall', point, t } or null. */
     pick(ray, solid = false) {
         const b = this.bunker;
-        const hits = ray.intersectObjects([b.keypadHit, b.ladderHit, ...(b.state === 'locked' ? [b.doorHit] : []), ...this.robot.hits], false);
+        const hits = ray.intersectObjects([b.keypadHit, b.ladderHit, b.cardHit, ...this.cogs.hits, ...(b.state === 'locked' ? [b.doorHit] : []), ...this.robot.hits], false);
         const h = hits[0];
-        let best = h ? { type: h.object.userData.kind, t: h.distance, point: h.point } : null;
-        if (best && best.type === 'robot' && best.t > 140) best = null;
-        if (best && best.type !== 'robot' && best.t > 30) best = null;
+        let best = h ? { type: h.object.userData.kind, t: h.distance, point: h.point, cog: h.object.userData.cog } : null;
+        if (best && best.type === 'palm' && !this.robot.awake) best.type = 'robot';
+        const big = best && (best.type === 'robot' || best.type === 'palm');
+        if (best && best.t > (big ? 140 : 30)) best = null;
         // walls and things in the way (only for clicks: it is costly)
         if (solid) {
             const meshes = [this.bunker.mesh];
@@ -579,38 +705,75 @@ export class Gearfall {
         if (h.type === 'keypad') {
             const k = this.bunker.keypadAt;
             const stand = { x: k.x - 0.4, z: k.z + 1.3 };
-            if (this.bunker.state !== 'locked') this.env.ui?.hint('The keypad’s screen reads OPEN', 3000);
+            if (this.bunker.state !== 'locked' && !this.robot.awake) this.env.ui?.hint('The keypad’s screen reads OPEN', 3000);
             else if (Math.hypot(p.x - stand.x, p.z - stand.z) < 2.4) this.useKeypad();
             else {
-                c.walkTo([stand]);
+                this._walk(stand);
                 c.route.then = () => this.useKeypad();
             }
         } else if (h.type === 'door') {
             this.env.ui?.hint('A blast door, locked by a great gear · the keypad beside it wants a code', 4000);
+            this._walk({ x: this.bunker.keypadAt.x - 0.4, z: this.bunker.keypadAt.z + 1.3 });
+        } else if (h.type === 'card') {
+            this.env.ui?.hint('“Forgot the code AGAIN? It’s in my log, on the desk in the Hut. Up the ladder! — H.”', 8000);
+        } else if (h.type === 'cog') {
+            this._walk({ x: h.cog.x, z: h.cog.z });
         } else if (h.type === 'ladder') {
             this.armed = true;
             c.walkTo([{ x: LADDER.x, z: LADDER.z - 1.4 }, { x: LADDER.x, z: LADDER.z }]);
         } else if (h.type === 'robot') {
-            this.robot.poke();
-            this.sound?.robot();
-            const say = ROBOT_SAYS[(this.pokes = (this.pokes || 0) + 1) % ROBOT_SAYS.length];
-            this.env.ui?.hint(say, 5000);
-            if (!this.log.robot) this._found('robot');
+            this.touchRobot(h.t);
+        } else if (h.type === 'palm') {
+            this.ride('home');
         } else if (h.type === 'wall') {
             // walk up to it
             const d = ray.ray.direction;
             const back = Math.max(0, h.t - 0.7) / Math.max(h.t, 1e-3);
             const o = ray.ray.origin;
-            c.walkTo([{ x: o.x + (h.point.x - o.x) * back, z: o.z + (h.point.z - o.z) * back }]);
+            this._walk({ x: o.x + (h.point.x - o.x) * back, z: o.z + (h.point.z - o.z) * back });
             h.point.set(o.x + d.x * h.t * back, h.point.y, o.z + d.z * h.t * back);
-        } else if (h.type === 'ground') c.walkTo([{ x: h.point.x, z: h.point.z }]);
+        } else if (h.type === 'ground') this._walk({ x: h.point.x, z: h.point.z });
         return h;
     }
 
+    /** Go there by the streets and doorways; a long way off, at a run (it is a big city). */
+    _walk(to) {
+        const c = this.controls;
+        c.walkTo([to]);
+        c.route.run = Math.hypot(to.x - c.pos.x, to.z - c.pos.z) > 14;
+    }
+
+    /** A hand on the giant: near enough and with all four cogs, it wakes. */
+    touchRobot(dist = 0) {
+        this.robot.poke();
+        if (!this.robot.awake && !this.cogs.left.length) {
+            if (dist < 45) return this.wakeRobot();
+            this.env.ui?.hint('The cogs strain towards it. Take them closer', 4000);
+            return;
+        }
+        this.sound?.robot();
+        const says = this.robot.awake ? AWAKE_SAYS : ROBOT_SAYS;
+        this.env.ui?.hint(says[(this.pokes = (this.pokes || 0) + 1) % says.length], 6000);
+        if (!this.log.robot) this._found('robot');
+    }
+
+    /** Enter: whatever is within arm's reach. True if there was something. */
+    useNear() {
+        const p = this.controls.pos, k = this.bunker.keypadAt;
+        if (Math.hypot(p.x - k.x, p.z - k.z) < 3 && (this.bunker.state === 'locked' || this.robot.awake)) this.useKeypad();
+        else if (Math.hypot(p.x - LADDER.x, p.z - LADDER.z) < 3) this.onExit?.();
+        else if (this.robot.awake && Math.hypot(p.x - this.robot.palmAt.x, p.z - this.robot.palmAt.z) < 9) this.ride('home');
+        else if (Math.hypot(p.x, p.z) < (this.cogs.left.length ? 32 : 45)) this.touchRobot();
+        else return false;
+        return true;
+    }
+
     useKeypad() {
-        if (this.bunker.state !== 'locked' || this.keypad.open) return;
+        if (this.bunker.state !== 'locked') return this.robot.awake ? this.ride('crater') : undefined;
+        if (this.keypad.open) return;
         this.controls.keys.clear();
         this.controls.route = null;
+        this.controls.joy = null;
         this.controls.enabled = false;
         this.keypad.show();
         this.env.audio?.click();
@@ -620,10 +783,13 @@ export class Gearfall {
     hover(ray) {
         const h = this.pick(ray);
         if (!h) return null;
-        if (h.type === 'keypad') return this.bunker.state === 'locked' ? { icon: '🔢', kicker: 'The vault door', title: 'A keypad', desc: 'Its screen glows green: ENTER CODE. Four digits.', cta: 'Click to use it →', accent: '#7aff9a' } : { icon: '🔓', kicker: 'The vault door', title: 'The keypad', desc: 'Its screen reads OPEN.', accent: '#7aff9a' };
+        if (h.type === 'keypad') return this.bunker.state === 'locked' ? { icon: '🔢', kicker: 'The vault door', title: 'A keypad', desc: 'Its screen glows green: ENTER CODE. Four digits.', cta: 'Click to use it →', accent: '#7aff9a' } : { icon: '🔓', kicker: 'The vault door', title: 'The keypad', ...(this.robot.awake ? { desc: 'Its screen reads CALL 1337.', cta: 'Click to be carried to the crater →' } : { desc: 'Its screen reads OPEN.' }), accent: '#7aff9a' };
+        if (h.type === 'card') return { icon: '📌', kicker: 'Taped to the wall', title: 'A card', desc: '“Forgot the code AGAIN? It’s in my log, on the desk in the Hut. Up the ladder! — H.”', accent: '#d8b070' };
+        if (h.type === 'cog') return { icon: '⚙️', kicker: 'Still turning', title: 'A memory cog', desc: 'Warm brass, turning by itself in the air, with a page of handwriting folded under it.', cta: 'Click or walk to it →', accent: '#ffb050' };
+        if (h.type === 'palm') return { icon: '✋', kicker: 'Unit 1337', title: 'An open palm', desc: 'It is holding its hand quite still for you.', cta: 'Click to be carried back to the ladder →', accent: '#ffb050' };
         if (h.type === 'door') return { icon: '⚙️', kicker: 'Sublevel 7', title: 'The vault door', desc: 'A blast door eight metres high, locked by a great gear. The keypad beside it wants a code.', accent: '#d8b070' };
         if (h.type === 'ladder') return { icon: '🪜', kicker: 'The way home', title: 'The ladder', desc: 'Up through the trap door to the Great Gear in the garden.', cta: 'Click or walk to it →', accent: '#d8b070' };
-        if (h.type === 'robot') return { icon: '🤖', kicker: 'The crater', title: 'Unit 1337', desc: 'A giant, rusted where it fell, its chest torn open and its gears spilled out. Something inside it still glows.', cta: 'Click to touch it →', accent: '#ffb050' };
+        if (h.type === 'robot') return { icon: '🤖', kicker: 'The crater', title: 'Unit 1337', desc: this.robot.awake ? 'Awake, and watching you with both its eyes. The city’s lights are on.' : this.cogs.left.length ? 'A giant, rusted where it fell, its chest torn open and its gears spilled out. Four spindles in it are empty.' : 'A giant, rusted where it fell. The four cogs strain towards the empty spindles in its chest.', cta: this.robot.awake || this.cogs.left.length ? 'Click to touch it →' : 'Click to give it back its memory →', accent: '#ffb050' };
         return null;
     }
 
@@ -639,6 +805,12 @@ export class Gearfall {
 }
 
 const EMPTY = [];
+const AWAKE_SAYS = [
+    'H.? it says, in a voice like a bridge settling. Then it looks closer. NOT H. THAT IS ALL RIGHT',
+    'I PUSHED, AND THE LIGHTS CAME ON, it says. IT WAS A GOOD JOB',
+    'THE CODE IS MY NAME, it says, and sounds rather proud of it',
+    'TELL H. THAT I WAS NEVER ANGRY, it says. TELL H. TO COME AND SEE THE LIGHTS',
+];
 const ROBOT_SAYS = [
     'You lay a hand on the giant. The iron is warm, and somewhere deep inside it something ticks, once',
     'A groan runs through the whole body of it, and a few more gears slide out of its chest',

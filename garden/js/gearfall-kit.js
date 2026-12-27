@@ -312,7 +312,7 @@ export function vary(hex, r, amt = 0.12) {
 export function cityMaterial(u, opts = {}) {
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0.05, side: opts.side ?? THREE.FrontSide });
     m.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, { uTime: u.uTime, uWind: u.uWind, uNight: u.uNight, uInDim: u.uInDim, uSky: u.uSky });
+        Object.assign(sh.uniforms, { uTime: u.uTime, uWind: u.uWind, uNight: u.uNight, uInDim: u.uInDim, uSky: u.uSky, uPower: u.uPower });
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', `#include <common>
 attribute vec4 aFac; attribute vec4 aA; attribute vec2 aB;
@@ -330,7 +330,7 @@ vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vWN = normalize(mat3(modelMatrix) * objectNormal);`);
         sh.fragmentShader = sh.fragmentShader
             .replace('#include <common>', `#include <common>
-uniform float uTime; uniform float uNight; uniform float uInDim; uniform vec3 uSky;
+uniform float uTime; uniform float uNight; uniform float uInDim; uniform vec3 uSky; uniform float uPower;
 varying vec4 vFac; varying vec4 vA; varying float vIn; varying vec3 vWP; varying vec3 vWN;
 ${GLSL_HASH}`)
             .replace('#include <color_fragment>', `#include <color_fragment>
@@ -368,7 +368,12 @@ if (vA.x > 0.5 && vA.x < 4.5 && abs(vWN.y) < 0.4 && vIn < 0.5) {
         vec3 dark = vec3(0.012, 0.011, 0.01);
         vec3 c = glass;
         winRough = 0.25;
-        if (h < 0.34) {
+        if (h21(cid * 1.9 + 11.0) < uPower * 0.34) {
+            // the giant is awake again, and the city's lights with it
+            vec3 lc = h21(cid + 3.0) < 0.7 ? vec3(1.0, 0.68, 0.36) : vec3(0.7, 0.9, 0.85);
+            c = lc * 0.3;
+            winGlow = lc * (0.32 + uNight * 0.5) * (0.6 + 0.4 * q.y);
+        } else if (h < 0.34) {
             // smashed: a hole with jagged teeth of glass left round the frame
             float ang = atan(q.y - 0.5, q.x - 0.5 + 1e-4);   // atan(0, 0) is undefined
             float teeth = 0.07 + 0.16 * abs(sin(ang * (5.0 + floor(h * 30.0)) + h * 40.0)) * (0.5 + vn(vec2(ang * 3.0, h * 9.0)));

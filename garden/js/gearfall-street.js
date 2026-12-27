@@ -46,7 +46,7 @@ function atlas() {
         let px = 12;
         for (const ch of word) {
             const cw = x.measureText(ch).width;
-            const dead = ch !== ' ' && r() < 0.22;
+            const dead = ch !== ' ' && r() < 0.22 && color !== '#f0e0c0' && word !== 'ENTER CODE';   // (painted boards and the keypad keep all their letters)
             x.shadowColor = color;
             x.shadowBlur = dead ? 0 : 10;
             x.fillStyle = dead ? 'rgba(90,80,80,0.55)' : color;
