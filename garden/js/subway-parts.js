@@ -627,14 +627,14 @@ export function buildHall(kind, mats, name) {
             group.add(merged(at[side], new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.6 })));
         }
     }
-    // posters on the back wall
+    // posters on the back wall, hung over the violet band rather than behind it
     for (let i = 0; i < 8; i++) {
         const z = -36 + i * 9 + (i % 2) * 1.2;
         if (!prism && Math.abs(z + 30) < 3.2) continue;
         if (prism && Math.abs(z) < 4.2) continue;
-        plane(posterCanvas(i + (prism ? 8 : 0)), 1.1, 1.65, LEFT_X + 0.02, 1.55, z, Math.PI / 2, 0.25);
+        plane(posterCanvas(i + (prism ? 8 : 0)), 1.1, 1.65, LEFT_X + 0.075, 1.55, z, Math.PI / 2, 0.25);
     }
-    for (let i = 0; i < 6; i++) plane(posterCanvas(i + 20), 1.1, 1.65, RIGHT_X - 0.02, 1.55, -33 + i * 13, -Math.PI / 2, 0.25);
+    for (let i = 0; i < 6; i++) plane(posterCanvas(i + 20), 1.1, 1.65, RIGHT_X - 0.075, 1.55, -33 + i * 13, -Math.PI / 2, 0.25);
     // hanging boards that count down to the next train
     const led = new LedBoard(512, 128);
     boards.push(led);

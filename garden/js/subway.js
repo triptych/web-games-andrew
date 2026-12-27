@@ -239,11 +239,11 @@ export class Subway {
             const top = ((i + 1) / n) * rise;
             b.add('granite', new THREE.BoxGeometry(sw + 0.01, top + 1, half * 2), xf(x0 - (i + 0.5) * sw, (top - 1) / 2, z));
         }
-        // landing, walls, sloped ceiling, handrail
+        // landing, walls (stopping short of the platform's own wall), sloped ceiling, handrail
         b.add('granite', new THREE.BoxGeometry(2.6, rise + 1, half * 2), xf(x1 - 1.3, (rise - 1) / 2, z));
         const wallH = rise + 5;
         for (const s of [-1, 1]) {
-            b.add('granite', new THREE.BoxGeometry(run + 3.4, wallH, 0.3), xf((x0 + x1) / 2 - 1.3 + 0.2, wallH / 2 - 1, z + s * (half + 0.15)));
+            b.add('granite', new THREE.BoxGeometry(LEFT_X - 0.05 - (x1 - 2.8), wallH, 0.3), xf((LEFT_X - 0.05 + x1 - 2.8) / 2, wallH / 2 - 1, z + s * (half + 0.15)));
             b.add('steel', new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(run, rise), 8).rotateZ(Math.PI / 2), xf((x0 + x1) / 2, rise / 2 + 0.95, z + s * (half - 0.12), 0, 1, 1, 1, 0, -Math.atan2(rise, run)));
         }
         const slope = Math.atan2(rise, run);

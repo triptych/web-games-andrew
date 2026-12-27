@@ -256,13 +256,16 @@ export class Rotunda {
         C.add(floor);
 
         // wall: a drum of mosaic stone with the entrance left open (x+ side, theta = pi/2)
-        const gap = 0.13;
+        const gap = 0.121;
         const wall = new THREE.Mesh(
             new THREE.CylinderGeometry(R, R, wallH, 96, 1, true, Math.PI / 2 + gap, TAU - gap * 2),
             new THREE.MeshStandardMaterial({ color: 0x2a2150, roughness: 0.55, metalness: 0.15, side: THREE.BackSide, emissive: 0x150f33, emissiveIntensity: 0.8 }),
         );
         wall.position.y = wallH / 2;
-        C.add(wall);
+        // and the wall over the entrance (without it the way in was a black slot up to the dome)
+        const over = new THREE.Mesh(new THREE.CylinderGeometry(R, R, wallH - 4.22, 8, 1, true, Math.PI / 2 - gap, gap * 2), wall.material);
+        over.position.y = (wallH + 4.22) / 2;
+        C.add(wall, over);
 
         // pillars with capitals, a double cornice that glows, and niches between with a small light each
         const still = new Batch();       // everything that never moves, one mesh per material
