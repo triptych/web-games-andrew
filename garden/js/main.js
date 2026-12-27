@@ -19,6 +19,7 @@ import { Weather, WEATHER } from './weather.js';
 import { Water } from './water.js';
 import { buildArchitecture } from './architecture.js';
 import { buildPaths } from './paths.js';
+import { planSpurs, buildWalks } from './walks.js';
 import { buildStatues, hoverUniforms, STATUE_TOP } from './statues.js';
 import { buildVegetation, updateGrass, windUniforms } from './vegetation.js';
 import { Vines, sparkleVine } from './vines.js';
@@ -31,6 +32,7 @@ import { UI } from './ui.js';
 import { IslandMap } from './map.js';
 import { nextFrame, store, smoothstep, lerp, damp } from './util.js';
 import { FoxVisitor } from './fox.js';
+import { DetailCull } from './lod.js';
 import { Works } from './works.js';
 import { Foundry } from './foundry.js';
 import { Hut, buildHutExterior } from './hut.js';
@@ -72,9 +74,9 @@ function pickQuality() {
     const small = Math.min(innerWidth, innerHeight) < 700;
     let tier = params.get('q') || (store.get('lowGfx', false) ? 'low' : coarse && small ? 'low' : coarse ? 'medium' : 'high');
     const Q = {
-        high: { shadows: 2048, shadowBox: 42, waterStep: 1.0, waterSegs: 256, treeTries: 9000, rockTries: 5000, grassDensity: 2.0, bladesPerClump: 6, grassFade: 40, flowerScale: 1, wildflowers: 2600, motes: 5, fireflies: 260, plaqueCell: 512, tex: 512, bloom: true, maxPR: 2, terrainRes: 0.8, lights: 6, samples: 4 },
-        medium: { shadows: 1536, shadowBox: 36, waterStep: 1.4, waterSegs: 192, treeTries: 8000, rockTries: 4000, grassDensity: 1.3, bladesPerClump: 5, grassFade: 36, flowerScale: 0.8, wildflowers: 1600, motes: 3, fireflies: 170, plaqueCell: 512, tex: 512, bloom: true, maxPR: 1.5, terrainRes: 0.9, lights: 4, samples: 2 },
-        low: { shadows: 1024, shadowBox: 30, waterStep: 2.0, waterSegs: 128, treeTries: 6000, rockTries: 3000, grassDensity: 0.7, bladesPerClump: 4, grassFade: 26, flowerScale: 0.6, wildflowers: 800, motes: 2, fireflies: 90, plaqueCell: 256, tex: 256, bloom: false, maxPR: 1.5, terrainRes: 1.1, lights: 2, samples: 0 },
+        high: { shadows: 2048, shadowBox: 42, waterStep: 1.0, waterSegs: 256, treeTries: 9000, rockTries: 5000, grassDensity: 3.0, bladesPerClump: 5, grassFade: 36, flowerScale: 1, wildflowers: 2600, motes: 5, fireflies: 260, plaqueCell: 512, tex: 512, bloom: true, maxPR: 2, terrainRes: 0.8, lights: 6, samples: 4 },
+        medium: { shadows: 1536, shadowBox: 36, waterStep: 1.4, waterSegs: 192, treeTries: 8000, rockTries: 4000, grassDensity: 2.0, bladesPerClump: 4, grassFade: 32, flowerScale: 0.8, wildflowers: 1600, motes: 3, fireflies: 170, plaqueCell: 512, tex: 512, bloom: true, maxPR: 1.5, terrainRes: 0.9, lights: 4, samples: 2 },
+        low: { shadows: 1024, shadowBox: 30, waterStep: 2.0, waterSegs: 128, treeTries: 6000, rockTries: 3000, grassDensity: 0.9, bladesPerClump: 4, grassFade: 23, flowerScale: 0.6, wildflowers: 800, motes: 2, fireflies: 90, plaqueCell: 256, tex: 256, bloom: false, maxPR: 1.5, terrainRes: 1.1, lights: 2, samples: 0 },
     };
     if (!Q[tier]) tier = 'high';
     const q = { tier, ...Q[tier] };
@@ -127,6 +129,8 @@ function makeWorld(layout, island, quality) {
         }
         return w.spanAt(x, z) > -Infinity;
     };
+    // flagstones underfoot: a path, the Ring Walk or a plaza
+    w.paved = (x, z) => island.pathDistAt(x, z) < PATH_HALF + 0.2 || Math.hypot(x, z) < PLAZA_R || w.inPlaza(x, z);
     const CELL = 4;
     w.finalize = () => {
         w.grid = new Map();
@@ -295,7 +299,9 @@ async function boot() {
     const volcano = new Cinderpeak({ world, scene, sky, quality, water });
     // the mountain coughs after dark; the sound reaches you late, by its distance
     volcano.mountain.onErupt = (delay, strength, dist) => window.setTimeout(() => audio.volcanoRumble({ near: Math.max(0.06, 1 - dist / 1800), size: strength }), Math.max(0, delay * 1000 - 200));
+    planSpurs(world);
     buildPaths(world);
+    buildWalks(world);
     ui.progress(0.33, 'Carving statues…');
     await nextFrame();
     const statues = buildStatues(world);
@@ -2218,7 +2224,7 @@ async function boot() {
         if (below && roomKind === 'foundry') return audio.step(foundry.stepSurface());
         if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : 'metal');
         const p = controls.pos;
-        const surface = world.onDeck(p.x, p.z) ? 'wood' : island.pathDistAt(p.x, p.z) < PATH_HALF + 0.2 || Math.hypot(p.x, p.z) < PLAZA_R || world.inPlaza(p.x, p.z) ? 'stone' : 'grass';
+        const surface = world.onDeck(p.x, p.z) ? 'wood' : world.paved(p.x, p.z) ? 'stone' : 'grass';
         audio.step(surface);
     };
     world.onVineGrow = (k) => {
@@ -2334,6 +2340,7 @@ async function boot() {
     let fpsAcc = 0, fpsN = 0, fpsTimer = 0, clockTimer = 0, zoneTimer = 0;
     const camPos = new THREE.Vector3();
 
+    const hudZone = document.getElementById('hud-zone');
     function zoneCheck() {
         if (place !== 'garden') return;
         const p = controls.pos;
@@ -2374,6 +2381,7 @@ async function boot() {
                     break;
                 }
             }
+            if (key === 'wilds' && projectOnPath(layout.ring.pts, p.x, p.z).d < 3) name = 'The Ring Walk';
             if (key === 'wilds') {
                 for (const lm of world.landmarks) {
                     if (Math.hypot(p.x - lm.x, p.z - lm.z) < 13) {
@@ -2388,12 +2396,14 @@ async function boot() {
         if (key !== zoneKey) {
             const quiet = key === 'wilds';
             zoneKey = key;
-            if (quiet) document.getElementById('hud-zone').textContent = name;
-            else ui.zone(name, sub, accent);
+            if (!quiet) ui.zone(name, sub, accent);
         }
+        // (no banner for the open ground, or it would come up between every two places)
+        if (key === 'wilds' && hudZone.textContent !== name) hudZone.textContent = name;
     }
 
-    let hintShown = false;
+    let hintShown = false, shadowTurn = 1;
+    const detail = new DetailCull(scene);
     function frame() {
         const rawDt = clock.getDelta();
         const dt = Math.min(rawDt, DEBUG && params.has('bigdt') ? 0.5 : 0.05);
@@ -2733,6 +2743,17 @@ async function boot() {
             camera.near = near;
             camera.updateProjectionMatrix();
         }
+        // Out in the garden the sun's shadows are redrawn every other frame: that is half the
+        // frame's draw calls, and nothing that casts one moves far in a sixtieth of a second.
+        // (The light's matrix is only updated with the map, so a shadow never slides.)
+        const outside = renderPass.scene === scene;
+        if (outside && renderer.shadowMap.autoUpdate) shadowTurn = 1;   // just come out: draw them at once
+        renderer.shadowMap.autoUpdate = !outside;
+        if (outside) {
+            shadowTurn = (shadowTurn + 1) % 2;
+            if (!shadowTurn) renderer.shadowMap.needsUpdate = true;
+            detail.update(camera.position);
+        } else detail.reset();   // (the Hut's television looks in on the garden from anywhere)
         composer.render(dt);
 
         // adaptive resolution

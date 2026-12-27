@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Garden of Games** v1.23.0: a design pass on the island (requested by the owner).
+  - **The Ring Walk**: a paved loop that crosses every genre path between two pairs of statues and passes the front of every set piece. Before, each path was a dead end and no set piece had a way to it. [layout.js](garden/js/layout.js) plots it, [terrain.js](garden/js/terrain.js) beds it into the land, and [walks.js](garden/js/walks.js) adds stepping stones, paved links, fingerposts, lamps and flowers. It is on the map, and automatic walks use it when it is the shorter way.
+  - **Look**: copper roofs and the Great Gear are verdigris and bronze instead of near black (their colours were converted to linear twice), trees vary in green, grass is denser near you, the ground has a finer grain, and the hub's paving matches the paths' in size.
+  - **Feel**: walking straight on along paving lengthens your stroll into a stride.
+  - **Performance**: about 30% fewer draw calls. Sun shadows are redrawn every other frame, meshes too small to see are skipped ([lod.js](garden/js/lod.js)), and trees, rocks, paths and curbs are drawn in fewer pieces.
+  - **Fixed**: the dock, the pier and the wharf began in mid air past banks that had already dropped away; raised kerbs crossed the entrances of the hub and every plaza; the clock tower's trail was bare earth and ran through the Standing Stones; gate signs were two loose sheets with a gap between them; overlapping surfaces shimmered on the bridge, on the path in Cinderpeak's cove and on the Hut's woodpile.
+
 - **Borrowed Night** (game-196) v1.1.0: bats charge, foxes shoot and the Sun Lord casts eclipse volleys. Each borrowed form changes combat. Three hidden bells each day grant a medal, coins and a shield. Directional hints, damage numbers, touch prompts and nightly recaps make progress visible.
 
 - **Borrowed Night** (game-196) v1.0.0: [three.js action adventure](game-196/index.html) with three beast shapes, six clans, bonfire upgrades and a Sun Lord fight.

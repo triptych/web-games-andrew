@@ -3,12 +3,12 @@
 // the paths through the hub. Collides with columns, statues, trees and the sea.
 
 import * as THREE from 'three';
-import { clamp, damp, angleDiff, TAU } from './util.js';
+import { clamp, damp, lerp, smoothstep, angleDiff, TAU } from './util.js';
 import { PLAZA_R, projectOnPath, samplePath } from './layout.js';
 import { NavGrid } from './nav.js';
 
 const EYE = 1.65;
-const WALK = 4.2, RUN = 8.5;
+const WALK = 4.2, STRIDE = 6.4, RUN = 8.5;
 const RADIUS = 0.32;
 const JUMP_V = 5.4, GRAVITY = 16;   // a hop of about 0.9 m, ~0.67 s in the air
 
@@ -27,6 +27,7 @@ export class Controls {
         this.route = null;
         this.bob = 0;
         this.moving = 0;
+        this.stride = 0;      // 0 strolling .. 1 in full stride along a path
         this.joy = null;      // { id, x0, y0, dx, dy }
         this.look = null;     // { id, x, y, moved }
         this.enabled = false;
@@ -173,12 +174,25 @@ export class Controls {
         this.air = this.airV = 0;
     }
 
-    /** Route from the player to (x,z) along the path network. */
+    /**
+     * Route from the player to (x,z) along the path network: the genre paths, the
+     * dock's, the Ring Walk that crosses them all and the hub in the middle,
+     * whichever way round is shortest.
+     */
     plan(tx, tz) {
         const { layout } = this.world;
-        const lines = [...layout.spokes.map((s) => s.pts), layout.dock.pts];
+        const px = this.pos.x, pz = this.pos.z;
+        // close by and in plain sight: walk straight there, not out to the paths and back
+        // (clicking a door you stand in front of used to send you 16 m to the path and back)
+        const nav = this.world.nav, direct = Math.hypot(tx - px, tz - pz);
+        if (nav && direct < 30 && nav.clear(px, pz, tx, tz)) return [{ x: tx, z: tz }];
+
+        const ring = layout.ring;
+        const lines = [...layout.spokes.map((s) => s.pts), layout.dock.pts, ring.pts];
+        const RING = lines.length - 1, HUB_R = 7.4;
+        // places on the network: { li, s } on a line, or { hub: angle }
         const attach = (x, z) => {
-            if (Math.hypot(x, z) < PLAZA_R - 0.5) return { hub: true };
+            if (Math.hypot(x, z) < PLAZA_R - 0.5) return { hub: Math.atan2(x, z), d: 0 };
             let best = null;
             lines.forEach((pts, li) => {
                 const p = projectOnPath(pts, x, z);
@@ -186,43 +200,67 @@ export class Controls {
             });
             return best;
         };
-        const from = attach(this.pos.x, this.pos.z), to = attach(tx, tz);
-        const pts = [];
-        const along = (li, s0, s1) => {
-            const step = 2.5 * Math.sign(s1 - s0 || 1);
-            for (let s = s0; step > 0 ? s < s1 : s > s1; s += step) {
-                const p = samplePath(lines[li], s);
-                pts.push({ x: p.x, z: p.z });
+        const from = attach(px, pz), to = attach(tx, tz);
+        const nodes = [from, to];
+        lines.forEach((pts, li) => {
+            if (li !== RING) nodes.push({ li, s: 0, mouth: Math.atan2(pts[3].x, pts[3].z) });
+        });
+        for (const c of ring.crossings) {
+            const li = c.spoke ? c.spoke.index : RING - 1;
+            nodes.push({ li, s: c.s, ringS: c.ringS });
+        }
+        // the arc length of each node on each line it lies on
+        const on = (n, li) => (n.li === li ? n.s : li === RING ? n.ringS : undefined);
+        const hubA = (n) => n.hub ?? n.mouth;
+        const ringWay = (s0, s1) => {
+            const d = s1 - s0, w = ring.length;
+            return Math.abs(d) <= w / 2 ? d : d - Math.sign(d) * w;
+        };
+        const link = (a, b) => {
+            let best = null;
+            const offer = (cost, go) => {
+                if (!best || cost < best.cost) best = { cost, go };
+            };
+            if (hubA(a) !== undefined && hubA(b) !== undefined) offer(Math.abs(angleDiff(hubA(a), hubA(b))) * HUB_R + (a.mouth !== undefined ? 6 : 0) + (b.mouth !== undefined ? 6 : 0), 'hub');
+            for (let li = 0; li < lines.length; li++) {
+                const s0 = on(a, li), s1 = on(b, li);
+                if (s0 !== undefined && s1 !== undefined) offer(Math.abs(li === RING ? ringWay(s0, s1) : s1 - s0), li);
             }
-            const p = samplePath(lines[li], s1);
+            return best;
+        };
+        // Dijkstra over a couple of dozen nodes
+        const N = nodes.length, dist = Array(N).fill(Infinity), prev = Array(N).fill(null), done = Array(N).fill(false);
+        dist[0] = 0;
+        for (;;) {
+            let u = -1;
+            for (let i = 0; i < N; i++) if (!done[i] && dist[i] < Infinity && (u < 0 || dist[i] < dist[u])) u = i;
+            if (u < 0 || u === 1) break;
+            done[u] = true;
+            for (let v = 0; v < N; v++) {
+                if (done[v]) continue;
+                const l = link(nodes[u], nodes[v]);
+                if (l && dist[u] + l.cost < dist[v]) dist[v] = dist[u] + l.cost, prev[v] = { u, go: l.go };
+            }
+        }
+        const legs = [];
+        for (let v = 1; prev[v]; v = prev[v].u) legs.unshift({ a: nodes[prev[v].u], b: nodes[v], go: prev[v].go });
+
+        const pts = [];
+        const at = (li, s) => {
+            const p = samplePath(lines[li], li === RING ? ((s % ring.length) + ring.length) % ring.length : s);
             pts.push({ x: p.x, z: p.z });
         };
-        const hubArc = (a0, a1) => {
-            const d = angleDiff(a0, a1);
-            const n = Math.max(2, Math.ceil(Math.abs(d) / 0.35));
-            for (let i = 0; i <= n; i++) {
-                const a = a0 + (d * i) / n;
-                pts.push({ x: Math.sin(a) * 7.4, z: Math.cos(a) * 7.4 });
+        if (from.hub === undefined && from.d > 2.5) pts.push({ x: from.x, z: from.z });
+        for (const { a, b, go } of legs) {
+            if (go === 'hub') {
+                const a0 = hubA(a), d = angleDiff(a0, hubA(b)), n = Math.max(2, Math.ceil(Math.abs(d) / 0.35));
+                for (let i = 0; i <= n; i++) pts.push({ x: Math.sin(a0 + (d * i) / n) * HUB_R, z: Math.cos(a0 + (d * i) / n) * HUB_R });
+            } else {
+                const s0 = on(a, go), d = go === RING ? ringWay(s0, on(b, go)) : on(b, go) - s0;
+                const n = Math.ceil(Math.abs(d) / 2.5);
+                for (let i = 0; i < n; i++) at(go, s0 + (d * i) / n);
+                at(go, s0 + d);
             }
-        };
-        const angleOf = (li) => Math.atan2(lines[li][3].x, lines[li][3].z);
-        // close by and in plain sight: walk straight there, not out to the paths and back
-        // (clicking a door you stand in front of used to send you 16 m to the path and back)
-        const nav = this.world.nav, direct = Math.hypot(tx - this.pos.x, tz - this.pos.z);
-        if (nav && direct < 30 && nav.clear(this.pos.x, this.pos.z, tx, tz)) return [{ x: tx, z: tz }];
-        if (!from.hub && from.d > 2.5) pts.push({ x: from.x, z: from.z });
-        if (!from.hub && !to.hub && from.li === to.li) {
-            along(from.li, from.s, to.s);
-        } else {
-            let a0;
-            if (from.hub) a0 = Math.atan2(this.pos.x, this.pos.z);
-            else {
-                along(from.li, from.s, 0);
-                a0 = angleOf(from.li);
-            }
-            const a1 = to.hub ? Math.atan2(tx, tz) : angleOf(to.li);
-            hubArc(a0, a1);
-            if (!to.hub) along(to.li, 0, to.s);
         }
         pts.push({ x: tx, z: tz });
         return pts;
@@ -263,11 +301,16 @@ export class Controls {
         const mag = Math.min(1, Math.hypot(fx, fz));
         if (mag > 0.05) {
             const l = Math.hypot(fx, fz);
-            const speed = (run ? RUN : WALK) * mag;
+            // a good paved way draws you along: hold your course on one and the stroll lengthens
+            // into a stride (off the paving, or on turning back, it eases away again)
+            const strolling = !run && fz > 0.7 && mag > 0.9 && this.air === 0 && this.world.paved?.(this.pos.x, this.pos.z);
+            this.stride = clamp(this.stride + (strolling ? dt / 2.5 : -dt * 1.5), 0, 1);
+            const speed = (run ? RUN : lerp(WALK, STRIDE, smoothstep(0.25, 1, this.stride))) * mag;
             wantX = ((fwdX * fz + rightX * fx) / l) * speed;
             wantZ = ((fwdZ * fz + rightZ * fx) / l) * speed;
             this.route = null;
         } else if (this.route) {
+            this.stride = 0;
             const r = this.route;
             let tgt = r.points[r.i];
             let d = Math.hypot(tgt.x - this.pos.x, tgt.z - this.pos.z);
@@ -313,6 +356,7 @@ export class Controls {
                 }
             }
         }
+        if (mag <= 0.05) this.stride = 0;
         if (this.faceYaw !== undefined) {
             this.yaw += angleDiff(this.yaw, this.faceYaw) * (1 - Math.exp(-dt * 4));
             this.pitch = damp(this.pitch, 0.05, 3, dt);

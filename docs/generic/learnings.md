@@ -8472,3 +8472,11 @@ For a single-file game, test its file URL directly as well as the launcher redir
 ### Game 196: Recoverable transformations
 
 [Borrowed Night](../../game-196/js/sim.js) leaves an echo when a beast falls. Consuming the only river form could strand a player who changes shape on the near bank. Keep the echo reusable but grant protection only once. Where two echoes overlap, prioritize the one needed at the next crossing. Test with movement and possession inputs, not a teleport to the far bank.
+
+### Garden of Games 1.23: walk it before you add to it
+
+- **A hub with spokes needs a rim.** Every path was a dead end and every landmark stood off the paths. One loop crossing all of them did more than any new set piece could.
+- **Pin a new path to what it crosses, smooth it everywhere else.** The ring's heights are relaxed along its length with the crossings held fixed, so it follows the land without a step ([terrain.js](../../garden/js/terrain.js) `_ringHeights`).
+- **Print the ground under a deck.** Three decks hung in the air because the cliff began before the planks did. A list of heights every half metre showed it at once.
+- **Find z-fighting with geometry, not by eye.** Compare triangles that face the same way within 4 mm of one plane and measure the overlap. It lists places a still picture hides.
+- **`THREE.Color` holds linear values.** Writing `color.r * 255` into a canvas darkens it: write sRGB bytes.

@@ -14,6 +14,7 @@ export const GATE_S = 6;            // arc length to the genre gate
 export const PAVILION_GAP = 12;     // last pair to pavilion centre
 export const PAVILION_PLAZA = 9;    // pavilion plaza radius
 export const DOCK_LEN = 16;
+export const RING_HALF = 1.15;      // half the width of the Ring Walk
 
 const FEATURE_ORDER = ['tree', 'gear', 'tower', 'fountain', 'carousel', 'grove', 'grove', 'grove'];
 
@@ -63,6 +64,83 @@ export function projectOnPath(pts, x, z) {
         if (d < best.d) best = { d, s: a.s + (b.s - a.s) * t, x: qx, z: qz };
     }
     return best;
+}
+
+// how far to the hub side of each set piece the Ring Walk passes its centre: clear of its
+// steps, plinth or paving, near enough to walk straight up to it
+const RING_CLEAR = { stones: 9.5, carousel: 12.5, fountain: 9.2, tree: 9, gear: 7.5, tower: 9, lighthouse: 8.5, grove: 16 };
+
+/**
+ * The Ring Walk: one closed path round the island that passes the hub side of
+ * every set piece and crosses every genre path (and the dock's) at a right
+ * angle, half way between two pairs of statues. Without it each path is a dead
+ * end and the set pieces between them can only be found across the grass.
+ * Returns { pts (closed: the last point repeats the first), length, crossings }.
+ */
+function buildRing(spokes, dock, features) {
+    const knots = features.map((f) => ({ a: f.angle, r: f.r - (RING_CLEAR[f.type] ?? 10), m: 0 }));
+    const near = (i) => [knots[(i + features.length - 1) % features.length].r, knots[i % features.length].r];
+    const crossings = [];
+    const cross = (pts, s, spoke) => {
+        const p = samplePath(pts, s);
+        const c = { x: p.x, z: p.z, s, spoke, tx: p.tx, tz: p.tz };
+        crossings.push(c);
+        // straight across the path and on past the statues either side, before it bends again
+        for (const off of [-5.5, 0, 5.5]) {
+            const x = p.x + p.nx * off, z = p.z + p.nz * off;
+            const r = Math.hypot(x, z), er = [x / r, z / r], et = [er[1], -er[0]];
+            // the slope dr/da of that straight line, here
+            const out = p.nx * er[0] + p.nz * er[1], round = p.nx * et[0] + p.nz * et[1];
+            knots.push({ a: (Math.atan2(x, z) + TAU) % TAU, r, m: (r * out) / round, crossing: off ? null : c });
+        }
+    };
+    // the dock's path first: above the slope down to the shore
+    cross(dock.pts, clamp(42 - PLAZA_R, 6, dock.pts[dock.pts.length - 1].s - 12), null);
+    spokes.forEach((sp) => {
+        const [r0, r1] = near(sp.index + 1);
+        const want = (r0 + r1) / 2;
+        const pairs = Math.ceil(sp.games.length / 2);
+        let best = null;
+        for (let k = 0; k < Math.max(1, pairs - 1); k++) {
+            const s = FIRST_STATUE + (k + 0.5) * PAIR_SPACING;
+            const p = samplePath(sp.pts, s);
+            const d = Math.abs(Math.hypot(p.x, p.z) - want);
+            if (!best || d < best.d) best = { d, s };
+        }
+        cross(sp.pts, best.s, sp);
+    });
+    knots.sort((a, b) => a.a - b.a);
+    const pts = [];
+    let s = 0;
+    const push = (x, z) => {
+        const q = pts[pts.length - 1];
+        if (q) s += Math.hypot(x - q.x, z - q.z);
+        pts.push({ x, z, s });
+    };
+    knots.forEach((k, i) => {
+        const n = knots[(i + 1) % knots.length];
+        const da = (n.a - k.a + TAU) % TAU;
+        const steps = Math.max(2, Math.ceil((da * (k.r + n.r)) / 2 / 0.5));
+        for (let j = 0; j < steps; j++) {
+            // a cubic from knot to knot, with the slopes above
+            const t = j / steps, t2 = t * t, t3 = t2 * t;
+            const r = (2 * t3 - 3 * t2 + 1) * k.r + (t3 - 2 * t2 + t) * da * k.m + (3 * t2 - 2 * t3) * n.r + (t3 - t2) * da * n.m;
+            const a = k.a + da * t;
+            push(Math.sin(a) * r, Math.cos(a) * r);
+            if (j === 0 && k.crossing) k.crossing.ringS = s;
+        }
+    });
+    push(pts[0].x, pts[0].z);
+    // the lamp that would stand in a crossing steps aside, along the path
+    for (const c of crossings) {
+        if (!c.spoke) continue;
+        for (const l of c.spoke.lamps) {
+            if (Math.hypot(l.x - c.x, l.z - c.z) > 3) continue;
+            l.x += c.tx * (RING_HALF + 0.75);
+            l.z += c.tz * (RING_HALF + 0.75);
+        }
+    }
+    return { pts, length: s, crossings, half: RING_HALF };
 }
 
 export function buildLayout(games) {
@@ -118,10 +196,12 @@ export function buildLayout(games) {
     for (let r = PLAZA_R - 0.5; r <= dockEnd; r += 0.5) dockPts.push({ x: 0, z: r, s: r - (PLAZA_R - 0.5) });
     const dock = {
         pts: dockPts,
-        start: dockEnd - 1.5,          // planks start a little on land
+        // planks start where the bank is still level: past here the cliff has begun to drop
+        // it, and the paving used to dive into the sea under a deck hanging in the air
+        start: dockEnd - 5.2,
         end: dockEnd + DOCK_LEN,
         y: 1.45,
-        lamps: [{ x: -1.9, z: dockEnd - 1 }, { x: 1.9, z: dockEnd - 1 }, { x: -1.9, z: dockEnd + DOCK_LEN - 0.6 }, { x: 1.9, z: dockEnd + DOCK_LEN - 0.6 }],
+        lamps: [{ x: -2.05, z: dockEnd - 5.9 }, { x: 2.05, z: dockEnd - 5.9 }, { x: -1.9, z: dockEnd + DOCK_LEN - 0.6 }, { x: 1.9, z: dockEnd + DOCK_LEN - 0.6 }],
     };
 
     const features = [];
@@ -145,8 +225,10 @@ export function buildLayout(games) {
     features[slots - 1].type = 'lighthouse';
     if (fi < 3) features[0].type = 'tree';
 
+    const ring = buildRing(spokes, dock, features);
+
     return {
-        games, spokes, dock, features, hubR, slots,
+        games, spokes, dock, features, ring, hubR, slots,
         islandR: maxEnd + PAVILION_PLAZA + 16,
         islet: { angle: 0.55, r: hubR + 40 }, // clock tower islet, seen from the dock
         spawn: { x: 0.0, z: dockEnd + DOCK_LEN - 2.5, yaw: 0 },
@@ -155,5 +237,5 @@ export function buildLayout(games) {
 
 /** Every walkable path as a list of polylines for path-mesh and flattening. */
 export function allPaths(layout) {
-    return [...layout.spokes.map((s) => s.pts), layout.dock.pts];
+    return [...layout.spokes.map((s) => s.pts), layout.dock.pts, layout.ring.pts];
 }
