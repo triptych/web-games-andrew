@@ -19,12 +19,13 @@ const C = (h) => new THREE.Color(h);
 
 /**
  * kind: school | jelly | turtle | manta | whale. size: length in metres (bell width for jellies).
+ * draw: how much larger than life the tiny ones are drawn, so their colours can be seen through the glass.
  * where: weights by floor for spawning. see: how near it must come to go in the log.
  */
 export const SEA_LIFE = [
     {
         id: 'chromis', name: 'Blue-green Chromis', latin: 'Chromis viridis', rarity: 'Common', kind: 'school',
-        size: 0.09, count: [26, 44], radius: 3.2, speed: [0.5, 0.9], where: { reef: 4 }, see: 16,
+        size: 0.09, draw: 1.6, count: [26, 44], radius: 3.2, speed: [0.5, 0.9], where: { reef: 4 }, see: 16,
         shape: { h: 0.38, w: 0.14 }, metal: 0.35,
         paint: (x, y) => (y > 0 ? C('#53d8c8') : C('#c8fbff')),
         fact: 'Whole clouds of them hover over a branching coral and dive into it together the moment anything big comes near.',
@@ -64,7 +65,7 @@ export const SEA_LIFE = [
     },
     {
         id: 'sardine', name: 'European Sardine', latin: 'Sardina pilchardus', rarity: 'Common', kind: 'school',
-        size: 0.16, count: [60, 110], radius: 5.5, speed: [1.0, 1.6], where: { sand: 3, kelp: 2, rock: 2 }, see: 24,
+        size: 0.16, draw: 1.3, count: [60, 110], radius: 5.5, speed: [1.0, 1.6], where: { sand: 3, kelp: 2, rock: 2 }, see: 24,
         shape: { h: 0.2, w: 0.1 }, metal: 0.75,
         paint: (x, y) => (y > 0.25 ? C('#3a6a8a') : C('#e6eef2')),
         fact: 'When a hunter comes close, the whole school packs itself into a tight, spinning ball, so that no single fish is easy to pick out.',
@@ -80,7 +81,7 @@ export const SEA_LIFE = [
     },
     {
         id: 'clown', name: 'Clownfish', latin: 'Amphiprion ocellaris', rarity: 'Uncommon', kind: 'school',
-        size: 0.09, count: [2, 4], radius: 0.45, speed: [0, 0], where: {}, see: 9,
+        size: 0.09, draw: 2, count: [2, 4], radius: 0.45, speed: [0, 0], where: {}, see: 9,
         shape: { h: 0.34, w: 0.16 }, metal: 0.15,
         paint: (x) => {
             for (const b of [0.28, -0.02, -0.34]) {
@@ -129,6 +130,20 @@ export const BY_ID = Object.fromEntries(SEA_LIFE.map((s) => [s.id, s]));
 // ------------------------------------------------------------------ models
 
 const FISH_TIME = { value: 0 };
+/** Light scattered back from the water all round, so flanks seen from the side aren't black against the blue. */
+const FILL = { value: 0.4 };
+function lit(sh) {
+    sh.uniforms.uFill = FILL;
+    sh.fragmentShader = sh.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uFill;')
+        .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uFill;');
+}
+function skinMaterial(o) {
+    const m = new THREE.MeshStandardMaterial(o);
+    m.onBeforeCompile = lit;
+    m.customProgramCacheKey = () => 'garden-seaskin-1';
+    return m;
+}
 
 /** A fish one metre long along +x, coloured by its species' `paint(x, yNorm)`. */
 function fishGeometry(sp) {
@@ -171,9 +186,11 @@ function fishGeometry(sp) {
     return g;
 }
 
+/** `metal` only polishes the scales: there is nothing down here for real metal to reflect, and it would draw black. */
 function fishMaterial(sp) {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: lerp(0.55, 0.25, sp.metal), metalness: sp.metal, side: THREE.DoubleSide });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: lerp(0.55, 0.3, sp.metal), metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => {
+        lit(sh);
         sh.uniforms.uTime = FISH_TIME;
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', '#include <common>\nuniform float uTime;')
@@ -182,7 +199,7 @@ float fid = float(gl_InstanceID);
 float sw = 1.0 - smoothstep(-0.75, 0.25, position.x);
 transformed.z += sin(uTime * (7.0 + mod(fid, 5.0)) + fid * 1.37 + position.x * 4.0) * 0.14 * sw;`);
     };
-    m.customProgramCacheKey = () => 'garden-fish-1';
+    m.customProgramCacheKey = () => 'garden-fish-2';
     return m;
 }
 
@@ -200,8 +217,8 @@ function shellColors(g, fn) {
 
 function turtleModel() {
     const g = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 });
-    const skin = new THREE.MeshStandardMaterial({ color: '#7a8a5a', roughness: 0.7 });
+    const mat = skinMaterial({ vertexColors: true, roughness: 0.6 });
+    const skin = skinMaterial({ color: '#7a8a5a', roughness: 0.7 });
     const shell = shellColors(new THREE.SphereGeometry(0.5, 22, 12).scale(1.1, 0.42, 0.85), (v, n) => {
         const plate = Math.abs(Math.sin(v.x * 11 + Math.sin(v.z * 7))) * Math.abs(Math.sin(v.z * 12 + Math.sin(v.x * 5)));
         return n.y < -0.3 ? C('#e8d8a0') : C('#5a4a26').lerp(C('#9a8a46'), plate);
@@ -242,6 +259,7 @@ function mantaModel() {
     const mat = new THREE.MeshStandardMaterial({ color: '#2a3036', roughness: 0.55, side: THREE.DoubleSide });
     const flap = { value: 0 };
     mat.onBeforeCompile = (sh) => {
+        lit(sh);
         sh.uniforms.uFlap = flap;
         sh.vertexShader = sh.vertexShader
             .replace('#include <common>', '#include <common>\nuniform float uFlap;')
@@ -251,10 +269,10 @@ transformed.y += sin(uFlap - az * 0.8) * pow(az / 2.2, 1.5) * 0.8;`);
         sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
 if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.82, 0.84, 0.86);`);
     };
-    mat.customProgramCacheKey = () => 'garden-manta-1';
+    mat.customProgramCacheKey = () => 'garden-manta-2';
     const g = new THREE.Group();
     g.add(new THREE.Mesh(geo, mat));
-    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.04, 1.6, 5).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2a3036' }));
+    const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.04, 1.6, 5).rotateZ(Math.PI / 2), skinMaterial({ color: '#2a3036' }));
     tail.position.x = -1.7;
     g.add(tail);
     for (const sd of [-1, 1]) {
@@ -272,10 +290,10 @@ function whaleModel() {
     const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 18).rotateZ(-Math.PI / 2);
     lathe.scale(6.5, 1.3, 1.5);
     shellColors(lathe, (v, n) => (n.y < -0.25 ? C('#c9ced2').multiplyScalar(0.8 + 0.2 * Math.abs(Math.sin(v.z * 30))) : C('#3a4450')));
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 });
+    const mat = skinMaterial({ vertexColors: true, roughness: 0.65 });
     const g = new THREE.Group();
     g.add(new THREE.Mesh(lathe, mat));
-    const finMat = new THREE.MeshStandardMaterial({ color: '#c8ccd0', roughness: 0.6 });
+    const finMat = skinMaterial({ color: '#c8ccd0', roughness: 0.6 });
     for (const sd of [-1, 1]) {
         const fin = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 6).scale(1.0, 0.12, 4.4), finMat);
         fin.position.set(2.2, -0.7, sd * 2.6);
@@ -284,7 +302,7 @@ function whaleModel() {
     }
     const flukes = new THREE.Group();
     flukes.position.x = -6.3;
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 6).scale(1.4, 0.12, 4.2), new THREE.MeshStandardMaterial({ color: '#2e3640', roughness: 0.6 }));
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.5, 12, 6).scale(1.4, 0.12, 4.2), skinMaterial({ color: '#2e3640', roughness: 0.6 }));
     fl.position.x = -0.5;
     flukes.add(fl);
     g.add(flukes);
@@ -292,26 +310,36 @@ function whaleModel() {
     return g;
 }
 
-function jellyModel(sp, r) {
+/** What a whole bloom shares: every jelly in it is the same bell, rings and materials, drawn at its own size. */
+function jellyKit(sp) {
+    const kit = {
+        bell: new THREE.SphereGeometry(0.5, 20, 9, 0, TAU, 0, Math.PI * 0.52),
+        bellMat: new THREE.MeshStandardMaterial({
+            color: sp.color, emissive: sp.glow, emissiveIntensity: 0.3, roughness: 0.25,
+            transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide,
+        }),
+        glowMat: new THREE.SpriteMaterial({ map: softGlow(), color: sp.glow, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }),
+        lineMat: new THREE.LineBasicMaterial({ color: sp.glow, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }),
+    };
+    if (sp.id === 'moonjelly') {
+        const four = [0, 1, 2, 3].map((k) => {
+            const a = (k / 4) * TAU + 0.78;
+            return new THREE.TorusGeometry(0.08, 0.022, 6, 14).rotateX(Math.PI / 2).translate(Math.cos(a) * 0.14, 0.18, Math.sin(a) * 0.14);
+        });
+        kit.rings = mergeGeometries(four, false);
+        for (const g of four) g.dispose();
+        kit.ringMat = new THREE.MeshBasicMaterial({ color: '#ffb8d8', transparent: true, opacity: 0.7, depthWrite: false });
+    }
+    return kit;
+}
+
+function jellyModel(sp, r, kit) {
     const g = new THREE.Group();
-    const bellMat = new THREE.MeshStandardMaterial({
-        color: sp.color, emissive: sp.glow, emissiveIntensity: 0.3, roughness: 0.25,
-        transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide,
-    });
-    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 9, 0, TAU, 0, Math.PI * 0.52), bellMat);
+    const bell = new THREE.Mesh(kit.bell, kit.bellMat);
     bell.scale.y = 0.7;
     g.add(bell);
-    if (sp.id === 'moonjelly') {
-        const ringMat = new THREE.MeshBasicMaterial({ color: '#ffb8d8', transparent: true, opacity: 0.7, depthWrite: false });
-        for (let k = 0; k < 4; k++) {
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.022, 6, 14), ringMat);
-            const a = (k / 4) * TAU + 0.78;
-            ring.position.set(Math.cos(a) * 0.14, 0.18, Math.sin(a) * 0.14);
-            ring.rotation.x = Math.PI / 2;
-            bell.add(ring);
-        }
-    }
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: softGlow(), color: sp.glow, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+    if (kit.rings) bell.add(new THREE.Mesh(kit.rings, kit.ringMat));
+    const glow = new THREE.Sprite(kit.glowMat);
     glow.scale.set(1.8, 1.8, 1);
     glow.position.y = 0.1;
     g.add(glow);
@@ -321,10 +349,10 @@ function jellyModel(sp, r) {
     const tg = new THREE.BufferGeometry();
     const arr = new Float32Array(nt * (seg - 1) * 2 * 3);
     tg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    const lines = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: sp.glow, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const lines = new THREE.LineSegments(tg, kit.lineMat);
     lines.frustumCulled = false;
     g.add(lines);
-    g.userData = { bell, bellMat, glow, lines, nt, seg, len, phase: r() * TAU };
+    g.userData = { bell, lines, nt, seg, len, phase: r() * TAU };
     return g;
 }
 
@@ -360,7 +388,7 @@ class School {
             this.fish.push({
                 off: new V3(Math.cos(a) * sq * R * d, u * R * 0.45 * d, Math.sin(a) * sq * R * d),
                 ph: r() * TAU,
-                sc: sp.size * (0.85 + r() * 0.3),
+                sc: sp.size * (sp.draw || 1) * (0.85 + r() * 0.3),
                 yaw: 0,
                 push: new V3(),
             });
@@ -428,9 +456,10 @@ class JellyBloom {
         this.radius = 6;
         this.group = new THREE.Group();
         this.jellies = [];
+        this.kit = jellyKit(sp);
         const n = r.int(sp.count[0], sp.count[1]);
         for (let i = 0; i < n; i++) {
-            const m = jellyModel(sp, r);
+            const m = jellyModel(sp, r, this.kit);
             const s = sp.size * (0.7 + r() * 0.6);
             m.scale.setScalar(s);
             const a = r() * TAU, d = r() * 6;
@@ -443,6 +472,8 @@ class JellyBloom {
 
     update(dt, t, sub, night) {
         let cx = 0, cy = 0, cz = 0;
+        this.kit.bellMat.emissiveIntensity = 0.25 + night * 1.6;
+        this.kit.glowMat.opacity = 0.12 + night * 0.5;
         for (const j of this.jellies) {
             const u = j.m.userData;
             const ph = t * 1.6 + u.phase;
@@ -454,8 +485,6 @@ class JellyBloom {
             j.vy = damp(j.vy, thrust + wander - (j.m.position.y > b.hi - 1 ? 0.3 : 0) + (j.m.position.y < b.lo ? 0.3 : 0), 2, dt);
             j.m.position.y += j.vy * dt;
             j.m.position.addScaledVector(j.drift, dt);
-            u.bellMat.emissiveIntensity = 0.25 + night * 1.6;
-            u.glow.material.opacity = 0.12 + night * 0.5;
             // trailing tentacles
             const arr = u.lines.geometry.attributes.position.array;
             let k = 0;
@@ -482,21 +511,19 @@ class JellyBloom {
         this.pos.set(cx / n, cy / n, cz / n);
     }
 
-    /** The nearest jelly the ray passes through, if any. */
-    hit(ray) {
+    /** The nearest jelly the ray passes through, if any. `slop`: how much wider to feel, per metre away. */
+    hit(ray, slop = 0) {
         let best = Infinity;
         for (const j of this.jellies) {
-            const t = raySphere(ray, j.m.position, j.m.scale.x * 0.8);
+            const t = raySphere(ray, j.m.position, j.m.scale.x * 0.8, slop);
             if (t < best) best = t;
         }
         return best;
     }
 
     dispose() {
-        this.group.traverse((o) => {
-            o.geometry?.dispose();
-            o.material?.dispose();
-        });
+        for (const j of this.jellies) j.m.userData.lines.geometry.dispose();
+        for (const x of Object.values(this.kit)) x.dispose();
     }
 }
 
@@ -511,21 +538,44 @@ class Swimmer {
         this.group = sp.kind === 'turtle' ? turtleModel() : sp.kind === 'manta' ? mantaModel() : whaleModel();
         const s = sp.kind === 'manta' ? 0.8 + r() * 0.5 : sp.kind === 'whale' ? 1 : 0.9 + r() * 0.3;
         this.group.scale.setScalar(s);
-        this.speed = sp.kind === 'turtle' ? 0.7 : sp.kind === 'manta' ? 1.3 : 2.2;
+        this.speed = sp.kind === 'turtle' ? 0.7 : sp.kind === 'manta' ? 1.3 : 2.6;
         this.radius = sp.kind === 'turtle' ? 1.0 * s : sp.kind === 'manta' ? 2.4 * s : 7;
         this.band = sp.kind === 'turtle' ? [2.5, 7] : sp.kind === 'manta' ? [3.5, 10] : [6, 30];
         this.bank = 0;
         this.pitch = 0;
+        this.side = 0;         // a whale: which side of you it goes by on
+        this.passed = false;
+        // what the hull must not go through: spheres along the body
+        const body = sp.kind === 'whale' ? [[-4.2, 1.2], [-1.6, 1.7], [1, 1.9], [3.6, 1.7]] : [[0, this.radius * 0.6]];
+        this.body = body.map(([x, r2]) => ({ x, r: r2, at: at.clone() }));
         this.update(0, 0, null);
+    }
+
+    /** Which way to turn: the big ones make room for the submarine, and a whale comes by for a look first. */
+    _steer(sub) {
+        const dx = this.pos.x - sub.x, dz = this.pos.z - sub.z, d = Math.hypot(dx, dz);
+        if (this.kind !== 'whale') {
+            const room = this.radius + 5;
+            return d < room ? angleDiff(this.heading, Math.atan2(-dz, dx)) * (1 - d / room) * 1.6 : 0;
+        }
+        // aim to go by well inside the murk but clear of the hull; once by, swim on
+        const PASS = 17;
+        const toSub = Math.atan2(dz, -dx);
+        const off = angleDiff(toSub, this.heading);
+        if (this.passed || (d < 45 && Math.abs(off) > 1.5)) {
+            this.passed = true;
+            return 0;
+        }
+        this.side ||= off >= 0 ? 1 : -1;
+        const want = toSub + this.side * Math.asin(clamp(PASS / Math.max(d, 1), 0, 1));
+        return clamp(angleDiff(this.heading, want), -0.3, 0.3);
     }
 
     update(dt, t, sub) {
         const k = this.kind;
-        if (k !== 'whale') {
-            const turn = noise2(t * 0.06, this.seed) * 0.5;
-            this.heading += turn * dt;
-            this.bank = damp(this.bank, -turn * 0.8, 1.5, dt);
-        }
+        const turn = (k === 'whale' ? 0 : noise2(t * 0.06, this.seed) * 0.5) + (sub ? this._steer(sub) : 0);
+        this.heading += turn * dt;
+        this.bank = damp(this.bank, -turn * 0.8, 1.5, dt);
         this.pos.x += Math.cos(this.heading) * this.speed * dt;
         this.pos.z -= Math.sin(this.heading) * this.speed * dt;
         const b = bandY(this.pos.x, this.pos.z, this.band[0], this.band[1]);
@@ -534,6 +584,7 @@ class Swimmer {
         this.pitch = damp(this.pitch, vy * 0.3, 1, dt);
         this.group.position.copy(this.pos);
         this.group.rotation.set(this.bank, this.heading, this.pitch, 'YXZ');
+        for (const b of this.body) b.at.set(this.pos.x + Math.cos(this.heading) * b.x, this.pos.y, this.pos.z - Math.sin(this.heading) * b.x);
         const u = this.group.userData;
         if (k === 'turtle') {
             const w = t * 2.2 + this.seed;
@@ -557,11 +608,12 @@ class Swimmer {
     }
 }
 
-function raySphere(ray, c, r) {
+function raySphere(ray, c, r, slop = 0) {
     _d.subVectors(c, ray.origin);
     const t = _d.dot(ray.direction);
     if (t < 0) return Infinity;
     const d2 = _d.lengthSq() - t * t;
+    r += t * slop;
     return d2 < r * r ? t : Infinity;
 }
 
@@ -585,6 +637,7 @@ export class SeaLife {
         this.spawnTimer = 0;
         this.whaleTimer = 70 + this.r() * 80;
         this.homes = new WeakSet();    // anemones that already have clownfish
+        this.wanted = null;            // the kind the captain is looking for: it turns up more often
     }
 
     _assets(sp) {
@@ -617,6 +670,7 @@ export class SeaLife {
         const ws = list.map((s) => {
             let v = 0;
             for (const [b, k] of Object.entries(s.where)) v += k * w[b];
+            if (s.id === this.wanted) v *= 4;
             total += v;
             return v;
         });
@@ -644,12 +698,43 @@ export class SeaLife {
         return this._add(new JellyBloom(this._species('jelly', at.x, at.z), at, this.r));
     }
 
+    /**
+     * Bring one of this kind into the sea just beyond the murk ahead, if none is about already
+     * (clownfish: into the nearest anemone). Returns it, or null when there is no home for it here.
+     */
+    summon(id, pos, fwd, dist) {
+        let best = null, bd = 125;
+        for (const it of this.items) {
+            const d = it.sp.id === id && !it.logged ? it.pos.distanceTo(pos) : Infinity;
+            if (d < bd) [best, bd] = [it, d];
+        }
+        if (best) return best;
+        const sp = BY_ID[id];
+        if (id === 'clown') {
+            let home = null, hd = Infinity;
+            for (const a of this.anemonesNear(pos.x, pos.z, 70)) if (a.distanceTo(pos) < hd) [home, hd] = [a, a.distanceTo(pos)];
+            return home ? this._settle(home) : null;
+        }
+        if (sp.kind === 'jelly') return this._add(new JellyBloom(sp, this._spot(pos, fwd, dist, 0.8, [4, 14]), this.r));
+        if (sp.kind === 'school') return this._add(new School(sp, this._spot(pos, fwd, dist, 0.8, [1.5, 7]), this.r, this._assets(sp)));
+        return sp.kind === 'whale' ? null : this.spawnSwimmer(id, pos, fwd, dist, 0.8);
+    }
+
+    /** A family of clownfish in an anemone. */
+    _settle(a) {
+        this.homes.add(a);
+        const sp = BY_ID.clown;
+        const sc = this._add(new School(sp, a, this.r, this._assets(sp), a));
+        sc.home = a;
+        return sc;
+    }
+
     spawnSwimmer(id, pos, fwd, dist, spread) {
         const sp = SEA_LIFE.find((s) => s.id === id);
         const at = this._spot(pos, fwd, dist, spread, sp.kind === 'whale' ? [8, 22] : [3, 8]);
-        // whales cross the view; the others wander towards it
+        // whales come by on one side (see Swimmer._steer); the others wander towards you
         const toSub = Math.atan2(-(pos.z - at.z), pos.x - at.x);
-        const heading = sp.kind === 'whale' ? toSub + (this.r() < 0.5 ? 1 : -1) * (1.1 + this.r() * 0.4) : toSub + (this.r() - 0.5) * 1.6;
+        const heading = sp.kind === 'whale' ? toSub + (this.r() < 0.5 ? 1 : -1) * (0.3 + this.r() * 0.3) : toSub + (this.r() - 0.5) * 1.6;
         return this._add(new Swimmer(sp, at, heading, this.r));
     }
 
@@ -672,10 +757,11 @@ export class SeaLife {
 
     update(dt, t, sub, fwd, night) {
         FISH_TIME.value = t;
+        FILL.value = 0.55 - night * 0.45;
         for (let i = this.items.length - 1; i >= 0; i--) {
             const it = this.items[i];
             it.update(dt, t, sub, night);
-            const far = it.kind === 'whale' ? 260 : 125;
+            const far = it.kind === 'whale' ? 260 : it.anchor ? 60 : 125;    // clownfish are too small to see from far off
             if (Math.hypot(it.pos.x - sub.x, it.pos.z - sub.z) > far) {
                 this._remove(it);
                 this.items.splice(i, 1);
@@ -687,16 +773,13 @@ export class SeaLife {
             const r = this.r;
             if (this.count('school') < this.cfg.schools) this.spawnSchool(sub, fwd, 62 + r() * 18, 2.4);
             if (this.count('jelly') < this.cfg.jellies + (night > 0.5 ? 1 : 0) && r() < 0.15) this.spawnJellies(sub, fwd, 65, 2);
-            if (!this.count('turtle') && r() < 0.035) this.spawnSwimmer('turtle', sub, fwd, 60, 1.6);
-            if (!this.count('manta') && r() < 0.022) this.spawnSwimmer('manta', sub, fwd, 66, 1.6);
+            if (!this.count('turtle') && r() < (this.wanted === 'turtle' ? 0.2 : 0.035)) this.spawnSwimmer('turtle', sub, fwd, 60, 1.6);
+            if (!this.count('manta') && r() < (this.wanted === 'manta' ? 0.2 : 0.022)) this.spawnSwimmer('manta', sub, fwd, 66, 1.6);
             // clownfish move into anemones you come near
             for (const a of this.anemonesNear(sub.x, sub.z, 40)) {
                 if (this.homes.has(a)) continue;
                 this.homes.add(a);
-                if (r() < 0.45) continue;
-                const sp = SEA_LIFE.find((s) => s.id === 'clown');
-                const sc = this._add(new School(sp, a, r, this._assets(sp), a));
-                sc.home = a;
+                if (r() >= 0.45) this._settle(a);
             }
         }
         this.whaleTimer -= dt;
@@ -708,10 +791,10 @@ export class SeaLife {
     }
 
     /** The animal under a ray, nearest first: { item, t }. */
-    pick(ray, maxT = 70) {
+    pick(ray, maxT = 70, slop = 0) {
         let best = null, bt = maxT;
         for (const it of this.items) {
-            const t = it.kind === 'jelly' ? it.hit(ray) : raySphere(ray, it.pos, it.radius + (it.kind === 'school' ? 0.4 : 0));
+            const t = it.kind === 'jelly' ? it.hit(ray, slop) : raySphere(ray, it.pos, it.radius + (it.kind === 'school' ? 0.4 : 0), slop);
             if (t < bt) {
                 bt = t;
                 best = { item: it, t };

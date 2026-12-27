@@ -976,7 +976,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 /* ------------------------------------------------------------ the fountain's submarine */
 
 .sea {
-    --d: min(88vh, 60vw);        /* the porthole's glass */
+    --d: min(88vh, max(calc(100vw - 580px), 46vw));        /* the porthole's glass, clear of the dials and the helm */
     --ring: calc(var(--d) * 0.045);
     --cy: 53%;
     --brass: #b8893c;
@@ -1031,15 +1031,96 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 }
 .sea-hint {
     position: absolute;
-    top: calc(70px + var(--safe-t));
-    left: 50%;
-    transform: translateX(-50%);
+    right: calc(16px + var(--safe-r));
+    bottom: calc(14px + var(--safe-b));
+    width: 238px;
     margin: 0;
-    font: 500 0.88rem var(--sans);
+    font: 500 0.8rem/1.75 var(--sans);
     color: rgba(240, 225, 190, 0.8);
-    white-space: nowrap;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 12px;
     text-shadow: 0 1px 3px #000;
 }
+/* the course: an arrow and a distance, low in the porthole */
+.sea-course {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--cy) + var(--d) / 2 - 104px);
+    transform: translate(-50%, -50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 2px solid #8a6a32;
+    background: rgba(22, 14, 6, 0.82);
+    font: 600 0.95rem var(--display);
+    color: #ffeac0;
+    white-space: nowrap;
+}
+.sea-course[hidden], .sg-pip[hidden], .sc-stop[hidden] { display: none; }
+.sc-arrow { display: grid; transition: transform 0.2s linear; }
+.sc-arrow path { fill: #ffd27a; stroke: #3a2408; stroke-width: 1; }
+.sc-stop {
+    width: 36px;
+    height: 36px;
+    margin: -5px -10px -5px 0;
+    border: 0;
+    background: none;
+    color: var(--ink-dim);
+    font: 500 1.3rem var(--sans);
+    cursor: pointer;
+    pointer-events: auto;
+}
+.sc-stop:hover { color: #fff; }
+.sc-stop:focus-visible, .sb-row:focus-visible, button.sea-gauge:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
+
+/* the sea log: what you have met, and where to look for the rest */
+.sea-book {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: min(520px, calc(100vw - 20px));
+    max-height: min(76vh, 640px);
+    display: flex;
+    flex-direction: column;
+    padding: 12px 6px 6px 16px;
+    pointer-events: auto;
+    background: rgba(24, 17, 9, 0.95);
+}
+.sea-book[hidden] { display: none; }
+body:has(.sea-book:not([hidden])) :is(.banner, .hint) { visibility: hidden; }
+.sea-book header { display: flex; align-items: center; justify-content: space-between; padding-right: 8px; }
+.sea-book .close { position: static; flex: none; }
+.sea-book h2 { margin: 0; font: 600 1.4rem var(--display); }
+.sb-lead { margin: 2px 10px 6px 0; font-style: italic; color: var(--ink-dim); }
+.sb-list { overflow: auto; padding-right: 10px; overscroll-behavior: contain; }
+.sb-list h3 { margin: 10px 0 4px; font: 600 0.8rem var(--sans); letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold-hi); }
+.sb-list h3 span { color: var(--ink-dim); }
+.sb-list ul { margin: 0; padding: 0; list-style: none; }
+.sb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 5px 8px;
+    border: 0;
+    border-top: 1px solid rgba(217, 180, 106, 0.16);
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+}
+.sb-row:hover { background: rgba(217, 180, 106, 0.14); }
+.sb-dot { flex: none; width: 1.2em; text-align: center; font: 700 1rem var(--sans); }
+.sb-what { flex: 1; min-width: 0; }
+.sb-what b { display: block; font: 600 1rem var(--serif); }
+.sb-what small { display: block; font: 400 0.84rem var(--sans); color: var(--ink-dim); }
+.unmet .sb-what b { font-style: italic; font-weight: 500; }
+.sb-do { flex: none; font: 600 0.8rem var(--sans); color: var(--gold-hi); }
 
 .sea-gauges {
     position: absolute;
@@ -1058,6 +1139,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
     box-shadow: inset 0 1px 0 rgba(255, 220, 150, 0.2), 0 6px 18px rgba(0, 0, 0, 0.5);
 }
 .sea-gauge { padding: 7px 10px 8px; text-align: center; }
+button.sea-gauge { width: 100%; font: inherit; cursor: pointer; pointer-events: auto; }
+button.sea-gauge:hover { border-color: #f0d080; }
 .sg-label { display: block; font: 600 0.66rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold-hi); }
 .sea-gauge strong { display: block; font: 600 1.2rem var(--display); font-variant-numeric: tabular-nums; color: #ffeac0; text-shadow: 0 0 10px rgba(255, 200, 100, 0.35); }
 .sg-dial {
@@ -1076,6 +1159,10 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .sg-rose .sg-e { left: 82%; top: 50%; }
 .sg-rose .sg-s { left: 50%; top: 82%; }
 .sg-rose .sg-w { left: 18%; top: 50%; }
+/* what the sonar has heard (blue) and where the course lies (gold), on the rim of the rose */
+.sg-pip { position: absolute; inset: 0; }
+.sg-pip::after { content: ""; position: absolute; left: 50%; top: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 6px #ffd27a; }
+.sg-pip.echo::after { background: #7ff0ff; box-shadow: 0 0 6px #7ff0ff; }
 .sg-needle { position: absolute; left: 50%; top: 2px; width: 0; height: 0; margin-left: -5px; border: 5px solid transparent; border-top: 9px solid #ffd27a; }
 
 .sea-helm {
@@ -1091,6 +1178,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
     pointer-events: auto;
 }
 .sea-tele, .sea-pad, .sea-row { display: flex; align-items: center; gap: 8px; }
+.sea-row { flex-wrap: wrap; justify-content: center; max-width: 220px; }
 .sea-updown { display: flex; flex-direction: column; gap: 8px; }
 .sea-throttle {
     min-width: 7.2em;
@@ -1128,6 +1216,11 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 
 .sea .sea-card { pointer-events: auto; }
 
+/* messages keep clear of the key list under the helm */
+@media (min-aspect-ratio: 1/1) {
+    body.in-sea .hint { max-width: max(280px, calc(100vw - 540px)); }
+}
+
 /* tall screens: the porthole up top, the dials in a row above it and the helm below */
 @media (max-aspect-ratio: 1/1) {
     .sea { --d: min(94vw, 58vh); --cy: 46%; }
@@ -1138,6 +1231,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
     .sg-label { font-size: 0.58rem; letter-spacing: 0.06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sg-dial { display: none; }
     .sea-helm { top: auto; right: auto; left: 50%; bottom: calc(10px + var(--safe-b)); transform: translateX(-50%); flex-direction: row; flex-wrap: wrap; justify-content: center; width: min(560px, calc(100vw - 20px)); padding: 8px; }
+    .sea-row { max-width: none; }
+    .sea-course { top: calc(var(--cy) + var(--d) / 2 - 58px); }
     .sea .sea-card { bottom: auto; top: calc(64px + var(--safe-t)); }
     body.in-sea .hint { bottom: auto; top: calc(128px + var(--safe-t)); }
 }
@@ -1145,6 +1240,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 @media (max-height: 520px) and (min-aspect-ratio: 1/1) {
     .sea { --d: min(84vh, 52vw); --cy: 56%; }
     .sea-hint { display: none; }
+    .sea-course { top: calc(var(--cy) + var(--d) / 2 - 62px); font-size: 0.85rem; }
+    .sea-book { top: auto; bottom: 8px; transform: translateX(-50%); max-height: calc(100vh - 80px); }
     .sea-gauges { gap: 6px; width: 112px; }
     .sea-gauge { padding: 4px 6px 5px; }
     .sea-gauge strong { font-size: 0.95rem; }
@@ -1155,7 +1252,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
     .sea-throttle { min-width: 6.4em; font-size: 0.8rem; padding: 7px 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .sg-rose { transition: none; }
+    .sg-rose, .sc-arrow { transition: none; }
 }
 
 /* ------------------------------------------------------------ the Springwood */

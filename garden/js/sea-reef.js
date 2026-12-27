@@ -467,9 +467,10 @@ const SAND = C('#b8a67e'), SAND_REEF = C('#c8b294'), SAND_KELP = C('#7c7456'), S
 /**
  * Build chunk (ci, cj): one mesh in world coordinates, the solid things the
  * submarine must not pass through, and the anemones clownfish can live in.
- * `density` scales how much grows (by quality tier).
+ * `density` scales how much grows (by quality tier). Nothing tall grows inside
+ * the circles in `clear` ({ x, z, r }), where the rare finds lie.
  */
-export function buildChunk(ci, cj, material, density = 1) {
+export function buildChunk(ci, cj, material, density = 1, clear = []) {
     const r = rng(`sea:${ci}:${cj}`);
     const acc = new Acc();
     const solids = [], anemones = [];
@@ -507,11 +508,13 @@ export function buildChunk(ci, cj, material, density = 1) {
     acc.add(gGround, new THREE.Matrix4(), { colorFn: () => tmp.setRGB(col[gi * 3], col[gi * 3 + 1], col[gi++ * 3 + 2]) });
     gGround.dispose();
 
+    const taken = (x, z, more = 0) => clear.some((c) => (c.x - x) ** 2 + (c.z - z) ** 2 < (c.r + more) ** 2);
+
     // an arch now and then among the rocks
     const wc = biomeAt(x0 + CHUNK / 2, z0 + CHUNK / 2);
     if (wc.rock > 0.35 && r() < 0.35) {
         const ax = x0 + 8 + r() * (CHUNK - 16), az = z0 + 8 + r() * (CHUNK - 16);
-        arch(acc, r, ax, seabedY(ax, az), az, solids);
+        if (!taken(ax, az, 7)) arch(acc, r, ax, seabedY(ax, az), az, solids);
     }
 
     const home = Math.exp(-((x0 + CHUNK / 2) ** 2 + (z0 + CHUNK / 2) ** 2) / 6400);
@@ -523,7 +526,7 @@ export function buildChunk(ci, cj, material, density = 1) {
         for (const key of ['reef', 'kelp', 'rock', 'sand']) if ((pick -= w[key]) <= 0) { b = key; break; }
         let accept = ACCEPT[b];
         if (b === 'reef') accept *= 0.2 + 0.8 * smoothstep(-0.25, 0.25, fbm2(x * 0.06 + 3, z * 0.06 - 5, 2));
-        if (r() > accept) continue;
+        if (r() > accept || taken(x, z)) continue;
         const y = seabedY(x, z, w);
         const s = 0.7 + r() * 0.7;
         switch (weighted(r, PICK[b])) {
@@ -534,7 +537,7 @@ export function buildChunk(ci, cj, material, density = 1) {
             case 'table': table(acc, r, x, y, z, s); break;
             case 'anemone': anemones.push(anemone(acc, r, x, y, z, s * 1.2)); break;
             case 'starfish': starfish(acc, r, x, y, z); break;
-            case 'rock': rock(acc, r, x, y, z, b === 'rock' ? s * 1.4 : s * 0.7, solids); break;
+            case 'rock': if (!taken(x, z, b === 'rock' ? 4 : 2)) rock(acc, r, x, y, z, b === 'rock' ? s * 1.4 : s * 0.7, solids); break;
             case 'clam': clam(acc, r, x, y, z); break;
             case 'seagrass': seagrass(acc, r, x, y, z, s); break;
             case 'kelp': kelp(acc, r, x, y, z, s); break;
