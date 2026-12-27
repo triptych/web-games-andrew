@@ -2386,6 +2386,16 @@ h1 {
     border: 3px outset;
 }
 
+.game-preview.borrowed-night,
+.carousel-slide-bg.borrowed-night {
+    background: linear-gradient(120deg, #081125, #136361, #efaf58);
+}
+.game-card.borrowed-night .play-button {
+    background: linear-gradient(135deg, #98f4d8, #ffdc7a);
+    color: #102238;
+    box-shadow: 0 0 14px #61ebe066;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

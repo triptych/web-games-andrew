@@ -3130,6 +3130,21 @@ const games = [
             { emoji: '⚔️', label: 'Turn-based' },
             { emoji: '🎨', label: 'Canvas 2D' }
         ]
+    },
+    {
+        id: 'game-196',
+        title: 'Borrowed Night',
+        description: 'Steal the shapes of fallen beasts to swim rivers, fly over rifts and cross lava. Bring coins and blooms to Pippa by the bonfire, then take back the fae kingdom from the Sun Lord.',
+        icon: '👻',
+        folder: 'game-196',
+        version: '1.1.0',
+        cssClass: 'borrowed-night',
+        genre: 'rpg',
+        tags: [
+            { emoji: '🌙', label: 'Action RPG' },
+            { emoji: '🪙', label: 'Collectathon' },
+            { emoji: '🧊', label: 'three.js' }
+        ]
     }
 ];
 

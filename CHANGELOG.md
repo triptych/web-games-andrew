@@ -8,6 +8,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+- **Borrowed Night** (game-196) v1.1.0: bats charge, foxes shoot and the Sun Lord casts eclipse volleys. Each borrowed form changes combat. Three hidden bells each day grant a medal, coins and a shield. Directional hints, damage numbers, touch prompts and nightly recaps make progress visible.
+
+- **Borrowed Night** (game-196) v1.0.0: [three.js action adventure](game-196/index.html) with three beast shapes, six clans, bonfire upgrades and a Sun Lord fight.
+  - [Instanced forest scenery](game-196/js/view.js), fal illustrations, terrain and [sound effects](game-196/media/).
+  - Garden card, Pocket Garden character, [campaign test](game-196/dev/simtest.mjs), [browser checks](game-196/dev/browsertest.mjs) and [possession notes](docs/generic/learnings.md#game-196-recoverable-transformations).
+
 - **Web92: Dungeon Crawler** (game-195) v1.0.0: [offline browser RPG](game-195/web92-dungeon.html) with three linked domains, animated GIF enemies, Web Audio and local bookmarks.
   - Garden entry, fal artwork, [browser tests](game-195/dev/browsertest.mjs) and [testing notes](docs/generic/learnings.md#game-195-standalone-browser-tests).
 
