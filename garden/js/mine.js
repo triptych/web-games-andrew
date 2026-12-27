@@ -741,6 +741,8 @@ export class Mine {
             b.textContent = text;
             if (label) b.setAttribute('aria-label', label);
             b.style.cssText = 'min-height:44px;padding:.5em .85em;background:rgba(10,13,26,.72);white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+            // a press leaves the keyboard where it was, or Space would work the button and not the bell
+            b.addEventListener('mousedown', (e) => e.preventDefault());
             row.append(b);
             return b;
         };
