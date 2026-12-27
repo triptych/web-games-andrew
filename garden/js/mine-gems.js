@@ -10,6 +10,7 @@ import { pointAt } from './minepath.js';
 import { smoothstep, clamp, lerp, TAU } from './util.js';
 
 const _p = {};
+const CLEAR = 2.1;      // m kept free of crystal round the rider's middle
 
 export const GEMS = {
     amethyst: ['#7a1fff', '#b055ff'],
@@ -85,6 +86,9 @@ export class CrystalField {
 
     /** One crystal growing from (x, y, z) along `dir`, base buried a little. */
     crystal(x, y, z, dir, len, rad, color, kind = 0, r = Math.random) {
+        const k = this._clearance(x, y, z, dir, len, rad);
+        len *= k;
+        rad *= k;
         const q = this._q.setFromUnitVectors(this._up, dir);
         // spin about its own axis so the facets don't all line up
         q.multiply(new THREE.Quaternion().setFromAxisAngle(this._up, r() * TAU));
@@ -92,8 +96,40 @@ export class CrystalField {
             new THREE.Vector3(x - dir.x * len * 0.12, y - dir.y * len * 0.12, z - dir.z * len * 0.12), q.clone(),
             new THREE.Vector3(rad * 2, len, rad * 2),
         );
-        this.items[kind].push({ m, color, phase: r() * TAU, s: this.s });
-        return m;
+        const phase = r() * TAU;
+        if (k) this.items[kind].push({ m, color, phase, s: this.s });
+        return k;
+    }
+
+    /**
+     * How much of its size a crystal may keep (1, less, or 0 for none at all) so that it never reaches
+     * across the line: the great ones are 17 m long, and grew straight through the cart and its rider.
+     */
+    _clearance(x, y, z, dir, len, rad) {
+        const here = _p, reach = len + rad + CLEAR;
+        pointAt(this.s, here);
+        if (Math.hypot(x - here.x, y - here.y, z - here.z) > reach + 14) return 1;
+        const line = [];
+        for (let s = this.s - 16; s <= this.s + 16; s += 0.8) {
+            pointAt(s, here);
+            if (Math.hypot(x - here.x, y - here.y - 1, z - here.z) < reach) line.push(here.x, here.y + 1, here.z);
+        }
+        next: for (const k of [1, 0.75, 0.55, 0.4, 0.28]) {
+            const r2 = (CLEAR + rad * k) ** 2;
+            for (let i = 0; i <= 8; i++) {
+                const d = (len * k * i) / 8, px = x + dir.x * d, py = y + dir.y * d, pz = z + dir.z * d;
+                for (let j = 0; j < line.length; j += 3) if ((px - line[j]) ** 2 + (py - line[j + 1]) ** 2 + (pz - line[j + 2]) ** 2 < r2) continue next;
+            }
+            return k;
+        }
+        return 0;
+    }
+
+    /** A real light close by the line is turned down: at full strength it burnt the whole view out as you passed. */
+    _lamp(x, y, z, color, intensity, dist) {
+        pointAt(this.s, _p);
+        const d = Math.hypot(x - _p.x, y - _p.y - 1, z - _p.z);
+        this.mine.pool.add({ x, y, z, color: color.clone(), intensity: intensity * clamp((d / 14) ** 2, 0.12, 1), dist, flicker: 0 });
     }
 
     /** A cluster of crystals on a surface point with normal n. */
@@ -110,9 +146,9 @@ export class CrystalField {
             const rad = len * r.range(0.11, 0.2);
             const c = r() < 0.07 ? this.color(['quartz'], r) : color;
             const px = pt.x + tangent.x * Math.cos(a) * rr + bit.x * Math.sin(a) * rr, py = pt.y + tangent.y * Math.cos(a) * rr + bit.y * Math.sin(a) * rr, pz = pt.z + tangent.z * Math.cos(a) * rr + bit.z * Math.sin(a) * rr;
-            this.crystal(px, py, pz, dir, len, rad, c, r() < 0.15 ? 1 : 0, r);
-            if (sparkle && r() < 0.5) {
-                this.glintPts.push(new THREE.Vector3(px + dir.x * len * 0.95, py + dir.y * len * 0.95, pz + dir.z * len * 0.95));
+            const k = this.crystal(px, py, pz, dir, len, rad, c, r() < 0.15 ? 1 : 0, r) * 0.95;
+            if (sparkle && r() < 0.5 && k) {
+                this.glintPts.push(new THREE.Vector3(px + dir.x * len * k, py + dir.y * len * k, pz + dir.z * len * k));
                 this.glintCols.push(c);
             }
         }
@@ -122,7 +158,7 @@ export class CrystalField {
         const gx = pt.x + nrm.x * (0.6 + size * 0.4), gy = pt.y + nrm.y * (0.6 + size * 0.4), gz = pt.z + nrm.z * (0.6 + size * 0.4);
         const k = clamp(0.09 + size * 0.06, 0.12, 0.42);
         m.glow.add(gx, gy, gz, color.r * k, color.g * k, color.b * k, 5 + size * 2.4);
-        if (hero) m.pool.add({ x: gx, y: gy, z: gz, color: color.clone(), intensity: 14 + size * 9, dist: 14 + size * 3, flicker: 0 });
+        if (hero) this._lamp(gx, gy, gz, color, 14 + size * 9, 14 + size * 3);
     }
 
     /** A pillar: several large crystals leaning together. */
@@ -133,15 +169,16 @@ export class CrystalField {
             const dir = nrm.clone().add(new THREE.Vector3(r.range(-0.45, 0.45), r.range(-0.25, 0.25), r.range(-0.45, 0.45))).normalize();
             const L = len * r.range(0.45, 1), R = rad * r.range(0.5, 1);
             const c = i % 5 === 4 ? this.color(['quartz'], r) : color;
-            this.crystal(pt.x + r.range(-1, 1) * rad, pt.y + r.range(-0.5, 0.5), pt.z + r.range(-1, 1) * rad, dir, L, R, c, 0, r);
-            this.glintPts.push(new THREE.Vector3(pt.x + dir.x * L, pt.y + dir.y * L, pt.z + dir.z * L));
+            const k = this.crystal(pt.x + r.range(-1, 1) * rad, pt.y + r.range(-0.5, 0.5), pt.z + r.range(-1, 1) * rad, dir, L, R, c, 0, r);
+            if (!k) continue;
+            this.glintPts.push(new THREE.Vector3(pt.x + dir.x * L * k, pt.y + dir.y * L * k, pt.z + dir.z * L * k));
             this.glintCols.push(c);
         }
         this.clusters++;
         const m = this.mine;
         const gx = pt.x + nrm.x * len * 0.5, gy = pt.y + nrm.y * len * 0.5, gz = pt.z + nrm.z * len * 0.5;
         m.glow.add(gx, gy, gz, color.r * 0.5, color.g * 0.5, color.b * 0.5, 14 + len);
-        m.pool.add({ x: gx, y: gy, z: gz, color: color.clone(), intensity: 60 + len * 8, dist: 26 + len, flicker: 0 });
+        this._lamp(gx, gy, gz, color, 40 + len * 6, 26 + len);
     }
 
     /** Scatter clusters over a tube section. */
@@ -228,6 +265,9 @@ export class CrystalField {
         }
         mine.updaters.push((dt, t) => {
             uniforms.uTime.value = t;
+            // the cart's bell sets the walls ringing: a flash of their own light that dies away
+            this.chime = Math.max(0, (this.chime ?? 0) - dt * 0.55);
+            uniforms.uGlow.value = 0.5 + 1.1 * this.chime * this.chime;
             this.glints?.update(t, mine.env.renderer.domElement.height * 0.9);
             // far stretches of the line are skipped
             for (const m of this.meshes) m.visible = Math.abs(m.userData.s - mine.s) < 230;

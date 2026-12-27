@@ -22,10 +22,10 @@ export class MineAudio {
         const ctx = this.ctx;
         this.out = ctx.createGain();
         this.out.gain.value = 0;
-        this.out.connect(engine.master);
-        const send = ctx.createGain();
-        send.gain.value = 0.42;
-        this.out.connect(send).connect(engine.reverb);
+        this.send = ctx.createGain();
+        this.send.gain.value = 0.42;
+        this.send.connect(engine.reverb);
+        this._plug();
         const loop = (buf, type, freq, q = 0.7) => {
             const src = ctx.createBufferSource();
             src.buffer = buf;
@@ -83,9 +83,17 @@ export class MineAudio {
         cf.connect(this.choir).connect(this.out);
     }
 
+    _plug() {
+        this.out.connect(this.e.master);
+        this.out.connect(this.send);
+        this.plugged = true;
+    }
+
     start() {
         if (!this.ctx) return;
         this.on = true;
+        clearTimeout(this.unplug);
+        if (!this.plugged) this._plug();
         const t = this.ctx.currentTime;
         this.out.gain.setTargetAtTime(1, t, 0.4);
         this.nextChime = t + 2;
@@ -99,6 +107,13 @@ export class MineAudio {
         if (!this.ctx) return;
         this.on = false;
         this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.3);
+        // once it has faded, off the graph altogether: thirty-odd oscillators and noise loops otherwise
+        // run for the rest of the visit
+        clearTimeout(this.unplug);
+        this.unplug = setTimeout(() => {
+            this.out.disconnect();
+            this.plugged = false;
+        }, 2500);
     }
 
     /**
@@ -243,6 +258,15 @@ export class MineAudio {
         if (!this.ctx) return;
         const t = this.ctx.currentTime + 0.05;
         for (let i = 0; i < n; i++) this.bell(midi(70), t + i * 0.32, 0.22);
+    }
+
+    /** The rider rings the cart's bell; among the gems (0..1) the walls answer, up a chord. */
+    ring(gems = 0) {
+        if (!this.ctx || !this.on) return;
+        const t = this.ctx.currentTime + 0.01;
+        this.bell(midi(74), t, 0.2);
+        this.bell(midi(74), t + 0.45, 0.06);      // the tunnel gives it back
+        if (gems > 0.2) [78, 81, 86, 90].forEach((n, i) => this.bell(midi(n), t + 0.3 + i * 0.17, 0.1 * gems));
     }
 
     /** A low boom from the lake, felt more than heard. */
