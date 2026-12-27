@@ -19,9 +19,9 @@ export class BattleView {
     constructor(ui) {
         this.ui = ui; this.game = null;
         this.fx = []; this.queue = []; this.busy = false; this.disp = {}; this.anim = {}; this.t = 0;
-        this.logEl = $('#battle-log'); this.cmdEl = $('#battle-cmds');
+        this.logEl = $('#battle-log'); this.cmdEl = $('#battle-cmds'); this._timers = new Set();
     }
-    start(game, B) {
+    _schedule(fn, ms) { const id = setTimeout(() => { this._timers.delete(id); fn(); }, ms); this._timers.add(id); return id; } clearTimers() { for (const id of this._timers) clearTimeout(id); this._timers.clear(); } start(game, B) { this.clearTimers(); this.t = 0;
         this.game = game; this.B = B;
         this.disp = {}; this.anim = {}; this.fx = []; this.queue = []; this.busy = false; this.result = null;
         for (const a of [...B.allies, ...B.foes]) { this.disp[a.ref] = a.hp; this.anim[a.ref] = { lunge: 0, flash: 0, dead: a.hp <= 0 ? 1 : 0 }; }
@@ -160,7 +160,7 @@ export class BattleView {
         const B = this.B, { HH, s } = this.layout(W, H);
         const top = Math.max(56, HH * 0.28);
         if (ref[0] === 'f') {
-            const alive = B.foes; const k = +ref.slice(1), n = alive.length;
+            const foes = B.foes; const k = +ref.slice(1), n = foes.length;
             const span = HH - top - 20;
             const y = top + span * ((k + 1) / (n + 1)) + (n > 1 ? 0 : 10);
             return { x: W * 0.3 + (k % 2) * s * 8, y, s: B.foes[k].boss ? s * 2 : s };
