@@ -15,6 +15,7 @@ import { rng, clamp, lerp } from './util.js';
 
 const V3 = THREE.Vector3;
 export const WALL_T = 0.3;
+const WALK_CELL = 0.5, WALK_MARGIN = 0.36;   // the walkers' map's own cell and clearance (nav.js: CELL, MARGIN)
 
 const IN_WALL = ['#8a8470', '#7a8a7a', '#9a8a70', '#6a7a8a', '#8a7a7a', '#8a8a8a', '#7a6a5a', '#9a9a80'];
 const WOOD = C('#5a3e28'), WOOD_D = C('#3a281a'), METAL = C('#5e6264'), METAL_D = C('#3a3c3e');
@@ -29,6 +30,7 @@ const RUST = rusty('#6a5a4a', 0.75, 2.2);
  */
 export function buildBuilding(ctx, b) {
     const { acc } = ctx;
+    const cols0 = ctx.cols.length;
     const r = rng(`gfb:${b.x.toFixed(2)}:${b.z.toFixed(2)}:${b.seed}`);
     const B = mat(b.x, 0, b.z, b.yaw);
     const cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
@@ -210,9 +212,15 @@ export function buildBuilding(ctx, b) {
             }
             s = lo + len * k;
         }
+        // moved clear of the front door, it may leave a sliver of a room too thin to walk into: leave it whole then too
+        if (Math.min(s - (splitX ? rect.x0 : rect.z0), (splitX ? rect.x1 : rect.z1) - s) < 1.9) {
+            rooms.push(rect);
+            return;
+        }
         const span0 = splitX ? rect.z0 : rect.x0, span1 = splitX ? rect.z1 : rect.x1;
-        const gap = Math.min(1.35, (span1 - span0) - 1.0);
-        const gp = r.range(span0 + 0.5 + gap / 2, span1 - 0.5 - gap / 2);
+        const gap = Math.min(1.35, (span1 - span0) - 0.2);   // full width even in a box room, or you could not get in
+        const post = Math.min(0.5, (span1 - span0 - gap) / 2);
+        const gp = r.range(span0 + post + gap / 2, span1 - post - gap / 2);
         partition(splitX, s, span0, span1, gp, gap);
         if (splitX) {
             clear.push({ x: s, z: gp, r: 1.0, gap: true });
@@ -245,9 +253,106 @@ export function buildBuilding(ctx, b) {
         if (h > 2.15) acc.box(splitX ? 0.15 : gap, h - 2.1, splitX ? gap : 0.15, lm, o);
     };
     parts(inner, 0);
-    furnish(ctx, b, r, at, rooms, clear, col, light, inCol);
+    const ways = new Ways(ctx, cols0, b, W, inner, rooms, clear);
+    furnish(ctx, b, r, at, rooms, clear, col, light, inCol, ways);
     // where you can stand: just inside the front door, and in each doorway beyond it
-    return clear.map((c) => W(c.x, c.z));
+    const spots = clear.map((c) => W(c.x, c.z));
+    spots.rooms = rooms;
+    return spots;
+}
+
+/**
+ * The ways through a building, so that nothing put down in it shuts a doorway or fills a room
+ * from wall to wall. It keeps the same half-metre grid, on the same world lines, as the walkers'
+ * map (nav.js), so what is open here is open to a click there. try() puts a thing down, floods the
+ * floor from the front door, and takes the thing away again (its mesh and its colliders) if some
+ * doorway or room you could get to before is now cut off. All of it follows from the building's
+ * seed, so a building is the same every time.
+ */
+class Ways {
+    constructor(ctx, cols0, b, W, inner, rooms, clear) {
+        this.ctx = ctx;
+        const c = [W(inner.x0, inner.z0), W(inner.x1, inner.z1)];
+        this.i0 = Math.floor(Math.min(c[0].x, c[1].x) / WALK_CELL);
+        this.j0 = Math.floor(Math.min(c[0].z, c[1].z) / WALK_CELL);
+        this.nx = Math.floor(Math.max(c[0].x, c[1].x) / WALK_CELL) - this.i0 + 1;
+        this.nz = Math.floor(Math.max(c[0].z, c[1].z) / WALK_CELL) - this.j0 + 1;
+        const n = this.nx * this.nz;
+        this.shut = new Uint8Array(n);
+        this.room = new Int16Array(n).fill(-1);
+        const cy = Math.cos(b.yaw), sy = Math.sin(b.yaw);
+        for (let k = 0; k < n; k++) {
+            const dx = this.x(k) - b.x, dz = this.z(k) - b.z, lx = dx * cy - dz * sy, lz = dx * sy + dz * cy;
+            if (lx < inner.x0 || lx > inner.x1 || lz < inner.z0 || lz > inner.z1) this.shut[k] = 1;
+            else this.room[k] = rooms.findIndex((q) => lx > q.x0 && lx < q.x1 && lz > q.z0 && lz < q.z1);
+        }
+        for (let i = cols0; i < ctx.cols.length; i++) this._block(ctx.cols[i]);
+        this.rooms = rooms.length;
+        this.doors = clear.map((q) => W(q.x, q.z));
+        this.now = this._flood();
+    }
+
+    x(k) {
+        return (this.i0 + (k % this.nx) + 0.5) * WALK_CELL;
+    }
+
+    z(k) {
+        return (this.j0 + Math.floor(k / this.nx) + 0.5) * WALK_CELL;
+    }
+
+    /** Shut the cells a collider covers; returns the ones that were open. */
+    _block(c) {
+        const R = c.r + WALK_MARGIN, out = [];
+        const a0 = Math.max(0, Math.floor((c.x - R) / WALK_CELL) - this.i0), a1 = Math.min(this.nx - 1, Math.floor((c.x + R) / WALK_CELL) - this.i0);
+        const b0 = Math.max(0, Math.floor((c.z - R) / WALK_CELL) - this.j0), b1 = Math.min(this.nz - 1, Math.floor((c.z + R) / WALK_CELL) - this.j0);
+        for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) {
+            const k = j * this.nx + i;
+            if (!this.shut[k] && (this.x(k) - c.x) ** 2 + (this.z(k) - c.z) ** 2 < R * R) {
+                this.shut[k] = 1;
+                out.push(k);
+            }
+        }
+        return out;
+    }
+
+    /** From the front door: which doorways and which rooms (most of their floor) you can get to. */
+    _flood() {
+        const { nx, nz, shut, doors } = this, n = nx * nz;
+        const seen = new Uint8Array(n), stack = [];
+        const near = (p, d, f) => {
+            for (let k = 0; k < n; k++) if (!shut[k] && Math.abs(this.x(k) - p.x) < d && Math.abs(this.z(k) - p.z) < d && f(k)) return true;
+            return false;
+        };
+        near(doors[0], 0.6, (k) => (seen[k] = 1, stack.push(k), false));
+        while (stack.length) {
+            const k = stack.pop(), i = k % nx;
+            if (i > 0 && !shut[k - 1] && !seen[k - 1]) seen[k - 1] = 1, stack.push(k - 1);
+            if (i < nx - 1 && !shut[k + 1] && !seen[k + 1]) seen[k + 1] = 1, stack.push(k + 1);
+            if (k >= nx && !shut[k - nx] && !seen[k - nx]) seen[k - nx] = 1, stack.push(k - nx);
+            if (k < n - nx && !shut[k + nx] && !seen[k + nx]) seen[k + nx] = 1, stack.push(k + nx);
+        }
+        const all = new Array(this.rooms).fill(0), got = new Array(this.rooms).fill(0);
+        for (let k = 0; k < n; k++) if (!shut[k] && this.room[k] >= 0) all[this.room[k]]++, got[this.room[k]] += seen[k];
+        return [...doors.map((p) => near(p, 0.6, (k) => seen[k])), ...all.map((a, i) => a > 0 && got[i] >= a * 0.7)];
+    }
+
+    /** Run `put` (which adds a thing and its colliders); if it shuts a way, undo it. True if it stayed. */
+    try(put) {
+        const { acc, cols } = this.ctx, m = acc.mark(), c0 = cols.length;
+        put();
+        const taken = [];
+        for (let i = c0; i < cols.length; i++) taken.push(...this._block(cols[i]));
+        if (!taken.length) return true;
+        const next = this._flood();
+        if (next.every((ok, i) => ok || !this.now[i])) {
+            this.now = next;
+            return true;
+        }
+        for (const k of taken) this.shut[k] = 0;
+        cols.length = c0;
+        acc.rewind(m);
+        return false;
+    }
 }
 
 // ------------------------------------------------------------------ floors above and the roof
@@ -467,7 +572,7 @@ export function deadTree(ctx, at, r, lx, lz, col) {
 
 // ------------------------------------------------------------------ furnishing the rooms
 
-function furnish(ctx, b, r, at, rooms, clear, col, light, inCol) {
+function furnish(ctx, b, r, at, rooms, clear, col, light, inCol, ways) {
     const { acc } = ctx;
     const kind = b.kind, gH = b.gH;
     const placed = [];
@@ -688,9 +793,11 @@ function furnish(ctx, b, r, at, rooms, clear, col, light, inCol) {
         if ((kind === 'tower' || kind === 'office' || kind === 'warehouse') && rw > 9 && rd > 9) {
             for (let px = rect.x0 + 4; px < rect.x1 - 2; px += 6) for (let pz = rect.z0 + 4; pz < rect.z1 - 2; pz += 6) {
                 if (clear.some((c) => Math.hypot(px - c.x, pz - c.z) < c.r + 0.6)) continue;
-                acc.box(0.6, gH, 0.6, at(px, 0, pz), { color: C('#7a766c'), inside: 1, win: WALL_IN, seed: r() });
-                col(px, pz, 0.42);
-                placed.push({ x: px, z: pz, r: 0.6 });
+                const stood = ways.try(() => {
+                    acc.box(0.6, gH, 0.6, at(px, 0, pz), { color: C('#7a766c'), inside: 1, win: WALL_IN, seed: r() });
+                    col(px, pz, 0.42);
+                });
+                if (stood) placed.push({ x: px, z: pz, r: 0.6 });
             }
         }
         for (let i = 0; i < n; i++) {
@@ -712,9 +819,11 @@ function furnish(ctx, b, r, at, rooms, clear, col, light, inCol) {
                 ok = free(x, z, rad * 0.8, rect);
             }
             if (!ok) continue;
-            const cr = ITEMS[name](x, z, ry, r);
-            placed.push({ x, z, r: rad * 0.8 });
-            if (cr > 0.1) col(x, z, cr);
+            const stood = ways.try(() => {
+                const cr = ITEMS[name](x, z, ry, r);
+                if (cr > 0.1) col(x, z, cr);
+            });
+            if (stood) placed.push({ x, z, r: rad * 0.8 });
         }
         // decay everywhere: rubble, a fallen panel or beam, a puddle, paper, wires
         const decay = clamp(Math.round(area / 14), 1, 6);
@@ -723,9 +832,12 @@ function furnish(ctx, b, r, at, rooms, clear, col, light, inCol) {
             if (!free(x, z, 0.6, rect)) continue;
             const k = r();
             if (k < 0.35) {
-                const cr = ITEMS.rubble(x, z, 0, r);
-                col(x, z, cr * 0.8);
-                placed.push({ x, z, r: cr });
+                let cr = 0;
+                const stood = ways.try(() => {
+                    cr = ITEMS.rubble(x, z, 0, r);
+                    col(x, z, cr * 0.8);
+                });
+                if (stood) placed.push({ x, z, r: cr });
             } else if (k < 0.5) ITEMS.ceilingPanel(x, z, r() * TAU, r);
             else if (k < 0.6 && kind !== 'house') ITEMS.beam(x, z, r() * TAU, r);
             else if (k < 0.8) acc.add(sphere(10, 2), at(x, 0.005, z, r() * 3, r.range(0.4, 1.3), 0.004, r.range(0.4, 1.0)), { color: C('#101416'), inside: 1 });

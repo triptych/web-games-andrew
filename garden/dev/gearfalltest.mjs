@@ -208,6 +208,13 @@ await G(`(() => { g.controls.yaw = ${house.yaw}; g.controls.pitch = -0.1; })()`)
 await frames(40);
 await shot('10-house-inside');
 
+// and every other building: thirty of each kind, flooded from the street on the walkers' own map
+const ways = await page.evaluate(async () => (await import('./garden/dev/gearfall-ways.mjs')).surveyWays(new URL('./garden/js/', location.href).href, 30));
+const sum = (k) => Object.values(ways.kinds).reduce((n, q) => n + q[k], 0);
+check(sum('buildings') >= 150 && Object.keys(ways.kinds).length === 7, `surveyed ${sum('buildings')} buildings of all ${Object.keys(ways.kinds).length} kinds`);
+check(ways.missed.length === 0, `every doorway (${sum('doorways')}) and every room (${sum('rooms')}) can be walked to from the street` + (ways.missed.length ? `: ${ways.missed.length} not: ${ways.missed.slice(0, 6).join('; ')}` : ''));
+check(Object.keys(ways.cogs).length === 4 && Object.values(ways.cogs).every(Boolean), 'and so can all four memory cogs, with everything in the streets round them');
+
 await visit('11-midtown', 4.5, 520, 0.0, 0.08);
 check(await G('g.city.log.midtown >= 1'), 'midtown is in your log');
 await visit('12-downtown', -4, 250, 0.05, 0.22);
