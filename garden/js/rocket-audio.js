@@ -255,6 +255,30 @@ export class RocketAudio {
         [220, 261.63, 329.63, 392].forEach((f, i) => this._tone(t + i * 0.25, f, f, 3.5, 0.03, 'triangle'));
     }
 
+    /** An animal goes in the log: two quick, bright notes. */
+    logged() {
+        if (!this.on || this.audio.muted) return;
+        const t = this.ctx.currentTime;
+        this._tone(t, 880, 882, 0.25, 0.035, 'triangle');
+        this._tone(t + 0.11, 1318.5, 1320, 0.45, 0.035, 'triangle');
+    }
+
+    /** A canister screwed home: a click and a long hiss of air. */
+    fill() {
+        if (!this.on || this.audio.muted) return;
+        const t = this.ctx.currentTime;
+        this._burst(t, 0.05, 1800, 2, 0.12);
+        this._burst(t + 0.08, 1.1, 3800, 0.8, 0.07, 'highpass');
+        this._tone(t + 0.1, 440, 660, 0.7, 0.03, 'sine');
+    }
+
+    /** A landmark reached: a slow open chord, climbing. */
+    wonder() {
+        if (!this.on || this.audio.muted) return;
+        const t = this.ctx.currentTime;
+        [196, 293.66, 392, 587.33, 783.99].forEach((f, i) => this._tone(t + i * 0.16, f, f * 1.002, 3.2, 0.032, i < 2 ? 'triangle' : 'sine'));
+    }
+
     /** Running out of air. */
     gasp() {
         if (!this.on || this.audio.muted) return;

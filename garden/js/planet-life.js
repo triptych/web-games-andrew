@@ -24,18 +24,18 @@ function clean(g) {
     for (const k of Object.keys(n.attributes)) if (k !== 'position' && k !== 'normal') n.deleteAttribute(k);
     return n;
 }
-const at = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => {
+export const at = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => {
     const m = new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new V3(sx, sy, sz));
     return clean(g).applyMatrix4(m);
 };
-const merge = (list) => {
+export const merge = (list) => {
     const g = mergeGeometries(list.map(clean), false);
     g.computeVertexNormals();
     g.computeBoundingSphere();
     return g;
 };
 /** A lumpy stone: an icosahedron pushed about by noise. */
-function lumpy(r, seed, detail = 1, squash = 0.7, amt = 0.3) {
+export function lumpy(r, seed, detail = 1, squash = 0.7, amt = 0.3) {
     const g = new THREE.IcosahedronGeometry(r, detail);
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -48,7 +48,7 @@ function lumpy(r, seed, detail = 1, squash = 0.7, amt = 0.3) {
     return g;
 }
 /** A tube along points (each [x, y, z]), tapering from r0 to r1. */
-function tube(pts, r0, r1 = r0 * 0.5, seg = 12, radial = 6) {
+export function tube(pts, r0, r1 = r0 * 0.5, seg = 12, radial = 6) {
     const curve = new THREE.CatmullRomCurve3(pts.map((p) => new V3(...p)));
     const g = new THREE.TubeGeometry(curve, seg, 1, radial, false);
     // taper: the tube's rings are laid out in order along it
@@ -854,6 +854,31 @@ const FORMS = {
     },
 };
 
+/**
+ * Fuse the small parts that never move against each other (eyes, spots, stripes, horns) into one
+ * mesh per material, group by group: a herd drew thirty things an animal, and now draws about ten.
+ * `keep` are the meshes the walk moves by themselves.
+ */
+function collapse(g, keep) {
+    const groups = [];
+    g.traverse((o) => groups.push(o));
+    for (const o of groups) {
+        const by = new Map();
+        for (const m of o.children) {
+            if (!m.isMesh || m.children.length || keep.has(m)) continue;
+            m.updateMatrix();
+            if (m.matrix.determinant() <= 0) continue;
+            by.set(m.material, [...(by.get(m.material) ?? []), m]);
+        }
+        for (const [mat, list] of by) {
+            if (list.length < 2) continue;
+            const one = new THREE.Mesh(merge(list.map((m) => clean(m.geometry).applyMatrix4(m.matrix))), mat);
+            o.remove(...list);
+            o.add(one);
+        }
+    }
+}
+
 /** Build one animal of a species. Returns an object the planet moves about. */
 export function makeCreature(sp, r) {
     const g = new THREE.Group();
@@ -1031,6 +1056,7 @@ export function makeCreature(sp, r) {
         }
         radius = sr * n * 0.8;
     }
+    collapse(g, new Set([...segs, ...tentacles.map((x) => x.m), ...wings.map((x) => x.w)]));
     g.traverse((m) => {
         if (m.isMesh) m.castShadow = sp.plan !== 'flyer';
     });

@@ -413,17 +413,30 @@
             <strong id="rk-o2" aria-live="off">3:00</strong>
         </div>
         <div><span class="fh-label" id="rk-where-label">Aboard the Silver Comet</span><strong id="rk-where">The Airlock</strong></div>
-        <div class="fh-row rk-signal" id="rk-signal" hidden><span class="rk-sig" aria-hidden="true">&#128225;</span><span class="fh-label">A faint signal on the suit radio</span></div>
-        <div class="rk-counts">
-            <div><span class="fh-label">Worlds</span><strong id="rk-trips">0</strong></div>
+        <div class="rk-needles" id="rk-needles" hidden><b class="rk-needle" id="rk-home" aria-hidden="true">&uarr;</b><span>Beacon</span><strong id="rk-home-d">0 m</strong></div>
+        <div class="rk-needles rk-signal" id="rk-signal" hidden><b class="rk-needle" id="rk-sig-n" aria-hidden="true">&uarr;</b><span class="rk-sig" aria-hidden="true">&#128225;</span><span id="rk-sig-t">A faint signal</span></div>
+        <div id="rk-survey-row" hidden><span class="fh-label">Survey</span><strong id="rk-survey"></strong></div>
+        <div class="rk-counts" id="rk-counts">
+            <div><span class="fh-label">Trips</span><strong id="rk-trips">0</strong></div>
             <div><span class="fh-label">Creatures</span><strong id="rk-species">0</strong></div>
         </div>
         <button class="btn" id="rk-go" title="Step on the transporter pad and pull the lever">&#9889; Energize</button>
         <button class="btn" id="rk-pilot" hidden title="Go back to the world where the pilot is">Dial the pilot's world</button>
+        <button class="btn" id="rk-log" hidden title="The worlds you have been to, and the ones the dial can find again">Star log</button>
         <button class="btn" id="rk-recall" hidden title="Beam back to the ship">Beam back</button>
         <button class="btn" id="rk-leave" title="Walk out through the hatch">Leave the ship</button>
     </section>
     <div id="beam-fx" aria-hidden="true"></div>
+
+    <!-- the Comet's star log: worlds been to, and the ones the dial can find again -->
+    <section id="star-log" class="note-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="star-log-title">
+        <article class="note-page pilot-page star-page">
+            <button class="close" id="star-log-close" aria-label="Close the star log">&times;</button>
+            <p class="np-head">Silver Comet SC-7</p>
+            <h2 id="star-log-title">The star log</h2>
+            <div id="star-log-body"></div>
+        </article>
+    </section>
 
     <!-- the pilot's flight log -->
     <section id="pilot-note" class="note-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="pilot-note-title">
