@@ -616,11 +616,11 @@ export class Forest {
         this.domeU.uNight.value = night;
         this.hemi.color.copy(this.domeU.uTop.value).lerp(C('#ffffff'), 0.35);
         // plenty of light off the sky and the grass: trunks, stones and walls in the shade keep their colours
-        this.hemi.intensity = 0.5 + 1.7 * day;
-        this.sun.intensity = sky?.sunElev > -0.05 ? 1.75 * sunUp * day : 0.45 * night;
+        this.hemi.intensity = 0.95 + 1.25 * day;
+        this.sun.intensity = sky?.sunElev > -0.05 ? 1.75 * sunUp * day : 0.8 * night;
         this.uni.uDapple.value = 0.9 * sunUp * day;
         // a little by day too, so blossom and lit windows stay bright in the shade
-        this.uni.uGlow.value = 0.22 * day + night * 1.15;
+        this.uni.uGlow.value = 0.22 * day + night * 0.95;
         this.rayU.uOpacity.value = 0.22 * sunUp * day;
         this.waterU.uSky.value.copy(this.domeU.uTop.value).lerp(this.fogColor, 0.4);
         this.waterU.uDeep.value.set(0x2a5a5a).multiplyScalar(0.3 + 0.7 * day);
@@ -715,7 +715,7 @@ export class Forest {
             if (first) {
                 const n = this.doings.found();
                 const lamp = n === ALL_PLACES.length ? 'The last of the seven lanterns by the door home is lit!' : `Its lantern lights by the door home (${n} of ${ALL_PLACES.length}).`;
-                this.env.ui?.hint(`${def.todo} · ${lamp}`, 9000);
+                this.env.ui?.hint(`${def.todo} ${lamp}`, 9000);
                 this.env.audio?.sparkle();
             } else this.env.ui?.hint(def.todo, 5000);
             this._dash(true);

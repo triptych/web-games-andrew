@@ -473,11 +473,26 @@ if (!ONLY || ONLY === 'doings') {
     // leaving from inside the fairy ring leaves nothing behind
     await at('fairyring', 1);
     await step(0.5);
-    const mem0 = await G('g.renderer?.info?.memory?.geometries ?? -1');
     await page.click('#forest-home');
     await until('!g.below', 60000);
     check(await G(`g.controls.gravity === 1 && ${D}.later.length === 0 && ${D}.parts.length === 0`), 'leaving from the fairy ring gives you your weight back');
-    check(errors.length === 0, `no errors (${mem0} geometries)` + errors.join(' | '));
+    // in and out again: everything the wood made is given back
+    const live = () => G('g.renderer.info.memory.geometries');
+    await frames(4);
+    const mem = [await live()];
+    for (let k = 0; k < 2; k++) {
+        await G('g.throughDoor(true, "forest")');
+        await until(inForest, 60000);
+        await frames(6);
+        await until('g.controls.enabled', 60000);
+        await frames(2);
+        await page.click('#forest-home');
+        await until('!g.below', 60000);
+        await frames(4);
+        mem.push(await live());
+    }
+    check(mem[2] <= mem[0] + 2, `visits leave no geometry behind (${mem.join(' → ')})`);
+    check(errors.length === 0, 'no errors: ' + errors.join(' | '));
     await ctx.close();
 }
 

@@ -96,7 +96,8 @@ function cottage(acc, f, colliders, env) {
     const ang = Math.atan2(1.75, 2.6);
     const slope = new THREE.BoxGeometry(5.9, 0.34, 3.3, 8, 1, 4);
     const thatchFn = (v) => t.copy(thatch).lerp(thatchDark, clamp(0.5 + Math.sin(v.x * 9 + noise2(v.x * 2, v.z * 3) * 3) * 0.25 + fbm2(v.x * 1.5, v.z * 1.5, 2) * 0.6, 0, 1));
-    for (const s of [-1, 1]) acc.add(slope, L.m(0, 3.05, s * 1.36, 0, 1, 1, 1, s * ang), { colorFn: thatchFn });
+    // (one a little shorter, so their ends don't fight where they cross at the ridge)
+    for (const s of [-1, 1]) acc.add(slope, L.m(0, 3.05, s * 1.36, 0, s > 0 ? 1 : 0.985, 1, 1, s * ang), { colorFn: thatchFn });
     acc.add(cyl(0.3, 0.3, 5.95, 8).rotateZ(Math.PI / 2), L.m(0, 4.0, 0), { colorFn: thatchFn });
     // chimney
     acc.add(box(0.62, 2.2, 0.62), L.m(1.55, 3.7, -0.9), { colorFn: (v) => t.copy(stone).multiplyScalar(0.8 + noise2(v.x * 9 + v.z * 9, v.y * 7) * 0.25) });

@@ -342,7 +342,7 @@ function blossomTree(seed, palette, big = 1) {
     ends.push(new V3(top.x, H * 0.95, top.z));
     const t = new THREE.Color();
     for (const e of ends) {
-        const n = Math.round(r.int(4, 6) * (big > 1 ? 1.6 : 1));
+        const n = Math.round(r.int(4, 6) * (big > 1 ? 3 : 1));
         for (let k = 0; k < n; k++) {
             const R = r.range(0.65, 1.05) * Math.sqrt(big);
             const g = blob(R, 0, r() * 50, 0.18);

@@ -123,8 +123,9 @@ export class Doings {
         const acc = new Acc(), wood = C('#6e5238'), cap = C('#4a3626');
         const post = new THREE.CylinderGeometry(0.045, 0.06, 1.15, 6), bar = new THREE.CylinderGeometry(0.1, 0.1, 0.03, 8), roof = new THREE.ConeGeometry(0.2, 0.16, 8);
         this.lanterns = ALL_PLACES.map((def, i) => {
-            const a = ((i < 4 ? -(4 - i) * 30 : (i - 3) * 30) + (i < 4 ? 4 : -4)) * Math.PI / 180;
-            const x = Math.sin(a) * 6.2, z = Math.cos(a) * 6.2, y = groundY(x, z);
+            // (degrees off straight ahead, metres): the first pair near enough the middle to be in view on a phone
+            const [deg, R] = [[-104, 6], [-74, 6.2], [-42, 7.2], [-13, 8.8], [13, 8.8], [42, 7.2], [74, 6.2]][i];
+            const x = Math.sin(deg * Math.PI / 180) * R, z = Math.cos(deg * Math.PI / 180) * R, y = groundY(x, z);
             acc.add(post, mat(x, y + 0.5, z, 0, 1), { color: wood });
             acc.add(bar, mat(x, y + 1.08, z, 0, 1), { color: cap });
             acc.add(roof, mat(x, y + 1.45, z, 0, 1), { color: cap });
@@ -407,7 +408,7 @@ export class Doings {
             s.t += dt;
             if (s.t < 2.2 && !c.look) {
                 c.yaw += Math.atan2(Math.sin(s.yaw - c.yaw), Math.cos(s.yaw - c.yaw)) * (1 - Math.exp(-dt * 3));
-                c.pitch = damp(c.pitch, 0.42, 2.2, dt);
+                c.pitch = damp(c.pitch, 0.55, 2.2, dt);
             }
             s.next = (s.next ?? 0) - dt;
             if (s.next <= 0) {
