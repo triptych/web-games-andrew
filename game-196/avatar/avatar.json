@@ -1,0 +1,108 @@
+{
+  "id": "game-196",
+  "name": "Pip",
+  "role": "Trickster spirit",
+  "emoji": "👻",
+  "color": "#21776f",
+  "bio": "A small ghost with a long scarf and a talent for borrowing feet.",
+  "portrait": {
+    "subject": "Little ivory ghost with black oval eyes and a red scarf",
+    "background": "Moonlit teal woods"
+  },
+  "art": "fal",
+  "request": "Can I haunt your contacts?",
+  "hello": [
+    "Boo! Too much?"
+  ],
+  "about": "My girlfriend Pippa keeps the fire lit while I rescue the six fae clans.",
+  "how": "Move with WASD. Hold Space to slash, then E to borrow a fallen beast.",
+  "tips": [
+    "Pondlings swim. I mostly bob.",
+    "Back away from red circles.",
+    "Bring Pippa a pink bloom for Moonburst."
+  ],
+  "chat": [
+    "I have borrowed too many feet.",
+    "Is a bat just a mouse with ambitions?",
+    "The fox came with warm socks.",
+    "Pippa named our fire Dennis."
+  ],
+  "nudge": [
+    "Join me for another night?"
+  ],
+  "idle": [
+    "It has been {ago}. Still spooky?"
+  ],
+  "progress": [
+    "We freed {rescued} clans!"
+  ],
+  "questions": [
+    {
+      "q": "Wings or fins?",
+      "a": [
+        [
+          "Wings",
+          "Race you to the moon."
+        ],
+        [
+          "Fins",
+          "Last one in is a pumpkin!"
+        ]
+      ]
+    }
+  ],
+  "update": "A new moon! Version {version} is here.",
+  "updates": {"1.1.0": "I found three bells on each trail. Ring them all for a shield!"},
+  "bye": [
+    "Stay spooky."
+  ],
+  "save": {
+    "keys": [
+      "borrowed-night-v1"
+    ],
+    "stats": {
+      "rescued": [
+        "rescued"
+      ]
+    }
+  },
+  "gifts": [
+    {
+      "id": "badge",
+      "kind": "badge",
+      "name": "Moon pin",
+      "motif": "🌙",
+      "note": "A sliver of our sky.",
+      "paint": "A tiny gold crescent pin with a ribbon of red enamel and two jet eyes"
+    },
+    {
+      "id": "selfie",
+      "kind": "selfie",
+      "name": "New paws",
+      "motif": "🐾",
+      "note": "Look at my toes!",
+      "paint": "Posing with huge fox paws by a river"
+    },
+    {
+      "id": "postcard",
+      "kind": "postcard",
+      "name": "Whisperwood",
+      "motif": "🌲",
+      "note": "Our first camp.",
+      "paint": "A teal grove with glowing mushrooms and a bonfire"
+    }
+  ],
+  "sprite": {
+    "art": "fal",
+    "w": 32,
+    "h": 40,
+    "rows": [
+      "s",
+      "se",
+      "e",
+      "ne",
+      "n"
+    ],
+    "frames": 3
+  }
+}

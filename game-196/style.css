@@ -1,0 +1,68 @@
+*{box-sizing:border-box}
+body{margin:0;background:#081924;color:#fff5d4;font:16px/1.45 system-ui,sans-serif;user-select:none}
+canvas,#hud,main{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+main{display:grid;place-items:center;background:#09132699;padding:18px;overflow:auto;touch-action:pan-y}
+[hidden]{display:none!important}
+.title{justify-items:start;background:linear-gradient(90deg,#041120ed,transparent 70%),url(media/art.jpg) 70% center/cover}
+section{width:min(490px,100%);padding:clamp(18px,4vw,36px);border-radius:26px;border:1px solid #87ccbd66;background:#101f31f5;box-shadow:0 20px 80px #04102080;text-align:center;margin:auto}
+.title section{margin:auto 0 auto 6vw;background:none;box-shadow:none;border:none;width:auto;text-align:left}
+h1,h2{font-family:Georgia,serif;margin:18px 0;font-size:clamp(56px,8.2vw,138px);letter-spacing:-.055em;line-height:.88;text-shadow:0 4px 22px #041120}
+h2{font-size:clamp(32px,5vw,52px);line-height:1}
+em{color:#ffdc7a;font-weight:normal;font-size:1.18em}
+small{color:#93f6db;font-size:12px;letter-spacing:.22em;text-transform:uppercase;font-weight:bold}
+.title p{font:italic clamp(19px,2vw,27px) Georgia;margin:26px 0 35px}
+button,a{font:600 15px system-ui;color:inherit;cursor:pointer;touch-action:manipulation}
+button{border-radius:28px;background:#112e39e6;padding:12px 19px;border:1px solid #84d6c776}
+button:hover,button:focus-visible{border-color:#fff;background:#255460}
+button:disabled{opacity:.53;cursor:default}
+.primary{background:#ffda7e;color:#192330;border-color:#ffeca8;font-weight:750}
+.primary:hover,.primary:focus-visible{background:#fff2ad}
+.title .primary{display:block;min-width:224px;font-size:18px;margin:0 0 14px}
+button+button{margin:4px}
+a{display:inline-block;margin-top:24px;color:#d3e5dc;text-decoration:none}
+a:hover{text-decoration:underline}
+header{display:flex;align-items:start;justify-content:space-between;padding:14px;gap:6px}
+#stats,#quest,#keys{background:#081327de;border:1px solid #93e9da45;border-radius:18px;padding:10px 16px;font-size:14px;text-align:center}
+#stats{color:#ffe191;text-align:left}
+#stats b{color:#ff8fa1}
+#quest,#keys{width:max-content;max-width:95%;margin:auto}
+#keys{position:absolute;bottom:16px;left:50%;transform:translateX(-50%)}
+#touch{display:none}
+#feedback{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#feedback span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-size:clamp(15px,1.6vw,23px);font-weight:800;text-shadow:0 2px 4px #021321,0 0 6px #021321}
+#hud.wounded{box-shadow:inset 0 0 70px #fd405975}
+#trail,#boss{width:fit-content;margin:5px auto;background:#07152bbf;padding:4px 12px;border-radius:20px;color:#aaffef;font-size:13px;font-weight:600}
+#boss{background:linear-gradient(90deg,#99364b var(--hp),#21172d var(--hp));min-width:200px;text-align:center;color:white;border:1px solid #ffd383}
+#touch .ready{background:#a2fbe5;color:#0b2632;box-shadow:0 0 14px #68ffdb95}
+.recap{font-weight:700;color:#ffdb89;margin-bottom:8px;font-size:14px}
+.spell{font-size:13px;color:#abf5de}
+.camp{background:linear-gradient(transparent 28%,#061124ba);align-items:end}
+.camp section{margin:0 auto;padding:18px;width:min(610px,100%)}
+.camp img{float:left;border-radius:50%;width:72px;margin:0 12px 6px 0;border:2px solid #ffcf85}
+.camp p{margin:7px 0 14px;font:italic 18px/1.35 Georgia}
+.camp .primary{display:block;margin:12px auto 0}
+@media(pointer:coarse),(max-width:760px){
+ #trail{font-size:12px}
+ #keys{display:none}
+ #touch{display:flex;align-items:end;position:absolute;inset:auto 12px 20px;gap:5px}
+ #touch button{margin:0;padding:0;width:62px;height:62px;font-size:13px;touch-action:none}
+ #touch button:last-child{height:76px;width:76px;background:#ffe090;color:#15253d}
+ #stick{width:104px;height:104px;border-radius:50%;background:#16233caa;border:1px solid #ffffff78;display:grid;place-items:center;margin-right:auto}
+ i{width:44px;height:44px;border-radius:50%;background:#befff5aa}
+ #stats,#quest{font-size:12px;padding:8px 12px}
+ header{padding:8px}
+}
+@media(max-width:650px) and (orientation:portrait){
+ .title{background:linear-gradient(0deg,#041120 14%,#041120bc 50%,transparent 76%),url(media/art.jpg) 79% top/auto 61% no-repeat,#041120;align-items:end;justify-items:center}
+ .title section{margin:0;text-align:center;padding:8px}
+ .title .primary{margin:0 auto 10px}
+ .title p{margin:15px 0 21px}
+ h1{font-size:16vw}
+ button{font-size:14px;padding:11px 13px}
+}
+@media(max-height:540px){
+ #quest{position:absolute;top:10px;left:50%;transform:translateX(-50%);max-width:40%}
+ #trail{margin:0 auto}
+ .title section{padding:0}h1{font-size:48px;margin:8px 0}.title p,a{margin:8px 0}
+ .camp section{padding:10px}.camp p{font-size:15px}
+}

@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-195 games, `game-001` through `game-195`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+196 games, `game-001` through `game-196`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -236,6 +236,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 193 | [Ink Against the Void](game-193/) | A cultivation RPG in ink: folklore monsters fought (or set free) in a paper puppet theatre, a home that banks 25 hours of karma, campfire stories with six companions, and a wedding if you like | Canvas 2D |
 | 194 | [Kaiju Kitbash](game-194/) | Build, paint and battle miniature mechs on a cutting mat. | three.js |
 | 195 | [Web92: Dungeon Crawler](game-195/) | Map a haunted Webring and recover the Guestbook. | Canvas 2D |
+| 196 | [Borrowed Night](game-196/) | Possess woodland beasts, gather coins and rescue six fae clans. | three.js |
 
 ### Highlights
 

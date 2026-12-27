@@ -8468,3 +8468,7 @@ Carry visited cells on each packet and union both histories at a merge. A time l
 ### Game 195: Standalone browser tests
 
 For a single-file game, test its file URL directly as well as the launcher redirect. Use Playwright's page clock to advance combat delays, and route through actual movement commands instead of assigning coordinates: this catches mismatched stair destinations and keys placed behind their own doors.
+
+### Game 196: Recoverable transformations
+
+[Borrowed Night](../../game-196/js/sim.js) leaves an echo when a beast falls. Consuming the only river form could strand a player who changes shape on the near bank. Keep the echo reusable but grant protection only once. Where two echoes overlap, prioritize the one needed at the next crossing. Test with movement and possession inputs, not a teleport to the far bank.
