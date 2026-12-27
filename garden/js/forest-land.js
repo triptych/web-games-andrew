@@ -11,10 +11,9 @@
 import * as THREE from 'three';
 import { rng, fbm2, noise2, clamp, lerp, smoothstep, TAU } from './util.js';
 import { Acc, C, mat, paint, blob, strip, arc, stalk, rockGeo, mossyStone, placed, limbGeometry, flat, fadeY } from './forest-kit.js';
-import { PLACE_KINDS, buildPlace } from './forest-places.js';
+import { PLACE_KINDS, buildPlace, fingerpost } from './forest-places.js';
 
 export const CHUNK = 32;          // metres along a side
-const STEP = 2;                   // ground grid spacing
 export const CELL = 80;           // one pond or special place at most in each of these squares
 export const HOME_R = 10;         // the clearing round the portal home
 const V3 = THREE.Vector3;
@@ -51,10 +50,93 @@ function baseY(x, z) {
     return 0.9 + Math.log1p(Math.exp((y - 0.9) * 1.5)) / 1.5;
 }
 
-/** Footpaths: the lines where a slow noise crosses zero, so they wind on for ever. 1 on a path. */
+/**
+ * Metres to the middle of the nearest footpath (99 when well away). The footpaths are the lines where
+ * a slow noise crosses zero, so they wind on for ever; dividing by the slope keeps them one width all along.
+ */
+const lane = (x, z) => fbm2(x * 0.0062 + 31.7, z * 0.0062 - 17.3, 2);
+function laneDist(x, z) {
+    const n = lane(x, z), a = Math.abs(n);
+    if (a > 0.07) return 99;
+    return a / Math.max(0.0012, Math.hypot(lane(x + 1, z) - n, lane(x, z + 1) - n));
+}
+
+/** 1 on a footpath or on one of the little trails that lead off them to the special places, 0 off it. */
 export function pathAt(x, z) {
-    const n = Math.abs(fbm2(x * 0.0062 + 31.7, z * 0.0062 - 17.3, 2));
-    return 1 - smoothstep(0.011, 0.024, n);
+    let k = x * x + z * z < (HOME_R - 2) ** 2 ? 0 : 1 - smoothstep(1.0, 1.9, laneDist(x, z));
+    for (const t of trailsNear(x, z)) {
+        if (k >= 1 || (x - t.cx) ** 2 + (z - t.cz) ** 2 > t.R2) continue;
+        let d2 = Infinity;
+        const P = t.pts;
+        for (let i = 1; i < P.length; i++) {
+            const ax = P[i - 1].x, az = P[i - 1].z, bx = P[i].x - ax, bz = P[i].z - az;
+            const s = clamp(((x - ax) * bx + (z - az) * bz) / (bx * bx + bz * bz), 0, 1);
+            d2 = Math.min(d2, (x - ax - bx * s) ** 2 + (z - az - bz * s) ** 2);
+        }
+        k = Math.max(k, 1 - smoothstep(0.55, 1.25, Math.sqrt(d2)));
+    }
+    return k;
+}
+
+// the way home, to be led to from the footpaths as the special places are
+const HOME_PLACE = { kind: 'home', x: 0, z: 0, r: 4, yaw: 0, def: { name: 'The door home', accent: '#ffd6ec' } };
+
+/**
+ * The trail from a special place out to the nearest footpath: { f, pts, cx, cz, R2, sign } or null where
+ * none is near (or water is in the way). `sign` is where its fingerpost stands, beside the footpath.
+ */
+function trailOf(f) {
+    if (f.trail !== undefined) return f.trail;
+    f.trail = null;
+    const sx = f.x + Math.sin(f.yaw) * f.r * 0.7, sz = f.z + Math.cos(f.yaw) * f.r * 0.7;
+    let best = null;
+    for (let r = 8; r <= 46 && !(best && best.score < r); r += 1.5) {
+        for (let k = 0; k < 24; k++) {
+            const off = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.13;
+            const x = sx + Math.sin(f.yaw + off) * r, z = sz + Math.cos(f.yaw + off) * r;
+            const score = r + Math.abs(off) * 7;
+            if ((best && score >= best.score) || x * x + z * z < HOME_R * HOME_R || laneDist(x, z) > 0.8) continue;
+            best = { x, z, r, score };
+        }
+    }
+    if (!best) return null;
+    // out along the way the place faces, then round to the path
+    const qx = sx + Math.sin(f.yaw) * best.r * 0.45, qz = sz + Math.cos(f.yaw) * best.r * 0.45;
+    const n = Math.max(4, Math.round(best.r / 2.5));
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+        const t = i / n, a = (1 - t) * (1 - t), b = 2 * t * (1 - t), c = t * t;
+        const x = a * sx + b * qx + c * best.x, z = a * sz + b * qz + c * best.z;
+        if (groundY(x, z) < 0.8) return null;
+        const g = featureAt(x, z);
+        if (g && g !== f && Math.hypot(x - g.x, z - g.z) < g.r) return null;
+        pts.push({ x, z });
+    }
+    const e = pts[n], d = pts[n - 1], l = Math.hypot(d.x - e.x, d.z - e.z) || 1;
+    const dx = (d.x - e.x) / l, dz = (d.z - e.z) / l;
+    f.trail = {
+        f, pts,
+        cx: (sx + e.x) / 2, cz: (sz + e.z) / 2,
+        R2: (best.r * 0.75 + 3) ** 2,
+        sign: { x: e.x + dx * 2.9 - dz * 1.3, z: e.z + dz * 2.9 + dx * 1.3, yaw: Math.atan2(dx, dz) },
+    };
+    return f.trail;
+}
+
+const near = { ci: NaN, cj: NaN, list: [] };
+/** The trails of the places in the squares round (x, z). */
+export function trailsNear(x, z) {
+    const ci = Math.floor(x / CELL), cj = Math.floor(z / CELL);
+    if (ci === near.ci && cj === near.cj) return near.list;
+    const list = [];
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const f = featureIn(ci + di, cj + dj);
+        const t = f && f.kind !== 'pond' ? trailOf(f) : null;
+        if (t) list.push(t);
+    }
+    if (Math.abs(ci) < 2 && Math.abs(cj) < 2 && trailOf(HOME_PLACE)) list.push(HOME_PLACE.trail);
+    Object.assign(near, { ci, cj, list });
+    return list;
 }
 
 // the pond or special place in each CELL square, if any (cached; there are few)
@@ -113,8 +195,12 @@ float dapple(vec2 p, float t) {
     return smoothstep(0.25, 0.85, a * 0.7 + b * 0.45);
 }`;
 
-/** One material for every chunk. `u` holds the shared uniforms { uTime, uWind, uDapple, uGlow }. */
-export function forestMaterial(u) {
+/**
+ * One material for every chunk. `u` holds the shared uniforms { uTime, uWind, uDapple, uGlow }.
+ * With `sink` (metres), what it draws goes down into the ground at that distance: the flowers and
+ * grass are only grown near you, and this way they come up out of the turf instead of popping in.
+ */
+export function forestMaterial(u, sink = 0) {
     // two-sided, so leaves, petals and grass blades need only one face
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
     m.onBeforeCompile = (sh) => {
@@ -128,6 +214,7 @@ float ph = uTime * 1.25 + position.x * 0.31 + position.z * 0.23;
 float gust = 0.75 + 0.25 * sin(uTime * 0.37 + position.x * 0.02);
 transformed.x += (sin(ph) + 0.35 * sin(ph * 2.3 + 1.0)) * aSway * uWind * gust;
 transformed.z += cos(ph * 0.87 + 1.3) * aSway * uWind * gust * 0.6;
+${sink ? `transformed.y -= 0.9 * smoothstep(${(sink - 9).toFixed(1)}, ${sink.toFixed(1)}, distance(transformed.xz, cameraPosition.xz));` : ''}
 vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vWNy = normal.y;
 vGlow = aGlow;`);
@@ -140,7 +227,7 @@ ${DAPPLE}`)
 float dp = dapple(vWP.xz, uTime) * uDapple * clamp(vWNy * 1.3 - 0.2, 0.0, 1.0);
 totalEmissiveRadiance += diffuseColor.rgb * (dp * vec3(0.55, 0.48, 0.3) + vGlow * uGlow);`);
     };
-    m.customProgramCacheKey = () => 'garden-springwood-1';
+    m.customProgramCacheKey = () => `garden-springwood-2-${sink}`;
     return m;
 }
 
@@ -586,101 +673,86 @@ const GRASS = { blossom: C('#7fae4c'), bluebell: C('#5c8a40'), birch: C('#98b856
 const HAZE = { blossom: C('#f2b8cf'), bluebell: C('#7076d0'), birch: C('#e8e070'), meadow: C('#f4f0a0') };
 const DIRT = C('#a08058'), MUD = C('#6a5a40'), BED = C('#4a5a38');
 
-/**
- * Build chunk (ci, cj): one mesh in world coordinates and the circles you can't
- * walk through. `density` scales how much grows (by quality tier).
- */
-export function buildChunk(ci, cj, material, density = 1) {
-    const P = protos();
-    const r = rng(`springwood-chunk:${ci}:${cj}`);
-    const acc = new Acc();
-    const colliders = [];
-    const x0 = ci * CHUNK, z0 = cj * CHUNK;
+const BIOMES = ['blossom', 'bluebell', 'birch', 'meadow'];
+/** How far each kind of tree throws its shade on the grass, in metres. */
+const SHADE = { broad: 3.8, blossom: 3.3, birch: 2, fir: 2.3, bush: 1.3 };
 
-    // the ground: a grid whose normals come from the height field, so neighbouring chunks meet without a seam
-    const N = CHUNK / STEP + 1;
-    const pos = [], nor = [], col = [], idx = [];
-    const tmp = new THREE.Color(), _c = new THREE.Color(), _n = new V3();
-    for (let j = 0; j < N; j++) {
-        for (let i = 0; i < N; i++) {
-            const x = x0 + i * STEP, z = z0 + j * STEP;
-            const y = groundY(x, z);
-            const e = 0.7;
-            _n.set(groundY(x - e, z) - groundY(x + e, z), 2 * e, groundY(x, z - e) - groundY(x, z + e)).normalize();
-            pos.push(x, y, z);
-            nor.push(_n.x, _n.y, _n.z);
-            const w = biomeAt(x, z);
-            tmp.setRGB(0, 0, 0);
-            for (const b of ['blossom', 'bluebell', 'birch', 'meadow']) tmp.add(_c.copy(GRASS[b]).multiplyScalar(w[b]));
-            // a haze of flowers in drifts: petals under the blossom, a blue mist of bluebells, primroses, buttercups
-            const drift = smoothstep(0.05, 0.45, fbm2(x * 0.09 + 7, z * 0.09 - 3, 3));
-            _c.setRGB(0, 0, 0);
-            for (const b of ['blossom', 'bluebell', 'birch', 'meadow']) {
-                _c.r += HAZE[b].r * w[b];
-                _c.g += HAZE[b].g * w[b];
-                _c.b += HAZE[b].b * w[b];
-            }
-            tmp.lerp(_c, drift * (0.28 + w.bluebell * 0.35));
-            tmp.multiplyScalar(0.9 + 0.12 * fbm2(x * 0.3, z * 0.3, 2));
-            const pk = pathAt(x, z) * smoothstep(0.4, 1.2, y) * (Math.hypot(x, z) < HOME_R - 2 ? 0 : 1);
-            tmp.lerp(DIRT, pk * 0.85);
-            if (y < 0.7) tmp.lerp(MUD, smoothstep(0.7, 0.1, y));
-            if (y < 0) tmp.lerp(BED, smoothstep(0, -0.8, y));
-            col.push(tmp.r, tmp.g, tmp.b);
-            if (i < N - 1 && j < N - 1) {
-                const a = j * N + i;
-                idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
-            }
-        }
-    }
-    const gGround = new THREE.BufferGeometry();
-    gGround.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    gGround.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    gGround.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    gGround.setIndex(idx);
-    acc.add(gGround, new THREE.Matrix4());
-    gGround.dispose();
-
-    // a special place whose middle is in this chunk is built with it
-    const fi = Math.floor((x0 + CHUNK / 2) / CELL), fj = Math.floor((z0 + CHUNK / 2) / CELL);
-    const places = [];
-    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
-        const f = featureIn(fi + di, fj + dj);
-        if (f && f.kind !== 'pond' && f.x >= x0 && f.x < x0 + CHUNK && f.z >= z0 && f.z < z0 + CHUNK) {
-            buildPlace(acc, f, colliders, { P, groundY });
-            places.push(f);
-        }
-    }
-
-    // trees on a jittered grid, so they are never on top of one another
-    const G = 16 / 3;
-    const n = Math.round(CHUNK / G);
+const stands = new Map();
+/** The trees of chunk (ci, cj), on a jittered grid so none is on top of another (cached: neighbours ask for their shade). */
+function treesOf(ci, cj, density) {
+    const key = `${ci},${cj},${density}`;
+    let list = stands.get(key);
+    if (list) return list;
+    list = [];
+    const P = protos(), r = rng(`springwood-chunk:${ci}:${cj}`);
+    const G = 16 / 3, n = Math.round(CHUNK / G);
     for (let gj = 0; gj < n; gj++) {
         for (let gi = 0; gi < n; gi++) {
-            const x = x0 + (gi + 0.15 + r() * 0.7) * G, z = z0 + (gj + 0.15 + r() * 0.7) * G;
-            const roll = r(), pick = r(), yaw = r() * TAU, sc = r.range(0.8, 1.2), v = r();
+            const x = ci * CHUNK + (gi + 0.15 + r() * 0.7) * G, z = cj * CHUNK + (gj + 0.15 + r() * 0.7) * G;
+            const roll = r(), pick = r(), yaw = r() * TAU, sc = r.range(0.8, 1.2), v = r(), which = r();
             const w = biomeAt(x, z);
-            const dens = (w.blossom * TREE_DENSITY.blossom + w.bluebell * TREE_DENSITY.bluebell + w.birch * TREE_DENSITY.birch + w.meadow * TREE_DENSITY.meadow) * (0.55 + 0.75 * smoothstep(-0.35, 0.35, fbm2(x * 0.045 + 2, z * 0.045 - 9, 2)));
+            let dens = 0;
+            for (const b of BIOMES) dens += w[b] * TREE_DENSITY[b];
+            dens *= 0.55 + 0.75 * smoothstep(-0.35, 0.35, fbm2(x * 0.045 + 2, z * 0.045 - 9, 2));
             if (roll > dens * Math.min(1, density * 1.1)) continue;
-            const f = featureAt(x, z);
-            if (!open(x, z, f, 1.5)) continue;
-            if (pathAt(x, z) > 0.25) continue;
+            if (!open(x, z, featureAt(x, z), 1.5) || pathAt(x, z) > 0.02) continue;
             const y = groundY(x, z);
             if (y < 0.6) continue;
             const kind = weighted(() => pick, TREE_PICK[pickBiome(() => v, w)]);
-            const list = P[kind];
-            const proto = list[Math.floor(r() * list.length)];
-            acc.addProto(proto, mat(x, y, z, yaw, sc));
-            if (proto.R) colliders.push({ x, z, r: proto.R * sc });
+            list.push({ x, y, z, yaw, sc, kind, proto: P[kind][Math.floor(which * P[kind].length)] });
         }
     }
+    if (stands.size > 400) stands.clear();
+    stands.set(key, list);
+    return list;
+}
+
+/**
+ * Build chunk (ci, cj): the ground, the trees and stones, and any special place, as one mesh in world
+ * coordinates; the circles you can't walk through; and the things there are to touch. `density` scales
+ * how much grows (by quality tier). The flowers and grass are apart (buildUnderwood), grown only near you.
+ */
+export function buildChunk(ci, cj, material, density = 1) {
+    const P = protos();
+    const r = rng(`springwood-rest:${ci}:${cj}`);
+    const acc = new Acc();
+    const colliders = [], places = [], things = [], shades = [];
+    const x0 = ci * CHUNK, z0 = cj * CHUNK;
+    const here = (p) => p.x >= x0 && p.x < x0 + CHUNK && p.z >= z0 && p.z < z0 + CHUNK;
+
+    // a special place whose middle is in this chunk is built with it
+    const fi = Math.floor((x0 + CHUNK / 2) / CELL), fj = Math.floor((z0 + CHUNK / 2) / CELL);
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        const f = featureIn(fi + di, fj + dj);
+        if (!f || f.kind === 'pond') continue;
+        shades.push({ x: f.x, z: f.z, r: f.def.shade });
+        if (!here(f)) continue;
+        buildPlace(acc, f, colliders, { P, groundY, things });
+        places.push(f);
+    }
+    // and the fingerposts, where the trails leave the footpaths
+    for (const t of trailsNear(x0 + CHUNK / 2, z0 + CHUNK / 2)) if (here(t.sign)) fingerpost(acc, t, colliders, things, groundY);
+
+    for (const t of treesOf(ci, cj, density)) {
+        acc.addProto(t.proto, mat(t.x, t.y, t.z, t.yaw, t.sc));
+        if (t.proto.R) colliders.push({ x: t.x, z: t.z, r: t.proto.R * t.sc });
+    }
+    // the shade under them, and under any that lean in over the edge
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        for (const t of treesOf(ci + di, cj + dj, density)) {
+            const R = SHADE[t.kind] * t.sc;
+            if (t.x > x0 - R && t.x < x0 + CHUNK + R && t.z > z0 - R && t.z < z0 + CHUNK + R) shades.push({ x: t.x, z: t.z, r: R });
+        }
+    }
+
+    ground(acc, x0, z0, density < 0.6 ? 2 : 1, shades);
 
     // stones and fallen logs
     const nRocks = r.int(1, 4);
     for (let k = 0; k < nRocks; k++) {
         const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK;
         const s = r.range(0.4, 1.4), seed = r() * 100, yaw = r() * TAU;
-        if (!open(x, z, featureAt(x, z), 1) || pathAt(x, z) > 0.3) continue;
+        if (!open(x, z, featureAt(x, z), 1) || pathAt(x, z) > 0.02) continue;
         const y = groundY(x, z);
         if (y < 0.4) continue;
         const g = rockGeo(seed);
@@ -691,14 +763,86 @@ export function buildChunk(ci, cj, material, density = 1) {
     if (r() < 0.45 * density) {
         const x = x0 + 4 + r() * (CHUNK - 8), z = z0 + 4 + r() * (CHUNK - 8);
         const w = biomeAt(x, z);
-        if (w.meadow < 0.5 && open(x, z, featureAt(x, z), 3) && pathAt(x, z) < 0.2 && groundY(x, z) > 0.8) log(acc, r, x, z, colliders, P);
+        if (w.meadow < 0.5 && open(x, z, featureAt(x, z), 3) && pathAt(x, z) < 0.02 && groundY(x, z) > 0.8) log(acc, r, x, z, colliders, P);
     }
 
-    // the things underfoot
-    const tries = Math.round(330 * density);
+    const mesh = new THREE.Mesh(acc.build(), material);
+    mesh.matrixAutoUpdate = false;
+    return { mesh, colliders, places, things };
+}
+
+/** The ground of a chunk: a grid whose normals come from the height field, so neighbours meet without a seam. */
+function ground(acc, x0, z0, step, shades) {
+    const N = CHUNK / step + 1, M = N + 2;
+    // heights, with a margin of one all round for the slopes at the edge
+    const H = new Float32Array(M * M);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) H[j * M + i] = groundY(x0 + (i - 1) * step, z0 + (j - 1) * step);
+    const pos = [], nor = [], col = [], idx = [];
+    const tmp = new THREE.Color(), haze = new THREE.Color(), n = new V3();
+    for (let j = 0; j < N; j++) {
+        for (let i = 0; i < N; i++) {
+            const x = x0 + i * step, z = z0 + j * step, c = (j + 1) * M + i + 1;
+            const y = H[c];
+            n.set(H[c - 1] - H[c + 1], 2 * step, H[c - M] - H[c + M]).normalize();
+            pos.push(x, y, z);
+            nor.push(n.x, n.y, n.z);
+            const w = biomeAt(x, z);
+            tmp.setRGB(0, 0, 0);
+            haze.setRGB(0, 0, 0);
+            for (const b of BIOMES) {
+                const k = w[b];
+                tmp.r += GRASS[b].r * k;
+                tmp.g += GRASS[b].g * k;
+                tmp.b += GRASS[b].b * k;
+                haze.r += HAZE[b].r * k;
+                haze.g += HAZE[b].g * k;
+                haze.b += HAZE[b].b * k;
+            }
+            // a haze of flowers in drifts: petals under the blossom, a blue mist of bluebells, primroses, buttercups
+            const drift = smoothstep(0.05, 0.45, fbm2(x * 0.09 + 7, z * 0.09 - 3, 3));
+            tmp.lerp(haze, drift * (0.28 + w.bluebell * 0.35));
+            tmp.multiplyScalar(0.9 + 0.12 * fbm2(x * 0.3, z * 0.3, 2));
+            const pk = pathAt(x, z) * smoothstep(0.4, 1.2, y);
+            if (pk > 0) tmp.lerp(DIRT, pk * 0.85);
+            if (y < 0.7) tmp.lerp(MUD, smoothstep(0.7, 0.1, y));
+            if (y < 0) tmp.lerp(BED, smoothstep(0, -0.8, y));
+            let sh = 1;
+            for (const s of shades) {
+                const dx = x - s.x, dz = z - s.z, d2 = dx * dx + dz * dz;
+                if (d2 < s.r * s.r) sh *= 1 - 0.42 * (1 - smoothstep(0.15, 1, Math.sqrt(d2) / s.r));
+            }
+            if (sh < 1) {
+                sh = Math.max(sh, 0.45);
+                tmp.r *= sh * sh;
+                tmp.g *= sh;
+                tmp.b *= sh;
+            }
+            col.push(tmp.r, tmp.g, tmp.b);
+            if (i < N - 1 && j < N - 1) {
+                const a = j * N + i;
+                idx.push(a, a + N, a + 1, a + 1, a + N, a + N + 1);
+            }
+        }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    acc.add(g, new THREE.Matrix4());
+    g.dispose();
+}
+
+/** What grows underfoot in chunk (ci, cj): grass, flowers, ferns, toadstools, reeds and lilies, as one mesh. */
+export function buildUnderwood(ci, cj, material, density = 1) {
+    const P = protos();
+    const r = rng(`springwood-under:${ci}:${cj}`);
+    const acc = new Acc();
+    const x0 = ci * CHUNK, z0 = cj * CHUNK;
+    const tries = Math.round(360 * density);
     for (let k = 0; k < tries; k++) {
         const x = x0 + r() * CHUNK, z = z0 + r() * CHUNK;
-        const roll = r(), pick = r(), yaw = r() * TAU, sc = r.range(0.75, 1.3), v = r();
+        const roll = r(), pick = r(), yaw = r() * TAU, sc = r.range(0.75, 1.3), v = r(), which = r();
         const y = groundY(x, z);
         if (y < -0.25) {
             // out on the pond
@@ -710,20 +854,17 @@ export function buildChunk(ci, cj, material, density = 1) {
             continue;
         }
         const f = featureAt(x, z);
-        const home = Math.hypot(x, z);
         if (f && f.kind !== 'pond' && Math.hypot(x - f.x, z - f.z) < f.r * 0.8) continue;
         const pk = pathAt(x, z);
         if (pk > 0.45 || (pk > 0.1 && roll < 0.6)) continue;
-        if (home < 3.2) continue;
+        if (Math.hypot(x, z) < 3.2) continue;
         const w = biomeAt(x, z);
-        const kind = weighted(() => pick, UNDER_PICK[pickBiome(() => v, w)]);
-        const list = P[kind];
-        acc.addProto(list[Math.floor(r() * list.length)], mat(x, y - 0.02, z, yaw, sc));
+        const list = P[weighted(() => pick, UNDER_PICK[pickBiome(() => v, w)])];
+        acc.addProto(list[Math.floor(which * list.length)], mat(x, y - 0.02, z, yaw, sc));
     }
-
     const mesh = new THREE.Mesh(acc.build(), material);
     mesh.matrixAutoUpdate = false;
-    return { mesh, colliders, places };
+    return mesh;
 }
 
 /** A fallen trunk, mossy on top, with toadstools and ferns about it. */

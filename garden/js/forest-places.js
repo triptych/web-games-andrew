@@ -11,14 +11,14 @@ import { C, mat, paint, rockGeo, mossyStone } from './forest-kit.js';
 
 /** The places the wood can put in a clearing, and how much room each wants. */
 export const PLACE_KINDS = [
-    { id: 'cottage', name: 'The Bramble Cottage', sub: 'The lamps are lit and the kettle is on', accent: '#ffcf8a', r: 10, note: 'Nobody is home, but the lamps are lit and there is a woodpile by the wall.' },
-    { id: 'fairyring', name: 'A Fairy Ring', sub: 'Toadstools in a perfect circle', accent: '#c8b0ff', r: 6, note: 'A perfect circle of toadstools. Best not to step inside after dark.' },
-    { id: 'picnic', name: 'A Forgotten Picnic', sub: 'The tea is still warm', accent: '#ff9aa6', r: 6, note: 'A checked blanket, a teapot, cake, and a small bear keeping watch.' },
-    { id: 'stones', name: 'The Mossy Stones', sub: 'Older than the oldest tree', accent: '#a8e0b0', r: 9, note: 'A ring of standing stones, green with moss, round a flat stone table.' },
-    { id: 'well', name: 'The Wishing Well', sub: 'Make a wish', accent: '#9fd8ff', r: 6, note: 'An old stone well with a bucket on a rope. The water shines a little, even at night.' },
-    { id: 'elder', name: 'The Elder Blossom', sub: "The Great Tree's sister, far from home", accent: '#ffb7d5', r: 10, note: 'A great old blossom tree, with a bench to sit and look up into it.' },
+    { id: 'cottage', name: 'The Bramble Cottage', sub: 'The lamps are lit and the kettle is on', accent: '#ffcf8a', r: 10, note: 'Nobody is home, but the lamps are lit and there is a woodpile by the wall.', todo: 'Knock on the door, or peep in at a window.', shade: 4.6 },
+    { id: 'fairyring', name: 'A Fairy Ring', sub: 'Toadstools in a perfect circle', accent: '#c8b0ff', r: 6, note: 'A perfect circle of toadstools. Best not to step inside after dark.', todo: 'Step inside, or touch a toadstool.', shade: 0.1 },
+    { id: 'picnic', name: 'A Forgotten Picnic', sub: 'The tea is still warm', accent: '#ff9aa6', r: 6, note: 'A checked blanket, a teapot, cake, and a small bear keeping watch.', todo: 'Pour the tea, cut the cake, say hello to the bear.', shade: 1.6 },
+    { id: 'stones', name: 'The Mossy Stones', sub: 'Older than the oldest tree', accent: '#a8e0b0', r: 9, note: 'A ring of standing stones, green with moss, round a flat stone table.', todo: 'Touch the stones, one after another.', shade: 1.8 },
+    { id: 'well', name: 'The Wishing Well', sub: 'Make a wish', accent: '#9fd8ff', r: 6, note: 'An old stone well with a bucket on a rope. The water shines a little, even at night.', todo: 'Drop in a coin and make a wish.', shade: 1.9 },
+    { id: 'elder', name: 'The Elder Blossom', sub: "The Great Tree's sister, far from home", accent: '#ffb7d5', r: 10, note: 'A great old blossom tree, with a bench to sit and look up into it.', todo: 'Sit on the bench, or lay a hand on the bark.', shade: 7 },
 ];
-export const POND = { id: 'pond', name: 'A Lily Pond', sub: 'Lilies, reeds and still water', accent: '#8fe0d0', note: 'Still water, lily pads and a fringe of reeds.' };
+export const POND = { id: 'pond', name: 'A Lily Pond', sub: 'Lilies, reeds and still water', accent: '#8fe0d0', note: 'Still water, lily pads and a fringe of reeds.', todo: 'Touch the water to skip a stone.' };
 export const ALL_PLACES = [...PLACE_KINDS, POND];
 
 /** Local placement in a place's clearing: x across, z out of its front, y up from its floor. */
@@ -36,6 +36,31 @@ function placer(f) {
 const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (rt, rb, h, n = 8, open = false) => new THREE.CylinderGeometry(rt, rb, h, n, 1, open);
 const proto = (list, r) => list[Math.floor(r() * list.length)];
+
+/**
+ * Something to touch: `h` is how high its middle is, `r` how big it is to a pointer, `reach` how near you
+ * have to be. `stand` ([x, z] in the clearing) is where to walk to; without it, you stop on the side you come from.
+ */
+function touchable(env, f, L, id, lx, h, lz, r, o = {}) {
+    const p = L.at(lx, lz), s = o.stand && L.at(...o.stand);
+    env.things.push({ id, f, x: p.x, y: f.y0 + h, z: p.z, r, reach: o.reach ?? 2.6, stand: s || null, n: o.n ?? 0, title: o.title, cta: o.cta });
+}
+
+/** A fingerpost beside a footpath, pointing down the trail to a place, with a band of the place's colour. */
+export function fingerpost(acc, trail, colliders, things, groundY) {
+    const { x, z, yaw } = trail.sign, y = groundY(x, z);
+    const wood = C('#8a6a48'), pale = C('#d8bc8c'), t = new THREE.Color();
+    acc.add(new THREE.CylinderGeometry(0.05, 0.065, 1.9, 6), mat(x, y + 0.8, z, 0, 1), { color: wood });
+    acc.add(new THREE.ConeGeometry(0.09, 0.12, 6), mat(x, y + 1.81, z, 0, 1), { color: wood });
+    acc.add(new THREE.CylinderGeometry(0.066, 0.066, 0.1, 6), mat(x, y + 1.2, z, 0, 1), { color: C(trail.f.def.accent), glow: 0.5 });
+    // the finger: a plank that comes to a point, along +z of the trail
+    const plank = new THREE.Shape([[-0.12, -0.12], [0.72, -0.12], [0.9, 0], [0.72, 0.12], [-0.12, 0.12]].map((p) => new THREE.Vector2(...p)));
+    const g = new THREE.ExtrudeGeometry(plank, { depth: 0.05, bevelEnabled: false }).translate(0, 0, 0.05).rotateY(-Math.PI / 2);
+    acc.add(g, mat(x, y + 1.52, z, yaw, 1), { colorFn: (v) => t.copy(pale).multiplyScalar(0.85 + noise2(v.z * 3, v.y * 26) * 0.18) });
+    g.dispose();
+    colliders.push({ x, z, r: 0.12 });
+    things.push({ id: 'sign', f: trail.f, x, y: y + 1.45, z, r: 0.5, reach: 5, stand: null, n: 0, title: 'A fingerpost', cta: 'Click to read it →' });
+}
 
 /** Ring of circles along a rectangle's edge (for walls). */
 function wallColliders(L, cx, cz, w, d, colliders, rad = 0.5) {
@@ -95,10 +120,15 @@ function cottage(acc, f, colliders, env) {
     acc.add(box(0.08, 1.5, 0.08), L.m(0.85, 0.75, 2.6), { color: beam });
     acc.add(box(0.22, 0.28, 0.22), L.m(0.85, 1.6, 2.6), { color: C('#ffe0a0'), glow: 1.6 });
     acc.add(box(0.28, 0.06, 0.28), L.m(0.85, 1.77, 2.6), { color: C('#3a2a1e') });
+    touchable(env, f, L, 'door', 0, 1.0, 2.1, 0.75, { stand: [0, 3.1], title: 'The cottage door', cta: 'Click to knock →' });
+    touchable(env, f, L, 'window', -1.55, 1.35, 2.1, 0.55, { stand: [-1.55, 3.1], title: 'A lit window', cta: 'Click to peep in →' });
+    touchable(env, f, L, 'window', 1.55, 1.35, 2.1, 0.55, { stand: [1.55, 3.1], n: 1, title: 'A lit window', cta: 'Click to peep in →' });
+    f.chimney = { ...L.at(1.55, -0.9), y: f.y0 + 5 };
     // stepping stones from the door
     for (let k = 0; k < 6; k++) {
         const z = 2.7 + k * 0.85, x = Math.sin(k * 1.3) * 0.25;
-        acc.add(cyl(0.3, 0.32, 0.12, 7), L.m(x, 0.02, z, k), { colorFn: mossyStone(k * 7, 0.3) });
+        const p = L.at(x, z);
+        acc.add(cyl(0.3, 0.34, 0.2, 7), mat(p.x, env.groundY(p.x, p.z) - 0.04, p.z, k, 1), { colorFn: mossyStone(k * 7, 0.3) });
     }
     // a woodpile against the side wall
     const wood = C('#8a6440'), end = C('#d8b080');
@@ -131,7 +161,9 @@ function fairyRing(acc, f, colliders, env) {
     for (let k = 0; k < n; k++) {
         const a = (k / n) * TAU + r.range(-0.06, 0.06), d = R + r.range(-0.15, 0.15);
         acc.addProto(proto(r() < 0.8 ? env.P.mushFairy : env.P.mushRed, r), L.m(Math.sin(a) * d, -0.01, Math.cos(a) * d, r() * TAU, r.range(1.2, 1.9)));
+        if (k % 2 === 0) touchable(env, f, L, 'toadstool', Math.sin(a) * d, 0.12, Math.cos(a) * d, 0.32, { n: k / 2, title: 'A toadstool', cta: 'Click to touch it →' });
     }
+    f.ringR = R - 0.25;
     for (let k = 0; k < 10; k++) {
         const a = r() * TAU, d = r() * (R - 0.6);
         acc.addProto(proto(r() < 0.5 ? env.P.forget : env.P.clover, r), L.m(Math.sin(a) * d, -0.01, Math.cos(a) * d, r() * TAU, r.range(0.8, 1.2)));
@@ -180,6 +212,9 @@ function picnic(acc, f, colliders, env) {
         const a = (k / 5) * TAU;
         acc.add(new THREE.TetrahedronGeometry(0.03), L.m(0.6 + Math.sin(a) * 0.09, 0.2, -0.45 + Math.cos(a) * 0.09), { color: C('#e82a3a') });
     }
+    touchable(env, f, L, 'teapot', 0.2, 0.2, -0.3, 0.27, { title: 'A teapot', cta: 'Click to pour →' });
+    touchable(env, f, L, 'cake', 0.6, 0.14, -0.45, 0.22, { title: 'A strawberry cake', cta: 'Click to cut a slice →' });
+    touchable(env, f, L, 'bear', -0.9, 0.35, 0.52, 0.32, { title: 'A small bear', cta: 'Click to say hello →' });
     // a small bear keeping watch
     const fur = C('#9a6a40'), muzzle = C('#d8b088');
     acc.add(new THREE.SphereGeometry(0.17, 10, 8).scale(1, 1.15, 0.9), L.m(-0.9, 0.22, 0.5), { color: fur });
@@ -216,8 +251,10 @@ function stones(acc, f, colliders, env) {
         g.dispose();
         const q = L.at(lx, lz);
         colliders.push({ x: q.x, z: q.z, r: 0.62 });
+        touchable(env, f, L, 'stone', lx, h * 0.5, lz, h * 0.42, { n: k, title: 'A standing stone', cta: 'Click to touch it →' });
         acc.addProto(proto(r() < 0.5 ? env.P.fern : env.P.bluebell, r), L.m(lx * 1.12, 0, lz * 1.12, r() * TAU));
     }
+    f.stones = n;
     const g = rockGeo(f.seed);
     acc.add(g, L.m(0, 0.25, 0, r() * TAU, 1.3, 0.38, 1.0), { colorFn: mossyStone(f.seed, 0.8) });
     g.dispose();
@@ -253,6 +290,7 @@ function well(acc, f, colliders, env) {
     for (const s of [-1, 1]) acc.add(box(1.0, 0.08, 2.5), L.m(s * 0.38, 2.2, 0, 0, 1, 1, 1, 0, -s * roofAng), { colorFn: (v) => t.copy(C('#8a4a3a')).multiplyScalar(0.8 + Math.abs(Math.sin(v.z * 14)) * 0.25) });
     const c = L.at(0, 0);
     colliders.push({ x: c.x, z: c.z, r: 1.2 });
+    touchable(env, f, L, 'well', 0, 0.9, 0, 1.0, { title: 'The Wishing Well', cta: 'Click to drop in a coin →' });
     for (let k = 0; k < 10; k++) {
         const a = r() * TAU, d = r.range(1.4, 3.2);
         acc.addProto(proto(r() < 0.5 ? env.P.tuft : env.P.forget, r), L.m(Math.sin(a) * d, -0.01, Math.cos(a) * d, r() * TAU));
@@ -274,6 +312,8 @@ function elder(acc, f, colliders, env) {
     acc.add(box(1.8, 0.4, 0.06), L.m(0, 0.8, bz + 0.22, 0, 1, 1, 1, 0.15), { color: wood });
     for (const s of [-1, 1]) for (const dz of [-0.18, 0.18]) acc.add(box(0.07, 0.48, 0.07), L.m(s * 0.8, 0.24, bz + dz), { color: C('#5a3a24') });
     const b = L.at(0, bz);
+    touchable(env, f, L, 'bench', 0, 0.65, bz, 0.65, { stand: [0, bz - 0.95], title: 'A bench under the boughs', cta: 'Click to sit →' });
+    touchable(env, f, L, 'bark', 0, 1.4, 0, 0.8, { reach: 3, title: 'The Elder Blossom', cta: 'Click to lay a hand on it →' });
     colliders.push({ x: b.x, z: b.z, r: 0.5 }, { ...L.at(-0.7, bz), r: 0.4 }, { ...L.at(0.7, bz), r: 0.4 });
     // daffodils in a ring under the boughs
     for (let k = 0; k < 22; k++) {

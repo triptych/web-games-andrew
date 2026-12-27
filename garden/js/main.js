@@ -1554,7 +1554,7 @@ async function boot() {
                         forestHintShown = true;
                         const touch = matchMedia('(pointer: coarse)').matches;
                         const met = fox.wentHome ? 'There is the fox: so this is where it lives! ' : 'A fox spirit lives here, and it has come to meet you. ';
-                        setTimeout(() => ui.hint(`${met}It will keep you company, and show you hidden places when they are near · ${touch ? 'tap anywhere to walk there' : 'walk anywhere'} · the door behind you, or Step home, leads back`, 12000), 1600);
+                        setTimeout(() => roomKind === 'forest' && ui.hint(`${met}Touch a lantern and it will lead you to that place · ${touch ? 'tap' : 'click'} anything that glints · the door behind you, or Step home, leads back`, 12000), 1600);
                     }
                 } catch (e) {
                     console.error(e);
@@ -2593,8 +2593,11 @@ async function boot() {
             if (entered && !intro && mouse && !ui.blocking && !controls.look?.moved && !transit) {
                 ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1);
                 ray.setFromCamera(ndc, camera);
-                document.body.classList.toggle('can-hover-pick', forest.hover(ray));
-            }
+                const n = forest.hoverNote(ray);
+                document.body.classList.toggle('can-hover-pick', !!n);
+                if (n) ui.note(n, mouse.x, mouse.y);
+                else ui.tooltip(null);
+            } else ui.tooltip(null);
         } else if (below && roomKind === 'rocket') {
             rocket.update(dt, t, camera, s);
             renderPass.scene = rocket.scene;

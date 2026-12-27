@@ -10,11 +10,13 @@
 // by the garden's composer, walked with the garden's controls.
 
 import * as THREE from 'three';
-import { CHUNK, CELL, HOME_R, biomeAt, dominant, groundY, featureIn, buildChunk, forestMaterial } from './forest-land.js';
+import { CHUNK, CELL, HOME_R, biomeAt, dominant, groundY, featureIn, buildChunk, buildUnderwood, pathAt, forestMaterial } from './forest-land.js';
 import { ALL_PLACES, POND } from './forest-places.js';
 import { makePortal, inDoorway, rayPortal, PORTAL_W } from './forest-portal.js';
 import { ForestAudio } from './forest-audio.js';
 import { ForestFox } from './forest-fox.js';
+import { Doings } from './forest-doings.js';
+import { NavGrid } from './nav.js';
 import { clamp, damp, store, smoothstep, TAU } from './util.js';
 
 const V3 = THREE.Vector3;
@@ -29,12 +31,13 @@ const ZONES = {
 };
 
 const TIER = {
-    high: { R: 3, density: 1, petals: 700, motes: 260, butterflies: 14 },
-    medium: { R: 2, density: 0.8, petals: 450, motes: 180, butterflies: 10 },
-    low: { R: 2, density: 0.55, petals: 260, motes: 110, butterflies: 6 },
+    high: { R: 3, under: 52, density: 1, petals: 700, motes: 260, butterflies: 14 },
+    medium: { R: 2, under: 44, density: 0.8, petals: 450, motes: 180, butterflies: 10 },
+    low: { R: 2, under: 34, density: 0.55, petals: 260, motes: 110, butterflies: 6 },
 };
 
-const MIST = C('#d4e8d0'), TOP = C('#8cc8f0'), NIGHT_FOG = C('#0e1a2a'), NIGHT_TOP = C('#081428'), GROUND = C('#8a9a62');
+const NAV_R = 56;     // m: how far round you a walk can be planned
+const MIST = C('#d4e8d0'), TOP = C('#8cc8f0'), NIGHT_FOG = C('#0e1a2a'), NIGHT_TOP = C('#081428'), GROUND = C('#c2c69a');
 
 // ------------------------------------------------------------------ shaders
 
@@ -64,7 +67,9 @@ void main() {
     vec2 p = vW.xz;
     float w = sin(p.x * 1.3 + uTime * 0.8 + sin(p.y * 0.9 + uTime * 0.5)) * sin(p.y * 1.1 - uTime * 0.6 + sin(p.x * 0.7));
     vec3 c = mix(uDeep, uSky, 0.3 + fres * 0.6 + w * 0.05);
-    c += pow(max(w, 0.0), 16.0) * uDay * 0.7;
+    // fine glitter, not blobs: two quick ripples crossing, where the slow swell lifts them
+    float g = sin(p.x * 7.1 + p.y * 2.3 + uTime * 1.9) * sin(p.y * 8.3 - p.x * 1.7 - uTime * 1.6);
+    c += pow(max(g, 0.0), 10.0) * smoothstep(0.0, 0.8, w) * uDay * 0.55;
     float f = smoothstep(uNear, uFar, distance(vW, cameraPosition));
     gl_FragColor = vec4(mix(c, uFog, f), mix(0.84, 1.0, f));
 }`;
@@ -174,6 +179,7 @@ export class Forest {
         this.scene.fog.color = this.fogColor;
         this.uni = { uTime: { value: 0 }, uWind: { value: 1 }, uDapple: { value: 1 }, uGlow: { value: 0 } };
         this.mat = forestMaterial(this.uni);
+        this.underMat = forestMaterial(this.uni, this.cfg.under);
         this.chunks = new Map();
         this.queue = [];
         this.ci = this.cj = null;
@@ -183,6 +189,7 @@ export class Forest {
         this.log = store.get('forestLog', {});
         this.seen = new Set();
         this.clock = 0;
+        this.night = 0;
         this.fwd = new V3(0, 0, -1);
         this.sound = env.audio ? new ForestAudio(env.audio) : null;
         this._lights();
@@ -193,6 +200,7 @@ export class Forest {
         this._motes();
         this._butterflies();
         this._home();
+        this.doings = new Doings(this);
         this._dom();
         // the fox spirit lives here
         this.fox = new ForestFox({ forest: this, audio: env.audio, ui: env.ui });
@@ -206,9 +214,28 @@ export class Forest {
             island: { heightAt: (x, z) => groundY(x, z) },
             walkHeight: (x, z) => Math.max(groundY(x, z), 0),
             onDeck: () => false,
+            // the footpaths draw you along: hold your course on one and the stroll lengthens
+            paved: (x, z) => pathAt(x, z) > 0.4,
+            // clicks are walked round the trees and ponds, on a patch of grid that moves along with you
+            get nav() {
+                return self._nav();
+            },
             collidersNear: (x, z) => self._collidersNear(x, z),
             onArrive: null,
         };
+    }
+
+    _nav() {
+        const p = this.controls.pos;
+        this.nav ??= new NavGrid(this.world, NAV_R);
+        const n = this.nav;
+        if (this.navVer !== this.ver || Math.hypot(p.x - n.x0 - NAV_R, p.z - n.z0 - NAV_R) > NAV_R * 0.4) {
+            n.x0 = Math.round(p.x) - NAV_R;
+            n.z0 = Math.round(p.z) - NAV_R;
+            n.reset();
+            this.navVer = this.ver;
+        }
+        return n;
     }
 
     // ------------------------------------------------------------ building the view
@@ -380,6 +407,7 @@ export class Forest {
         this._dash(true);
         this.sound?.start();
         this.fox.enter(this.spawn);
+        this.doings.enter();
     }
 
     /** Back to the garden: the wood is let go, to be made again next time. */
@@ -390,6 +418,7 @@ export class Forest {
         document.body.classList.remove('in-forest');
         this.sound?.stop();
         this.fox.leave();
+        this.doings.leave();
         for (const ch of this.chunks.values()) this._drop(ch);
         this.chunks.clear();
         this.queue = [];
@@ -424,7 +453,10 @@ export class Forest {
         }
         list.sort((a, b) => a.d - b.d);
         this.queue = list;
-        if (sync) while (this.queue.length) this._buildNext();
+        if (sync) {
+            while (this.queue.length) this._buildNext();
+            while (this._growNext(p));
+        }
     }
 
     _buildNext() {
@@ -441,6 +473,45 @@ export class Forest {
     _drop(ch) {
         this.scene.remove(ch.mesh);
         ch.mesh.geometry.dispose();
+        this._mow(ch);
+    }
+
+    _mow(ch) {
+        if (!ch.under) return;
+        this.scene.remove(ch.under);
+        ch.under.geometry.dispose();
+        ch.under = null;
+    }
+
+    /** How far (x, z) is from the nearest edge of a chunk (0 inside it). */
+    _toChunk(ch, p) {
+        return Math.hypot(Math.max(ch.i * CHUNK - p.x, 0, p.x - (ch.i + 1) * CHUNK), Math.max(ch.j * CHUNK - p.z, 0, p.z - (ch.j + 1) * CHUNK));
+    }
+
+    /** Grow the grass and flowers of the nearest chunk that wants them. Returns false when there is none. */
+    _growNext(p) {
+        let best = null, bd = this.cfg.under;
+        for (const ch of this.chunks.values()) {
+            if (ch.under) continue;
+            const d = this._toChunk(ch, p);
+            if (d < bd) best = ch, bd = d;
+        }
+        if (!best) return false;
+        best.under = buildUnderwood(best.i, best.j, this.underMat, this.cfg.density);
+        this.scene.add(best.under);
+        return true;
+    }
+
+    /** What is lost in the mist isn't drawn, and flowers well behind you are let go. */
+    _cull(p) {
+        for (const ch of this.chunks.values()) {
+            const d = this._toChunk(ch, p);
+            ch.mesh.visible = d < this.far;
+            if (ch.under) {
+                ch.under.visible = d < this.cfg.under;
+                if (d > this.cfg.under + 14) this._mow(ch);
+            }
+        }
     }
 
     /** Everything solid in the chunks round (x, z), cached until you cross into another chunk. */
@@ -474,11 +545,15 @@ export class Forest {
         const yaw = this.controls.yaw;
         this.fwd.set(-Math.sin(yaw), 0, -Math.cos(yaw));
         this._chunks(p, false);
+        // one piece of work a frame, so a new row of the wood never makes you stumble
         if (this.queue.length) this._buildNext();
-        const night = sky?.night ?? 0;
+        else this._growNext(p);
+        this._cull(p);
+        const night = (this.night = sky?.night ?? 0);
         this._env(dt, camera, sky, night);
         this._flutter(dt, t, p, night);
         this.fox.update(dt, t, p, this.fwd, this.controls.speed > 0.5);
+        this.doings.update(dt, t, p, night, camera, this.env.renderer.domElement.height * 0.5);
 
         // the door home
         const hd = Math.hypot(p.x - this.home.x, p.z - this.home.z);
@@ -596,9 +671,14 @@ export class Forest {
     }
 
     _nearWater(p) {
-        const f = featureIn(Math.floor(p.x / CELL), Math.floor(p.z / CELL));
-        if (!f || f.kind !== 'pond') return 0;
-        return 1 - smoothstep(f.R, f.R + 16, Math.hypot(p.x - f.x, p.z - f.z));
+        // the next square over too: a pond near its edge laps at you from there
+        const ci = Math.floor(p.x / CELL), cj = Math.floor(p.z / CELL);
+        let k = 0;
+        for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+            const f = featureIn(ci + di, cj + dj);
+            if (f?.kind === 'pond') k = Math.max(k, 1 - smoothstep(f.R, f.R + 16, Math.hypot(p.x - f.x, p.z - f.z)));
+        }
+        return k;
     }
 
     /** Coming upon a pond or one of the special places: its name, and a note in your log the first time. */
@@ -608,20 +688,34 @@ export class Forest {
             const f = featureIn(ci + di, cj + dj);
             if (!f) continue;
             const key = `${ci + di},${cj + dj}`;
-            if (this.seen.has(key)) continue;
             const reach = f.kind === 'pond' ? f.R + 5 : f.r + 3;
-            if (Math.hypot(p.x - f.x, p.z - f.z) > reach) continue;
+            const d = Math.hypot(p.x - f.x, p.z - f.z);
+            if (this.at === key && d > reach + 6) {
+                // gone on: the sign at the top of the screen says which wood you are in again
+                this.at = null;
+                const z = $('hud-zone');
+                if (z) z.textContent = ZONES[this.biome][0];
+            }
+            if (d > reach || this.at === key) continue;
+            this.at = key;
+            const again = this.seen.has(key);
             this.seen.add(key);
             const def = f.kind === 'pond' ? POND : f.def;
+            if (again) {
+                this.env.ui?.zone(def.name, def.sub, def.accent);
+                continue;
+            }
             const first = !this.log[def.id];
             this.log[def.id] = (this.log[def.id] || 0) + 1;
             store.set('forestLog', this.log);
             this.quietUntil = this.clock + 8;
             this.env.ui?.zone(def.name, def.sub, def.accent);
             if (first) {
-                this.env.ui?.hint(`Found: ${def.name}. ${def.note}`, 8000);
+                const n = this.doings.found();
+                const lamp = n === ALL_PLACES.length ? 'The last of the seven lanterns by the door home is lit!' : `Its lantern lights by the door home (${n} of ${ALL_PLACES.length}).`;
+                this.env.ui?.hint(`${def.todo} · ${lamp}`, 9000);
                 this.env.audio?.sparkle();
-            }
+            } else this.env.ui?.hint(def.todo, 5000);
             this._dash(true);
         }
     }
@@ -660,12 +754,15 @@ export class Forest {
         return Infinity;
     }
 
-    /** What a ray points at: { type: 'fox' | 'portal' | 'ground' | 'water', point, t } or null. */
+    /** What a ray points at: { type: 'fox' | 'thing' | 'portal' | 'ground' | 'water', point, t } or null. */
     pick(ray) {
         const o = ray.ray.origin, d = ray.ray.direction;
         const tp = rayPortal(this.home, ray);
         const tf = this.fox.pick(ray.ray);
+        const th = this.doings.pick(ray.ray);
         const tg = this._march(o, d, Math.min(tp, tf, 90));
+        // (a little past the ground: the toadstools and teacups are down in it)
+        if (th && th.t < tp && th.t < tf && th.t < tg + 0.5) return { type: 'thing', thing: th.thing, t: th.t };
         if (tf < tp && tf < tg && tf < 30) return { type: 'fox', t: tf };
         if (tp < tg && tp < 60) return { type: 'portal', t: tp };
         if (tg === Infinity) return null;
@@ -682,16 +779,26 @@ export class Forest {
                 this.env.ui?.hint(FUSS[Math.floor(Math.random() * FUSS.length)], 4000);
                 this.env.audio?.sparkle();
             } else this.env.ui?.hint('The fox is busy showing you something · follow it!', 3000);
-        } else if (h.type === 'portal') {
+        } else if (h.type === 'thing') this.doings.touch(h.thing);
+        else if (h.type === 'portal') {
             const side = Math.sign(this.controls.pos.z - this.home.z) || 1;
             this.controls.walkTo([{ x: this.home.x, z: this.home.z + side * 2.2 }, { x: this.home.x, z: this.home.z - side * 1.2 }]);
         } else if (h.type === 'ground') this.controls.walkTo([{ x: h.point.x, z: h.point.z }]);
+        else if (h.type === 'water') this.doings.skip(h.point);
         return h;
     }
 
-    hover(ray) {
-        const h = this.pick(ray)?.type;
-        return h === 'portal' || h === 'fox';
+    /** What to say about what the pointer is over, or null. */
+    hoverNote(ray) {
+        const h = this.pick(ray);
+        if (h?.type === 'fox') return { icon: '\u{1F98A}', kicker: 'The Springwood', title: 'The fox spirit', desc: 'It lives here, and knows where everything is.', cta: 'Click to give it a fuss →', accent: '#ffb27a' };
+        if (h?.type === 'portal') return { icon: '\u{1F333}', kicker: 'The door home', title: 'Back to the garden', desc: 'It comes out in the roots of the Great Tree.', cta: 'Click to walk through →', accent: '#ffd6ec' };
+        if (h?.type === 'water') return h.t < 20 ? { icon: '\u{1FAA8}', kicker: 'The Springwood', title: POND.name, desc: '', cta: 'Click to skip a stone →', accent: POND.accent } : null;
+        if (h?.type !== 'thing') return null;
+        const th = h.thing;
+        if (th.id === 'lantern') return { icon: '\u{1F3EE}', kicker: th.lit ? 'Found' : 'Not found yet', title: th.def.name, desc: th.lit ? th.def.sub : 'Its lantern will light when you find one.', cta: 'Click, and the fox will lead you there →', accent: th.def.accent };
+        if (th.id === 'sign') return { icon: '\u{1FAA7}', kicker: 'A fingerpost', title: th.f.def.name, desc: '', cta: th.cta, accent: th.f.def.accent };
+        return { icon: '\u2728', kicker: th.f.def.name, title: th.title, desc: '', cta: th.cta, accent: th.f.def.accent };
     }
 
     stepSurface() {

@@ -186,9 +186,65 @@ export class ForestAudio {
         }
     }
 
+    _can() {
+        return this.on && this.audio.ctx && !this.audio.muted;
+    }
+
+    /** A little glass bell, `i` steps up a pentatonic scale. */
+    chime(i, vol = 0.05) {
+        if (!this._can()) return;
+        const n = 72 + [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5);
+        this.audio._bell(440 * 2 ** ((n - 69) / 12), this.audio.ctx.currentTime + 0.01, vol * 0.6, this.out);
+    }
+
+    /** A standing stone's low, breathy note, `i` steps up the same scale two octaves down. */
+    hum(i) {
+        if (!this._can()) return;
+        const ctx = this.audio.ctx, t = ctx.currentTime + 0.01;
+        const f = 440 * 2 ** ((48 + [0, 2, 4, 7, 9][i % 5] + 12 * Math.floor(i / 5) - 69) / 12);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.09, t + 0.25);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 3.6);
+        g.connect(this.out);
+        for (const [k, v] of [[1, 1], [2, 0.45], [3.01, 0.2]]) {
+            const o = ctx.createOscillator(), a = ctx.createGain();
+            o.frequency.value = f * k;
+            a.gain.value = v;
+            o.connect(a).connect(g);
+            o.start(t);
+            o.stop(t + 3.7);
+        }
+    }
+
+    /** Knuckles on an oak door. */
+    knock() {
+        if (!this._can()) return;
+        const t = this.audio.ctx.currentTime;
+        for (const dt of [0, 0.2, 0.46]) {
+            this.audio._noiseBurst(t + dt, 0.1, 300, 5, 0.5, 'bandpass', this.out);
+            this._note(this._voice(0, 0.14), t + dt, 190, 110, 0.09);
+        }
+    }
+
+    /** A coin off the thumb, ringing as it spins. */
+    coin() {
+        if (!this._can()) return;
+        const t = this.audio.ctx.currentTime;
+        const g = this._voice(0, 0.05);
+        for (let i = 0; i < 5; i++) this._note(g, t + i * 0.09, 3100 + i * 40, 3080, 0.09, 'triangle', 1 - i * 0.17);
+    }
+
+    /** Tea into a cup: a stream whose note rises as it fills. */
+    pour() {
+        if (!this._can()) return;
+        const t = this.audio.ctx.currentTime;
+        for (let i = 0; i < 12; i++) this.audio._noiseBurst(t + i * 0.11, 0.14, 900 + i * 110, 6, 0.1, 'bandpass', this.out);
+    }
+
     /** The fox: a short, bright yip (twice, sometimes). */
     yip() {
-        if (!this.on || !this.audio.ctx || this.audio.muted) return;
+        if (!this._can()) return;
         const t = this.audio.ctx.currentTime + 0.02;
         const g = this._voice(Math.random() * 0.6 - 0.3, 0.06);
         const n = Math.random() < 0.5 ? 1 : 2;
