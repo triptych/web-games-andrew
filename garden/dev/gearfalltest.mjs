@@ -263,6 +263,10 @@ await until('!g.below', 60000);
 await frames(20);
 const back = await G('(() => { const h = g.world.gearHatch, p = g.controls.pos; return Math.hypot(p.x - h.x, p.z - h.z); })()');
 check(back < 4, `Climb home brings you back up beside the trap door (${back.toFixed(1)} m)`);
+// up the ladder in the second between the right code and the door moving: it opens behind you, without a sound
+await G('(() => { const c = g.city; c.bunker.state = "locked"; c.sound && (c.sound.opening = () => { throw new Error("the door sounded in the garden"); }); c.keypad.show(); for (const d of "1337") c.keypad.press(d); c.keypad._submit(); c.keypad.close(); })()');
+await page.waitForTimeout(500);
+check(await G('g.city.bunker.state === "open" && !g.city.keypad.open && g.controls.enabled'), 'leaving on the right code still leaves the door open');
 check(errors.length === 0, 'no errors' + (errors.length ? ':\n  ' + errors.join('\n  ') : ''));
 await browser.close();
 console.log('gearfall: all good');
