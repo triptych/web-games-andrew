@@ -12,13 +12,14 @@ import { generateWorld } from './gen/world.js';
 import { $ } from './ui/dom.js';
 import { Overlay } from './render/overlay.js';
 
-function fail(msg) { const f = $('#fail'); f.hidden = false; f.textContent = msg; }
+function fail(msg) { const f = $('#fail'); if (!f) return; f.hidden = false; f.textContent = msg; }
 
 try { boot(); } catch (e) { console.error(e); fail('Something went wrong starting GLIMMERGLEN: ' + e.message); }
 
 function boot() {
     const canvas = $('#screen');
-    if (!canvas.getContext) return fail('Your browser cannot draw the game (no canvas).');
+    const gctx = canvas.getContext?.('2d');
+    if (!gctx) return fail('Your browser cannot draw the game (no canvas).');
     const input = new Input();
     const audio = new Audio();
     const sprites = new Sprites(null);
@@ -30,7 +31,7 @@ function boot() {
     const glenNames = new Map();
     ui.previewGlenName = seed => { if (!glenNames.has(seed)) glenNames.set(seed, generateWorld(seed).glen.name); return glenNames.get(seed); };
     input.bindTouch($('#stick-zone'), $('#stick'), $('#knob'), $('#b-a'), $('#b-b'));
-    window.__glim = { ui, get game() { return ui.game; }, input, audio, renderer };
+    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') window.__glim = { ui, get game() { return ui.game; }, input, audio, renderer };
 
     // ------------------------------------------------------------ sizing: a whole number of device pixels per game pixel
     const view = ui.view = { scale: 3, dpr: 1, W: 320, H: 200 };
@@ -47,7 +48,7 @@ function boot() {
         Object.assign(view, { scale, dpr, W, H });
         renderer.resize(W, H);
         overlay.resize(W * scale, H * scale, W * scale / dpr, H * scale / dpr, scale, dpr);
-        const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
+        gctx.imageSmoothingEnabled = false;
         document.body.classList.toggle('portrait', ch >= cw);
         document.body.classList.toggle('landscape', ch < cw);
     }
@@ -71,11 +72,11 @@ function boot() {
         audio.init(); audio.resume();
         const g = ui.game;
         if (ui.dlg) { if ([' ', 'e', 'enter', 'j', 'escape', 'x'].includes(k)) ui.advanceDialog(); return; }
-        if (ui.panels.isOpen()) { if (k === 'escape' || k === 'x' || k === 'i' || k === 'tab' || (k === 'm' && ui.panels.kind === 'map')) ui.panels.close(); return; }
+        if (ui.panels.isOpen()) { if (k === 'escape' || k === 'x' || k === 'i' || (k === 'm' && ui.panels.kind === 'map')) ui.panels.close(); return; }
         if (!g || ui.mode !== 'play' || g.rt.battle || ui.cutsceneOn) return;
         if (k >= '1' && k <= '8') { g.s.sel = +k - 1; ui.renderHotbar(); }
         else if (k === 'q' || k === 'r') { g.s.sel = (g.s.sel + (k === 'r' ? 1 : 7)) % 8; ui.renderHotbar(); }
-        else if (k === 'escape' || k === 'i' || k === 'tab') ui.panels.open('menu');
+        else if (k === 'escape' || k === 'i') ui.panels.open('menu');
         else if (k === 'm') ui.panels.open('map');
         else if (k === 'l') ui.panels.open('menu', { tab: 'journal' });
     });
@@ -88,7 +89,6 @@ function boot() {
     function frame(now) {
         const dt = Math.min(0.05, (now - last) / 1000); last = now;
         const g = ui.game;
-        const gctx = canvas.getContext('2d');
         overlay.clear();
         if (ui.mode !== 'play' || !g) {
             // title/creator: pan across the title world at dusk

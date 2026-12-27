@@ -68,7 +68,7 @@ export function compose(seed, moodName) {
 }
 
 export class Audio {
-    constructor() { this.ctx = null; this.musicVol = 0.6; this.sfxVol = 0.8; this.song = null; this.mood = null; this.seed = 1; this.step = 0; this.next = 0; this.rain = null; }
+    constructor() { this.ctx = null; this.musicVol = 0.6; this.sfxVol = 0.8; this.song = null; this.mood = null; this.seed = 1; this.step = 0; this.next = 0; this.timer = null; this.swap = null; this.rainTimer = null; this.rain = null; }
     init() {
         if (this.ctx || typeof window === 'undefined') return;
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -90,6 +90,24 @@ export class Audio {
         this.noiseBuf = n;
         this.timer = setInterval(() => this.tick(), 40);
     }
+    destroy() {
+        clearInterval(this.timer); this.timer = null;
+        clearTimeout(this.swap); this.swap = null;
+        clearTimeout(this.rainTimer); this.rainTimer = null;
+        if (this.rain) {
+            const r = this.rain; this.rain = null;
+            try { r.s.stop(); } catch { /* ignore */ }
+            try { r.s.disconnect(); r.f.disconnect(); r.g.disconnect(); } catch { /* ignore */ }
+        }
+        for (const node of [this.fade, this.musicBus, this.musicLP, this.sfxBus, this.master]) {
+            try { node?.disconnect(); } catch { /* ignore */ }
+        }
+        if (this.ctx) {
+            try { this.ctx.close?.(); } catch { /* ignore */ }
+            this.ctx = null;
+        }
+        this.song = null;
+    }
     resume() { if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {}); }
     suspend() { if (this.ctx?.state === 'running') this.ctx.suspend().catch(() => {}); }
     setVolumes(music, sfx) {
@@ -110,6 +128,7 @@ export class Audio {
         this.fade.gain.setTargetAtTime(0, t, 0.25);
         clearTimeout(this.swap);
         this.swap = setTimeout(() => {
+            if (!this.ctx || this.ctx.state === 'closed') return;
             this.song = mood ? compose(seed, mood) : null;
             this.step = 0; this.next = this.ctx.currentTime + 0.1;
             this.fade.gain.cancelScheduledValues(this.ctx.currentTime);
@@ -129,7 +148,7 @@ export class Audio {
             if (M.arp === 'pad' || M.arp === 'drone' || M.arp === 'box' || M.arp === 'pluck') this.pad(bar.chordNotes.map(n => n - 12), spb * 8, t, M.arp === 'drone' ? 0.05 : 0.035);
             if (M.arp !== 'bass8') this.bass(bar.chordNotes[0] - 24, spb * 3, t, 0.2);
         }
-        if (k === 4 && M.arp !== 'bass8' && M.arp !== 'drone') this.bass(bar.chordNotes[k % 3 === 0 ? 0 : 2] - 24, spb * 2, t, 0.14);
+        if (k === 4 && M.arp !== 'bass8' && M.arp !== 'drone') this.bass(bar.chordNotes[2] - 24, spb * 2, t, 0.14);
         // counter-line
         if (M.arp === 'box' && k % 2 === 1) this.box(bar.chordNotes[(k >> 1) % 3] + 12, spb * 2, t, 0.05);
         if (M.arp === 'pluck' && k % 2 === 0) this.pluck(bar.chordNotes[(k >> 1) % 3], spb * 1.5, t, 0.07);
@@ -147,7 +166,7 @@ export class Audio {
         // drums
         if (M.drums >= 1 && k % 2 === 1) this.shaker(t, 0.03);
         if (M.drums >= 2 && (k === 0 || k === 4)) this.kick(t, 0.25);
-        if (M.drums >= 2 && (k === 2 || k === 6) && M.drums >= 3) this.snare(t, 0.12);
+        if (M.drums >= 3 && (k === 2 || k === 6)) this.snare(t, 0.12);
         if (M.drums === 2 && k === 4) this.snare(t, 0.06);
     }
 
@@ -162,24 +181,32 @@ export class Audio {
         o.type = type; o.frequency.value = f; o.detune.value = detune;
         this.env(g, t, a, vol, dur, rel);
         o.connect(g); g.connect(bus);
+        o.onended = () => { try { o.disconnect(); g.disconnect(); } catch { /* ignore */ } };
         o.start(t); o.stop(t + dur + rel * 2 + 0.05);
         return o;
     }
     pad(notes, dur, t, vol) {
         const c = this.ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.connect(this.fade);
-        for (const n of notes) { this.osc('triangle', mtof(n), t, dur, vol, lp, 0.5, 0.6, -6); this.osc('triangle', mtof(n), t, dur, vol, lp, 0.5, 0.6, 7); }
+        let remaining = notes.length * 2;
+        const done = () => { if (--remaining <= 0) { try { lp.disconnect(); } catch { /* ignore */ } } };
+        for (const n of notes) {
+            const o1 = this.osc('triangle', mtof(n), t, dur, vol, lp, 0.5, 0.6, -6);
+            const o2 = this.osc('triangle', mtof(n), t, dur, vol, lp, 0.5, 0.6, 7);
+            o1.addEventListener?.('ended', done);
+            o2.addEventListener?.('ended', done);
+        }
     }
     bass(n, dur, t, vol) { this.osc('triangle', mtof(n), t, dur, vol, this.fade, 0.005, 0.12); }
     box(n, dur, t, vol) { this.osc('sine', mtof(n), t, dur, vol, this.fade, 0.004, dur * 0.8); this.osc('sine', mtof(n) * 3, t, dur * 0.4, vol * 0.18, this.fade, 0.003, 0.2); }
     bell(n, dur, t, vol) { this.osc('sine', mtof(n), t, dur, vol, this.fade, 0.003, dur); this.osc('sine', mtof(n) * 2.76, t, dur * 0.5, vol * 0.25, this.fade, 0.003, 0.4); this.osc('sine', mtof(n) * 5.4, t, dur * 0.3, vol * 0.1, this.fade, 0.002, 0.2); }
-    pluck(n, dur, t, vol) { const c = this.ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(400, t + dur); lp.connect(this.fade); this.osc('sawtooth', mtof(n), t, dur, vol * 0.6, lp, 0.003, 0.1); }
+    pluck(n, dur, t, vol) { const c = this.ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(3000, t); lp.frequency.exponentialRampToValueAtTime(400, t + dur); lp.connect(this.fade); const o = this.osc('sawtooth', mtof(n), t, dur, vol * 0.6, lp, 0.003, 0.1); o.addEventListener?.('ended', () => { try { lp.disconnect(); } catch { /* ignore */ } }); }
     flute(n, dur, t, vol) {
         const c = this.ctx, o = this.osc('sine', mtof(n), t, dur, vol, this.fade, 0.06, 0.12);
         const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.2; lg.gain.value = mtof(n) * 0.006;
         lfo.connect(lg); lg.connect(o.frequency); lfo.start(t + 0.15); lfo.stop(t + dur + 0.3);
         this.osc('triangle', mtof(n) * 2, t, dur, vol * 0.12, this.fade, 0.05, 0.1);
     }
-    reed(n, dur, t, vol) { const c = this.ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(this.fade); this.osc('square', mtof(n), t, dur, vol * 0.5, lp, 0.02, 0.08); }
+    reed(n, dur, t, vol) { const c = this.ctx, lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; lp.connect(this.fade); const o = this.osc('square', mtof(n), t, dur, vol * 0.5, lp, 0.02, 0.08); o.addEventListener?.('ended', () => { try { lp.disconnect(); } catch { /* ignore */ } }); }
     noise(t, dur, vol, type, freq, bus = this.fade) {
         const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf;
         const f = c.createBiquadFilter(); f.type = type; f.frequency.value = freq;
@@ -198,11 +225,16 @@ export class Audio {
             const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = heavy ? 900 : 1400; f.Q.value = 0.6;
             const g = c.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(heavy ? 0.12 : 0.07, c.currentTime, 1);
             s.connect(f); f.connect(g); g.connect(this.sfxBus); s.start();
-            this.rain = { s, g };
+            this.rain = { s, f, g };
         } else if (!on && this.rain) {
             const r = this.rain; this.rain = null;
             r.g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.5);
-            setTimeout(() => { try { r.s.stop(); } catch { /* ignore */ } }, 2000);
+            clearTimeout(this.rainTimer);
+            this.rainTimer = setTimeout(() => {
+                try { r.s.stop(); } catch { /* ignore */ }
+                try { r.s.disconnect(); r.f.disconnect(); r.g.disconnect(); } catch { /* ignore */ }
+                this.rainTimer = null;
+            }, 2000);
         }
     }
 

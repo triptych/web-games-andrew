@@ -44,7 +44,7 @@ export const CombatMethods = {
         this.sfx(B.boss ? 'boss' : 'encounter');
         return B;
     },
-    battleRng(B) { B.seed = (B.seed * 1103515245 + 12345) >>> 0; return rngFor(B.seed, B.round); },
+    battleRng(B) { B.seed = (Math.imul(B.seed, 1103515245) + 12345) >>> 0; return rngFor(B.seed, B.round); },
 
     rollIntent(B, f, r) {
         const hpf = f.hp / f.maxHp;
@@ -98,7 +98,7 @@ export const CombatMethods = {
         const al = this.alive(B.allies);
         const taunt = al.find(a => a.status.taunt);
         if (taunt) return taunt;
-        return al.length > 1 && r.chance(0.35) ? al[1] : al[0];
+        return al.length > 1 && r.chance(0.35) ? r.pick(al.slice(1)) : al[0];
     },
 
     // ------------------------------------------------------------ a round
@@ -145,10 +145,10 @@ export const CombatMethods = {
         const r = this.battleRng(B);
         // burns tick
         for (const x of [...B.allies, ...B.foes]) {
-            if (x.hp > 0 && x.status.burn) {
+            for (const dot of ['burn', 'frostbite', 'poison']) if (x.hp > 0 && x.status[dot]) {
                 const d = Math.max(1, Math.round(x.maxHp * 0.06));
-                x.hp = Math.max(1, x.hp - d); ev.push({ t: 'burn', target: x.ref, dmg: d });
-                if (--x.status.burn <= 0) delete x.status.burn;
+                x.hp = Math.max(0, x.hp - d); ev.push({ t: 'burn', target: x.ref, dmg: d });
+                if (--x.status[dot] <= 0) delete x.status[dot];
             }
             for (const k of ['atkUp', 'defDown', 'taunt']) if (x.status[k] && --x.status[k] <= 0) delete x.status[k];
         }
@@ -174,10 +174,10 @@ export const CombatMethods = {
             this.hurt(B, ev, P, t, 1, P.elem);
         } else if (act.type === 'skill') {
             const S = SKILLS.find(s => s.id === act.skill);
-            if (!S || P.sp < S.sp || this.p.level < S.lv) { ev.push({ t: 'text', text: 'Not enough SP!' }); return; }
+            if (!S) { ev.push({ t: 'text', text: 'Unknown skill!' }); return; } if (this.p.level < S.lv) { ev.push({ t: 'text', text: `Requires level ${S.lv}!` }); return; } if (P.sp < S.sp) { ev.push({ t: 'text', text: 'Not enough SP!' }); return; }
             P.sp -= S.sp;
             ev.push({ t: 'skill', a: 'p', name: S.name });
-            if (S.heal) { const amt = Math.round(P.maxHp * S.heal); P.hp = Math.min(P.maxHp, P.hp + amt); delete P.status.burn; ev.push({ t: 'heal', a: 'p', target: 'p', amt }); return; }
+            if (S.heal) { const amt = Math.round(P.maxHp * S.heal); P.hp = Math.min(P.maxHp, P.hp + amt); delete P.status.burn; delete P.status.frostbite; delete P.status.poison; ev.push({ t: 'heal', a: 'p', target: 'p', amt }); return; }
             const elem = S.light ? 'light' : S.elem ? (P.elem !== 'none' ? P.elem : 'light') : P.elem;
             const targets = S.target === 'all' ? this.alive(B.foes) : [this.pickFoeTarget(B, act.target)];
             for (const t of targets) if (t && t.hp > 0) this.hurt(B, ev, P, t, S.pow, elem, { pierce: S.pierce, skill: S.id });
@@ -206,7 +206,7 @@ export const CombatMethods = {
         ev.push({ t: 'skill', a: 'c', name: S.name });
         switch (S.kind) {
             case 'hit': { const t = tgt(); if (!t) return; this.hurt(B, ev, C, t, S.pow, 'none'); if (S.taunt) { C.status.taunt = 2; ev.push({ t: 'text', text: `${C.name} draws the monsters' attention!` }); } if (S.stun && r.chance(0.5) && t.hp > 0) { t.intent = 'stunned'; t.status.charged = false; ev.push({ t: 'text', text: `${t.name} is tangled up!` }); } if (S.gold) { const g = r.int(5, 20); this.p.gold += g; ev.push({ t: 'text', text: `Found ${g} gold!` }); } break; }
-            case 'heal': { const al = this.alive(B.allies).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; const amt = Math.round(al.maxHp * S.pow); al.hp = Math.min(al.maxHp, al.hp + amt); if (al.ref === 'p' && S.name === 'Snack Break') { al.sp = Math.min(al.maxSp, al.sp + 3); } ev.push({ t: 'heal', a: 'c', target: al.ref, amt }); break; }
+            case 'heal': { const al = this.alive(B.allies).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; const amt = Math.round(al.maxHp * S.pow); al.hp = Math.min(al.maxHp, al.hp + amt); if (al.ref === 'p' && S.spRestore) { al.sp = Math.min(al.maxSp, al.sp + S.spRestore); } ev.push({ t: 'heal', a: 'c', target: al.ref, amt }); break; }
             case 'all': for (const t of this.alive(B.foes)) this.hurt(B, ev, C, t, S.pow, 'none'); break;
             case 'elem': { const t = tgt(); if (t) this.hurt(B, ev, C, t, S.pow, BEATER[t.elem] ?? 'light'); break; }
             case 'buff': { const P = B.allies[0]; P.status.atkUp = 3; ev.push({ t: 'buff', a: 'c', target: 'p', text: 'ATK up!' }); break; }
@@ -223,12 +223,12 @@ export const CombatMethods = {
             case 'unleash': { f.status.charged = false; const t = this.pickAllyTarget(B, r); this.hurt(B, ev, f, t, 2.2, f.elem); return; }
             case 'elemental': { ev.push({ t: 'cast', a: f.ref, elem: f.elem }); for (const t of this.alive(B.allies)) this.hurt(B, ev, f, t, 0.8, f.elem); return; }
             case 'heal': { const t = this.alive(B.foes).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0]; const amt = Math.round(Math.min(t.maxHp * 0.25, f.maxHp * 0.5)); t.hp = Math.min(t.maxHp, t.hp + amt); ev.push({ t: 'heal', a: f.ref, target: t.ref, amt }); return; }
-            case 'debuff': { const t = this.pickAllyTarget(B, r); if (r.chance(0.5)) { t.status.burn = 3; ev.push({ t: 'debuff', a: f.ref, target: t.ref, text: f.elem === 'frost' ? 'Frostbite!' : f.elem === 'ember' ? 'Burned!' : 'Poisoned!' }); } else { t.status.defDown = 3; ev.push({ t: 'debuff', a: f.ref, target: t.ref, text: 'DEF down!' }); } return; }
+            case 'debuff': { const t = this.pickAllyTarget(B, r); if (r.chance(0.5)) { const key = f.elem === 'frost' ? 'frostbite' : f.elem === 'ember' ? 'burn' : 'poison'; const label = key === 'frostbite' ? 'Frostbite!' : key === 'burn' ? 'Burned!' : 'Poisoned!'; t.status[key] = 3; ev.push({ t: 'debuff', a: f.ref, target: t.ref, text: label }); } else { t.status.defDown = 3; ev.push({ t: 'debuff', a: f.ref, target: t.ref, text: 'DEF down!' }); } return; }
             case 'summon': {
                 if (B.foes.filter(x => x.hp > 0).length >= 3) { const t = this.pickAllyTarget(B, r); this.hurt(B, ev, f, t, 1, 'none'); return; }
                 const sp = r.pick(this.byRegion[B.region]);
                 const m = makeMonster(this.species[sp], 0, B.foes.length);
-                m.ref = 'f' + B.foes.length; m.intent = 'attack';
+                m.ref = 'f' + B.foes.length; m.intent = 'attack'; m.summoned = true;
                 B.foes.push(m);
                 ev.push({ t: 'summon', a: f.ref, foe: m.ref, name: m.name });
                 return;
@@ -242,7 +242,7 @@ export const CombatMethods = {
             let xp = 0, gold = 0; const drops = [];
             const r = this.battleRng(B);
             for (const f of B.foes) {
-                xp += f.xp; gold += f.gold;
+                if (f.summoned) continue; xp += f.xp; gold += f.gold;
                 this.s.stats.kills++; this.s.stats.killsBy[f.species] = (this.s.stats.killsBy[f.species] ?? 0) + 1;
                 const n = f.boss ? 3 : r.chance(0.6 + (this.stats.luck ?? 0) / 100) ? 1 : 0;
                 if (n) drops.push([f.drop, n]);
@@ -266,7 +266,7 @@ export const CombatMethods = {
         this.rt.battle = null;
         const ent = B.entity;
         if (B.over === 'win') {
-            if (ent) this.rt.monsters = this.rt.monsters.filter(m => !B.entities?.includes(m) && m !== ent);
+            if (ent || Array.isArray(B.entities)) this.rt.monsters = this.rt.monsters.filter(m => !B.entities?.includes(m) && m !== ent);
             if (B.boss) this.bossDefeated?.(B);
             this.emit('battle-end', { result: 'win' });
             this.checkStory?.();
