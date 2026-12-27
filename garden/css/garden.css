@@ -1257,7 +1257,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .bowl-hud { position: fixed; inset: 0; z-index: 7; pointer-events: none; font-family: "Press Start 2P", ui-monospace, monospace; }
 .bowl-sheet {
     position: absolute;
-    top: calc(64px + var(--safe-t));
+    top: calc(74px + var(--safe-t));
     left: 50%;
     transform: translateX(-50%);
     display: grid;
@@ -1288,6 +1288,9 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
     color: #fff;
     text-shadow: 0 0 12px #ff3fd0, 0 0 30px #ff3fd0, 3px 3px 0 #2a0a4a;
     white-space: nowrap;
+    padding: 0.35em 0.6em;
+    border-radius: 12px;
+    background: rgba(6, 3, 18, 0.66);
     animation: bowl-pop 0.5s ease-out;
 }
 .bowl-say.strike, .bowl-say.done { color: #ffe94a; text-shadow: 0 0 12px #ffb43a, 0 0 34px #ff3fd0, 3px 3px 0 #2a0a4a; }
@@ -1295,8 +1298,10 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .bowl-say.miss { color: #c8c8e0; text-shadow: 0 0 8px #6a6aa0, 3px 3px 0 #1a0a2a; font-size: clamp(16px, 3.4vw, 30px); }
 @keyframes bowl-pop { from { transform: translate(-50%, -50%) scale(0.4); opacity: 0; } to { transform: translate(-50%, -50%) scale(1); opacity: 1; } }
 .bowl-meter { position: absolute; left: 50%; bottom: calc(120px + var(--safe-b)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; color: #ffe94a; font-size: 10px; }
-.bm-track { width: min(320px, 60vw); height: 18px; border: 2px solid #ffe94a; border-radius: 4px; background: rgba(6, 3, 18, 0.8); overflow: hidden; }
+.bm-track { position: relative; width: min(320px, 60vw); height: 18px; border: 2px solid #ffe94a; border-radius: 4px; background: rgba(6, 3, 18, 0.8); overflow: hidden; }
 .bm-fill { height: 100%; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #5fff8f, #ffe94a 60%, #ff3f6e); }
+/* the gold band: let the ball go in it and it runs true */
+.bm-zone { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 2px solid #fff; border-width: 0 3px; background: rgba(255, 210, 63, 0.32); }
 .bowl-hint { position: absolute; left: 50%; bottom: calc(76px + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 24px); padding: 6px 12px; border-radius: 8px; background: rgba(6, 3, 18, 0.7); color: #e8e4ff; font: 500 0.95rem var(--sans); text-align: center; }
 .bowl-hint:empty { display: none; }
 .bowl-pad { position: absolute; left: 50%; bottom: calc(16px + var(--safe-b)); transform: translateX(-50%); display: flex; gap: 10px; align-items: center; pointer-events: auto; }
@@ -1304,6 +1309,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .bowl-btn:active { background: rgba(48, 232, 255, 0.25); }
 .bowl-go { min-width: 92px; }
 .bowl-pad kbd { font-size: 0.7em; opacity: 0.7; }
+.bowl-pad .btn:not(.btn-primary) { background: rgba(6, 3, 18, 0.85); border-color: #30e8ff; }
 @media (pointer: coarse) { .bowl-pad kbd { display: none; } }
 
 .juke-panel {
@@ -1348,6 +1354,8 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
     .juke-panel { top: auto; bottom: calc(12px + var(--safe-b)); right: 50%; transform: translateX(50%); max-height: 55vh; }
     .bf-m i { width: 11px; font-size: 8px; }
     .bowl-sheet { font-size: 8px; }
+    .bowl-meter { bottom: calc(136px + var(--safe-b)); }
+    .bowl-hint { font-size: 0.86rem; }
 }
 @media (prefers-reduced-motion: reduce) { .bowl-say, .juke-panel { animation: none; } }
 
@@ -1403,9 +1411,12 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .claw-top { position: absolute; top: calc(64px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; margin: 0; }
 .claw-time { display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 10px; border: 2px solid #ff6ac0; border-radius: 8px; background: rgba(6, 3, 18, 0.85); color: #ffe94a; font-size: 18px; box-shadow: 0 0 14px rgba(255, 106, 192, 0.4); }
 .claw-say { font-size: clamp(16px, 3.6vw, 30px); color: #ffe94a; text-shadow: 0 0 12px #ff6ac0, 3px 3px 0 #2a0a4a; }
+.claw-say:not(:empty) { padding: 0.3em 0.5em; border-radius: 10px; background: rgba(6, 3, 18, 0.72); }
 .claw-say.miss { color: #c8c8e0; text-shadow: 0 0 8px #6a6aa0, 3px 3px 0 #1a0a2a; }
 .claw-say.win { animation: bowl-pop 0.4s ease-out; }
 .claw-hint { position: absolute; left: 50%; bottom: calc(150px + var(--safe-b)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 24px); padding: 6px 12px; border-radius: 8px; background: rgba(6, 3, 18, 0.7); color: #e8e4ff; font: 500 0.92rem var(--sans); text-align: center; }
+.claw-hint { transition: opacity 0.4s; }
+.claw-hud.knows .claw-hint { opacity: 0; }
 .claw-hint kbd { font-size: 0.75em; }
 .claw-touch { display: none; }
 .claw-pad { position: absolute; left: 50%; bottom: calc(14px + var(--safe-b)); transform: translateX(-50%); display: flex; gap: 14px; align-items: center; pointer-events: auto; }
@@ -1419,6 +1430,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .claw-go { min-width: 96px; min-height: 52px; font-size: 1.05rem; }
 .claw-pad kbd { font-size: 0.7em; opacity: 0.7; }
 .claw-pad .btn { touch-action: manipulation; }
+.claw-time.low { border-color: #ff3f4f; color: #ff6a6a; box-shadow: 0 0 18px rgba(255, 63, 79, 0.7); }
 /* the garden's hints sit where the claw and bowling controls are, so they wait while you play */
 body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
 .claw-card { z-index: 15; }
@@ -1430,6 +1442,8 @@ body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
 @media (max-width: 560px) {
     .claw-hint { bottom: calc(146px + var(--safe-b)); font-size: 0.82rem; }
     .claw-pad { gap: 10px; }
+    .claw-top { flex-direction: column; gap: 8px; }
+    .claw-say { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .fortune-card, .claw-say.win { animation: none; } }
 .claw-pad .btn:not(.btn-primary) { background: rgba(6, 3, 18, 0.85); border-color: #ff6ac0; }

@@ -31,14 +31,20 @@ export function pixelFontLoaded() {
     return false;
 }
 
-/** Waits (briefly) for the pixel font so the first screens are not drawn in Courier. */
-export async function pixelFontReady(ms = 2500) {
-    if (!document.fonts?.load) return;
-    try {
-        await Promise.race([document.fonts.load(`8px ${PIXEL_FONT}`), new Promise((r) => setTimeout(r, ms))]);
-    } catch {
-        /* the fallback is fine */
-    }
+const waiting = [];
+/**
+ * Runs `fn` when the pixel font arrives; not at all if it is here already. Nothing on the page asks for
+ * the font before the arcade is built, so the first visit draws its signs in a fallback: each registers
+ * here to be drawn again.
+ */
+export function onPixelFont(fn) {
+    if (pixelFontLoaded() || !document.fonts?.load) return;
+    waiting.push(fn);
+    if (waiting.length > 1) return;
+    document.fonts.load(`8px ${PIXEL_FONT}`).then(() => {
+        const all = waiting.splice(0);
+        if (pixelFontLoaded()) for (const f of all) f();
+    }, () => (waiting.length = 0));
 }
 
 /** Splits a title over at most two lines of `max` characters. */
@@ -236,11 +242,7 @@ export function buildAtlases(cabinets) {
     const has = new Float32Array(n);
     const out = { titles, shots, marquees, tg, sg, mg, has, loaded: 0, onShot: null, disposed: false };
     // the cells were drawn with each game's emoji where its painted icon had not loaded yet
-    iconsReady(cabinets.map((c) => c.game)).then(() => {
-        if (out.disposed) return;
-        drawCells();
-        titles.needsUpdate = marquees.needsUpdate = true;
-    });
+    iconsReady(cabinets.map((c) => c.game)).then(() => out.redraw());
 
     // the demo stills are the Library's preview pictures; whichever arrive are drawn in as they come
     let dirty = false, timer = 0;
@@ -277,6 +279,11 @@ export function buildAtlases(cabinets) {
         };
         // a few at a time
         for (let k = 0; k < 4; k++) next();
+    };
+    out.redraw = () => {
+        if (out.disposed) return;
+        drawCells();
+        titles.needsUpdate = marquees.needsUpdate = true;
     };
     out.dispose = () => {
         out.disposed = true;
@@ -428,33 +435,43 @@ export function marqueeMaterial(atl) {
 export function neonTexture(text, color, { w = 1024, h = 256, font = PIXEL_FONT, size = 0.34, sub = '', subColor = '#ffffff' } = {}) {
     const c = canvas(w, h);
     const ctx = c.getContext('2d');
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    let px = h * size;
-    ctx.font = `${px}px ${font}`;
-    while (ctx.measureText(text).width > w * 0.92 && px > 8) ctx.font = `${(px -= 2)}px ${font}`;
-    const y = sub ? h * 0.4 : h * 0.5;
-    for (const [blur, alpha] of [[h * 0.16, 0.9], [h * 0.06, 1]]) {
-        ctx.shadowColor = color;
-        ctx.shadowBlur = blur;
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = color;
+    const draw = () => {
+        ctx.clearRect(0, 0, w, h);
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 1;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        let px = h * size;
+        ctx.font = `${px}px ${font}`;
+        while (ctx.measureText(text).width > w * 0.92 && px > 8) ctx.font = `${(px -= 2)}px ${font}`;
+        const y = sub ? h * 0.4 : h * 0.5;
+        for (const [blur, alpha] of [[h * 0.16, 0.9], [h * 0.06, 1]]) {
+            ctx.shadowColor = color;
+            ctx.shadowBlur = blur;
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = color;
+            ctx.fillText(text, w / 2, y);
+        }
+        ctx.shadowBlur = 0;
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = '#ffffff';
         ctx.fillText(text, w / 2, y);
-    }
-    ctx.shadowBlur = 0;
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = '#ffffff';
-    ctx.globalAlpha = 0.85;
-    ctx.fillText(text, w / 2, y);
-    if (sub) {
-        ctx.font = `${h * 0.14}px ${font}`;
+        if (!sub) return;
+        ctx.globalAlpha = 1;
+        let sp = h * 0.14;
+        ctx.font = `${sp}px ${font}`;
+        while (ctx.measureText(sub).width > w * 0.95 && sp > 8) ctx.font = `${(sp -= 1)}px ${font}`;
         ctx.shadowColor = subColor;
         ctx.shadowBlur = h * 0.06;
         ctx.fillStyle = subColor;
         ctx.fillText(sub, w / 2, h * 0.76);
-    }
+    };
+    draw();
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
+    onPixelFont(() => {
+        draw();
+        t.needsUpdate = true;
+    });
     return t;
 }
-

@@ -9,7 +9,8 @@
 
 import * as THREE from 'three';
 import { LANE_W, GUTTER, LANE_PITCH, LANE_LEN, APPROACH } from './arcade-layout.js';
-import { PIXEL_FONT } from './arcade-screens.js';
+import { mergeStatic } from './arcade-merge.js';
+import { PIXEL_FONT, onPixelFont } from './arcade-screens.js';
 import { clamp, lerp, rng } from './util.js';
 
 const LY = 0.03;                       // the boards' surface
@@ -22,6 +23,24 @@ const HALF = LANE_W / 2;
 const DECK_END = LANE_LEN + 3 * ROW + 0.35;
 const PIT = LANE_LEN + 1.25;
 const STEP = 1 / 240;
+const COARSE = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+const SWEET = [0.56, 0.84];            // the gold band on the power meter: a ball let go in it runs true
+
+/** What a string of strikes is called, by its length. */
+const STRINGS = ['', 'STRIKE!', 'DOUBLE!', 'TURKEY!', 'FOUR-BAGGER!', 'FIVE-BAGGER!', 'SIX PACK!', 'SEVEN IN A ROW!', 'EIGHT IN A ROW!', 'NINE IN A ROW!', 'TEN IN A ROW!', 'ELEVEN IN A ROW!', 'PERFECT GAME!'];
+
+/** Is this leave a split: the head pin down and a gap among the pins that still stand? */
+export function isSplit(up) {
+    if (up.length < 2 || up.includes(0)) return false;
+    // walk from pin to neighbouring pin; a split cannot be walked
+    const near = (a, b) => Math.hypot(SPOTS[a].u - SPOTS[b].u, SPOTS[a].s - SPOTS[b].s) < SPACE * 1.1 || (Math.abs(SPOTS[a].u - SPOTS[b].u) < 0.01 && Math.abs(SPOTS[a].s - SPOTS[b].s) < ROW * 2.1);
+    const seen = new Set([up[0]]), todo = [up[0]];
+    while (todo.length) {
+        const a = todo.pop();
+        for (const b of up) if (!seen.has(b) && near(a, b)) seen.add(b), todo.push(b);
+    }
+    return seen.size < up.length;
+}
 
 /** The ten pin spots, head pin first, in lane coordinates (u across, s down the lane). */
 export const SPOTS = (() => {
@@ -76,6 +95,10 @@ export class BowlingGame {
         this.frames = Array.from({ length: 10 }, () => []);
         this.f = 0;
         this.done = false;
+        this.fresh = true;       // is a full rack standing?
+        this.streak = 0;         // strikes in a row
+        this.strikes = 0;
+        this.spares = 0;
     }
 
     get rolls() {
@@ -94,37 +117,29 @@ export class BowlingGame {
     /** Records a ball. Returns { reset: whether the rack is set fresh, mark: 'strike'|'spare'|'' }. */
     roll(n) {
         const fr = this.frames[this.f];
+        // what stood before this ball: a full rack, or what the ball before it left. Clearing a full
+        // rack is a strike; clearing what was left is a spare, even if the ball before hit nothing.
+        const before = this.fresh ? 10 : 10 - fr[fr.length - 1];
+        const cleared = n === before;
+        const mark = !cleared ? '' : this.fresh ? 'strike' : 'spare';
         fr.push(n);
-        let reset = false, mark = '';
+        this.streak = mark === 'strike' ? this.streak + 1 : 0;
+        if (mark === 'strike') this.strikes++;
+        else if (mark === 'spare') this.spares++;
+        let reset = cleared;
         if (this.f < 9) {
-            if (fr.length === 1 && n === 10) (reset = true), (mark = 'strike');
-            else if (fr.length === 2) {
+            if (cleared || fr.length === 2) {
                 reset = true;
-                if (fr[0] + fr[1] === 10) mark = 'spare';
+                this.f++;
             }
-            if (reset) this.f++;
-        } else {
-            const [a, b] = fr;
-            if (fr.length === 1) {
-                if (n === 10) (reset = true), (mark = 'strike');
-            } else if (fr.length === 2) {
-                if (a === 10 || a + b === 10) {
-                    if (b === 10) (reset = true), (mark = 'strike');
-                    else if (a !== 10) (reset = true), (mark = 'spare');
-                } else this.done = true;
-            } else {
-                if (n === 10) mark = 'strike';
-                else if (a === 10 && b !== 10 && b + n === 10) mark = 'spare';
-                this.done = true;
-            }
-        }
+        } else if (fr.length === 3 || (fr.length === 2 && fr[0] !== 10 && !cleared)) this.done = true;
+        this.fresh = reset;
         return { reset, mark };
     }
 
-    /** Three strikes in a row ends in a turkey. */
+    /** Three strikes in a row is a turkey. */
     get turkey() {
-        const r = this.rolls;
-        return r.length >= 3 && r.slice(-3).every((v) => v === 10);
+        return this.streak === 3;
     }
 }
 
@@ -241,10 +256,10 @@ export class Bowling {
         const P = this.plan;
         const n = this.lanes.length;
         const laneTex = laneTexture();
-        const boards = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.16, metalness: 0.05, color: 0xf0e0c8 });
+        const boards = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.32, metalness: 0, color: 0xf0e0c8 });
         const approachMat = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.3, color: 0xd8c0a0 });
         const gutterMat = new THREE.MeshStandardMaterial({ color: 0x1a1a24, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide });
-        const capMat = new THREE.MeshStandardMaterial({ color: 0x0b0a12, roughness: 0.25, metalness: 0.3 });
+        const capMat = new THREE.MeshStandardMaterial({ color: 0x1c1830, roughness: 0.5, metalness: 0.1 });
         const deckMat = new THREE.MeshStandardMaterial({ color: 0xf4ead8, roughness: 0.25 });
         const pitMat = new THREE.MeshBasicMaterial({ color: 0x020205 });
         const foulMat = new THREE.MeshBasicMaterial({ color: 0xff2040, toneMapped: false });
@@ -299,51 +314,59 @@ export class Bowling {
         const mw = n * LANE_PITCH;
         const mc = Object.assign(document.createElement('canvas'), { width: 256 * n, height: 192 });
         const mx = mc.getContext('2d');
-        const sky = mx.createLinearGradient(0, 0, 0, 192);
-        sky.addColorStop(0, '#1a0638');
-        sky.addColorStop(1, '#3a0a5a');
-        mx.fillStyle = sky;
-        mx.fillRect(0, 0, mc.width, 192);
-        const r = rng('masking');
-        for (let k = 0; k < 160; k++) {
-            mx.fillStyle = `rgba(255,255,255,${r() * 0.8})`;
-            mx.fillRect(r() * mc.width, r() * 192, 2, 2);
-        }
-        // planets and a ringed one, in day-glo
-        for (let k = 0; k < n; k++) {
-            const cx = 256 * k + 60 + r() * 140, cy = 50 + r() * 60, rad = 14 + r() * 22;
-            mx.fillStyle = ['#ff3fd0', '#30e8ff', '#ffe94a', '#5fff8f'][k % 4];
-            mx.beginPath();
-            mx.arc(cx, cy, rad, 0, Math.PI * 2);
-            mx.fill();
-            mx.strokeStyle = '#ffffff';
-            mx.lineWidth = 3;
-            mx.beginPath();
-            mx.ellipse(cx, cy, rad * 1.8, rad * 0.45, -0.3, 0, Math.PI * 2);
-            mx.stroke();
-        }
-        mx.font = `48px ${PIXEL_FONT}`;
-        mx.textAlign = 'center';
-        mx.textBaseline = 'middle';
-        for (let k = 0; k < n; k++) {
-            mx.shadowColor = '#30e8ff';
-            mx.shadowBlur = 14;
-            mx.fillStyle = '#ffffff';
-            mx.fillText(String(k + 1), 256 * k + 128, 150);
-        }
+        const drawMask = () => {
+            const sky = mx.createLinearGradient(0, 0, 0, 192);
+            sky.addColorStop(0, '#1a0638');
+            sky.addColorStop(1, '#3a0a5a');
+            mx.fillStyle = sky;
+            mx.fillRect(0, 0, mc.width, 192);
+            const r = rng('masking');
+            for (let k = 0; k < 160; k++) {
+                mx.fillStyle = `rgba(255,255,255,${r() * 0.8})`;
+                mx.fillRect(r() * mc.width, r() * 192, 2, 2);
+            }
+            // planets and a ringed one, in day-glo
+            for (let k = 0; k < n; k++) {
+                const cx = 256 * k + 60 + r() * 140, cy = 50 + r() * 60, rad = 14 + r() * 22;
+                mx.fillStyle = ['#ff3fd0', '#30e8ff', '#ffe94a', '#5fff8f'][k % 4];
+                mx.beginPath();
+                mx.arc(cx, cy, rad, 0, Math.PI * 2);
+                mx.fill();
+                mx.strokeStyle = '#ffffff';
+                mx.lineWidth = 3;
+                mx.beginPath();
+                mx.ellipse(cx, cy, rad * 1.8, rad * 0.45, -0.3, 0, Math.PI * 2);
+                mx.stroke();
+            }
+            mx.font = `48px ${PIXEL_FONT}`;
+            mx.textAlign = 'center';
+            mx.textBaseline = 'middle';
+            for (let k = 0; k < n; k++) {
+                mx.shadowColor = '#30e8ff';
+                mx.shadowBlur = 14;
+                mx.fillStyle = '#ffffff';
+                mx.fillText(String(k + 1), 256 * k + 128, 150);
+            }
+            mx.shadowBlur = 0;
+        };
+        drawMask();
         const mt = new THREE.CanvasTexture(mc);
         mt.colorSpace = THREE.SRGBColorSpace;
+        onPixelFont(() => {
+            drawMask();
+            mt.needsUpdate = true;
+        });
         const mask = new THREE.Mesh(new THREE.PlaneGeometry(mw, 1.5), new THREE.MeshBasicMaterial({ map: mt, toneMapped: false, color: 0xcccccc }));
         mask.position.set(P.x0 + mw / 2, 1.45, P.foulZ - LANE_LEN - 0.55);
         group.add(mask);
         box(capMat, mw, 3.2, 0.2, P.x0 + mw / 2, 3.8, P.foulZ - LANE_LEN - 0.6);
         box(capMat, mw, 0.7, 2.8, P.x0 + mw / 2, 2.55, P.foulZ - DECK_END - 0.2);
         // the back wall behind the pits
-        box(capMat, mw, 2.2, 0.2, P.x0 + mw / 2, 1.1, P.foulZ - DECK_END - 1.9);
+        box(capMat, mw - 0.01, 2.2, 0.2, P.x0 + mw / 2, 1.1, P.foulZ - DECK_END - 1.9);
         // a light over the pin decks, as in every alley
         const deckLight = box(new THREE.MeshBasicMaterial({ color: 0xfff6e8, toneMapped: false }), mw, 0.04, 0.3, P.x0 + mw / 2, 0.68, P.foulZ - LANE_LEN - 0.4);
         deckLight.rotation.x = 0.3;
-        const pl = new THREE.PointLight(0xfff0e0, 6, 9, 1.6);
+        const pl = new THREE.PointLight(0xfff0e0, 3.4, 8, 1.6);
         pl.position.set(P.x0 + mw / 2, 0.7, P.foulZ - LANE_LEN + 0.2);
         group.add(pl);
 
@@ -416,8 +439,13 @@ export class Bowling {
         this.arrow = new THREE.Mesh(new THREE.ShapeGeometry(arrowShape).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(0x30ffb0).multiplyScalar(1.5), toneMapped: false, transparent: true, opacity: 0.85, depthWrite: false }));
         this.arrow.visible = false;
         group.add(this.arrow);
+        // a faint line on from the arrow to the pins: two degrees are hard to see on the arrow alone
+        this.guide = new THREE.Mesh(new THREE.PlaneGeometry(0.03, LANE_LEN - 1.7).rotateX(-Math.PI / 2).translate(0, 0.002, -(LANE_LEN + 1.9) / 2), new THREE.MeshBasicMaterial({ color: 0x30ffb0, toneMapped: false, transparent: true, opacity: 0.32, depthWrite: false }));
+        this.guide.visible = false;
+        group.add(this.guide);
         this.sweepBar = box(new THREE.MeshStandardMaterial({ color: 0x2a2a34, metalness: 0.7, roughness: 0.35 }), LANE_W + GUTTER * 2, 0.16, 0.05, 0, 0.6, 0);
         this.sweepBar.visible = false;
+        mergeStatic(group, [this.ball, this.arrow, this.guide, this.sweepBar]);
         scene.add(group);
     }
 
@@ -431,6 +459,10 @@ export class Bowling {
         this.hint = $('bowl-hint');
         this.holds = { left: false, right: false };
         if (!this.hud) return;
+        const zone = Object.assign(document.createElement('div'), { className: 'bm-zone' });
+        zone.style.left = `${SWEET[0] * 100}%`;
+        zone.style.width = `${(SWEET[1] - SWEET[0]) * 100}%`;
+        this.meterFill?.parentElement.append(zone);
         const hold = (el, key) => {
             if (!el) return;
             const on = (e) => {
@@ -456,7 +488,7 @@ export class Bowling {
             if (['a', 'd', 'arrowleft', 'arrowright'].includes(k)) this.keys.add(k);
             if ((k === ' ' || k === 'enter') && !e.repeat) {
                 // a focused button does its own thing with Space and Enter
-                if (e.target.closest?.('button')) return;
+                if (e.target.closest?.('button:not(.bowl-btn)')) return;
                 e.preventDefault();
                 this.tap();
             }
@@ -473,8 +505,19 @@ export class Bowling {
         this.controls = controls;
         this.active = true;
         this.startedAt = performance.now();
-        this.game = new BowlingGame();
-        this._reset(true);
+        this.keys?.clear();
+        if (this.held?.i === i) {
+            // you stepped off this lane part way through a game: it is as you left it
+            this.game = this.held.game;
+            this.racks[i] = this.held.rack;
+            this._writePins(i);
+        } else {
+            this.game = new BowlingGame();
+            this._reset(true);
+        }
+        const was = this.held;
+        this.held = null;
+        if (was && was.i !== i) this._drawMonitor(this.monitors[was.i], null);
         this._aim();
         // glide in from where you stood, unless that was across the hall (or behind the glass)
         const behind = new THREE.Vector3(this.lane.x, 1.5, this.lane.foulZ + 3.2);
@@ -488,14 +531,25 @@ export class Bowling {
 
     stop() {
         if (!this.active) return;
+        // a ball on its way down the lane still counts, and so does a game just finished
+        const i = this.lane.i;
+        if (this.state === 'roll') {
+            for (let k = 0; k < 1500 && !this._still; k++) this._sim(1 / 120);
+            this.pendingReset = this.game.roll(this._fallen()).reset;
+            this.state = 'result';
+        }
+        if (this.game.done && this.state !== 'over') this.onBest?.(this.game.total);
+        if (!this.game.done && this.game.rolls.length) {
+            if (this.state === 'result' || this.state === 'sweep') this._reset(this.pendingReset);
+            this.held = { i, game: this.game, rack: this.racks[i].map((p) => ({ ...p })) };
+        }
         this.active = false;
         this.ball.visible = false;
-        this.arrow.visible = false;
+        this.arrow.visible = this.guide.visible = false;
         this.sweepBar.visible = false;
         this.audio?.roll(0);
         if (this.hud) this.hud.hidden = true;
         // pins left mid-game are set back up for the next bowler
-        const i = this.lane.i;
         this._reset(true);
         this._drawMonitor(this.monitors[i], null);
         this.state = 'idle';
@@ -528,23 +582,36 @@ export class Bowling {
     _aim() {
         this.state = 'aim';
         this.t = 0;
+        this.hurry = false;
         this.u = clamp(this.u, -HALF + BALL_R, HALF - BALL_R);
         this.ball.visible = true;
-        this.arrow.visible = true;
+        this.arrow.visible = this.guide.visible = true;
         this._say('');
         this._showMeter(false);
-        if (this.hint) this.hint.textContent = this.game.done ? '' : `Frame ${this.game.f + 1} · ball ${this.game.frames[this.game.f].length + 1} — slide with ◀ ▶ (A/D) · tap or Space to lock the aim`;
+        const { game } = this, ball = game.frames[game.f].length + 1;
+        const where = `Frame ${game.f + 1} · ball ${ball}`;
+        const how = COARSE ? 'hold ◀ ▶ to slide, tap to lock the aim' : 'A / D slide, Space or a click locks the aim';
+        // the full instructions for the first frame; after that, just where you are
+        if (this.hint) this.hint.textContent = !game.rolls.length ? `Aim just beside the head pin: ${how}` : game.f === 0 ? `${where} · ${how}` : game.fresh ? where : `${where} · ${this.standingNow} pin${this.standingNow === 1 ? '' : 's'} left`;
     }
 
     /** A click, a tap or Space: lock the aim, then the power, then nothing until the pins settle. */
     tap() {
         // the click that stepped up to the lane is not a throw
         if (!this.active || performance.now() - this.startedAt < 350) return;
+        if (this.state === 'result' || this.state === 'sweep') {
+            // no need to watch the pinsetter: a tap hurries it along
+            this.hurry = true;
+            return;
+        }
         if (this.state === 'aim') {
+            // a tap too many for the pinsetter is not a throw
+            if (this.hurried && this.t < 0.3) return;
+            this.hurried = false;
             this.state = 'power';
             this.t = 0;
             this._showMeter(true);
-            if (this.hint) this.hint.textContent = 'Tap or Space to set the power';
+            if (this.hint) this.hint.textContent = 'Now let go in the gold for a true ball';
             this.audio?.pin(0.05);
         } else if (this.state === 'power') {
             this._release();
@@ -553,19 +620,34 @@ export class Bowling {
 
     _release() {
         this.state = 'roll';
-        this.arrow.visible = false;
+        this.arrow.visible = this.guide.visible = false;
         this._showMeter(false);
-        if (this.hint) this.hint.textContent = '';
-        // no two throws quite alike: a hair of wobble in the line and the pace
-        const speed = 5.2 + this.power * 4.6 + (Math.random() - 0.5) * 0.3;
-        const aim = this.aim + (Math.random() - 0.5) * 0.004;
+        // no two throws quite alike: a hair of wobble in the line and the pace. Let go outside the gold
+        // band and the wobble grows: forced, the ball sprays; too soft, it drifts off its line
+        const pw = this.power;
+        const wild = pw > SWEET[1] ? (pw - SWEET[1]) / (1 - SWEET[1]) : pw < SWEET[0] ? (SWEET[0] - pw) / SWEET[0] : 0;
+        const speed = 5.2 + pw * 4.6 + (Math.random() - 0.5) * 0.3;
+        const aim = this.aim + (Math.random() - 0.5) * (0.004 + wild * 0.034);
+        if (this.hint) this.hint.textContent = !wild ? 'A clean release' : pw > SWEET[1] ? 'Forced it: the line wanders' : 'Too soft: the line wanders';
         this.b = { u: this.u, s: 0, vu: Math.sin(aim) * speed, vs: Math.cos(aim) * speed, gutter: false };
         this.rollT = 0;
         this.settleT = 0;
         this.hitT = -1;
-        this.standing = this.rack.filter((p) => !p.gone && !p.down).length;
         this.standingSet = new Set(this.rack.filter((p) => !p.gone && !p.down));
         this.lastPinSound = 0;
+    }
+
+    /** Has the ball gone (or stopped) and has every pin come to rest? */
+    get _still() {
+        const b = this.b;
+        return (b.s > PIT || Math.hypot(b.vu, b.vs) < 0.3) && !this.rack.some((p) => !p.gone && !p.out && Math.abs(p.vu) + Math.abs(p.vs) > 0.04);
+    }
+
+    /** How many of the pins that stood before this ball are down. */
+    _fallen() {
+        let n = 0;
+        for (const p of this.standingSet) if (p.down || p.out) n++;
+        return n;
     }
 
     _sim(dt) {
@@ -664,7 +746,7 @@ export class Bowling {
         p.down = true;
         p.dir = Math.atan2(p.vu || (Math.random() - 0.5), p.vs || 0.5);
         p.tipV = 4 + Math.min(10, strength * 3);
-        setTimeout(() => this.audio?.thud(), 200 + Math.random() * 200);
+        setTimeout(() => this.active && this.audio?.thud(), 200 + Math.random() * 200);
     }
 
     update(dt) {
@@ -686,6 +768,8 @@ export class Bowling {
             this.ball.position.copy(W(this.u, -0.25, LY + BALL_R));
             this.arrow.position.copy(W(this.u, -0.25, LY + 0.004));
             this.arrow.rotation.y = -this.aim;
+            this.guide.position.copy(this.arrow.position);
+            this.guide.rotation.y = -this.aim;
             this.arrow.scale.setScalar(this.state === 'power' ? 1 + this.power * 0.8 : 1);
             // far enough back and high enough that the ball sits above the controls
             camTo = W(this.u * 0.4, -3.2, 1.5);
@@ -702,14 +786,13 @@ export class Bowling {
             const cs = Math.min(b.s, LANE_LEN - 4.2);
             camTo = W(b.u * 0.3, cs - 2.6, 1.15 + Math.max(0, b.s - 6) * 0.04);
             lookTo = W(0, Math.min(b.s + 4, LANE_LEN + 0.5), 0.15);
-            const moving = this.rack.some((p) => !p.gone && !p.out && (Math.abs(p.vu) + Math.abs(p.vs) > 0.04 || (p.down && p.tip < 1)));
-            const ballDone = b.s > PIT || Math.hypot(b.vu, b.vs) < 0.3;
-            if (ballDone && !moving) this.settleT += dt;
+            if (this._still && !this.rack.some((p) => !p.gone && p.down && p.tip < 1)) this.settleT += dt;
             else this.settleT = 0;
-            if (this.settleT > 0.9 || this.rollT > 12) this._settle();
+            if (this.settleT > (b.gutter ? 0.3 : 0.7) || this.rollT > 12) this._settle();
         } else if (this.state === 'result' || this.state === 'sweep' || this.state === 'over') {
             camTo = W(0, LANE_LEN - 4.4, 1.25);
             lookTo = W(0, LANE_LEN + 0.6, 0.15);
+            if (this.hurry) this.t += dt * 3;
             if (this.state === 'result' && this.t > 1.4) this._sweep();
             if (this.state === 'sweep') {
                 const k = this.t / 1.6;
@@ -724,6 +807,7 @@ export class Bowling {
                     if (this.game.done) this._over();
                     else {
                         this._reset(this.pendingReset);
+                        this.hurried = this.hurry;
                         this._aim();
                     }
                 }
@@ -752,12 +836,13 @@ export class Bowling {
         this.t = 0;
         this.audio?.roll(0);
         this.ball.visible = false;
-        let n = 0;
-        for (const p of this.standingSet) if (p.down || p.out) n++;
+        const n = this._fallen();
+        const first = this.game.fresh;
         const { reset, mark } = this.game.roll(n);
         this.pendingReset = reset;
-        const turkey = mark === 'strike' && this.game.turkey;
-        const msg = turkey ? 'TURKEY!' : mark === 'strike' ? 'STRIKE!' : mark === 'spare' ? 'SPARE!' : n === 0 ? (this.b.gutter ? 'GUTTER BALL' : 'MISS') : `${n} PIN${n === 1 ? '' : 'S'}`;
+        const turkey = mark === 'strike' && this.game.streak >= 3;
+        const split = first && !mark && isSplit(this.rack.flatMap((p, k) => (p.down || p.out || p.gone ? [] : [k])));
+        const msg = mark === 'strike' ? STRINGS[Math.min(12, this.game.streak)] : mark === 'spare' ? 'SPARE!' : n === 0 ? (this.b.gutter ? 'GUTTER BALL' : 'MISS') : split ? `${n} · SPLIT!` : `${n} PIN${n === 1 ? '' : 'S'}`;
         this._say(msg, mark || (n === 0 ? 'miss' : ''));
         this.audio?.fanfare(turkey ? 'turkey' : mark || (n === 0 ? 'miss' : 'pins'));
         const mon = this.monitors[this.lane.i];
@@ -779,9 +864,10 @@ export class Bowling {
         this.ball.visible = false;
         const total = this.game.total;
         const best = this.onBest?.(total);
-        this._say(`GAME OVER · ${total}${best ? ' · NEW BEST!' : ''}`, 'done');
-        this.audio?.fanfare('done');
-        if (this.hint) this.hint.textContent = 'Tap or Space for another game · Esc to step off the lane';
+        this._say(`${total === 300 ? 'PERFECT GAME' : 'GAME OVER'} · ${total}${best ? ' · NEW BEST!' : ''}`, 'done');
+        this.audio?.fanfare(best ? 'turkey' : 'done');
+        const x = this.game.strikes;
+        if (this.hint) this.hint.textContent = `${x} strike${x === 1 ? '' : 's'}, ${this.game.spares} spare${this.game.spares === 1 ? '' : 's'}${best ? '' : ` · your best is ${this.best?.() ?? total}`} — ${COARSE ? 'tap for another game' : 'click or Space for another game · Esc to step off the lane'}`;
         const again = document.getElementById('bowl-again');
         if (again) again.hidden = false;
         this._reset(true);
@@ -844,10 +930,11 @@ export class Bowling {
         if (!game) {
             ctx.fillStyle = '#ffe94a';
             ctx.font = `20px ${PIXEL_FONT}`;
-            ctx.fillText('OPEN BOWLING', W / 2, 90);
+            const held = this.held?.i === mon.lane ? this.held.game : null;
+            ctx.fillText(held ? 'GAME ON HOLD' : 'OPEN BOWLING', W / 2, 90);
             ctx.fillStyle = '#ff3fd0';
             ctx.font = `12px ${PIXEL_FONT}`;
-            ctx.fillText('CLICK THE LANE TO PLAY', W / 2, 140);
+            ctx.fillText(held ? `FRAME ${held.f + 1} · ${held.total} SO FAR` : COARSE ? 'TAP THE LANE TO PLAY' : 'CLICK THE LANE TO PLAY', W / 2, 140);
             ctx.fillStyle = '#8a8fb0';
             ctx.fillText(`BEST ${this.best?.() ?? 0}`, W / 2, 180);
             mon.tex.needsUpdate = true;

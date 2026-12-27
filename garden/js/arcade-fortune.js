@@ -8,6 +8,7 @@
 
 import * as THREE from 'three';
 import { rng, store, esc, clamp, damp, TAU } from './util.js';
+import { mergeStatic } from './arcade-merge.js';
 import { iconHTML } from './game-icons.js';
 
 export const FORTUNES = [
@@ -223,6 +224,9 @@ export class FortuneTeller {
         env.scene.add(this.group);
         this._booth();
         this._figure();
+        mergeStatic(this.group, [this.button]);
+        mergeStatic(this.fig, [this.ball, this.chest]);
+        for (const g of [this.head, this.jaw, this.armR.sh, this.armR.el, this.armL.sh, this.armL.el]) mergeStatic(g);
         this._ticket();
         this._dom();
     }
@@ -232,6 +236,7 @@ export class FortuneTeller {
         const lacquer = new THREE.MeshStandardMaterial({ color: 0x4a0f1e, roughness: 0.35, metalness: 0.15 });
         const gold = new THREE.MeshStandardMaterial({ color: 0xd9a84a, roughness: 0.3, metalness: 1 });
         this.gold = gold;
+        const brass = new THREE.MeshStandardMaterial({ color: 0xc8963c, roughness: 0.6, metalness: 0.55 });   // the posts: polished, they caught her lamp as a flare
         const box = (w, h, d, x, y, z, m) => {
             const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
             mesh.position.set(x, y, z);
@@ -254,7 +259,7 @@ export class FortuneTeller {
         this.button = btn;
         box(0.13, 0.13, 0.012, 0.33, 0.8, D / 2 + 0.003, gold);
         // the glass case: gold corner posts, a velvet back, glass on three sides
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, CASE_H, 0.05, sx * (W / 2 - 0.025), BASE_H + CASE_H / 2, sz * (D / 2 - 0.025), gold);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.05, CASE_H, 0.05, sx * (W / 2 - 0.025), BASE_H + CASE_H / 2, sz * (D / 2 - 0.025), brass);
         const curtain = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.08, CASE_H), new THREE.MeshStandardMaterial({ map: ctex(curtainCanvas()), roughness: 0.95, emissive: 0x401020, emissiveIntensity: 0.4 }));
         curtain.position.set(0, BASE_H + CASE_H / 2, -D / 2 + 0.04);
         g.add(curtain);
@@ -270,7 +275,7 @@ export class FortuneTeller {
         pane(D - 0.08, -W / 2 + 0.025, 0, Math.PI / 2);
         pane(D - 0.08, W / 2 - 0.025, 0, -Math.PI / 2);
         // the crown: a sign with her name and a ring of bulbs
-        box(W + 0.06, 0.05, D + 0.06, 0, TOP + 0.025, 0, gold);
+        box(W + 0.06, 0.05, D + 0.06, 0, TOP + 0.025, 0, brass);
         box(W, 0.5, 0.16, 0, TOP + 0.3, -0.05, lacquer);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.12, (W - 0.12) * 0.375), new THREE.MeshBasicMaterial({ map: ctex(marqueeCanvas()), toneMapped: false, color: 0xcccccc }));
         sign.position.set(0, TOP + 0.3, 0.032);
@@ -288,8 +293,8 @@ export class FortuneTeller {
         g.add(this.bulbs);
         this.bulbN = bulbs.length;
         // inside: a warm light on her, and a cool one from the ball
-        const key = new THREE.PointLight(0xffb070, 2.2, 2.4, 1.5);
-        key.position.set(0.25, TOP - 0.1, 0.25);
+        const key = new THREE.PointLight(0xffb070, 1.7, 2.4, 1.4);
+        key.position.set(0.2, TOP - 0.34, 0.3);
         g.add(key);
         this.ballLight = new THREE.PointLight(0x9a7aff, 1.2, 1.6, 1.6);
         this.ballLight.position.set(0, BASE_H + 0.32, 0.18);
@@ -453,7 +458,7 @@ export class FortuneTeller {
         this.ticket.visible = false;
         this.ticketOut = 0;
         this.env.audio?.coin();
-        setTimeout(() => this.env.audio?.oracle(), 120);
+        this.env.audio?.oracle();
         // choose the fortune now: one not yet read, when there are any left
         const unread = FORTUNES.map((_, i) => i).filter((i) => !this.read.has(i));
         const pool = unread.length ? unread : FORTUNES.map((_, i) => i);
@@ -495,7 +500,8 @@ export class FortuneTeller {
     /** Take the ticket and put the card away. */
     closeCard() {
         if (this.card) this.card.hidden = true;
-        if (this.state === 'done') this.state = 'taking';
+        if (this.state !== 'done') return;
+        this.state = 'taking';
         this.t = 0;
     }
 
@@ -503,6 +509,8 @@ export class FortuneTeller {
     update(dt, t, p) {
         this.time = t;
         this.t += dt;
+        // walk off and she keeps her counsel: the card does not follow you across the hall
+        if (this.state !== 'idle' && p && Math.hypot(p.x - this.spot.x, p.z - this.spot.z) > 6) this.leave();
         const telling = this.state === 'telling';
         const k = this.t;
         // the glow comes up while she reads, and fades after
