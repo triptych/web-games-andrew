@@ -849,7 +849,7 @@ export class Planet {
         const far = (x, z) => !this.pilot || Math.hypot(this.pilot.x - x, this.pilot.z - z) > w.r + 5;
         let best = null, bs = -1e9;
         for (let k = 0; k < 260; k++) {
-            const a = r() * TAU, d = r.range(22, WALK_R - 9);
+            const a = r() * TAU, d = r.range(28, WALK_R - 8);
             const x = Math.cos(a) * d, z = Math.sin(a) * d;
             if (!far(x, z)) continue;
             // the ground under all of it dry and fairly level
