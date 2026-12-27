@@ -1428,7 +1428,7 @@ export class Rocket {
         const turn = (el, x, z) => el && (el.style.transform = `rotate(${(c.yaw - Math.atan2(-(x - c.pos.x), -(z - c.pos.z))).toFixed(3)}rad)`);
         turn(d.home, 0, 0);
         const r = Math.round(Math.hypot(c.pos.x, c.pos.z));
-        if (d.homeD && r !== this._homeR) d.homeD.textContent = `${(this._homeR = r)} m`;
+        if (d.homeD && r !== this._homeR) d.homeD.textContent = (this._homeR = r) < 3 ? 'Here' : `${r} m`;
         if (!pl || pl.found) return;
         turn(d.sigN, pl.x, pl.z);
         const q = Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z), word = q < 10 ? 'Very close' : q < 24 ? 'A clear signal' : 'A faint signal';

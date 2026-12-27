@@ -48,7 +48,7 @@ const WONDERS = {
             bone.push(at(new THREE.ConeGeometry(0.28, 2.2, 6), spine[0][0] - 0.8, 2.9, -7.6, 0.7, 0, 0.35), at(new THREE.ConeGeometry(0.28, 2.2, 6), spine[0][0] + 0.8, 2.9, -7.6, 0.7, 0, -0.35));
             const dark = [-1, 1].map((s) => at(new THREE.SphereGeometry(0.34, 9, 7), spine[0][0] + s * 0.72, 1.75, -9.15));
             cols.push({ x: spine[0][0], z: -8, r: 1.9 });
-            return { bone, dark, cols, r: 6 };
+            return { bone, dark, cols, r: 6, turn: Math.PI };   // (face to the beacon)
         },
     },
     arch: {
@@ -151,7 +151,7 @@ const WONDERS = {
                 glow.push(at(new THREE.SphereGeometry(0.16 * (1 - u * 0.5), 7, 5), pts[i][0] + Math.cos(a) * rad * 0.97, pts[i][1], pts[i][2] + Math.sin(a) * rad * 0.97));
             }
             const dark = [at(new THREE.CircleGeometry(1.5, 18), pts[0][0], pts[0][1], pts[0][2] - 0.04, 0, Math.PI)];
-            return { bone, glow, dark, cols: [{ x: 0, z: 0, r: 3.6 }], r: 4.4 };
+            return { bone, glow, dark, cols: [{ x: 0, z: 0, r: 3.6 }], r: 4.4, turn: Math.PI };
         },
     },
     float: {
@@ -181,7 +181,7 @@ export function makeWonder(r, o) {
     // stone a little apart from the ground's own, light on dark worlds and dark on light ones, so it stands out
     const stone = o.pal.rock.clone();
     const L = stone.getHSL({}).l;
-    stone.offsetHSL(0, 0, L < 0.3 ? 0.2 : 0);
+    stone.offsetHSL(0, 0, o.key === 'moon' ? 0.25 : L < 0.3 ? 0.2 : 0);
     const glow = o.pal.glow.clone();
     const glowM = M(glow.clone().multiplyScalar(0.4), { emissive: glow, emissiveIntensity: 0.7, roughness: 0.4 });
     const mats = {
@@ -215,7 +215,7 @@ export function makeWonder(r, o) {
     }
     let woke = 0, want = 0;
     return {
-        kind, name, desc: W.desc, group, r: parts.r, cols: parts.cols,
+        kind, name, desc: W.desc, group, turn: parts.turn ?? 0, r: parts.r, cols: parts.cols,
         wake: () => (want = 1),
         update(dt, t) {
             woke += (want - woke) * Math.min(1, dt * 1.5);

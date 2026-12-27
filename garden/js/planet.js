@@ -302,7 +302,7 @@ export class Planet {
         const skyL = night ? C('#5a6aa8') : hor.clone().lerp(zen, 0.5);
         const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
         const need = B.airless ? 1 : clamp(0.055 / Math.max(0.002, lum(skyL) * (lum(pal.g0) + lum(pal.g1)) * 0.5 * (night ? 0.85 : 0.9) + (night ? 0 : 0.02 * dim * (golden ? 0.4 : 1))), 1, 5);
-        const hemi = new THREE.HemisphereLight(skyL, pal.g0.clone().multiplyScalar(0.6), (night ? 0.85 : B.airless ? 0.35 : 0.9) * (event === 'rain' ? 0.85 : 1) * need);
+        const hemi = new THREE.HemisphereLight(skyL, pal.g0.clone().multiplyScalar(0.6), (night ? 0.85 : B.airless ? 0.6 : 0.9) * (event === 'rain' ? 0.85 : 1) * need);
         scene.add(hemi);
         if (night && bodies[0]) {
             // the biggest neighbour lights the night
@@ -341,7 +341,7 @@ export class Planet {
         const windAng = S('wind-dir')() * TAU;
         if (event === 'rain') this._streaks(S('rain'), { n: 1200, fall: [15, 22], wind: 3, len: 0.05, col: night ? 0x7a8aa8 : 0xc4d0e0, opacity: 0.5 });
         else if (event === 'wind') this._streaks(S('wind-streaks'), { ang: windAng, n: 800, fall: [0.1, 1.2], wind: 15, len: 0.09, col: pal.g1.clone().lerp(C('#f0e0c0'), 0.6), opacity: 0.4, gust: true });
-        if (event === 'wind') this._weather(B, S('wind'), { ang: windAng, n: 1500, col: pal.g1.clone().lerp(C('#e8d4b0'), 0.55), size: 0.2, fall: 0.1, drift: 13, glow: 0.1, gust: true });
+        if (event === 'wind') this._weather(B, S('wind'), { ang: windAng, n: 1500, col: pal.g1.clone().lerp(C('#e8d4b0'), 0.55), size: 0.12, fall: 0.1, drift: 13, glow: 0.1, gust: true });
 
         // ---- the pilot, if this is the world the pilot came to
         this.pilot = opts.pilot ? this._pilot(S('pilot')) : null;
@@ -875,7 +875,7 @@ export class Planet {
             }
         }
         best ??= { x: 24, z: 0, y: this.groundAt(24, 0), a: 0 };
-        const yaw = Math.atan2(-best.x, -best.z);   // its good side to the beacon
+        const yaw = Math.atan2(-best.x, -best.z) + w.turn;   // its good side to the beacon
         w.group.position.set(best.x, best.y - 0.1, best.z);
         w.group.rotation.y = yaw;
         // nothing grows through it
