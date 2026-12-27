@@ -16,14 +16,15 @@
 import * as THREE from 'three';
 import { NavGrid } from './nav.js';
 import { Batch, xf } from './materials.js';
-import { Planet, WALK_R, biomeFor, BIOMES } from './planet.js';
+import { Planet, WALK_R, biomeFor, BIOMES, BIOME_KEYS } from './planet.js';
 import { RocketAudio } from './rocket-audio.js';
 import { SHIP_NAME, ROCKET_ACCENT } from './rocket-site.js';
 import * as K from './rocket-kit.js';
 import { glowSprite } from './textures.js';
-import { rng, clamp, lerp, smoothstep, store, TAU, esc } from './util.js';
+import { rng, clamp, lerp, smoothstep, store, angleDiff, TAU, esc } from './util.js';
 
 const V3 = THREE.Vector3;
+const STILL = matchMedia('(prefers-reduced-motion: reduce)');
 const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- the floor plan
@@ -62,6 +63,8 @@ const SPAWN = { x: 2.0, z: 4.2, yaw: 0 };
 const CHARGE = 2.6, ARRIVE = 1.5, RECALL = 2.0, RETURN = 1.3, FAINT = 2.4;
 export const PILOT_ODDS = 0.2;
 const SAVE = 'rocketLog';
+const KEEP = 24;           // how many worlds the star log remembers (surveyed ones longest)
+const CANISTER = 45;       // seconds of air in one
 
 const cellAt = (x, z) => {
     const i = Math.floor(x - X0), j = Math.floor(z - Z0);
@@ -100,6 +103,7 @@ export class Rocket {
         this._lights();
         this._corridor();
         this._transporter();
+        this._chart();
         this._engine();
         this._cockpit();
         this._airlock();
@@ -140,14 +144,26 @@ export class Rocket {
 
     _load() {
         const s = store.get(SAVE, null);
-        this.save = { trips: 0, species: [], last: null, pilot: null, worlds: [] };
+        this.save = { trips: 0, species: [], last: null, pilot: null, lead: null, worlds: [], kinds: [] };
         if (s && typeof s === 'object') {
             this.save.trips = Math.max(0, Math.floor(Number(s.trips) || 0));
             this.save.species = Array.isArray(s.species) ? s.species.filter((x) => typeof x === 'string').slice(0, 500) : [];
             this.save.last = typeof s.last === 'string' ? s.last : null;
-            this.save.worlds = Array.isArray(s.worlds) ? s.worlds.slice(-12) : [];
-            const p = s.pilot;
-            if (p && typeof p === 'object' && Number.isFinite(p.seed) && BIOMES[p.key]) this.save.pilot = { seed: p.seed >>> 0, key: p.key, name: String(p.name || 'an unnamed world').slice(0, 60), at: Number(p.at) || Date.now() };
+            // where the transporter has been: { name, key, seed, sp: animals met, n: how many live there, w: 1 once
+            // its landmark is found, done: 1 once surveyed, so the dial can lock on to it again }
+            const place = (p) => p && typeof p === 'object' && Number.isFinite(p.seed) && BIOMES[p.key]
+                ? { seed: p.seed >>> 0, key: p.key, name: String(p.name || 'an unnamed world').slice(0, 60) } : null;
+            const word = (v) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 8) : []);
+            this.save.worlds = (Array.isArray(s.worlds) ? s.worlds : []).map((w) => {
+                const q = place(w);
+                return q && { ...q, sp: word(w.sp), n: Number(w.n) || 0, w: w.w ? 1 : 0, done: w.done ? 1 : 0 };
+            }).filter(Boolean).slice(-KEEP);
+            this.save.kinds = word(s.kinds).filter((k) => BIOMES[k]);
+            this.save.intro = s.intro ? 1 : 0;
+            this.save.planetIntro = s.planetIntro ? 1 : 0;
+            const p = place(s.pilot);
+            if (p) this.save.pilot = { ...p, at: Number(s.pilot.at) || Date.now() };
+            this.save.lead = p ? null : place(s.lead);
         }
     }
 
@@ -239,7 +255,7 @@ export class Rocket {
 
     _lights() {
         const s = this.shipScene;
-        s.add(new THREE.HemisphereLight(0x8aa0b8, 0x2a2420, this.tier === 'low' ? 1.7 : 1.1));
+        s.add(new THREE.HemisphereLight(0x8aa0b8, 0x2a2420, this.tier === 'low' ? 2.1 : 1.6));
         s.add(new THREE.AmbientLight(0x30343c, 0.8));
         const few = this.tier === 'low';
         const L = (col, i, d, x, y, z, decay = 1.5) => {
@@ -252,11 +268,11 @@ export class Rocket {
             corridorA: L(0xffe0b0, 6, 9, -3, 2.5, 0),
             corridorB: L(0xffe0b0, 6, 9, 5, 2.5, 0),
             transporter: L(0x7ae8ff, 12, 10, PAD.x, 2.4, PAD.z),
-            engine: L(0xff7a2a, 9, 10, -10.2, 2.3, 1.8),
+            engine: L(0xff9a5a, 14, 11, -9.9, 2.2, 1.6),
             airlock: L(0xff3a2a, 3, 6, 2, 2.5, 3.5),
-            cockpit: L(0x8ab0ff, 5, 7, 13.0, 2.3, 0),
+            cockpit: L(0xa8c4ff, 9, 8, 12.2, 2.5, 0.6),
             quarters: few ? null : L(0xffc890, 4, 7, 8, 2.4, 4),
-            hold: few ? null : L(0xd8d8b0, 3, 7, 6, 2.4, -4),
+            hold: few ? null : L(0xe8e0b8, 7, 8, 6, 2.4, -3.6),
         };
         // the spark's flash, moved to whichever wire is sparking
         this.flash = L(0xbfe0ff, 0, 7, 0, 2, 0, 2);
@@ -269,7 +285,8 @@ export class Rocket {
         const pipe2 = new THREE.MeshStandardMaterial({ color: 0x3a6a6a, roughness: 0.5, metalness: 0.5 });
         // ribs every two metres
         for (let x = -8; x <= 10; x += 2) {
-            for (const s of [-1, 1]) B.add('chrome', new THREE.BoxGeometry(0.14, H, 0.12), xf(x, H / 2, s * 0.94));
+            // (but not down the middle of the airlock's doorway)
+            for (const s of [-1, 1]) if (!(x === 2 && s === 1)) B.add('chrome', new THREE.BoxGeometry(0.14, H, 0.12), xf(x, H / 2, s * 0.94));
             B.add('chrome', new THREE.BoxGeometry(0.14, 0.14, 2), xf(x, H - 0.07, 0));
         }
         // pipes along the ceiling's edges
@@ -387,11 +404,66 @@ export class Rocket {
         this.hits.push(this._hit(new THREE.BoxGeometry(0.4, 0.4, 0.4), cx + 0.3, 1.2, cz - 0.65, 'dial'));
     }
 
+    /** The star chart on the wall: a lamp for each kind of world, lit once one has been surveyed. */
+    _drawChart() {
+        const { g, tex, w, h } = this.chart;
+        const kinds = this.save.kinds, all = kinds.length >= BIOME_KEYS.length;
+        g.fillStyle = '#0c1622';
+        g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#d8b060';
+        g.lineWidth = 8;
+        g.strokeRect(6, 6, w - 12, h - 12);
+        g.textAlign = 'center';
+        g.fillStyle = '#f2e6c8';
+        g.font = 'bold 34px sans-serif';
+        g.fillText('STAR CHART', w / 2, 54);
+        g.font = '20px sans-serif';
+        g.fillStyle = all ? '#5affb0' : '#a8c4d8';
+        g.fillText(all ? 'COURSE HELD' : `${kinds.length} OF ${BIOME_KEYS.length} FIXES`, w / 2, 82);
+        // the courses between the fixes, drawn in as they come
+        const at = (i) => [w * (0.14 + (i % 4) * 0.24), i < 4 ? 142 : 246];
+        g.lineWidth = 2;
+        g.strokeStyle = 'rgba(122, 232, 255, 0.55)';
+        const lit = BIOME_KEYS.map((k, i) => (kinds.includes(k) ? i : -1)).filter((i) => i >= 0);
+        g.beginPath();
+        lit.forEach((i, n) => (n ? g.lineTo(...at(i)) : g.moveTo(...at(i))));
+        g.stroke();
+        BIOME_KEYS.forEach((k, i) => {
+            const [x, y] = at(i), on = kinds.includes(k);
+            g.beginPath();
+            g.arc(x, y, 24, 0, TAU);
+            g.fillStyle = on ? BIOMES[k].accent : '#1c2836';
+            g.fill();
+            g.lineWidth = 3;
+            g.strokeStyle = on ? '#ffffff' : '#5a6a7a';
+            g.stroke();
+            g.fillStyle = on ? '#ffffff' : '#8a9aaa';
+            g.font = '18px sans-serif';
+            g.fillText(k.toUpperCase(), x, y + 46);
+        });
+        tex.needsUpdate = true;
+    }
+
+    _chart() {
+        const c = document.createElement('canvas');
+        c.width = 512;
+        c.height = 320;
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        this.chart = { g: c.getContext('2d'), tex, w: 512, h: 320 };
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 1.1), new THREE.MeshBasicMaterial({ map: tex, color: 0xd0d0d0 }));
+        m.position.set(-1.03, 1.62, -4.3);   // on the wall across the pad from the console
+        m.rotation.y = -Math.PI / 2;
+        this.shipScene.add(m);
+        this.hits.push(this._hit(new THREE.BoxGeometry(0.2, 1.2, 1.9), -1.1, 1.62, -4.3, 'chart'));
+        this._drawChart();
+    }
+
     _engine() {
         const s = this.shipScene;
         const C0 = { x: -12, z: 0 };
         const chrome = new THREE.MeshStandardMaterial({ color: 0xa8acb2, roughness: 0.35, metalness: 0.7 });
-        const iron = new THREE.MeshStandardMaterial({ color: 0x3a3634, roughness: 0.6, metalness: 0.6 });
+        const iron = new THREE.MeshStandardMaterial({ color: 0x7a706a, roughness: 0.6, metalness: 0.25 });
         const pipe = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.45, metalness: 0.6 });
         const red = new THREE.MeshStandardMaterial({ color: 0xb8231b, roughness: 0.4 });
         this.coreMat = new THREE.MeshStandardMaterial({ color: 0x401808, emissive: 0xff7a2a, emissiveIntensity: 1.5, roughness: 0.3 });
@@ -414,9 +486,10 @@ export class Rocket {
         // windows round the pile, glowing
         for (let k = 0; k < 6; k++) {
             const a = (k / 6) * TAU;
-            const w = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 1.2), this.coreMat);
-            w.position.set(C0.x + Math.cos(a) * 1.21, 1.45, C0.z + Math.sin(a) * 1.21);
-            w.rotation.y = Math.atan2(Math.cos(a), Math.sin(a));
+            const w = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.72), this.coreMat);
+            // (proud of the pile's sloping side, between its hoops: they used to sink into it at the foot)
+            w.position.set(C0.x + Math.cos(a) * 1.232, 1.45, C0.z + Math.sin(a) * 1.232);
+            w.rotation.set(-0.034, Math.atan2(Math.cos(a), Math.sin(a)), 0, 'YXZ');
             s.add(w);
         }
         this.cols.push({ x: C0.x, z: C0.z, r: 1.35 });
@@ -672,7 +745,7 @@ export class Rocket {
             S.life[i] = 0.3 + Math.random() * 0.5;
         }
         this.flash.position.copy(spot.p);
-        this.flash.intensity = 10;
+        this.flash.intensity = STILL.matches ? 2 : 10;
         if (this.controls) {
             const d = Math.hypot(this.controls.pos.x - spot.p.x, this.controls.pos.z - spot.p.z);
             this.sound?.spark(clamp(1 - d / 14, 0, 1));
@@ -763,6 +836,8 @@ export class Rocket {
             root: $('rocket-hud'), where: $('rk-where'), whereLabel: $('rk-where-label'), trips: $('rk-trips'),
             o2row: $('rk-o2-row'), o2: $('rk-o2'), o2bar: $('rk-o2-bar'), signal: $('rk-signal'), species: $('rk-species'),
             go: $('rk-go'), pilot: $('rk-pilot'), recall: $('rk-recall'), leave: $('rk-leave'), fx: $('beam-fx'),
+            needles: $('rk-needles'), home: $('rk-home'), homeD: $('rk-home-d'), sigN: $('rk-sig-n'), sigT: $('rk-sig-t'), survey: $('rk-survey'), surveyRow: $('rk-survey-row'), log: $('rk-log'), counts: $('rk-counts'),
+            star: $('star-log'), starBody: $('star-log-body'), starClose: $('star-log-close'),
             note: $('pilot-note'), noteBody: $('pilot-note-body'), noteClose: $('pilot-note-close'),
         };
         const d = this.dom;
@@ -782,6 +857,22 @@ export class Rocket {
             this.env.audio?.click();
             this.leaveShip();
         });
+        d.log?.addEventListener('click', () => {
+            this.env.audio?.click();
+            this.openStarLog();
+        });
+        d.starClose?.addEventListener('click', () => this.closeLog());
+        d.star?.addEventListener('pointerdown', (e) => {
+            if (e.target === d.star) this.closeLog();
+        });
+        d.starBody?.addEventListener('click', (e) => {
+            const b = e.target.closest('button[data-dial]');
+            if (!b) return;
+            this.env.audio?.click();
+            const [how, v] = b.dataset.dial.split(':');
+            this.closeLog();
+            this.energize(how === 'kind' ? { kind: v } : how === 'pilot' ? 'pilot' : { seed: Number(v) });
+        });
         d.noteClose?.addEventListener('click', () => this.closeLog());
         d.note?.addEventListener('pointerdown', (e) => {
             if (e.target === d.note) this.closeLog();
@@ -789,6 +880,14 @@ export class Rocket {
         addEventListener('keydown', (e) => {
             if (!this.logOpen) return;
             if (e.key === 'Escape') this.closeLog();
+            // Tab goes round inside the page that is open
+            if (e.key === 'Tab') {
+                const box = d.star && !d.star.hidden ? d.star : d.note;
+                const f = [...box.querySelectorAll('button:not([disabled])')];
+                const i = f.indexOf(document.activeElement);
+                e.preventDefault();
+                f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length]?.focus();
+            }
             e.stopImmediatePropagation();
         }, true);
     }
@@ -802,8 +901,16 @@ export class Rocket {
         d.o2row.hidden = !(this.state === 'planet' || this.state === 'arrive' || this.state === 'recall' || this.state === 'faint');
         d.go.hidden = planet;
         d.leave.hidden = planet;
-        d.pilot.hidden = planet || !this.save.pilot;
-        if (this.save.pilot) d.pilot.textContent = `Dial ${this.save.pilot.name}`;
+        const goal = this.save.pilot ?? this.save.lead;
+        d.pilot.hidden = planet || !goal;
+        if (goal) d.pilot.textContent = this.save.pilot ? `Dial ${goal.name}` : `Follow the signal to ${goal.name}`;
+        if (d.log) d.log.hidden = planet || !this.save.trips;
+        if (d.counts) d.counts.hidden = planet;
+        if (d.surveyRow) d.surveyRow.hidden = !(this.state === 'planet' || this.state === 'arrive');
+        if (d.needles) d.needles.hidden = this.state !== 'planet';
+        if (this.state !== 'planet' && d.signal) d.signal.hidden = true;
+        const e = this.entry;
+        if (e && d.survey) d.survey.textContent = e.done ? 'Complete ✓' : `${e.n ? `Animals ${e.sp.length}/${e.n} · ` : ''}Landmark ${e.w ? '✓' : '?'}`;
         d.recall.hidden = this.state !== 'planet';
         if (this.state === 'planet' || this.state === 'arrive') {
             d.whereLabel.textContent = this.info?.label || 'A world';
@@ -811,8 +918,10 @@ export class Rocket {
         } else {
             d.whereLabel.textContent = `Aboard the ${SHIP_NAME}`;
             d.where.textContent = ROOMS[this.roomCh]?.name.replace(/^The /, '') ?? 'Doorway';
+            const z = $('hud-zone');
+            if (z && ROOMS[this.roomCh]) z.textContent = ROOMS[this.roomCh].name;
         }
-        for (const b of [d.go, d.pilot, d.leave, d.recall]) if (b) b.disabled = this.busy;
+        for (const b of [d.go, d.pilot, d.leave, d.recall, d.log]) if (b) b.disabled = this.busy;
     }
 
     _o2Hud() {
@@ -840,12 +949,15 @@ export class Rocket {
         controls.teleport(SPAWN.x, SPAWN.z, SPAWN.yaw);
         controls.enabled = true;
         this.exitArmed = false;
+        this.why = null;
+        this.entry = null;
         this.roomCh = 'A';
         this.seenRooms = new Set(['A']);
         if (this.dom.root) this.dom.root.hidden = false;
         document.body.classList.add('in-rocket');
         this.sound?.start();
         this.sound?.setMode('ship');
+        this._drawChart();
         this._drawScreens(true);
         this._hud();
         this.env.ui?.zone(`The ${SHIP_NAME}`, 'Crashed, and still sparking', ROCKET_ACCENT);
@@ -888,13 +1000,13 @@ export class Rocket {
     /** Pull the lever: walk onto the pad first if you are not on it. `dest` is 'random' or 'pilot'. */
     energize(dest = 'random') {
         if (this.state !== 'ship' || !this.controls) return;
-        if (dest === 'pilot' && !this.save.pilot) dest = 'random';
+        if (dest === 'pilot' && !this.save.pilot && !this.save.lead) dest = 'random';
         const c = this.controls;
         const d = Math.hypot(c.pos.x - PAD.x, c.pos.z - PAD.z);
         if (d > 0.6) {
             c.walkTo([{ x: PAD.x, z: PAD.z }]);
             if (c.route) c.route.then = () => this.energize(dest);
-            this.env.ui?.hint('To the transporter pad…', 2500);
+            this.env.ui?.hint(dest === 'random' ? 'To the transporter pad…' : 'Dialling · to the transporter pad…', 2500);
             return;
         }
         this.dest = dest;
@@ -909,26 +1021,42 @@ export class Rocket {
 
     /** Make the next world. */
     _makeWorld() {
-        let seed, key, pilot;
-        if (this.dest === 'pilot' && this.save.pilot) {
-            seed = this.save.pilot.seed;
-            key = this.save.pilot.key;
-            pilot = true;
+        let seed, key, pilot = false;
+        const goal = this.save.pilot ?? this.save.lead;
+        const known = this.dest === 'pilot' ? goal : this.dest?.seed !== undefined ? this.save.worlds.find((w) => w.seed === this.dest.seed) : null;
+        if (known) {
+            ({ seed, key } = known);
+            pilot = goal?.seed === seed;
         } else {
             seed = (Math.random() * 4294967296) >>> 0;
-            key = this.forceBiome ?? biomeFor(seed, this.save.last);
-            // one world in five, until the pilot is found (and never again after)
-            pilot = !this.save.pilot && (this.forcePilot ?? Math.random() < PILOT_ODDS);
+            key = this.forceBiome ?? (BIOMES[this.dest?.kind] ? this.dest.kind : biomeFor(seed, this.save.last));
+            // one world in five, until the pilot is found (and never again after); once their signal has
+            // been heard they are on that world, and the dial can follow it back there
+            pilot = !this.save.pilot && (this.forcePilot ?? (!this.save.lead && Math.random() < PILOT_ODDS));
         }
         this.shipScene.add(this.shim.pts);   // (out of the old world before it is cleared away)
         const info = this.planet.build(seed, { biome: key, pilot });
         this.info = info;
         this.planet.scene.add(this.shim.pts);
         if (this.planet.pilot && this.save.pilot && this.save.pilot.seed === seed) this.planet.pilot.found = true;
+        if (this.planet.pilot && !this.save.pilot) this.save.lead = { seed, key, name: info.name };
         this.save.trips++;
         this.save.last = key;
-        this.save.worlds.push({ name: info.name, key, seed });
-        this.save.worlds = this.save.worlds.slice(-12);
+        // its page in the star log: the old one if you have been here before
+        const W = this.save.worlds;
+        const i = W.findIndex((w) => w.seed === seed && w.key === key);
+        const e = i >= 0 ? W.splice(i, 1)[0] : { name: info.name, key, seed, sp: [], w: 0, done: 0 };
+        e.n = this.planet.creatures.length ? new Set(this.planet.species.map((x) => x.name)).size : 0;
+        W.push(e);
+        this.entry = e;
+        while (W.length > KEEP) {
+            const drop = W.findIndex((w) => !w.done);
+            W.splice(drop >= 0 && drop < W.length - 1 ? drop : 0, 1);
+        }
+        if (e.w) {
+            this.planet.wonder.found = true;
+            this.planet.wonder.wake();
+        }
         this._store();
         return info;
     }
@@ -939,9 +1067,12 @@ export class Rocket {
             this._makeWorld();
         } catch (e) {
             console.error(e);
+            this.shipScene.add(this.shim.pts);
+            this.shim.pts.visible = false;
             this.planet.dispose();
             this.state = 'ship';
             c.enabled = true;
+            if (this.dom.fx) this.dom.fx.style.opacity = '0';   // (or you would be left staring at the flash)
             this.env.ui?.hint('The transporter coughs and nothing happens. Try the lever again.', 5000);
             this._hud();
             return;
@@ -956,10 +1087,11 @@ export class Rocket {
         this.camera.rotation.set(c.pitch, c.yaw, 0, 'YXZ');
         this.o2Max = this.info.o2;
         this.o2 = this.o2Max;
+        this._o2Hud();   // (last trip's empty bar would show until you could move)
         this.warned = 0;
+        this.alarmT = 0;
         this.edgeHint = false;
         this.pingAt = 0;
-        this.logged = new Set();
         this.state = 'arrive';
         this.bT = 0;
         this.sound?.setMode('planet', { wind: this.info.key === 'moon' ? 0 : 0.3 + Math.random() * 0.6, pitch: Math.random() });
@@ -1009,6 +1141,7 @@ export class Rocket {
             this.env.ui?.fadeBlack(false);
             setTimeout(() => this.inside && this.env.ui?.hint('Your air ran out, and the recall pulled you home just in time', 6000), 600);
         }
+        this._drawChart();
         this._drawScreens(true);
         this._hud();
     }
@@ -1019,6 +1152,7 @@ export class Rocket {
         const pl = this.planet.pilot;
         if (!pl || pl.found) return;
         pl.found = true;
+        this.save.lead = null;
         this.save.pilot = { seed: this.planet.seed, key: this.info.key, name: this.info.name, at: Date.now() };
         this._store();
         this.sound?.found();
@@ -1045,9 +1179,46 @@ export class Rocket {
         d.noteClose?.focus({ preventScroll: true });
     }
 
+    /**
+     * The star log, aboard: the worlds you have been to and how much of each you have seen. A world
+     * you have surveyed (every animal met, the landmark found) is a fix the dial can lock on to again;
+     * with one of each of the eight kinds the transporter holds a course, and you can choose.
+     */
+    openStarLog() {
+        const d = this.dom;
+        if (!d.star || !d.starBody || this.state !== 'ship') return;
+        const S = this.save, all = S.kinds.length >= BIOME_KEYS.length;
+        const kind = (k) => {
+            const got = S.kinds.includes(k), label = BIOMES[k].label.replace(/ World$/, '');
+            const dot = `<i class="sl-dot${got ? ' on' : ''}" style="--c:${BIOMES[k].accent}"></i>`;
+            return all ? `<button class="sl-kind" data-dial="kind:${k}">${dot}${label}</button>` : `<span class="sl-kind${got ? '' : ' off'}">${dot}${label}<span class="sr-only">${got ? ' (surveyed)' : ' (not yet)'}</span></span>`;
+        };
+        const goal = S.pilot ?? S.lead;
+        const rows = [...S.worlds].reverse().map((w) => {
+            const here = goal?.seed === w.seed;
+            const can = w.done || here;
+            const what = w.done ? 'Surveyed' : w.n === undefined || (!w.sp.length && !w.w) ? 'Barely seen' : `${w.n ? `Animals ${w.sp.length} of ${w.n}, ` : ''}${w.w ? 'landmark found' : 'landmark not found'}`;
+            return `<li><i class="sl-dot on" style="--c:${BIOMES[w.key].accent}"></i><span><strong>${esc(w.name)}</strong><small>${BIOMES[w.key].label} · ${what}${here ? (S.pilot ? ' · the pilot is here' : ' · a signal was heard here') : ''}</small></span>${can ? `<button class="btn" data-dial="${here ? 'pilot' : 'seed:' + w.seed}" aria-label="Dial ${esc(w.name)}">Dial</button>` : ''}</li>`;
+        }).join('');
+        d.starBody.innerHTML = `
+            <p>${all ? 'Eight fixes, one of every kind. She holds a course now: choose a kind of world, or dial one you know.' : `Meet every animal on a world and find its landmark, and the dial can lock on to it again. Survey one of each kind (${S.kinds.length} of ${BIOME_KEYS.length}) and she will hold a course.`}</p>
+            <div class="sl-kinds">${BIOME_KEYS.map(kind).join('')}</div>
+            <ul class="sl-list">${rows || '<li>Nothing yet. Pull the lever.</li>'}</ul>`;
+        d.star.hidden = false;
+        d.star.scrollTop = 0;
+        this.logOpen = true;
+        if (this.controls) {
+            this.controls.enabled = false;
+            this.controls.route = null;
+        }
+        this.env.ui?.tooltip?.(null);
+        d.starClose?.focus({ preventScroll: true });
+    }
+
     closeLog() {
         if (!this.logOpen) return;
         this.logOpen = false;
+        if (this.dom.star) this.dom.star.hidden = true;
         if (this.dom.note) this.dom.note.hidden = true;
         if (this.controls && (this.state === 'planet' || this.state === 'ship')) this.controls.enabled = true;
     }
@@ -1066,12 +1237,12 @@ export class Rocket {
             g.fillText('TRANSPORTER', 16, 30);
             g.fillText(charging ? 'ENERGIZING' : 'READY', 190, 30);
             g.font = '16px "Courier New", monospace';
-            g.fillText(`LOCK ...... ${charging && this.dest === 'pilot' ? 'PILOT' : 'RANDOM'}`, 16, 60);
-            g.fillText(`WORLDS .... ${this.save.trips}`, 16, 82);
+            g.fillText(`LOCK ...... ${!charging || this.dest === 'random' ? 'RANDOM' : this.dest === 'pilot' ? 'PILOT' : this.dest.kind ? this.dest.kind.toUpperCase() : 'STAR LOG'}`, 16, 60);
+            g.fillText(`FIXES ..... ${this.save.kinds.length} OF ${BIOME_KEYS.length} KINDS`, 16, 82);
             g.fillText(`RECALL .... AUTO @ LOW AIR`, 16, 104);
-            if (p) {
+            if (p || this.save.lead) {
                 g.fillStyle = '#ffd25a';
-                g.fillText(`PILOT ..... ${p.name.toUpperCase().slice(0, 14)}`, 16, 126);
+                g.fillText(`${p ? 'PILOT .....' : 'SIGNAL ....'} ${(p ?? this.save.lead).name.toUpperCase().slice(0, 14)}`, 16, 126);
             }
             // the wave
             g.strokeStyle = '#5affb0';
@@ -1100,9 +1271,10 @@ export class Rocket {
                     g.fillText(`ON ...... ${p.name.toUpperCase().slice(0, 14)}`, 14, 106);
                 } else {
                     g.fillStyle = this._pBlink % 2 ? '#ff6a5a' : '#5affb0';
-                    g.fillText('STATUS .. NO SIGNAL', 14, 82);
+                    const lead = this.save.lead;
+                    g.fillText(lead ? 'STATUS .. SIGNAL HEARD' : 'STATUS .. NO SIGNAL', 14, 82);
                     g.fillStyle = '#5affb0';
-                    g.fillText('LAST .... TRANSPORTER', 14, 106);
+                    g.fillText(lead ? `ON ...... ${lead.name.toUpperCase().slice(0, 14)}` : 'LAST .... TRANSPORTER', 14, 106);
                 }
                 g.fillStyle = '#5affb0';
                 g.fillText('HULL .... BREACHED', 14, 140);
@@ -1120,6 +1292,7 @@ export class Rocket {
         if (this.onPlanet) this._planetFrame(dt, t, camera);
         else this._shipFrame(dt, t);
         this._beams(dt, t);
+        if (this.sound && !this.sound.on && this.sound.ctx) this.sound.start();   // (the sound was off when you came aboard)
         this.sound?.update(dt, { airLeft: this.o2Max ? this.o2 / this.o2Max : 1, calls: this.planet.creatures?.length ?? 0, airless: this.info?.key === 'moon' });
         if (Math.floor(this.clock * 4) !== this._hudT) {
             this._hudT = Math.floor(this.clock * 4);
@@ -1155,20 +1328,20 @@ export class Rocket {
         let fl = 0;
         for (const tb of this.tubes) {
             if (!tb.bad) continue;
-            const on = Math.sin(t * 7 + tb.ph) * Math.sin(t * 2.3 + tb.ph * 2) > -0.35 || Math.sin(t * 31) > 0.9;
+            const on = STILL.matches || Math.sin(t * 7 + tb.ph) * Math.sin(t * 2.3 + tb.ph * 2) > -0.35 || Math.sin(t * 31) > 0.9;
             tb.m.emissiveIntensity = on ? 2 : 0.05;
             if (!on) fl++;
         }
         if (fl && Math.random() < dt * 2) this.sound?.flicker();
         this.lights.corridorA.intensity = 6 * (this.tubes[1].m.emissiveIntensity > 1 ? 1 : 0.35);
         this.lights.corridorB.intensity = 6 * (this.tubes[3].m.emissiveIntensity > 1 ? 1 : 0.4);
-        if (this.lights.hold) this.lights.hold.intensity = 3 * (Math.sin(t * 11) > -0.8 ? 1 : 0.2);
+        if (this.lights.hold) this.lights.hold.intensity = 7 * (STILL.matches || Math.sin(t * 11) > -0.8 ? 1 : 0.2);
         // the pile breathes, the lamp turns, steam
         const br = 0.75 + 0.25 * Math.sin(t * 1.3) + 0.08 * Math.sin(t * 7.1);
         this.coreMat.emissiveIntensity = 1.2 * br;
-        this.lights.engine.intensity = 9 * br;
+        this.lights.engine.intensity = 14 * br;
         const ph = (t * 1.6) % 1;
-        this.warnSprite.material.opacity = ph < 0.5 ? 0.7 : 0.1;
+        this.warnSprite.material.opacity = STILL.matches ? 0.4 : ph < 0.5 ? 0.7 : 0.1;
         this.lights.airlock.intensity = 2 + 1.5 * Math.max(0, Math.sin(t * 3));
         for (const s of this.steam) {
             const u = (s.t + t * 0.8) % 1;
@@ -1195,8 +1368,9 @@ export class Rocket {
         const P = this.planet;
         P.update(dt, t, camera, c.pos);
         if (this.state !== 'planet') return;
-        // air (not while you read the pilot's log)
-        if (!this.logOpen) this.o2 -= dt * (c.speed > 6 ? 1.5 : 1);
+        // air: it waits while you read, and running breathes it half as fast again
+        if (this.logOpen || this.env.ui?.blocking) return this._needles();   // (nor while a menu is open)
+        this.o2 -= dt * (c.speed > 6 ? 1.5 : 1);
         this._o2Hud();
         const k = this.o2 / this.o2Max;
         if (k < 0.3 && this.warned < 1) {
@@ -1234,20 +1408,84 @@ export class Rocket {
                 if (d < 3.4) this._foundPilot();
             } else if (this.dom.signal) this.dom.signal.hidden = true;
         } else if (this.dom.signal) this.dom.signal.hidden = true;
-        // animals close by go in the log
+        // animals close by go in the log, and so does the landmark
         for (const cr of P.creatures) {
-            if (this.logged.has(cr.sp.name)) continue;
-            if (Math.hypot(cr.g.position.x - c.pos.x, cr.g.position.z - c.pos.z) < 7) this._logSpecies(cr.sp);
+            if (this.entry.sp.includes(cr.sp.name)) continue;
+            if (Math.hypot(cr.g.position.x - c.pos.x, cr.g.position.z - c.pos.z) < 8) this._logSpecies(cr.sp);
         }
+        const w = P.wonder;
+        if (!w.found && Math.hypot(w.x - c.pos.x, w.z - c.pos.z) < w.r + 5) this._foundWonder();
+        // and a canister underfoot is yours
+        for (const can of P.air) {
+            if (!can.taken && Math.hypot(can.x - c.pos.x, can.z - c.pos.z) < 1.5) this._takeAir(can);
+        }
+        this._needles();
+    }
+
+    /** The needles on the panel: which way the beacon lies (and how far), and which way the signal. */
+    _needles() {
+        const d = this.dom, c = this.controls, pl = this.planet.pilot;
+        const turn = (el, x, z) => el && (el.style.transform = `rotate(${(c.yaw - Math.atan2(-(x - c.pos.x), -(z - c.pos.z))).toFixed(3)}rad)`);
+        turn(d.home, 0, 0);
+        const r = Math.round(Math.hypot(c.pos.x, c.pos.z));
+        if (d.homeD && r !== this._homeR) d.homeD.textContent = `${(this._homeR = r)} m`;
+        if (!pl || pl.found) return;
+        turn(d.sigN, pl.x, pl.z);
+        const q = Math.hypot(c.pos.x - pl.x, c.pos.z - pl.z), word = q < 10 ? 'Very close' : q < 24 ? 'A clear signal' : 'A faint signal';
+        if (d.sigT && word !== this._sigW) d.sigT.textContent = this._sigW = word;
+    }
+
+    _takeAir(can) {
+        const had = this.o2;
+        this.planet.takeAir(can);
+        this.o2 = Math.min(this.o2Max, this.o2 + CANISTER);
+        if (this.o2 / this.o2Max > 0.3) this.warned = 0;
+        this.sound?.fill();
+        this._o2Hud();
+        this.env.ui?.hint(`One of the Comet’s air canisters · ${Math.max(1, Math.round(this.o2 - had))} seconds more air`, 4000);
+    }
+
+    _foundWonder() {
+        const w = this.planet.wonder;
+        w.found = true;
+        w.wake();
+        this.entry.w = 1;
+        this._store();
+        this.sound?.wonder();
+        this.env.ui?.zone(w.name, `A landmark of ${this.info.name}`, this.info.accent);
+        this.env.ui?.hint(w.desc, 8000);
+        this._surveyed();
+        this._hud();
+    }
+
+    /** Everything on this world seen? Then the dial can find it again. */
+    _surveyed() {
+        const e = this.entry, S = this.save;
+        if (e.done || !e.w || e.sp.length < e.n) return;
+        e.done = 1;
+        const first = !S.kinds.includes(e.key);
+        if (first) S.kinds.push(e.key);
+        this._store();
+        const all = first && S.kinds.length === BIOME_KEYS.length;
+        setTimeout(() => {
+            if (!this.inside || !this.info || this.entry !== e) return;
+            this.sound?.found();
+            this.env.ui?.zone('World surveyed', all ? 'One of every kind: the Comet can hold a course now' : `${this.info.name} is in the star log · ${S.kinds.length} of ${BIOME_KEYS.length} kinds`, ROCKET_ACCENT);
+            this.env.ui?.hint(all ? 'Open the Star log aboard to choose what kind of world to go to' : 'The dial can bring you back here any time: look in the Star log aboard', 7000);
+        }, 3800);
     }
 
     _logSpecies(sp) {
-        this.logged.add(sp.name);
+        const e = this.entry;
+        if (e.sp.includes(sp.name)) return;
+        e.sp.push(sp.name);
         const key = `${this.info.name}: ${sp.name}`;
-        if (!this.save.species.includes(key)) {
-            this.save.species.push(key);
-            this._store();
-        }
+        if (!this.save.species.includes(key)) this.save.species.push(key);
+        this._store();
+        this.sound?.logged();
+        this.env.ui?.hint(`New in the log: ${sp.name} · ${sp.desc}`, 6000);
+        this._surveyed();
+        this._hud();
     }
 
     _beams(dt, t) {
@@ -1262,7 +1500,7 @@ export class Rocket {
             const k = this.bT / CHARGE;
             this._updateShimmer(t, p.x, 0.1, p.z, smoothstep(0.1, 0.8, k));
             setFx(smoothstep(0.72, 1, k));
-            this.camera.position.x = p.x + (Math.random() - 0.5) * 0.02 * k;
+            if (!STILL.matches) this.camera.position.x = p.x + (Math.random() - 0.5) * 0.02 * k;
             if (k >= 1) this._arrivePlanet();
         } else if (this.state === 'arrive') {
             this.bT += dt;
@@ -1273,13 +1511,20 @@ export class Rocket {
                 this.state = 'planet';
                 this.controls.enabled = !this.logOpen;
                 const i = this.info;
-                const temp = `${i.temp > 0 ? '' : ''}${i.temp} °C`;
+                const temp = `${i.temp} °C`;
                 this.env.ui?.zone(i.name, `${i.label} · ${temp} · ${i.gravity}g · ${i.suns === 2 ? 'two suns' : i.phase === 'night' ? 'night side' : i.phase === 'golden' ? 'late afternoon' : 'daylight'}`, i.accent);
+                const touch = matchMedia('(pointer: coarse)').matches;
+                const say = (m, ms, wait) => setTimeout(() => this.inside && this.state === 'planet' && this.info === i && !this.logOpen && this.env.ui?.hint(m, ms), wait);
+                const w = this.planet.wonder, e = this.entry;
+                const off = angleDiff(this.controls.yaw, Math.atan2(-(w.x - p.x), -(w.z - p.z)));
+                const side = Math.abs(off) < 0.6 ? 'ahead of you' : Math.abs(off) > 2.4 ? 'behind you' : off > 0 ? 'off to your left' : 'off to your right';
+                const todo = e.done ? 'You have seen everything here already · walk where you like' : e.w ? `The landmark is in the log · ${e.n - e.sp.length} kind${e.n - e.sp.length === 1 ? '' : 's'} of animal still to meet` : `Something tall stands ${side}${e.n ? `, and there ${e.n === 1 ? 'is one kind' : `are ${e.n} kinds`} of animal to meet` : ''}`;
                 if (!this.save.planetIntro) {
                     this.save.planetIntro = 1;
                     this._store();
-                    setTimeout(() => this.inside && this.state === 'planet' && this.env.ui?.hint(`Your suit has ${Math.round(this.o2Max / 60 * 10) / 10} minutes of air · walk where you like inside the hills · the beacon behind you (or Beam back) takes you home, and the recall will pull you back anyway when the air runs low`, 12000), 1500);
-                }
+                    say(`Your suit has ${Math.floor(this.o2Max / 60)}:${String(Math.round(this.o2Max % 60)).padStart(2, '0')} of air, and running uses it faster · green canisters give you more · ${touch ? 'tap' : 'click'} the beacon behind you to go home, or stay until the recall pulls you back`, 10000, 1200);
+                    say(todo, 9000, 11800);
+                } else say(todo, 7000, 1500);
                 this._hud();
             }
         } else if (this.state === 'recall') {
@@ -1301,7 +1546,7 @@ export class Rocket {
                 this.state = 'ship';
                 this.controls.enabled = !this.logOpen;
                 this.shim.pts.visible = false;
-                if (this.why === 'early') this.env.ui?.hint(`Back aboard the ${SHIP_NAME}`, 3000);
+                if (this.why === 'early') this.env.ui?.hint(this.save.lead && this.info?.name === this.save.lead.name ? `Back aboard · whoever was sending is still out there, and the dial can follow the signal to ${this.save.lead.name}` : `Back aboard the ${SHIP_NAME}`, this.save.lead ? 6000 : 3000);
                 this._hud();
             }
         } else if (this.shim.pts.visible) this.shim.pts.visible = false;
@@ -1324,6 +1569,7 @@ export class Rocket {
         const N = {
             console: { icon: '⚡', kicker: 'The Transporter Room', title: 'The transporter console', desc: 'Dials, a screen that still glows, and a big red lever. It won’t hold a course: every trip goes somewhere new.', cta: `${verb} to step on the pad and pull the lever →`, accent: '#7ae8ff' },
             pad: { icon: '✨', kicker: 'The Transporter Room', title: 'The transporter pad', desc: 'It hums. The coils round it are warm, and the air over it shimmers a little.', cta: `${verb} to energize →`, accent: '#7ae8ff' },
+            chart: { icon: '\u{1F320}', kicker: 'The Transporter Room', title: 'The star chart', desc: this.save.kinds.length >= BIOME_KEYS.length ? 'Eight lamps, all lit. She can hold a course again.' : `Eight lamps, one for each kind of world, ${this.save.kinds.length} of them lit. Survey a world and its lamp comes on.`, cta: `${verb} to open the star log →`, accent: '#7ae8ff' },
             dial: p ? { icon: '\u{1F9ED}', kicker: 'The transporter console', title: `Locked on: ${p.name}`, desc: 'The one world the transporter can find again: where the pilot sat down to watch the sky.', cta: `${verb} to go back there →`, accent: '#ffd25a' } : { icon: '\u{1F9ED}', kicker: 'The transporter console', title: 'The destination dial', desc: 'It spins freely. Whatever it was set to, it isn’t any more.', accent: '#7ae8ff' },
             reactor: { icon: '☢️', kicker: 'The Engine Room', title: 'The atomic pile', desc: 'Still warm, still glowing, going nowhere. It is just enough to keep the transporter alive.', accent: '#ff9a4a' },
             seat: { icon: '\u{1FA91}', kicker: 'The Cockpit', title: 'The pilot’s seat', desc: p ? `Empty. The pilot’s name was J. Starling, and they are sitting on ${p.name}, looking at the sky.` : 'Empty. The harness was unbuckled, not torn: whoever flew her walked away from the crash.', accent: ROCKET_ACCENT },
@@ -1335,7 +1581,7 @@ export class Rocket {
             poster: { icon: '\u{1FA90}', kicker: 'The Crew Quarters', title: 'SEE THE RINGS!', desc: 'Comet Lines, weekly departures. Somebody has drawn a little heart on the ringed planet.', accent: '#ffc890' },
             bunks: { icon: '\u{1F6CF}️', kicker: 'The Crew Quarters', title: 'The bunks', desc: 'Four bunks, and only one of them slept in.', accent: '#ffc890' },
             rayguns: { icon: '\u{1F52B}', kicker: 'The Cargo Hold', title: 'A rack of ray guns', desc: 'Chrome, finned and entirely for show. The batteries were taken out long ago.', accent: '#d8d8b0' },
-            oxygen: { icon: '\u{1FAE7}', kicker: 'The Cargo Hold', title: 'Oxygen canisters', desc: 'A crate burst open in the crash. Every one of them is empty.', accent: '#d8d8b0' },
+            oxygen: { icon: '\u{1FAE7}', kicker: 'The Cargo Hold', title: 'Oxygen canisters', desc: 'A crate burst open in the crash. Every time the transporter fires it drags a couple of these along and drops them somewhere out there. These ones are empty.', accent: '#d8d8b0' },
             wires: { icon: '⚡', kicker: 'The Main Corridor', title: 'Loose wiring', desc: 'The ceiling panel came down and the wires came with it. Best not to touch.', accent: '#bfe0ff' },
         };
         return N[kind] || null;
@@ -1348,9 +1594,16 @@ export class Rocket {
             const h = this._pickShip(ray);
             if (!h) return null;
             if (h.type === 'console' || h.type === 'pad') this.energize('random');
-            else if (h.type === 'dial') this.energize(this.save.pilot ? 'pilot' : 'random');
+            else if (h.type === 'dial') this.energize(this.save.pilot || this.save.lead ? 'pilot' : 'random');
+            else if (h.type === 'chart') this.openStarLog();
             else if (h.type === 'hatch') this.leaveShip();
-            else if (h.type === 'ground' && aboard(h.point.x, h.point.z, 0.35)) this.controls.walkTo([{ x: h.point.x, z: h.point.z }]);
+            else if (h.type === 'ground') {
+                if (aboard(h.point.x, h.point.z, 0.35)) this.controls.walkTo([{ x: h.point.x, z: h.point.z }]);
+            } else {
+                // something to look at: say what it is (a finger has no hover to say it with)
+                const n = this._notes(h.type);
+                if (n) this.env.ui?.hint(`${n.title} · ${n.desc}`, 7000);
+            }
             return h;
         }
         if (this.state === 'planet') {
@@ -1361,7 +1614,16 @@ export class Rocket {
                 if (!this.planet.pilot.found && h.d < 12) this._foundPilot();
                 else if (this.planet.pilot.found) this.openLog();
                 else this.controls.walkTo([{ x: this.planet.pilot.x + 1.5, z: this.planet.pilot.z + 1.5 }]);
-            } else if (h.type === 'creature') this._logSpecies(h.c.sp);
+            } else if (h.type === 'creature') {
+                const sp = h.c.sp;
+                if (this.entry.sp.includes(sp.name)) this.env.ui?.hint(`${sp.name} · ${sp.desc}`, 6000);
+                else this._logSpecies(sp);
+            } else if (h.type === 'wonder') {
+                const w = this.planet.wonder;
+                if (w.found) this.env.ui?.hint(`${w.name} · ${w.desc}`, 7000);
+                const d = Math.hypot(w.x - this.controls.pos.x, w.z - this.controls.pos.z), k = (d - w.r - 1.5) / d;
+                if (k > 0) this.controls.walkTo([{ x: lerp(this.controls.pos.x, w.x, k), z: lerp(this.controls.pos.z, w.z, k) }]);
+            } else if (h.type === 'air') this.controls.walkTo([{ x: h.can.x, z: h.can.z }]);
             else if (h.type === 'ground' && this.planet.walkable(h.point.x, h.point.z)) this.controls.walkTo([{ x: h.point.x, z: h.point.z }]);
             return h;
         }
@@ -1379,7 +1641,13 @@ export class Rocket {
             if (!h) return null;
             const i = this.info;
             if (h.type === 'beacon') return { icon: '\u{1F4E1}', kicker: i.name, title: 'The recall beacon', desc: 'Where the transporter put you down, and where it can find you again.', cta: `${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} to beam back to the ship →`, accent: '#7ae8ff' };
-            if (h.type === 'pilot') return { icon: '\u{1F468}‍\u{1F680}', kicker: i.name, title: this.planet.pilot.found ? 'J. Starling, pilot of the Silver Comet' : 'Someone in a spacesuit', desc: this.planet.pilot.found ? 'Still sitting against the stone, still watching the sky. The flight log is in their lap.' : 'Sitting against a stone, very still, with a flag planted beside them.', cta: this.planet.pilot.found ? 'Click to read the flight log →' : 'Click to go closer →', accent: ROCKET_ACCENT };
+            const verb = matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click';
+            if (h.type === 'air') return { icon: '\u{1FAE7}', kicker: 'Out of the Comet’s hold', title: 'An air canister', desc: 'Green, dented and full. The transporter dropped it here.', cta: `${verb} to go and get it →`, accent: '#6aff8a' };
+            if (h.type === 'wonder') {
+                const w = this.planet.wonder;
+                return { icon: '\u{1F320}', kicker: i.name, title: w.found ? w.name : 'Something tall', desc: w.found ? w.desc : 'Too far off to make out. It would be worth the air.', cta: w.found ? undefined : `${verb} to walk over →`, accent: i.accent };
+            }
+            if (h.type === 'pilot') return { icon: '\u{1F468}‍\u{1F680}', kicker: i.name, title: this.planet.pilot.found ? 'J. Starling, pilot of the Silver Comet' : 'Someone in a spacesuit', desc: this.planet.pilot.found ? 'Still sitting against the stone, still watching the sky. The flight log is in their lap.' : 'Sitting against a stone, very still, with a flag planted beside them.', cta: this.planet.pilot.found ? `${verb} to read the flight log →` : `${verb} to go closer →`, accent: ROCKET_ACCENT };
             if (h.type === 'creature') {
                 const sp = h.c.sp;
                 return { icon: { strider: '\u{1F98C}', grazer: '\u{1F995}', hopper: '\u{1F407}', floater: '\u{1FAB8}', flyer: '\u{1F985}', crawler: '\u{1F41B}' }[sp.plan], kicker: `${i.name} · native life`, title: sp.name, desc: sp.desc, accent: '#' + sp.accent.getHexString() };
