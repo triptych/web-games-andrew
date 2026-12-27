@@ -1410,7 +1410,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 .claw-hud { position: fixed; inset: 0; z-index: 7; pointer-events: none; font-family: "Press Start 2P", ui-monospace, monospace; }
 .claw-top { position: absolute; top: calc(64px + var(--safe-t)); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; margin: 0; }
 .claw-time { display: grid; place-items: center; min-width: 64px; height: 44px; padding: 0 10px; border: 2px solid #ff6ac0; border-radius: 8px; background: rgba(6, 3, 18, 0.85); color: #ffe94a; font-size: 18px; box-shadow: 0 0 14px rgba(255, 106, 192, 0.4); }
-.claw-say { font-size: clamp(16px, 3.6vw, 30px); color: #ffe94a; text-shadow: 0 0 12px #ff6ac0, 3px 3px 0 #2a0a4a; }
+.claw-say { white-space: nowrap; font-size: clamp(16px, 2.4vw, 26px); color: #ffe94a; text-shadow: 0 0 12px #ff6ac0, 3px 3px 0 #2a0a4a; }
 .claw-say:not(:empty) { padding: 0.3em 0.5em; border-radius: 10px; background: rgba(6, 3, 18, 0.72); }
 .claw-say.miss { color: #c8c8e0; text-shadow: 0 0 8px #6a6aa0, 3px 3px 0 #1a0a2a; }
 .claw-say.win { animation: bowl-pop 0.4s ease-out; }
@@ -1443,7 +1443,6 @@ body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
     .claw-hint { bottom: calc(146px + var(--safe-b)); font-size: 0.82rem; }
     .claw-pad { gap: 10px; }
     .claw-top { flex-direction: column; gap: 8px; }
-    .claw-say { white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .fortune-card, .claw-say.win { animation: none; } }
 .claw-pad .btn:not(.btn-primary) { background: rgba(6, 3, 18, 0.85); border-color: #ff6ac0; }

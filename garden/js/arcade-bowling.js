@@ -256,7 +256,7 @@ export class Bowling {
         const P = this.plan;
         const n = this.lanes.length;
         const laneTex = laneTexture();
-        const boards = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.32, metalness: 0, color: 0xf0e0c8 });
+        const boards = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.42, metalness: 0, color: 0xf0e0c8 });
         const approachMat = new THREE.MeshStandardMaterial({ map: laneTex, roughness: 0.3, color: 0xd8c0a0 });
         const gutterMat = new THREE.MeshStandardMaterial({ color: 0x1a1a24, roughness: 0.3, metalness: 0.6, side: THREE.DoubleSide });
         const capMat = new THREE.MeshStandardMaterial({ color: 0x1c1830, roughness: 0.5, metalness: 0.1 });

@@ -248,7 +248,7 @@ export class FortuneTeller {
         box(W + 0.06, 0.05, D + 0.06, 0, 0.025, 0, gold);
         box(W + 0.06, 0.05, D + 0.06, 0, BASE_H, 0, gold);
         const front = new THREE.Mesh(new THREE.PlaneGeometry(0.78, 0.585), new THREE.MeshStandardMaterial({ map: ctex(frontCanvas()), roughness: 0.6, emissive: 0xffffff, emissiveMap: ctex(frontCanvas()), emissiveIntensity: 0.22 }));
-        front.position.set(0, 0.42, D / 2 + 0.002);
+        front.position.set(0, 0.42, D / 2 + 0.008);
         g.add(front);
         // the brass ticket slot and the big brass button
         box(0.22, 0.06, 0.05, 0, 0.8, D / 2 + 0.02, gold);
@@ -278,7 +278,7 @@ export class FortuneTeller {
         box(W + 0.06, 0.05, D + 0.06, 0, TOP + 0.025, 0, brass);
         box(W, 0.5, 0.16, 0, TOP + 0.3, -0.05, lacquer);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.12, (W - 0.12) * 0.375), new THREE.MeshBasicMaterial({ map: ctex(marqueeCanvas()), toneMapped: false, color: 0xcccccc }));
-        sign.position.set(0, TOP + 0.3, 0.032);
+        sign.position.set(0, TOP + 0.3, 0.038);
         g.add(sign);
         const bulbs = [];
         for (let k = 0; k < 9; k++) bulbs.push([-W / 2 + 0.04 + (k / 8) * (W - 0.08), TOP + 0.56]);

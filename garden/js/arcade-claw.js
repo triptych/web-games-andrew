@@ -135,7 +135,7 @@ export class ClawMachine {
             pt.needsUpdate = true;
         });
         const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.5, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.2 }));
-        panel.position.set(0.2, 0.42, D / 2 + 0.002);
+        panel.position.set(0.2, 0.42, D / 2 + 0.008);
         g.add(panel);
         box(0.36, 0.34, 0.03, CHUTE.cx, 0.3, D / 2 - 0.005, new THREE.MeshStandardMaterial({ color: 0x14081a, roughness: 0.8 }));
         for (const [w, h, x, y] of [[0.4, 0.03, CHUTE.cx, 0.485], [0.4, 0.03, CHUTE.cx, 0.115], [0.03, 0.4, CHUTE.cx - 0.19, 0.3], [0.03, 0.4, CHUTE.cx + 0.19, 0.3]]) box(w, h, 0.04, x, y, D / 2 + 0.005, chrome);
@@ -190,7 +190,7 @@ export class ClawMachine {
             m.renderOrder = 3;
             g.add(m);
         }
-        box(cw, 0.022, cd, (CHUTE.x0 + CHUTE.x1) / 2, BASE_H + 0.012, (CHUTE.z0 + CHUTE.z1) / 2, new THREE.MeshBasicMaterial({ color: 0x050208 }));
+        box(cw, 0.026, cd, (CHUTE.x0 + CHUTE.x1) / 2, BASE_H + 0.014, (CHUTE.z0 + CHUTE.z1) / 2, new THREE.MeshBasicMaterial({ color: 0x050208 }));
         // the top: a lit header, the sign and a row of chasing bulbs
         box(W + 0.02, 0.06, D + 0.02, 0, CASE_TOP + 0.03, 0, brushed);
         box(W, 0.36, D * 0.6, 0, CASE_TOP + 0.24, 0.2 - D * 0.2, pink);
