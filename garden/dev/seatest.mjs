@@ -3,7 +3,8 @@
  * to the fountain and clicks the sub, climbs in, steers with the keys and the
  * helm buttons, travels far enough that the floor is rebuilt round it, checks
  * the creatures and their cards, dives at night with the lamp, surfaces, and
- * goes down again (the sea is rebuilt). Then a touch-only phone in portrait
+ * goes down again (the sea is rebuilt). Opens the sea log, sets a course from
+ * it and follows the arrow to what it promised. Then a touch-only phone in portrait
  * presses the on-screen helm. Fails on any console or page error. Needs
  * ?debug (the harness handle).
  *
@@ -72,7 +73,7 @@ if (!ONLY || ONLY === 'desktop') {
     check(await G(`g.fountainSub.a !== ${a0}`), 'it circles the fountain');
 
     // stand by the fountain, look at the sub and click it
-    await G('(() => { const s = g.fountainSub.stand; g.controls.teleport(s.x, s.z, s.yaw); g.controls.pitch = -0.35; })()');
+    await G('(() => { const s = g.fountainSub.stand; g.controls.teleport(s.x, s.z, s.yaw); g.controls.pitch = -0.35; g.fountainSub.a = g.fountainSub.berth + 1.9; })()');
     await frames(20);
     await shot('0-fountain');
     const xy = await page.evaluate(() => {
@@ -83,7 +84,10 @@ if (!ONLY || ONLY === 'desktop') {
     check(xy.z < 1 && xy.x > 0 && xy.x < 1280 && xy.y > 0 && xy.y < 720, 'the submarine is in view from the rim');
     const hit = await G(`g.pick(${xy.x}, ${xy.y})?.type`);
     check(hit === 'sub', `the pick finds the submarine (got ${hit})`);
+    // over on the far side, it comes round to the rim first (the camera used to fly through the column)
     await page.mouse.click(xy.x, xy.y);
+    await until('g.diving?.t > 0', 120000);
+    check(await G('g.fountainSub.alongside'), 'the submarine comes alongside before you climb in');
     await until('g.diving?.phase === "view" && g.undersea?.active', 120000);
     check(errors.length === 0, 'climbing in builds the sea without errors');
     await frames(10);
@@ -126,6 +130,85 @@ if (!ONLY || ONLY === 'desktop') {
     await page.keyboard.press('b');
     check(!(await G('g.undersea.lampOn')), 'B switches it off');
 
+    // a button clicked with the mouse must not swallow the Space that follows it
+    await page.click('#sea-slower');
+    await page.keyboard.down('Space');
+    await frames(3);
+    const spaced = await G('({ thr: g.undersea.sub.throttle, up: g.undersea.keys.has(" ") })');
+    await page.keyboard.up('Space');
+    check(spaced.thr === 2 && spaced.up, 'Space still rises after a helm button was clicked');
+
+    // the song goes only through the submarine's own fader, so surfacing silences it
+    check(await page.evaluate(() => {
+        const s = window.__garden.undersea.sound, was = AudioNode.prototype.connect;
+        if (!s.built) return true;
+        let leak = false;
+        AudioNode.prototype.connect = function (to, ...a) { if (to === s.audio.reverb) leak = true; return was.call(this, to, ...a); };
+        s.whale(0.01);
+        AudioNode.prototype.connect = was;
+        return !leak;
+    }), 'whale song stops with the dive');
+
+    // the sea log: what is down here, and an arrow to it
+    await page.keyboard.press('j');
+    check(await page.isVisible('#sea-book') && (await page.locator('.sb-row').count()) === 22, 'J opens the sea log, with every creature and find in it');
+    check((await page.locator('.sb-row.unmet[data-id="garibaldi"]').innerText()).includes('kelp'), 'something not met yet says where it lives');
+    await page.click('.sb-row.unmet[data-id="garibaldi"]');
+    check(await page.isHidden('#sea-book') && await page.isVisible('#sea-course') && await G('g.undersea.course?.id') === 'garibaldi', 'choosing it sets a course');
+    /** Follow the arrow, in fixed steps, until the course is run. */
+    const follow = (id, limit) => page.evaluate(([id, limit]) => {
+        const u = window.__garden.undersea;
+        let t = u.uni.uTime.value, s = 0;
+        for (; s < limit && !u.log[id]; s += 0.1) {
+            const c = u.course, to = c && (c.item?.pos || c.at);
+            for (const k of ['a', 'd', 'r', 'c']) u.keys.delete(k);
+            if (to) {
+                const dx = to.x - u.sub.pos.x, dz = to.z - u.sub.pos.z;
+                const b = Math.atan2(-dx, -dz) - u.sub.yaw, off = Math.atan2(Math.sin(b), Math.cos(b));
+                if (Math.abs(off) > 0.08) u.keys.add(off > 0 ? 'a' : 'd');
+                if (to.y !== undefined && Math.hypot(dx, dz) < 45 && Math.abs(to.y - u.sub.pos.y) > 1) u.keys.add(to.y < u.sub.pos.y ? 'c' : 'r');
+            }
+            u.sub.throttle = c?.item ? 3 : 4;
+            u.update(0.1, t += 0.1, u.camera, 0);
+        }
+        u.keys.clear();
+        return u.log[id] ? Math.round(s) : null;
+    }, [id, limit]);
+    for (const id of ['garibaldi', 'clown', 'bottle']) {
+        await G(`(() => { delete g.undersea.log['${id}']; g.undersea.setCourse('${id}'); })()`);
+        const took = await follow(id, 400);
+        check(took !== null, `following the arrow finds the ${id} (${took} s)`);
+        check(await G('g.undersea.course === null'), 'and the course is done');
+    }
+    // the whale comes close enough to be seen, and never through the hull
+    const pass = await page.evaluate(() => {
+        const u = window.__garden.undersea, out = [];
+        let t = u.uni.uTime.value;
+        for (let n = 0; n < 5; n++) {
+            u.life.clear();
+            u.sub.throttle = 2;
+            const w = u.life.spawnSwimmer('humpback', u.sub.pos, u.fwd, 75, 1.2);
+            let near = Infinity;
+            for (let s = 0; s < 60; s += 0.1) {
+                u.update(0.1, t += 0.1, u.camera, 0);
+                near = Math.min(near, w.pos.distanceTo(u.sub.pos));
+            }
+            out.push(Math.round(near));
+        }
+        u.life.clear();
+        return out;
+    });
+    check(pass.every((d) => d > 5 && d < 32), `the whale passes close by (${pass.join(', ')} m)`);
+    // nothing is logged that the murk still hides
+    check(await page.evaluate(() => {
+        const u = window.__garden.undersea;
+        const it = u.life.spawnSwimmer('manta', u.sub.pos, u.fwd, u.scene.fog.far * 0.8, 0);
+        u._sightings(u.camera);
+        const early = it.logged;
+        u.life.clear();
+        return !early;
+    }), 'nothing is logged while the murk still hides it');
+
     // never into the floor or the rocks
     const clear = await page.evaluate(async () => {
         const g = window.__garden, u = g.undersea;
@@ -153,6 +236,24 @@ if (!ONLY || ONLY === 'desktop') {
     await frames(40);
     check(await G('g.undersea.life.items.every((it) => Math.hypot(it.pos.x - g.undersea.sub.pos.x, it.pos.z - g.undersea.sub.pos.z) < 260)'), 'animals left far behind are let go');
     await shot('2-far');
+
+    // coral leaves room for the finds
+    const buried = await page.evaluate(async () => {
+        const { buildChunk, seabedY, reefMaterial } = await import('./garden/js/sea-reef.js');
+        const { wonderAt, clearings } = await import('./garden/js/sea-wonders.js');
+        const mat = reefMaterial({ uTime: { value: 0 }, uCaustic: { value: 1 }, uGlow: { value: 0 } });
+        let n = 0, bad = 0;
+        for (let i = -20; i < 20; i++) for (let j = -20; j < 20; j++) {
+            const s = wonderAt(i, j);
+            if (!s || s.def.radius > 2) continue;
+            n++;
+            const ch = buildChunk(i, j, mat, 1, clearings(i, j)), p = ch.mesh.geometry.attributes.position;
+            for (let k = 0; k < p.count; k++) if (Math.hypot(p.getX(k) - s.x, p.getZ(k) - s.z) < 0.7 && p.getY(k) > seabedY(p.getX(k), p.getZ(k)) + 0.6 && p.getY(k) < seabedY(s.x, s.z) + 3) { bad++; break; }
+            ch.mesh.geometry.dispose();
+        }
+        return { n, bad };
+    });
+    check(buried.n > 5 && buried.bad === 0, `no coral or rock grows through the small finds (${buried.n} looked at)`);
 
     // every kind of floor can be built
     const kinds = await page.evaluate(async () => {
@@ -208,7 +309,9 @@ if (!ONLY || ONLY === 'desktop') {
         await page.click('#sea-card-close');
     }
     check(await G('Object.keys(g.undersea.log).length') >= 3, 'they are in the sea log');
-    check((await page.textContent('#sea-logcount')).startsWith(String(await G('Object.keys(g.undersea.log).length'))), 'the log dial counts them');
+    // (the log holds the rare finds too, which have a dial of their own)
+    const kindsMet = await page.evaluate(async () => (await import('./garden/js/sea-life.js')).SEA_LIFE.filter((s) => window.__garden.undersea.log[s.id]).length);
+    check((await page.textContent('#sea-logcount')).startsWith(`${kindsMet} /`), 'the log dial counts them');
 
     // schools and jellies, and the clownfish in their anemones
     await G(`(() => { const u = g.undersea; u.life.clear(); u.life.populate(u.sub.pos, u.fwd); })()`);
@@ -238,6 +341,7 @@ if (!ONLY || ONLY === 'desktop') {
     const pos = await G('({ x: g.controls.pos.x, z: g.controls.pos.z })');
     check(Math.hypot(pos.x - st.x, pos.z - st.z) < 0.5, 'Esc brings you back to the fountain');
     check(await page.isHidden('#sea'), 'the porthole is gone');
+    check(await page.evaluate(() => { const h = document.getElementById('hint'); return h.classList.contains('faded') || !/arrow|sea log/.test(h.textContent); }), 'and nothing said down there is still up');
     check(await G('g.undersea.chunks.size') === 0 && await G('g.undersea.life.items.length') === 0, 'the sea is let go');
     await until('g.fountainSub.state === "circle"', 300000);
     check(true, 'the submarine bobs up and carries on round the fountain');
@@ -306,6 +410,14 @@ if (!ONLY || ONLY === 'finds') {
         await page.click('#sea-card-close');
     }
     check((await page.textContent('#sea-finds')).startsWith(String(ids.length)), 'every find is counted on the dial');
+    // with the creatures too, the log is full: the toy flies a pennant from now on
+    await page.evaluate(async () => {
+        const { SEA_LIFE } = await import('./garden/js/sea-life.js'), u = window.__garden.undersea;
+        for (const s of SEA_LIFE) if (!u.log[s.id]) u._logIt(s);
+    });
+    await page.keyboard.press('Escape');
+    await until('!g.diving', 120000);
+    check(await G('g.fountainSub.model.userData.pennant.visible'), 'a full sea log earns the submarine its pennant');
     check(errors.length === 0, 'no errors among the finds');
     await ctx.close();
 }
@@ -319,7 +431,7 @@ if (!ONLY || ONLY === 'phone') {
     await until('g.diving?.phase === "view"', 120000);
     await frames(10);
     await shot('6-phone');
-    for (const sel of ['[data-hold="left"]', '[data-hold="right"]', '[data-hold="up"]', '[data-hold="down"]', '#sea-faster', '#sea-slower', '#sea-lamp', '#sea-leave']) {
+    for (const sel of ['[data-hold="left"]', '[data-hold="right"]', '[data-hold="up"]', '[data-hold="down"]', '#sea-faster', '#sea-slower', '#sea-lamp', '#sea-log-open', '#sea-log-kinds', '#sea-log-finds', '#sea-leave']) {
         const b = await page.locator(sel).boundingBox();
         check(b && b.x >= 0 && b.y >= 0 && b.x + b.width <= 390 && b.y + b.height <= 844 && b.height >= 40, `${sel} fits on a phone and is big enough to press`);
     }
@@ -331,6 +443,11 @@ if (!ONLY || ONLY === 'phone') {
     await frames(40);
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     check(await G(`g.undersea.sub.yaw > ${yaw0}`), 'holding ◀ by touch turns it');
+    await page.tap('#sea-log-open');
+    await page.locator('.sb-row.unmet').first().tap();
+    check(await G('!!g.undersea.course') && await page.isVisible('#sea-course'), 'a tap in the log sets a course');
+    await page.tap('#sea-course-stop');
+    check(await G('g.undersea.course') === null, 'and a tap on its × forgets it');
     await page.tap('#sea-leave');
     await until('!g.diving', 120000);
     check(errors.length === 0, 'no errors on a phone');

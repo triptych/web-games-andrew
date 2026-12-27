@@ -1376,10 +1376,18 @@ async function boot() {
     function diveUpdate(dt, t) {
         const d = diving;
         if (d.phase !== 'in') return;
+        fountainSub.hatch(hatchV);
+        // it comes round to the rim first: watch it, rather than lean out through the fountain's column
+        d.wait = (d.wait ?? 0) + dt;
+        if (!d.t && !fountainSub.alongside && d.wait < 5) {
+            tmpQ.setFromRotationMatrix(tmpM.lookAt(camera.position, hatchV, camera.up));
+            camera.quaternion.slerp(tmpQ, 1 - Math.exp(-3 * dt));
+            d.fromQ.copy(camera.quaternion);
+            return;
+        }
         d.t += dt;
         const k = Math.min(1, d.t / 1.9);
         const e = k * k * (3 - 2 * k);
-        fountainSub.hatch(hatchV);
         // just above the hatch, a touch back towards where you stood, looking down into it
         diveTo.set(d.from.x - hatchV.x, 0, d.from.z - hatchV.z).setLength(0.12).add(hatchV);
         diveTo.y += 0.35;
@@ -1416,7 +1424,7 @@ async function boot() {
             d.phase = 'view';
             ui.zone('Beneath the Moon Fountain', 'A whole sea, inside a fountain', '#7fe0ff');
             const touch = matchMedia('(pointer: coarse)').matches;
-            ui.hint(touch ? 'Hold the helm buttons to steer and dive · + and − on the telegraph for speed · drag to look · tap any creature' : 'W/S speed · A/D steer · Space/C rise and dive · B lamp · drag to look · click any creature · Esc to surface', 10000);
+            ui.hint(touch ? 'Hold the arrows to steer and dive · + and − for speed · Log: what lives here, and where' : 'Steer with W A S D · Space and C to rise and dive · J opens the sea log: what lives here, and where', 10000);
             setTimeout(() => ui.flash(false), 150);
         }
     }
@@ -2098,6 +2106,7 @@ async function boot() {
             if (Math.hypot(controls.pos.x - st.x, controls.pos.z - st.z) < 2.5) startDive();
             else {
                 subPending = true;
+                fountainSub.call();
                 controls.walkTo(controls.plan(st.x, st.z), st.yaw);
             }
         } else if (h.type === 'carousel') {
