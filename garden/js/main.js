@@ -399,6 +399,7 @@ async function boot() {
     const islandHeart = new THREE.Vector3(), ahead = new THREE.Vector3();
     const fireworksAim = () => {
         if (!entered) return islandHeart;
+        if (carousel.busy) return carousel.aimAhead(camera, ahead, SHOW_DIST);
         if (!riding()) return null;
         camera.getWorldDirection(ahead).setY(0).normalize();
         return ahead.multiplyScalar(SHOW_DIST).add(camera.position);
@@ -1942,7 +1943,7 @@ async function boot() {
         if (ui.blocking) return;
         // on the carousel, a click asks to get off
         if (carousel.busy) {
-            if (carousel.leave()) audio.click();
+            if (!carousel.grab(camera, { x, y }) && carousel.leave()) audio.click();
             return;
         }
         if (place === 'cove') return tapCove(x, y);
@@ -2275,21 +2276,45 @@ async function boot() {
     };
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && boat.flying) boat.skip();
-        // Esc, or trying to walk, asks to get off the carousel
-        if (carousel.busy && !e.repeat && ['escape', 'w', 'a', 's', 'd', 'arrowup', 'arrowdown', ' '].includes(e.key.toLowerCase())) {
-            if (e.key === ' ') e.preventDefault();
-            if (carousel.leave()) audio.click();
-        }
     });
+    // the carousel: Esc, or trying to walk, asks to get off; Space reaches for the ring; Enter climbs on what you face.
+    // It listens first (capture), so an Esc that closes a panel, or typing in the search box, doesn't end the ride.
+    addEventListener('keydown', (e) => {
+        if (!carousel.ok || e.repeat || e.ctrlKey || e.metaKey || e.altKey || ui.open || ui.cardGame || e.target.closest?.('input, textarea, select')) return;
+        const k = e.key.toLowerCase();
+        if ((k === ' ' || k === 'enter') && e.target.closest?.('button, a, summary')) return; // those press the button
+        if (carousel.busy) {
+            if (k === ' ') {
+                e.preventDefault();
+                carousel.grab(camera);
+            } else if (['escape', 'w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) && carousel.leave()) audio.click();
+        } else if (k === 'enter' && entered && !intro && !below && !diving && place === 'garden' && !transit && !trip && !riding() && !fishing.active && controls.enabled && carousel.near(controls.pos.x, controls.pos.z)) {
+            const idx = carousel.facing(camera);
+            if (idx < 0) return;
+            ui.tooltip(null);
+            carousel.mount(idx, camera, controls);
+        }
+    }, true);
+    let ringHints = 0;
     carousel.onEvent = (name, c) => {
+        const touch = matchMedia('(pointer: coarse)').matches;
+        carouselHintShown = true;
         if (name === 'mount') ui.hint(`Climbing onto ${c.name}, ${c.kind}…`, 2500);
         else if (name === 'ride') {
             // the carousel's own zone, so the banner for the creature isn't replaced by the place's
             zoneKey = 'The Starlight Carousel';
-            ui.zone(`${c.name}, ${c.kind}`, 'Hold on! Drag to look around · click or press Esc to get off', c.accent);
+            ui.zone(`${c.name}, ${c.kind}`, c.all ? 'That makes all eight. The carousel lights up for you' : touch ? 'Hold on! Drag to look around · tap to get off' : 'Hold on! Drag to look around · click or press Esc to get off', c.accent);
+        } else if (name === 'ringNear') {
+            if (ringHints++ < 2) ui.hint(touch ? 'Aurum’s ring arm is coming up · tap the ring as you pass' : 'Aurum’s ring arm is coming up · click the ring, or press Space, as you pass', 5000);
+        } else if (name === 'ring') {
+            ringHints = 9;
+            if (c.brass) {
+                ui.zone('The Brass Ring', c.total > 1 ? `Number ${c.total}. Aurum is beginning to worry` : 'Aurum guards it, and you caught it', '#ffcf5a');
+                ui.hint('The whole carousel turns to gold for you · it is steel again now, and every fourth is brass', 5000);
+            } else ui.hint(c.left > 0 ? `A steel ring! ${c.left} more and the brass one comes down` : 'A steel ring! The next one is brass', 4000);
         } else if (name === 'leave') ui.hint('The carousel is slowing down to let you off…', 4000);
         else if (name === 'off') {
-            ui.hint('Back on solid ground · click any creature to ride again', 5000);
+            ui.hint(`Back on solid ground · ${c.ridden < c.of ? `${c.ridden} of the ${c.of} creatures ridden` : 'all eight creatures ridden'} · ${touch ? 'tap' : 'click'} any of them to ride again`, 5000);
         }
     };
     canvas.addEventListener('pointerup', () => boat.skip());
@@ -2464,7 +2489,7 @@ async function boot() {
         }
         if (entered && !intro && !carouselHintShown && !below && !diving && place === 'garden' && !carousel.busy && carousel.near(controls.pos.x, controls.pos.z, 18)) {
             carouselHintShown = true;
-            ui.hint('The Starlight Carousel · click any creature to climb on and ride', 8000);
+            ui.hint(matchMedia('(pointer: coarse)').matches ? 'The Starlight Carousel · tap any creature to climb on and ride' : 'The Starlight Carousel · click any creature, or face one and press Enter, to climb on and ride', 8000);
         }
         if (subPending && entered && !intro && !controls.route) {
             subPending = false;
@@ -2656,7 +2681,7 @@ async function boot() {
                 else if (h?.type === 'panel') ui.tooltip(hologram.current, mouse.x, mouse.y, 'Click for details · [ ] to turn');
                 else if (h?.type === 'carousel') {
                     const c = carousel.info(h.idx);
-                    ui.note({ icon: c.icon, kicker: 'The Starlight Carousel', title: `${c.name}, ${c.kind}`, desc: c.desc, cta: 'Click to climb on and ride →', accent: c.accent }, mouse.x, mouse.y);
+                    ui.note({ icon: c.icon, kicker: 'The Starlight Carousel', title: `${c.name}, ${c.kind}`, desc: c.desc, cta: carousel.cta(h.idx), accent: c.accent }, mouse.x, mouse.y);
                 } else if (h?.type === 'gearHatch') {
                     ui.note({ icon: '⚙️', kicker: 'Behind the Great Gear', title: 'A trap door', desc: 'Iron, riveted, with a gear cast in its lid. It isn’t locked, and a cold draught comes up from below.', cta: 'Click or step onto it →', accent: '#d8b070' }, mouse.x, mouse.y);
                 } else if (h?.type === 'well') {

@@ -301,6 +301,26 @@ export class CarouselMusic {
         for (let i = 0; i < 6; i++) this._tick(t + (i * BEAT) / 6, 0.03 + i * 0.012);
     }
 
+    /** A ring off the arm: a clink for steel, a run up the glockenspiel for the brass one. */
+    ring(brass) {
+        if (!this._ensure()) return;
+        const ctx = this.audio.ctx, t0 = ctx.currentTime + 0.01;
+        for (const [k, n] of (brass ? [86, 90, 93, 98, 102] : [98, 105]).entries()) {
+            const t = t0 + k * (brass ? 0.085 : 0.05), d = brass ? 1.3 : 0.45;
+            for (const [mul, v] of [[1, 0.07], [2.76, 0.025]]) {
+                const o = ctx.createOscillator();
+                o.frequency.value = midi(n) * mul;
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(0, t);
+                g.gain.linearRampToValueAtTime(v, t + 0.003);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+                o.connect(g).connect(this.audio.sfx);
+                o.start(t);
+                o.stop(t + d + 0.05);
+            }
+        }
+    }
+
     /** The operator's bell: ding-ding, and away we go (or: please wait for the ride to stop). */
     bell(times = 2) {
         if (!this._ensure()) return;

@@ -260,7 +260,7 @@ function horse(kit, k, { hind = true, mane = true, tail = true, ears = true } = 
     kit.add('gold', new THREE.TorusGeometry(0.1, 0.012, 6, 18), M([0, 0.72, 1.06], [0.65, 0, 0], [1, 1.05, 1]));
     kit.add('gold', new THREE.TorusGeometry(0.125, 0.012, 6, 18), M([0, 0.85, 0.89], [0.5, 0, 0], [1, 1.08, 1]));
     kit.ell(k.jewel || 'ruby', [0, 0.93, 1.0], [0.03, 0.03, 0.02], [0.5, 0, 0]);
-    for (const sd of [-1, 1]) kit.tube('gold', [[sd * 0.1, 0.72, 1.03], [sd * 0.16, 0.5, 0.7], [sd * 0.12, 0.42, 0.25]], 0.01, 10, 4);
+    for (const sd of [-1, 1]) kit.tube('gold', [[sd * 0.1, 0.72, 1.03], [sd * 0.16, 0.5, 0.7], [sd * 0.1, 0.43, 0.3], [sd * 0.02, 0.41, 0.19]], 0.01, 14, 4);
     kit.add('gold', new THREE.TorusGeometry(0.3, 0.018, 6, 24, Math.PI), M([0, 0.0, 0.4], [Math.PI / 2, 0, 0], [1, 1.17, 1]));
     kit.ell(k.jewel || 'ruby', [0, 0.0, 0.755], [0.045, 0.045, 0.03]);
 }
@@ -554,8 +554,10 @@ export const CREATURES = [
             crest.lineTo(0.75, 0);
             crest.lineTo(0, 0);
             const cg = flatShape(crest, 6);
-            kit.add('fin', cg, M([0, 1.0, 0.86], [Math.PI / 2, -Math.PI / 2, 0.95], [1, 1, 1]));
-            kit.add('fin', cg.clone(), M([0, 0.1, -0.5], [Math.PI / 2, -Math.PI / 2, 0.2], [0.9, 1, 1]));
+            // it stands up along the spine: from a point, the way `t` along the back, and up out of it `n`
+            const along = (p, t, n) => new THREE.Matrix4().makeBasis(V(t), V(n).cross(V(t)), V(n)).setPosition(...p);
+            kit.add('fin', cg, along([0, 0.95, 0.77], [0, -0.8, -0.6], [0, 0.6, -0.8]));
+            kit.add('fin', cg.clone(), along([0, 0.29, -0.47], [0, -0.55, -0.72], [0, 0.72, -0.55]));
             for (let i = 0; i < 7; i++) kit.ell('pearl', [0, 0.82 - i * 0.05, 1.05 - i * 0.05], [0.022, 0.022, 0.022]);
             saddle(kit, 'cloth');
         },
@@ -711,12 +713,65 @@ export const CREATURES = [
     },
 ];
 
+/** How dark it is, 0 to 1, for everything in the carved material. */
+export const carvedNight = { value: 0 };
+
+/**
+ * One material for every plain painted part. The colour, the polish and the glow
+ * (by day and after dark) are on the vertices, so a creature of nine or ten paints
+ * is one draw call instead of ten, and one more in the shadow map.
+ */
+const carved = (() => {
+    const m = std({ color: 0xffffff, roughness: 1, metalness: 1, emissive: 0xffffff, vertexColors: true });
+    m.onBeforeCompile = (sh) => {
+        sh.uniforms.uNight = carvedNight;
+        sh.vertexShader = sh.vertexShader
+            .replace('#include <common>', '#include <common>\nattribute vec4 aSurf;\nattribute vec3 aGlow;\nuniform float uNight;\nvarying vec2 vSurf;\nvarying vec3 vGlow;')
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = aSurf.xy;\nvGlow = aGlow * mix(aSurf.z, aSurf.w, uNight);');
+        sh.fragmentShader = sh.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec2 vSurf;\nvarying vec3 vGlow;')
+            .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.x;')
+            .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.y;')
+            .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vGlow;');
+    };
+    m.customProgramCacheKey = () => 'carousel-carved';
+    return m;
+})();
+
+/** Moves every plain opaque paint in the kit into the carved material; textured, see-through and two-sided ones stay. */
+function carve(kit, mats) {
+    const all = [];
+    for (const [key, list] of kit.batch.parts) {
+        const m = mats[key];
+        if (!m || m.map || m.transparent || m.side !== THREE.FrontSide || m === kit.sky) continue;
+        const n = kit.night.find((e) => e.mat === m);
+        const surf = [m.roughness, m.metalness, n?.day ?? m.emissiveIntensity, n?.night ?? m.emissiveIntensity];
+        for (const g of list) {
+            const count = g.attributes.position.count;
+            const fill = (name, v) => {
+                const arr = new Float32Array(count * v.length);
+                for (let i = 0; i < arr.length; i++) arr[i] = v[i % v.length];
+                g.setAttribute(name, new THREE.BufferAttribute(arr, v.length));
+            };
+            fill('color', m.color.toArray());
+            fill('aSurf', surf);
+            fill('aGlow', m.emissive.toArray());
+            all.push(g);
+        }
+        kit.batch.parts.delete(key);
+        if (n) kit.night.splice(kit.night.indexOf(n), 1);
+    }
+    kit.batch.parts.set('carved', all);
+    mats.carved = carved;
+}
+
 /** Builds a creature: { group, info, night: [{ mat, day, night }], sky?: the night-sky material }. */
 export function buildCreature(info, shared = sharedMaterials()) {
     const kit = new Kit();
     const mats = { ...shared };
     kit.night = [];
     info.build(kit, mats);
+    carve(kit, mats);
     const group = kit.build(mats);
     return { group, info, night: kit.night, sky: kit.sky ?? null };
 }
