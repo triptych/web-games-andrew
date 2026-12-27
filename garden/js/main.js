@@ -793,6 +793,7 @@ async function boot() {
     };
 
     const ZONES = {
+        station: ['Cinderpeak Station', 'Railway to the Heartfire', '#ff9a4a'],
         gallery: ['The Old Gallery', 'Timber, lantern-light and hot stone', '#ffb060'],
         crossing: ['The Molten River', 'Hold on to your hat', '#ff6a2a'],
         descent: ['The Spiral Drop', 'Down and round and down', '#ff7a3a'],
@@ -816,17 +817,29 @@ async function boot() {
             mine = null;
             return false;
         }
+        // what is put off a moment must not happen to a mine that is gone (you can leave by the map at any time)
+        const m = mine;
+        const later = (fn, ms) => setTimeout(() => mine === m && fn(), ms);
         mine.onEvent = (name, data) => {
             if (name === 'board') {
-                mineAudio ??= new MineAudio(audio);
+                if (!mineAudio?.ctx) mineAudio = new MineAudio(audio);
                 mineAudio.start();
                 duckMusic(true);
                 mineAudio.clang(2);
             } else if (name === 'roll') {
-                if (data.dir > 0) ui.hint('Hold on · drag to look around', 7000);
+                const touch = matchMedia('(pointer: coarse)').matches;
+                ui.hint(touch ? 'Hold on · drag to look around · tap to ring the bell' : `Hold on · drag to look around · W to hurry, S to brake · Space rings the bell · Esc skips to the ${data.dir > 0 ? 'Heartfire' : 'station'}`, 9000);
+            } else if (name === 'ring') {
+                mineAudio?.ring(data.gems);
+            } else if (name === 'skip') {
+                ui.fadeBlack(true);
+                later(() => {
+                    m.jump();
+                    if ((m.dir > 0) === (place === 'mine')) ui.fadeBlack(false);   // else the way in or out lifts it
+                }, 400);
             } else if (name === 'enter') {
                 ui.fadeBlack(true);
-                setTimeout(() => {
+                later(() => {
                     mine.scene.add(mine.cart.group);
                     setBelow(true, 'mine');
                     place = 'mine';
@@ -834,7 +847,7 @@ async function boot() {
                 }, 300);
             } else if (name === 'leave') {
                 ui.fadeBlack(true);
-                setTimeout(() => {
+                later(() => {
                     world.root.add(mine.cart.group);
                     setBelow(false);
                     place = 'cove';
@@ -846,7 +859,7 @@ async function boot() {
                 if (z && z[0]) ui.zone(z[0], z[1], z[2]);
             } else if (name === 'ledge') {
                 mineAudio?.brake(1);
-                setTimeout(() => {
+                later(() => {
                     const sp = mine.ledgeSpawn();
                     mine.stepOut(camera, new THREE.Vector3(sp.x, mine.ledgeY() + 1.65, sp.z), sp.yaw, () => {
                         controls.seated = false;
@@ -858,7 +871,7 @@ async function boot() {
                 }, 900);
             } else if (name === 'station') {
                 mineAudio?.brake(1);
-                setTimeout(() => {
+                later(() => {
                     const ps = volcano.platformStand;
                     mine.stepOut(camera, new THREE.Vector3(ps.x, volcano.world.walkHeight(ps.x, ps.z) + 1.65, ps.z), ps.yaw, () => {
                         controls.seated = false;
@@ -897,6 +910,7 @@ async function boot() {
         setTimeout(() => {
             const ok = prepareMine();
             place = 'cove';
+            volcano.trim(scene, true);
             controls.world = volcano.world;
             const sp = volcano.spawn;
             controls.teleport(sp.x, sp.z, sp.yaw);
@@ -937,6 +951,7 @@ async function boot() {
         document.getElementById('hud').hidden = false;
         document.getElementById('fade').classList.remove('on', 'dark');
         place = 'garden';
+        volcano.trim(scene, false);
         controls.world = world;
         camera.fov = baseFov();
         camera.updateProjectionMatrix();
@@ -2177,13 +2192,16 @@ async function boot() {
     };
     /** Taps at the foot of Cinderpeak: the cart, the dais, or the ground. */
     function tapCove(x, y) {
+        if (controls.seated) return mine?.ring();
         const h = pick(x, y);
         if (!h) return;
         if (h.type === 'cart') {
             audio.click();
+            cartArmed = true;   // asked for: no need to have walked off first
             controls.walkTo([{ x: volcano.cartPos.x, z: volcano.cartPos.z }]);
         } else if (h.type === 'dais') {
             audio.click();
+            daisArmed = true;
             controls.walkTo([{ x: volcano.dais.x, z: volcano.dais.z }]);
         } else if (h.type === 'ground' && h.t < 90) {
             ui.marker(x, y);
@@ -2193,6 +2211,7 @@ async function boot() {
 
     /** Taps on the cliff over the lava: the cart, or a place to stand. */
     function tapMine(x, y) {
+        if (controls.seated) return mine?.ring();
         if (!mine || mine.state !== 'free') return;
         ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
         ray.setFromCamera(ndc, camera);
@@ -2200,6 +2219,7 @@ async function boot() {
         if (!h) return;
         if (h.type === 'cart') {
             audio.click();
+            cartArmed = true;
             controls.walkTo([{ x: mine.cart.group.position.x, z: mine.cart.group.position.z }]);
         } else {
             ui.marker(x, y);
