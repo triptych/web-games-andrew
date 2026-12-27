@@ -301,7 +301,7 @@ export class Planet {
         // (a dark ground under a dark sky gets more of it: you have to be able to see your feet)
         const skyL = night ? C('#5a6aa8') : hor.clone().lerp(zen, 0.5);
         const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
-        const need = B.airless ? 1 : clamp(0.055 / Math.max(0.002, lum(skyL) * (lum(pal.g0) + lum(pal.g1)) * 0.5 * (night ? 0.85 : 0.9) + (night ? 0 : 0.02 * dim * (golden ? 0.4 : 1))), 1, 5);
+        const need = B.airless ? 1 : clamp((night ? 0.055 : 0.1) / Math.max(0.002, lum(skyL) * (lum(pal.g0) + lum(pal.g1)) * 0.5 * (night ? 0.85 : 0.9) + (night ? 0 : 0.02 * dim * (golden ? 0.4 : 1))), 1, 7);
         const hemi = new THREE.HemisphereLight(skyL, pal.g0.clone().multiplyScalar(0.6), (night ? 0.85 : B.airless ? 0.6 : 0.9) * (event === 'rain' ? 0.85 : 1) * need);
         scene.add(hemi);
         if (night && bodies[0]) {
