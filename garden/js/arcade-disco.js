@@ -6,10 +6,12 @@
 
 import * as THREE from 'three';
 import { glowSprite } from './textures.js';
-import { PIXEL_FONT } from './arcade-screens.js';
+import { mergeStatic } from './arcade-merge.js';
+import { PIXEL_FONT, onPixelFont } from './arcade-screens.js';
 import { TAU, rng } from './util.js';
 
 export const FLOOR_Y = 0.07;
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;   // no flashing: the floor keeps to its slow wash
 
 const BEAM_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }';
 // vUv.y can land a hair past 1.0 at the cone's open end, and pow() of a negative base is NaN on
@@ -36,6 +38,7 @@ export class Disco {
         this._beams();
         this._jukebox();
         this._speakers();
+        mergeStatic(this.group, [this.mirror]);
     }
 
     _floor() {
@@ -83,19 +86,15 @@ export class Disco {
             const a = r() * TAU, s = Math.sqrt(1 - yy * yy);
             this.dirs.push(new THREE.Vector3(Math.cos(a) * s, yy, Math.sin(a) * s));
         }
-        const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
-        for (let i = 0; i < N; i++) {
-            const c = new THREE.Color().setHSL(r() < 0.6 ? 0 : r(), r() < 0.6 ? 0 : 0.8, 0.85);
-            col.set([c.r, c.g, c.b], i * 3);
-        }
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        this.speckMat = new THREE.PointsMaterial({ size: 0.24, map: glowSprite(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.6 });
-        this.specks = new THREE.Points(g, this.speckMat);
+        // each is a patch of light lying on whatever it lands on
+        this.specks = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: glowSprite(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, opacity: 0.6, side: THREE.DoubleSide }), N);
+        this.speckMat = this.specks.material;
+        this.speckSize = this.dirs.map(() => r.range(0.16, 0.34));
+        const c = new THREE.Color();
+        for (let i = 0; i < N; i++) this.specks.setColorAt(i, r() < 0.6 ? c.setHSL(0, 0, 0.85) : c.setHSL(r(), 0.8, 0.8));
+        this.specks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         this.specks.frustumCulled = false;
         this.group.add(this.specks);
-        this.v = new THREE.Vector3();
     }
 
     _beams() {
@@ -176,19 +175,7 @@ export class Disco {
         this.discLabel = label.material;
         add(new THREE.CircleGeometry(0.34, 28, 0, Math.PI), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, roughness: 0.05, depthWrite: false }), 0, 1.02, 0.312);
         // the title strips: a little card for every song
-        const c = Object.assign(document.createElement('canvas'), { width: 256, height: 128 });
-        const ctx = c.getContext('2d');
-        ctx.fillStyle = '#f4ecd8';
-        ctx.fillRect(0, 0, 256, 128);
-        ctx.fillStyle = '#c0203a';
-        ctx.font = `7px ${PIXEL_FONT}`;
-        ctx.textBaseline = 'middle';
-        for (let k = 0; k < 8; k++) {
-            const x = (k % 2) * 128 + 6, y = Math.floor(k / 2) * 32 + 16;
-            ctx.strokeStyle = '#c0203a';
-            ctx.strokeRect(x - 2, y - 12, 120, 24);
-            ctx.fillText(`${String.fromCharCode(65 + Math.floor(k / 2))}${(k % 2) + 1}`, x + 2, y);
-        }
+        const c = Object.assign(document.createElement('canvas'), { width: 512, height: 256 });
         this.cardCanvas = c;
         this.cardTex = new THREE.CanvasTexture(c);
         this.cardTex.colorSpace = THREE.SRGBColorSpace;
@@ -207,21 +194,33 @@ export class Disco {
     /** Writes the song names onto the title strips. */
     setSongs(songs) {
         const ctx = this.cardCanvas.getContext('2d');
-        ctx.fillStyle = '#1a1020';
-        ctx.font = `6px ${PIXEL_FONT}`;
-        songs.slice(0, 8).forEach((s, k) => {
-            const x = (k % 2) * 128 + 24, y = Math.floor(k / 2) * 32 + 16;
-            ctx.fillText(s.title.toUpperCase().slice(0, 15), x, y - 3);
-            ctx.fillStyle = '#6a4060';
-            ctx.fillText(s.artist.toUpperCase().slice(0, 15), x, y + 6);
-            ctx.fillStyle = '#1a1020';
-        });
-        this.cardTex.needsUpdate = true;
+        const draw = () => {
+            ctx.fillStyle = '#f4ecd8';
+            ctx.fillRect(0, 0, 512, 256);
+            ctx.textBaseline = 'middle';
+            ctx.strokeStyle = '#c0203a';
+            ctx.lineWidth = 2;
+            songs.slice(0, 8).forEach((s, k) => {
+                const x = (k % 2) * 256 + 8, y = Math.floor(k / 2) * 64 + 32;
+                ctx.strokeRect(x, y - 27, 240, 54);
+                ctx.fillStyle = '#c0203a';
+                ctx.font = `15px ${PIXEL_FONT}`;
+                ctx.fillText(`${String.fromCharCode(65 + Math.floor(k / 2))}${(k % 2) + 1}`, x + 8, y + 1);
+                ctx.fillStyle = '#1a1020';
+                ctx.font = `11px ${PIXEL_FONT}`;
+                ctx.fillText(s.title.toUpperCase().slice(0, 17), x + 46, y - 8, 188);
+                ctx.fillStyle = '#6a4060';
+                ctx.fillText(s.artist.toUpperCase().slice(0, 17), x + 46, y + 12, 188);
+            });
+            this.cardTex.needsUpdate = true;
+        };
+        draw();
+        onPixelFont(draw);
     }
 
     _speakers() {
-        const cab = new THREE.MeshStandardMaterial({ color: 0x0d0d12, roughness: 0.7 });
-        const cone = new THREE.MeshStandardMaterial({ color: 0x222228, roughness: 0.5, metalness: 0.2 });
+        const cab = new THREE.MeshStandardMaterial({ color: 0x2c2440, roughness: 0.7 });
+        const cone = new THREE.MeshStandardMaterial({ color: 0x5a5670, roughness: 0.5, metalness: 0.2 });
         this.cones = [];
         for (const s of this.d.speakers) {
             const g = new THREE.Group();
@@ -251,12 +250,12 @@ export class Disco {
         const n = d.n;
         const playing = beat.playing;
         const b = playing ? beat.beat : t * 0.6;
-        const pulse = playing ? beat.pulse : 0.3 + 0.2 * Math.sin(t * 2);
+        const pulse = playing && !CALM ? beat.pulse : 0.3 + 0.2 * Math.sin(t * 2);
         // a new floor pattern every four bars
         const bar = Math.floor(b / 4);
         if (bar !== this.lastBar && bar % 4 === 0) {
             this.lastBar = bar;
-            this.pattern = playing ? (this.pattern + 1 + Math.floor(Math.random() * 4)) % 6 : 5;
+            this.pattern = playing && !CALM ? (this.pattern + 1 + Math.floor(Math.random() * 4)) % 6 : 5;
         }
         const pi = player && this.onFloor(player.x, player.z) ? { i: Math.floor((player.x - (d.x - d.half)) / d.tile), k: Math.floor((player.z - (d.z - d.half)) / d.tile) } : null;
         const c = this.col;
@@ -305,23 +304,43 @@ export class Disco {
         // the mirror ball turns; its specks are found by casting each facet's direction at the room
         this.spin += dt * (playing ? 0.55 : 0.18);
         this.mirror.rotation.y = this.spin;
-        const pos = this.specks.geometry.attributes.position;
+        const arr = this.specks.instanceMatrix.array;
         const h = this.hall, o = this.ballPos;
         const cs = Math.cos(this.spin), sn = Math.sin(this.spin);
         for (let i = 0; i < this.dirs.length; i++) {
             const dd = this.dirs[i];
             const dx = dd.x * cs - dd.z * sn, dz = dd.x * sn + dd.z * cs, dy = dd.y;
-            let tt = Infinity;
-            if (dy < 0) tt = Math.min(tt, (0.02 - o.y) / dy);
-            if (dy > 0) tt = Math.min(tt, (h.h - 0.02 - o.y) / dy);
-            if (dx > 0) tt = Math.min(tt, (h.x1 - 0.03 - o.x) / dx);
-            if (dx < 0) tt = Math.min(tt, (h.x0 + 0.03 - o.x) / dx);
-            if (dz > 0) tt = Math.min(tt, (h.z1 - 0.03 - o.z) / dz);
-            if (dz < 0) tt = Math.min(tt, (h.z0 + 0.03 - o.z) / dz);
-            if (tt > 16) pos.setXYZ(i, 0, -50, 0);
-            else pos.setXYZ(i, o.x + dx * tt, Math.max(o.y + dy * tt, FLOOR_Y + 0.01), o.z + dz * tt);
+            // the nearest of the six surfaces, and which way it faces (0 = x, 1 = y, 2 = z)
+            let tt = Infinity, axis = 1;
+            const hitAt = (v, ax) => {
+                if (v < tt) (tt = v), (axis = ax);
+            };
+            if (dy) hitAt(((dy < 0 ? 0.015 : h.h - 0.02) - o.y) / dy, 1);
+            if (dx) hitAt(((dx > 0 ? h.x1 - 0.03 : h.x0 + 0.03) - o.x) / dx, 0);
+            if (dz) hitAt(((dz > 0 ? h.z1 - 0.04 : h.z0 + 0.04) - o.z) / dz, 2);
+            const x = o.x + dx * tt, z = o.z + dz * tt;
+            let y = o.y + dy * tt;
+            if (axis === 1 && dy < 0 && Math.abs(x - d.x) < d.half + 0.12 && Math.abs(z - d.z) < d.half + 0.12) y = FLOOR_Y + 0.015;
+            const s = tt > 16 ? 0 : this.speckSize[i], q = i * 16;
+            // the plane's two sides along the surface, its normal out of it
+            arr[q] = axis === 0 ? 0 : s;
+            arr[q + 1] = 0;
+            arr[q + 2] = axis === 0 ? s : 0;
+            arr[q + 3] = 0;
+            arr[q + 4] = 0;
+            arr[q + 5] = axis === 1 ? 0 : s;
+            arr[q + 6] = axis === 1 ? s : 0;
+            arr[q + 7] = 0;
+            arr[q + 8] = axis === 0 ? 1 : 0;
+            arr[q + 9] = axis === 1 ? 1 : 0;
+            arr[q + 10] = axis === 2 ? 1 : 0;
+            arr[q + 11] = 0;
+            arr[q + 12] = x;
+            arr[q + 13] = y;
+            arr[q + 14] = z;
+            arr[q + 15] = 1;
         }
-        pos.needsUpdate = true;
+        this.specks.instanceMatrix.needsUpdate = true;
         this.speckMat.opacity = playing ? 0.7 + pulse * 0.3 : 0.45;
 
         // beams sweep the floor in time

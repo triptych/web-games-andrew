@@ -148,6 +148,51 @@ await until('!g.arcade.bowling.active && g.controls.enabled', 5000);
 check(true, 'Esc steps off the lane');
 check(await G('localStorage.getItem("garden.bowlBest") !== null || Object.keys(localStorage).some((k) => /bowlBest/.test(k))'), 'the best score is kept');
 
+// the rules, ball by ball: a rack cleared by the second ball is a spare even after a gutter ball, and it does not make a turkey
+const rules = await page.evaluate(async () => {
+    const { BowlingGame, frameMarks, isSplit } = await import('./garden/js/arcade-bowling.js');
+    const run = (rolls) => {
+        const g = new BowlingGame();
+        const marks = [];
+        let turkey = false, over = false;
+        for (const n of rolls) {
+            over ||= g.done;
+            marks.push(g.roll(n).mark || '-');
+            turkey ||= g.turkey;
+        }
+        return { total: g.total, done: g.done, over, turkey, last: marks.slice(-3).join(' '), tenth: frameMarks(g.frames[9], true).join('') };
+    };
+    const Z = Array(18).fill(0);
+    return {
+        perfect: run(Array(12).fill(10)), fives: run(Array(21).fill(5)), open: run(Array(20).fill(4)),
+        classic: run([10, 7, 3, 9, 0, 10, 0, 8, 8, 2, 0, 6, 10, 10, 10, 8, 1]),
+        lateSpare: run([...Z, 0, 10, 10]), strikeSpare: run([...Z, 10, 0, 10]), noTurkey: run([0, 10, 10, 10]),
+        splits: [[6, 9], [3, 9], [0, 6, 9], [5, 8], [6]].map(isSplit).join(),
+    };
+});
+check(rules.perfect.total === 300 && rules.perfect.done && !rules.perfect.over, 'twelve strikes are 300');
+check(rules.fives.total === 150 && rules.open.total === 80 && rules.classic.total === 167 && [rules.fives, rules.open, rules.classic].every((g) => g.done && !g.over), 'spares, open frames and a mixed game add up (150, 80, 167)');
+check(rules.lateSpare.last === '- spare strike' && rules.lateSpare.tenth === '-/X' && rules.lateSpare.total === 20, 'a gutter ball then all ten in the tenth is a spare, and earns one more ball');
+check(rules.strikeSpare.last === 'strike - spare' && rules.strikeSpare.tenth === 'X-/', 'a strike, a gutter ball and all ten is a spare too');
+check(!rules.noTurkey.turkey, 'a spare of ten pins does not count towards a turkey');
+check(rules.splits === 'true,true,false,false,false', 'the 7-10 and 4-10 are splits; with the head pin up, or neighbours, they are not');
+
+// step off part way through a game, and it waits on that lane
+await page.waitForTimeout(400);
+await G('g.arcade.startBowling(1)');
+await G('(() => { const b = g.arcade.bowling; b.u = 0.07; b.aim = 0; b.power = 0.7; b._release(); })()');
+await page.keyboard.press('Escape');
+await until('!g.arcade.bowling.active', 5000);
+const heldRolls = await G('g.arcade.bowling.held?.game.rolls.join()');
+check(!!heldRolls, `stepping off with the ball on its way counts the ball (${heldRolls}) and holds the game`);
+const upNow = await G('g.arcade.bowling.held.rack.filter((p) => !p.gone && !p.down && !p.out).length');
+await G('g.arcade.startBowling(1)');
+check((await G('g.arcade.bowling.game.rolls.join()')) === heldRolls && (await G('g.arcade.bowling.standingNow')) === upNow, `the lane takes the game up again, ${upNow} pins standing`);
+await G('g.arcade.stopBowling()');
+await G('g.arcade.startBowling(0)');
+check((await G('g.arcade.bowling.game.rolls.length')) === 0, 'another lane starts a new game');
+await G('g.arcade.stopBowling()');
+
 // the jukebox and the dance floor
 const juke = await G('(() => { const j = g.arcade.plan.jukebox, d = g.arcade.plan.disco; return { x: j.x, z: j.z, dx: d.x, dz: d.z }; })()');
 await G(`g.controls.teleport(${juke.x - 2.2}, ${juke.z}, ${-Math.PI / 2})`);
@@ -187,6 +232,15 @@ const pos = await G('({ x: g.controls.pos.x, z: g.controls.pos.z })');
 check(Math.hypot(pos.x - lh.x, pos.z - lh.z) < 1.5, 'the exit door leads back out to the lighthouse');
 check(await G('g.arcade.sound.song === null'), 'the music stops when you leave');
 await frames(10);
+// straight back out from where you come in: the door must not wait for you to walk away from it first
+await until('g.controls.enabled', 20000);
+await G('g.throughDoor(true, "arcade")');
+await until("g.roomKind === 'arcade'", 30000);
+await page.waitForTimeout(1200);
+await G('g.arcade.walkTo(g.arcade.exit.x, g.arcade.exit.z)');
+await until('!g.below && g.roomKind === null', 60000);
+check(true, 'the door lets you out again from the very spot you came in at');
+await frames(4);
 check(errors.length === 0, 'no console or page errors');
 console.log('arcade test passed');
 await browser.close();

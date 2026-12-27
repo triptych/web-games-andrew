@@ -154,10 +154,34 @@ await shot('6-won');
 await page.click('#claw-again');
 await until("g.arcade.claw.state === 'play'", 10000);
 check((await G('g.arcade.claw.toys.length')) === toys, 'a new plush drops in to fill the gap');
-await page.waitForTimeout(1200);
+check((await G('g.arcade.wonToys.children.length')) === 1, 'the won plush stands on the prize shelf');
+// a drop on bare floor says why nothing came up, and says it until the claw is moved
+await until('!g.arcade.claw.falling.length', 20000);
+await G('(() => { const C = g.arcade.claw; C._grabReal = C._grab; C._grab = function () { const t = this.toys; this.toys = []; const r = this._grabReal(); this.toys = t; return r; }; C.drop(); })()');
+await until("g.arcade.claw.state === 'grab'", 20000);
+await until("g.arcade.claw.state === 'play'", 60000);
+check((await page.textContent('#claw-say')) === 'NOTHING THERE!', 'a miss says why, and the message stays up into the next go');
+await G('(delete g.arcade.claw._grab, true)');
+// step back while the claw is down, and up to it again: it finishes its climb before it will drop
+await G('g.arcade.claw.drop()');
+await until('g.arcade.claw.claw.y < 1.6', 20000);
+await G('(g.arcade.stopClaw(), g.arcade.startClaw())');
+await until('g.arcade.claw.claw.y > 1.79', 20000);
+check((await G('g.arcade.claw.state')) === 'play', 'stepping back mid-drop and returning finds the claw ready at the top');
+// leave with a prize in the bin: it is yours, and the case is topped up
+await G('(g.arcade.claw._win(g.arcade.claw.toys[2]), true)');
 await page.keyboard.press('Escape');
 await until('!g.arcade.claw.active', 5000);
 check(await G('g.controls.enabled'), 'Esc steps back and hands the walking back');
+check(await G(`g.arcade.claw.prize === null && g.arcade.claw.toys.length === ${toys}`), 'a prize left in the bin goes to the shelf and the gap is filled');
+await until("g.arcade.claw.state === 'idle'", 30000);
+check(await page.isHidden('#claw-card'), 'and no card follows you out');
+// ask for a fortune and walk off to bowl: her card stays with her
+await G('g.arcade.fortune.ask()');
+await G('g.arcade.startBowling(0)');
+await page.waitForTimeout(5500);
+check(await page.isHidden('#fortune-card'), 'a fortune half told does not pop up over the bowling');
+await G('g.arcade.stopBowling()');
 
 check(errors.length === 0, 'no console errors' + (errors.length ? ':\n' + errors.join('\n') : ''));
 await browser.close();

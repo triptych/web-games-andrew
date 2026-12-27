@@ -1524,7 +1524,7 @@ async function boot() {
                     zoneKey = 'arcade';
                     if (!arcadeHintShown) {
                         arcadeHintShown = true;
-                        setTimeout(() => ui.hint('Every cabinet is a game from the garden · click one for its card · Madame Meridian tells fortunes and Plush Pier has a toy from every game · click a bowling lane to bowl · the jukebox takes requests · the door behind you leads out', 12000), 1400);
+                        setTimeout(() => ui.hint('Every cabinet is a game from the garden · fortunes and plush by the door · bowling to your left, the disco to your right', 12000), 1400);
                     }
                 } catch (e) {
                     console.error(e);

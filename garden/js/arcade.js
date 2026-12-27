@@ -12,14 +12,17 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { planArcade, walkablePlan, CAB_W, HALL_H } from './arcade-layout.js';
-import { buildAtlases, screenMaterial, marqueeMaterial, neonTexture, pixelFontReady, pixelFontLoaded, PIXEL_FONT } from './arcade-screens.js';
+import { buildAtlases, screenMaterial, marqueeMaterial, neonTexture, onPixelFont, PIXEL_FONT } from './arcade-screens.js';
 import { Bowling } from './arcade-bowling.js';
 import { Disco, FLOOR_Y } from './arcade-disco.js';
 import { ArcadeAudio, SONGS } from './arcade-audio.js';
 import { FortuneTeller } from './arcade-fortune.js';
 import { ClawMachine } from './arcade-claw.js';
+import { mergeStatic } from './arcade-merge.js';
+import { makeToy } from './arcade-toys.js';
 import { rng, store, esc, TAU } from './util.js';
 
+const CALM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NEON = ['#ff3fd0', '#30e8ff', '#ffe94a', '#5fff8f', '#b06bff', '#ff8a3a'];
 
 // ------------------------------------------------------------------ textures
@@ -285,6 +288,7 @@ export class Arcade {
         this._cabinets();
         this._signs();
         this._decor();
+        mergeStatic(this.root, [this.floor, this.mural]);
         this._lights();
         this.bowling = new Bowling({ plan, scene: this.scene, audio: this.sound, camera: env.camera, mats: env.mats });
         this.bowling.best = () => this.best;
@@ -299,8 +303,10 @@ export class Arcade {
         this.disco = new Disco({ plan, scene: this.scene, quality: env.quality });
         this.disco.setSongs(SONGS);
         this.fortune = new FortuneTeller({ plan, scene: this.scene, audio: this.sound, games: env.games, showCard: env.showCard });
-        this.claw = new ClawMachine({ plan, scene: this.scene, audio: this.sound, camera: env.camera, games: env.games, showCard: env.showCard });
+        this.claw = new ClawMachine({ plan, scene: this.scene, audio: this.sound, camera: env.camera, games: env.games, showCard: env.showCard, hint: (m) => env.ui.hint?.(m, 5000) });
         this.claw.onQuit = () => this.stopClaw();
+        this.claw.onWin = () => this._fillShelf();
+        this._fillShelf();
         this._grid();
         this._jukeDom();
         // while bowling the walking controls are off, so a click on the view is caught here
@@ -322,11 +328,11 @@ export class Arcade {
         this.spawn = plan.spawn;
         this.exit = plan.exit;
         // the pixel font may still be on its way; once it is here the screens are drawn again in it
-        if (!this.fontWasReady) {
-            pixelFontReady().then(() => {
-                if (!this.disposed && pixelFontLoaded()) this._redrawText();
-            });
-        }
+        onPixelFont(() => {
+            if (this.disposed) return;
+            this.atl.redraw();
+            for (const m of this.bowling.monitors) this.bowling._drawMonitor(m, this.bowling.lane?.i === m.lane ? this.bowling.game : null);
+        });
     }
 
     walkable(x, z) {
@@ -341,8 +347,15 @@ export class Arcade {
         const g = new THREE.Group();
         this.scene.add(g);
         this.root = g;
-        const carpet = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex(carpetCanvas(), w / 3.2, d / 3.2), roughness: 0.95 }));
-        carpet.position.set(cx, 0, cz);
+        // laid round the bowling lanes, not under them: the gutters and the pit are sunk below the floor
+        const { x0: lx0, x1: lx1, foulZ } = this.plan.bowling;
+        const strip = (x0, x1, z0, z1) => {
+            const p = new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, 0, (z0 + z1) / 2);
+            const uv = p.attributes.uv, pos = p.attributes.position;
+            for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i) / 3.2, -pos.getZ(i) / 3.2);
+            return p.toNonIndexed();
+        };
+        const carpet = new THREE.Mesh(mergeSimple([strip(hall.x0, lx0, hall.z0, foulZ), strip(lx1, hall.x1, hall.z0, foulZ), strip(hall.x0, hall.x1, foulZ, hall.z1)]), new THREE.MeshStandardMaterial({ map: tex(carpetCanvas()), roughness: 0.95 }));
         carpet.userData.kind = 'floor';
         g.add(carpet);
         this.floor = carpet;
@@ -367,6 +380,10 @@ export class Arcade {
         mural.position.set(0, HALL_H - 0.15 - mh / 2, hall.z0 + 0.03);
         g.add(mural);
         this.mural = mural;
+        onPixelFont(() => {
+            mural.material.map.image = muralCanvas(this.plan.cabinets.length);
+            mural.material.map.needsUpdate = true;
+        });
         // a neon tube along the top of every wall
         const tubes = [];
         for (const [len, x, z, ry, col] of [[w, cx, hall.z0 + 0.05, 0, 0], [w, cx, hall.z1 - 0.05, 0, 1], [d, hall.x0 + 0.05, cz, Math.PI / 2, 1], [d, hall.x1 - 0.05, cz, Math.PI / 2, 0]]) tubes.push({ len, x, z, ry, col, y: HALL_H - 0.1 });
@@ -382,19 +399,27 @@ export class Arcade {
         }
         // the door you came in by, and the EXIT sign over it
         const { door } = this.plan;
-        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.6, 0.12), new THREE.MeshStandardMaterial({ color: 0x1a1a22, metalness: 0.6, roughness: 0.4 }));
-        frame.position.set(door.x, 1.3, door.z);
-        g.add(frame);
-        const leaf = new THREE.Mesh(new THREE.BoxGeometry(1.3, 2.3, 0.06), this.env.mats?.darkWood ?? new THREE.MeshStandardMaterial({ color: 0x5a3a28 }));
-        leaf.position.set(door.x, 1.15, door.z - 0.07);
+        const add = (geo, mat, x, y, z) => {
+            const m = new THREE.Mesh(geo, mat);
+            m.position.set(door.x + x, y, door.z + z);
+            g.add(m);
+            return m;
+        };
+        const brass = new THREE.MeshStandardMaterial({ color: 0xd9a84a, metalness: 0.7, roughness: 0.4, emissive: 0x5a3a10, emissiveIntensity: 0.5 });
+        add(new THREE.BoxGeometry(1.7, 2.6, 0.12), new THREE.MeshStandardMaterial({ color: 0x4a3f78, metalness: 0.3, roughness: 0.5, emissive: 0x1a1238 }), 0, 1.3, 0);
+        const leaf = add(new THREE.BoxGeometry(1.3, 2.3, 0.06), new THREE.MeshStandardMaterial({ color: 0x9a5a34, roughness: 0.6, emissive: 0x4a200c, emissiveIntensity: 0.7 }), 0, 1.15, -0.07);
+        // a porthole with the island's daylight in it, a kick plate and a push bar: this is the way out
+        add(new THREE.CircleGeometry(0.24, 28).rotateY(Math.PI), new THREE.MeshBasicMaterial({ color: 0x9fdcff, toneMapped: false }), 0, 1.72, -0.104);
+        add(new THREE.TorusGeometry(0.25, 0.03, 8, 32), brass, 0, 1.72, -0.105);
+        add(new THREE.BoxGeometry(1.1, 0.3, 0.012), brass, 0, 0.2, -0.105);
+        add(new THREE.BoxGeometry(0.95, 0.06, 0.05), brass, 0, 1.05, -0.12);
         leaf.userData.kind = 'door';
-        g.add(leaf);
         this.doorMesh = leaf;
         const exit = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.3), new THREE.MeshBasicMaterial({ map: neonTexture('EXIT', '#ff2040', { w: 512, h: 128, size: 0.55 }), transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }));
         exit.position.set(door.x, 2.85, door.z - 0.08);
         exit.rotation.y = Math.PI;
         g.add(exit);
-        const welcome = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ map: neonTexture('INSERT COIN', '#ffe94a', { sub: 'ONE CABINET FOR EVERY GAME IN THE GARDEN', subColor: '#30e8ff' }), transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }));
+        const welcome = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.5), new THREE.MeshBasicMaterial({ map: neonTexture('INSERT COIN', '#ffe94a', { sub: 'ONE CABINET FOR EVERY GAME IN THE GARDEN', subColor: '#30e8ff' }), transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }));
         welcome.position.set(door.x, 4.2, door.z - 0.1);
         welcome.rotation.y = Math.PI;
         g.add(welcome);
@@ -404,7 +429,6 @@ export class Arcade {
         const cabs = this.plan.cabinets;
         const n = cabs.length;
         const parts = cabinetParts();
-        this.fontWasReady = pixelFontLoaded();
         this.atl = buildAtlases(cabs);
         const bodyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.1 });
         const trimMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.2 });
@@ -469,11 +493,15 @@ export class Arcade {
     }
 
     _signs() {
-        this.signMeshes = [];
-        for (const s of this.plan.signs) {
+        // a black backing board behind each sign, and the chains it hangs by
+        const nS = this.plan.signs.length, m4 = new THREE.Matrix4();
+        const boards = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 0.02), new THREE.MeshBasicMaterial({ color: 0x050308 }), nS);
+        const chains = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.008, 0.008, HALL_H - 3.4), new THREE.MeshBasicMaterial({ color: 0x333340 }), nS * 2);
+        this.root.add(boards, chains);
+        this.plan.signs.forEach((s, i) => {
             const label = s.genre.short.toUpperCase() + (s.part ? ` ${s.part + 1}` : '');
             const t = neonTexture(label, s.genre.accent, { w: 1024, h: 160, size: 0.4 });
-            const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+            const mat = new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false });
             const w = Math.max(3, s.w);
             for (const ry of [0, Math.PI]) {
                 const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * (160 / 1024)), mat);
@@ -481,16 +509,11 @@ export class Arcade {
                 m.rotation.y = ry;
                 this.root.add(m);
             }
-            // a black backing board and its chains
-            const board = new THREE.Mesh(new THREE.BoxGeometry(w + 0.1, w * (160 / 1024) + 0.1, 0.02), new THREE.MeshBasicMaterial({ color: 0x050308 }));
-            board.position.set(s.x, 3.25, s.z);
-            this.root.add(board);
-            for (const sx of [-1, 1]) {
-                const ch = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, HALL_H - 3.4), new THREE.MeshBasicMaterial({ color: 0x333340 }));
-                ch.position.set(s.x + sx * w * 0.42, (HALL_H + 3.4) / 2, s.z);
-                this.root.add(ch);
-            }
-        }
+            boards.setMatrixAt(i, m4.makeScale(w + 0.1, w * (160 / 1024) + 0.1, 1).setPosition(s.x, 3.25, s.z));
+            for (const sx of [0, 1]) chains.setMatrixAt(i * 2 + sx, m4.makeTranslation(s.x + (sx ? 1 : -1) * w * 0.42, (HALL_H + 3.4) / 2, s.z));
+        });
+        boards.computeBoundingSphere();
+        chains.computeBoundingSphere();
         const { bowling, disco, counter, hall } = this.plan;
         const big = (text, col, x, y, z, ry, w, opts = {}) => {
             const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: neonTexture(text, col, opts), transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -499,9 +522,9 @@ export class Arcade {
             this.root.add(m);
             return m;
         };
-        big('BOWL-O-RAMA', '#30e8ff', (bowling.x0 + bowling.x1) / 2, 5.0, bowling.headZ - 0.5, 0, Math.min(8, bowling.x1 - bowling.x0), { sub: 'STRIKE IT LUCKY', subColor: '#ff3fd0' });
+        big('BOWL-O-RAMA', '#30e8ff', (bowling.x0 + bowling.x1) / 2, 4.5, bowling.headZ - 0.45, 0, Math.min(8, bowling.x1 - bowling.x0), { sub: 'STRIKE IT LUCKY', subColor: '#ff3fd0' });
         big('DISCO', '#ff3fd0', disco.x, 4.6, hall.z0 + 0.06, 0, 6, { sub: 'JUKEBOX ON THE EAST WALL', subColor: '#ffe94a' });
-        big('PRIZES', '#5fff8f', (counter.x0 + counter.x1) / 2, 3.4, hall.z1 - 0.06, Math.PI, 4.5);
+        big('PRIZES', '#5fff8f', (counter.x0 + counter.x1) / 2, 3.5, hall.z1 - 0.06, Math.PI, 4.5, { sub: 'EVERY PLUSH YOU WIN AT PLUSH PIER', subColor: '#ffe94a' });
         big('JUKEBOX', '#ffe94a', this.plan.jukebox.x + 0.6, 3.3, this.plan.jukebox.z, -Math.PI / 2, 3);
     }
 
@@ -529,24 +552,34 @@ export class Arcade {
         this.root.add(top);
         const r = rng('prizes');
         const zBack = this.plan.hall.z1 - 0.35;
+        // a stand-in on every spot, dim, until a plush you have won takes its place
+        this.shelf = [];
+        const shelfM = new THREE.MeshStandardMaterial({ color: 0x4a3a86, roughness: 0.5 });
         for (let shelf = 0; shelf < 3; shelf++) {
-            const sh = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.04, 0.5), dark);
+            const sh = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.04, 0.5), shelfM);
             sh.position.set(cxm, 0.9 + shelf * 0.8, zBack);
-            this.root.add(sh);
-            for (let k = 0; k < Math.floor(cw / 0.4); k++) {
-                const col = new THREE.Color(r.pick(NEON));
-                const plush = new THREE.Mesh(new THREE.SphereGeometry(0.13 + r() * 0.06, 10, 8), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 }));
-                plush.position.set(counter.x0 + 0.25 + k * 0.4, 1.05 + shelf * 0.8, zBack);
-                plush.scale.y = 1.15;
-                this.root.add(plush);
-                for (const ex of [-1, 1]) {
-                    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 5), plush.material);
-                    ear.position.set(plush.position.x + ex * 0.09, plush.position.y + 0.15, zBack);
-                    this.root.add(ear);
-                }
-            }
+            const strip = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.03, 0.02), this.neonMats[shelf % 2]);
+            strip.position.set(cxm, 0.9 + shelf * 0.8, zBack - 0.26);
+            this.root.add(sh, strip);
+            for (let k = 0; k < Math.floor(cw / 0.4); k++) this.shelf.push({ x: counter.x1 - 0.25 - k * 0.4, y: 0.92 + (2 - shelf) * 0.8, z: zBack, r: 0.13 + r() * 0.06, col: new THREE.Color(r.pick(NEON)).lerp(new THREE.Color(0x1a1030), 0.72) });
         }
+        const ghostM = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+        this.ghosts = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), ghostM, this.shelf.length);
+        this.ghostEars = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), ghostM, this.shelf.length * 2);
+        this.shelf.forEach((p, i) => {
+            this.ghosts.setColorAt(i, p.col);
+            for (const k of [0, 1]) this.ghostEars.setColorAt(i * 2 + k, p.col);
+        });
+        this.wonToys = new THREE.Group();
+        this.root.add(this.ghosts, this.ghostEars, this.wonToys);
+        // for the pointer: the counter and the shelves behind it
+        const hit = new THREE.Mesh(new THREE.BoxGeometry(cw, 2.9, 1.6), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.set(cxm, 1.45, zBack - 0.5);
+        hit.userData.kind = 'prizes';
+        this.root.add(hit);
+        this.shelfHit = hit;
         // café tables with stools round them
+        const seats = [0, 1, 2].map((k) => new THREE.MeshStandardMaterial({ color: new THREE.Color(NEON[k]).multiplyScalar(0.7), roughness: 0.4 }));
         for (const t of tables) {
             const top2 = new THREE.Mesh(new THREE.CylinderGeometry(t.r, t.r, 0.04, 20), chrome);
             top2.position.set(t.x, 0.95, t.z);
@@ -555,12 +588,38 @@ export class Arcade {
             this.root.add(top2, leg);
             for (let k = 0; k < 3; k++) {
                 const a = (k / 3) * TAU + 0.5;
-                const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), new THREE.MeshStandardMaterial({ color: new THREE.Color(NEON[k]).multiplyScalar(0.7), roughness: 0.4 }));
+                const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.07, 14), seats[k]);
                 seat.position.set(t.x + Math.sin(a) * 0.75, 0.7, t.z + Math.cos(a) * 0.75);
                 const sl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.7, 6), chrome);
                 sl.position.set(seat.position.x, 0.35, seat.position.z);
                 this.root.add(seat, sl);
             }
+        }
+    }
+
+    /** The prize shelf: the plush you have won (the latest, once there are more than it holds) in place of the stand-ins. */
+    _fillShelf() {
+        const n = this.shelf.length;
+        const byId = new Map(this.env.games.map((g) => [g.id, g]));
+        const won = [...this.claw.won].map((id) => byId.get(id)).filter(Boolean).slice(-n);
+        this.wonToys.clear();
+        const m = new THREE.Matrix4();
+        this.shelf.forEach((p, i) => {
+            const game = won[i];
+            if (game) {
+                const toy = makeToy(game, 0, null);   // (its geometry is cached and shared with the machine's)
+                toy.position.set(p.x, p.y, p.z - 0.06);
+                toy.rotation.y = Math.PI;
+                toy.scale.setScalar(1.8);
+                this.wonToys.add(toy);
+            }
+            const s = game ? 0 : p.r;
+            this.ghosts.setMatrixAt(i, m.makeScale(s, s * 1.15, s).setPosition(p.x, p.y + p.r * 1.1, p.z));
+            for (const k of [0, 1]) this.ghostEars.setMatrixAt(i * 2 + k, m.makeScale(s ? 1 : 0, s ? 1 : 0, s ? 1 : 0).setPosition(p.x + (k ? 0.09 : -0.09), p.y + p.r * 1.1 + 0.15, p.z));
+        });
+        for (const g of [this.ghosts, this.ghostEars]) {
+            g.instanceMatrix.needsUpdate = true;
+            g.computeBoundingSphere();
         }
     }
 
@@ -577,19 +636,6 @@ export class Arcade {
             l.position.set(-AW / 2 + ((k + 0.5) / n) * AW, 4.6, 0);
             this.scene.add(l);
         }
-    }
-
-    _redrawText() {
-        // the atlases were drawn before the pixel font arrived: draw the text-only ones again
-        const atl = buildAtlases(this.plan.cabinets);
-        atl.disposed = true;   // these copies never fetch the stills
-        this.screenMat.uniforms.uTitles.value.dispose();
-        this.screenMat.uniforms.uTitles.value = atl.titles;
-        this.marqueeMat.uniforms.uMap.value.dispose();
-        this.marqueeMat.uniforms.uMap.value = atl.marquees;
-        atl.shots.dispose();
-        this.atl.titles = atl.titles;
-        this.atl.marquees = atl.marquees;
     }
 
     // ------------------------------------------------------------ walking
@@ -753,7 +799,10 @@ export class Arcade {
             this.controls.enabled = true;
             this.onBowling?.(false);
         }
-        if (this.claw.active) this.stopClaw(true);
+        if (this.claw.active) {
+            this.stopClaw(true);
+            this.controls.enabled = true;
+        }
         this.fortune.leave();
         this.closeJukebox();
         this.sound.leave();
@@ -765,7 +814,7 @@ export class Arcade {
     // ------------------------------------------------------------ touching things
 
     _hit(ray) {
-        const objs = [this.bodies, this.screens, this.marquees, ...this.disco.pickables, ...this.bowling.pickables, this.doorMesh, ...this.bowling.rackBalls, ...this.fortune.pickables, ...this.claw.pickables];
+        const objs = [this.bodies, this.screens, this.marquees, ...this.disco.pickables, ...this.bowling.pickables, this.doorMesh, ...this.bowling.rackBalls, ...this.fortune.pickables, ...this.claw.pickables, this.shelfHit];
         const hit = ray.intersectObjects(objs, false)[0];
         if (!hit) return null;
         const o = hit.object;
@@ -780,6 +829,7 @@ export class Arcade {
             return { type: 'lane', lane: best, t: hit.distance };
         }
         if (o === this.doorMesh) return { type: 'door', t: hit.distance };
+        if (o === this.shelfHit) return hit.distance < 25 ? { type: 'prizes', t: hit.distance } : null;
         return null;
     }
 
@@ -800,6 +850,16 @@ export class Arcade {
         if (this.claw.active) return { type: 'claw' };
         const h = this._hit(ray);
         const env = this.env;
+        // whatever you touch next, the last thing's card is done with
+        if (h?.type !== 'jukebox') this.closeJukebox();
+        if (h?.type !== 'fortune') this.fortune.closeCard();
+        if (h?.type === 'prizes') {
+            const n = this.claw.won.size, c = this.plan.counter;
+            env.ui.closeAll();
+            if (Math.hypot(this.controls.pos.x - (c.x0 + c.x1) / 2, this.controls.pos.z - c.z0) > 6) this.walkTo((c.x0 + c.x1) / 2, c.z0 - 1.4, { face: Math.PI });
+            env.ui.hint?.(n ? `The prize shelf: ${n} of ${env.games.length} plush won` : 'The prize shelf is waiting for your first plush. Win one at Plush Pier, by the way in', 5000);
+            return h;
+        }
         if (h?.type === 'cabinet') {
             this.cardId = h.cab.id;
             env.showCard?.(h.cab.game);
@@ -809,8 +869,9 @@ export class Arcade {
         if (h?.type === 'jukebox') {
             const j = this.plan.jukebox;
             const p = this.controls.pos;
-            if (Math.hypot(p.x - j.x, p.z - j.z) > 4) this.walkTo(j.x - 1.4, j.z, { face: -Math.PI / 2, jukebox: true });
-            this.openJukebox();
+            env.ui.closeAll();
+            // from across the hall, walk over first: the records open when you get there
+            if (Math.hypot(p.x - j.x, p.z - j.z) < 4 || !this.walkTo(j.x - 1.4, j.z, { face: -Math.PI / 2, jukebox: true })) this.openJukebox();
             return h;
         }
         if (h?.type === 'fortune' || h?.type === 'claw') {
@@ -861,8 +922,23 @@ export class Arcade {
             return true;
         }
         this.hoverId = -1;
-        this.env.ui.tooltip(null);
+        const about = h && this._about(h);
+        if (about) this.env.ui.note(about, mx, my);
+        else this.env.ui.tooltip(null);
         return !!h;
+    }
+
+    /** A note for the pointer on the things that have no tooltip of their own. */
+    _about(h) {
+        const kicker = 'Lighthouse Arcade';
+        if (h.type === 'lane') {
+            const held = this.bowling.held?.i === h.lane;
+            return { icon: '🎳', kicker, title: `Bowl-O-Rama, lane ${h.lane + 1}`, desc: held ? 'Your game is waiting, just as you left it.' : `Ten frames, real scoring. Your best is ${this.best}.`, cta: held ? 'Click to go on with your game →' : 'Click to bowl →', accent: '#30e8ff' };
+        }
+        if (h.type === 'jukebox') return { icon: '🎵', kicker, title: 'Jukebox', desc: 'Eight records. The dance floor follows the beat.', cta: 'Click to choose a record →', accent: '#ffe94a' };
+        if (h.type === 'prizes') return { icon: '🧸', kicker, title: 'The prize shelf', desc: `Every plush you win at Plush Pier sits here. ${this.claw.won.size} of ${this.env.games.length} so far.`, accent: '#5fff8f' };
+        if (h.type === 'door') return { icon: '🚪', kicker, title: 'The way out', desc: 'Back to the foot of the lighthouse.', cta: 'Click to leave →', accent: '#ff5f7a' };
+        return null;
     }
 
     clearHover() {
@@ -882,6 +958,7 @@ export class Arcade {
     startBowling(i) {
         if (this.bowling.active) return;
         this.closeJukebox();
+        this.fortune.leave();
         this.env.ui.closeAll();
         this.env.ui.tooltip(null);
         this.controls.route = null;
@@ -895,6 +972,7 @@ export class Arcade {
         if (!this.bowling.active) return;
         const L = this.bowling.lane;
         this.bowling.stop();
+        if (this.bowling.held && !silent) this.env.ui.hint?.(`Your game is on hold on lane ${L.i + 1}: go back to it to play on`, 5000);
         if (silent) return;
         const s = L.stand;
         this.controls.teleport(s.x, s.z + 0.6, s.yaw);
@@ -908,6 +986,7 @@ export class Arcade {
     startClaw() {
         if (this.claw.active || this.bowling.active) return;
         this.closeJukebox();
+        this.fortune.leave();
         this.env.ui.closeAll();
         this.env.ui.tooltip(null);
         this.controls.route = null;
@@ -1009,7 +1088,7 @@ export class Arcade {
         this.neonMats[0].color.set(NEON[0]).multiplyScalar(k);
         this.neonMats[1].color.set(NEON[1]).multiplyScalar(beat.playing ? 1.6 + (1 - beat.pulse) * 1.2 : 2.2);
         // dancing: on the floor with a song on, the view bobs to the beat
-        if (beat.playing && p && !this.busy && this.disco.onFloor(p.x, p.z) && this.controls.enabled) {
+        if (!CALM && beat.playing && p && !this.busy && this.disco.onFloor(p.x, p.z) && this.controls.enabled) {
             this.env.camera.position.y += Math.sin(beat.beat * Math.PI * 2) * 0.03 * (0.6 + beat.pulse);
             this.dancing = (this.dancing || 0) + dt;
             if (this.dancing > 6 && !this.danceHint) {

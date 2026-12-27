@@ -8,7 +8,8 @@
 
 import * as THREE from 'three';
 import { makeToy, tagAtlas } from './arcade-toys.js';
-import { neonTexture } from './arcade-screens.js';
+import { mergeStatic } from './arcade-merge.js';
+import { neonTexture, onPixelFont } from './arcade-screens.js';
 import { GENRES } from './genres.js';
 import { store, esc, clamp, lerp, damp, hashString, TAU } from './util.js';
 import { iconHTML } from './game-icons.js';
@@ -21,6 +22,7 @@ const CHUTE = { x0: -IX, x1: -0.25, z0: 0.14, z1: IZ, cx: -0.39, cz: 0.28 };
 const RAIL_Y = 1.93;
 const HUB_UP = 1.8;
 const SPEED = 0.34;
+const SQUARE = 0.045;                            // this close to a toy's middle, the claw is square over it
 const TURN = 25;                                 // seconds to line up a drop
 const CLAW_S = 1.45;                             // the claw is drawn a size up, to read well from the glass
 
@@ -57,14 +59,14 @@ function panelCanvas() {
     x.globalAlpha = 1;
     x.fillStyle = '#fff6a0';
     x.textAlign = 'center';
-    x.font = '700 64px "Press Start 2P", monospace';
+    x.font = '64px "Press Start 2P", monospace';
     x.shadowColor = '#300020';
     x.shadowBlur = 0;
     x.shadowOffsetY = 6;
     x.fillText('WIN', 300, 150);
-    x.font = '700 40px "Press Start 2P", monospace';
+    x.font = '40px "Press Start 2P", monospace';
     x.fillText('A TOY', 300, 220);
-    x.font = '700 22px "Press Start 2P", monospace';
+    x.font = '22px "Press Start 2P", monospace';
     x.fillStyle = '#ffffff';
     x.fillText('FREE PLAY', 300, 300);
     x.shadowOffsetY = 0;
@@ -106,6 +108,7 @@ export class ClawMachine {
         this.atlas = tagAtlas(this.games);
         this._cabinet();
         this._gantry();
+        mergeStatic(this.group, [this.flap, this.dropBtn, this.bridge, this.carriage, this.cable, this.spotMark]);
         this._fill();
         this._dom();
     }
@@ -127,8 +130,12 @@ export class ClawMachine {
         box(W, BASE_H, D, 0, BASE_H / 2, 0, pink);
         const pt = new THREE.CanvasTexture(panelCanvas());
         pt.colorSpace = THREE.SRGBColorSpace;
+        onPixelFont(() => {
+            pt.image = panelCanvas();
+            pt.needsUpdate = true;
+        });
         const panel = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshStandardMaterial({ map: pt, roughness: 0.5, emissive: 0xffffff, emissiveMap: pt, emissiveIntensity: 0.2 }));
-        panel.position.set(0.2, 0.42, D / 2 + 0.002);
+        panel.position.set(0.2, 0.42, D / 2 + 0.008);
         g.add(panel);
         box(0.36, 0.34, 0.03, CHUTE.cx, 0.3, D / 2 - 0.005, new THREE.MeshStandardMaterial({ color: 0x14081a, roughness: 0.8 }));
         for (const [w, h, x, y] of [[0.4, 0.03, CHUTE.cx, 0.485], [0.4, 0.03, CHUTE.cx, 0.115], [0.03, 0.4, CHUTE.cx - 0.19, 0.3], [0.03, 0.4, CHUTE.cx + 0.19, 0.3]]) box(w, h, 0.04, x, y, D / 2 + 0.005, chrome);
@@ -156,8 +163,9 @@ export class ClawMachine {
         this.dropBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.03, 18), new THREE.MeshStandardMaterial({ color: 0x30d0ff, emissive: 0x30d0ff, emissiveIntensity: 0.5, roughness: 0.3 }));
         this.dropBtn.position.set(0.32, BASE_H + 0.015, D / 2 + 0.07);
         g.add(this.dropBtn);
-        // the glass case: chrome posts, glass on four sides, a mirror at the back
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.04, CASE_TOP - BASE_H, 0.04, sx * (W / 2 - 0.02), (BASE_H + CASE_TOP) / 2, sz * (D / 2 - 0.02), chrome);
+        // the glass case: brushed posts (polished ones caught the case light as a flare), glass on three sides
+        const brushed = new THREE.MeshStandardMaterial({ color: 0xcfd2e6, roughness: 0.62, metalness: 0.5 });
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.04, CASE_TOP - BASE_H, 0.04, sx * (W / 2 - 0.02), (BASE_H + CASE_TOP) / 2, sz * (D / 2 - 0.02), brushed);
         // soft glass: a sharp clearcoat caught the case light as a glare
         const glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, roughness: 0.25, clearcoat: 0.15, clearcoatRoughness: 0.5, depthWrite: false });
         const h = CASE_TOP - BASE_H;
@@ -182,9 +190,9 @@ export class ClawMachine {
             m.renderOrder = 3;
             g.add(m);
         }
-        box(cw, 0.022, cd, (CHUTE.x0 + CHUTE.x1) / 2, BASE_H + 0.012, (CHUTE.z0 + CHUTE.z1) / 2, new THREE.MeshBasicMaterial({ color: 0x050208 }));
+        box(cw, 0.026, cd, (CHUTE.x0 + CHUTE.x1) / 2, BASE_H + 0.014, (CHUTE.z0 + CHUTE.z1) / 2, new THREE.MeshBasicMaterial({ color: 0x050208 }));
         // the top: a lit header, the sign and a row of chasing bulbs
-        box(W + 0.02, 0.06, D + 0.02, 0, CASE_TOP + 0.03, 0, chrome);
+        box(W + 0.02, 0.06, D + 0.02, 0, CASE_TOP + 0.03, 0, brushed);
         box(W, 0.36, D * 0.6, 0, CASE_TOP + 0.24, 0.2 - D * 0.2, pink);
         const sign = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.06, (W - 0.06) / 4), new THREE.MeshBasicMaterial({ map: neonTexture('PLUSH PIER', '#5fe8ff', { sub: 'A TOY FROM EVERY GAME', subColor: '#ffe94a' }), transparent: true, toneMapped: false, blending: THREE.AdditiveBlending, depthWrite: false }));
         sign.position.set(0, CASE_TOP + 0.24, D / 2 + 0.005);
@@ -375,7 +383,7 @@ export class ClawMachine {
                 this.keys.add(k);
             }
             if ((k === ' ' || k === 'enter') && !e.repeat) {
-                if (e.target.closest?.('button')) return;
+                if (e.target.closest?.('button:not(.claw-btn)')) return;
                 e.preventDefault();
                 if (this.cardOpen) this._collect();
                 else this.drop();
@@ -397,6 +405,7 @@ export class ClawMachine {
         this.camPos = this.camera.position.clone();
         this.camLook = this.toWorld(0, 1.2, 0);
         if (this.hud) this.hud.hidden = false;
+        this.hud?.classList.remove('knows');
         this.env.audio?.coin();
         this._turn();
     }
@@ -407,27 +416,31 @@ export class ClawMachine {
         this.keys.clear();
         for (const k in this.holds) this.holds[k] = false;
         if (this.hud) this.hud.hidden = true;
-        if (this.cardOpen) this._collect(true);
+        // a toy already won is yours, whether or not you waited for its card
+        this._collect(true);
         // whatever the claw holds goes back in the pile
         if (this.held) this._letGo();
         if (this.state !== 'idle') this.state = 'home';
         this.env.audio?.gantry(0);
     }
 
-    _turn() {
+    _turn(keep = false) {
         this.state = 'play';
         this.left = TURN;
-        this._say('');
+        // (what became of the last go stays up until the claw moves)
+        if (!keep) this._say('');
     }
 
     /** Drop the claw where it is. */
     drop() {
-        if (!this.active || this.state !== 'play') return;
+        if (!this.active || this.state !== 'play' || this.claw.y < HUB_UP - 0.01) return;
         this.state = 'drop';
         this.slipped = false;
+        this.why = 'MISSED!';
         this.claw.open = 1;
         // the claw stops on the first plush in its way, or the floor
         this.dropTo = Math.max(this._topAt(this.claw.x, this.claw.z) + 0.085 * CLAW_S, FLOOR + 0.1 * CLAW_S);
+        this.hud?.classList.add('knows');     // the how-to has done its job, and it hangs over the front row of toys
         this.env.audio?.claw('drop');
         this.env.audio?.gantry(0);
         this._say('');
@@ -442,15 +455,34 @@ export class ClawMachine {
             const top = t.position.y + t.userData.h * t.scale.y;
             if (d < 0.14 && top > c.y - 0.15 * CLAW_S && d < bd) (bd = d), (best = t);
         }
-        if (!best) return null;
-        let p = bd < 0.04 ? 0.85 : bd < 0.075 ? 0.6 : bd < 0.11 ? 0.3 : 0.12;
+        if (!best) {
+            this.why = 'NOTHING THERE!';
+            return null;
+        }
+        let p = bd < SQUARE ? 0.88 : bd < 0.075 ? 0.6 : bd < 0.11 ? 0.3 : 0.12;
         // a toy with another on top of it is hard to pull free
         const pinned = this.toys.some((o) => o !== best && o.position.y > best.position.y + 0.04 && Math.hypot(o.position.x - best.position.x, o.position.z - best.position.z) < 0.13);
         if (pinned) p *= 0.5;
         // the machine is kind to those who keep trying
-        if (this.misses >= 4) p = Math.max(p, 0.9);
-        if (Math.random() > p) return null;
-        return { toy: best, grip: bd < 0.075 && !pinned ? 0.9 : 0.6 };
+        const kind = this.misses >= 3;
+        if (kind) p = Math.max(p, 0.95);
+        if (Math.random() > p) {
+            this.why = pinned ? 'STUCK UNDER ANOTHER!' : bd < SQUARE ? 'IT SLIPPED!' : 'NOT SQUARE ON!';
+            return null;
+        }
+        return { toy: best, grip: kind ? 1 : bd < SQUARE && !pinned ? 0.92 : bd < 0.075 && !pinned ? 0.85 : 0.6 };
+    }
+
+    /** Is the claw square over a toy with nothing on top of it? The light under the claw turns gold. */
+    _square() {
+        const c = this.claw;
+        let best = null, bd = SQUARE;
+        for (const t of this.toys) {
+            if (t === this.held || this.falling.includes(t)) continue;
+            const d = Math.hypot(t.position.x - c.x, t.position.z - c.z);
+            if (d < bd) (bd = d), (best = t);
+        }
+        return !!best && !this.toys.some((o) => o !== best && o.position.y > best.position.y + 0.04 && Math.hypot(o.position.x - best.position.x, o.position.z - best.position.z) < 0.13);
     }
 
     _letGo() {
@@ -492,7 +524,8 @@ export class ClawMachine {
         store.set('clawWon', [...this.won]);
         this.env.audio?.claw('win');
         this._say('YOU WIN!', 'win');
-        setTimeout(() => this.active && this.state === 'won' && this._card(t, isNew), 900);
+        this.onWin?.(game);
+        this.pendingCard = { t, isNew };
     }
 
     _card(t, isNew) {
@@ -506,13 +539,14 @@ export class ClawMachine {
         $('claw-from').textContent = `from ${game.title}`;
         $('claw-stats').innerHTML = [`<span>${iconHTML(game, 96, 'inline')} ${esc(genre.short)}</span>`, isNew ? '<span class="fc-best">First of its kind</span>' : ''].join('');
         $('claw-fact').textContent = PRAISE[hashString(game.id) % PRAISE.length](game.title);
-        $('claw-log').textContent = `${this.won.size} of ${this.games.length} plush won`;
+        $('claw-log').textContent = `${this.won.size} of ${this.games.length} plush won · on the prize shelf`;
         this.cardEl.hidden = false;
     }
 
     /** Take the prize from the bin, top up the case, and go again. */
     _collect(quiet = false) {
         if (this.cardEl) this.cardEl.hidden = true;
+        this.pendingCard = null;
         if (!this.prize) return;
         const slot = this.prize.userData.slot;
         this.group.remove(this.prize);
@@ -522,6 +556,7 @@ export class ClawMachine {
         const free = slot && !slot.toy ? slot : this.slots.find((s) => !s.toy);
         if (free) this._place(this._toy(this._pickGame(inCase)), free, true);
         if (!quiet && this.active) this._turn();
+        else if (this.state === 'won') this.state = 'home';
     }
 
     _say(text, kind = '') {
@@ -545,6 +580,9 @@ export class ClawMachine {
         for (const p of this.prongs) p.rotation.x = open;
         const top = this._topAt(c.x, c.z, 0.03);
         this.spotMark.position.set(c.x, top + 0.004, c.z);
+        const square = this.state === 'play' && this._square();
+        this.spotMark.material.color.set(square ? 0xffd23f : 0x7ff6ff);
+        this.spotMark.scale.setScalar(square ? 1.35 : 1);
     }
 
     // ------------------------------------------------------------ every frame
@@ -554,12 +592,25 @@ export class ClawMachine {
         this.t += dt;
         dt = Math.min(dt, 0.1);
         const c = this.claw;
+        // the prize card, once the toy has landed in the bin (or, if you have walked off, it goes to the shelf)
+        if (this.state === 'won' && this.pendingCard && this.t > 0.9) {
+            const { t: toy, isNew } = this.pendingCard;
+            this.pendingCard = null;
+            if (this.active && this.cardEl) this._card(toy, isNew);
+            else {
+                this.env.hint?.(`You won the ${toy.userData.name} plush. It is on the prize shelf.`);
+                this._collect(!this.active);
+            }
+        }
         const st = this.state;
         let moving = 0;
         if (st === 'play') {
             const k = this.keys, h = this.holds;
             const mx = (k.has('a') || k.has('arrowleft') || h.left ? -1 : 0) + (k.has('d') || k.has('arrowright') || h.right ? 1 : 0);
             const mz = (k.has('w') || k.has('arrowup') || h.up ? -1 : 0) + (k.has('s') || k.has('arrowdown') || h.down ? 1 : 0);
+            // back at the glass while the claw was still on its way up: let it finish
+            c.y = Math.min(HUB_UP, c.y + dt * 0.9);
+            if (mx || mz) this._say('');
             c.x = clamp(c.x + mx * SPEED * dt, -IX + 0.05, IX - 0.05);
             c.z = clamp(c.z + mz * SPEED * dt, -IZ + 0.05, IZ - 0.05);
             moving = mx || mz ? 1 : 0;
@@ -567,6 +618,7 @@ export class ClawMachine {
             c.open = damp(c.open, 0.35, 6, dt);
             this.left -= dt;
             if (this.timeEl) this.timeEl.textContent = String(Math.max(0, Math.ceil(this.left)));
+            if (this.timeEl) this.timeEl.parentElement.classList.toggle('low', this.left < 6);
             if (this.left <= 0) this.drop();
         } else this.stick.rotation.set(0, 0, 0);
         if (st === 'drop') {
@@ -628,7 +680,7 @@ export class ClawMachine {
                 this._letGo();
                 this.slipped = true;
                 this.env.audio?.claw('clunk');
-                this._say(this.misses >= 3 ? 'SO CLOSE!' : 'OOPS!', 'miss');
+                this._say(this.slipAt > 0.6 ? 'SO CLOSE!' : 'IT SLIPPED!', 'miss');
                 this.misses++;
             }
         } else if (st === 'release') {
@@ -640,9 +692,9 @@ export class ClawMachine {
             if (this.t > 0.9 && this.state === 'release' && !this.falling.length) {
                 if (!this.slipped) {
                     this.env.audio?.claw('miss');
-                    this._say('TRY AGAIN!', 'miss');
+                    this._say(this.why, 'miss');
                 }
-                if (this.active) this._turn();
+                if (this.active) this._turn(true);
                 else this.state = 'idle';
             }
         } else if (st === 'idle') {
@@ -706,6 +758,9 @@ export class ClawMachine {
         this.binLight.intensity = this.prize ? 1.5 + Math.sin(t * 6) * 0.5 : 0;
         if (this.prize) this.flap.rotation.x = Math.min(0.5, this.t * 1.5) * (this.state === 'won' ? 1 : 0);
         else this.flap.rotation.x = damp(this.flap.rotation.x, 0, 6, dt);
+        // the swing tags are specks from across the hall: draw them only for someone near enough to read one
+        const near = Math.hypot(this.camera.position.x - this.spot.x, this.camera.position.z - this.spot.z) < 7;
+        for (const toy of this.toys) if (toy.userData.tag) toy.userData.tag.visible = near;
         // the view: in front of the glass, looking down into the case
         if (this.active) {
             const narrow = innerWidth / innerHeight < 1;
@@ -720,6 +775,6 @@ export class ClawMachine {
 
     /** A note for the pointer. */
     info() {
-        return { icon: '🧸', kicker: 'Lighthouse Arcade', title: 'Plush Pier', desc: `A claw machine with a plush toy from every game in the garden. ${this.won.size} of ${this.games.length} won so far.`, cta: 'Click to play →', accent: '#ff6ac0' };
+        return { icon: '🧸', kicker: 'Lighthouse Arcade', title: 'Plush Pier', desc: `A claw machine with a plush toy from every game in the garden. ${this.won.size} of ${this.games.length} won so far.${this.won.size ? ' They are on the prize shelf by the disco.' : ''}`, cta: 'Click to play →', accent: '#ff6ac0' };
     }
 }
