@@ -1449,6 +1449,7 @@ async function boot() {
         if (roomKind === 'well' && (!on || kind !== 'well')) grotto.leave();
         if (roomKind === 'rocket' && (!on || kind !== 'rocket')) rocket.leave();
         if (roomKind === 'foundry' && (!on || kind !== 'foundry')) foundry.leave();
+        if (roomKind === 'works') works.leave(); // (a ride in its lift ends here too)
         below = on;
         roomKind = on ? kind : null;
         const room = kind === 'hut' ? hut : kind === 'subway' ? subway : kind === 'mine' ? mine : kind === 'tower' ? tower : kind === 'arcade' ? arcade : kind === 'forest' ? forest : kind === 'city' ? city : kind === 'well' ? grotto : kind === 'rocket' ? rocket : kind === 'foundry' ? foundry : works;
@@ -1456,6 +1457,7 @@ async function boot() {
         renderPass.scene = on ? room.scene : scene;
         bloom.strength = on ? (kind === 'hut' ? 0.55 : kind === 'subway' ? 0.5 : kind === 'mine' ? 0.7 : kind === 'tower' ? 0.55 : kind === 'arcade' ? 0.75 : kind === 'forest' ? 0.5 : kind === 'city' ? 0.62 : kind === 'well' ? 0.6 : kind === 'rocket' ? 0.55 : kind === 'foundry' ? 0.55 : 0.6) : 0.42;
         audio.setUnderground(on && (kind === 'works' || kind === 'foundry' || kind === 'mine' || kind === 'city' || kind === 'well' || kind === 'rocket'), kind === 'works');
+        if (on && kind === 'works') works.enter(controls);
         if (on) fireworks.stop();
         doorArmed = false;
         mouse = null;
@@ -1599,7 +1601,7 @@ async function boot() {
                 zoneKey = 'works';
                 if (!worksHintShown) {
                     worksHintShown = true;
-                    setTimeout(() => ui.hint('The screens show the garden’s own code, its games and models from them · a lift at the far end goes down · walk back into the stair door to climb out', 9000), 1200);
+                    setTimeout(() => roomKind === 'works' && ui.hint('Four boilers drive the hall: touch one to stoke it · follow the painted line round to the lift · the stair door behind you climbs out', 9000), 1200);
                 }
             } else {
                 surface();
@@ -1639,7 +1641,7 @@ async function boot() {
     }
 
     function ensureWorks() {
-        works ??= new Works({ renderer, games, sky, island, layout, statues, ui, mats: world.mats });
+        works ??= new Works({ renderer, games, sky, island, layout, statues, ui, mats: world.mats, audio });
     }
 
     /** The lift at the far end of the Works: down to the Robot Foundry, or back up. */
@@ -1667,8 +1669,7 @@ async function boot() {
                 }
             } else {
                 setBelow(true, 'works');
-                const s = works.liftOut;
-                controls.teleport(s.x, s.z, s.yaw);
+                works.rideLift('up');
                 ui.zone('The Works', 'Back up the lift', '#ffb45a');
                 zoneKey = 'works';
             }
@@ -1770,17 +1771,18 @@ async function boot() {
         if (below && roomKind === 'rocket') return;  // and the rocket
         if (below && roomKind === 'foundry') return; // and the Foundry, its lift
         if (below && roomKind === 'works') {
+            if (works.riding) return;
             // the lift at the far end goes down to the Foundry
             const L = works.lift, dl = Math.hypot(p.x - L.x, p.z - L.z);
             if (dl > 2.4) liftArmed = true;
             else if (liftArmed && dl < 0.8) {
                 liftArmed = false;
-                rideLift(true);
+                works.rideLift('down', () => rideLift(true));
                 return;
             }
             if (!foundryHintShown && dl < 9) {
                 foundryHintShown = true;
-                ui.hint('A lift, its gate open, and a dial over it pointing down to the Foundry · walk in, or click it', 7000);
+                ui.hint('The lift down to the Robot Foundry, its gate open · walk in, or click it', 7000);
             }
         }
         if (below && roomKind === 'arcade') {
@@ -1843,17 +1845,7 @@ async function boot() {
         ray.setFromCamera(ndc, camera);
         if (roomKind === 'subway') return subway.pick(ray);
         if (roomKind === 'hut') return hut.pick(ray);
-        const hit = ray.intersectObjects([works.doorMesh, works.liftHit, ...works.linkPanels], false)[0];
-        if (hit && hit.distance < 40) {
-            if (hit.object.userData.kind === 'source') return hit.distance < 14 ? { type: 'source', url: works.sourceUrl(hit.object.userData.screen), t: hit.distance } : null;
-            if (hit.object.userData.kind === 'lift') return { type: 'lift', t: hit.distance };
-            return { type: 'door', t: hit.distance };
-        }
-        const o = ray.ray.origin, d = ray.ray.direction;
-        if (d.y >= -1e-4) return null;
-        const t = -o.y / d.y;
-        const point = o.clone().addScaledVector(d, t);
-        return works.walkable(point.x, point.z) ? { type: 'ground', point, t } : null;
+        return works.pick(ray);
     }
 
     world.onArrive = (r) => {
@@ -2043,6 +2035,8 @@ async function boot() {
                 subway.touchPool(h.point);
             } else if (h?.type === 'subway-use') {
                 subway.use(h);
+            } else if (h?.type === 'thing') {
+                works.use(h.what);
             } else if (h?.type === 'lift') {
                 const L = works.lift;
                 liftArmed = true;
@@ -2619,9 +2613,11 @@ async function boot() {
             audio.update(night, -100);
             // the pointer shows a hand over the GitHub panels and the stair door
             if (entered && !intro && mouse && !ui.blocking && !controls.look?.moved) {
-                const h = pickBelow(mouse.x, mouse.y);
-                document.body.classList.toggle('can-hover-pick', h?.type === 'source' || h?.type === 'door' || h?.type === 'lift');
-            }
+                const h = transit ? null : pickBelow(mouse.x, mouse.y), n = works.note(h);
+                document.body.classList.toggle('can-hover-pick', !!h && h.type !== 'ground');
+                if (n) ui.note(n, mouse.x, mouse.y);
+                else ui.tooltip(h?.what?.game, mouse.x, mouse.y, 'Click for its card →');
+            } else ui.tooltip(null);
         } else {
             water.update(t);
             windUniforms.uWindTime.value = t;
@@ -2776,9 +2772,22 @@ async function boot() {
         }
         world.frameMs = damp(world.frameMs || 16, rawDt * 1000, 2, 0.1);
         world.canvasH = renderer.domElement.height;
-        requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    // The next frame is asked for before this one is drawn, so one that throws costs a frame and not the
+    // garden (asked for last, it froze everything for good). Each error is reported once, not sixty times a second.
+    const reported = new Set();
+    function loop() {
+        requestAnimationFrame(loop);
+        try {
+            frame();
+        } catch (e) {
+            const k = String(e?.stack ?? e);
+            if (reported.has(k)) return;
+            reported.add(k);
+            console.error(e);
+        }
+    }
+    requestAnimationFrame(loop);
 
     if (DEBUG) {
         window.__garden = { get arcade() { return arcade; }, get undersea() { return undersea; }, get diving() { return diving; }, startDive, leaveDive, fountainSub, get tower() { return tower; }, get scope() { return scope; }, get scoping() { return scoping; }, startScope, leaveScope, get roomKind() { return roomKind; }, volcano, get mine() { return mine; }, get place() { return place; }, travelToCove, travelToGarden, boardCart, prepareMine, startTrip, leaveTrip, get trip() { return trip; }, get hut() { return hut; }, get subway() { return subway; }, startSubway, leaveSubway, get galaxy() { return galaxy; }, get forest() { return forest; }, get city() { return city; }, get grotto() { return grotto; }, get rocket() { return rocket; }, paperNote, map, world, controls, throughDoor, get works() { return works; }, get foundry() { return foundry; }, rideLift, get below() { return below; }, hologram, sky, ui, pick, statues, layout, island, camera, renderer, audio, boat, ship, fishing, fireworks, linkToGame, walkToGame, scene, fox, carousel, companion, companionTravel, get entered() { return entered && !intro; } };
