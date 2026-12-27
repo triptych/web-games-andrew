@@ -8,6 +8,7 @@
 // the robot's eye) are their own meshes, with a halo, and are animated.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { rng, clamp, fbm2, TAU } from './util.js';
 import { softGlow } from './textures.js';
 import { Acc, CHUNK, seabedY, rockGeo, rockColor, UNIT_CYL, UNIT_SPH, UNIT_BOX, UNIT_CONE } from './sea-reef.js';
@@ -87,7 +88,40 @@ export function wonderAt(ci, cj) {
     for (const d of WONDERS) total += d.weight;
     let k = r() * total, def = WONDERS[0];
     for (const d of WONDERS) if ((k -= d.weight) <= 0) { def = d; break; }
-    return { def, x: ci * CHUNK + 7 + r() * (CHUNK - 14), z: cj * CHUNK + 7 + r() * (CHUNK - 14), yaw: r() * TAU, seed: Math.floor(r() * 1e9) };
+    // of a few places on this patch, the flattest: a temple doesn't stand on a slope
+    const e = clamp(def.radius, 1, 6);
+    let x = 0, z = 0, flat = Infinity;
+    for (let n = 0; n < 6; n++) {
+        const px = ci * CHUNK + 7 + r() * (CHUNK - 14), pz = cj * CHUNK + 7 + r() * (CHUNK - 14);
+        const rise = Math.abs(seabedY(px + e, pz) - seabedY(px - e, pz)) + Math.abs(seabedY(px, pz + e) - seabedY(px, pz - e));
+        if (rise < flat) [x, z, flat] = [px, pz, rise];
+    }
+    return { def, x, z, yaw: r() * TAU, seed: Math.floor(r() * 1e9) };
+}
+
+/** The ground the finds in and around chunk (ci, cj) need kept clear, so no coral grows through them. */
+export function clearings(ci, cj) {
+    const out = [];
+    for (let j = cj - 1; j <= cj + 1; j++) for (let i = ci - 1; i <= ci + 1; i++) {
+        const s = wonderAt(i, j);
+        if (s) out.push({ x: s.x, z: s.z, r: s.def.radius + 2 });
+    }
+    return out;
+}
+
+/** The nearest find to (x, z) that `want(def)` accepts, or null: looked for ring by ring, up to `R` chunks out. */
+export function nearestWonder(x, z, want, R = 40) {
+    const ci = Math.floor(x / CHUNK), cj = Math.floor(z / CHUNK);
+    let best = null, bd = Infinity;
+    for (let k = 0; k <= R && (k - 1) * CHUNK < bd; k++) {
+        for (let j = -k; j <= k; j++) for (let i = -k; i <= k; i += Math.abs(j) === k ? 1 : Math.max(1, 2 * k)) {
+            const s = wonderAt(ci + i, cj + j);
+            if (!s || !want(s.def)) continue;
+            const d = Math.hypot(s.x - x, s.z - z);
+            if (d < bd) [best, bd] = [s, d];
+        }
+    }
+    return best;
 }
 
 // ------------------------------------------------------------------ building
@@ -310,8 +344,10 @@ function chest(c) {
     // the gold
     const gold = '#ffbf40';
     c.glow(new THREE.SphereGeometry(0.5, 14, 6, 0, TAU, 0, Math.PI / 2), gold, 0.7, L(0, 0.58, 0, 0, 0, 0, 0.56, 0.26, 0.34), { metalness: 0.8, roughness: 0.3 });
-    const coin = new THREE.CylinderGeometry(0.055, 0.055, 0.012, 12);
-    for (let k = 0; k < 16; k++) c.glow(coin, gold, 0.6, L((r() - 0.5) * 1.6, 0.17 + r() * 0.05, 0.5 + r() * 1.1, r() * 0.6, r() * TAU, r() * 0.6), { metalness: 0.8, roughness: 0.3 });
+    const coins = [];
+    for (let k = 0; k < 16; k++) coins.push(new THREE.CylinderGeometry(0.055, 0.055, 0.012, 12).applyMatrix4(L((r() - 0.5) * 1.6, 0.17 + r() * 0.05, 0.5 + r() * 1.1, r() * 0.6, r() * TAU, r() * 0.6)));
+    c.glow(mergeGeometries(coins, false), gold, 0.6, L(), { metalness: 0.8, roughness: 0.3 });
+    for (const g of coins) g.dispose();
     const gem = new THREE.OctahedronGeometry(0.07);
     for (const [hex, x, z] of [['#ff2a5a', 0.3, 0.7], ['#2aff8a', -0.4, 0.9], ['#3a8aff', 0.1, 1.3], ['#ff2a5a', 0.2, 0.62]]) c.glow(gem, hex, 0.9, L(x, 0.65 + (z < 0.8 ? 0 : -0.45), z < 0.8 ? 0.05 : z, r(), r(), r()));
     const halo = c.halo('#ffd27a', 2.6, 0, 0.8, 0.3, 0.35);
@@ -451,7 +487,7 @@ function sword(c) {
 function temple(c) {
     const { r } = c;
     const marble = weathered('#d4cfc2', 0.65, r() * 9);
-    c.put(new THREE.CylinderGeometry(6, 6.4, 0.6, 28), L(0, -0.1, 0), { colorFn: marble });
+    c.put(new THREE.CylinderGeometry(6, 7, 3.6, 28), L(0, -1.6, 0), { colorFn: marble });
     c.put(new THREE.CylinderGeometry(4.4, 4.4, 0.04, 28), L(0, 0.21, 0), { color: C('#6a7a8a') });
     const shaft = new THREE.CylinderGeometry(0.42, 0.48, 1, 14).translate(0, 0.5, 0);
     const N = 8, R = 4.6, heights = [];

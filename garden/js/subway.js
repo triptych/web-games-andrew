@@ -15,12 +15,13 @@
 import * as THREE from 'three';
 import { Batch, xf } from './materials.js';
 import {
-    TRAIN, SEATS, PLATFORM, LEFT_X, subwayMaterials, buildHall, buildTrain, drawClock, routeCanvas, signCanvas, person,
+    TRAIN, SEATS, PLATFORM, LEFT_X, subwayMaterials, buildHall, buildTrain, drawClock, routeCanvas, signCanvas, fiddler,
 } from './subway-parts.js';
 import { Tunnel, PassingTrain, SEG } from './tunnel.js';
 import { Rotunda, ROT } from './rotunda.js';
 import { SubwayAudio } from './subway-audio.js';
-import { smoothstep, damp, clamp, rng } from './util.js';
+import { NavGrid } from './nav.js';
+import { smoothstep, damp, clamp } from './util.js';
 
 /** Seconds from doors-closed to doors-open at the far end. ?ride=SECONDS overrides it. */
 const RIDE_OUT = 300;
@@ -28,6 +29,25 @@ const RETURN = 150;
 const CRUISE = 26;          // m/s, outbound; the return is the same road, quicker
 const RAMP_UP = 0.085, RAMP_DOWN = 0.11;
 const STAIR = { x0: -9.3, x1: -17.3, rise: 3.6, z: -30, half: 1.4 };
+
+/** Openings in the platforms' back wall: [centre z, half width, height]. */
+const OPENING = { A: [STAIR.z, 1.6, 2.7], B: [0, 2.8, 4.0] };
+/** Where dozing off wakes you, as a share of the ride: the last bend, with the brakes just on. */
+const WAKE_AT = 0.93;
+const SEAT_Y = 0.48;
+
+/** What the other passengers say when you catch their eye. */
+const CHATTER = [
+    '“First time on the Violet Line? Look out of the window at the half-way mark.”',
+    '“I got on for one stop. That was in the spring.”',
+    '“Moonwell used to have the best tea room on the line.”',
+    '“They say the pool wakes the crystals. All eight, if you go right round.”',
+    '“Mind the cat. It has a season ticket.”',
+    '“Never Street? Nobody gets off at Never Street.”',
+    '“When the lights go out, count to three.”',
+    '“I only ride it for the cavern.”',
+    '“The return is quicker. Nobody knows why.”',
+];
 
 const DOOR_ZS = [];
 for (let c = 0; c < TRAIN.cars; c++) for (const d of [-4.35, 4.35]) DOOR_ZS.push((c - (TRAIN.cars - 1) / 2) * TRAIN.carLen + d);
@@ -46,6 +66,40 @@ const PROFILE = (() => {
         },
     };
 })();
+
+/** Click-to-walk: the shared walking grid, kept in step with the doors and which station we are at. */
+class SubwayNav extends NavGrid {
+    constructor(subway) {
+        super(subway.world, 70);
+        this.sub = subway;
+        this.key = '';
+    }
+
+    fresh() {
+        const s = this.sub, key = `${s.at}${s.gridNow() === s.grids.ride}${s.docked && s.doorAmt > 0.55}`;
+        if (key === this.key) return;
+        this.key = key;
+        this.reset();
+    }
+
+    clear(ax, az, bx, bz) {
+        this.fresh();
+        return super.clear(ax, az, bx, bz);
+    }
+
+    /** Down here the walls are thin and the doors narrow: any leg that is not plainly clear is planned. */
+    repair(x, z, points) {
+        this.fresh();
+        const out = [];
+        for (const p of points) {
+            if (!this.clear(x, z, p.x, p.z)) out.push(...(this.find(x, z, p.x, p.z) ?? []));
+            out.push(p);
+            x = p.x;
+            z = p.z;
+        }
+        return out;
+    }
+}
 
 export class Subway {
     /** @param {object} env { renderer, ui, mats, audio, quality } */
@@ -86,12 +140,11 @@ export class Subway {
         // the train
         this.train = buildTrain(mats);
         this.scene.add(this.train.group);
-        for (const l of this.train.doorLeaves) l.mesh.position.x += l.side * 0.04;
         this.passTrains = [new PassingTrain(mats), new PassingTrain(mats)];
         for (const p of this.passTrains) this.scene.add(p.group);
 
         // lights: a soft base, the pooled hall lights, and the colour rig for the rotunda
-        this.scene.add(new THREE.HemisphereLight(0x9a90c8, 0x241c2c, 0.5));
+        this.scene.add(new THREE.HemisphereLight(0xb0a6d8, 0x3a3040, 0.85));
         this.scene.add(new THREE.AmbientLight(0x40384c, 0.55));
         this.rig = Array.from({ length: 4 }, () => {
             const l = new THREE.PointLight(0xffefd8, 0, 17, 1.5);
@@ -123,10 +176,14 @@ export class Subway {
         this.speed = 0;
         this.v01 = 0;
         this.passAudio = { gain: 0, pan: 0 };
+        // the train's own passengers are solid too (they sit still, whichever station it is at)
+        const riders = this.train.people.map((p) => ({ x: p.position.x, z: p.position.z, r: 0.28 }));
         this.grids = {};
-        this.grids.A = this._grid([...this.hallA.colliders, ...this.stairColliders]);
-        this.grids.B = this._grid([...this.hallB.colliders, ...this.rotunda.colliders]);
-        this.grids.none = this._grid([]);
+        this.grids.A = this._grid([...this.hallA.colliders, ...riders]);
+        this.grids.B = this._grid([...this.hallB.colliders, ...this.rotunda.colliders, ...riders]);
+        this.grids.ride = this._grid(riders);
+        this.stepOff = false;      // just arrived: the doors wait until you have been off the train
+        this.lastBanner = '';
 
         const self = this;
         this.world = {
@@ -138,10 +195,14 @@ export class Subway {
             collidersNear: (x, z) => self.gridNow().get(self._key(x, z)) || [],
             onArrive: null,
         };
+        this.world.nav = new SubwayNav(this);
         this.spawn = { x: -5.4, z: -12, yaw: -Math.PI / 2 };
         this.exit = { x: STAIR.x1 - 1.0, z: STAIR.z };
         this.canExit = true;
         this.sound = null;
+        this.calm = matchMedia('(prefers-reduced-motion: reduce)');
+        this.tapWord = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
+        this._dozeButton();
     }
 
     // ------------------------------------------------------------ building
@@ -165,7 +226,7 @@ export class Subway {
     }
 
     gridNow() {
-        if (this.state === 'ride' || this.state === 'closing') return this.grids.none;
+        if (this.state === 'ride' || this.state === 'closing') return this.grids.ride;
         return this.grids[this.at];
     }
 
@@ -178,11 +239,11 @@ export class Subway {
             const top = ((i + 1) / n) * rise;
             b.add('granite', new THREE.BoxGeometry(sw + 0.01, top + 1, half * 2), xf(x0 - (i + 0.5) * sw, (top - 1) / 2, z));
         }
-        // landing, walls, sloped ceiling, handrail
+        // landing, walls (stopping short of the platform's own wall), sloped ceiling, handrail
         b.add('granite', new THREE.BoxGeometry(2.6, rise + 1, half * 2), xf(x1 - 1.3, (rise - 1) / 2, z));
         const wallH = rise + 5;
         for (const s of [-1, 1]) {
-            b.add('granite', new THREE.BoxGeometry(run + 3.4, wallH, 0.3), xf((x0 + x1) / 2 - 1.3 + 0.2, wallH / 2 - 1, z + s * (half + 0.15)));
+            b.add('granite', new THREE.BoxGeometry(LEFT_X - 0.05 - (x1 - 2.8), wallH, 0.3), xf((LEFT_X - 0.05 + x1 - 2.8) / 2, wallH / 2 - 1, z + s * (half + 0.15)));
             b.add('steel', new THREE.CylinderGeometry(0.03, 0.03, Math.hypot(run, rise), 8).rotateZ(Math.PI / 2), xf((x0 + x1) / 2, rise / 2 + 0.95, z + s * (half - 0.12), 0, 1, 1, 1, 0, -Math.atan2(rise, run)));
         }
         const slope = Math.atan2(rise, run);
@@ -223,28 +284,21 @@ export class Subway {
         const os = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.5), new THREE.MeshBasicMaterial({ map: outer, toneMapped: false }));
         os.position.set(LEFT_X + 0.05, 3.1, z);
         os.rotation.y = Math.PI / 2;
+        os.userData.kind = 'exit';
         g.add(os);
+        this.exitSign = os;
         this.stairLamps = [];
         for (let i = 0; i < 2; i++) this.stairLamps.push({ x: x0 - 3 - i * 4.5, y: ((i * 4.5 + 3) / run) * rise + 2.2, z });
         this.hallA.lamps.push(...this.stairLamps);
-        this.stairColliders = [];
         this.hallA.group.add(g);
     }
 
     /** A busker by the benches, with a violin and an open case at their feet. */
     _busker() {
-        const r = rng('busker');
-        const p = person(this.mats, r, 3, false);
+        const p = fiddler(this.mats);
         p.position.set(-6.4, 0, 21);
         p.rotation.y = Math.PI / 2 + 0.3;
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.1, 0.14), this.mats.darkWood);
-        body.position.set(0.12, 1.35, 0.18);
-        body.rotation.z = 0.2;
-        p.add(body);
-        const bow = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.6, 5).rotateZ(Math.PI / 2), this.mats.brass);
-        bow.position.set(0.05, 1.3, 0.3);
-        bow.rotation.y = 0.5;
-        p.add(bow);
+        this.bow = p.userData.bow;
         this.busker = p;
         this.hallA.group.add(p);
         const c = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.8), this.mats.black);
@@ -259,7 +313,7 @@ export class Subway {
     /** The passage from Prism Halt: a violet-to-cyan frame that pulses, set into the back wall. */
     _portalGlow() {
         const g = new THREE.Group();
-        const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x9a6bff, emissiveIntensity: 2.8 });
+        const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0x9a6bff, emissiveIntensity: 1.5 });
         this.portalMat = m;
         for (const s of [-1, 1]) {
             const post = new THREE.Mesh(new THREE.BoxGeometry(0.3, 4.1, 0.3), m);
@@ -272,8 +326,8 @@ export class Subway {
         const sc = signCanvas('THE SPECTRUM ROTUNDA', 'this way · light and water', { bg: '#14194a', fg: '#fff6df', accent: '#7ff3ff', w: 1024, h: 256 });
         const tex = new THREE.CanvasTexture(sc);
         tex.colorSpace = THREE.SRGBColorSpace;
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 0.9), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
-        sign.position.set(LEFT_X + 0.3, 4.55, 0);
+        const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
+        sign.position.set(LEFT_X + 0.3, 4.62, 0);
         sign.rotation.y = Math.PI / 2;
         g.add(sign);
         g.position.z = this.D;
@@ -304,7 +358,9 @@ export class Subway {
         if (platformOk) return true;
         if (this.at === 'A') {
             // the stair: a doorway in the back wall and a flight of steps
-            if (x < -8.8 && x > STAIR.x1 - 1.9 && Math.abs(z - STAIR.z) < STAIR.half - 0.35) return true;
+            // (it overlaps the platform's edge: a gap of a few centimetres here once shut the stair to everyone
+            // walking at a normal frame rate)
+            if (x < -8.6 && x > STAIR.x1 - 1.9 && Math.abs(z - STAIR.z) < STAIR.half - 0.35) return true;
         } else if (this.rotunda.walkable(x, z)) return true;
         return false;
     }
@@ -328,29 +384,149 @@ export class Subway {
 
     // ------------------------------------------------------------ interaction
 
-    /** Rays against the exit door and the pool; returns the nearest of those or the floor. */
-    pick(ray, ndcRay) {
-        const targets = [this.exitDoor];
-        if (this.at === 'B') targets.push(this.rotunda.poolHit);
+    /** Does the ray get through the platform's back wall? Only by the stair's or the passage's opening. */
+    _throughWall(o, d, t) {
+        if (d.x === 0) return true;
+        const k = (LEFT_X - o.x) / d.x;
+        if (k <= 0 || k >= t) return true;
+        const [z, half, top] = OPENING[this.at];
+        return Math.abs(o.z + d.z * k - z) < half && o.y + d.y * k < top;
+    }
+
+    /** Someone (or some cat) under the pointer, near enough to talk to. */
+    _pickSomeone(ray) {
+        let best = null;
+        const test = (what, x, y, z, r) => {
+            const p = this._v.set(x, y, z), t = p.clone().sub(ray.ray.origin).dot(ray.ray.direction);
+            if (t < 0.2 || t > 5.5 || ray.ray.distanceSqToPoint(p) > r * r || (best && best.t < t)) return;
+            best = { type: 'subway-use', what, t };
+        };
+        if (this.state !== 'waiting' && this.state !== 'arriving') {
+            this.train.people.forEach((p, i) => {
+                if (p.userData.cat) test('cat', p.position.x, 0.6, p.position.z, 0.26);
+                else for (const y of [0.9, 1.35]) test(i, p.position.x, y, p.position.z, 0.24);
+            });
+        }
+        if (this.at === 'A' && this.state !== 'ride') for (const y of [0.8, 1.3]) test('busker', this.buskerPos.x, y, this.buskerPos.z, 0.35);
+        return best;
+    }
+
+    /** What is under the pointer: the way out, the pool, somebody, a seat, or floor to walk on. */
+    pick(ray) {
+        this._v ??= new THREE.Vector3();
+        const o = ray.ray.origin, d = ray.ray.direction;
+        const riding = this.state === 'ride' || this.state === 'closing';
+        const targets = riding ? [] : this.at === 'A' ? [this.exitDoor, this.exitSign] : [this.rotunda.poolHit];
         const hit = ray.intersectObjects(targets, false)[0];
-        if (hit && hit.distance < 60) {
+        const who = this._pickSomeone(ray);
+        if (hit && hit.distance < 60 && !(who && who.t < hit.distance) && this._throughWall(o, d, hit.distance - 0.1)) {
             if (hit.object.userData.kind === 'pool') return { type: 'pool', point: hit.point, t: hit.distance };
             return { type: 'door', t: hit.distance };
         }
-        const o = ray.ray.origin, d = ray.ray.direction;
+        if (who) return who;
         if (d.y >= -1e-4) return null;
-        const t = -o.y / d.y;
-        const point = o.clone().addScaledVector(d, t);
-        if (this.walkable(point.x, point.z)) return { type: 'ground', point, t };
+        const at = (y) => {
+            const t = (y - o.y) / d.y;
+            return { t, point: o.clone().addScaledVector(d, t) };
+        };
+        // the seats first: they stand above the floor, and a click on one means "sit there"
+        if (this.inTrainAisle(o.x, o.z)) {
+            const s = at(SEAT_Y);
+            if (this._seatAt(s.point.x, s.point.z)) {
+                s.point.x = Math.sign(s.point.x) * 1.12;
+                return { type: 'ground', ...s };
+            }
+        }
+        const g = at(0);
+        if (this.walkable(g.point.x, g.point.z) && this._throughWall(o, d, g.t)) return { type: 'ground', ...g };
         return null;
     }
 
-    /** A touch on the water. */
+    _seatAt(x, z) {
+        if (Math.abs(x) < 0.88 || Math.abs(x) > 1.4 || Math.abs(z) > TRAIN.len / 2 - 0.9) return false;
+        const lz = ((z + TRAIN.len / 2) % TRAIN.carLen) - TRAIN.carLen / 2;
+        return SEATS.some(([a, b]) => lz >= a && lz <= b);
+    }
+
+    /** A tap on a passenger, the cat or the busker. */
+    use(h) {
+        if (h.what === 'cat') {
+            this.sound?.purr();
+            this.ui.hint('The cat opens one eye, approves of you, and purrs', 5000);
+        } else if (h.what === 'busker') {
+            this.sound?.coin();
+            this.ui.hint('Your coin rings in the case · the busker nods and plays you something quicker', 5500);
+            this.buskerGlad = 12;
+        } else this.ui.hint(CHATTER[h.what % CHATTER.length], 6000);
+    }
+
+    /** A touch on the water: a ring, a chord, and the nearest crystal wakes. */
     touchPool(point) {
-        const rz = point.z;
-        this.rotunda.ripple(point.x, rz, this.time, 1.2);
+        this.rotunda.ripple(point.x, point.z, this.time, 1.2);
         const frac = (Math.atan2(point.z, point.x - ROT.cx) / (Math.PI * 2) + 1) % 1;
         this.sound?.poolTone(frac);
+        this._wake(this.rotunda.crystalFacing(point.x, point.z));
+    }
+
+    /** One crystal wakes; with the eighth, the whole room answers. */
+    _wake(i) {
+        const n = this.rotunda.wake(i);
+        if (!n) return;
+        this.sound?.crystal(i);
+        if (n < 8) {
+            this.ui.hint(n === 1 ? `A crystal wakes · seven more sleep around the water` : `${n} of 8 crystals awake`, 5000);
+            return;
+        }
+        for (let k = 0; k < 7; k++) {
+            const a = (k / 7) * Math.PI * 2;
+            this.rotunda.ripple(ROT.cx + Math.sin(a) * 7, Math.cos(a) * 7, this.time + k * 0.35, 1.5);
+        }
+        this.sound?.chorus();
+        this.ui.zone('The Eight Are Awake', 'and the water sings back', '#ffd890');
+        this.zoneKey = '';      // (so the corner of the screen goes back to the room's name)
+        this.lastBanner = 'rot';
+        this.ui.hint('Every crystal is alight · stay as long as you like, the train will wait', 9000);
+    }
+
+    // ------------------------------------------------------------ dozing off
+
+    /** Five minutes is a long ride: a button, up while the train runs, naps to the last bend. */
+    _dozeButton() {
+        const b = this.doze = document.createElement('button');
+        b.className = 'btn';
+        b.id = 'subway-doze';
+        b.hidden = true;
+        b.style.cssText = 'position:fixed;left:50%;bottom:calc(104px + var(--safe-b));transform:translateX(-50%);z-index:7;background:rgba(10,13,26,.72);white-space:nowrap';
+        b.addEventListener('click', () => this.nap());
+        document.body.append(b);
+    }
+
+    nap() {
+        if (this.state !== 'ride' || this.napping || this.tRide / this.rideTime >= WAKE_AT) return;
+        this.napping = true;
+        this._showDoze();
+        this.ui.fadeBlack(true);
+        setTimeout(() => {
+            this.napping = false;
+            if (this.state === 'ride' && this.tRide / this.rideTime < WAKE_AT) {
+                this.tRide = this.rideTime * WAKE_AT;
+                this.nextPassU = [];
+                this.flicker = 0;
+                for (const p of this.passTrains) this._endPass(p);
+                for (const k of ['approach', 'blackout', 'lights', 'moonwell', 'orchard', 'cavern', 'never', 'deep', 'colour']) this.firedHints.add(k);
+                this.sound?.chime();
+                this.ui.hint(`You nod off, and wake to the brakes · approaching ${this.dir > 0 ? 'Prism Halt' : 'Hearthside'}`, 6000);
+            }
+            if (this.state !== 'idle') this.ui.fadeBlack(false);
+        }, 900);
+    }
+
+    _showDoze() {
+        const on = this.state === 'ride' && !this.napping && this.tRide > Math.min(5, this.rideTime * 0.15) && this.tRide / this.rideTime < WAKE_AT - 0.08;
+        if (on !== this.doze.hidden) return;
+        this.doze.hidden = !on;
+        if (on) this.doze.textContent = `Doze to ${this.dir > 0 ? 'Prism Halt' : 'Hearthside'}`;
+        else this.doze.blur();
     }
 
     // ------------------------------------------------------------ session
@@ -366,13 +542,14 @@ export class Subway {
         this.doorAmt = 0;
         this.passIdx = 0;
         this.firedHints.clear();
+        this.flicker = this.shake = this.speed = this.v01 = this.boardedFor = 0;
+        this.braked = this.stepOff = this.napping = false;
+        this.buskerGlad = 0;
+        this.rotunda.sleep();
         this.nextExpress = 28;
         this.train.group.position.z = -170;
         this.train.group.visible = false;
-        for (const p of this.passTrains) {
-            p.active = false;
-            p.group.visible = false;
-        }
+        for (const p of this.passTrains) this._endPass(p);
         this.envGroup.position.z = 0;
         if (!this.sound && this.audioEngine.ctx) this.sound = new SubwayAudio(this.audioEngine);
         this.sound?.start();
@@ -380,7 +557,10 @@ export class Subway {
         this._duck(true);
         this.ui.zone('Hearthside Station', 'The Violet Line · a train is due', '#b79bff');
         this.zoneKey = 'A';
-        setTimeout(() => this.ui.hint('Wait on the platform · listen for the train', 7000), 1500);
+        this.lastBanner = 'A';
+        setTimeout(() => {
+            if (this.state === 'waiting') this.ui.hint('A train is due in a few seconds · the green WAY OUT sign leads back up to the hut', 7000);
+        }, 1500);
         this.camera = camera;
     }
 
@@ -388,6 +568,7 @@ export class Subway {
         this.sound?.stop();
         this._duck(false);
         this.state = 'idle';
+        this._showDoze();
         this.mats.emitWhite.emissiveIntensity = 2.4;
     }
 
@@ -428,10 +609,17 @@ export class Subway {
         for (const l of this.hallA.boards) l.set(this.at === 'A' ? hall : [`HEARTHSIDE`, '5 MIN OUT']);
         for (const l of this.hallB.boards) l.set(this.at === 'B' ? hall : [`PRISM HALT`, 'LIGHT AND WATER']);
         for (const l of this.train.led) l.set(car);
-        for (const h of [this.hallA, this.hallB]) for (const c of h.clocks) drawClock(c, new Date());
+        const now = new Date(), sec = now.getSeconds();
+        for (const c of (this.at === 'A' ? this.hallA : this.hallB).clocks) {
+            if (c.last === sec || this.state === 'ride') continue;
+            c.last = sec;
+            drawClock(c, now);
+        }
         // route strips: the train's dot creeps along the line
         const prog = this.state === 'ride' ? (this.dir > 0 ? this.zt / this.D : 1 - this.zt / this.D) : this.at === 'A' ? 0 : 1;
-        const rc = routeCanvas(prog, ['HEARTHSIDE', 'PRISM HALT']);
+        if (Math.abs(prog - (this.shownProg ?? -1)) < 0.002) return;
+        this.shownProg = prog;
+        const rc = this.rc = routeCanvas(prog, ['HEARTHSIDE', 'PRISM HALT'], this.rc);
         for (const r of this.train.led.route ?? []) {
             r.canvas.getContext('2d').drawImage(rc, 0, 0, r.canvas.width, r.canvas.height);
             r.tex.needsUpdate = true;
@@ -452,8 +640,15 @@ export class Subway {
         this.ui.zone('The Violet Line', this.dir > 0 ? 'Hearthside → Prism Halt' : 'Prism Halt → Hearthside', '#b79bff');
         this.zoneKey = 'ride';
         this.zoneBanner = true;
-        this.ui.hint(this.dir > 0 ? 'The ride is long. Sit, stand, wander the carriages, watch the windows.' : 'Home again, the quick way.', 9000);
+        this.lastBanner = 'train';
+        this.ui.hint(this.dir > 0 ? `Sit, wander the carriages, watch the windows · ${this.tapWord} a passenger to talk` : 'Home again, the quick way', 9000);
         this.nextPassU = [0.07, 0.16, 0.28, 0.4, 0.57, 0.72, 0.84];
+    }
+
+    _endPass(p) {
+        p.active = false;
+        p.group.visible = false;
+        p.light.intensity = 0;
     }
 
     _spawnPass(speed, length, lightBoost = 1) {
@@ -515,19 +710,26 @@ export class Subway {
                     this.stateT = 0;
                     this.boardedFor = 0;
                     this.mats.emitWhite.emissiveIntensity = 2.4;
-                    const name = this.at === 'A' ? 'Hearthside' : 'Prism Halt';
-                    this.ui.hint(this.at === 'A' ? `Doors open · step aboard to ride to Prism Halt (about ${this.rideOut >= 90 ? Math.round(this.rideOut / 60) + ' minutes' : this.rideOut + ' seconds'})` : 'Prism Halt · a glowing passage leads off the platform. The train waits to take you home.', 9000);
-                    void name;
+                    if (this.stepOff && this.at === 'A') this.ui.hint('Back at Hearthside · the green WAY OUT sign leads up the stair to the hut', 9000);
+                    else this.ui.hint(this.at === 'A' ? `Doors open · step aboard to ride to Prism Halt (about ${this.rideOut >= 90 ? Math.round(this.rideOut / 60) + ' minutes' : this.rideOut + ' seconds'})` : 'Prism Halt · a glowing passage leads off the platform. The train waits to take you home.', 9000);
                 }
                 break;
             case 'docked':
-                this.boardedFor = inTrain && px > -1.2 ? this.boardedFor + dt : 0;
+                // riders who have just arrived get off in their own time: only stepping aboard counts
+                if (this.stepOff) {
+                    if (!inTrain) this.stepOff = false;
+                    else if (this.stateT > 15 && !this.firedHints.has('linger')) {
+                        this.firedHints.add('linger');
+                        this.ui.hint('The doors stay open · step off to look round, then back on to ride again', 7000);
+                    }
+                }
+                this.boardedFor = inTrain && px > -1.2 && !this.stepOff ? this.boardedFor + dt : 0;
                 // trains in the other direction, now and then
                 this.nextExpress -= dt;
                 if (this.nextExpress <= 0) {
                     this.nextExpress = 70 + Math.random() * 40;
                     this._spawnPass(42, 320);
-                    if (this.passTrains.some((p) => p.active)) this.ui.hint('Stand back · an express is passing through', 4000);
+                    if (!inTrain && px > LEFT_X && this.passTrains.some((p) => p.active)) this.ui.hint('Stand back · an express is passing through', 4000);
                 }
                 if (this.boardedFor > 2.2) {
                     this.state = 'closing-warn';
@@ -542,6 +744,7 @@ export class Subway {
                     // they stepped back out: hold the doors
                     this.state = 'docked';
                     this.boardedFor = 0;
+                    this.ui.hint('The doors wait for you', 2500);
                 } else if (this.stateT > 2.6) {
                     this.state = 'closing';
                     this.stateT = 0;
@@ -558,7 +761,7 @@ export class Subway {
                 }
                 break;
             case 'ride': {
-                this.tRide += Math.min(dt, 0.25);
+                this.tRide += dt;
                 const u = clamp(this.tRide / this.rideTime, 0, 1);
                 v = this._rideSpeed();
                 const s = this.D * PROFILE.s(u);
@@ -586,10 +789,13 @@ export class Subway {
                     this.state = 'opening';
                     this.stateT = 0;
                     this.firedHints.clear();
+                    this.stepOff = true;
+                    for (const p of this.passTrains) this._endPass(p);
                     this.nextExpress = 30;
                     this.sound?.doors(true);
                     this.ui.zone(this.at === 'B' ? 'Prism Halt' : 'Hearthside Station', 'The Violet Line', this.at === 'B' ? '#7ff3ff' : '#b79bff');
-                    this.zoneKey = this.at;
+                    this.zoneKey = 'train';
+                    this.lastBanner = this.at;
                     v = 0;
                 }
                 break;
@@ -614,16 +820,14 @@ export class Subway {
             passGain = Math.max(passGain, near * (this.state === 'ride' ? 0.9 : 0.7));
             passPan = clamp((4.5 - px) * 0.15 + (z - pz > 0 ? 0 : 0), -1, 1);
             if (Math.abs(z) > p.len + 60 || p.age > (2 * p.len + 80) / p.speed) {
-                p.active = false;
-                p.group.visible = false;
-                p.light.intensity = 0;
+                this._endPass(p);
             } else if (d < 60) this.shake = Math.max(this.shake, 0.6 * (1 - d / 60));
         }
 
         // doors
         for (const l of this.train.doorLeaves) {
             const amt = l.side < 0 ? this.doorAmt : 0;
-            l.mesh.position.z = l.home + l.dir * 0.64 * amt;
+            l.mesh.position.z = l.home + l.dir * 0.68 * amt;
         }
 
         // lights flicker deep in the line
@@ -638,7 +842,8 @@ export class Subway {
             if (this.flicker > 0) {
                 this.flicker -= dt;
                 const s = this.flicker;
-                carLight = s > 1.2 ? (Math.sin(this.time * 41) > -0.1 ? 0.7 : 0.05) * (Math.sin(this.time * 7) > 0 ? 1 : 0.2) : s > 0.4 ? 0.04 : smoothstep(0, 0.4, 0.4 - s);
+                // two slow stutters, then dark, then back: never a strobe (three flashes a second is the limit)
+                carLight = s > 1.2 ? (this.calm.matches ? smoothstep(1.2, 3.2, s) : 0.12 + 0.75 * smoothstep(-0.3, 0.5, Math.sin(this.time * 9.5))) : s > 0.4 ? 0.06 : smoothstep(0, 0.4, 0.4 - s);
             }
             this.mats.emitWhite.emissiveIntensity = 2.4 * carLight;
         }
@@ -648,8 +853,13 @@ export class Subway {
 
         // pooled hall lights and the rotunda's colour rig
         this._rig(dt, px, pz);
-        const cols = this.rotunda.update(dt, this.time, px, pz);
-        void cols;
+        if (this.at === 'B' && this.state !== 'ride') {
+            this.rotunda.update(dt, this.time, px, pz);
+            const near = this.rotunda.crystalNear(px, pz);
+            if (near >= 0) this._wake(near);
+        }
+        this._doorLamps();
+        this._showDoze();
 
         // displays once a second
         this.displayT -= dt;
@@ -660,27 +870,28 @@ export class Subway {
         // people sway with the train, the portal breathes
         for (const p of this.train.people) {
             const b = p.userData.body;
-            if (b) b.scale.y = 1 + Math.sin(this.time * 1.4 + p.position.z) * 0.012;
-            p.position.x += Math.sin(this.time * 9 + p.position.z) * 0.00004 * v;
+            if (b) b.scale.y = 1 + Math.sin(this.time * 1.4 + p.position.z) * (p.userData.cat ? 0.03 : 0.006);
+            if (b && !p.userData.cat) b.rotation.z = Math.sin(this.time * 2.3 + p.position.z * 0.2) * 0.0012 * v;
         }
         this.portalMat.emissive.setHSL(0.72 - 0.15 * (0.5 + 0.5 * Math.sin(this.time * 0.8)), 0.9, 0.6);
-        this.busker.userData.body.rotation.z = Math.sin(this.time * 2.1) * 0.05;
+        this.buskerGlad = Math.max(0, this.buskerGlad - dt);
+        this.bowPhase = (this.bowPhase ?? 0) + dt * (this.buskerGlad > 0 ? 6 : 2.6);
+        this.busker.rotation.z = Math.sin(this.bowPhase * 0.5) * 0.03;
+        this.bow.position.set(Math.sin(this.bowPhase) * 0.07, 0, -Math.sin(this.bowPhase) * 0.045);      // along the bow itself
 
         // camera: the rattle of the carriage, plus a jolt on every rail joint
         if (this.state === 'ride' || this.state === 'arriving') {
             const sp = clamp(v / 24, 0, 1.3);
             this.shake = damp(this.shake, 0, 3, dt);
-            const amp = 0.0018 * sp + this.shake * 0.01;
+            const amp = this.calm.matches ? 0 : 0.0018 * sp + this.shake * 0.01;
             camera.position.x += Math.sin(this.time * 31) * amp + Math.sin(this.time * 12.7) * amp * 0.6;
             camera.position.y += Math.sin(this.time * 47) * amp * 0.9;
-            camera.rotation.z += Math.sin(this.time * 0.9) * 0.0035 * sp + Math.sin(this.time * 2.3) * 0.0018 * sp;
+            if (!this.calm.matches) camera.rotation.z += Math.sin(this.time * 0.9) * 0.0035 * sp + Math.sin(this.time * 2.3) * 0.0018 * sp;
         } else this.shake = damp(this.shake, 0, 3, dt);
 
         // zones and sound
         this._zones(px, pz);
         const dBusker = Math.hypot(this.buskerPos.x - px, this.buskerPos.z - pz);
-        const fwdX = -Math.sin(controls.yaw), fwdZ = -Math.cos(controls.yaw);
-        void fwdX; void fwdZ;
         const rx = Math.cos(controls.yaw), rz = -Math.sin(controls.yaw);
         const bx = (this.buskerPos.x - px) / (dBusker || 1), bz = (this.buskerPos.z - pz) / (dBusker || 1);
         const atA = this.at === 'A' && this.state !== 'ride' && this.state !== 'closing';
@@ -695,6 +906,7 @@ export class Subway {
             finale: this.state === 'ride' && this.dir > 0 ? smoothstep(0.62, 1, this.zt / this.D) : 0,
             deep: this.zt / this.D,
             buskerGain: atA ? (0.75 / (1 + dBusker * 0.16)) * (inTrain && this.state !== 'docked' ? 0.3 : 1) : 0,
+            buskerGlad: this.buskerGlad > 0,
             buskerPan: clamp(bx * rx + bz * rz, -1, 1),
             pass: passGain,
             passPan,
@@ -709,9 +921,19 @@ export class Subway {
         };
         if (u > 0.012) once('lights', 'Lights flick past in the dark. The seats are free.', 5000);
         if (f > 0.115 && f < 0.14) once('moonwell', 'A dead platform slips by: Moonwell', 4500);
+        if (f > 0.305 && f < 0.33) once('orchard', 'Old Orchard. Somebody left the lamp on.', 4500);
         if (f > 0.455) once('cavern', 'The walls fall away · look out of the window', 9000);
-        if (f > 0.56) once('deep', 'The rock is humming', 5000);
+        if (f > 0.58 && f < 0.61) once('never', 'Never Street. The driver does not slow down.', 4500);
+        if (f > 0.625) once('deep', 'The rock is humming', 5000);
         if (f > 0.75) once('colour', 'Colour is seeping into the tunnel', 6000);
+    }
+
+    /** The lamps over the platform doors: green to board, amber as they close, red on the move. */
+    _doorLamps() {
+        const m = this.train.doorLamp, s = this.state;
+        const warn = s === 'closing-warn' || s === 'closing' || s === 'opening';
+        m.emissive.setHex(warn ? 0xffa030 : s === 'docked' ? 0x30ff70 : 0xff3a28);
+        m.emissiveIntensity = warn && !this.calm.matches ? 1.2 + Math.sin(this.time * 12) * 0.8 : s === 'docked' ? 1.8 : 0.9;
     }
 
     _zones(px, pz) {
@@ -724,7 +946,7 @@ export class Subway {
         } else if (this.at === 'B' && this.rotunda.inside(px, pz)) {
             key = 'rot';
             name = 'The Spectrum Rotunda';
-            sub = 'A pool of swirling colour · touch the air above it';
+            sub = 'A pool of swirling colour, and eight sleeping crystals';
             accent = '#7ff3ff';
         } else if (this.at === 'B' && px < -9.2) {
             key = 'corridor';
@@ -744,8 +966,14 @@ export class Subway {
         }
         if (key !== this.zoneKey) {
             this.zoneKey = key;
-            if (key === 'train' && this.state === 'ride') document.getElementById('hud-zone').textContent = name;
+            // the carriage only takes the corner of the screen, and a place just announced is not announced again
+            if (key === 'train' || key === this.lastBanner) document.getElementById('hud-zone').textContent = name;
             else this.ui.zone(name, sub, accent);
+            if (key !== 'train') this.lastBanner = key;
+            if (key === 'rot' && this.rotunda.awake < 8 && !this.firedHints.has('pool')) {
+                this.firedHints.add('pool');
+                this.ui.hint(`${this.tapWord === 'tap' ? 'Tap' : 'Click'} the water, or walk up to the crystals · eight of them are asleep`, 9000);
+            }
         }
     }
 

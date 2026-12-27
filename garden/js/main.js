@@ -399,6 +399,7 @@ async function boot() {
     const islandHeart = new THREE.Vector3(), ahead = new THREE.Vector3();
     const fireworksAim = () => {
         if (!entered) return islandHeart;
+        if (carousel.busy) return carousel.aimAhead(camera, ahead, SHOW_DIST);
         if (!riding()) return null;
         camera.getWorldDirection(ahead).setY(0).normalize();
         return ahead.multiplyScalar(SHOW_DIST).add(camera.position);
@@ -768,6 +769,7 @@ async function boot() {
     }
 
     function linkTo(x, z, yaw, after) {
+        if (ship.busy) return ui.hint('You are at sea · take her home to the wharf first (Esc, or Return)', 4000);
         fishing.stop();
         fishPending = false;
         audio.link();
@@ -793,6 +795,7 @@ async function boot() {
     };
 
     const ZONES = {
+        station: ['Cinderpeak Station', 'Railway to the Heartfire', '#ff9a4a'],
         gallery: ['The Old Gallery', 'Timber, lantern-light and hot stone', '#ffb060'],
         crossing: ['The Molten River', 'Hold on to your hat', '#ff6a2a'],
         descent: ['The Spiral Drop', 'Down and round and down', '#ff7a3a'],
@@ -816,17 +819,29 @@ async function boot() {
             mine = null;
             return false;
         }
+        // what is put off a moment must not happen to a mine that is gone (you can leave by the map at any time)
+        const m = mine;
+        const later = (fn, ms) => setTimeout(() => mine === m && fn(), ms);
         mine.onEvent = (name, data) => {
             if (name === 'board') {
-                mineAudio ??= new MineAudio(audio);
+                if (!mineAudio?.ctx) mineAudio = new MineAudio(audio);
                 mineAudio.start();
                 duckMusic(true);
                 mineAudio.clang(2);
             } else if (name === 'roll') {
-                if (data.dir > 0) ui.hint('Hold on · drag to look around', 7000);
+                const touch = matchMedia('(pointer: coarse)').matches;
+                ui.hint(touch ? 'Hold on · drag to look around · tap to ring the bell' : `Hold on · drag to look around · W to hurry, S to brake · Space rings the bell · Esc skips to the ${data.dir > 0 ? 'Heartfire' : 'station'}`, 9000);
+            } else if (name === 'ring') {
+                mineAudio?.ring(data.gems);
+            } else if (name === 'skip') {
+                ui.fadeBlack(true);
+                later(() => {
+                    m.jump();
+                    if ((m.dir > 0) === (place === 'mine')) ui.fadeBlack(false);   // else the way in or out lifts it
+                }, 400);
             } else if (name === 'enter') {
                 ui.fadeBlack(true);
-                setTimeout(() => {
+                later(() => {
                     mine.scene.add(mine.cart.group);
                     setBelow(true, 'mine');
                     place = 'mine';
@@ -834,7 +849,7 @@ async function boot() {
                 }, 300);
             } else if (name === 'leave') {
                 ui.fadeBlack(true);
-                setTimeout(() => {
+                later(() => {
                     world.root.add(mine.cart.group);
                     setBelow(false);
                     place = 'cove';
@@ -846,7 +861,7 @@ async function boot() {
                 if (z && z[0]) ui.zone(z[0], z[1], z[2]);
             } else if (name === 'ledge') {
                 mineAudio?.brake(1);
-                setTimeout(() => {
+                later(() => {
                     const sp = mine.ledgeSpawn();
                     mine.stepOut(camera, new THREE.Vector3(sp.x, mine.ledgeY() + 1.65, sp.z), sp.yaw, () => {
                         controls.seated = false;
@@ -858,7 +873,7 @@ async function boot() {
                 }, 900);
             } else if (name === 'station') {
                 mineAudio?.brake(1);
-                setTimeout(() => {
+                later(() => {
                     const ps = volcano.platformStand;
                     mine.stepOut(camera, new THREE.Vector3(ps.x, volcano.world.walkHeight(ps.x, ps.z) + 1.65, ps.z), ps.yaw, () => {
                         controls.seated = false;
@@ -897,6 +912,7 @@ async function boot() {
         setTimeout(() => {
             const ok = prepareMine();
             place = 'cove';
+            volcano.trim(scene, true);
             controls.world = volcano.world;
             const sp = volcano.spawn;
             controls.teleport(sp.x, sp.z, sp.yaw);
@@ -937,6 +953,7 @@ async function boot() {
         document.getElementById('hud').hidden = false;
         document.getElementById('fade').classList.remove('on', 'dark');
         place = 'garden';
+        volcano.trim(scene, false);
         controls.world = world;
         camera.fov = baseFov();
         camera.updateProjectionMatrix();
@@ -1021,7 +1038,7 @@ async function boot() {
     }
 
     function walkToGame(game) {
-        if (below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
+        if (ship.busy || below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
         fishing.stop();
         const st = statueByGame.get(game);
         const s = standForStatue(st);
@@ -1242,8 +1259,7 @@ async function boot() {
         if (transit || roomKind !== 'subway') return;
         transit = true;
         controls.route = null;
-        // the way into the well is a rope, and the way out of it too
-        if (!(down && kind === 'well') && roomKind !== 'well') audio.door();
+        audio.door();
         ui.flash(true);
         setTimeout(() => {
             setBelow(true, 'hut');
@@ -1362,10 +1378,18 @@ async function boot() {
     function diveUpdate(dt, t) {
         const d = diving;
         if (d.phase !== 'in') return;
+        fountainSub.hatch(hatchV);
+        // it comes round to the rim first: watch it, rather than lean out through the fountain's column
+        d.wait = (d.wait ?? 0) + dt;
+        if (!d.t && !fountainSub.alongside && d.wait < 5) {
+            tmpQ.setFromRotationMatrix(tmpM.lookAt(camera.position, hatchV, camera.up));
+            camera.quaternion.slerp(tmpQ, 1 - Math.exp(-3 * dt));
+            d.fromQ.copy(camera.quaternion);
+            return;
+        }
         d.t += dt;
         const k = Math.min(1, d.t / 1.9);
         const e = k * k * (3 - 2 * k);
-        fountainSub.hatch(hatchV);
         // just above the hatch, a touch back towards where you stood, looking down into it
         diveTo.set(d.from.x - hatchV.x, 0, d.from.z - hatchV.z).setLength(0.12).add(hatchV);
         diveTo.y += 0.35;
@@ -1402,7 +1426,7 @@ async function boot() {
             d.phase = 'view';
             ui.zone('Beneath the Moon Fountain', 'A whole sea, inside a fountain', '#7fe0ff');
             const touch = matchMedia('(pointer: coarse)').matches;
-            ui.hint(touch ? 'Hold the helm buttons to steer and dive · + and − on the telegraph for speed · drag to look · tap any creature' : 'W/S speed · A/D steer · Space/C rise and dive · B lamp · drag to look · click any creature · Esc to surface', 10000);
+            ui.hint(touch ? 'Hold the arrows to steer and dive · + and − for speed · Log: what lives here, and where' : 'Steer with W A S D · Space and C to rise and dive · J opens the sea log: what lives here, and where', 10000);
             setTimeout(() => ui.flash(false), 150);
         }
     }
@@ -1450,6 +1474,7 @@ async function boot() {
         if (roomKind === 'well' && (!on || kind !== 'well')) grotto.leave();
         if (roomKind === 'rocket' && (!on || kind !== 'rocket')) rocket.leave();
         if (roomKind === 'foundry' && (!on || kind !== 'foundry')) foundry.leave();
+        if (roomKind === 'works') works.leave(); // (a ride in its lift ends here too)
         below = on;
         roomKind = on ? kind : null;
         const room = kind === 'hut' ? hut : kind === 'subway' ? subway : kind === 'mine' ? mine : kind === 'tower' ? tower : kind === 'arcade' ? arcade : kind === 'forest' ? forest : kind === 'city' ? city : kind === 'well' ? grotto : kind === 'rocket' ? rocket : kind === 'foundry' ? foundry : works;
@@ -1457,6 +1482,7 @@ async function boot() {
         renderPass.scene = on ? room.scene : scene;
         bloom.strength = on ? (kind === 'hut' ? 0.55 : kind === 'subway' ? 0.5 : kind === 'mine' ? 0.7 : kind === 'tower' ? 0.55 : kind === 'arcade' ? 0.75 : kind === 'forest' ? 0.5 : kind === 'city' ? 0.62 : kind === 'well' ? 0.6 : kind === 'rocket' ? 0.55 : kind === 'foundry' ? 0.55 : 0.6) : 0.42;
         audio.setUnderground(on && (kind === 'works' || kind === 'foundry' || kind === 'mine' || kind === 'city' || kind === 'well' || kind === 'rocket'), kind === 'works');
+        if (on && kind === 'works') works.enter(controls);
         if (on) fireworks.stop();
         doorArmed = false;
         mouse = null;
@@ -1508,7 +1534,7 @@ async function boot() {
                     zoneKey = 'arcade';
                     if (!arcadeHintShown) {
                         arcadeHintShown = true;
-                        setTimeout(() => ui.hint('Every cabinet is a game from the garden · click one for its card · Madame Meridian tells fortunes and Plush Pier has a toy from every game · click a bowling lane to bowl · the jukebox takes requests · the door behind you leads out', 12000), 1400);
+                        setTimeout(() => ui.hint('Every cabinet is a game from the garden · fortunes and plush by the door · bowling to your left, the disco to your right', 12000), 1400);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1528,7 +1554,7 @@ async function boot() {
                         forestHintShown = true;
                         const touch = matchMedia('(pointer: coarse)').matches;
                         const met = fox.wentHome ? 'There is the fox: so this is where it lives! ' : 'A fox spirit lives here, and it has come to meet you. ';
-                        setTimeout(() => ui.hint(`${met}It will keep you company, and show you hidden places when they are near · ${touch ? 'tap anywhere to walk there' : 'walk anywhere'} · the door behind you, or Step home, leads back`, 12000), 1600);
+                        setTimeout(() => roomKind === 'forest' && ui.hint(`${met}Touch a lantern and it will lead you to that place · ${touch ? 'tap' : 'click'} anything that glints · the door behind you, or Step home, leads back`, 12000), 1600);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1600,7 +1626,7 @@ async function boot() {
                 zoneKey = 'works';
                 if (!worksHintShown) {
                     worksHintShown = true;
-                    setTimeout(() => ui.hint('The screens show the garden’s own code, its games and models from them · a lift at the far end goes down · walk back into the stair door to climb out', 9000), 1200);
+                    setTimeout(() => roomKind === 'works' && ui.hint('Four boilers drive the hall: touch one to stoke it · follow the painted line round to the lift · the stair door behind you climbs out', 9000), 1200);
                 }
             } else {
                 surface();
@@ -1640,7 +1666,7 @@ async function boot() {
     }
 
     function ensureWorks() {
-        works ??= new Works({ renderer, games, sky, island, layout, statues, ui, mats: world.mats });
+        works ??= new Works({ renderer, games, sky, island, layout, statues, ui, mats: world.mats, audio });
     }
 
     /** The lift at the far end of the Works: down to the Robot Foundry, or back up. */
@@ -1668,8 +1694,7 @@ async function boot() {
                 }
             } else {
                 setBelow(true, 'works');
-                const s = works.liftOut;
-                controls.teleport(s.x, s.z, s.yaw);
+                works.rideLift('up');
                 ui.zone('The Works', 'Back up the lift', '#ffb45a');
                 zoneKey = 'works';
             }
@@ -1771,17 +1796,18 @@ async function boot() {
         if (below && roomKind === 'rocket') return;  // and the rocket
         if (below && roomKind === 'foundry') return; // and the Foundry, its lift
         if (below && roomKind === 'works') {
+            if (works.riding) return;
             // the lift at the far end goes down to the Foundry
             const L = works.lift, dl = Math.hypot(p.x - L.x, p.z - L.z);
             if (dl > 2.4) liftArmed = true;
             else if (liftArmed && dl < 0.8) {
                 liftArmed = false;
-                rideLift(true);
+                works.rideLift('down', () => rideLift(true));
                 return;
             }
             if (!foundryHintShown && dl < 9) {
                 foundryHintShown = true;
-                ui.hint('A lift, its gate open, and a dial over it pointing down to the Foundry · walk in, or click it', 7000);
+                ui.hint('The lift down to the Robot Foundry, its gate open · walk in, or click it', 7000);
             }
         }
         if (below && roomKind === 'arcade') {
@@ -1844,17 +1870,7 @@ async function boot() {
         ray.setFromCamera(ndc, camera);
         if (roomKind === 'subway') return subway.pick(ray);
         if (roomKind === 'hut') return hut.pick(ray);
-        const hit = ray.intersectObjects([works.doorMesh, works.liftHit, ...works.linkPanels], false)[0];
-        if (hit && hit.distance < 40) {
-            if (hit.object.userData.kind === 'source') return hit.distance < 14 ? { type: 'source', url: works.sourceUrl(hit.object.userData.screen), t: hit.distance } : null;
-            if (hit.object.userData.kind === 'lift') return { type: 'lift', t: hit.distance };
-            return { type: 'door', t: hit.distance };
-        }
-        const o = ray.ray.origin, d = ray.ray.direction;
-        if (d.y >= -1e-4) return null;
-        const t = -o.y / d.y;
-        const point = o.clone().addScaledVector(d, t);
-        return works.walkable(point.x, point.z) ? { type: 'ground', point, t } : null;
+        return works.pick(ray);
     }
 
     world.onArrive = (r) => {
@@ -1942,7 +1958,7 @@ async function boot() {
         if (ui.blocking) return;
         // on the carousel, a click asks to get off
         if (carousel.busy) {
-            if (carousel.leave()) audio.click();
+            if (!carousel.grab(camera, { x, y }) && carousel.leave()) audio.click();
             return;
         }
         if (place === 'cove') return tapCove(x, y);
@@ -2042,6 +2058,10 @@ async function boot() {
                 setTimeout(() => location.assign('console/'), 350);
             } else if (h?.type === 'pool') {
                 subway.touchPool(h.point);
+            } else if (h?.type === 'subway-use') {
+                subway.use(h);
+            } else if (h?.type === 'thing') {
+                works.use(h.what);
             } else if (h?.type === 'lift') {
                 const L = works.lift;
                 liftArmed = true;
@@ -2088,6 +2108,7 @@ async function boot() {
             if (Math.hypot(controls.pos.x - st.x, controls.pos.z - st.z) < 2.5) startDive();
             else {
                 subPending = true;
+                fountainSub.call();
                 controls.walkTo(controls.plan(st.x, st.z), st.yaw);
             }
         } else if (h.type === 'carousel') {
@@ -2182,13 +2203,16 @@ async function boot() {
     };
     /** Taps at the foot of Cinderpeak: the cart, the dais, or the ground. */
     function tapCove(x, y) {
+        if (controls.seated) return mine?.ring();
         const h = pick(x, y);
         if (!h) return;
         if (h.type === 'cart') {
             audio.click();
+            cartArmed = true;   // asked for: no need to have walked off first
             controls.walkTo([{ x: volcano.cartPos.x, z: volcano.cartPos.z }]);
         } else if (h.type === 'dais') {
             audio.click();
+            daisArmed = true;
             controls.walkTo([{ x: volcano.dais.x, z: volcano.dais.z }]);
         } else if (h.type === 'ground' && h.t < 90) {
             ui.marker(x, y);
@@ -2198,6 +2222,7 @@ async function boot() {
 
     /** Taps on the cliff over the lava: the cart, or a place to stand. */
     function tapMine(x, y) {
+        if (controls.seated) return mine?.ring();
         if (!mine || mine.state !== 'free') return;
         ndc.set((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
         ray.setFromCamera(ndc, camera);
@@ -2205,6 +2230,7 @@ async function boot() {
         if (!h) return;
         if (h.type === 'cart') {
             audio.click();
+            cartArmed = true;
             controls.walkTo([{ x: mine.cart.group.position.x, z: mine.cart.group.position.z }]);
         } else {
             ui.marker(x, y);
@@ -2259,8 +2285,8 @@ async function boot() {
             zoneKey = 'ship';
             ui.zone('The Black Nocturne', 'Casting off from the Delvers\u2019 Wharf', '#c0405a');
             ui.hint('Casting off · hold fast · drag to look around', 6000);
-        } else if (name === 'helm') ui.hint(touch ? 'The helm is yours · hold the arrows to steer and set the sails · Return takes her home' : 'The helm is yours · A/D steer · W/S set the sails · C changes the view · Esc, or back away (S), to return to the wharf', 14000);
-        else if (name === 'return') ui.hint('Bringing her home to the wharf…', 5000);
+        } else if (name === 'helm') ui.hint(touch ? 'The helm is yours · hold the arrows to steer and set the sails · make for the green lanterns out at sea' : 'The helm is yours · A/D steer · W/S set the sails · Space fires the guns · make for the green lanterns out at sea', 14000);
+        else if (name === 'return') ui.hint(touch ? 'Homeward · steer to take the helm back, or Skip ahead' : 'Homeward · steer to take the helm back, or Esc again to skip ahead', 7000);
         else if (name === 'view') ui.hint(ship.view === 'chase' ? 'The view from behind her · drag to swing round, C for the wheel' : 'The wheel\u2019s own view · C for the view from behind', 3500);
         else if (name === 'moored') {
             audio.shipBell();
@@ -2275,21 +2301,45 @@ async function boot() {
     };
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && boat.flying) boat.skip();
-        // Esc, or trying to walk, asks to get off the carousel
-        if (carousel.busy && !e.repeat && ['escape', 'w', 'a', 's', 'd', 'arrowup', 'arrowdown', ' '].includes(e.key.toLowerCase())) {
-            if (e.key === ' ') e.preventDefault();
-            if (carousel.leave()) audio.click();
-        }
     });
+    // the carousel: Esc, or trying to walk, asks to get off; Space reaches for the ring; Enter climbs on what you face.
+    // It listens first (capture), so an Esc that closes a panel, or typing in the search box, doesn't end the ride.
+    addEventListener('keydown', (e) => {
+        if (!carousel.ok || e.repeat || e.ctrlKey || e.metaKey || e.altKey || ui.open || ui.cardGame || e.target.closest?.('input, textarea, select')) return;
+        const k = e.key.toLowerCase();
+        if ((k === ' ' || k === 'enter') && e.target.closest?.('button, a, summary')) return; // those press the button
+        if (carousel.busy) {
+            if (k === ' ') {
+                e.preventDefault();
+                carousel.grab(camera);
+            } else if (['escape', 'w', 'a', 's', 'd', 'arrowup', 'arrowdown'].includes(k) && carousel.leave()) audio.click();
+        } else if (k === 'enter' && entered && !intro && !below && !diving && place === 'garden' && !transit && !trip && !riding() && !fishing.active && controls.enabled && carousel.near(controls.pos.x, controls.pos.z)) {
+            const idx = carousel.facing(camera);
+            if (idx < 0) return;
+            ui.tooltip(null);
+            carousel.mount(idx, camera, controls);
+        }
+    }, true);
+    let ringHints = 0;
     carousel.onEvent = (name, c) => {
+        const touch = matchMedia('(pointer: coarse)').matches;
+        carouselHintShown = true;
         if (name === 'mount') ui.hint(`Climbing onto ${c.name}, ${c.kind}…`, 2500);
         else if (name === 'ride') {
             // the carousel's own zone, so the banner for the creature isn't replaced by the place's
             zoneKey = 'The Starlight Carousel';
-            ui.zone(`${c.name}, ${c.kind}`, 'Hold on! Drag to look around · click or press Esc to get off', c.accent);
+            ui.zone(`${c.name}, ${c.kind}`, c.all ? 'That makes all eight. The carousel lights up for you' : touch ? 'Hold on! Drag to look around · tap to get off' : 'Hold on! Drag to look around · click or press Esc to get off', c.accent);
+        } else if (name === 'ringNear') {
+            if (ringHints++ < 2) ui.hint(touch ? 'Aurum’s ring arm is coming up · tap the ring as you pass' : 'Aurum’s ring arm is coming up · click the ring, or press Space, as you pass', 5000);
+        } else if (name === 'ring') {
+            ringHints = 9;
+            if (c.brass) {
+                ui.zone('The Brass Ring', c.total > 1 ? `Number ${c.total}. Aurum is beginning to worry` : 'Aurum guards it, and you caught it', '#ffcf5a');
+                ui.hint('The whole carousel turns to gold for you · it is steel again now, and every fourth is brass', 5000);
+            } else ui.hint(c.left > 0 ? `A steel ring! ${c.left} more and the brass one comes down` : 'A steel ring! The next one is brass', 4000);
         } else if (name === 'leave') ui.hint('The carousel is slowing down to let you off…', 4000);
         else if (name === 'off') {
-            ui.hint('Back on solid ground · click any creature to ride again', 5000);
+            ui.hint(`Back on solid ground · ${c.ridden < c.of ? `${c.ridden} of the ${c.of} creatures ridden` : 'all eight creatures ridden'} · ${touch ? 'tap' : 'click'} any of them to ride again`, 5000);
         }
     };
     canvas.addEventListener('pointerup', () => boat.skip());
@@ -2464,7 +2514,7 @@ async function boot() {
         }
         if (entered && !intro && !carouselHintShown && !below && !diving && place === 'garden' && !carousel.busy && carousel.near(controls.pos.x, controls.pos.z, 18)) {
             carouselHintShown = true;
-            ui.hint('The Starlight Carousel · click any creature to climb on and ride', 8000);
+            ui.hint(matchMedia('(pointer: coarse)').matches ? 'The Starlight Carousel · tap any creature to climb on and ride' : 'The Starlight Carousel · click any creature, or face one and press Enter, to climb on and ride', 8000);
         }
         if (subPending && entered && !intro && !controls.route) {
             subPending = false;
@@ -2543,8 +2593,11 @@ async function boot() {
             if (entered && !intro && mouse && !ui.blocking && !controls.look?.moved && !transit) {
                 ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1);
                 ray.setFromCamera(ndc, camera);
-                document.body.classList.toggle('can-hover-pick', forest.hover(ray));
-            }
+                const n = forest.hoverNote(ray);
+                document.body.classList.toggle('can-hover-pick', !!n);
+                if (n) ui.note(n, mouse.x, mouse.y);
+                else ui.tooltip(null);
+            } else ui.tooltip(null);
         } else if (below && roomKind === 'rocket') {
             rocket.update(dt, t, camera, s);
             renderPass.scene = rocket.scene;
@@ -2598,7 +2651,7 @@ async function boot() {
             audio.update(night, -100);
             if (entered && !intro && mouse && !ui.blocking && !controls.look?.moved) {
                 const h = pickBelow(mouse.x, mouse.y);
-                document.body.classList.toggle('can-hover-pick', h?.type === 'pool' || h?.type === 'door');
+                document.body.classList.toggle('can-hover-pick', h?.type === 'pool' || h?.type === 'door' || h?.type === 'subway-use');
             }
         } else if (below && roomKind === 'mine') {
             if (!mineDrives()) mine.update(dt, t, camera, controls);
@@ -2618,9 +2671,11 @@ async function boot() {
             audio.update(night, -100);
             // the pointer shows a hand over the GitHub panels and the stair door
             if (entered && !intro && mouse && !ui.blocking && !controls.look?.moved) {
-                const h = pickBelow(mouse.x, mouse.y);
-                document.body.classList.toggle('can-hover-pick', h?.type === 'source' || h?.type === 'door' || h?.type === 'lift');
-            }
+                const h = transit ? null : pickBelow(mouse.x, mouse.y), n = works.note(h);
+                document.body.classList.toggle('can-hover-pick', !!h && h.type !== 'ground');
+                if (n) ui.note(n, mouse.x, mouse.y);
+                else ui.tooltip(h?.what?.game, mouse.x, mouse.y, 'Click for its card →');
+            } else ui.tooltip(null);
         } else {
             water.update(t);
             windUniforms.uWindTime.value = t;
@@ -2656,7 +2711,7 @@ async function boot() {
                 else if (h?.type === 'panel') ui.tooltip(hologram.current, mouse.x, mouse.y, 'Click for details · [ ] to turn');
                 else if (h?.type === 'carousel') {
                     const c = carousel.info(h.idx);
-                    ui.note({ icon: c.icon, kicker: 'The Starlight Carousel', title: `${c.name}, ${c.kind}`, desc: c.desc, cta: 'Click to climb on and ride →', accent: c.accent }, mouse.x, mouse.y);
+                    ui.note({ icon: c.icon, kicker: 'The Starlight Carousel', title: `${c.name}, ${c.kind}`, desc: c.desc, cta: carousel.cta(h.idx), accent: c.accent }, mouse.x, mouse.y);
                 } else if (h?.type === 'gearHatch') {
                     ui.note({ icon: '⚙️', kicker: 'Behind the Great Gear', title: 'A trap door', desc: 'Iron, riveted, with a gear cast in its lid. It isn’t locked, and a cold draught comes up from below.', cta: 'Click or step onto it →', accent: '#d8b070' }, mouse.x, mouse.y);
                 } else if (h?.type === 'well') {
@@ -2775,9 +2830,22 @@ async function boot() {
         }
         world.frameMs = damp(world.frameMs || 16, rawDt * 1000, 2, 0.1);
         world.canvasH = renderer.domElement.height;
-        requestAnimationFrame(frame);
     }
-    requestAnimationFrame(frame);
+    // The next frame is asked for before this one is drawn, so one that throws costs a frame and not the
+    // garden (asked for last, it froze everything for good). Each error is reported once, not sixty times a second.
+    const reported = new Set();
+    function loop() {
+        requestAnimationFrame(loop);
+        try {
+            frame();
+        } catch (e) {
+            const k = String(e?.stack ?? e);
+            if (reported.has(k)) return;
+            reported.add(k);
+            console.error(e);
+        }
+    }
+    requestAnimationFrame(loop);
 
     if (DEBUG) {
         window.__garden = { get arcade() { return arcade; }, get undersea() { return undersea; }, get diving() { return diving; }, startDive, leaveDive, fountainSub, get tower() { return tower; }, get scope() { return scope; }, get scoping() { return scoping; }, startScope, leaveScope, get roomKind() { return roomKind; }, volcano, get mine() { return mine; }, get place() { return place; }, travelToCove, travelToGarden, boardCart, prepareMine, startTrip, leaveTrip, get trip() { return trip; }, get hut() { return hut; }, get subway() { return subway; }, startSubway, leaveSubway, get galaxy() { return galaxy; }, get forest() { return forest; }, get city() { return city; }, get grotto() { return grotto; }, get rocket() { return rocket; }, paperNote, map, world, controls, throughDoor, get works() { return works; }, get foundry() { return foundry; }, rideLift, get below() { return below; }, hologram, sky, ui, pick, statues, layout, island, camera, renderer, audio, boat, ship, fishing, fireworks, linkToGame, walkToGame, scene, fox, carousel, companion, companionTravel, get entered() { return entered && !intro; } };

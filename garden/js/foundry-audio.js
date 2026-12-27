@@ -254,6 +254,15 @@ export class FoundryAudio {
         this._burst(t + 0.45, 0.2, 300, 2, 0.12, 'lowpass');
     }
 
+    /** The overtime lever: a heavy clunk, and the motors winding up. */
+    lever() {
+        if (!this.live) return;
+        const t = this.ctx.currentTime;
+        this._burst(t, 0.18, 420, 3, 0.2);
+        this._burst(t + 0.09, 0.3, 140, 1.5, 0.3, 'lowpass');
+        this._tone(t + 0.15, 60, 190, 1.8, 0.06, 'sawtooth', 700);
+    }
+
     ding() {
         if (!this.live) return;
         const t = this.ctx.currentTime;

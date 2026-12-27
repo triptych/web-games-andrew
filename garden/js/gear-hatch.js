@@ -78,6 +78,10 @@ export function buildGearHatch(world, f) {
     const emb = new THREE.Mesh(new THREE.ExtrudeGeometry(gearShape(0.42, 12, 0.08, 0.1), { depth: 0.04, bevelEnabled: false, curveSegments: 4 }).rotateX(-Math.PI / 2), bronze);
     emb.position.set(0, 0.04, -(S + 0.1) / 2);
     hinge.add(emb);
+    // and on its underside, which is what you see once it stands open
+    const under = new THREE.Mesh(emb.geometry, bronze);
+    under.position.set(0, -0.075, -(S + 0.1) / 2);
+    hinge.add(under);
     for (const s of [-1, 1]) {
         const bar = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.06, S), iron);
         bar.position.set(s * 0.5, 0.05, -(S + 0.1) / 2);

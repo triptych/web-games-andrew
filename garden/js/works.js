@@ -10,6 +10,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Batch, xf, under } from './materials.js';
 import { lathe, gearShape } from './architecture.js';
 import { canvas, toTexture, glowSprite } from './textures.js';
+import { NavGrid } from './nav.js';
+import { WorksLift, LIFT_R, HOLE } from './works-lift.js';
+import { SteamPlay, WorksSound, IDLE } from './works-steam.js';
 import { genreOf } from './genres.js';
 import { drawGameIcon, iconsReady } from './game-icons.js';
 import { rng, TAU, lerp, clamp } from './util.js';
@@ -19,13 +22,28 @@ const PIT_R = 10;           // the shaft's railing
 const CEIL = 26;
 const WALK_IN = PIT_R + 0.55, WALK_OUT = HALL_R - 1.6;
 const SLOT = TAU / 12;      // the hall is laid out in twelve bays; bay 0 holds the stair door, bay 6 the lift
-const LIFT_R = 26.9;        // the lift car's middle, from the hall's centre
 
 // the code screens' panels link to the file and line on GitHub
 export const REPO = 'https://github.com/triptych/web-games-andrew';
 
 // garden sources shown on the code screens (fetched from this folder)
 const SOURCES = ['works.js', 'terrain.js', 'controls.js', 'architecture.js', 'statues.js', 'hologram.js', 'music.js', 'vines.js', 'water.js', 'sky.js', 'fox.js'];
+
+const HIDDEN = new THREE.MeshBasicMaterial();
+const _to = new THREE.Vector3(), _dir = new THREE.Vector3();
+
+/** Merges a turning group's meshes into one per material. */
+function merged(group) {
+    const b = new Batch(), mats = {};
+    for (const o of [...group.children]) {
+        mats[o.material.uuid] = o.material;
+        b.add(o.material.uuid, o.geometry, o);
+        o.geometry.dispose();
+        group.remove(o);
+    }
+    group.add(...b.build(mats, { castShadow: false, receiveShadow: false }).children);
+    return group;
+}
 
 const onWall = (a, r, y) => xf(Math.sin(a) * r, y, Math.cos(a) * r, a + Math.PI);
 
@@ -76,8 +94,8 @@ function brickTexture() {
     for (let row = 0; row < h / bh; row++) {
         const off = row % 2 ? bw / 2 : 0;
         for (let x = -bw; x < w + bw; x += bw) {
-            const v = 70 + r() * 40;
-            ctx.fillStyle = `rgb(${v * 1.15},${v * 0.62},${v * 0.45})`;
+            const v = 84 + r() * 44;
+            ctx.fillStyle = `rgb(${v * 1.12},${v * 0.74},${v * 0.58})`;
             ctx.fillRect(x + off + 1.5, row * bh + 1.5, bw - 3, bh - 3);
             if (r() < 0.25) {
                 ctx.fillStyle = 'rgba(0,0,0,0.25)';
@@ -129,11 +147,14 @@ function gaugeTexture(label) {
         ctx.lineTo(64 + Math.cos(a) * 58, 64 + Math.sin(a) * 58);
         ctx.stroke();
     }
-    ctx.strokeStyle = '#c0302a';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.arc(64, 64, 53, Math.PI * 1.9, Math.PI * 2.25);
-    ctx.stroke();
+    // the green a stoked boiler sits in, and the red past it
+    ctx.lineWidth = 9;
+    for (const [col, a, b] of [['#2f8f4a', 0.6, 0.94], ['#c0302a', 0.94, 1]]) {
+        ctx.strokeStyle = col;
+        ctx.beginPath();
+        ctx.arc(64, 64, 53, Math.PI * (0.75 + a * 1.5), Math.PI * (0.75 + b * 1.5));
+        ctx.stroke();
+    }
     ctx.fillStyle = '#2a1c0e';
     ctx.font = '600 13px Georgia, serif';
     ctx.textAlign = 'center';
@@ -511,6 +532,8 @@ class Screen {
         this.r = rng(seed);
         this.theme = THEMES[seed % THEMES.length];
         this.next = 0;
+        this.at = new THREE.Vector3();   // where it hangs, and which way it faces
+        this.facing = new THREE.Vector3();
         this.state = {};
         this.material = new THREE.MeshBasicMaterial({ map: this.tex, color: new THREE.Color(1.25, 1.25, 1.25) });
     }
@@ -558,28 +581,29 @@ void main(){
 
 export class Works {
     /**
-     * @param {object} env  { renderer, games, sky, island, statues, ui, audio }
+     * @param {object} env  { renderer, games, sky, island, layout, statues, ui, mats, audio }
      */
     constructor(env) {
         this.env = env;
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x0e0b09);
-        this.scene.fog = new THREE.FogExp2(0x120d0a, 0.017);
+        this.scene.background = new THREE.Color(0x15110e);
+        this.scene.fog = new THREE.FogExp2(0x1c1511, 0.013);
         const pmrem = new THREE.PMREMGenerator(env.renderer);
         this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        this.scene.environmentIntensity = 0.3;
+        this.scene.environmentIntensity = 0.45;
         pmrem.dispose();
 
         this.mats = {
             ...env.mats,
-            grate: new THREE.MeshStandardMaterial({ map: grateTexture(), roughness: 0.65, metalness: 0.55, color: 0xb0a8a0 }),
-            brick: new THREE.MeshStandardMaterial({ map: brickTexture(), roughness: 0.95, color: 0xb09888 }),
+            grate: new THREE.MeshStandardMaterial({ map: grateTexture(), roughness: 0.65, metalness: 0.55, color: 0xe6ddd2 }),
+            brick: new THREE.MeshStandardMaterial({ map: brickTexture(), roughness: 0.95, color: 0xf0e2d6 }),
             pitWall: new THREE.MeshStandardMaterial({ map: brickTexture(), roughness: 0.95, color: 0x806858, side: THREE.BackSide }),
             redPipe: new THREE.MeshStandardMaterial({ color: 0x8a2c1e, roughness: 0.45, metalness: 0.35 }),
             greenPipe: new THREE.MeshStandardMaterial({ color: 0x2f5a46, roughness: 0.5, metalness: 0.35 }),
-            ceiling: new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 1, side: THREE.BackSide }),
+            guide: new THREE.MeshStandardMaterial({ color: 0x94682a, roughness: 0.75, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+            ceiling: new THREE.MeshStandardMaterial({ color: 0x2a221c, roughness: 1, side: THREE.BackSide }),
             stripe: new THREE.MeshStandardMaterial({ map: stripeTexture(), roughness: 0.7 }),
-            furnace: new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff6a1a, emissiveIntensity: 2.5, roughness: 0.8 }),
+            furnace: new THREE.MeshStandardMaterial({ color: 0x220800, emissive: 0xff5a14, emissiveIntensity: 1.6, roughness: 0.8 }),
             core: new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc36a, emissiveIntensity: 2.2, roughness: 0.3 }),
             lamp: new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc070, emissiveIntensity: 2.0, roughness: 0.4 }),
             lens: new THREE.MeshStandardMaterial({ color: 0x0a2030, emissive: 0x7ffcff, emissiveIntensity: 2.0, roughness: 0.2 }),
@@ -592,7 +616,11 @@ export class Works {
         this.colliders = [];
         this.spinners = [];   // { obj, axis: 'x'|'y'|'z', speed }
         this.pistons = [];
-        this.needles = [];
+        this.boilers = [];    // the four you can stoke, and the six valve wheels (works-steam.js)
+        this.valves = [];
+        this.things = [];     // boxes to click: boilers, valves, tables; and the game screens
+        this.ceil = CEIL;
+        this.drive = 0;       // how far the engines have turned
         this.flickers = [];
         this.screens = [];
         this.emitters = [];
@@ -613,13 +641,16 @@ export class Works {
             else this._boiler(batch, k * SLOT, 1);
         }
         for (const k of [1.5, 4.5, 7.5, 10.5]) this._piston(batch, k * SLOT);
-        for (const k of [0.5, 2.5, 3.5, 5.5, 6.5, 8.5, 9.5, 11.5]) this._wallGears(k * SLOT, k);
+        for (const k of [0.5, 2.5, 3.5, 5.5, 6.5, 8.5, 9.5, 11.5]) this._wallGears(batch, k * SLOT, k);
         for (let k = 0; k < 4; k++) this._holoTable(batch, (k + 0.5) * (TAU / 4), k);
         this._door(batch);
         this._lights();
         this.scene.add(batch.build(this.mats, { castShadow: false, receiveShadow: false }));
         this._steam();
         this._grid();
+        this.sound = new WorksSound(env.audio);
+        this.steam = new SteamPlay(this, this.sound, steamVert, steamFrag);
+        this._onKey = (e) => this._enterKey(e);
 
         // what the walking controls need to know about this place
         const self = this;
@@ -630,105 +661,23 @@ export class Works {
             walkHeight: () => 0,
             onDeck: () => false,
             collidersNear: (x, z) => self.grid.get(self._key(x, z)) || [],
-            onArrive: null,
+            onArrive: (r) => {
+                if (r.thing) self._do(r.thing);
+            },
         };
+        // walks go round the shaft, the boilers and the desks instead of into them
+        this.world.nav = new NavGrid(this.world, HALL_R + 1);
         this.spawn = { x: 0, z: HALL_R - 5, yaw: 0 };
         // walking into this spot climbs back up the stair
         this.exit = { x: 0, z: WALK_OUT - 0.25 };
     }
 
-    /**
-     * The lift at the far end of the hall, opposite the stair: a brass cage in a
-     * lattice shaft, its gate open, a dial over it whose needle points down.
-     * Walking into the car takes you down to the Robot Foundry (foundry.js).
-     */
+    /** The lift at the far end of the hall, opposite the stair (works-lift.js). */
     _lift(batch) {
-        const m = this.mats;
-        const r = LIFT_R, w = 3.2, h = w / 2 + 0.25;
-        // the car's middle; it faces the shaft in the middle of the hall (+z)
-        this.lift = { x: 0, z: -r };
-        this.liftOut = { x: 0, z: -r + 3.4, yaw: Math.PI };
-        const base = xf(0, 0, -r);
-        const at = (x, y, z, ry = 0, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => under(base, xf(x, y, z, ry, sx, sy, sz, rx, rz));
-        // the shaft, up into the ceiling
-        for (const dx of [-1, 1]) for (const dz of [-1, 1]) batch.add('iron', new THREE.BoxGeometry(0.3, CEIL, 0.3), at(dx * h, CEIL / 2, dz * h));
-        for (let y = 3.6; y < CEIL; y += 3.6) {
-            for (const dz of [-1, 1]) batch.add('iron', new THREE.BoxGeometry(h * 2, 0.16, 0.16), at(0, y, dz * h));
-            for (const dx of [-1, 1]) batch.add('iron', new THREE.BoxGeometry(0.16, 0.16, h * 2), at(dx * h, y, 0));
-            if (y > 4) for (const dx of [-1, 1]) batch.add('iron', new THREE.BoxGeometry(0.1, Math.hypot(h * 2, 3.6), 0.1), at(dx * h, y - 1.8, 0, 0, 1, 1, 1, Math.atan2(h * 2, 3.6) * (Math.round(y / 3.6) % 2 ? 1 : -1)));
-        }
-        // the car
-        batch.add('iron', new THREE.BoxGeometry(w, 0.12, w), at(0, 0.06, 0));
-        batch.add('grate', new THREE.BoxGeometry(w - 0.1, 0.02, w - 0.1), at(0, 0.13, 0));
-        batch.add('iron', new THREE.BoxGeometry(w, 0.16, w), at(0, 3.15, 0));
-        for (const dx of [-1, 1]) for (const dz of [-1, 1]) batch.add('brass', new THREE.BoxGeometry(0.12, 3.1, 0.12), at(dx * (w / 2 - 0.06), 1.6, dz * (w / 2 - 0.06)));
-        for (let i = 1; i < 12; i++) {
-            const t = -w / 2 + (i / 12) * w;
-            for (const dx of [-1, 1]) batch.add('brass', new THREE.CylinderGeometry(0.025, 0.025, 3.0, 5), at(dx * (w / 2 - 0.06), 1.6, t));
-            batch.add('brass', new THREE.CylinderGeometry(0.025, 0.025, 3.0, 5), at(t, 1.6, -w / 2 + 0.06));
-        }
-        for (const y of [1.05, 2.25]) {
-            for (const dx of [-1, 1]) batch.add('brass', new THREE.BoxGeometry(0.05, 0.05, w), at(dx * (w / 2 - 0.06), y, 0));
-            batch.add('brass', new THREE.BoxGeometry(w, 0.05, 0.05), at(0, y, -w / 2 + 0.06));
-        }
-        // the gate, folded back to one side
-        for (let i = 0; i < 8; i++) batch.add('brass', new THREE.BoxGeometry(0.03, 2.8, 0.03), at(w / 2 - 0.12 - i * 0.06, 1.5, w / 2 - 0.05));
-        batch.add('lamp', new THREE.SphereGeometry(0.16, 10, 8), at(0, 2.95, 0));
-        // a hazard stripe across the threshold
-        const stripe = new THREE.Mesh(new THREE.PlaneGeometry(w, 0.4).rotateX(-Math.PI / 2), m.stripe);
-        stripe.matrixAutoUpdate = false;
-        stripe.matrix.copy(at(0, 0.03, h + 0.3));
-        this.scene.add(stripe);
-        // the dial over the gate: its needle points down, to the Foundry
-        const dial = canvas(256, 160), ctx = dial.getContext('2d');
-        ctx.fillStyle = '#1d140c';
-        ctx.fillRect(0, 0, 256, 160);
-        ctx.fillStyle = '#efe6cf';
-        ctx.beginPath();
-        ctx.arc(128, 150, 128, Math.PI, 0);
-        ctx.fill();
-        ctx.fillStyle = '#2a1c0e';
-        ctx.font = '600 20px Georgia, serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('WORKS', 70, 110);
-        ctx.fillStyle = '#c0302a';
-        ctx.fillText('FOUNDRY', 190, 110);
-        const dm = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1.0), new THREE.MeshBasicMaterial({ map: toTexture(dial), color: new THREE.Color(1.15, 1.15, 1.15) }));
-        dm.matrixAutoUpdate = false;
-        dm.matrix.copy(at(0, 3.85, h + 0.05));
-        this.scene.add(dm);
-        batch.add('brass', new THREE.BoxGeometry(1.75, 1.12, 0.06), at(0, 3.85, h + 0.01));
-        const needle = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.62, 0.01).translate(0, 0.31, 0), m.iron);
-        const nh = new THREE.Group();
-        nh.matrixAutoUpdate = false;
-        nh.matrix.copy(at(0, 3.4, h + 0.09));
-        nh.add(needle);
-        this.scene.add(nh);
-        this.liftNeedle = needle;
-        const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 0.7), new THREE.MeshBasicMaterial({ map: signTex('▼ The Foundry', 'Robots, made below'), color: new THREE.Color(1.2, 1.2, 1.2) }));
-        sign.matrixAutoUpdate = false;
-        sign.matrix.copy(at(0, 4.85, h + 0.05));
-        this.scene.add(sign);
-        // something hot and bright far down the shaft, through the floor of the car
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.2, 0.5), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, 0.7, 0.25), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }));
-        glow.matrixAutoUpdate = false;
-        glow.matrix.copy(at(0, 0.18, -h + 0.05));
-        this.scene.add(glow);
-        // click anywhere in the car to walk in
-        const hit = new THREE.Mesh(new THREE.BoxGeometry(w, 3.2, w), new THREE.MeshBasicMaterial());
-        hit.visible = false;
-        hit.matrixAutoUpdate = false;
-        hit.matrix.copy(at(0, 1.6, 0));
-        hit.matrixWorld.copy(hit.matrix);
-        hit.userData.kind = 'lift';
-        this.scene.add(hit);
-        this.liftHit = hit;
-        const light = new THREE.PointLight(0xffd8a0, 8, 8, 1.6);
-        light.position.set(0, 2.6, -r);
-        this.scene.add(light);
-        // the car's walls, so you go in through the gate
-        for (const sx of [-1, 1]) for (let zz = -h; zz <= h + 0.01; zz += 0.5) this.colliders.push({ x: sx * (w / 2), z: -r + zz, r: 0.22 });
-        for (let xx = -h; xx <= h + 0.01; xx += 0.5) this.colliders.push({ x: xx, z: -r - w / 2, r: 0.22 });
+        this.lift = { x: 0, z: -LIFT_R };
+        this.liftOut = { x: 0, z: -LIFT_R + 3.4, yaw: Math.PI };
+        this.car = new WorksLift(this, batch, signTex);
+        this.liftHit = this.car.hit;
     }
 
     walkable(x, z) {
@@ -774,8 +723,24 @@ export class Works {
     _shell(batch) {
         const s = this.scene, m = this.mats;
         // grated floor ring with a hazard stripe at the shaft's edge
-        const floor = new THREE.Mesh(new THREE.RingGeometry(PIT_R, HALL_R + 0.5, 96, 1).rotateX(-Math.PI / 2), m.grate);
-        s.add(floor);
+        const plan = new THREE.Shape().absarc(0, 0, HALL_R + 0.5, 0, TAU);
+        plan.holes.push(new THREE.Path().absarc(0, 0, PIT_R, 0, TAU, true));
+        // ...open where the lift goes down through it (the plan's +y is the hall's -z)
+        const o = HOLE / 2;
+        plan.holes.push(new THREE.Path([[-o, LIFT_R - o], [-o, LIFT_R + o], [o, LIFT_R + o], [o, LIFT_R - o]].map(([x, y]) => new THREE.Vector2(x, y))));
+        const ground = new THREE.ShapeGeometry(plan, 48);
+        const guv = ground.attributes.uv, span = 2 * (HALL_R + 0.5);
+        for (let i = 0; i < guv.count; i++) guv.setXY(i, guv.getX(i) / span + 0.5, guv.getY(i) / span + 0.5);
+        s.add(new THREE.Mesh(ground.rotateX(-Math.PI / 2), m.grate));
+        // a painted line to follow: from the stair, round the shaft either way, to the lift
+        batch.add('guide', this._ringStrip(17.6, 17.85, 0.012), xf());
+        for (const [z0, z1] of [[17.85, 18.6], [20.6, 27.6], [-20.6, -17.85], [-24.4, -22.6]]) batch.add('guide', new THREE.PlaneGeometry(0.25, z1 - z0).rotateX(-Math.PI / 2), xf(0, 0.012, (z0 + z1) / 2));
+        for (const z of [19.6, -21.6]) {
+            const tip = new THREE.BufferGeometry();
+            tip.setAttribute('position', new THREE.Float32BufferAttribute([-0.55, 0, 0.45, 0.55, 0, 0.45, 0, 0, -0.65], 3));
+            tip.computeVertexNormals();
+            batch.add('guide', tip, xf(0, 0.012, z));
+        }
         const stripe = new THREE.Mesh(this._ringStrip(PIT_R, PIT_R + 0.7, 0.01), m.stripe);
         s.add(stripe);
         // walls, ceiling and the shaft
@@ -821,7 +786,7 @@ export class Works {
             const a = (i / n) * TAU;
             pos.push(Math.sin(a) * r0, y, Math.cos(a) * r0, Math.sin(a) * r1, y, Math.cos(a) * r1);
             uv.push(i / n, 0, i / n, 1);
-            if (i < n) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
+            if (i < n) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2) /* face up */;
         }
         const g = new THREE.BufferGeometry();
         g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -850,7 +815,7 @@ export class Works {
             const a = (k / 8) * TAU;
             column.add(new THREE.Mesh(new THREE.BoxGeometry(0.22, CEIL + 80, 0.22).translate(Math.sin(a) * 1.55, (CEIL - 80) / 2, Math.cos(a) * 1.55), m.iron));
         }
-        s.add(column);
+        s.add(merged(column));
         const drive = 0.18; // the column's turn rate (rad/s)
         this.spinners.push({ obj: column, axis: 'y', speed: drive });
         batch.add('iron', new THREE.CylinderGeometry(3.2, 2.4, 1.6, 24), xf(0, CEIL - 0.8, 0));
@@ -894,6 +859,7 @@ export class Works {
                 b.position.set(Math.cos((k / 4) * TAU) * r, Math.sin((k / 4) * TAU) * r, 0);
                 ring.add(b);
             }
+            merged(ring);
             const holder = new THREE.Group();
             holder.add(ring);
             heart.add(holder);
@@ -920,6 +886,13 @@ export class Works {
         const gap = 0.32; // keep the stair door clear
         for (const [y, r, key, rr] of [[2.4, 0.26, 'redPipe', HALL_R - 0.55], [4.9, 0.34, 'copper', HALL_R - 0.6], [12.5, 0.22, 'brass', HALL_R - 0.5], [18, 0.4, 'greenPipe', HALL_R - 0.7]]) {
             tube(new Arc(rr, y, gap, TAU - gap), r, key, 160);
+            // each end turns into the wall through a flange
+            for (const a of [gap, TAU - gap]) {
+                const run = HALL_R + 0.45 - rr, at = (d) => xf(Math.sin(a) * d, y, Math.cos(a) * d, a);
+                batch.add(key, new THREE.SphereGeometry(r, 12, 8), at(rr));
+                batch.add(key, new THREE.CylinderGeometry(r, r, run, 10).rotateX(Math.PI / 2), at(rr + run / 2));
+                batch.add('iron', new THREE.CylinderGeometry(r * 1.5, r * 1.5, 0.1, 12).rotateX(Math.PI / 2), at(HALL_R + 0.36));
+            }
             for (let a = gap + 0.2; a < TAU - gap; a += 0.42) {
                 batch.add('iron', new THREE.CylinderGeometry(r * 1.35, r * 1.35, 0.14, 10).rotateX(Math.PI / 2), xf(Math.sin(a) * rr, y, Math.cos(a) * rr, a + Math.PI / 2));
             }
@@ -957,9 +930,12 @@ export class Works {
             const holder = new THREE.Group();
             holder.position.set(Math.sin(a) * (HALL_R - 1.15), 2.4, Math.cos(a) * (HALL_R - 1.15));
             holder.rotation.y = a + Math.PI;
-            holder.add(wheel);
+            holder.add(merged(wheel));
             this.scene.add(holder);
-            this.spinners.push({ obj: wheel, axis: 'z', speed: 0.25 * (k % 2 ? 1 : -1), wobble: true });
+            const v = { kind: 'valve', n: k, wheel, turn: 0, yaw: a + Math.PI, x: holder.position.x, y: 2.4, z: holder.position.z };
+            v.stand = { x: Math.sin(a) * (HALL_R - 2.7), z: Math.cos(a) * (HALL_R - 2.7), yaw: a + Math.PI };
+            this.valves.push(v);
+            this._thing(v, new THREE.BoxGeometry(1.3, 1.3, 0.5), holder.position, a);
             this.emitters.push({ x: Math.sin(a) * (HALL_R - 0.9), y: 2.7, z: Math.cos(a) * (HALL_R - 0.9), dir: [-Math.sin(a) * 0.6, 0.6, -Math.cos(a) * 0.6], speed: 1.6, n: 26, size: 0.55, life: 2.2, period: 6 + k });
         }
     }
@@ -974,6 +950,13 @@ export class Works {
         mesh.matrix.copy(local);
         this.scene.add(mesh);
         this.screens.push(scr);
+        scr.at.setFromMatrixPosition(local);
+        scr.facing.setFromMatrixColumn(local, 2);
+        if (['game', 'model', 'library'].includes(kind)) {
+            mesh.matrixWorld.copy(local);
+            mesh.userData = { kind: 'screen', screen: scr };
+            this.things.push(mesh);
+        }
         if (kind === 'code') this._sourcePanel(batch, local, w, h, scr);
         return scr;
     }
@@ -1037,11 +1020,11 @@ export class Works {
         batch.add('brass', new THREE.BoxGeometry(3.9, 0.05, 0.05), under(base, xf(0, 0.92, 0.58)));
         const order = [['code', 'game', 'model'], ['log', 'scope', 'map'], ['model', 'code', 'game']];
         const set = order[k % 3];
-        const side = ['scope', 'log', 'code', 'map', 'log', 'scope'][k % 6];
-        this._monitor(batch, base, 0, 1.85, -0.25, 0, 1.75, 1.08, set[0], k * 3, 512, 316);
-        this._monitor(batch, base, -1.55, 1.62, -0.05, 0.45, 1.15, 0.72, set[1], k * 3 + 1, 352, 220);
-        this._monitor(batch, base, 1.55, 1.62, -0.05, -0.45, 1.15, 0.72, side, k * 3 + 2, 352, 220);
-        batch.add('iron', new THREE.BoxGeometry(0.14, 1.4, 0.14), under(base, xf(0, 1.0, -0.38)));
+        const side = ['scope', 'game', 'code', 'map', 'log', 'scope'][k % 6];
+        this._monitor(batch, base, 0, 2.02, -0.25, 0, 1.75, 1.08, set[0], k * 3, 512, 316);
+        this._monitor(batch, base, -1.55, 1.8, -0.05, 0.45, 1.15, 0.72, set[1], k * 3 + 1, 352, 220);
+        this._monitor(batch, base, 1.55, 1.8, -0.05, -0.45, 1.15, 0.72, side, k * 3 + 2, 352, 220);
+        batch.add('iron', new THREE.BoxGeometry(0.14, 1.6, 0.14), under(base, xf(0, 1.1, -0.38)));
         // the big wall screen above
         const big = ['game', 'code', 'model', 'map', 'game', 'library'][Math.floor(k / 2) % 6];
         const wb = onWall(a, HALL_R - 0.9, 9.6);
@@ -1059,7 +1042,7 @@ export class Works {
         batch.add('granite', new THREE.CylinderGeometry(R + 0.35, R + 0.45, 0.4, 28), under(base, xf(0, 0.2, 0)));
         batch.add('copper', new THREE.CylinderGeometry(R, R, H, 32, 1, true), under(base, xf(0, 0.4 + H / 2, 0)));
         batch.add('copper', lathe([[R, 0], [R * 0.92, R * 0.35], [R * 0.6, R * 0.62], [0.4, R * 0.75], [0, R * 0.76]], 32), under(base, xf(0, 0.4 + H, 0)));
-        for (const y of [0.9, H * 0.5, H - 0.4]) batch.add('brass', new THREE.TorusGeometry(R + 0.03, 0.07, 6, 40).rotateX(Math.PI / 2), under(base, xf(0, 0.4 + y, 0)));
+        for (const y of [0.9, H * 0.36, H - 0.4]) batch.add('brass', new THREE.TorusGeometry(R + 0.03, 0.07, 6, 40).rotateX(Math.PI / 2), under(base, xf(0, 0.4 + y, 0)));
         // furnace door with the fire behind it
         batch.add('iron', new THREE.BoxGeometry(1.5 * s, 1.1 * s, 0.3), under(base, xf(0, 1.1 * s, R - 0.05)));
         batch.add('furnace', new THREE.PlaneGeometry(1.1 * s, 0.7 * s), under(base, xf(0, 1.1 * s, R + 0.11)));
@@ -1067,7 +1050,7 @@ export class Works {
         // pressure gauge with a live needle
         const g = under(base, xf(0, 3.2 * s, R + 0.02));
         batch.add('brass', new THREE.TorusGeometry(0.38, 0.06, 6, 24), g);
-        const face = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshStandardMaterial({ map: gaugeTexture('PSI'), roughness: 0.6 }));
+        const face = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), (this.gaugeMat ??= new THREE.MeshStandardMaterial({ map: gaugeTexture('PSI'), roughness: 0.9, color: 0x8c867a, envMapIntensity: 0.4 })));
         face.matrixAutoUpdate = false;
         face.matrix.copy(under(g, xf(0, 0, 0.01)));
         this.scene.add(face);
@@ -1077,14 +1060,21 @@ export class Works {
         nh.matrix.copy(under(g, xf(0, 0, 0.03)));
         nh.add(needle);
         this.scene.add(nh);
-        this.needles.push({ needle, seed: a * 7 });
         // flue up to the high ring, and a safety valve that vents
         const top = 0.4 + H + R * 0.76;
         batch.add('iron', new THREE.CylinderGeometry(0.3, 0.3, 18 - top + 0.5, 10), under(base, xf(0, (18 + top) / 2, 0)));
         batch.add('brass', new THREE.CylinderGeometry(0.12, 0.16, 0.6, 8), under(base, xf(0.9 * s, top - 0.2, 0)));
         const vx = x - Math.cos(a) * 0.9 * s, vz = z + Math.sin(a) * 0.9 * s;
         this.emitters.push({ x: vx, y: top + 0.1, z: vz, dir: [0, 1, 0], speed: 2.6, n: 70, size: 0.9, life: 3.2, period: 7 + (a % 3) });
-        this.flickers.push({ x: x - Math.sin(a) * (R + 1.2), z: z - Math.cos(a) * (R + 1.2), seed: a });
+        const d = R + 1.2, off = R + 3.3;
+        const boiler = {
+            kind: 'boiler', n: this.boilers.length + 1, p: IDLE, needle, seed: a * 7,
+            pilot: under(base, xf(0, 3.2 * s + 0.66, R + 0.08)), valve: { x: vx, y: top + 0.1, z: vz },
+            stand: { x: x - Math.sin(a) * off, z: z - Math.cos(a) * off, yaw: a + Math.PI },
+        };
+        this.boilers.push(boiler);
+        this._thing(boiler, new THREE.CylinderGeometry(R, R, H, 12), { x, y: 0.4 + H / 2, z }, 0);
+        this.flickers.push({ x: x - Math.sin(a) * d, z: z - Math.cos(a) * d, seed: a, boiler });
         this.colliders.push({ x, z, r: R + 0.5 });
     }
 
@@ -1107,10 +1097,10 @@ export class Works {
         wheel.add(rim);
         for (let s = 0; s < 6; s++) wheel.add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.12, 0.08).rotateZ((s / 6) * Math.PI), m.iron));
         wheel.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.4, 12).rotateX(Math.PI / 2), m.brass));
-        g.add(wheel);
+        g.add(merged(wheel));
         const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1, 8), m.brass);
         const conrod = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1, 0.12), m.iron);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), m.brass);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.3, 0.3), m.bronze); // (brass here mirrored the furnace into your eyes)
         g.add(rod, conrod, head);
         batch.add('iron', new THREE.BoxGeometry(0.3, cy + 0.5, 0.3), under(base, xf(0, (cy + 0.5) / 2, -0.95)));
         this.pistons.push({ wheel, rod, conrod, head, crank, rodLen, cy, speed: 1.6 + (a % 1) * 0.6, phase: a * 3 });
@@ -1119,7 +1109,7 @@ export class Works {
     }
 
     /** A train of gears high on the wall, meshing as they turn. */
-    _wallGears(a, seed) {
+    _wallGears(batch, a, seed) {
         const m = this.mats;
         const r = rng(Math.floor(seed * 10));
         const base = onWall(a, HALL_R - 1.1, 0);
@@ -1135,7 +1125,7 @@ export class Works {
             holder.matrixAutoUpdate = false;
             holder.matrix.copy(under(base, xf(x, y, -i * 0.05)));
             holder.add(g);
-            holder.add(new THREE.Mesh(new THREE.CylinderGeometry(R * 0.2, R * 0.2, 0.7, 12).rotateX(Math.PI / 2), m.iron));
+            batch.add('iron', new THREE.CylinderGeometry(R * 0.2, R * 0.2, 0.7, 12).rotateX(Math.PI / 2), holder.matrix);
             this.scene.add(holder);
             this.spinners.push({ obj: g, axis: 'z', speed });
             // the next gear meshes beside this one
@@ -1181,13 +1171,25 @@ export class Works {
         label.rotation.x = -0.25;
         this.scene.add(label);
         this.colliders.push({ x, z, r: 1.0 });
+        this._thing({ kind: 'table', name: model.name, game: model.game, stand: { x: x + Math.sin(a) * 2.2, z: z + Math.cos(a) * 2.2, yaw: a } }, new THREE.CylinderGeometry(0.95, 0.8, 3.2, 10), { x, y: 1.6, z }, 0);
+    }
+
+    /** Something to click: an unseen box, with what it is on it. */
+    _thing(what, geo, at, ry) {
+        const m = new THREE.Mesh(geo, HIDDEN);
+        m.visible = false;
+        m.position.copy(at);
+        m.rotation.y = ry;
+        m.updateMatrixWorld();
+        m.userData = { kind: what.kind, what };
+        this.scene.add(m);
+        this.things.push(m);
     }
 
     /** The stair door back up to the clock tower, with the welcome board above it. */
     _door(batch) {
         const m = this.mats;
         const z = HALL_R - 0.35;
-        const frameShape = new THREE.Shape();
         const outer = (w, h, s) => {
             s.moveTo(-w, 0);
             s.lineTo(w, 0);
@@ -1196,9 +1198,19 @@ export class Works {
             s.lineTo(-w, 0);
             return s;
         };
-        outer(1.7, 4.0, frameShape);
-        frameShape.holes.push(new THREE.Path(outer(1.25, 3.5, new THREE.Shape()).getPoints(16)));
-        batch.add('brass', new THREE.ExtrudeGeometry(frameShape, { depth: 0.35, bevelEnabled: false, curveSegments: 16 }), xf(0, 0, z - 0.2, Math.PI));
+        // the frame: one outline, up the outside and back down the inside, so nothing crosses the sill
+        const frame = new THREE.Shape();
+        frame.moveTo(1.25, 0);
+        frame.lineTo(1.7, 0);
+        frame.lineTo(1.7, 2.3);
+        frame.absarc(0, 2.3, 1.7, 0, Math.PI, false);
+        frame.lineTo(-1.7, 0);
+        frame.lineTo(-1.25, 0);
+        frame.lineTo(-1.25, 2.25);
+        frame.absarc(0, 2.25, 1.25, Math.PI, 0, true);
+        frame.lineTo(1.25, 0);
+        batch.add('brass', new THREE.ExtrudeGeometry(frame, { depth: 0.35, bevelEnabled: false, curveSegments: 16 }), xf(0, 0, z - 0.2, Math.PI));
+        batch.add('granite', new THREE.BoxGeometry(2.5, 0.06, 0.6), xf(0, 0.03, z - 0.35));
         // warm light from the stairwell
         const glowMat = new THREE.ShaderMaterial({
             vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
@@ -1223,7 +1235,7 @@ export class Works {
 
     _lights() {
         const s = this.scene;
-        s.add(new THREE.HemisphereLight(0xc0c8d8, 0x4a2c18, 1.1));
+        s.add(new THREE.HemisphereLight(0xd8d4d0, 0x6a4428, 1.9));
         this.heartLight = new THREE.PointLight(0xffc870, 260, 60, 1.6);
         this.heartLight.position.set(0, 12.5, 0);
         this.pitLight = new THREE.PointLight(0xff7a2a, 500, 70, 1.6);
@@ -1235,6 +1247,7 @@ export class Works {
             const l = new THREE.PointLight(0xff8030, 40, 14, 1.8);
             l.position.set(f.x, 1.3, f.z);
             l.userData.seed = f.seed;
+            l.userData.boiler = f.boiler;
             s.add(l);
             this.fireLights.push(l);
         }
@@ -1246,11 +1259,18 @@ export class Works {
     _steam() {
         const pos = [], dir = [], params = [], emit = [];
         const r = rng('steam');
+        const vents = [];
         // floor vents round the shaft, and a slow column rising out of it
         for (let k = 0; k < 6; k++) {
             const a = (k / 6) * TAU + 0.1;
+            vents.push([Math.sin(a) * 12, Math.cos(a) * 12]);
             this.emitters.push({ x: Math.sin(a) * 12, y: 0.05, z: Math.cos(a) * 12, dir: [0, 1, 0], speed: 1.4, n: 40, size: 0.8, life: 2.6, period: 9 + k * 1.3 });
         }
+        // each vent has a brass rim in the floor
+        const rims = new THREE.InstancedMesh(new THREE.TorusGeometry(0.34, 0.05, 6, 20).rotateX(Math.PI / 2), this.mats.brass, vents.length);
+        vents.forEach(([x, z], i) => rims.setMatrixAt(i, xf(x, 0.03, z)));
+        rims.frustumCulled = false;
+        this.scene.add(rims);
         for (let k = 0; k < 140; k++) {
             const a = r() * TAU, d = r() * (PIT_R - 2);
             this.emitters.push({ x: Math.sin(a) * d, y: -6 - r() * 6, z: Math.cos(a) * d, dir: [0, 1, 0], speed: 2.0, n: 1, size: 2.4, life: 9, period: 0 });
@@ -1375,7 +1395,7 @@ export class Works {
             ctx.fillStyle = '#020a10';
             ctx.fillRect(0, 0, w, h);
             const cx = w / 2, cy = h * 0.52, sc = (h * 0.34) / model.radius;
-            const ry = t * 0.7 + scr.r.range ? t * 0.7 : 0, rx = 0.35;
+            const ry = t * 0.7, rx = 0.35;
             const cyR = Math.cos(ry), syR = Math.sin(ry), cxR = Math.cos(rx), sxR = Math.sin(rx);
             const proj = (x, y, z) => {
                 const x1 = x * cyR + z * syR, z1 = -x * syR + z * cyR;
@@ -1429,7 +1449,8 @@ export class Works {
                 ctx.stroke();
             }
         } else if (scr.kind === 'log') {
-            st.lines ??= [];
+            const lh = Math.max(14, Math.round(h / 17));
+            st.lines ??= Array.from({ length: 24 }, () => this._logLine(scr.r));
             if (!st.last || t - st.last > 0.5) {
                 st.last = t;
                 st.lines.push(this._logLine(scr.r));
@@ -1439,8 +1460,7 @@ export class Works {
             ctx.fillStyle = amber.bg;
             ctx.fillRect(0, 0, w, h);
             header(ctx, w, 'works.log', amber, 'tail -f');
-            const lh = 14;
-            ctx.font = `11px ${MONO}`;
+            ctx.font = `${Math.round(lh * 0.8)}px ${MONO}`;
             ctx.textBaseline = 'top';
             const rows = Math.floor((h - 26) / lh);
             st.lines.slice(-rows).forEach((l, i) => {
@@ -1537,9 +1557,17 @@ export class Works {
             ctx.fillStyle = '#0e0905';
             ctx.fillRect(0, 0, w, h);
             const games = env.games;
-            const cols = 13, rows = Math.ceil(games.length / cols);
-            const gw = w * 0.62, cs = Math.min(gw / cols, (h - 40) / rows);
-            const sel = Math.floor(t / 2.2) % games.length;
+            // as many columns as make the icons biggest
+            const gw = w * 0.6, gh = h - 44;
+            if (!st.cols) {
+                let best = 0;
+                for (let c = 4; c <= 40; c++) {
+                    const size = Math.min(gw / c, gh / Math.ceil(games.length / c));
+                    if (size > best) best = size, st.cols = c;
+                }
+            }
+            const cols = st.cols, cs = Math.min(gw / cols, gh / Math.ceil(games.length / cols));
+            const sel = st.sel = Math.floor(t / 3.5) % games.length;
             ctx.textBaseline = 'middle';
             games.forEach((g, i) => {
                 const x = 14 + (i % cols) * cs + cs / 2, y = 36 + Math.floor(i / cols) * cs + cs / 2;
@@ -1638,17 +1666,129 @@ export class Works {
         return { canvas: c, toPx, tower: layout.islet };
     }
 
+    // ------------------------------------------------------------ in and out
+
+    /** Coming in, by the stair or the lift. */
+    enter(controls) {
+        this.controls = controls;
+        if (this.inside) return;
+        this.inside = true;
+        addEventListener('keydown', this._onKey);
+    }
+
+    /** Going out, by whatever way: nothing of the visit is left running. */
+    leave() {
+        this.car.stop();
+        if (!this.inside) return;
+        this.inside = false;
+        this.hot = null;
+        removeEventListener('keydown', this._onKey);
+        document.body.classList.remove('can-hover-pick');
+    }
+
+    get riding() {
+        return !!this.car.ride;
+    }
+
+    /** Take the lift: see WorksLift.start. */
+    rideLift(dir, done) {
+        this.car.start(dir, this.controls, this.sound, done);
+    }
+
+    // ------------------------------------------------------------ things to do
+
+    /** What a ray meets: { type, t, ... }, or null. */
+    pick(ray) {
+        if (this.riding) return null;
+        const hit = ray.intersectObjects([this.doorMesh, this.liftHit, ...this.linkPanels, ...this.things], false)[0];
+        if (hit) {
+            const { kind, screen, what } = hit.object.userData, t = hit.distance;
+            if (kind === 'source') return t < 14 ? { type: 'source', url: this.sourceUrl(screen), name: screen.state.src?.name, t } : null;
+            if (kind === 'lift' || kind === 'door') return t < 40 ? { type: kind, t } : null;
+            if (kind === 'screen') {
+                const game = this._gameOn(screen);
+                if (game && t < 26) return { type: 'thing', what: { kind, game }, t };
+            } else if (t < 34) return { type: 'thing', what, t };
+        }
+        const o = ray.ray.origin, d = ray.ray.direction;
+        if (d.y >= -1e-4) return null;
+        const t = -o.y / d.y;
+        const point = o.clone().addScaledVector(d, t);
+        return this.walkable(point.x, point.z) ? { type: 'ground', point, t } : null;
+    }
+
+    /** The game a screen is showing right now. */
+    _gameOn(scr) {
+        const st = scr.state;
+        if (scr.kind === 'game') return st.game;
+        if (scr.kind === 'model') return this.models[st.m]?.game;
+        return this.env.games[st.sel];
+    }
+
+    /** A click on a thing: near enough, do it; from further off, walk over and do it there. */
+    use(what) {
+        const c = this.controls, s = what.stand;
+        if (!s || Math.hypot(c.pos.x - s.x, c.pos.z - s.z) < 3.2) return this._do(what);
+        c.walkTo([{ x: s.x, z: s.z }], s.yaw);
+        c.route.thing = what;
+    }
+
+    _do(what) {
+        if (!this.inside) return;
+        if (what.kind === 'boiler') this.steam.stoke(what);
+        else if (what.kind === 'valve') this.steam.vent(what);
+        else if (what.game) this.env.ui.showCard(what.game);
+    }
+
+    /** What the pointer's tooltip says about a pick: a game, or a note. */
+    note(h) {
+        const what = h?.what;
+        switch (what ? what.kind : h?.type) {
+            case 'boiler': return { icon: '\u{1F525}', kicker: 'The boilers', title: `Boiler ${what.n} · ${Math.round(what.p * 100)} psi`, desc: 'Four fires drive the hall. Get all four needles into the green together and it runs at full steam.', cta: 'Click to shovel coal →', accent: '#ff9a4a' };
+            case 'valve': return { icon: '\u{1F3B5}', kicker: 'The steam organ', title: `Valve ${what.n + 1} of ${this.valves.length}`, desc: 'Every valve in the ring whistles its own note.', cta: 'Click to turn it →', accent: '#ff6a5a' };
+            case 'lift': return { icon: '\u25BC', kicker: 'The lift', title: 'Down to the Foundry', desc: 'A brass cage that sinks through the floor to where the robots are made.', cta: 'Click, or walk in →', accent: '#ffd98a' };
+            case 'door': return { icon: '\u25B2', kicker: 'The stair', title: 'Back up to the garden', desc: 'It comes out at the foot of the clock tower.', cta: 'Click, or walk in →', accent: '#ffd98a' };
+            case 'source': return { icon: '</>', kicker: 'On GitHub', title: h.name || 'The source', desc: 'The code on this screen, at the line it is showing.', cta: 'Click to open it in a new tab →', accent: '#3fb950' };
+            default: return null;
+        }
+    }
+
+    /** The boiler, valve or table in front of you within reach, for the Enter key. */
+    nearest() {
+        const c = this.controls, fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
+        let best = null, bd = 3.4;
+        for (const m of this.things) {
+            const w = m.userData.what;
+            if (!w) continue;
+            const dx = w.stand.x - c.pos.x, dz = w.stand.z - c.pos.z, d = Math.hypot(dx, dz);
+            const ax = m.position.x - c.pos.x, az = m.position.z - c.pos.z;
+            if (d < bd && ax * fx + az * fz > Math.hypot(ax, az) * 0.5) bd = d, best = w;
+        }
+        return best;
+    }
+
+    _enterKey(e) {
+        const ui = this.env.ui;
+        if (e.key !== 'Enter' || e.repeat || this.riding || ui.blocking || ui.cardGame || !this.controls.enabled) return;
+        if (e.target.closest?.('button, a, input, textarea, select, summary')) return;
+        const w = this.nearest();
+        if (!w) return;
+        e.preventDefault();
+        this._do(w);
+    }
+
     // ---------------------------------------------------------------- frame
 
     /** One frame below ground. Returns the steam bursts that just started near the player. */
     update(dt, t, pos, viewportH) {
         this.time = t;
-        for (const s of this.spinners) {
-            const v = s.wobble ? s.speed * Math.max(0, Math.sin(t * 0.4 + s.speed * 9)) : s.speed;
-            s.obj.rotation[s.axis] += v * dt;
-        }
+        this.car.update(dt);
+        this.steam.update(dt);
+        const run = this.steam.speed;
+        this.drive += dt * run;
+        for (const s of this.spinners) s.obj.rotation[s.axis] += s.speed * run * dt;
         for (const p of this.pistons) {
-            const th = t * p.speed + p.phase;
+            const th = this.drive * p.speed + p.phase;
             p.wheel.rotation.z = th;
             const px = Math.cos(th) * p.crank, py = p.cy + Math.sin(th) * p.crank;
             const hy = py - Math.sqrt(p.rodLen * p.rodLen - px * px);
@@ -1662,13 +1802,15 @@ export class Works {
             p.conrod.scale.y = p.rodLen;
             p.conrod.rotation.z = -Math.atan2(px, py - hy);
         }
-        if (this.liftNeedle) this.liftNeedle.rotation.z = -0.9 - Math.sin(t * 0.5) * 0.08;
-        for (const nd of this.needles) nd.needle.rotation.z = -0.4 - 0.9 * (0.5 + 0.5 * Math.sin(t * 0.7 + nd.seed)) - Math.sin(t * 23 + nd.seed) * 0.03;
-        for (const l of this.fireLights) l.intensity = 34 + Math.sin(t * 13 + l.userData.seed) * 5 + Math.sin(t * 7.3 + l.userData.seed * 2) * 6;
-        this.mats.furnace.emissiveIntensity = 2.3 + Math.sin(t * 11) * 0.25 + Math.sin(t * 4.3) * 0.2;
+        for (const b of this.boilers) b.needle.rotation.z = SteamPlay.needle(b.p + Math.sin(t * 0.7 + b.seed) * 0.02) - Math.sin(t * 23 + b.seed) * 0.02;
+        for (const l of this.fireLights) {
+            const { seed, boiler } = l.userData;
+            l.intensity = 10 + boiler.p * 14 + boiler.flare * 24 + Math.sin(t * 13 + seed) * 2 + Math.sin(t * 7.3 + seed * 2) * 2.5;
+        }
+        this.mats.furnace.emissiveIntensity = 1.5 + Math.sin(t * 11) * 0.18 + Math.sin(t * 4.3) * 0.15;
         const pulse = 0.5 + 0.5 * Math.sin(t * 1.4);
-        this.mats.core.emissiveIntensity = 1.8 + pulse * 0.9;
-        this.heartLight.intensity = 220 + pulse * 80;
+        this.mats.core.emissiveIntensity = 1.5 + pulse * 0.6 + (run - 1) * 0.5;
+        this.heartLight.intensity = 260 + pulse * 70 + (run - 1) * 160;
         for (const h of this.holos) {
             h.lines.rotation.y = t * 0.6 + h.phase;
             h.holder.position.y = 2.35 + Math.sin(t * 1.3 + h.phase) * 0.08;
@@ -1678,17 +1820,7 @@ export class Works {
         this.steamUniforms.uTime.value = t;
         this.steamUniforms.uScale.value = viewportH * 0.9;
 
-        // a few screens redraw each frame, taking turns
-        let budget = 4;
-        for (const s of this.screens) {
-            if (budget <= 0) break;
-            if (t < s.next) continue;
-            this._draw(s, t);
-            s.next = t + (s.kind === 'log' ? 0.25 : s.kind === 'library' ? 0.2 : 0.09);
-            budget--;
-        }
-        // rotate the list so every screen gets its turn
-        if (budget <= 0) this.screens.push(this.screens.shift());
+        this._screens(t);
 
         const hisses = [];
         for (const b of this.bursts) {
@@ -1702,5 +1834,31 @@ export class Works {
             }
         }
         return hisses;
+    }
+
+    /**
+     * Two screens redraw each frame, the most overdue first. Only the ones you can see keep
+     * running, the far ones slower; each is drawn once whatever happens, so none is ever blank.
+     */
+    _screens(t) {
+        const cam = this.controls?.camera;
+        if (cam) cam.getWorldDirection(_dir);
+        for (let n = 0; n < 2; n++) {
+            let pick = null, late = -Infinity;
+            for (const s of this.screens) {
+                if (t < s.next) continue;
+                if (s.next > 0 && cam) {
+                    _to.subVectors(s.at, cam.position);
+                    s.far = _to.length();
+                    if (_to.dot(s.facing) > 0 || _to.dot(_dir) < s.far * 0.25) continue;
+                }
+                const l = s.next > 0 ? t - s.next : 1e3 - (cam ? s.at.distanceTo(cam.position) : 0);
+                if (l > late) late = l, pick = s;
+            }
+            if (!pick) return;
+            this._draw(pick, t);
+            const base = pick.kind === 'log' ? 0.25 : pick.kind === 'library' ? 0.5 : 0.1;
+            pick.next = t + base * (pick.far > 26 ? 3 : pick.far > 14 ? 1.8 : 1);
+        }
     }
 }

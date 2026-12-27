@@ -6,7 +6,8 @@
  * transporter charges), arrives on a made-up world (sky, ground, plants,
  * animals, the recall beacon, the air running down), finds the pilot by the
  * radio ping and reads their log (the air waits while you read), clicks the
- * beacon home, dials the pilot's world again (the same world, the pilot still
+ * beacon home, picks up an air canister, surveys a world (its landmark and every
+ * animal), dials it again from the star log, dials the pilot's world again (the same world, the pilot still
  * there), runs out of air and is recalled, visits every kind of world once,
  * checks that a seed makes the same world twice and that the pilot never turns
  * up again once found, and walks out through the hatch; then a touch-only phone
@@ -164,6 +165,20 @@ if (!ONLY || ONLY === 'desktop') {
     await page.waitForTimeout(1500);
     const o2b = await G('g.rocket.o2');
     check(o2b < o2a, `the air runs down (${o2a.toFixed(1)} → ${o2b.toFixed(1)} s)`);
+    // ---- a canister of air, by walking over it
+    const can = await page.evaluate(() => { const g = window.__garden, R = g.rocket, k = R.planet.air[0]; R.o2 = 60; g.controls.teleport(k.x + 0.6, k.z, 0); return R.planet.air.length; });
+    check(can === 2, 'two air canisters came through with you');
+    await until('g.rocket.planet.air[0].taken', 60000);
+    check(await G('g.rocket.o2 > 90'), 'walking over one fills the suit');
+
+    // ---- home without finding whoever is sending: the dial can follow the signal back
+    await click('rk-recall');
+    await until('g.rocket.state === "ship"', 120000);
+    check(await page.evaluate(() => document.getElementById('rk-signal').hidden && !document.getElementById('rk-pilot').hidden), 'the signal is off the panel aboard, and can be followed from there');
+    await click('rk-pilot');
+    await until('g.rocket.state === "planet"', 300000);
+    check(await G(`g.rocket.info.seed === ${info.seed} && !!g.rocket.planet.pilot && !g.rocket.planet.pilot.found`), 'following it goes back to the same world, the pilot still to be found');
+    check(await G('g.rocket.save.worlds.length === 1'), 'and the star log has one page for it, not two');
     for (const a of [0, 2.1, 4.2]) {
         await G(`g.controls.yaw += ${a}`);
         await frames(8);
@@ -216,6 +231,89 @@ if (!ONLY || ONLY === 'desktop') {
     await until('g.rocket.state === "ship"', 120000);
     check(true, 'and the recall pulls you home');
 
+    // ---- a survey: the landmark, on foot, and every animal; then the dial finds that world again
+    await click('rk-go');
+    await until('g.rocket.state === "planet"', 300000);
+    const sv = JSON.parse(await G('JSON.stringify(g.rocket.info)'));
+    const walked = await page.evaluate(() => {
+        const g = window.__garden, R = g.rocket, c = g.controls, w = R.planet.wonder;
+        const d = Math.hypot(w.x, w.z), k = (d - w.r - 1.5) / d;
+        c.walkTo([{ x: w.x * k, z: w.z * k }]);
+        let t = 0;
+        for (; t < 90 && !w.found; t += 1 / 30) {
+            c.update(1 / 30);
+            R._planetFrame(1 / 30, t, g.camera);
+        }
+        return { found: w.found, t, name: w.name, air: R.o2, banner: document.getElementById('banner').textContent };
+    });
+    check(walked.found && walked.air > 0, `you can walk from the beacon to its landmark, ${walked.name}, in ${walked.t.toFixed(0)} s of air`);
+    check(walked.banner.includes(walked.name), 'and it is announced');
+    await frames(8);
+    await shot('8-landmark');
+    await G('g.rocket.planet.species.forEach((s) => g.rocket._logSpecies(s))');
+    check(await G(`g.rocket.entry.done === 1 && g.rocket.save.kinds.includes('${sv.key}')`), 'with every animal met the world is surveyed');
+    await click('rk-recall');
+    await until('g.rocket.state === "ship"', 120000);
+    await click('rk-log');
+    await until('g.rocket.logOpen', 60000);
+    await shot('8-starlog');
+    const dial = await page.evaluate((s) => { const r = document.querySelector(`#star-log button[data-dial="seed:${s}"]`)?.getBoundingClientRect(); return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sv.seed);
+    check(!!dial, 'the star log offers to dial it');
+    await page.mouse.click(dial.x, dial.y);
+    await until('g.rocket.state === "planet"', 300000);
+    check(await G(`g.rocket.info.seed === ${sv.seed} && g.rocket.info.name === ${JSON.stringify(sv.name)} && g.rocket.planet.wonder.name === ${JSON.stringify(walked.name)} && g.rocket.planet.wonder.found`), `and takes you back to ${sv.name}, landmark and all`);
+    await click('rk-recall');
+    await until('g.rocket.state === "ship"', 120000);
+
+    // ---- one of every kind surveyed: she holds a course
+    await G(`(() => { const R = g.rocket; R._kinds = R.save.kinds; R.save.kinds = ['verdant', 'desert', 'ice', 'ocean', 'lava', 'jungle', 'crystal', 'moon']; R.openStarLog(); document.querySelector('#star-log button[data-dial="kind:ocean"]').click(); })()`);
+    await until('g.rocket.state === "planet"', 300000);
+    check(await G('g.rocket.info.key === "ocean"'), 'with all eight kinds surveyed you can choose the kind of world');
+    await G('(() => { g.rocket.save.kinds = g.rocket._kinds; g.rocket.recall("early"); })()');
+    await until('g.rocket.state === "ship"', 120000);
+
+    // ---- a transporter that fails puts you back aboard, and not behind the flash
+    errors.length = 0;
+    await G('(() => { const R = g.rocket; R._real = R.planet.build; R.planet.build = () => { throw new Error("test: no world"); }; R.energize("random"); })()');
+    await until('g.rocket.state === "charge"', 60000);
+    await until('g.rocket.state === "ship" && g.controls.enabled', 60000);
+    await frames(3);
+    check(await page.evaluate(() => document.getElementById('beam-fx').style.opacity === '0'), 'a transporter that fails leaves you aboard, looking at the room');
+    await G('(() => { g.rocket.planet.build = g.rocket._real; })()');
+    check(errors.length === 1 && errors[0].includes('test: no world'), 'with the one error it should log');
+    errors.length = 0;
+
+    // ---- every world has its landmark and its air, where you can walk to them
+    const survey = JSON.parse(await G(`(() => {
+        const P = g.rocket.planet, bad = [], kinds = new Set();
+        for (let s = 0; s < 40; s++) {
+            const i = P.build(s * 7919 + 13, { pilot: s % 5 === 0 }), w = P.wonder;
+            kinds.add(w.kind);
+            const near = (x, z, r) => { const p = P.world.nav.find(0, 0, x, z)?.at(-1); return p && Math.hypot(p.x - x, p.z - z) < r; };
+            if (!near(w.x, w.z, w.r + 4.8)) bad.push(i.key + ' ' + w.kind + ' seed ' + P.seed);
+            if (P.air.length !== 2 || !P.air.every((c) => near(c.x, c.z, 1.4))) bad.push(i.key + ' air seed ' + P.seed);
+            if (P.pilot && !near(P.pilot.x, P.pilot.z, 3.2)) bad.push(i.key + ' pilot seed ' + P.seed);
+        }
+        P.dispose();
+        return JSON.stringify({ bad, kinds: [...kinds] });
+    })()`));
+    check(!survey.bad.length, `40 worlds: every landmark, canister and pilot can be walked to (${survey.bad.join('; ') || survey.kinds.join(', ')})`);
+
+    // ---- old saves still open
+    const old = JSON.parse(await G(`(() => {
+        const R = g.rocket, keep = localStorage.getItem('garden.rocketLog'), was = R.save;
+        localStorage.setItem('garden.rocketLog', JSON.stringify({ trips: 7, species: ['Ooo: Pebble slug'], last: 'ice', pilot: { seed: 5, key: 'moon', name: 'Oldworld', at: 1 }, worlds: [{ name: 'Ooo', key: 'ice', seed: 9 }, null, { key: 'nope', seed: 1 }], intro: 1 }));
+        R._load();
+        const s = R.save;
+        R.openStarLog();
+        const text = document.getElementById('star-log-body').textContent;
+        R.closeLog();
+        localStorage.setItem('garden.rocketLog', keep);
+        R.save = was;
+        return JSON.stringify({ trips: s.trips, n: s.worlds.length, pilot: s.pilot.name, intro: s.intro, text: text.includes('Ooo') });
+    })()`));
+    check(old.trips === 7 && old.n === 1 && old.pilot === 'Oldworld' && old.intro === 1 && old.text, 'a save from before the star log still opens');
+
     // ---- never another pilot, once found
     const later = await G(`(() => {
         const R = g.rocket; R.forcePilot = null;
@@ -243,6 +341,7 @@ if (!ONLY || ONLY === 'desktop') {
         const w = JSON.parse(await G('JSON.stringify({ key: g.rocket.info.key, name: g.rocket.info.name, walk: g.rocket.planet.walkable(g.controls.pos.x, g.controls.pos.z), dry: !g.rocket.planet.liquidType || g.rocket.planet.groundAt(0, 0) > g.rocket.planet.level })'));
         check(w.key === key && w.walk && w.dry, `a ${key} world (${w.name}): you arrive dry and can walk`);
         await frames(10);
+        check(await G('g.controls.pos && g.rocket.planet.wonder && g.rocket.planet.scene.children.length > 5'), `  with ${await G('g.rocket.planet.wonder.name')} to walk to`);
         await shot(`9-${key}`);
         await G('g.rocket.recall("early")');
         await until('g.rocket.state === "ship"', 120000);
@@ -284,10 +383,17 @@ if (!ONLY || ONLY === 'phone') {
     await until('g.rocket.state === "planet"', 400000);
     check(true, 'tapping Energize takes you to a world');
     await frames(20);
+    const pbox = await page.evaluate(() => { const r = document.getElementById('rocket-hud').getBoundingClientRect(); return { r: r.right, b: r.bottom, w: innerWidth, h: innerHeight }; });
+    check(pbox.r <= pbox.w && pbox.b < pbox.h * 0.4, 'the panel leaves the world in view');
     await shot('phone-1-world');
     await tap('rk-recall');
     await until('g.rocket.state === "ship"', 200000);
     check(true, 'tapping Beam back brings you home');
+    await tap('rk-log');
+    await until('g.rocket.logOpen', 60000);
+    await shot('phone-2-starlog');
+    await tap('star-log-close');
+    check(await G('!g.rocket.logOpen && g.controls.enabled'), 'the star log opens and closes by tapping');
     await tap('rk-leave');
     await until('!g.below && g.roomKind === null', 120000);
     check(true, 'tapping Leave the ship takes you out');

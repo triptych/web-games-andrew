@@ -100,6 +100,7 @@ export function planArcade(games) {
             const x = -AW / 2 + c * slotW + AISLE / 2;
             const z = zTop - AISLE / 2 + rw * slotD;
             if (z > z1 - 4 || z < z0 + 1.5) continue;
+            if (Math.abs(x) < 1) continue;            // not between the door and the mural: that is the first thing you see
             pillars.push({ x, z, r: 0.32 });
         }
     }
@@ -155,12 +156,12 @@ export function planArcade(games) {
     // ---- the way in and out, in the south wall in front of the cabinets
     const door = { x: 0, z: z1 - 0.15 };
     const exit = { x: 0, z: z1 - 0.75 };
-    const spawn = { x: 0, z: z1 - 2.4, yaw: 0 };
+    const spawn = { x: 0, z: z1 - 3.1, yaw: 0 };      // over 2 m from the exit, which only lets you out once you have been that far from it
 
     // ---- the fortune teller and the claw machine stand either side of the way in, facing the
     // door, halfway between it and the last row of islands (a front faces +z when rot = 0)
     const lastRow = zTop + (rows - 1) * slotD + ISLAND_D;
-    const mz = clamp((lastRow + 1.6 + spawn.z - 1.6) / 2, lastRow + 2.4, spawn.z - 2.2);
+    const mz = clamp((lastRow + z1 - 2.4) / 2 - 0.7, lastRow + 2.4, spawn.z - 2.2);
     const fortune = { x: -3.1, z: mz, rot: 0, w: 1.1, d: 0.78, stand: { x: -3.1, z: mz + 1.25, yaw: 0 } };
     const claw = { x: 3.1, z: mz, rot: 0, w: 1.22, d: 1.0, stand: { x: 3.1, z: mz + 1.35, yaw: 0 } };
     for (const m of [fortune, claw]) blocks.push({ x0: m.x - m.w / 2 - 0.04, x1: m.x + m.w / 2 + 0.04, z0: m.z - m.d / 2 - 0.04, z1: m.z + m.d / 2 + 0.04 });

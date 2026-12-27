@@ -156,8 +156,8 @@ export class SeaAudio {
             g.gain.setValueAtTime(0, t);
             g.gain.linearRampToValueAtTime(0.05 * near, t + dur * 0.3);
             g.gain.linearRampToValueAtTime(0.0001, t + dur);
+            // only through `out` (which feeds the reverb too), so a song under way stops when you surface
             o.connect(lp).connect(g).connect(this.out);
-            g.connect(this.audio.reverb);
             o.start(t);
             vib.start(t);
             o.stop(t + dur + 0.1);

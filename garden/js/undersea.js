@@ -3,14 +3,16 @@
 // chunks as you go (sea-reef.js) and the animals are spawned ahead of you in
 // the murk (sea-life.js), so there is always more to find. Steer with the
 // keys or the helm, drag to look about, and click any animal for its card;
-// every kind you meet goes into your sea log. Its own scene, drawn by the
+// every kind you meet goes into your sea log. The log is also how you know what
+// to look for: choose something you haven't met in it and the compass and an
+// arrow in the porthole lead you to where it lives. Its own scene, drawn by the
 // garden's composer, like the view through the Observatory's telescope.
 
 import * as THREE from 'three';
 import { CHUNK, seabedY, biomeAt, dominant, buildChunk, reefMaterial } from './sea-reef.js';
-import { SeaLife, SEA_LIFE } from './sea-life.js';
+import { SeaLife, SEA_LIFE, BY_ID } from './sea-life.js';
 import { SeaAudio } from './sea-audio.js';
-import { WONDERS, wonderAt, buildWonder } from './sea-wonders.js';
+import { WONDERS, wonderAt, buildWonder, clearings, nearestWonder } from './sea-wonders.js';
 import { clamp, damp, store, TAU } from './util.js';
 
 const V3 = THREE.Vector3;
@@ -30,8 +32,29 @@ const ZONES = {
     rock: ['The Stone Arches', 'Old rock, worn into doorways', '#a8c8e0'],
 };
 
+const FLOOR_NAME = { reef: 'a coral garden', kelp: 'a kelp forest', sand: 'the sand flats', rock: 'the stone arches' };
+const PING = 62;          // how far off the sonar hears a rare find
+
 const SHALLOW = C('#2b93b8'), DEEP = C('#0a3552'), NIGHT = C('#03101e');
 const TOP_DAY = C('#62c8ea'), TOP_NIGHT = C('#14283e');
+
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** 'a', 'a and b', 'a, b and c'. */
+const listed = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+/** Compass bearing of an offset, in degrees: 0 is north (-z), 90 east (+x). */
+const bearing = (dx, dz) => ((Math.atan2(dx, -dz) * 180) / Math.PI + 360) % 360;
+
+/** The nearest middle of one kind of floor to (x, z), looked for in widening rings. */
+function nearestFloor(kind, x, z) {
+    for (let r = 0; r < 3000; r += 16) {
+        const n = r ? Math.min(64, 8 + Math.floor(r / 12)) : 1;
+        for (let k = 0; k < n; k++) {
+            const a = (k / n) * TAU, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+            if (biomeAt(px, pz)[kind] > 0.48) return { x: px, z: pz };
+        }
+    }
+    return null;
+}
 
 const TIER = {
     high: { R: 3, density: 1, snow: 1800 },
@@ -79,6 +102,12 @@ export class Undersea {
         this.queue = [];
         this.ci = this.cj = null;
         this.log = store.get('seaLog', {});
+        this.course = null;       // where the arrow leads: { id, at | item | floor }
+        this.notes = [];          // things to say, one at a time
+        this.fresh = [];          // new names for the log, said together
+        this.quietUntil = 0;
+        this.tabbed = false;      // finding the way about with the Tab key?
+        this.calm = matchMedia('(prefers-reduced-motion: reduce)');
         this.sub = { pos: new V3(0, -6, 0), yaw: 0, speed: 0, throttle: 2, vy: 0, turn: 0 };
         this.look = { yaw: 0, pitch: 0, at: 0 };
         this.fwd = new V3(0, 0, -1);
@@ -96,7 +125,11 @@ export class Undersea {
         this._snow();
         this._bubbles();
         this.life = new SeaLife(this.scene, env.quality?.tier, (x, z, r) => this.anemonesNear(x, z, r));
-        this.life.onWhale = (w) => this.sound?.whale(0.7);
+        this.life.onWhale = (w) => {
+            this.sound?.whale(0.7);
+            if (!this.course || this.course.id === 'humpback') this.course = { id: 'humpback', item: w };
+            this._say('Whale song, somewhere out in the blue… follow the arrow', 7000);
+        };
         this._dom();
         this._input();
     }
@@ -104,7 +137,7 @@ export class Undersea {
     // ------------------------------------------------------------ building the view
 
     _lights() {
-        this.hemi = new THREE.HemisphereLight(0x8fd8ff, 0x16343c, 1.1);
+        this.hemi = new THREE.HemisphereLight(0x8fd8ff, 0x2c5a60, 1.1);
         this.sun = new THREE.DirectionalLight(0xb8ecff, 1.2);
         this.sun.position.set(0.3, 1, 0.2);
         this.lamp = new THREE.SpotLight(0xfff0d0, 0, 46, 0.55, 0.55, 1.3);
@@ -246,8 +279,20 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
     _dom() {
         const d = (this.dom = {
             root: $('sea'), finds: $('sea-finds'), depth: $('sea-depth'), heading: $('sea-heading'), rose: $('sea-rose'), dist: $('sea-dist'), logc: $('sea-logcount'),
-            throttle: $('sea-throttle'), lamp: $('sea-lamp'), card: $('sea-card'), hint: $('sea-hint'),
+            throttle: $('sea-throttle'), lamp: $('sea-lamp'), card: $('sea-card'),
+            course: $('sea-course'), arrow: $('sea-course-arrow'), courseText: $('sea-course-text'), pip: $('sea-pip'), echo: $('sea-echo'),
+            book: $('sea-book'), list: $('sea-book-list'),
         });
+        for (const id of ['sea-log-open', 'sea-log-kinds']) $(id).addEventListener('click', () => this.toggleBook());
+        $('sea-log-finds').addEventListener('click', () => this.toggleBook('finds'));
+        $('sea-book-close').addEventListener('click', () => this.closeBook());
+        $('sea-course-stop').addEventListener('click', () => this.setCourse(null));
+        d.list.addEventListener('click', (e) => {
+            const id = e.target.closest('[data-id]')?.dataset.id;
+            if (id) this.choose(id);
+        });
+        // a button pressed with the mouse or a finger must not keep the keyboard, or Space (rise) would press it again
+        d.root.addEventListener('click', (e) => e.detail > 0 && e.target.closest('button')?.blur());
         $('sea-faster').addEventListener('click', () => this.setThrottle(1));
         $('sea-slower').addEventListener('click', () => this.setThrottle(-1));
         $('sea-leave').addEventListener('click', () => this.onLeave?.());
@@ -270,17 +315,30 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
             b.addEventListener('pointercancel', off);
             b.addEventListener('lostpointercapture', off);
             b.addEventListener('contextmenu', (e) => e.preventDefault());
+            // and from the keyboard, for those who get about with Tab
+            b.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                this.hold[k] = 1;
+                b.classList.add('held');
+            });
+            b.addEventListener('keyup', off);
+            b.addEventListener('blur', off);
         }
     }
 
     _input() {
         const c = this.env.canvas;
+        addEventListener('pointerdown', () => (this.tabbed = false), true);
         addEventListener('keydown', (e) => {
+            if (e.key === 'Tab') this.tabbed = true;
             if (!this.active || e.target.closest?.('input, textarea, select, [contenteditable]') || e.ctrlKey || e.metaKey || e.altKey) return;
             if (this.env.ui?.blocking) return;
             const k = e.key.toLowerCase();
             if (k === 'escape') {
-                if (!this.dom.card.hidden) this.closeCard();
+                if (this.env.ui?.open) return;   // it closes that first
+                if (!this.dom.book.hidden) this.closeBook();
+                else if (!this.dom.card.hidden) this.closeCard();
                 else this.onLeave?.();
             } else if (k === 'w' || k === 'arrowup') {
                 e.preventDefault();
@@ -290,8 +348,10 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
                 if (!e.repeat) this.setThrottle(-1);
             } else if (k === 'b') {
                 if (!e.repeat) this.toggleLamp();
+            } else if (k === 'j') {
+                if (!e.repeat) this.toggleBook();
             } else if (['a', 'd', 'arrowleft', 'arrowright', 'r', 'c', 'q', 'e', ' ', 'pageup', 'pagedown'].includes(k)) {
-                if (k === ' ' && e.target.closest?.('button, a')) return;
+                if (k === ' ' && this.tabbed && e.target.closest?.('button, a')) return;
                 e.preventDefault();
                 this.keys.add(k);
             }
@@ -299,7 +359,7 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()));
         addEventListener('blur', () => {
             this.keys.clear();
-            for (const k in this.hold) this.hold[k] = 0;
+            this._letGo();
         });
 
         c.addEventListener('pointerdown', (e) => {
@@ -327,10 +387,16 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
             const g = this.drag;
             if (!this.active || !g || g.id !== e.pointerId) return;
             this.drag = null;
-            if (e.type === 'pointerup' && !g.moved && e.target === c) this._tap(e.clientX, e.clientY);
+            if (e.type === 'pointerup' && !g.moved && e.target === c) this._tap(e.clientX, e.clientY, g.touch);
         };
         addEventListener('pointerup', end);
         addEventListener('pointercancel', end);
+    }
+
+    /** Let go of every helm button. */
+    _letGo() {
+        for (const k in this.hold) this.hold[k] = 0;
+        for (const b of document.querySelectorAll('#sea .held')) b.classList.remove('held');
     }
 
     setThrottle(dir) {
@@ -382,8 +448,16 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this.biomeTimer = 0;
         this.seenTimer = 0;
         this.dashTimer = 0;
+        this.buildTimer = 0;
+        this.course = null;
+        this.life.wanted = null;
+        this.notes = [];
+        this.fresh = [];
+        this.quietUntil = this.clock + 7;     // how to steer comes first
         this.dom.root.hidden = false;
         this.dom.card.hidden = true;
+        this.dom.book.hidden = true;
+        this._honours(true);
         document.body.classList.add('in-sea');
         this._dash(true);
         this.sound?.start();
@@ -397,11 +471,15 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this.active = false;
         this.dom.root.hidden = true;
         this.dom.card.hidden = true;
+        this.dom.book.hidden = true;
+        this.dom.course.hidden = true;
         document.body.classList.remove('in-sea', 'can-hover-pick');
         this.keys.clear();
-        for (const k in this.hold) this.hold[k] = 0;
+        this._letGo();
         this.drag = null;
+        this.course = null;
         this.sound?.stop();
+        $('hint').classList.add('faded');     // what was said down there means nothing up here
         this.life.clear();
         for (const ch of this.chunks.values()) this._drop(ch);
         this.chunks.clear();
@@ -429,7 +507,7 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
                 if (di * di + dj * dj > (R + 0.5) ** 2) continue;
                 const key = `${ci + di},${cj + dj}`;
                 // a little ahead counts as nearer
-                if (!this.chunks.has(key)) list.push({ key, i: ci + di, j: cj + dj, d: di * di + dj * dj - (di * this.fwd.x + dj * this.fwd.z) * 1.5 });
+                if (!this.chunks.has(key)) list.push({ key, i: ci + di, j: cj + dj, near: di * di + dj * dj <= 4, d: di * di + dj * dj - (di * this.fwd.x + dj * this.fwd.z) * 1.5 });
             }
         }
         list.sort((a, b) => a.d - b.d);
@@ -440,7 +518,7 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
     _buildNext() {
         const q = this.queue.shift();
         if (!q || this.chunks.has(q.key)) return;
-        const ch = buildChunk(q.i, q.j, this.reefMat, this.cfg.density);
+        const ch = buildChunk(q.i, q.j, this.reefMat, this.cfg.density, clearings(q.i, q.j));
         ch.i = q.i;
         ch.j = q.j;
         this.scene.add(ch.mesh);
@@ -490,6 +568,11 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this.camera = camera;
         this.clock += dt;
         this.uni.uTime.value = t;
+        if (this.sound && !this.sound.on) this.sound.start();      // the sound may only be let in later
+        if (this.env.ui?.blocking) {
+            this.keys.clear();
+            this._letGo();
+        }
         const s = this.sub, k = this.keys, h = this.hold;
         const turnIn = clamp((k.has('a') || k.has('arrowleft') ? 1 : 0) - (k.has('d') || k.has('arrowright') ? 1 : 0) + h.left - h.right, -1, 1);
         const vertIn = clamp((k.has('r') || k.has('q') || k.has(' ') || k.has('pageup') ? 1 : 0) - (k.has('c') || k.has('e') || k.has('pagedown') ? 1 : 0) + h.up - h.down, -1, 1);
@@ -524,6 +607,13 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
                 }
             }
         }
+        // the big animals are solid too
+        for (const it of this.life.items) for (const o of it.body || []) {
+            _w.subVectors(s.pos, o.at);
+            const d = _w.length(), min = o.r + SUB_R;
+            if (d < min && d > 1e-4) s.pos.addScaledVector(_w, (min - d) / d);
+        }
+        s.pos.y = Math.min(s.pos.y, CEILING);
 
         // the view drifts back to dead ahead once you are under way again
         if (!this.drag && this.clock - this.look.at > 2.5 && Math.abs(s.speed) > 0.5) {
@@ -533,7 +623,12 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this._place(camera, t);
 
         this._chunks(false);
-        if (this.queue.length) this._buildNext();
+        // the floor close by at once; the far edge, still in the murk, a piece at a time so the going stays smooth
+        this.buildTimer -= dt;
+        if (this.queue.length && (this.queue[0].near || this.buildTimer <= 0)) {
+            this._buildNext();
+            this.buildTimer = 0.1;
+        }
         this.life.update(dt, t, s.pos, this.fwd, night);
         for (const w of this.wonders()) w.update(t, night);
         this._env(dt, t, camera, night);
@@ -576,17 +671,19 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         if (this.dashTimer <= 0) {
             this.dashTimer = 0.2;
             this._dash();
+            this._steerFor();
         }
+        this._tell();
         this.sound?.update(clamp(Math.abs(s.speed) / SPEEDS[4], 0, 1), clamp(s.vy / 2.2, -1, 1), -s.pos.y);
     }
 
     /** The camera sits at the porthole: the hull's heading, where you are looking, a lean into turns. */
     _place(camera, t) {
-        const s = this.sub;
+        const s = this.sub, sway = this.calm.matches ? 0 : 1;
         camera.position.copy(s.pos);
-        camera.position.y += Math.sin(t * 0.9) * 0.05;
-        const pitch = this.look.pitch + clamp(s.vy * 0.05, -0.12, 0.12) + Math.sin(t * 0.7) * 0.01;
-        const roll = -s.turn * 0.22 + Math.sin(t * 0.55) * 0.012;
+        camera.position.y += Math.sin(t * 0.9) * 0.05 * sway;
+        const pitch = this.look.pitch + (clamp(s.vy * 0.05, -0.12, 0.12) + Math.sin(t * 0.7) * 0.01) * sway;
+        const roll = (-s.turn * 0.22 + Math.sin(t * 0.55) * 0.012) * sway;
         camera.quaternion.setFromEuler(_e.set(pitch, s.yaw + this.look.yaw, roll, 'YXZ'));
         camera.updateMatrixWorld();
     }
@@ -626,14 +723,32 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
 
     // ------------------------------------------------------------ the log and the dials
 
+    /** Something to tell the captain, once the last thing has had time to be read. */
+    _say(text, ms = 6000) {
+        if (!this.notes.some((n) => n.text === text)) this.notes.push({ text, ms });
+    }
+
+    _tell() {
+        if (this.clock < this.quietUntil || (!this.notes.length && !this.fresh.length)) return;
+        let n = this.notes.shift();
+        if (!n) {
+            const f = this.fresh.splice(0);
+            n = { text: `New in your sea log: ${listed(f)} · ${f.length > 1 ? 'click one' : 'click it'} to read about it`, ms: 6000 };
+        }
+        this.env.ui?.hint(n.text, n.ms);
+        this.quietUntil = this.clock + 3.5;
+    }
+
     _sightings(camera) {
         const s = this.sub.pos;
+        // nothing counts as seen while the murk still hides it
+        const clear = this.scene.fog.far * 0.55;
         _v.set(0, 0, -1).applyQuaternion(camera.quaternion);
         for (const it of this.life.items) {
             if (it.logged) continue;
             _w.subVectors(it.pos, s);
             const d = _w.length();
-            if (d > it.sp.see + it.radius || (d > 4 && _w.dot(_v) / d < 0.3)) continue;
+            if (d > Math.min(it.sp.see, clear) + it.radius || (d > 4 && _w.dot(_v) / d < 0.3)) continue;
             it.logged = true;
             this._logIt(it.sp);
         }
@@ -641,14 +756,14 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
             _w.subVectors(w.pos, s);
             const d = _w.length();
             // the sonar hears it before you can see it
-            if (!w.pinged && d < 62) {
+            if (!w.pinged && d < PING) {
                 w.pinged = true;
-                if (!w.logged) {
+                if (!w.logged && !this.log[w.def.id]) {
                     if (this.env.audio?.ctx) this.sound?.ping(this.env.audio.ctx.currentTime + 0.05, 20);
-                    this.env.ui?.hint('The sonar pings: something unusual on the floor nearby…', 5000);
+                    this._say('The sonar pings: something unusual on the floor nearby… follow the arrow', 6000);
                 }
             }
-            if (w.logged || d > w.def.see + w.radius || (d > w.radius + 4 && _w.dot(_v) / d < 0.3)) continue;
+            if (w.logged || d > Math.min(w.def.see, clear) + w.radius || (d > w.radius + 4 && _w.dot(_v) / d < 0.3)) continue;
             w.logged = true;
             this._logFind(w.def);
         }
@@ -659,10 +774,12 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this.log[def.id] = (this.log[def.id] || 0) + 1;
         store.set('seaLog', this.log);
         if (first && !quiet) {
-            this.env.ui?.hint(`A rare find: ${def.name}! · click it for its story`, 7000);
+            this._say(`A rare find: ${def.name}! · click it for its story`, 7000);
             this.env.audio?.sparkle();
             if (def.rarity === 'Legendary') this.env.audio?.caught?.(true);
         }
+        if (this.course?.id === def.id) this.setCourse(null);
+        if (first) this._honours();
         this._dash(true);
     }
 
@@ -671,10 +788,154 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
         this.log[sp.id] = (this.log[sp.id] || 0) + 1;
         store.set('seaLog', this.log);
         if (first && !quiet) {
-            this.env.ui?.hint(`New in your sea log: ${sp.name} · click it to read about it`, 6000);
+            this.fresh.push(sp.name);
             this.env.audio?.sparkle();
         }
+        if (this.course?.id === sp.id) this.setCourse(null);
+        if (first) this._honours();
         this._dash(true);
+    }
+
+    /** A full set is worth a word, and the whole log a pennant for the submarine. */
+    _honours(quiet = false) {
+        const kinds = SEA_LIFE.every((x) => this.log[x.id]), finds = WONDERS.every((x) => this.log[x.id]);
+        const had = this.had || {};
+        this.had = { kinds, finds };
+        if (!quiet && ((kinds && !had.kinds) || (finds && !had.finds))) {
+            this.env.audio?.caught?.(true);
+            this._say(kinds && !had.kinds ? 'You have met every kind of creature in this sea!' : 'You have found every wonder on the sea floor!', 7000);
+        }
+        if (kinds && finds && !store.get('seaCaptain', false)) {
+            store.set('seaCaptain', true);
+            this._say('Your sea log is full, Captain. The little submarine flies a pennant for you now', 9000);
+        }
+    }
+
+    // ------------------------------------------------------------ the course: an arrow to where something lives
+
+    /** Make for creature or find `id` (null: forget the course). Returns whether there is a way to it. */
+    setCourse(id) {
+        this.course = null;
+        this.life.wanted = null;
+        if (!id) {
+            this._steerFor();
+            return false;
+        }
+        const p = this.sub.pos;
+        if (WONDERS.some((w) => w.id === id)) {
+            const spec = nearestWonder(p.x, p.z, (def) => def.id === id);
+            if (spec) this.course = { id, at: { x: spec.x, y: seabedY(spec.x, spec.z) + 1, z: spec.z } };
+        } else if (id === 'humpback') {
+            // it can't be sailed to; it comes to you, and sings first
+            const w = this.life.items.find((it) => it.sp.id === id);
+            if (w) this.course = { id, item: w };
+            else {
+                this.life.whaleTimer = Math.min(this.life.whaleTimer, 25);
+                this.env.ui?.hint('Keep sailing, and listen: you will hear its song before you see it', 7000);
+                this.quietUntil = this.clock + 4;
+                return true;
+            }
+        } else {
+            const where = Object.entries(id === 'clown' ? { reef: 1 } : BY_ID[id].where).sort((a, b) => b[1] - a[1]);
+            const here = biomeAt(p.x, p.z);
+            const floor = where.find(([b]) => here[b] > 0.45)?.[0] || where[0][0];
+            const at = nearestFloor(floor, p.x, p.z);
+            if (at) this.course = { id, floor, at };
+            this.life.wanted = id;
+        }
+        if (!this.course) return false;
+        const c = this.course;
+        this.env.ui?.hint(c.floor ? `Course set for ${FLOOR_NAME[c.floor]} · follow the arrow` : 'Course set · follow the arrow', 5000);
+        this.quietUntil = this.clock + 3.5;
+        this._steerFor();
+        return true;
+    }
+
+    /** Point the arrow, and see to it that what you came for is there when you arrive. */
+    _steerFor() {
+        const c = this.course, p = this.sub.pos, d = this.dom;
+        if (c && !c.item && c.floor && biomeAt(p.x, p.z)[c.floor] > 0.45) {
+            const it = this.life.summon(c.id, p, this.fwd, this.scene.fog.far + 3);
+            if (it) {
+                c.item = it;
+                this._say('This is the place: something stirs out in the murk… follow the arrow', 6000);
+            } else if (Math.hypot(c.at.x - p.x, c.at.z - p.z) < 14) {
+                // no home for it just here (no anemone): try a little further on
+                c.at = { x: p.x + this.fwd.x * 60, z: p.z + this.fwd.z * 60 };
+            }
+        }
+        if (c?.item && !this.life.items.includes(c.item)) {
+            // it got away; look again (a whale is gone until its next song)
+            if (c.floor) c.item = null;
+            else this.course = null;
+        }
+        // the sonar's own echo: the nearest find it has heard that you haven't seen yet
+        let echo = null, ed = PING + 20;
+        for (const w of this.wonders()) {
+            const far = Math.hypot(w.pos.x - p.x, w.pos.z - p.z);
+            if (w.pinged && !w.logged && far < ed) [echo, ed] = [w, far];
+        }
+        const on = this.course;
+        const to = on ? on.item?.pos || on.at : echo?.pos;
+        d.course.hidden = !to;
+        d.pip.hidden = !(on && to);
+        d.echo.hidden = !echo;
+        const deg = bearing(this.fwd.x, this.fwd.z) - (this.look.yaw * 180) / Math.PI;
+        if (echo) d.echo.style.transform = `rotate(${bearing(echo.pos.x - p.x, echo.pos.z - p.z)}deg)`;
+        if (!to) return;
+        const b = bearing(to.x - p.x, to.z - p.z), far = Math.hypot(to.x - p.x, to.z - p.z);
+        if (on) d.pip.style.transform = `rotate(${b}deg)`;
+        d.arrow.style.transform = `rotate(${b - deg}deg)`;
+        const met = on && this.log[on.id];
+        const what = !on ? (this.log[echo.def.id] ? echo.def.name : 'Sonar echo')
+            : on.id === 'humpback' ? 'Whale song'
+                : met ? (BY_ID[on.id] || WONDERS.find((w) => w.id === on.id)).name
+                    : on.item ? 'Something stirs' : on.floor ? FLOOR_NAME[on.floor].replace(/^(a|the) /, '') : 'A rare find';
+        // close by, it may be a matter of diving (or rising) to it
+        const drop = to.y === undefined || far > 45 ? 0 : Math.round(p.y - to.y);
+        const level = drop > 5 ? ` · ${drop} m below` : drop < -5 ? ` · ${-drop} m above` : '';
+        d.courseText.textContent = `${what[0].toUpperCase()}${what.slice(1)} · ${far < 1000 ? `${Math.round(far)} m` : `${(far / 1000).toFixed(1)} km`}${level}`;
+        $('sea-course-stop').hidden = !on;
+    }
+
+    // ------------------------------------------------------------ the sea log
+
+    /** @param {string} [at] 'finds' to open it at the rare finds */
+    toggleBook(at) {
+        if (this.dom.book.hidden) this.openBook(at);
+        else this.closeBook();
+    }
+
+    openBook(at) {
+        const row = (x, seen, where) => {
+            const n = this.log[x.id];
+            const r = x.rarity.toLowerCase();
+            return `<li><button class="sb-row${n ? '' : ' unmet'}" data-id="${x.id}"><span class="sb-dot r-${r}" aria-hidden="true">${n ? '●' : '?'}</span><span class="sb-what"><b>${n ? esc(x.name) : `Something ${r}`}</b><small>${n ? `${seen} ${n}×` : esc(where)}</small></span><span class="sb-do">${n ? 'Read' : 'Set course'}</span></button></li>`;
+        };
+        const met = (list) => `${list.filter((x) => this.log[x.id]).length} of ${list.length}`;
+        this.dom.list.innerHTML = `<h3>Creatures <span>${met(SEA_LIFE)}</span></h3><ul>${SEA_LIFE.map((x) => row(x, 'Seen', x.habitat)).join('')}</ul>`
+            + `<h3>Rare finds <span>${met(WONDERS)}</span></h3><ul>${WONDERS.map((x) => row(x, 'Found', x.where)).join('')}</ul>`;
+        this.dom.card.hidden = true;
+        this.dom.book.hidden = false;
+        this.dom.list.scrollTop = at === 'finds' ? this.dom.list.querySelectorAll('h3')[1].offsetTop - this.dom.list.offsetTop : 0;
+        if (this.tabbed) $('sea-book-close').focus();
+        this.env.audio?.click();
+    }
+
+    closeBook() {
+        this.dom.book.hidden = true;
+        if (this.tabbed) $('sea-log-open').focus();
+    }
+
+    /** A line of the log: the card of something you know, or a course to something you don't. */
+    choose(id) {
+        this.dom.book.hidden = true;
+        const def = WONDERS.find((w) => w.id === id);
+        if (!this.log[id]) {
+            this.env.audio?.click();
+            this.setCourse(id);
+        } else if (def) this.showFind({ def, logged: true, note: def.fact || 'You kept the note. It is still a little damp.' });
+        else this.showCard(BY_ID[id]);
     }
 
     _dash(all) {
@@ -693,23 +954,26 @@ void main(){ float a = (1.0 - smoothstep(0.1, 0.5, length(gl_PointCoord - 0.5)))
 
     // ------------------------------------------------------------ touching things
 
-    _pick(cx, cy) {
+    _pick(cx, cy, touch = false) {
         if (!this.camera) return null;
         _ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
         this.ray.setFromCamera(_ndc, this.camera);
         const ray = this.ray.ray;
-        let best = this.life.pick(ray);
+        // no picking what the murk hides; a fingertip feels a little wider than a pointer
+        const reach = this.scene.fog.far * 0.85, slop = touch ? 0.03 : 0.006;
+        let best = this.life.pick(ray, reach, slop);
         for (const w of this.wonders()) {
             _w.subVectors(w.pos, ray.origin);
             const t = _w.dot(ray.direction);
-            if (t < 0 || t > 70 || (best && t > best.t)) continue;
-            if (_w.lengthSq() - t * t < w.radius * w.radius) best = { wonder: w, t };
+            if (t < 0 || t > reach || (best && t > best.t)) continue;
+            if (_w.lengthSq() - t * t < (w.radius + t * slop) ** 2) best = { wonder: w, t };
         }
         return best;
     }
 
-    _tap(cx, cy) {
-        const h = this._pick(cx, cy);
+    _tap(cx, cy, touch) {
+        const h = this._pick(cx, cy, touch);
+        this.dom.book.hidden = true;
         if (h?.wonder) this.showFind(h.wonder);
         else if (h) this.showCard(h.item.sp, h.item);
         else if (!this.dom.card.hidden) this.closeCard();

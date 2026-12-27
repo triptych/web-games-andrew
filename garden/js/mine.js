@@ -22,6 +22,9 @@ import { GlowField, LightPool, lavaMaterial, Embers, Spray, Glints, ribbonGeomet
 import { smoothstep, clamp, lerp, damp, rng, TAU } from './util.js';
 
 const P = {}, F = {};
+const UP = new THREE.Vector3(0, 1, 0);
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const SIGHT = 150;        // how far along the line (m) a stretch is still drawn: the longest straight, in the fog
 
 /** A cross-section profile from keys [s, a, b, floor, rough, n]; smooth between them. */
 function profile(keys) {
@@ -101,6 +104,10 @@ export class Mine {
         this.parts = partMaterials(env.mats);
         this.rockMats = [];
         this.rockMat = this.rockMaterial();
+        this.rockMatB = this.rockMaterial();
+        this.rockMatB.polygonOffset = true;
+        this.rockMatB.polygonOffsetFactor = this.rockMatB.polygonOffsetUnits = 2;
+        this.rocks = 0;
         this.cliffColliders = [];
         this.glow = new GlowField();
         this.root = new THREE.Group();
@@ -132,12 +139,15 @@ export class Mine {
         this.dir = 1;
         this.v = 0;
         this.rideT = 0;
-        this.sway = 0;
         this.look = { yaw: 0, pitch: 0 };
-        this.shake = 0;
+        this.held = new Set();      // keys held while seated
+        this.warm = 0;
         this.zoneId = '';
         this.walk = this._walkWorld();
         this.onEvent = null;        // (name, data) => void, for the host
+        this._onKey = (e) => this._key(e);
+        this._onBlur = () => this.held.clear();
+        this._buttons();
         this.sky = { color: new THREE.Color(0.5, 0.65, 0.95), amount: 1, flash: 0 };
     }
 
@@ -171,6 +181,8 @@ export class Mine {
         this.scene.environment = this.envRT.texture;
         this.scene.environmentIntensity = 0.12;
         pm.dispose();
+        // the lamps were only there to be photographed
+        for (const o of e.children) o.geometry.dispose(), o.material.dispose();
     }
 
     _track() {
@@ -179,7 +191,8 @@ export class Mine {
     }
 
     addRock(tube, name) {
-        const m = new THREE.Mesh(tube.geo, this.rockMat);
+        // where two stretches meet they overlap by a couple of metres: every other one sits a hair behind
+        const m = new THREE.Mesh(tube.geo, this.rocks++ % 2 ? this.rockMatB : this.rockMat);
         m.name = name;
         m.frustumCulled = true;
         this.root.add(m);
@@ -260,17 +273,26 @@ export class Mine {
     _buildSections() {
         const r = rng('mine');
         this.props = new Batch();
-        this._gallery(r);
-        this._crossing(r);
-        this._descent(r);
-        this._tube(r);
-        this._hairpin(r);
-        this._rift(r);
+        // what each stretch adds to the scene, so the ones out of sight can be left out (most of it is
+        // rock all round the rider, which the camera's own culling can't drop)
+        this.stretches = [];
+        const stretch = (s0, s1, make) => {
+            const n = this.root.children.length;
+            const out = make();
+            this.stretches.push({ s0, s1, on: true, parts: this.root.children.slice(n) });
+            return out;
+        };
+        stretch(26, 128, () => this._gallery(r));
+        stretch(122, 256, () => this._crossing(r));
+        stretch(252, 348, () => this._descent(r));
+        stretch(346, 494, () => this._tube(r));
+        stretch(492, 562, () => this._hairpin(r));
+        stretch(560, 680, () => this._rift(r));
         this.crystals = new CrystalField(this);
-        this._quiet(r);
-        this._gems(r);
-        this._passage(r);
-        this.chamber = buildChamber(this, r);
+        stretch(676, 742, () => this._quiet(r));
+        stretch(740, 1102, () => this._gems(r));
+        stretch(1098, 1246, () => this._passage(r));
+        this.chamber = stretch(1236, 1262, () => buildChamber(this, r));
         this.crystals.build();
         this.root.add(this.props.build(this.parts));
     }
@@ -607,6 +629,8 @@ export class Mine {
         nozzle.paint(painter);
         const nm = this.rockMaterial();
         nm.side = THREE.DoubleSide;
+        nm.polygonOffset = true;
+        nm.polygonOffsetFactor = nm.polygonOffsetUnits = 2;
         const mesh = new THREE.Mesh(nozzle.geo, nm);
         mesh.name = 'nozzle';
         this.root.add(mesh);
@@ -664,7 +688,8 @@ export class Mine {
         if (dir < 0) cq.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI));
         const pos = new THREE.Vector3(P.x, P.y, P.z).add(this.cart.seat.clone().applyQuaternion(cq));
         const fwd = new THREE.Vector3(t.x * dir, t.y * dir, t.z * dir);
-        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd, new THREE.Vector3(u.x, u.y, u.z)));
+        // (with reduced motion the cart still leans into the bends, but the horizon stays level)
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(new THREE.Vector3(), fwd, calm.matches ? UP : new THREE.Vector3(u.x, u.y, u.z)));
         return { pos, quat: q, cartQuat: cq };
     }
 
@@ -692,6 +717,7 @@ export class Mine {
         this.state = 'boarding';
         this.boardT = 0;
         this.inside = dir < 0;
+        this._listen(true);
         this.from = { pos: camera.position.clone(), quat: camera.quaternion.clone() };
         controls.yaw = 0;
         controls.pitch = 0;
@@ -700,9 +726,136 @@ export class Mine {
         this.onEvent?.('board', { dir });
     }
 
+    /** Brake, skip and hurry on the screen while the cart rolls, set out like the Violet Line's doze button. */
+    _buttons() {
+        const row = this.row = document.createElement('div');
+        row.id = 'cart-ride';
+        row.hidden = true;
+        row.setAttribute('role', 'group');
+        row.setAttribute('aria-label', 'The mine cart');
+        const make = (id, text, label) => {
+            const b = document.createElement('button');
+            b.className = 'btn';
+            b.id = id;
+            b.type = 'button';
+            b.textContent = text;
+            if (label) b.setAttribute('aria-label', label);
+            b.style.cssText = 'min-height:44px;padding:.5em .85em;background:rgba(10,13,26,.72);white-space:nowrap;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none';
+            // a press leaves the keyboard where it was, or Space would work the button and not the bell
+            b.addEventListener('mousedown', (e) => e.preventDefault());
+            row.append(b);
+            return b;
+        };
+        const hold = (b, name) => {
+            const set = (on) => {
+                if (on && this.state === 'riding') this.held.add(name);
+                else this.held.delete(name);
+                b.style.borderColor = this.held.has(name) ? 'var(--gold)' : '';
+            };
+            b.addEventListener('pointerdown', (e) => {
+                if (e.button) return;
+                b.setPointerCapture?.(e.pointerId);
+                set(true);
+            });
+            for (const n of ['pointerup', 'pointercancel', 'lostpointercapture', 'blur']) b.addEventListener(n, () => set(false));
+            b.addEventListener('contextmenu', (e) => e.preventDefault());
+            for (const n of ['keydown', 'keyup']) {
+                b.addEventListener(n, (e) => {
+                    if (e.key !== ' ' && e.key !== 'Enter') return;
+                    e.preventDefault();
+                    set(n === 'keydown');
+                });
+            }
+            return b;
+        };
+        hold(make('cart-brake', 'Brake', 'Brake, hold'), 'brake');
+        this.skipBtn = make('cart-skip', '');
+        this.skipBtn.addEventListener('click', () => this.skip());
+        hold(make('cart-hurry', 'Hurry', 'Hurry, hold'), 'hurry');
+        document.body.append(row);
+    }
+
+    _showButtons() {
+        const on = this.state === 'riding';
+        if (on === this.row.hidden) {
+            this.row.hidden = !on;
+            this.row.style.cssText = on ? 'position:fixed;left:50%;bottom:calc(104px + var(--safe-b));transform:translateX(-50%);z-index:7;display:flex;gap:8px' : '';
+            if (on) this.skipBtn.textContent = `Skip to ${this.dir > 0 ? 'the Heartfire' : 'the station'}`;
+            else if (this.row.contains(document.activeElement)) document.activeElement.blur();
+        }
+        // (kept in its place, so the other two don't shift under a thumb)
+        if (on) this.skipBtn.style.visibility = this._canSkip() ? '' : 'hidden';
+    }
+
+    // ---- the rider's hands: the brake, the bell and a look around, from the keyboard
+
+    _listen(on) {
+        this.held.clear();
+        const f = on ? addEventListener : removeEventListener;
+        // (caught on the way down, so Esc sees a panel that is still open and leaves it to close)
+        f('keydown', this._onKey, true);
+        f('keyup', this._onKey, true);
+        f('blur', this._onBlur);
+    }
+
+    _key(e) {
+        const k = e.key.toLowerCase();
+        if (e.type === 'keyup') return void this.held.delete(k);
+        if (this.state !== 'riding' || this.ui.blocking || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+        if (k === 'escape') this.skip();
+        else if (k === ' ') {
+            if (e.target.closest?.('button, a')) return;
+            e.preventDefault();
+            if (!e.repeat) this.ring();
+        } else if (['w', 'a', 's', 'd', 'q', 'e', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+            this.held.add(k);
+            if (k.startsWith('arrow')) e.preventDefault();
+        }
+    }
+
+    /** Ring the cart's bell; the gem halls answer it. */
+    ring() {
+        if (this.state !== 'riding' || this.t - (this.rungAt ?? -9) < 0.3) return;
+        this.rungAt = this.t;
+        const gems = this.soundState().gems;
+        this.crystals.chime = gems > 0.2 ? 1 : 0;
+        this.onEvent?.('ring', { gems });
+    }
+
+    /** Had enough: on to the end of the line (the host covers the jump, then calls jump()). */
+    skip() {
+        if (!this._canSkip()) return;
+        this.skipping = true;
+        this.onEvent?.('skip');
+    }
+
+    _canSkip() {
+        return this.state === 'riding' && !this.skipping && (this.dir > 0 ? this.s < END_S - 30 : this.s > 14);
+    }
+
+    jump() {
+        this.skipping = false;
+        if (this.state !== 'riding') return;
+        this.s = this.dir > 0 ? END_S - 14 : 10;
+        this.v = Math.min(this.v, 2);
+    }
+
+    /** Leave out the stretches of the mine that are out of sight from here. */
+    _cull() {
+        // the first frames draw it all, so nothing has to be made ready half way down the line
+        const all = this.warm < 3;
+        for (const p of this.stretches) {
+            const on = all || (this.s > p.s0 - SIGHT && this.s < p.s1 + SIGHT);
+            if (on === p.on) continue;
+            p.on = on;
+            for (const o of p.parts) o.visible = on;
+        }
+    }
+
     /** Glide the eye to a standing pose (for stepping out); calls done() on arrival. */
     stepOut(camera, pos, yaw, done, dur = 1.0) {
         this.state = 'exiting';
+        this._listen(false);
         this.exitT = 0;
         this.exitDur = dur;
         this.from = { pos: camera.position.clone(), quat: camera.quaternion.clone() };
@@ -714,6 +867,8 @@ export class Mine {
         this.t = t;
         // the rider's head: whatever the controls have turned it to, within reason
         if (controls && (this.state === 'riding' || this.state === 'boarding')) {
+            const h = this.held, on = (...k) => (k.some((x) => h.has(x)) ? 1 : 0);
+            controls.yaw += (on('a', 'q', 'arrowleft') - on('d', 'e', 'arrowright')) * dt * 1.6;
             controls.yaw = clamp(controls.yaw, -2.5, 2.5);
             controls.pitch = clamp(controls.pitch, -1.2, 1.1);
             this.look.yaw = controls.yaw;
@@ -723,7 +878,7 @@ export class Mine {
             this.boardT += dt;
             const k = smoothstep(0, 1, Math.min(1, this.boardT / 1.15));
             const pose = this.place(camera, this.s, this.dir);
-            const hop = Math.sin(Math.PI * k) * 0.22;
+            const hop = calm.matches ? 0 : Math.sin(Math.PI * k) * 0.22;
             camera.position.lerpVectors(this.from.pos, camera.position, k);
             camera.position.y += hop;
             camera.quaternion.copy(this.from.quat).slerp(camera.quaternion, k);
@@ -737,6 +892,10 @@ export class Mine {
             const home = this.dir < 0;
             let target = speedAt(this.s) * (home ? 1.45 : 1);
             target = Math.max(target, home ? 1.4 : 0.9);
+            // the rider's say: lean on it, or on the brake (held, it stops: there is a lot to look at)
+            const push = this.held.has('hurry') || this.held.has('w') || this.held.has('arrowup'), brake = this.held.has('brake') || this.held.has('s') || this.held.has('arrowdown');
+            if (brake) target = 0;
+            else if (push) target *= home ? 1.25 : 1.5;
             if (this.dir > 0 && this.s > END_S - 8) target = Math.min(target, 0.45 + (END_S - this.s) * 0.45);
             if (this.dir < 0 && this.s < 8) target = Math.min(target, 0.45 + this.s * 0.45);
             this.v = damp(this.v, target, 1.3, dt);
@@ -761,13 +920,14 @@ export class Mine {
                     this.inside = false;
                     this.onEvent?.('leave');
                 }
-                const pose = this.place(camera, this.s, this.dir);
+                this.place(camera, this.s, this.dir);
                 // the line: a rattle that grows with speed, a lean, a shudder over joints
                 const sp = this.v / 17;
-                const k1 = Math.sin(t * 31) * Math.sin(t * 13.7), k2 = Math.sin(t * 47 + 1) * Math.sin(t * 9.1);
-                camera.position.addScaledVector(new THREE.Vector3(0, 1, 0), 0.012 * sp * k1);
-                camera.position.addScaledVector(pose.pos.clone().sub(camera.position).normalize().multiplyScalar(0), 0);
-                camera.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.004 * sp * k2, 0.003 * sp * k1, 0.008 * sp * Math.sin(t * 5.3), 'YXZ')));
+                if (!calm.matches) {
+                    const k1 = Math.sin(t * 31) * Math.sin(t * 13.7), k2 = Math.sin(t * 47 + 1) * Math.sin(t * 9.1);
+                    camera.position.y += 0.012 * sp * k1;
+                    camera.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.004 * sp * k2, 0.003 * sp * k1, 0.008 * sp * Math.sin(t * 5.3), 'YXZ')));
+                }
                 this.cart.lantern.rotation.z = clamp(0.03 * Math.sin(t * 2.3) * sp + curvatureAt(this.s) * 2.5 * this.dir, -0.1, 0.1);
                 // which stretch are we in
                 const sec = sectionAt(this.s);
@@ -789,6 +949,8 @@ export class Mine {
             }
         }
 
+        this._showButtons();
+        this._cull();
         // ambience by position
         const s = this.s;
         let i = 0;
@@ -840,25 +1002,34 @@ export class Mine {
         this.s = 0;
         this.v = 0;
         this.dir = 1;
+        this.skipping = false;
+        this._listen(false);
         const cart = this.cart.group;
         trackMatrix(0).decompose(cart.position, cart.quaternion, cart.scale);
         for (const w of this.cart.wheels) w.rotation.x = 0;
         this.cart.lantern.rotation.z = 0;
         this.state = 'idle';
+        this._showButtons();
         this.inside = false;
     }
 
     /** Give back everything the mine holds on the GPU (the cart belongs to the cove and stays). */
     dispose() {
         const cart = this.cart.group;
-        const seen = new Set();
+        this._listen(false);
+        this.row.remove();
+        // the wood, iron and brass are the garden's own: throwing them out made it upload every one again
+        const seen = new Set(Object.values(this.env.mats).filter((m) => m?.isMaterial));
+        const keep = new Set();
+        for (const m of seen) for (const v of Object.values(m)) if (v?.isTexture) keep.add(v);
         this.scene.traverse((o) => {
             if (o === cart || cart.getObjectById(o.id)) return;
             o.geometry?.dispose();
+            if (o.isInstancedMesh) o.dispose();      // (the crystals' matrices are buffers of their own)
             for (const m of [].concat(o.material ?? [])) {
                 if (seen.has(m)) continue;
                 seen.add(m);
-                for (const v of Object.values(m)) if (v?.isTexture) v.dispose();
+                for (const v of Object.values(m)) if (v?.isTexture && !keep.has(v)) v.dispose();
                 m.dispose();
             }
         });
@@ -884,6 +1055,7 @@ export class Mine {
 
     /** Tell the mine what the sky is doing, for the shaft of light at the Heartfire. */
     setSky(state, wx) {
+        this.warm++;           // (called once for every frame the mine is on screen)
         this.sky.color.copy(state.zenith).lerp(state.horizon, 0.35).multiplyScalar(1 + 1.4 * state.day);
         this.sky.amount = 0.18 + 1.0 * state.day * (1 - 0.5 * wx.overcast);
         this.sky.flash = wx.flash;

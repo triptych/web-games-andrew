@@ -14,6 +14,7 @@ import * as THREE from 'three';
 import { NavGrid } from './nav.js';
 import { buildSky } from './planet-sky.js';
 import { FLORA, plantKind, makeSpecies, makeCreature, stepCreature, buildPilot } from './planet-life.js';
+import { makeWonder, makeCanister } from './planet-wonders.js';
 import { placeName } from './rooms-archive.js';
 import { glowSprite } from './textures.js';
 import { rng, hashString, fbm2, ridged2, clamp, lerp, smoothstep, TAU } from './util.js';
@@ -87,7 +88,7 @@ export const BIOME_KEYS = Object.keys(BIOMES);
 
 const WEATHER = {
     pollen: { n: 260, col: '#fff2a0', size: 0.09, fall: -0.1, drift: 0.4, glow: 0.6 },
-    dust: { n: 520, col: '#e8c090', size: 0.12, fall: 0.05, drift: 3.2, glow: 0.25 },
+    dust: { n: 520, col: '#c89058', size: 0.12, fall: 0.05, drift: 3.2, glow: 0.25 },
     snow: { n: 700, col: '#ffffff', size: 0.13, fall: 1.1, drift: 0.6, glow: 0.4 },
     ash: { n: 600, col: '#5a4a44', size: 0.11, fall: 0.6, drift: 0.8, glow: 0.2, embers: true },
     spores: { n: 380, col: '#7affd8', size: 0.1, fall: -0.25, drift: 0.3, glow: 1 },
@@ -297,7 +298,11 @@ export class Planet {
         sunL.intensity *= dim;
         this.sunL = sunL;
         this.sunDir = sunDir;
-        const hemi = new THREE.HemisphereLight(night ? C('#5a6aa8') : hor.clone().lerp(zen, 0.5), pal.g0.clone().multiplyScalar(0.6), (night ? 0.85 : B.airless ? 0.35 : 0.9) * (event === 'rain' ? 0.85 : 1));
+        // (a dark ground under a dark sky gets more of it: you have to be able to see your feet)
+        const skyL = night ? C('#5a6aa8') : hor.clone().lerp(zen, 0.5);
+        const lum = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+        const need = B.airless ? 1 : clamp((night ? 0.055 : 0.1) / Math.max(0.002, lum(skyL) * (lum(pal.g0) + lum(pal.g1)) * 0.5 * (night ? 0.85 : 0.9) + (night ? 0 : 0.02 * dim * (golden ? 0.4 : 1))), 1, 7);
+        const hemi = new THREE.HemisphereLight(skyL, pal.g0.clone().multiplyScalar(0.6), (night ? 0.85 : B.airless ? 0.6 : 0.9) * (event === 'rain' ? 0.85 : 1) * need);
         scene.add(hemi);
         if (night && bodies[0]) {
             // the biggest neighbour lights the night
@@ -336,10 +341,16 @@ export class Planet {
         const windAng = S('wind-dir')() * TAU;
         if (event === 'rain') this._streaks(S('rain'), { n: 1200, fall: [15, 22], wind: 3, len: 0.05, col: night ? 0x7a8aa8 : 0xc4d0e0, opacity: 0.5 });
         else if (event === 'wind') this._streaks(S('wind-streaks'), { ang: windAng, n: 800, fall: [0.1, 1.2], wind: 15, len: 0.09, col: pal.g1.clone().lerp(C('#f0e0c0'), 0.6), opacity: 0.4, gust: true });
-        if (event === 'wind') this._weather(B, S('wind'), { ang: windAng, n: 1500, col: pal.g1.clone().lerp(C('#e8d4b0'), 0.55), size: 0.2, fall: 0.1, drift: 13, glow: 0.1, gust: true });
+        if (event === 'wind') this._weather(B, S('wind'), { ang: windAng, n: 1500, col: pal.g1.clone().lerp(C('#e8d4b0'), 0.55), size: 0.12, fall: 0.1, drift: 13, glow: 0.1, gust: true });
 
         // ---- the pilot, if this is the world the pilot came to
         this.pilot = opts.pilot ? this._pilot(S('pilot')) : null;
+
+        // ---- the one great thing to walk to, and the air canisters that came through with you
+        // (last, and from dice of their own, so the worlds people have already found stay as they were)
+        Object.assign(this.mast, this.mastAt);
+        this._wonder(S('wonder'), key, pal, night);
+        this._canisters(S('air'));
 
         // ---- the walk
         this._world();
@@ -356,7 +367,7 @@ export class Planet {
             seed: this.seed, key, name, label: B.label, accent: B.accent, temp, gravity: this.gravity, o2,
             day: Math.round(r.range(6, 90)), suns: binary ? 2 : 1, moons: bodies.length, phase, strange,
             air: B.airless ? 'none' : key === 'lava' ? 'poisonous' : r.pick(['thin', 'thin', 'heavy', 'sweet-smelling', 'cold']),
-            species: this.species.map((s) => s.name), event,
+            species: this.species.map((s) => s.name), event, wonder: this.wonder.name,
         };
         this.built = true;
         return this.info;
@@ -538,7 +549,9 @@ export class Planet {
         g.add(ring);
         // a tripod mast with a lamp on top, to the side of the pad, so you can see it from far off
         const mast = new THREE.Group();
-        mast.position.set(2.4, 0, 0.6);
+        // (behind you as you arrive, so it is never the first thing in your face)
+        const back = this._spawn().yaw, mx = Math.sin(back + 0.35) * 2.5, mz = Math.cos(back + 0.35) * 2.5;
+        mast.position.set(mx, 0, mz);
         g.add(mast);
         for (let k = 0; k < 3; k++) {
             const a = (k / 3) * TAU;
@@ -560,11 +573,15 @@ export class Planet {
         mast.add(beam);
         this.scene.add(g);
         const hit = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 3, 10), new THREE.MeshBasicMaterial({ visible: false }));
-        hit.position.set(0.8, 1.5, 0.2);
+        hit.position.set(mx * 0.33, 1.5, mz * 0.33);
         hit.userData.kind = 'beacon';
         g.add(hit);
         this.hits.push(hit);
-        this.cols.push({ x: 2.4, z: 0.6, r: 0.45 });
+        // (its collider stands where the mast used to until everything is planted, so that worlds
+        // people have already found are planted as they were)
+        this.mast = { x: 2.4, z: 0.6, r: 0.45 };
+        this.mastAt = { x: mx, z: mz };
+        this.cols.push(this.mast);
         this.beacon = { g, ring, ringMat, lampMat, halo, hit };
         this.updaters.push((dt, t) => {
             const p = 0.5 + 0.5 * Math.sin(t * 2.2);
@@ -825,6 +842,106 @@ export class Planet {
         return { x: best.x, z: best.z, y, group: p.group, found: false };
     }
 
+    /** The world's wonder: on dry ground you can walk to, in plain sight of the beacon if it can be. */
+    _wonder(r, key, pal, night) {
+        const w = makeWonder(r, { key, pal, night });
+        const reach = this._reachable();
+        const far = (x, z) => !this.pilot || Math.hypot(this.pilot.x - x, this.pilot.z - z) > w.r + 5;
+        let best = null, bs = -1e9;
+        for (let k = 0; k < 260; k++) {
+            const a = r() * TAU, d = r.range(28, WALK_R - 8);
+            const x = Math.cos(a) * d, z = Math.sin(a) * d;
+            if (!far(x, z)) continue;
+            // the ground under all of it dry and fairly level
+            let lo = 1e9, hi = -1e9, dry = 0;
+            for (let i = 0; i < 8; i++) {
+                const px = x + Math.sin(i * TAU / 8) * w.r, pz = z + Math.cos(i * TAU / 8) * w.r, y = this.groundAt(px, pz);
+                lo = Math.min(lo, y);
+                hi = Math.max(hi, y);
+                if (this.walkable(px, pz)) dry++;
+            }
+            // the walk up to it ends on ground the beacon's walkers can reach
+            const n = w.r + 1.5, fx = x - Math.cos(a) * n, fz = z - Math.sin(a) * n;
+            if (!reach(fx, fz)) continue;
+            // is there a hill in the way?
+            const eye = this.padY + 1.65, top = this.groundAt(x, z) + 5;
+            let hid = 0;
+            for (let i = 1; i < 12; i++) hid = Math.max(hid, this.groundAt(x * i / 12, z * i / 12) - lerp(eye, top, i / 12));
+            const clash = this.cols.reduce((s, c) => s + (Math.hypot(c.x - x, c.z - z) < c.r + w.r ? 1 : 0), 0);
+            const s = dry * 2 - (hi - lo) * 1.6 - Math.max(0, hid) * 3 - clash * 0.8 + r();
+            if (s > bs) {
+                bs = s;
+                best = { x, z, y: lerp(lo, this.groundAt(x, z), 0.6), a };
+            }
+        }
+        best ??= { x: 24, z: 0, y: this.groundAt(24, 0), a: 0 };
+        const yaw = Math.atan2(-best.x, -best.z) + w.turn;   // its good side to the beacon
+        w.group.position.set(best.x, best.y - 0.1, best.z);
+        w.group.rotation.y = yaw;
+        // nothing grows through it
+        this._clear(best.x, best.z, w.r + 0.8);
+        const cs = Math.cos(yaw), sn = Math.sin(yaw);
+        for (const c of w.cols) this.cols.push({ x: best.x + c.x * cs + c.z * sn, z: best.z - c.x * sn + c.z * cs, r: c.r });
+        this.scene.add(w.group);
+        const hit = new THREE.Mesh(new THREE.CylinderGeometry(w.r, w.r, 7, 10), new THREE.MeshBasicMaterial({ visible: false }));
+        hit.position.y = 3.3;
+        hit.userData.kind = 'wonder';
+        w.group.add(hit);
+        this.hits.push(hit);
+        this.updaters.push((dt, t) => w.update(dt, t));
+        this.wonder = Object.assign(w, { x: best.x, z: best.z, y: best.y, found: false });
+    }
+
+    /** Take away the plants (and their colliders) standing within `rad` of (x, z). */
+    _clear(x, z, rad) {
+        this.cols = this.cols.filter((c) => !c.plant || Math.hypot(c.x - x, c.z - z) > rad + c.r);
+        const m = new THREE.Matrix4(), p = new V3();
+        this.scene.traverse((o) => {
+            if (!o.isInstancedMesh) return;
+            for (let i = 0; i < o.count; i++) {
+                o.getMatrixAt(i, m);
+                p.setFromMatrixPosition(m);
+                if (Math.hypot(p.x - x, p.z - z) > rad + 0.6) continue;
+                o.setMatrixAt(i, m.makeScale(0, 0, 0).setPosition(p));
+                o.instanceMatrix.needsUpdate = true;
+            }
+        });
+    }
+
+    /** Two canisters of air, dropped somewhere off the straight way to the wonder. */
+    _canisters(r) {
+        const reach = this._reachable();
+        this.air = [];
+        for (let i = 0; i < 2; i++) {
+            for (let k = 0; k < 200; k++) {
+                const a = r() * TAU, d = r.range(14, WALK_R - 8), x = Math.cos(a) * d, z = Math.sin(a) * d;
+                if (!this.walkable(x, z) || !reach(x, z) || this._slopeAt(x, z) > 0.6) continue;
+                if (this.cols.some((c) => Math.hypot(c.x - x, c.z - z) < c.r + 1)) continue;
+                if (Math.hypot(this.wonder.x - x, this.wonder.z - z) < this.wonder.r + 6 || this.air.some((c) => Math.hypot(c.x - x, c.z - z) < 24)) continue;
+                const c = makeCanister();
+                c.g.position.set(x, this.groundAt(x, z), z);
+                this.scene.add(c.g);
+                const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 1.8, 8), new THREE.MeshBasicMaterial({ visible: false }));
+                hit.position.y = 0.7;
+                hit.userData.kind = 'air';
+                const can = { x, z, g: c.g, taken: false, hit };
+                hit.userData.can = can;
+                c.g.add(hit);
+                this.hits.push(hit);
+                this.updaters.push((dt, t) => can.taken || c.update(t + i));
+                this.air.push(can);
+                break;
+            }
+        }
+    }
+
+    /** Pick up a canister: gone from the world and from under the pointer. */
+    takeAir(can) {
+        can.taken = true;
+        can.g.visible = false;
+        this.hits = this.hits.filter((h) => h !== can.hit);
+    }
+
     // ------------------------------------------------------------ the walk
 
     _world() {
@@ -890,13 +1007,31 @@ export class Planet {
         return best;
     }
 
+    /** Where the ray meets the land: marched over the height field (the mesh is fifty thousand triangles, and this runs as the pointer hovers). */
+    _groundHit(ray) {
+        const o = ray.ray.origin, d = ray.ray.direction;
+        const under = (s) => o.y + d.y * s < Math.max(this.groundAt(o.x + d.x * s, o.z + d.z * s), this.liquidType === 'ice' ? this.level : -1e9);
+        for (let s = 0.5, last = 0; s < 80; last = s, s += 0.4 + s * 0.03) {
+            if (!under(s)) continue;
+            let lo = last, hi = s;
+            for (let i = 0; i < 9; i++) {
+                const m = (lo + hi) / 2;
+                if (under(m)) hi = m;
+                else lo = m;
+            }
+            return { distance: hi, point: ray.ray.at(hi, new V3()) };
+        }
+        return null;
+    }
+
     /** What the pointer is on: { type, ... } (beacon, pilot, creature, ground) or null. */
     pick(ray) {
         const h = ray.intersectObjects(this.hits, false)[0];
-        const c = this.creatureAt(ray, h ? h.distance : 60);
+        const c = this.creatureAt(ray, h && h.object.userData.kind !== 'wonder' ? h.distance : 60);
         if (c) return { type: 'creature', c, d: ray.ray.origin.distanceTo(c.g.position) };
-        if (h && h.distance < 60) return { type: h.object.userData.kind, d: h.distance, point: h.point };
-        const g = ray.intersectObject(this.ground, false)[0];
+        const g = this._groundHit(ray);
+        // (what a hill is hiding can't be clicked through it)
+        if (h && h.distance < 60 && !(g && g.distance < h.distance - 1)) return { type: h.object.userData.kind, d: h.distance, point: h.point, can: h.object.userData.can };
         if (g && g.distance < 80) return { type: 'ground', point: g.point, d: g.distance };
         return null;
     }

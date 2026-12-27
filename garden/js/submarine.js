@@ -5,10 +5,11 @@
 // when you come out.
 
 import * as THREE from 'three';
-import { damp, TAU } from './util.js';
+import { damp, clamp, angleDiff, store, TAU } from './util.js';
 
 const R_ORBIT = 2.3;   // its circle round the fountain's column
 const SPIN = 0.22;     // radians a second round that circle
+const HURRY = 1.7;     // the same, when it is called to the rim
 
 /** The model: about 0.9 m long, nose along +x, the waterline at y = 0. */
 export function makeSubmarine() {
@@ -58,7 +59,12 @@ export function makeSubmarine() {
         prop.add(arm);
     }
     g.add(prop);
-    g.userData = { prop, glass };
+    // a captain's pennant on the periscope, for a full sea log
+    const pennant = new THREE.Mesh(new THREE.BufferGeometry().setFromPoints([[0, 0], [-0.2, -0.045], [0, -0.09]].map(([x, y]) => new THREE.Vector3(x, y, 0))), new THREE.MeshBasicMaterial({ color: 0xe8433a, side: THREE.DoubleSide }));
+    pennant.position.set(0.05, 0.43, 0);
+    pennant.visible = false;
+    g.add(pennant);
+    g.userData = { prop, glass, pennant };
     return g;
 }
 
@@ -71,7 +77,7 @@ export class FountainSub {
         this.a = Math.random() * TAU;
         this.spd = 1;
         this.sink = 0;
-        this.state = 'circle';   // circle | board (waiting for you) | under (you are below) | rise
+        this.state = 'circle';   // circle | call (coming to the rim) | board (waiting there for you) | under (you are below) | rise
         this.group = new THREE.Group();
         this.model = makeSubmarine();
         this.group.add(this.model);
@@ -90,12 +96,32 @@ export class FountainSub {
         }
         const sx = f.x + Math.sin(best) * 4.35, sz = f.z + Math.cos(best) * 4.35;
         this.stand = { x: sx, z: sz, yaw: Math.atan2(-(f.x - sx), -(f.z - sz)) };
+        this.berth = best;       // where on its circle it waits: right under your feet
+        this.callT = 0;
+        this.honours();
         this.update(0, 0, 0);
     }
 
-    /** Stop and wait for you to climb in. */
+    /** Called over (you clicked it from further off): it makes for the rim, and gives up after a while. */
+    call() {
+        if (!this.ok || this.state === 'under') return;
+        this.state = 'call';
+        this.callT = 25;
+    }
+
+    /** Come to the rim and wait for you to climb in. */
     board() {
         if (this.ok) this.state = 'board';
+    }
+
+    /** Alongside, near enough to climb into without reaching across the fountain. */
+    get alongside() {
+        return Math.abs(angleDiff(this.a, this.berth)) < 0.12;
+    }
+
+    /** Fly the captain's pennant once everything in the sea is in the log. */
+    honours() {
+        this.model.userData.pennant.visible = !!store.get('seaCaptain', false);
     }
 
     /** You are aboard: it slips under. */
@@ -110,6 +136,7 @@ export class FountainSub {
         if (!this.ok) return;
         this.state = 'rise';
         this.sink = 1;
+        this.honours();
     }
 
     /** The hatch on top of the conning tower, in world space. */
@@ -121,8 +148,17 @@ export class FountainSub {
     update(dt, t, night) {
         if (!this.ok) return;
         const going = this.state === 'circle' || this.state === 'rise';
-        this.spd = damp(this.spd, going ? 1 : 0, 1.6, dt);
-        this.a += SPIN * this.spd * dt;
+        if (going) {
+            this.spd = damp(this.spd, 1, 1.6, dt);
+            this.a += SPIN * this.spd * dt;
+        } else if (this.state !== 'under') {
+            // the shorter way round, quickest in the middle; it backs up if it has only just gone by
+            const off = angleDiff(this.a, this.berth);
+            this.spd = damp(this.spd, clamp(off * 3.5, -HURRY, HURRY) / SPIN, 5, dt);
+            const step = SPIN * this.spd * dt;
+            this.a += Math.abs(step) > Math.abs(off) ? off : step;
+            if (this.state === 'call' && (this.callT -= dt) <= 0) this.state = 'circle';
+        }
         if (this.state === 'rise') {
             this.sink = Math.max(0, this.sink - dt * 0.5);
             if (this.sink === 0) this.state = 'circle';
@@ -133,7 +169,8 @@ export class FountainSub {
         this.group.rotation.set(Math.sin(t * 1.3) * 0.04, this.a, Math.sin(t * 0.9) * 0.02 + (this.state === 'rise' ? e * 0.3 : 0), 'YXZ');
         this.group.visible = this.state !== 'under';
         const u = this.model.userData;
-        u.prop.rotation.x += dt * (3 + this.spd * 14);
+        u.prop.rotation.x += dt * (3 + clamp(this.spd, -4, 4) * 14);
         u.glass.emissiveIntensity = 0.4 + night * 2.6;
+        if (u.pennant.visible) u.pennant.rotation.y = Math.sin(t * 5) * 0.25;
     }
 }

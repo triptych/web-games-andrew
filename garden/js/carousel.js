@@ -6,15 +6,17 @@
 // (carousel-creatures.js). Click one and you climb on: the bell rings, the
 // organ strikes up a waltz (carousel-audio.js) and round you go, rising and
 // falling on your pole, until you click again and it slows to let you off.
+// On the way round, Aurum's arm holds out rings to catch (carousel-ring.js).
 // After dark the bulbs run in colours, and when the midnight fireworks go up
 // the carousel starts by itself and plays along.
 
 import * as THREE from 'three';
 import { Batch } from './materials.js';
 import { canvas, toTexture, glowSprite } from './textures.js';
-import { TAU, clamp, damp, smoothstep } from './util.js';
-import { CREATURES, buildCreature, sharedMaterials, M, taperTube } from './carousel-creatures.js';
+import { TAU, angleDiff, clamp, damp, lerp, smoothstep, store } from './util.js';
+import { CREATURES, buildCreature, sharedMaterials, carvedNight, M, taperTube } from './carousel-creatures.js';
 import { CarouselMusic, CAROUSEL_BEAT } from './carousel-audio.js';
+import { RingArm, RING_ANGLE } from './carousel-ring.js';
 
 const R_BASE = 6.55;     // the plinth: nobody walks on the turning part
 const R_PLAT = 6.0;      // the platform
@@ -24,12 +26,13 @@ const SEAT_Y = 1.25;     // a creature's saddle above the platform, at the middl
 const BOB = 0.28;        // how far each rises and falls
 const BOARD0 = 3.6, BOARD1 = 4.35; // the rounding board, above the platform
 const ROOF_TOP = 6.65;
+const R_CORE = 1.5;      // the drum in the middle, which hides what is behind it
 const RIDE = TAU / 12;   // radians a second: five turns a minute
 const SHOW = TAU / 14;
 const EYE = 1.65;
 const N = CREATURES.length;
 /** The rider's eyes, in the creature's own frame. */
-const SEAT_EYE = new THREE.Vector3(-0.22, 1.12, -0.5); // behind the pole and a little outboard of it
+const SEAT_EYE = new THREE.Vector3(-0.38, 1.24, -0.68); // behind the pole and outboard of it, to see past it
 
 const PALETTE = [0.0, 0.08, 0.14, 0.33, 0.52, 0.62, 0.75, 0.88]; // hues: red, orange, gold, green, cyan, blue, violet, pink
 
@@ -353,6 +356,8 @@ function starShape(r0, r1, points = 5) {
 }
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _c = new THREE.Color();
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const touch = () => matchMedia('(pointer: coarse)').matches;
 const hash = (n) => {
     const s = Math.sin(n * 127.1) * 43758.5453;
     return s - Math.floor(s);
@@ -372,12 +377,19 @@ export class Carousel {
         this.speed = 0;
         this.ride = null;        // { idx, phase: 'mount' | 'ride' | 'leave' | 'off', t, ... }
         this.pending = -1;       // a creature you are walking over to ride
-        this.showUntil = -1;
+        this.showLeft = 0;       // seconds the midnight show still keeps it turning
+        this.gold = 0;           // seconds of golden lights left, for the brass ring
         this.night = 0;
-        this.time = 0;
         this.music = null;
         this.duck = 0;
+        this.duckVol = 0;
+        this.grabbedAt = -1e4;
         this.onEvent = null;     // (name, data) for the host's hints
+        const saved = store.get('carousel', null);
+        this.log = {
+            ridden: Array.isArray(saved?.ridden) ? saved.ridden.filter((id) => CREATURES.some((c) => c.id === id)) : [],
+            brass: Number.isFinite(saved?.brass) ? saved.brass : 0,
+        };
         this.bulbs = [];
 
         this._buildBase(world);
@@ -397,6 +409,7 @@ export class Carousel {
         const lathe = (pts, segs) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(Math.max(r, 1e-4), y)), segs);
         batch.add('granite', lathe([[0, 0], [R_BASE + 0.1, 0], [R_BASE + 0.1, 0.2], [R_BASE - 0.12, 0.22], [R_BASE - 0.16, 0.5], [R_PLAT + 0.08, 0.52], [R_PLAT + 0.08, 0.36], [0, 0.36]], 72));
         batch.add('brass', new THREE.TorusGeometry(R_BASE - 0.15, 0.035, 6, 96).rotateX(Math.PI / 2).translate(0, 0.52, 0));
+        this.ring = new RingArm(world, batch, new THREE.Vector3(this.x, this.y, this.z), this.site.face + RING_ANGLE);
         const g = batch.build(world.mats);
         g.position.set(this.x, this.y, this.z);
         world.root.add(g);
@@ -484,7 +497,7 @@ export class Carousel {
         this.rotor.add(machine);
     }
 
-    _buildCreatures() {
+    _buildCreatures(world) {
         const shared = sharedMaterials();
         this.creatures = CREATURES.map((info, k) => {
             const c = buildCreature(info, shared);
@@ -498,7 +511,7 @@ export class Carousel {
             proxy.userData.creature = k;
             g.add(proxy);
             this.rotor.add(g);
-            for (const n of c.night) this.world.glowMats.push(n);
+            for (const n of c.night) world.glowMats.push(n);
             return { ...c, holder: g, proxy, a, k };
         });
         this.proxies = this.creatures.map((c) => c.proxy);
@@ -593,18 +606,79 @@ export class Carousel {
         controls.route = null;
         controls.keys.clear();
         controls.vel.set(0, 0);
-        this.ride = { idx, phase: 'mount', t: 0, fromP: camera.position.clone(), fromQ: camera.quaternion.clone() };
+        // you go round the outside to the creature's own side, then up into the saddle
+        const p = camera.position, c = this.creatures[idx];
+        const a0 = Math.atan2(p.x - this.x, p.z - this.z);
+        const arc = angleDiff(a0, this.theta + c.a);
+        this.ride = {
+            idx, phase: 'mount', t: 0, a0, arc, r0: Math.hypot(p.x - this.x, p.z - this.z), turned: 0,
+            dur: 1.3 + Math.max(0, Math.abs(arc) - 0.3) * 0.75, fromY: p.y, fromQ: camera.quaternion.clone(), off: false,
+        };
         this.onEvent?.('mount', CREATURES[idx]);
     }
 
     /** Ask to get off: the carousel slows, and you step down when it stops. */
     leave() {
         const r = this.ride;
+        if (r?.phase === 'mount' && !r.off) {
+            // changed your mind on the way up: off again as soon as you are in the saddle
+            r.off = true;
+            this.onEvent?.('leave');
+            return true;
+        }
         if (!r || r.phase !== 'ride') return false;
         r.phase = 'leave';
         this.music?.bell(1);
         this.onEvent?.('leave');
         return true;
+    }
+
+    /** The rider's angle round the machine, for the ring arm. */
+    get riderAngle() {
+        const c = this.creatures[this.ride.idx];
+        return this.theta + c.a + Math.atan2(SEAT_EYE.z, RING - SEAT_EYE.x);
+    }
+
+    get ringInReach() {
+        return this.ride?.phase === 'ride' && this.running && this.ring.reachable(this.riderAngle);
+    }
+
+    /**
+     * Reach for the ring. With a screen point (a click or tap) it must be near the ring; without
+     * one (the Space bar) it only has to be in reach. Returns whether you caught it.
+     */
+    grab(camera, point = null, w = innerWidth, h = innerHeight) {
+        // the second click of a double click must not count as asking to get off
+        if (point && this.ride && performance.now() - this.grabbedAt < 700) return true;
+        if (!this.ringInReach) return false;
+        if (point) {
+            _v.copy(this.ring.mesh.position).project(camera);
+            if (_v.z > 1) return false;
+            const d = Math.hypot((_v.x * 0.5 + 0.5) * w - point.x, (-_v.y * 0.5 + 0.5) * h - point.y);
+            if (d > Math.max(70, h * 0.13)) return false;
+        }
+        const got = this.ring.take();
+        this.grabbedAt = performance.now();
+        this.music?.ring(got.brass);
+        if (got.brass) {
+            this.gold = 9;
+            this.log.brass++;
+            store.set('carousel', this.log);
+        }
+        this.onEvent?.('ring', { ...got, total: this.log.brass });
+        return true;
+    }
+
+    /** The creature you are facing, for climbing on from the keyboard: its index, or -1. */
+    facing(camera) {
+        camera.getWorldDirection(_v);
+        let best = -1, score = 0.6;
+        for (const c of this.creatures) {
+            const p = c.proxy.getWorldPosition(new THREE.Vector3()).sub(camera.position);
+            const s = p.dot(_v) / p.length() - p.length() * 0.03;
+            if (s > score) [best, score] = [c.k, s];
+        }
+        return best;
     }
 
     /** Off at once, wherever you are (the host is about to move you). */
@@ -627,12 +701,15 @@ export class Carousel {
     spin(dt) {
         if (!this.ok) return;
         const r = this.ride;
-        const showing = this.time < this.showUntil;
-        let want = showing ? SHOW : 0;
+        this.showLeft = Math.max(0, this.showLeft - dt);
+        let want = this.showLeft > 0 ? SHOW : 0;
         if (r && r.phase === 'ride') want = RIDE;
         else if (r && (r.phase === 'leave' || r.phase === 'off')) want = 0;
         this.speed = damp(this.speed, want, want > this.speed ? 0.5 : r?.phase === 'leave' ? 1.1 : 0.7, dt);
-        if (want === 0 && this.speed < 0.004) this.speed = 0;
+        if (want === 0 && this.speed < 0.004) {
+            if (this.speed === 0) return; // at rest: nothing to move
+            this.speed = 0;
+        }
         this.theta = (this.theta + this.speed * dt) % TAU;
         this._place();
     }
@@ -654,23 +731,51 @@ export class Carousel {
         if (!r) return;
         const yaw = this.seatPose(r.idx, _v);
         if (r.phase === 'mount') {
-            r.t += dt / 1.3;
-            const k = smoothstep(0, 1, Math.min(1, r.t));
-            camera.position.lerpVectors(r.fromP, _v, k);
-            camera.position.y += Math.sin(k * Math.PI) * 0.45;
+            r.t = Math.min(1, r.t + dt / r.dur);
+            r.turned += this.speed * dt;
+            const up = 1 - 1.0 / r.dur;                   // when you stop walking round and climb
+            const go = smoothstep(0, 1, clamp(r.t / Math.max(up, 0.45), 0, 1)), k = smoothstep(up, 1, r.t);
+            const seatA = Math.atan2(_v.x - this.x, _v.z - this.z);
+            const to = r.a0 + r.arc + r.turned;
+            const a = lerp(lerp(r.a0, to, go), to + angleDiff(to, seatA), k);
+            const out = lerp(r.r0, R_BASE + 0.9, go * Math.min(1, Math.abs(r.arc)));
+            const rr = lerp(out, Math.hypot(_v.x - this.x, _v.z - this.z), k);
+            const head = calm.matches ? 0 : Math.sin(k * Math.PI) * 0.3;
+            camera.position.set(this.x + Math.sin(a) * rr, lerp(r.fromY, _v.y, k) + head, this.z + Math.cos(a) * rr);
+            // eyes on the creature while you walk, then along its nose as you sit
+            _q.setFromEuler(_e.set(-0.03, Math.atan2(camera.position.x - this.x, camera.position.z - this.z), 0, 'YXZ'));
+            camera.quaternion.slerpQuaternions(r.fromQ, _q, smoothstep(0, 0.35, r.t) * Math.min(1, Math.abs(r.arc)));
             _q.setFromEuler(_e.set(-0.08, yaw, 0, 'YXZ'));
-            camera.quaternion.slerpQuaternions(r.fromQ, _q, k);
+            camera.quaternion.slerp(_q, k);
             if (r.t >= 1) {
                 r.phase = 'ride';
                 controls.yaw = 0;
                 controls.pitch = -0.08;
+                if (r.off) {
+                    r.phase = 'leave';
+                    return;
+                }
                 this.music?.bell(2);
-                this.onEvent?.('ride', CREATURES[r.idx]);
+                const id = CREATURES[r.idx].id;
+                const first = !this.log.ridden.includes(id);
+                if (first) {
+                    this.log.ridden.push(id);
+                    store.set('carousel', this.log);
+                }
+                const all = first && this.log.ridden.length === N;
+                if (all) this.gold = 9;
+                this.onEvent?.('ride', { ...CREATURES[r.idx], all });
             }
         } else if (r.phase === 'ride' || r.phase === 'leave') {
             const c = this.creatures[r.idx];
             camera.position.copy(_v);
-            camera.rotation.set(controls.pitch + c.holder.rotation.x * 0.6, yaw + controls.yaw, Math.sin(this.theta * 4) * 0.012 * Math.min(1, this.speed / RIDE), 'YXZ');
+            const sway = calm.matches ? 0 : 1; // reduced motion: the head stays level
+            camera.rotation.set(controls.pitch + c.holder.rotation.x * 0.6 * sway, yaw + controls.yaw, Math.sin(this.theta * 4) * 0.012 * sway * Math.min(1, this.speed / RIDE), 'YXZ');
+            const ahead = this.ring.ahead(this.riderAngle);
+            if (r.phase === 'ride' && this.running && ahead > 1.2 && ahead < 2.2) {
+                if (!r.told) this.onEvent?.('ringNear');
+                r.told = true;
+            } else r.told = false;
             if (r.phase === 'leave' && this.speed < 0.02) {
                 // step down off the platform, on the outside, facing in
                 const a = this.theta + c.a;
@@ -693,7 +798,7 @@ export class Carousel {
                 this.ride = null;
                 controls.seated = false;
                 controls.teleport(r.to.x, r.to.z, r.to.yaw);
-                this.onEvent?.('off');
+                this.onEvent?.('off', { ridden: this.log.ridden.length, of: N });
                 return;
             }
         }
@@ -710,12 +815,37 @@ export class Carousel {
         _v.set(this.x, this.y + P + 2.5, this.z);
         if (ray.ray.distanceSqToPoint(_v) > 8 * 8) return null;
         const hit = ray.intersectObjects(this.proxies, false)[0];
-        if (!hit || hit.distance > maxT) return null;
+        if (!hit || hit.distance > maxT || this._behindDrum(ray.ray, hit.distance)) return null;
         return { idx: hit.object.userData.creature, t: hit.distance };
+    }
+
+    /** Whether the drum in the middle stands between the start of a ray and `t` metres along it. */
+    _behindDrum(ray, t) {
+        const o = ray.origin, d = ray.direction;
+        const ox = o.x - this.x, oz = o.z - this.z;
+        const a = d.x * d.x + d.z * d.z, b = ox * d.x + oz * d.z, c = ox * ox + oz * oz - R_CORE * R_CORE;
+        const q = b * b - a * c;
+        if (q <= 0 || a < 1e-6) return false;
+        const near = (-b - Math.sqrt(q)) / a;
+        const y = o.y + d.y * near - this.y;
+        return near > 0 && near < t && y > P && y < P + BOARD0;
     }
 
     info(idx) {
         return CREATURES[idx];
+    }
+
+    /** What to put on creature idx's card: whether you have ridden it, and how to climb on. */
+    cta(idx) {
+        const again = this.log.ridden.includes(CREATURES[idx].id);
+        return `${touch() ? 'Tap' : 'Click'} to ${again ? 'ride again' : 'climb on and ride'} →`;
+    }
+
+    /** Where the midnight shells should burst for somebody riding: ahead of the view by the time they get there. */
+    aimAhead(camera, out, dist) {
+        camera.getWorldDirection(out);
+        const a = Math.atan2(out.x, out.z) + this.speed * 2;
+        return out.set(camera.position.x + Math.sin(a) * dist, 0, camera.position.z + Math.cos(a) * dist);
     }
 
     // --------------------------------------------------------- lights, sound
@@ -726,9 +856,9 @@ export class Carousel {
      */
     update(dt, t, night, camera, show, audio, active = true) {
         if (!this.ok) return;
-        this.time = t;
         this.night = night;
-        if (show) this.showUntil = t + 7;
+        if (show) this.showLeft = 7;
+        this.gold = Math.max(0, this.gold - dt);
         if (audio && !this.music) this.music = new CarouselMusic(audio);
         if (!active) return this.hush(audio);
 
@@ -736,6 +866,8 @@ export class Carousel {
         const d = camera.position.distanceTo(_v.set(this.x, this.y + 2, this.z));
         const show3d = d < 110 || this.ride;
         for (const c of this.creatures) c.group.visible = show3d;
+        carvedNight.value = night;
+        if (show3d) this.ring.update(dt, t, night, camera, this.ringInReach);
         for (const m of this.skyMats) {
             m.userData.uniforms.uTime.value = t;
             m.userData.uniforms.uNight.value = night;
@@ -757,22 +889,33 @@ export class Carousel {
         this.music?.update(playing, vol, pan, muffle);
         // the garden's own score steps back while the organ is loud
         const want = playing ? vol * 0.85 : 0;
-        if (audio?.ctx && Math.abs(want - this.duck) > 0.02 && !audio.underground) {
+        if (audio?.ctx && !audio.underground && (Math.abs(want - this.duck) > 0.02 || (want === 0 && this.duck > 0) || (this.duck > 0 && this.duckVol !== audio.musicVol))) {
             this.duck = want;
+            this.duckVol = audio.musicVol; // moving the volume slider undoes the ducking, so notice when it moves
             audio.music.gain.setTargetAtTime(audio.musicVol * (1 - want), audio.ctx.currentTime, 0.4);
         }
 
         // the bulbs
         const beat = this.music?.beatPos >= 0 ? this.music.beatPos : t / CAROUSEL_BEAT;
-        const mode = Math.floor(beat / 12) % 4;
+        // reduced motion: only the slow rainbow wheel, nothing that flashes
+        const mode = calm.matches ? 1 : Math.floor(beat / 12) % 4;
         const halfBeat = Math.floor(beat * 2);
+        // at rest the bulbs hold still by day and drift by night: no need to repaint them every frame, or from afar
+        const rest = !playing && this.gold <= 0;
+        const key = !rest ? -1 : d > 160 ? 0 : night > 0.15 ? 1 + Math.floor(t * 12) : 0;
+        const repaint = key < 0 || key !== this.bulbKey;
+        this.bulbKey = key;
         const bright = 0.8 + night * 1.5 + (show ? 0.4 : 0);
         const im = this.bulbMesh;
-        for (let i = 0; i < this.bulbs.length; i++) {
+        for (let i = 0; repaint && i < this.bulbs.length; i++) {
             const b = this.bulbs[i];
             // pure hues: anything paler washes out to white under the tone mapping
             let h, s = 1, l;
-            if (!playing) {
+            if (this.gold > 0) {
+                // the brass ring: every bulb gold, in waves
+                h = 0.115;
+                l = calm.matches ? 0.5 : 0.3 + 0.25 * Math.sin(b.a * 4 - t * 6 + b.p.y * 1.5);
+            } else if (!playing) {
                 if (night > 0.15) {
                     // at rest after dark: a slow rainbow drifting round
                     h = b.a / TAU + t * 0.03 + (b.ring === 'rib' ? b.i * 0.04 : 0);
@@ -802,14 +945,14 @@ export class Carousel {
                 l = hash(i * 7.7 + halfBeat) > 0.45 ? 0.5 : 0.1;
             }
             // up the roof ribs the lights climb with the music
-            if (playing && b.ring === 'rib' && mode !== 3) l *= (b.i + halfBeat) % 6 < 3 ? 1.1 : 0.6;
+            if (playing && this.gold <= 0 && b.ring === 'rib' && mode !== 3 && !calm.matches) l *= (b.i + halfBeat) % 6 < 3 ? 1.1 : 0.6;
             _c.setHSL(((h % 1) + 1) % 1, s, l);
             im.setColorAt(i, _c.multiplyScalar(bright));
         }
-        im.instanceColor.needsUpdate = true;
+        if (repaint) im.instanceColor.needsUpdate = true;
 
         // the light under the canopy and the pool of colour on the paving
-        const hue = playing ? PALETTE[Math.floor(beat / 3) % PALETTE.length] : (t * 0.03) % 1;
+        const hue = this.gold > 0 ? 0.115 : playing ? PALETTE[Math.floor(beat / 3) % PALETTE.length] : (t * 0.03) % 1;
         _c.setHSL(hue, 0.8, 0.6);
         this.light.color.copy(_c);
         this.light.intensity = damp(this.light.intensity, night * (playing ? 16 : 7) + (playing ? 2 : 0), 3, dt);

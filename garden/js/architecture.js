@@ -661,9 +661,9 @@ function buildCarouselGrounds(world, mats, batch, f) {
         world.colliders.push({ x: sx + ox * sd * 1.62, z: sz + oz * sd * 1.62, r: 0.2 });
     }
     batch.add('darkWood', new THREE.BoxGeometry(3.2, 0.82, 0.07), xf(sx, world.groundAt(sx, sz) + 2.95, sz, face));
-    const signTex = signTexture('\u{1F3A0}', 'The Starlight Carousel', 'Pick a creature and climb on', '#ff8ad8', 1024, 256);
+    const signTex = signTexture('\u{1F3A0}', 'The Starlight Carousel', 'Pick a creature and climb on', '#ff8ad8', 1280, 256);
     for (const side of [0, Math.PI]) {
-        const s = signMesh(signTex, 2.8, 0.7, 0.3);
+        const s = signMesh(signTex, 3.08, 0.616, 0.3);
         s.position.set(sx + Math.sin(face + side) * 0.045, world.groundAt(sx, sz) + 2.95, sz + Math.cos(face + side) * 0.045);
         s.rotation.y = face + side;
         world.root.add(s);

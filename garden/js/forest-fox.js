@@ -161,7 +161,11 @@ export class ForestFox {
             const d = Math.hypot(f.x - p.x, f.z - p.z);
             if (d < NOTICE && (!best || d < best.d)) best = { f, key, d };
         }
-        if (!best) return null;
+        return best && this._leadTo(best, p);
+    }
+
+    /** Where to sit when showing you a place: `best` ({ f, key, d }) with `stand` added. */
+    _leadTo(best, p) {
         // stop at the edge of the clearing, on the side you are coming from
         const f = best.f;
         const ax = p.x - f.x, az = p.z - f.z, al = Math.hypot(ax, az) || 1;
@@ -178,6 +182,47 @@ export class ForestFox {
             }
         }
         return { ...best, stand: { x: sx, z: sz } };
+    }
+
+    /**
+     * Asked to: lead the way to the nearest place of this kind, however far (null: the nearest you
+     * haven't seen). Returns the place, or null if there is none to be had.
+     */
+    seek(kind) {
+        const p = this.forest.controls.pos;
+        const ci = Math.floor(p.x / CELL), cj = Math.floor(p.z / CELL);
+        let best = null;
+        // rings of squares outward, one past the first find, since a corner is farther than a side
+        for (let r = 0, stop = 14; r <= stop; r++) {
+            for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) {
+                if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+                const f = featureIn(ci + di, cj + dj), key = `${ci + di},${cj + dj}`;
+                if (!f || (kind ? f.kind !== kind : f.kind === 'pond' || this.forest.seen.has(key))) continue;
+                const d = Math.hypot(f.x - p.x, f.z - p.z);
+                if (!best || d < best.d) best = { f, key, d };
+            }
+            if (best) stop = Math.min(stop, r + 1);
+        }
+        if (!best) return null;
+        this._startLead({ ...this._leadTo(best, p), asked: true });
+        return best.f;
+    }
+
+    _startLead(lead) {
+        this.lead = lead;
+        this.state = 'lead';
+        this.waiting = false;
+        this.path = null;
+        this.best = Infinity;
+        this.stuck = 0;
+        this.forest.sound?.yip();
+        this.nextYip = this.clock + 4;
+    }
+
+    /** Is there no more showing to do: the place is found, or, when you asked for it, you are there? */
+    _shown(p) {
+        const L = this.lead;
+        return L.asked ? Math.hypot(L.f.x - p.x, L.f.z - p.z) < L.f.r + 3 : this.forest.seen.has(L.key);
     }
 
     // ------------------------------------------------------------ frame
@@ -218,14 +263,7 @@ export class ForestFox {
                 this.nextLook = 1;
                 const s = this._scent(p);
                 if (s) {
-                    this.lead = s;
-                    this.state = 'lead';
-                    this.waiting = false;
-                    this.best = Math.hypot(s.stand.x - fp.x, s.stand.z - fp.z);
-                    this.stuck = 0;
-                    this.leadStart = this.clock;
-                    this.env.audio && this.forest.sound?.yip();
-                    this.nextYip = this.clock + 4;
+                    this._startLead(s);
                     this.onLead?.(s.f);
                     return;
                 }
@@ -245,8 +283,9 @@ export class ForestFox {
         if (this.state === 'lead') {
             const L = this.lead;
             // you went off another way: let it go for a while
-            if (Math.hypot(L.stand.x - p.x, L.stand.z - p.z) > NOTICE + 35 || this.forest.seen.has(L.key)) {
-                if (!this.forest.seen.has(L.key)) this.cool.set(L.key, this.clock + 90);
+            const shown = this._shown(p);
+            if (shown || Math.hypot(L.stand.x - p.x, L.stand.z - p.z) > (L.asked ? L.d : NOTICE) + 35) {
+                if (!shown) this.cool.set(L.key, this.clock + 90);
                 this.state = 'follow';
                 this.lead = null;
                 return;
@@ -291,11 +330,11 @@ export class ForestFox {
             if (Math.abs(rel) > 1.3) this.heading += rel * Math.min(1, dt * 3);
             this.fox.rotation.y = this.heading;
             animateFox(this.fox, t, dt, false, clamp(rel, -1.2, 1.2));
-            if (this.forest.seen.has(this.lead.key)) {
+            if (this._shown(p)) {
                 this.state = 'fuss';
                 this.timer = 2.5;
                 this.lead = null;
-            } else if (dP > NOTICE + 35) {
+            } else if (dP > NOTICE + 35 && !this.lead.asked) {
                 this.cool.set(this.lead.key, this.clock + 90);
                 this.state = 'follow';
                 this.lead = null;

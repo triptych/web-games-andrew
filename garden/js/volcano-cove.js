@@ -24,11 +24,11 @@ function coveMaterials(base) {
     const parts = partMaterials(base);
     const g = granite();
     const std = (o) => new THREE.MeshStandardMaterial(o);
-    parts.basalt = std({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88, color: 0x4d4642 });
-    parts.basaltDark = std({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.9, color: 0x3a3532 });
+    parts.basalt = std({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.88, color: 0x7d716a });
+    parts.basaltDark = std({ map: g.map, normalMap: g.normalMap, normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.9, color: 0x5c534d });
     parts.obsidian = std({ color: 0x0b0a12, roughness: 0.12, metalness: 0.4 });
     parts.ember = std({ color: 0x1c0a04, emissive: 0xff6a1a, emissiveIntensity: 1.2, roughness: 0.5 });
-    parts.shingle = std({ color: 0x4f4a44, roughness: 0.7, metalness: 0.5, side: THREE.DoubleSide });
+    parts.shingle = std({ color: 0x8a7462, roughness: 0.75, metalness: 0.1, emissive: 0x21140c, side: THREE.DoubleSide });
     return parts;
 }
 
@@ -156,7 +156,8 @@ export function buildCove({ world, mats, mountain, quality }) {
     world.sparkSources.push({ x: WX(0), y: daisTop + 0.1, z: WZ(0), color: '#7fffd4', n: 36, r: 0.9, h: 4.0 });
     lightColumn(world, { x: WX(0), y: daisTop, z: WZ(0), color: 0xffa040, radius: 1.45, height: 9 });
     out.dais = { x: WX(0), z: WZ(0), y: daisTop, trigger: 1.35 };
-    out.spawn = { x: WX(0), z: WZ(2.7), yaw: Math.PI };
+    // you arrive looking up the path to the station and the gate in the cliff beyond it
+    out.spawn = { x: WX(0), z: WZ(4.3), yaw: Math.atan2(-11.5, -40) };
 
     // ------------------------------------------------------------ the path to the station
     {
@@ -284,6 +285,17 @@ export function buildCove({ world, mats, mountain, quality }) {
         const cx = trackX;
         const ySpring = Y + 2.15, rIn = 1.9, rOut = 2.75;
         const skip = (x, y) => Math.hypot(x - cx, y - ySpring) < rOut + 0.12 && y > ySpring - 0.1;
+        // a solid core behind the courses: the odd blocks left out round the arch showed the sky through the wall
+        {
+            const core = new THREE.Shape();
+            core.moveTo(-4.45, -0.6); core.lineTo(-2.0, -0.6); core.lineTo(-2.0, 2.15);
+            core.absarc(0, 2.15, 2.0, Math.PI, 0, true);
+            core.lineTo(2.0, -0.6); core.lineTo(4.45, -0.6); core.lineTo(4.45, 6.5); core.lineTo(-4.45, 6.5);
+            const g = new THREE.ExtrudeGeometry(core, { depth: gz1 - gz0 - 0.24, bevelEnabled: false, curveSegments: 16 });
+            batch.add('basaltDark', g, W(cx, Y, gz0 + 0.12));
+        }
+        // and a bed under the tunnel's floor, which stops short of the ground either side
+        batch.add('basaltDark', boxUV(5.4, 0.5, 16, 0.8), W(cx, Y - 0.72, gz0 + 7.9));
         // piers and the walling round the arch
         blocks(batch, 'basalt', cx - 4.6, cx - rIn, Y - 0.2, Y + 7, gz0, gz1, r, skip);
         blocks(batch, 'basalt', cx + rIn, cx + 4.6, Y - 0.2, Y + 7, gz0, gz1, r, skip);
@@ -295,7 +307,7 @@ export function buildCove({ world, mats, mountain, quality }) {
             const mid = (rIn + rOut) / 2;
             const x = cx + Math.cos(a) * mid, y = ySpring + Math.sin(a) * mid;
             const keystone = i === (n - 1) / 2;
-            batch.add(keystone ? 'basaltDark' : 'basalt', boxUV((rOut - rIn) * (keystone ? 1.1 : 0.96), (Math.PI * mid) / n * (keystone ? 1.15 : 0.98), gz1 - gz0, 0.9), W(x, y, (gz0 + gz1) / 2, 0, 1, 1, 1, 0, a - Math.PI / 2));
+            batch.add(keystone ? 'basaltDark' : 'basalt', boxUV((rOut - rIn) * (keystone ? 1.1 : 0.96), (Math.PI * mid) / n * (keystone ? 1.15 : 0.98), gz1 - gz0 + (keystone ? 0.24 : 0.14), 0.9), W(x, y, (gz0 + gz1) / 2, 0, 1, 1, 1, 0, a - Math.PI / 2));
         }
         // cornice and a stepped cap
         batch.add('basaltDark', boxUV(10.2, 0.4, gz1 - gz0 + 0.8, 0.8), W(cx, Y + 7.1, (gz0 + gz1) / 2));
@@ -303,6 +315,8 @@ export function buildCove({ world, mats, mountain, quality }) {
         // timber door frame set back inside the arch
         for (const sd of [-1, 1]) batch.add('oldWood', boxUV(0.32, 2.5, 0.32), W(cx + sd * 1.7, Y + 1.25, gz0 + 1.2));
         batch.add('oldWood', boxUV(3.7, 0.3, 0.34), W(cx, Y + 2.65, gz0 + 1.2));
+        // the tunnel is for the cart: on foot you can look in, no further
+        for (const x of [-1.2, 0, 1.2]) colliders.push({ x: WX(cx + x), z: WZ(gz0 + 1.6), r: 0.75 });
         for (const sd of [-1, 1]) colliders.push({ x: WX(cx + sd * 3.2), z: WZ(mouthZ), r: 1.6 }, { x: WX(cx + sd * 4.2), z: WZ(mouthZ + 1), r: 1.0 });
         // the board above the door
         const sign = signMesh(signTexture('⛏️', 'Cinderpeak Mine', 'Railway to the Heartfire · mind the heat', '#ff9a3a', 1024, 256), 4.6, 1.15, 0.28);
@@ -332,7 +346,7 @@ export function buildCove({ world, mats, mountain, quality }) {
     // the stub: the same cross-section as the gallery, dimmed with depth into the mountain
     const stubMat = rockMaterial({ outside: true });
     stubMat.userData.uniforms.uMouth.value.set(0, 0, WZ(gz0 + 0.5), 0.2);
-    const stub = buildTube({ s0: 21, s1: 50, ds: 1.2, segs: 40, section: GALLERY });
+    const stub = buildTube({ s0: 22, s1: 50, ds: 1.2, segs: 40, section: GALLERY });
     stub.paint((v) => { v.r = 0.34 * (0.8 + 0.4 * Math.sin(v.x * 0.7 + v.y)); v.g = 0.28; v.b = 0.23; });
     const stubMesh = new THREE.Mesh(stub.geo, stubMat);
     stubMesh.castShadow = false;
@@ -449,9 +463,13 @@ export function buildCove({ world, mats, mountain, quality }) {
     }
     {
         // crags: big blocks stuck into the cliff faces, so the walls read as broken rock and not a smooth slope
-        const geo = rockGeometry(9, { detail: 1, rough: 0.45 });
+        const geo = rockGeometry(9, { detail: 2, rough: 0.5 });
         const N = quality.tier === 'low' ? 90 : 170;
-        const crags = new THREE.InstancedMesh(geo, parts.basalt, N);
+        // split faces, the colour of the cliff they came out of
+        const cragMat = parts.basalt.clone();
+        cragMat.flatShading = true;
+        cragMat.color.set(0x8d8580);
+        const crags = new THREE.InstancedMesh(geo, cragMat, N);
         const m = new THREE.Matrix4();
         let k = 0;
         for (let tries = 0; tries < N * 60 && k < N; tries++) {
@@ -465,8 +483,8 @@ export function buildCove({ world, mats, mountain, quality }) {
             const s = 1.0 + Math.pow(r(), 1.7) * 3.4;
             // sunk into the face along its normal, so only the outer part shows
             const nx = -gdx, nz = -gdz, nl = Math.hypot(nx, 1, nz);
-            const sink = s * 0.45;
-            m.compose(new THREE.Vector3(WX(x) - (nx / nl) * sink, gx - (1 / nl) * sink * 0.6, WZ(z) - (nz / nl) * sink), new THREE.Quaternion().setFromEuler(new THREE.Euler(r() * 6, r() * 6, r() * 6)), new THREE.Vector3(s * (0.8 + r() * 0.9), s * (0.6 + r() * 0.7), s * (0.8 + r() * 0.9)));
+            const sink = s * 0.8;
+            m.compose(new THREE.Vector3(WX(x) - (nx / nl) * sink, gx - (1 / nl) * sink, WZ(z) - (nz / nl) * sink), new THREE.Quaternion().setFromEuler(new THREE.Euler((r() - 0.5) * 0.7, r() * 6, (r() - 0.5) * 0.7)), new THREE.Vector3(s * (1.1 + r() * 0.9), s * (0.6 + r() * 0.8), s * (1.1 + r() * 0.9)));
             crags.setMatrixAt(k++, m);
         }
         crags.count = k;

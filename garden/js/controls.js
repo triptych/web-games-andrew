@@ -77,12 +77,12 @@ export class Controls {
             const rect = d.getBoundingClientRect();
             const leftZone = e.clientX - rect.left < rect.width * 0.4 && e.clientY - rect.top > rect.height * 0.35;
             if (touch && leftZone && !this.joy && !this.seated) {
-                this.joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, t0: performance.now(), far: 0 };
+                this.joy = { id: e.pointerId, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, t0: e.timeStamp, far: 0 };
                 this.route = null;
                 this.world.ui?.showJoystick(e.clientX, e.clientY, 0, 0);
                 return;
             }
-            if (!this.look) this.look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, t0: performance.now(), type: e.pointerType, button: e.button };
+            if (!this.look) this.look = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, t0: e.timeStamp, type: e.pointerType, button: e.button };
         });
         d.addEventListener('pointermove', (e) => {
             if (this.joy && e.pointerId === this.joy.id) {
@@ -119,14 +119,15 @@ export class Controls {
                 const j = this.joy;
                 this.joy = null;
                 this.world.ui?.hideJoystick();
-                // a quick touch in the joystick corner is still a tap
-                if (e.type === 'pointerup' && j.far < 9 && performance.now() - j.t0 < 800) this.onTap?.(e.clientX, e.clientY, 'touch');
+                // a quick touch in the joystick corner is still a tap (timed by the events' own clock: a slow
+                // frame delays the handlers, and used to turn a quick click into a long press and lose it)
+                if (e.type === 'pointerup' && j.far < 9 && e.timeStamp - j.t0 < 800) this.onTap?.(e.clientX, e.clientY, 'touch');
                 return;
             }
             if (this.look && e.pointerId === this.look.id) {
                 const l = this.look;
                 this.look = null;
-                if (e.type === 'pointerup' && !l.moved && performance.now() - l.t0 < 1200 && l.button === 0) this.onTap?.(e.clientX, e.clientY, l.type);
+                if (e.type === 'pointerup' && !l.moved && e.timeStamp - l.t0 < 1200 && l.button === 0) this.onTap?.(e.clientX, e.clientY, l.type);
             }
         };
         d.addEventListener('pointerup', end);

@@ -72,17 +72,18 @@ export class Bunker {
         const { acc, r } = this;
         const T = 0.4;
         const mid = (ZH + ZE) / 2, L = ZE - ZH;
+        const zw = ZH + 0.5, wm = (zw + ZE) / 2, wl = ZE - zw;   // walls and roof start behind the hall's own back wall
         const wallIn = (face) => (face === 0 || face === 1 || face === 4 || face === 5 ? 1 : 0.6);
         // floor, walls, ceiling (the ceiling has the ladder's shaft cut in it at the far end)
         acc.box(CORR_W + T * 2, 0.2, L, mat(0, -0.18, mid), { color: C('#4a4a46'), inside: 1, win: FLOOR.concrete, seed: 0.3 });
         for (const s of [-1, 1]) {
-            acc.box(T, CORR_H, L, mat(s * (CW + T / 2), 0, mid), { color: CONC_IN, inside: wallIn, win: WALL_IN, seed: 0.2 });
+            acc.box(T, CORR_H, wl, mat(s * (CW + T / 2), 0, wm), { color: CONC_IN, inside: wallIn, win: WALL_IN, seed: 0.2 });
             this._colLine(s * CW, ZH, s * CW, ZE, 0.22);
         }
         acc.box(CORR_W + T * 2, CORR_H, T, mat(0, 0, ZE + T / 2), { color: CONC_IN, inside: wallIn, win: WALL_IN, seed: 0.7 });
         this._colLine(-CW, ZE, CW, ZE, 0.22);
         const shaft0 = ZE - 1.4;
-        acc.box(CORR_W + T * 2, T, shaft0 - ZH, mat(0, CORR_H, (ZH + shaft0) / 2), { color: C('#3e3e3a'), inside: 1 });
+        acc.box(CORR_W + T * 2, T, shaft0 - zw, mat(0, CORR_H, (zw + shaft0) / 2), { color: C('#3e3e3a'), inside: 1 });
         acc.box(CW - 0.6 + T, T, ZE - shaft0, mat(-(0.6 + (CW - 0.6 + T) / 2), CORR_H, (shaft0 + ZE) / 2), { color: C('#3e3e3a'), inside: 1 });
         acc.box(CW - 0.6 + T, T, ZE - shaft0, mat(0.6 + (CW - 0.6 + T) / 2, CORR_H, (shaft0 + ZE) / 2), { color: C('#3e3e3a'), inside: 1 });
         // the shaft up to the trap door, with daylight (or night) at the top
@@ -234,11 +235,17 @@ export class Bunker {
         const kx = DOOR_W / 2 + 1.6, kz = WALL_Z1 + 0.6;
         acc.box(0.2, 1.25, 0.2, mat(kx, 0, kz), { colorFn: STEEL, inside: 1 });
         acc.box(0.55, 0.75, 0.22, mat(kx, 1.15, kz, 0, 1, 1, 1, -0.25), { colorFn: rusty('#3a4a44', 0.4, 2), inside: 1 });
-        this.screenMat = new THREE.MeshBasicMaterial({ color: 0x3aff7a });
+        this.screenCanvas = document.createElement('canvas');
+        this.screenCanvas.width = 256;
+        this.screenCanvas.height = 104;
+        this.screenTex = new THREE.CanvasTexture(this.screenCanvas);
+        this.screenTex.colorSpace = THREE.SRGBColorSpace;
+        this.screenMat = new THREE.MeshBasicMaterial({ map: this.screenTex });
+        this.show('ENTER CODE');
         this.keypadAt = new V3(kx, 1.5, kz + 0.15);
         this.cols.push({ x: kx, z: kz, r: 0.3 });
         this.signs.add(mat(kx, 2.1, kz + 0.12), 0.9, r, { row: signRow('ENTER CODE'), fl: 0.6, h: 0.2 });
-        this.signs.add(mat(0, 9.8, WALL_Z1 + 0.04), 4, r, { row: signRow('VAULT'), fl: -3, h: 0.9 });
+        this.signs.add(mat(-DOOR_W / 2 - 1.7, 6.2, WALL_Z1 + 0.04), 2.1, r, { row: signRow('VAULT'), fl: -3, h: 0.9 });
         // stuff left about: crates, a cart, a drift of paper
         for (const [x, z, s] of [[-5.5, ZH - 2, 1.2], [-5.3, ZH - 3.4, 1], [-5.6, ZH - 2.6, 0.9], [5.6, ZH - 1.8, 1.1]]) {
             acc.box(s, s * 0.8, s, mat(x, 0, z, r() * 0.4), { color: C('#6a5236').multiplyScalar(0.7 + r() * 0.3), inside: 1 });
@@ -360,6 +367,7 @@ export class Bunker {
         // keypad screen and the hit targets
         this.screen = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.14), this.screenMat);
         this.screen.position.copy(this.keypadAt).add(new V3(0, 0.08, 0.075));
+        this._reminder();
         this.screen.rotation.x = -0.25;
         this.keypadHit = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.2, 0.8), new THREE.MeshBasicMaterial({ visible: false }));
         this.keypadHit.position.copy(this.keypadAt);
@@ -392,6 +400,53 @@ export class Bunker {
         this.fan = new THREE.Mesh(a.build(), material);
         this.fan.position.copy(this.fanAt).add(new V3(-0.05, 0, 0));
         this.scene.add(this.fan);
+    }
+
+    /** What the little screen on the keypad reads. */
+    show(text) {
+        if (this.screenText === text) return;
+        this.screenText = text;
+        const x = this.screenCanvas.getContext('2d');
+        x.fillStyle = '#04200c';
+        x.fillRect(0, 0, 256, 104);
+        x.fillStyle = '#7affa0';
+        x.font = '700 60px ui-monospace, Menlo, Consolas, monospace';
+        x.textAlign = 'center';
+        x.textBaseline = 'middle';
+        x.fillText(text, 128, 54, 236);
+        this.screenTex.needsUpdate = true;
+    }
+
+    /** A card taped up by the door in the same hand as the log: it says where the code is, not what it is. */
+    _reminder() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 320;
+        const x = c.getContext('2d');
+        x.fillStyle = '#e6d8b4';
+        x.fillRect(0, 0, 256, 320);
+        x.fillStyle = 'rgba(120, 80, 40, 0.18)';
+        x.beginPath();
+        x.arc(196, 250, 46, 0, TAU);
+        x.fill();
+        x.fillStyle = '#7a1e14';
+        x.textAlign = 'center';
+        x.font = '700 34px "Courier New", monospace';
+        x.fillText('FORGOT THE', 128, 48, 236);
+        x.fillText('CODE AGAIN?', 128, 84, 236);
+        x.fillStyle = '#2e2a3a';
+        x.font = 'italic 32px Georgia, serif';
+        ["It's in my log,", 'on the desk', 'in the Hut.', 'Up the ladder!', '\u2014 H.'].forEach((s, i) => x.fillText(s, 128, 134 + i * 40, 236));
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 4;
+        this.card = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.9), new THREE.MeshBasicMaterial({ map: tex, color: 0x9a948a }));
+        this.card.position.set(this.keypadAt.x + 0.95, 1.75, WALL_Z1 + 0.05);
+        this.card.rotation.z = -0.06;
+        this.cardHit = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.1, 0.3), new THREE.MeshBasicMaterial({ visible: false }));
+        this.cardHit.position.copy(this.card.position);
+        this.cardHit.userData.kind = 'card';
+        this.scene.add(this.card, this.cardHit);
     }
 
     // ------------------------------------------------------------ opening

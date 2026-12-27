@@ -3,6 +3,7 @@
  * click the ticket, wait for the train at Hearthside, board it, ride (shortened
  * with ?ride=SECONDS), step off at Prism Halt, walk through the passage into the
  * Spectrum Rotunda, touch the pool, board again, ride home and climb the stair.
+ * Then a second visit: dozing through the ride, and leaving half way.
  * Fails on any console error or page error. Screenshots -> garden/dev/shots/.
  *
  *   python3 -m http.server 8077            # from the REPO ROOT
@@ -62,6 +63,23 @@ const sub = () => page.evaluate(() => {
     return s && { state: s.state, at: s.at, zt: s.zt, tRide: s.tRide, doorAmt: s.doorAmt, below: window.__garden.below };
 });
 const waitState = (state, timeout = 120000) => page.waitForFunction((st) => window.__garden.subway?.state === st, state, { timeout });
+/** Runs the line and the walk on by `sec` seconds at sixty steps a second, without drawing; stops early on `stop`. */
+const step = (sec, stop = 'false', dt = 1 / 60) => page.evaluate(`(() => {
+    const g = window.__garden, s = g.subway, c = g.controls;
+    for (let t = 0; t < ${sec} && !(${stop}); t += ${dt}) { c.update(${dt}); s.update(${dt}, s.time, g.camera, c); }
+    return ${stop};
+})()`);
+/** A real click on a point in the world. */
+const clickWorld = async (x, y, z) => {
+    await frames(2);
+    const p = await page.evaluate(([x, y, z]) => {
+        const c = window.__garden.camera, v = c.position.clone().set(x, y, z).project(c);
+        return { x: ((v.x + 1) / 2) * innerWidth, y: ((1 - v.y) / 2) * innerHeight, ok: Math.abs(v.x) < 1 && Math.abs(v.y) < 1 && v.z < 1 };
+    }, [x, y, z]);
+    if (!p.ok) throw new Error(`FAILED: (${x}, ${y}, ${z}) is not on the screen`);
+    await page.mouse.click(p.x, p.y);
+};
+const hud = () => page.evaluate(() => ({ hint: document.getElementById('hint').textContent, zone: document.getElementById('hud-zone').textContent, doze: !document.getElementById('subway-doze').hidden }));
 const goto = (x, z, yaw, pitch = -0.05) => page.evaluate(([x, z, yaw, pitch]) => {
     const c = window.__garden.controls;
     c.teleport(x, z, yaw);
@@ -126,13 +144,12 @@ try {
     await shot('05-stair-entrance');
 
     // board: walk through a door
-    await page.evaluate(() => {
-        const c = window.__garden.controls;
-        c.teleport(-4.5, 4.35 + 14.5, -Math.PI / 2 + 0.0);
-    });
-    await frames(2);
-    await page.evaluate(() => window.__garden.controls.walkTo([{ x: -0.3, z: 18.85 }]));
-    await waitState('ride', 180000);
+    // a click on the carriage floor, seen through a window, from a spot with no door in front of it:
+    // the walk has to find its own way round to a door
+    await goto(-4.2, 0.4, -Math.PI / 2, -0.35);
+    await clickWorld(-0.6, 0, 0.4);
+    check(await step(12, "s.inTrainAisle(c.pos.x, c.pos.z)"), 'a click on the carriage floor walks in by the nearest door');
+    await step(12, "s.state === 'ride'");
     await frames(3);
     await shot('06-ride-start');
     check((await sub()).state === 'ride', 'the train has left Hearthside');
@@ -162,11 +179,13 @@ try {
         await shot('zone-' + name + '-right');
     }
     await page.evaluate(() => (window.__garden.subway.__hold = null));
-    await waitState('docked', 240000);
+    await step(60, "s.state === 'docked'");
     await frames(3);
     const at = await sub();
     check(at.at === 'B', 'arrived at Prism Halt');
     await shot('10-prism-halt');
+    await step(25);
+    check((await sub()).state === 'docked', 'the train waits while its rider is still aboard');
 
     // off the train, through the passage
     await goto(-4.5, 0, Math.PI / 2, -0.05);
@@ -186,26 +205,68 @@ try {
     await shot('15-rotunda-dome');
     await goto(-44, -14.5, Math.PI, -0.35);
     await frames(2);
-    await page.evaluate(() => window.__garden.subway.touchPool({ x: -44, z: -3 }));
+    await goto(-44, 14, 0, -0.15);
+    await clickWorld(-43, 0.34, 6);
+    const awake = () => page.evaluate(() => window.__garden.subway.rotunda.awake);
+    check((await awake()) === 1, 'a click on the water wakes the crystal behind it');
+    // the keyboard's way: walk up to one
+    await page.evaluate(() => {
+        const g = window.__garden, o = g.subway.rotunda.obelisks[4];
+        g.controls.teleport(-44 + o.x * 1.12, o.z * 1.12, 0);
+    });
+    await step(0.2);
+    check((await awake()) === 2, 'walking up to a crystal wakes it');
+    await goto(-44, 14, 0, -0.1);
+    await page.evaluate(() => {
+        for (let i = 0; i < 8; i++) window.__garden.subway.touchPool({ x: -44 + Math.sin((i + 0.5) * Math.PI / 4) * 5, z: Math.cos((i + 0.5) * Math.PI / 4) * 5 });
+    });
+    await step(2);
+    check((await awake()) === 8 && (await hud()).hint.includes('alight'), 'all eight awake, and the room answers');
     await frames(3);
     await shot('16-pool-ripple');
-    check(true, 'the rotunda renders');
 
     // back to the train and home
-    await goto(-4.5, 4.35 + 14.5, -Math.PI / 2, 0);
-    await frames(2);
-    await page.evaluate(() => window.__garden.controls.walkTo([{ x: -0.3, z: 18.85 }]));
-    await waitState('ride', 180000);
-    check((await sub()).at === 'B', 'riding home from Prism Halt');
-    await waitState('docked', 240000);
+    // on foot all the way, from the far side of the pool
+    await page.evaluate(() => {
+        const c = window.__garden.controls;
+        c.teleport(-60, 6, 0);
+        c.walkTo([{ x: -0.3, z: 18.85 }]);
+    });
+    check(await step(60, "s.inTrainAisle(c.pos.x, c.pos.z)"), 'one walk leads from behind the pool, through the passage, onto the train');
+    await step(12, "s.state === 'ride'");
+    check((await sub()).at === 'B' && (await sub()).state === 'ride', 'riding home from Prism Halt');
+    await step(60, "s.state === 'docked'");
     check((await sub()).at === 'A', 'back at Hearthside');
-    await frames(2);
-    await goto(-7, -26, Math.PI, -0.1);
-    await page.evaluate(() => window.__garden.controls.walkTo([{ x: -18.3, z: -30 }]));
-    await page.waitForFunction(() => !window.__garden.subway || window.__garden.hut && window.__garden.below && !window.__garden.subway.__active, null, { timeout: 120000 }).catch(() => {});
-    await page.waitForTimeout(2500);
-    await frames(2);
+    check((await hud()).hint.includes('WAY OUT'), 'the way out is pointed out');
+
+    // out: walking at a real sixty steps a second, on the keys, up the stair and through the door
+    await goto(-7, -30, Math.PI / 2, 0);
+    await page.keyboard.down('w');
+    check(await step(6, 'c.pos.x < -14', 1 / 60), 'the stair can be climbed on the keys');
+    await page.waitForFunction(() => window.__garden.roomKind === 'hut', null, { timeout: 60000 });
+    await page.keyboard.up('w');
+    check(true, 'the door at the top leads back into the hut');
+    await page.waitForTimeout(1200);
+    await frames(3);
     await shot('17-back-in-hut');
+    check(await page.evaluate(() => !window.__garden.subway.sound?.on && window.__garden.subway.doze.hidden), 'the railway is quiet once you have left');
+
+    // a second visit starts afresh, and the ride can be slept through
+    await page.evaluate(() => window.__garden.startSubway());
+    await page.waitForFunction(() => window.__garden.roomKind === 'subway', null, { timeout: 60000 });
+    await page.waitForTimeout(600);
+    check((await awake()) === 0 && (await sub()).at === 'A', 'the second visit starts at Hearthside, the crystals asleep again');
+    await step(30, "s.state === 'docked'");
+    await goto(0.3, 4.35, Math.PI, 0);
+    await step(12, "s.state === 'ride' && s.tRide > 5");
+    check((await hud()).doze, 'the ride offers a doze');
+    await page.click('#subway-doze');
+    await page.waitForFunction(() => window.__garden.subway.tRide / window.__garden.subway.rideTime >= 0.93, null, { timeout: 60000 });
+    check(!(await hud()).doze, 'a doze wakes you near the far end');
+    // leaving half way, by the map
+    await page.evaluate(() => window.__garden.throughDoor(false, 'hut'));
+    await page.waitForFunction(() => !window.__garden.below, null, { timeout: 60000 });
+    check((await sub()).state === 'idle' && !(await hud()).doze, 'leaving in mid ride puts everything away');
 } finally {
     await browser.close();
 }
