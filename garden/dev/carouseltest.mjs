@@ -191,7 +191,7 @@ check(await G('g.carousel.music.level < 0.02'), 'and the organ is quiet');
 
 // the far side: a creature behind the drum can't be picked through it, and climbing on goes round the machine
 const far = await G(`(() => { const c = g.carousel, a = c.creatures[2].a + c.theta + Math.PI;
-    const from = g.controls.pos.clone(), cam = g.camera.position.clone();
+    const from = g.controls.pos.clone(), yaw = g.controls.yaw, cam = g.camera.position.clone();
     const at = c.creatures[2].proxy.getWorldPosition(cam.clone()), eye = cam.clone().set(c.x + Math.sin(a) * 8, at.y, c.z + Math.cos(a) * 8);
     const len = at.distanceTo(eye), dir = at.clone().sub(eye).normalize();
     const hidden = c._behindDrum({ origin: eye, direction: dir }, len);
@@ -203,7 +203,7 @@ const far = await G(`(() => { const c = g.carousel, a = c.creatures[2].a + c.the
         near = Math.min(near, Math.hypot(g.camera.position.x - c.x, g.camera.position.z - c.z));
     }
     c.abort(g.controls); c.speed = 0; c._place();
-    g.controls.teleport(from.x, from.z, g.controls.yaw); g.camera.position.copy(cam);
+    g.controls.teleport(from.x, from.z, yaw); g.camera.position.copy(cam);
     return { hidden, near, sec: n / 60 }; })()`);
 check(far.hidden, 'a creature behind the centre drum is not picked through it');
 check(far.near > 4 && far.sec < 5, `climbing on from the far side goes round, not through (${far.near.toFixed(1)} m clear, ${far.sec.toFixed(1)} s)`);
@@ -212,7 +212,7 @@ await frames(3);
 // on again from close by, and Esc to get off
 const near = await creatureAt(idx);
 sp = await project(near.x, near.y, near.z);
-check(sp.front, 'the creature is still in view');
+check(sp.front && sp.x > 0 && sp.x < (PHONE ? 390 : 1280), 'the creature is still in view');
 check(await G(`g.pick(${sp.x}, ${sp.y})?.idx`) === idx, 'and under the pointer');
 await click(sp);
 await until("g.carousel.ride?.phase === 'ride'");
