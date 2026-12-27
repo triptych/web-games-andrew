@@ -800,7 +800,11 @@ export class Ship {
             pitch = Math.atan2(dy, Math.hypot(dx, dz));
             roll = this.roll * 0.15;
         } else {
-            yaw = this.yaw + this.lookYaw;
+            // with a lantern off the beam the helmsman glances over the guns at it (unless you are looking about yourself)
+            const at = this.mode === 'sail' && Math.abs(this.lookYaw) < 0.2 ? this.voyage.glance(dt) : null;
+            const turn = at ? clamp(angleDiff(this.yaw, Math.atan2(-(at.x - helmEye.x), -(at.z - helmEye.z))), -1.05, 1.05) : 0;
+            this._glance = this._calm.matches ? 0 : damp(this._glance ?? 0, turn, 2.6, dt);
+            yaw = this.yaw + this.lookYaw + this._glance;
             pitch = clamp(c.pitch, -0.9, 0.9) + this.pitch * 0.5;
             roll = this.roll * 0.55;
         }

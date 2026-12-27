@@ -301,6 +301,16 @@ export class Voyage {
         return best;
     }
 
+    /** What the helmsman looks at: the wreck the guns bear on, and for a moment after the shot to see it told. */
+    glance(dt) {
+        const b = this.bears();
+        if (b) {
+            this._eye = b.w;
+            this._eyeT = 1.6;
+        } else if ((this._eyeT = (this._eyeT ?? 0) - dt) <= 0) this._eye = null;
+        return this._eye;
+    }
+
     /** Would the hull at (x, z, yaw) run into a wreck it isn't already leaving? */
     rams(x, z, yaw) {
         if (!this.active) return false;

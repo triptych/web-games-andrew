@@ -182,19 +182,20 @@ try {
         dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
         const again = v.fire(); // still loading
         window.__step(0.3);
-        const flying = v.balls.length;
+        const flying = v.balls.length, glance = s._glance;
         window.__step(5);
         const chest = w.chest, state = w.state;
         // and sail close to the chest
         s.pos.x = w.x + Math.cos(0.7) * 8; s.pos.z = w.z - Math.sin(0.7) * 8;
         window.__step(2);
-        const out = { lit, clear, side: bears?.side, again, flying, chest, state, haul: v.haul, goal: document.getElementById('helm-haul').textContent };
+        const out = { lit, clear, side: bears?.side, again, flying, chest, state, haul: v.haul, glance, goal: document.getElementById('helm-haul').textContent };
         s.pos.x = home.x; s.pos.z = home.z; s.yaw = home.yaw; s.sail = 0.35;
         window.__step(0.1);
         return out;
     });
     check(guns.lit === 5 && guns.clear, 'five drowned lanterns burn in open water');
     check(guns.side === -1 && guns.flying > 0 && !guns.again, `Space fires the side that bears (${guns.flying} balls in the air), then the guns must be loaded again`);
+    check(guns.glance > 0.2, 'and from the wheel the view turns over the guns to the wreck');
     check(guns.state !== 'lit' && guns.chest === 'afloat', 'a broadside puts the lantern out and its chest comes up');
     check(guns.haul === 1 && guns.goal === '1/5', 'sailing close hauls the chest aboard');
 
