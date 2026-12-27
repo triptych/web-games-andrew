@@ -87,6 +87,19 @@ export class Acc {
         this.n = 0;
     }
 
+    /** Where it has got to; rewind() to it takes back everything added since. */
+    mark() {
+        return { n: this.n, idx: this.idx.length };
+    }
+
+    rewind(k) {
+        this.n = k.n;
+        this.idx.length = k.idx;
+        this.pos.length = this.nor.length = this.col.length = k.n * 3;
+        this.fac.length = this.a.length = k.n * 4;
+        this.b.length = k.n * 2;
+    }
+
     get empty() {
         return this.n === 0;
     }
