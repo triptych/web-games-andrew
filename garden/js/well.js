@@ -8,7 +8,7 @@
 
 import * as THREE from 'three';
 import { Batch, xf } from './materials.js';
-import { signMesh, signTexture, lathe } from './architecture.js';
+import { signMesh, signTexture, lathe, kerbRing } from './architecture.js';
 import { flagstones, glowSprite, canvas, toTexture } from './textures.js';
 import { WELL_APRON } from './terrain.js';
 import { rng, TAU, smoothstep } from './util.js';
@@ -135,7 +135,8 @@ export function buildWell(world) {
 
     const batch = new Batch();
     const here = (lx, ly, lz, ry = 0, ...rest) => xf(lx, ly, lz, ry, ...rest);
-    batch.add('granite', lathe([[WELL_APRON - 0.05, -0.5], [WELL_APRON + 0.3, -0.5], [WELL_APRON + 0.3, 0.1], [WELL_APRON - 0.05, 0.12]], 48), here(0, 0, 0));
+    // (open on the side the stepping stones come in, which is the way it faces)
+    kerbRing(batch, 0, 0, 0, [[WELL_APRON - 0.05, -0.5], [WELL_APRON + 0.3, -0.5], [WELL_APRON + 0.3, 0.1], [WELL_APRON - 0.05, 0.12]], WELL_APRON, 48, [{ a: 0, half: 0.7 }]);
 
     // ---- the curb: two courses of blocks in a ring and a cap of slabs, one worn step round the foot
     batch.add('granite', lathe([[CURB_OUT + 0.38, 0], [CURB_OUT + 0.38, 0.1], [CURB_OUT + 0.2, 0.17], [CURB_OUT, 0.17], [0, 0.17], [0, 0]], 40), here(0, 0, 0));

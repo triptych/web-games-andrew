@@ -164,12 +164,14 @@ export function buildCove({ world, mats, mountain, quality }) {
             const p0 = [4.4, 5.2], p1 = [8, 12], p2 = [10.2, 24];
             return [(1 - t) * (1 - t) * p0[0] + 2 * (1 - t) * t * p1[0] + t * t * p2[0], (1 - t) * (1 - t) * p0[1] + 2 * (1 - t) * t * p1[1] + t * t * p2[1]];
         };
-        for (let t = 0; t < 1; t += 0.026) {
+        for (let t = 0, row = 0; t < 1; t += 0.026, row++) {
             const [x, z] = bez(t), [x2, z2] = bez(t + 0.02);
             const yaw = Math.atan2(x2 - x, z2 - z);
-            for (const off of [-0.75, 0.05, 0.85]) {
+            for (const [col, off] of [-0.75, 0.05, 0.85].entries()) {
                 const px = x + Math.cos(yaw) * off + (r() - 0.5) * 0.15, pz = z - Math.sin(yaw) * off + (r() - 0.5) * 0.15;
-                batch.add('basaltDark', boxUV(0.62 + r() * 0.35, 0.12, 0.62 + r() * 0.4, 1.2), W(px, ground(px, pz) - 0.03, pz, yaw + (r() - 0.5) * 0.3));
+                // (neighbours overlap: no two that touch may have their tops at one height, or they shimmer)
+                const lift = (row % 3) * 0.022 + col * 0.008;
+                batch.add('basaltDark', boxUV(0.62 + r() * 0.35, 0.12, 0.62 + r() * 0.4, 1.2), W(px, ground(px, pz) - 0.03 + lift, pz, yaw + (r() - 0.5) * 0.3));
             }
         }
     }

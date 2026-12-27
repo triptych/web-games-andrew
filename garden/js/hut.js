@@ -112,7 +112,7 @@ export function buildHutExterior(world) {
     // walls of timber, with dark corner posts
     batch.add('wood', new THREE.BoxGeometry(W, WALL_H, D), at(0, WALL_H / 2, 0));
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) batch.add('darkWood', new THREE.BoxGeometry(0.28, WALL_H + 0.1, 0.28), at(sx * (W / 2), WALL_H / 2, sz * (D / 2)));
-    for (const ly of [0.06, WALL_H - 0.08]) batch.add('darkWood', new THREE.BoxGeometry(W + 0.16, 0.16, D + 0.16), at(0, ly, 0));
+    for (const ly of [0.06, WALL_H - 0.09]) batch.add('darkWood', new THREE.BoxGeometry(W + 0.16, 0.16, D + 0.16), at(0, ly, 0));
     // a hipped copper roof with wide eaves
     const roof = new THREE.ConeGeometry(1, 1.7, 4, 1, true).rotateY(Math.PI / 4);
     batch.add('copper', roof, at(0, WALL_H + 0.85, 0, 0, (W + 1.5) / 1.4142, 1, (D + 1.5) / 1.4142));
@@ -151,7 +151,7 @@ export function buildHutExterior(world) {
     batch.add('copper', new THREE.ExtrudeGeometry(gable, { depth: 1.75, bevelEnabled: false }), at(0, WALL_H + 1.0, dz + 0.12 - 1.75));
     batch.add('darkWood', new THREE.TorusGeometry(0.38, 0.05, 8, 32), at(0, WALL_H + 0.5, dz + 0.02));
     // a stack of firewood against the wall
-    for (let i = 0; i < 3; i++) for (let k = 0; k < 3 - i; k++) batch.add('bark', new THREE.CylinderGeometry(0.1, 0.1, 0.9, 7), at(W / 2 + 0.2 + i * 0.01, 0.1 + i * 0.19, -0.9 + k * 0.21 + i * 0.1, 0, 1, 1, 1, Math.PI / 2, 0));
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 3 - i; k++) batch.add('bark', new THREE.CylinderGeometry(0.1, 0.1, 0.86 + ((i * 2 + k) % 4) * 0.03, 7), at(W / 2 + 0.2 + i * 0.01, 0.1 + i * 0.19, -0.9 + k * 0.21 + i * 0.1, 0, 1, 1, 1, Math.PI / 2, 0));
     world.root.add(batch.build(mats));
     // the glass: the same picture as the window inside, lit from within at night
     const sg = stainedGlass();

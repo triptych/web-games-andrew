@@ -80,6 +80,16 @@ export class IslandMap {
         // paths
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        // the Ring Walk and the links off it first, thinner, with the paths over them
+        for (const [w, col] of [[2.9, 'rgba(60,40,20,0.5)'], [2.1, '#e3cb9c']]) {
+            ctx.strokeStyle = col;
+            for (const [pts, k] of [[layout.ring.pts, 1], ...this.world.spurs.map((s) => [s.pts, s.paved ? 1 : 0.6])]) {
+                ctx.lineWidth = w * k * px;
+                ctx.beginPath();
+                pts.forEach((p, i) => (i ? ctx.lineTo(...toPx(p.x, p.z)) : ctx.moveTo(...toPx(p.x, p.z))));
+                ctx.stroke();
+            }
+        }
         const lines = [...layout.spokes.map((s) => s.pts), layout.dock.pts, layout.trail.pts, layout.pier.trail.pts, layout.wharf.trail.pts];
         // the bridge out to the clock tower
         const br = layout.bridge;

@@ -7,12 +7,13 @@
 import * as THREE from 'three';
 import { Batch, xf, under } from './materials.js';
 import { lightColumn } from './portal-fx.js';
-import { PLAZA_R, PATH_HALF, PAVILION_PLAZA } from './layout.js';
+import { PLAZA_R, PATH_HALF, PAVILION_PLAZA, RING_HALF } from './layout.js';
 import { HUB_Y } from './terrain.js';
 import { rng, TAU, lerp } from './util.js';
 import { flagstones, plazaMosaic, canvas, toTexture, glowSprite } from './textures.js';
 import { buildPier } from './pier.js';
 import { buildGearHatch } from './gear-hatch.js';
+import { dressRing } from './walks.js';
 
 const V2 = (x, y) => new THREE.Vector2(x, y);
 
@@ -47,6 +48,26 @@ export function columnGeo(h, r, segs = 16) {
 /** Ring beam (entablature) with a box section, optionally a partial arc. */
 function ringBeam(r0, r1, h, segs, phiStart = 0, phiLength = TAU) {
     return lathe([[r0, 0], [r1, 0], [r1 + 0.08, h * 0.15], [r1, h * 0.3], [r1, h * 0.8], [r1 + 0.12, h * 0.9], [r1 + 0.12, h], [r0 - 0.05, h], [r0 - 0.05, h * 0.85], [r0, h * 0.75], [r0, 0]], segs, phiStart, phiLength);
+}
+
+/**
+ * A plaza's kerb: the profile swept round in arcs that leave a gap wherever a
+ * path comes in ({ a: angle, half: half width in metres }), with a squat block
+ * at each cut end. Unbroken, it was a step across every entrance.
+ */
+export function kerbRing(batch, x, y, z, profile, R, segs, gaps) {
+    const list = gaps.map((g) => ({ a: ((g.a % TAU) + TAU) % TAU, w: (g.half + 0.2) / R })).sort((p, q) => p.a - q.a);
+    if (!list.length) return batch.add('granite', lathe(profile, segs), xf(x, y, z));
+    list.forEach((g, i) => {
+        const n = list[(i + 1) % list.length];
+        const a0 = g.a + g.w, a1 = n.a + (i === list.length - 1 ? TAU : 0) - n.w;
+        if (a1 - a0 < 0.02) return;
+        batch.add('granite', lathe(profile, Math.max(2, Math.ceil((segs * (a1 - a0)) / TAU)), a0, a1 - a0), xf(x, y, z));
+        const r = (Math.min(...profile.map((p) => p[0])) + Math.max(...profile.map((p) => p[0]))) / 2;
+        const top = Math.max(...profile.map((p) => p[1]));
+        for (const a of [a0, a1]) batch.add('granite', new THREE.BoxGeometry(0.4, top + 0.42, 0.62), xf(x + Math.sin(a) * r, y + (top + 0.12 - 0.3) / 2, z + Math.cos(a) * r, a));
+    });
+    return batch;
 }
 
 /** Canvas sign with an emoji, a title and a subtitle. */
@@ -102,7 +123,8 @@ function buildHub(world, mats, batch) {
     disc.position.y = y + 0.05;
     disc.receiveShadow = true;
     world.root.add(disc);
-    batch.add('granite', lathe([[PLAZA_R - 0.05, -0.6], [PLAZA_R + 0.5, -0.6], [PLAZA_R + 0.5, 0.12], [PLAZA_R + 0.35, 0.2], [PLAZA_R - 0.05, 0.2]], 96), xf(0, y, 0));
+    const ways = Array.from({ length: layout.slots }, (_, i) => ({ a: (i / layout.slots) * TAU, half: PATH_HALF }));
+    kerbRing(batch, 0, y, 0, [[PLAZA_R - 0.05, -0.6], [PLAZA_R + 0.5, -0.6], [PLAZA_R + 0.5, 0.12], [PLAZA_R + 0.35, 0.2], [PLAZA_R - 0.05, 0.2]], PLAZA_R, 96, ways);
 
     // central dais: two steps up to the console
     batch.add('granite', new THREE.CylinderGeometry(5.2, 5.4, 0.3, 48), xf(0, y + 0.2, 0));
@@ -171,21 +193,34 @@ function roofGeo(style, R, segs) {
     }
 }
 
+/** A round floor of flagstones, `repeat` tiles of them across. */
+function plazaPaving(world, x, y, z, R, repeat, color) {
+    const fl = flagstones();
+    const geo = new THREE.CircleGeometry(R, 64).rotateX(-Math.PI / 2);
+    // (repeats in the UVs, not on a cloned texture: the bumps then follow the stones, and no plaza needs its own copy)
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * repeat, uv.getY(i) * repeat);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: fl.map, normalMap: fl.normalMap, roughness: 0.85, color }));
+    m.position.set(x, y + 0.045, z);
+    m.receiveShadow = true;
+    m.name = 'plaza';
+    world.root.add(m);
+    return m;
+}
+
 function buildPavilion(world, mats, batch, spoke) {
     const g = spoke.genre;
     const { x, z, y, rot } = { ...spoke.pavilion };
     const R = 3.6, cols = g.columns, colH = 3.4;
     const base = xf(x, y, z, rot);
     // plaza paving
-    const fl = flagstones();
-    const tex = fl.map.clone();
-    tex.repeat.set(5, 5);
-    tex.needsUpdate = true;
-    const paving = new THREE.Mesh(new THREE.CircleGeometry(PAVILION_PLAZA, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, normalMap: fl.normalMap, roughness: 0.85, color: 0xe8e0d0 }));
-    paving.position.set(x, y + 0.045, z);
-    paving.receiveShadow = true;
-    world.root.add(paving);
-    batch.add('granite', lathe([[PAVILION_PLAZA - 0.05, -0.5], [PAVILION_PLAZA + 0.35, -0.5], [PAVILION_PLAZA + 0.35, 0.12], [PAVILION_PLAZA - 0.05, 0.14]], 64), xf(x, y, z));
+    plazaPaving(world, x, y, z, PAVILION_PLAZA, 5, 0xe8e0d0);
+    const { pier, wharf, well } = world.layout;
+    const ways = [{ a: rot, half: PATH_HALF }];
+    if (pier.spoke === spoke) ways.push({ a: Math.atan2(pier.dx, pier.dz), half: RING_HALF });
+    if (wharf.spoke === spoke) ways.push({ a: Math.atan2(wharf.dx, wharf.dz), half: PATH_HALF });
+    if (well?.spoke === spoke) ways.push({ a: Math.atan2(well.x - x, well.z - z), half: 0.7 });
+    kerbRing(batch, x, y, z, [[PAVILION_PLAZA - 0.05, -0.5], [PAVILION_PLAZA + 0.35, -0.5], [PAVILION_PLAZA + 0.35, 0.12], [PAVILION_PLAZA - 0.05, 0.14]], PAVILION_PLAZA, 64, ways);
 
     // stepped platform
     batch.add('granite', new THREE.CylinderGeometry(R + 1.5, R + 1.6, 0.25, cols * 2), under(base, xf(0, 0.12, 0, Math.PI / cols)));
@@ -302,11 +337,13 @@ function buildGate(world, mats, batch, spoke) {
     const tex = signTexture(g.emoji, g.short, null, g.accent, 1024, 200);
     for (const side of [0, Math.PI]) {
         const s = signMesh(tex, 3.0, 0.6);
-        s.position.set(x + Math.sin(rot + side) * 0.33, y + 3.55, z + Math.cos(rot + side) * 0.33);
+        s.position.set(x + Math.sin(rot + side) * 0.062, y + 3.55, z + Math.cos(rot + side) * 0.062);
         s.rotation.y = rot + side;
         world.root.add(s);
         world.nightSigns.push(s.userData.nightGlow);
     }
+    // the board between the two faces
+    batch.add('darkWood', new THREE.BoxGeometry(3.12, 0.72, 0.1), under(base, xf(0, 3.55, 0)));
     // chains
     for (const s of [-1, 1]) batch.add('iron', new THREE.CylinderGeometry(0.018, 0.018, 1.75, 4), under(base, xf(s * 1.3, 4.7, 0)));
     world.lampSpots.push({ x: x + Math.cos(rot) * (half + 0.9), z: z - Math.sin(rot) * (half + 0.9) });
@@ -536,6 +573,10 @@ function buildLighthouse(world, batch, f) {
 
 function buildFountain(world, mats, batch, f) {
     const y = world.groundAt(f.x, f.z);
+    // a paved ring to walk round the pool, open toward the Ring Walk
+    const R = 6.3;
+    plazaPaving(world, f.x, y, f.z, R, 4, 0xe6dccb);
+    kerbRing(batch, f.x, y, f.z, [[R - 0.05, -0.5], [R + 0.3, -0.5], [R + 0.3, 0.12], [R - 0.05, 0.14]], R, 56, [{ a: Math.atan2(-f.x, -f.z), half: RING_HALF }]);
     batch.add('marble', lathe([[0, 0], [3.4, 0], [3.5, 0.15], [3.5, 0.65], [3.25, 0.7], [3.2, 0.25], [0, 0.25]], 40), xf(f.x, y, f.z));
     batch.add('marble', lathe([[0, 0], [0.5, 0], [0.4, 0.6], [0.3, 1.4], [1.5, 1.6], [1.6, 1.75], [1.3, 1.78], [0.3, 1.7], [0.25, 2.3], [0.7, 2.45], [0.6, 2.55], [0.18, 2.5], [0.12, 3.0], [0.25, 3.2], [0, 3.35]], 28), xf(f.x, y + 0.2, f.z));
     const wmat = new THREE.MeshStandardMaterial({ color: 0x2a8fa0, roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.8 });
@@ -601,35 +642,29 @@ function buildStones(world, mats, batch, f) {
 function buildCarouselGrounds(world, mats, batch, f) {
     const y = world.groundAt(f.x, f.z);
     const R = 9.4;
-    const fl = flagstones();
-    const tex = fl.map.clone();
-    tex.repeat.set(6, 6);
-    tex.needsUpdate = true;
-    const paving = new THREE.Mesh(new THREE.CircleGeometry(R, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: tex, normalMap: fl.normalMap, roughness: 0.85, color: 0xe6dccb }));
-    paving.position.set(f.x, y + 0.045, f.z);
-    paving.receiveShadow = true;
-    world.root.add(paving);
-    batch.add('granite', lathe([[R - 0.05, -0.5], [R + 0.35, -0.5], [R + 0.35, 0.12], [R - 0.05, 0.14]], 72), xf(f.x, y, f.z));
+    plazaPaving(world, f.x, y, f.z, R, 6, 0xe6dccb);
     const face = Math.atan2(-f.x, -f.z);
+    kerbRing(batch, f.x, y, f.z, [[R - 0.05, -0.5], [R + 0.35, -0.5], [R + 0.35, 0.12], [R - 0.05, 0.14]], R, 72, [{ a: face, half: RING_HALF }]);
     // lamps round the rim, leaving the side toward the hub open
     for (let k = 0; k < 6; k++) {
         const a = face + Math.PI / 6 + (k * TAU) / 6;
         world.lampSpots.push({ x: f.x + Math.sin(a) * (R - 0.55), z: f.z + Math.cos(a) * (R - 0.55) });
         world.flowerBeds.push({ x: f.x + Math.sin(a + Math.PI / 6) * (R + 1.8), z: f.z + Math.cos(a + Math.PI / 6) * (R + 1.8), r0: 0, r1: 1.6, colors: ['#ff8ad8', '#ffd76a', '#8fd8ff', '#c9a2ff'], n: 60 });
     }
-    // a painted sign on two posts at the gap facing the hub
+    // a painted sign on two posts over the way in from the Ring Walk, high enough to walk under
     const sx = f.x + Math.sin(face) * (R + 1.1), sz = f.z + Math.cos(face) * (R + 1.1);
     const ox = Math.cos(face), oz = -Math.sin(face);
     for (const sd of [-1, 1]) {
-        const py = world.groundAt(sx + ox * sd * 1.5, sz + oz * sd * 1.5);
-        batch.add('darkWood', new THREE.CylinderGeometry(0.07, 0.09, 2.3, 8), xf(sx + ox * sd * 1.5, py + 1.0, sz + oz * sd * 1.5));
-        batch.add('brass', new THREE.SphereGeometry(0.11, 10, 8), xf(sx + ox * sd * 1.5, py + 2.2, sz + oz * sd * 1.5));
-        world.colliders.push({ x: sx + ox * sd * 1.5, z: sz + oz * sd * 1.5, r: 0.2 });
+        const py = world.groundAt(sx + ox * sd * 1.62, sz + oz * sd * 1.62);
+        batch.add('darkWood', new THREE.CylinderGeometry(0.08, 0.11, 3.7, 8), xf(sx + ox * sd * 1.62, py + 1.6, sz + oz * sd * 1.62));
+        batch.add('brass', new THREE.SphereGeometry(0.13, 10, 8), xf(sx + ox * sd * 1.62, py + 3.5, sz + oz * sd * 1.62));
+        world.colliders.push({ x: sx + ox * sd * 1.62, z: sz + oz * sd * 1.62, r: 0.2 });
     }
+    batch.add('darkWood', new THREE.BoxGeometry(3.2, 0.82, 0.07), xf(sx, world.groundAt(sx, sz) + 2.95, sz, face));
     const signTex = signTexture('\u{1F3A0}', 'The Starlight Carousel', 'Pick a creature and climb on', '#ff8ad8', 1024, 256);
     for (const side of [0, Math.PI]) {
         const s = signMesh(signTex, 2.8, 0.7, 0.3);
-        s.position.set(sx + Math.sin(face + side) * 0.04, world.groundAt(sx, sz) + 1.75, sz + Math.cos(face + side) * 0.04);
+        s.position.set(sx + Math.sin(face + side) * 0.045, world.groundAt(sx, sz) + 2.95, sz + Math.cos(face + side) * 0.045);
         s.rotation.y = face + side;
         world.root.add(s);
         world.nightSigns.push(s.userData.nightGlow);
@@ -699,11 +734,14 @@ function buildBridge(world, batch) {
         while (k < supports.length - 2 && tm > supports[k + 1]) k++;
         const u = (tm - supports[k]) / (supports[k + 1] - supports[k]);
         const depth = 0.55 + 2.6 * (1 - Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 2)));
-        batch.add('granite', new THREE.BoxGeometry(W, depth, L), under(m, xf(0, -depth / 2, 0)));
-        batch.add('sandstone', new THREE.BoxGeometry(W - 0.7, 0.04, L), under(m, xf(0, 0.0, 0)));
+        // (the pieces overlap a little so the arch has no cracks; every other one stands a
+        // centimetre proud, or their tops would lie in one plane and shimmer)
+        const up = i % 2 ? 0.012 : 0;
+        batch.add('granite', new THREE.BoxGeometry(W - up, depth + up, L), under(m, xf(0, -depth / 2 - up / 2, 0)));
+        batch.add('sandstone', new THREE.BoxGeometry(W - 0.7, 0.04, L), under(m, xf(0, up, 0)));
         for (const sd of [-1, 1]) {
-            batch.add('sandstone', new THREE.BoxGeometry(0.28, 0.72, L), under(m, xf(sd * (b.half + 0.14), 0.36, 0)));
-            batch.add('granite', new THREE.BoxGeometry(0.4, 0.1, L), under(m, xf(sd * (b.half + 0.14), 0.75, 0)));
+            batch.add('sandstone', new THREE.BoxGeometry(0.28 + up, 0.72, L), under(m, xf(sd * (b.half + 0.14), 0.36, 0)));
+            batch.add('granite', new THREE.BoxGeometry(0.4 + up, 0.1, L), under(m, xf(sd * (b.half + 0.14), 0.75 + up, 0)));
         }
     }
     for (const t of piers) {
@@ -853,6 +891,7 @@ export function buildArchitecture(world) {
         else if (f.type === 'stones') buildStones(world, mats, batch, f);
         else if (f.type === 'carousel') buildCarouselGrounds(world, mats, batch, f);
     }
+    dressRing(world);
     buildBridge(world, batch);
     buildIslet(world, mats, batch);
     world.root.add(batch.build(mats));

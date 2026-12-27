@@ -20,11 +20,6 @@ function canvas(w, h = w) {
     return c;
 }
 
-const hex = (h) => {
-    const c = new THREE.Color(h);
-    return [c.r * 255, c.g * 255, c.b * 255];
-};
-
 function toTexture(cnv, { srgb = true, repeat = 1 } = {}) {
     const t = new THREE.CanvasTexture(cnv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -123,7 +118,7 @@ let codeSource = null;
 function baked(key, make) {
     return cached(key, () => {
         const name = `tex:${key}`;
-        codeSource ??= [paint, normalCanvas, voronoi, hex, toTexture, canvas, moduleSource(util, ['GARDEN_VERSION']), THREE.REVISION].map(String).join('\n');
+        codeSource ??= [paint, normalCanvas, voronoi, toTexture, canvas, moduleSource(util, ['GARDEN_VERSION']), THREE.REVISION].map(String).join('\n');
         const hash = fingerprint(codeSource, make, SIZE);
         const outer = tape;
         try {
@@ -251,12 +246,16 @@ export function flagstones() {
 /** Radial mosaic for the hub plaza: rings, a compass star and the genre spokes. */
 export function plazaMosaic(slots, accents) {
     return cached('mosaic', () => {
-        const n = SIZE * 2;
+        const n = SIZE * 4;
         const cnv = canvas(n);
         const ctx = cnv.getContext('2d');
         const c = n / 2;
         const flag = flagstones().map.image;
-        ctx.fillStyle = ctx.createPattern(flag, 'repeat');
+        // stones the size of the paths' own, so the plaza and the paths read as one job of paving
+        const pat = ctx.createPattern(flag, 'repeat');
+        pat.setTransform(new DOMMatrix().scale((n / 28) * 3.2 / flag.width));
+        ctx.imageSmoothingQuality = 'high';
+        ctx.fillStyle = pat;
         ctx.fillRect(0, 0, n, n);
         ctx.fillStyle = 'rgba(205,192,168,0.35)';
         ctx.fillRect(0, 0, n, n);
@@ -359,7 +358,8 @@ export function copperPatina() {
             const b = tileNoise(u * 20, v * 20, 20, 2);
             const streak = tileNoise(u * 30, v * 2, 30, 3);
             const p = clamp(0.55 + a * 0.6 + streak * 0.3, 0, 1);
-            const c0 = hex('#8a5a32'), c1 = hex('#5fae98');
+            // (sRGB bytes, not THREE.Color's linear ones: those painted every roof and the Great Gear near black)
+            const c0 = [138, 90, 50], c1 = [95, 174, 152];
             o[0] = lerp(c0[0], c1[0], p) + b * 15;
             o[1] = lerp(c0[1], c1[1], p) + b * 15;
             o[2] = lerp(c0[2], c1[2], p) + b * 15;

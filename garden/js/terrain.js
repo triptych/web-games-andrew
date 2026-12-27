@@ -7,7 +7,7 @@ import { fbm2, ridged2, smoothstep, clamp, lerp, angleDiff } from './util.js';
 import * as util from './util.js';
 import * as layoutModule from './layout.js';
 import { bakeGet, bakePut, fingerprint, moduleSource } from './bakecache.js';
-import { PLAZA_R, PATH_HALF, PAVILION_PLAZA, GATE_S, FIRST_STATUE } from './layout.js';
+import { PLAZA_R, PATH_HALF, PAVILION_PLAZA, RING_HALF } from './layout.js';
 import { terrainDetail } from './textures.js';
 
 const smin = (a, b, k) => {
@@ -118,11 +118,20 @@ export class Island {
                 const a = sp.pts[i], b = sp.pts[Math.min(i + step, sp.pts.length - 1)];
                 this.capsules.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, ra: 13, rb: 13 });
             }
-            this.capsules.push({ ax: sp.pavilion.x, az: sp.pavilion.z, bx: sp.pavilion.x, bz: sp.pavilion.z, ra: PAVILION_PLAZA + 8, rb: 0 });
+            // (wide enough that the bank is still level a few metres past the plaza's kerb: at + 8 the
+            // cliff began at the kerb, and the pier and the wharf started in mid air)
+            this.capsules.push({ ax: sp.pavilion.x, az: sp.pavilion.z, bx: sp.pavilion.x, bz: sp.pavilion.z, ra: PAVILION_PLAZA + 12, rb: 0 });
         }
         for (const f of L.features) {
             const r = f.type === 'lighthouse' ? 9 : f.type === 'grove' ? 11 : 13;
             this.capsules.push({ ax: f.x, az: f.z, bx: f.x, bz: f.z, ra: r, rb: 0 });
+        }
+
+        // the Ring Walk has land under it all the way round
+        const rp = L.ring.pts;
+        for (let i = 0; i < rp.length - 1; i += 16) {
+            const a = rp[i], b = rp[Math.min(i + 16, rp.length - 1)];
+            this.capsules.push({ ax: a.x, az: a.z, bx: b.x, bz: b.z, ra: 11, rb: 11 });
         }
 
         // the clock-tower islet: out past the shore on the dock side
@@ -149,7 +158,6 @@ export class Island {
         };
         for (const sp of L.spokes) addLine(sp.pts, 3);
         addLine(L.dock.pts, 3);
-        addLine(L.trail.pts, 3);
         addLine(L.pier.trail.pts, 2);
         addLine(L.wharf.trail.pts, 2);
 
@@ -171,52 +179,115 @@ export class Island {
             this.plazas.push({ x: L.crash.x, z: L.crash.z, r: CRASH.crater, y: L.crash.y, fall: 9 });
             for (const g of L.crash.gouge) this.plazas.push({ x: g.x, z: g.z, r: g.r, y: g.y, fall: 8 });
         }
-
+        this._ringHeights();
     }
 
     /**
-     * A trail from the nearest garden path to the shore facing the islet, and
+     * The Ring Walk and the clock tower's trail follow the land as the paths,
+     * plazas and mounds have left it, evened out along their length, and level
+     * with whatever they cross.
+     */
+    _ringHeights() {
+        const L = this.layout;
+        const pts = L.ring.pts, n = pts.length - 1;   // (the last point is the first again)
+        const y = new Float64Array(n), pin = new Uint8Array(n);
+        for (let i = 0; i < n; i++) {
+            const { x, z } = pts[i];
+            const f = this.flatten(x, z);
+            y[i] = lerp(this._mounded(x, z), f.y, f.w);
+            pin[i] = f.w > 0.999 && f.d < PATH_HALF + 1.2 ? 1 : 0;
+        }
+        // it climbs to the two towers' doorsteps, which stand on hills: passing at the level of the
+        // land round about, it left a bank too steep to walk up between it and the door
+        for (const f of L.features) {
+            if (f.type !== 'tower' && f.type !== 'lighthouse') continue;
+            const top = this._mounded(f.x, f.z) - 1;
+            const near = Math.min(...pts.map((p) => Math.hypot(p.x - f.x, p.z - f.z)));
+            for (let i = 0; i < n; i++) if (Math.hypot(pts[i].x - f.x, pts[i].z - f.z) < near + 0.35) y[i] = top, pin[i] = 1;
+        }
+        let a = y;
+        for (let k = 0; k < 500; k++) {
+            const b = new Float64Array(n);
+            for (let i = 0; i < n; i++) b[i] = pin[i] ? y[i] : (a[(i + n - 1) % n] + 2 * a[i] + a[(i + 1) % n]) / 4;
+            a = b;
+        }
+        for (let i = 0; i < n; i++) pts[i].y = a[i];
+        pts[n].y = a[0];
+        const T = L.trail, y0 = pts[T.join].y;
+        for (const p of T.pts) p.y = lerp(y0, L.bridge.ay, smoothstep(0, T.length, p.s));
+
+        this.walks = new SegmentGrid(12);
+        for (const [line, half] of [[pts, RING_HALF], [T.pts, RING_HALF]]) {
+            for (let i = 0; i < line.length - 1; i += 2) {
+                const p = line[i], q = line[Math.min(i + 2, line.length - 1)];
+                const seg = { ax: p.x, az: p.z, bx: q.x, bz: q.z, ay: p.y, by: q.y, half };
+                this.walks.add(seg, 9);
+                this.segments.push(seg);
+            }
+        }
+    }
+
+    /** The bare land with the set pieces' mounds on it. */
+    _mounded(x, z) {
+        let land = landAt(x, z);
+        for (const m of this.mounds) land += m.h * Math.exp(-((x - m.x) ** 2 + (z - m.z) ** 2) / (m.r * m.r));
+        return land;
+    }
+
+    /** Nearest of the Ring Walk and the clock tower's trail: { d (from its middle), y, half }. */
+    walkNear(x, z) {
+        let best = { d: 99, y: 0, half: RING_HALF };
+        for (const s of this.walks.near(x, z)) {
+            const { d, t } = segDist(x, z, s.ax, s.az, s.bx, s.bz);
+            if (d < best.d) best = { d, y: lerp(s.ay, s.by, t), half: s.half };
+        }
+        return best;
+    }
+
+    /**
+     * A trail from the Ring Walk to the shore facing the islet, and
      * a stone bridge from there over the strait to the islet's flat top.
      */
     _isletCrossing() {
         const L = this.layout, is = L.islet;
         const toHub = Math.atan2(-is.x, -is.z);
-        // the shortest way back to solid ground, roughly toward the hub
+        // no closer than this to a set piece's middle (the Standing Stones are right by the crossing)
+        const pieces = L.features.filter((f) => f.type !== 'grove');
+        const clearOf = (ax, az, bx, bz, r) => pieces.every((f) => segDist(f.x, f.z, ax, az, bx, bz).d > r);
+        // every way back to solid ground, roughly toward the hub, with the nearest point of the
+        // Ring Walk that has a clear line to it. Best is a short bridge and a short trail that
+        // run on from one another: the shortest bridge alone landed at a right angle to its trail
         let best = null;
         for (let th = toHub - 1.3; th <= toHub + 1.3; th += 0.04) {
             const dx = Math.sin(th), dz = Math.cos(th);
-            for (let d = is.r; d < 80; d += 0.5) {
-                if (this.coast(is.x + dx * d, is.z + dz * d) < -8) {
-                    if (!best || d < best.d) best = { d, dx, dz };
-                    break;
-                }
+            let d = is.r;
+            while (d < 80 && this.coast(is.x + dx * d, is.z + dz * d) >= -8) d += 0.5;
+            const x = is.x + dx * d, z = is.z + dz * d;
+            if (d >= 80 || !clearOf(x, z, is.x, is.z, 9)) continue;
+            for (let i = 0; i < L.ring.pts.length - 1; i += 2) {
+                const p = L.ring.pts[i], len = Math.hypot(p.x - x, p.z - z);
+                if (len < 6 || L.ring.crossings.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 6)) continue;
+                const turn = 1 - ((p.x - x) * dx + (p.z - z) * dz) / len;   // 0 straight on, 1 a right angle
+                const cost = d + len * 0.7 + turn * 18;
+                if (best && cost >= best.cost) continue;
+                // clear of the set pieces, and of the statues on the paths either side
+                if (!clearOf(p.x, p.z, x, z, 8) || L.spokes.some((sp) => sp.statues.some((st) => segDist(st.x, st.z, p.x, p.z, x, z).d < 5))) continue;
+                best = { cost, d, dx, dz, i, len };
             }
         }
         const { dx, dz } = best;
         const ax = is.x + dx * best.d, az = is.z + dz * best.d;
-        // the trail joins the nearest stretch of path with no statues beside it:
-        // anywhere on the dock path, a path just past its gate, or a pavilion plaza's edge
-        let join = null;
-        const consider = (pts, s0, s1) => {
-            for (const p of pts) {
-                if (p.s < s0 || p.s > s1) continue;
-                const d = Math.hypot(p.x - ax, p.z - az);
-                if (!join || d < join.d) join = { x: p.x, z: p.z, d, y: p.y };
-            }
-        };
-        consider(L.dock.pts, 0, Infinity);
-        for (const sp of L.spokes) {
-            consider(sp.pts, GATE_S + 1.5, FIRST_STATUE - 2.5);
-            consider(sp.pts, sp.length - PAVILION_PLAZA, sp.length - PAVILION_PLAZA + 0.5);
-        }
+        const join = { x: L.ring.pts[best.i].x, z: L.ring.pts[best.i].z, d: best.len, i: best.i };
         const ay = lowGround(ax, az) + 0.25;
         const pts = [];
         const len = join.d;
-        for (let s = 0; s <= len + 0.01; s += 0.5) {
-            const t = Math.min(1, s / len);
-            pts.push({ x: lerp(join.x, ax, t), z: lerp(join.z, az, t), s, y: lerp(join.y, ay, smoothstep(0, 1, t)) });
+        const steps = Math.ceil(len / 0.5);
+        for (let k = 0; k <= steps; k++) {
+            const t = k / steps;
+            // (heights come later, with the ring's: _ringHeights)
+            pts.push({ x: lerp(join.x, ax, t), z: lerp(join.z, az, t), s: len * t, y: ay });
         }
-        L.trail = { pts, length: len };
+        L.trail = { pts, length: len, join: join.i };
         this.capsules.push({ ax: join.x, az: join.z, bx: ax, bz: az, ra: 5, rb: 5 });
 
         // the islet's top is levelled a little above the bridge's landing
@@ -409,7 +480,7 @@ export class Island {
     _crashSite() {
         const L = this.layout;
         const pathPts = [...L.spokes.flatMap((s) => s.pts), ...L.dock.pts];
-        const trailPts = [L.trail, L.pier.trail, L.wharf.trail].flatMap((t) => t.pts);
+        const trailPts = [L.trail, L.pier.trail, L.wharf.trail, L.ring].flatMap((t) => t.pts);
         const seg = (x, z, ax, az, bx, bz) => segDist(x, z, ax, az, bx, bz).d;
         const ok = (x, z) => {
             if (Math.hypot(x, z) < PLAZA_R + 10) return false;
@@ -518,10 +589,23 @@ export class Island {
     }
 
     _height(x, z, sdf) {
-        let land = landAt(x, z);
-        for (const m of this.mounds) land += m.h * Math.exp(-((x - m.x) ** 2 + (z - m.z) ** 2) / (m.r * m.r));
         const f = this.flatten(x, z);
-        land = lerp(land, f.y, f.w);
+        let land = lerp(this._mounded(x, z), f.y, f.w);
+        // the Ring Walk cuts its own, narrower bed, and gives way to the paths it crosses
+        const wk = this.walkNear(x, z);
+        const bed = (1 - smoothstep(wk.half + 0.9, wk.half + 6.5, wk.d)) * smoothstep(PATH_HALF + 0.3, PATH_HALF + 2.4, f.d);
+        land = lerp(land, wk.y, bed);
+        // the bank under a deck falls away with its gangway, or grass comes up through the planks
+        for (const [k, half] of [[this.layout.pier, 1.2], [this.layout.wharf, 2.4]]) {
+            const lz = (x - k.ax) * k.dx + (z - k.az) * k.dz, lx = Math.abs((x - k.ax) * k.dz - (z - k.az) * k.dx);
+            if (lz > 0 && lz < k.length && lx < half + 1.4) land = Math.min(land, Math.max(k.y, k.ay - lz * k.slope) - 0.12 - 0.25 * smoothstep(0, 1.5, lz));
+        }
+        const br = this.layout.bridge;
+        const bx = br.bx - br.ax, bz = br.bz - br.az, t = ((x - br.ax) * bx + (z - br.az) * bz) / (br.length * br.length);
+        if (t > 0 && t < 1 && Math.abs((x - br.ax) * bz - (z - br.az) * bx) / br.length < br.half + 1.6) {
+            const deck = lerp(br.ay, br.by, t) + br.arch * Math.sin(Math.PI * t);
+            land = Math.min(land, deck - 0.06 - 0.35 * smoothstep(0, 1.5, Math.min(t, 1 - t) * br.length));
+        }
         // granite cliffs drop into the sea; the islet's are sheer, to leave
         // its top flat enough for the tower
         const rough = ridged2(x * 0.12, z * 0.12, 3);
@@ -530,7 +614,8 @@ export class Island {
         const sea = -1.6 - Math.max(sdf, 0) * 0.32 - rough * 1.2;
         let h = lerp(land, Math.max(sea, -15), Math.pow(cliff, 1.4));
         if (sdf > -1 && sdf < 6) h -= rough * 0.6; // tumbled rock at the waterline
-        return { h, flat: f.w, pathD: f.d, rough };
+        // (a walk's edge counts as a path's edge, so grass and trees keep off it the same way)
+        return { h, flat: Math.max(f.w, bed), pathD: Math.min(f.d, Math.max(0, wk.d - wk.half + PATH_HALF)), rough };
     }
 
     _bake() {
@@ -674,6 +759,8 @@ export class Island {
                     vec2 g1 = texture2D(uDetail, vWPos.xz * 0.037).rg;
                     float rockT = texture2D(uDetail, vWPos.zy * 0.12).g * bw.x + texture2D(uDetail, vWPos.xz * 0.12).g * bw.y + texture2D(uDetail, vWPos.xy * 0.12).g * bw.z;
                     float grassT = g0.r * mix(0.85, 1.15, g1.r);
+                    // a finer grain underfoot (its mipmaps fade it out with distance by themselves)
+                    grassT *= mix(0.78, 1.2, texture2D(uDetail, vWPos.xz * 0.93 + 0.37).r);
                     float d = mix(grassT, rockT * 1.05, vRock);
                     diffuseColor.rgb *= d * 1.05;
                     // strata in the cliffs

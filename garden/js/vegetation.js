@@ -8,8 +8,9 @@ import { buildTreePortal } from './forest-portal.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, xf } from './materials.js';
 import { lathe } from './architecture.js';
-import { PLAZA_R, PATH_HALF, PAVILION_PLAZA } from './layout.js';
+import { PLAZA_R, PATH_HALF, PAVILION_PLAZA, RING_HALF, projectOnPath } from './layout.js';
 import { WELL_APRON, CRASH } from './terrain.js';
+import { spurGap } from './walks.js';
 import { rng, fbm2, noise2, TAU, clamp, smoothstep, lerp } from './util.js';
 import { leaves as leafTex } from './textures.js';
 
@@ -207,6 +208,8 @@ function clearOf(world, x, z, extra = 0) {
     }
     if (Math.abs(x) < 6 && z > layout.dock.start - 4 && z < layout.dock.end + 4) return false;
     if (island.pathDistAt(x, z) < PATH_HALF + 5.2 + extra) return false;
+    // the links off the Ring Walk, with a clear view up each to what it leads to
+    if (spurGap(world, x, z) < 2.6 + extra) return false;
     if (world.hut && Math.hypot(x - world.hut.cx, z - world.hut.cz) < 7 + extra) return false;
     // the glowing well beside the Hearthgarden, and its paved apron
     if (world.well && Math.hypot(x - world.well.x, z - world.well.z) < WELL_APRON + 3.2 + extra) return false;
@@ -360,8 +363,17 @@ function hedgeArc(h) {
 }
 
 function buildHedges(world) {
+    const { pts: ringPts, crossings } = world.layout.ring;
+    const nearCrossing = (h) => crossings.some((c) => Math.hypot(h.x - c.x, h.z - c.z) < 9);
     const batch = new Batch({ cell: 40 });
-    for (const h of world.hedges) {
+    for (const h0 of world.hedges) {
+        // clip a niche's ends back from the Ring Walk where it passes between two statues
+        const h = { ...h0 };
+        const inWay = (a) => projectOnPath(ringPts, h.x + Math.sin(a) * h.r, h.z + Math.cos(a) * h.r).d < RING_HALF + 0.75;
+        if (nearCrossing(h)) {
+            while (h.a1 - h.a0 > 1 && inWay(h.a0)) h.a0 += 0.08;
+            while (h.a1 - h.a0 > 1 && inWay(h.a1)) h.a1 -= 0.08;
+        }
         const g = hedgeArc(h);
         // follow the ground under every vertex
         const p = g.attributes.position;
@@ -525,7 +537,7 @@ function buildGrass(world) {
                 if (h < 1.0 || island.shoreAt(x, z) > -2) continue;
                 if (island.pathDistAt(x, z) < PATH_HALF + 0.25) continue;
                 if (Math.hypot(x, z) < PLAZA_R + 0.7) continue;
-                if (world.inPlaza(x, z) || scorched(world, x, z)) continue;
+                if (world.inPlaza(x, z) || scorched(world, x, z) || spurGap(world, x, z) < 0.05) continue;
                 const nrm = island.normalAt(x, z);
                 if (nrm.y < 0.82) continue;
                 const meadow = fbm2(x * 0.06, z * 0.06, 2);
@@ -582,7 +594,7 @@ function buildFlowers(world) {
     for (let i = 0; i < quality.wildflowers; i++) {
         const x = r.range(-H, H), z = r.range(-H, H);
         if (island.shoreAt(x, z) > -3 || island.heightAt(x, z) < 1.2) continue;
-        if (island.pathDistAt(x, z) < PATH_HALF + 0.4 || Math.hypot(x, z) < PLAZA_R + 1 || world.inPlaza(x, z) || scorched(world, x, z)) continue;
+        if (island.pathDistAt(x, z) < PATH_HALF + 0.4 || Math.hypot(x, z) < PLAZA_R + 1 || world.inPlaza(x, z) || scorched(world, x, z) || spurGap(world, x, z) < 0.1) continue;
         if (fbm2(x * 0.08 + 9, z * 0.08, 2) < 0.1) continue;
         list.push({ x, z, y: island.heightAt(x, z) - 0.02, s: r.range(0.7, 1.2), rot: r() * TAU, c: r.pick(wild) });
     }
@@ -603,10 +615,18 @@ export function buildVegetation(world) {
         kinds[t.kind].push(t);
         world.colliders.push({ x: t.x, z: t.z, r: t.kind === 'pine' ? 0.4 : 0.5 });
     }
+    // no two trees quite the same green, and the broadleaves lifted out of near black
+    const tint = rng('tint');
+    for (const t of trees) {
+        const l = tint.range(0.9, 1.3), warm = tint();
+        t.c = t.kind === 'pine' ? new THREE.Color(l * (0.95 + warm * 0.4), l * 1.05, l * (1.1 - warm * 0.35))
+            : t.kind === 'broad' ? new THREE.Color(l * (1.7 + warm * 0.9), l * 1.75, l * 1.3)
+                : new THREE.Color(l, l * (0.94 + warm * 0.1), l);
+    }
     for (let v = 0; v < 3; v++) {
-        instanced(world, pineGeo(100 + v).geo, foliage, kinds.pine.filter((t) => t.v === v));
-        instanced(world, broadleafGeo(200 + v, false).geo, crown, kinds.broad.filter((t) => t.v === v));
-        instanced(world, broadleafGeo(300 + v, true).geo, crown, kinds.blossom.filter((t) => t.v === v));
+        instanced(world, pineGeo(100 + v).geo, foliage, kinds.pine.filter((t) => t.v === v), { chunk: 48 });
+        instanced(world, broadleafGeo(200 + v, false).geo, crown, kinds.broad.filter((t) => t.v === v), { chunk: 48 });
+        instanced(world, broadleafGeo(300 + v, true).geo, crown, kinds.blossom.filter((t) => t.v === v), { chunk: 48 });
     }
     world.trees = trees;
 
@@ -634,7 +654,7 @@ export function buildVegetation(world) {
         rocks.push({ x, z, y: island.heightAt(x, z) - s * 0.3, sx: s, sy: s * r.range(0.7, 1.2), sz: s, rot: r() * TAU, tilt: r.range(-0.3, 0.3), v: i % 3 });
         if (!shore || island.heightAt(x, z) > 0.5) world.colliders.push({ x, z, r: s * 0.9 });
     }
-    for (let v = 0; v < 3; v++) instanced(world, rockGeo(500 + v), mats.granite, rocks.filter((k) => k.v === v));
+    for (let v = 0; v < 3; v++) instanced(world, rockGeo(500 + v), mats.granite, rocks.filter((k) => k.v === v), { chunk: 80 });
 
     for (const f of layout.features) if (f.type === 'tree') buildGreatTree(world, f);
     buildGrass(world);
