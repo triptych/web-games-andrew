@@ -52,6 +52,23 @@ page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + e.sta
 const G = (expr) => page.evaluate(`(() => { const g = window.__garden; return ${expr}; })()`);
 const until = (expr, timeout = 600000) => page.waitForFunction(`(() => { const g = window.__garden; return ${expr}; })()`, null, { timeout });
 const frames = (n) => page.evaluate((n) => new Promise((res) => { let k = 0; const f = () => (++k >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
+/** Stand somewhere until the HUD says you have been there long enough to have found the place. */
+const place = async (id) => {
+    await until(`g.foundry.zone === ${JSON.stringify(id)}`, 60000);
+    check(await G(`g.foundry.log.${id} === true`), `the place is found: ${await G('document.getElementById("fd-where").textContent')} (next along: ${await G('document.getElementById("fd-next").textContent')})`);
+};
+/**
+ * Click, and see that `expr` comes true. The controls take a press longer than 1.2 s for a hold, not a
+ * click, and one slow software-rendered frame can stretch it that far: such a lost click is made again.
+ */
+const clickFor = async (p, expr) => {
+    for (let i = 0; i < 4; i++) {
+        await page.mouse.click(p.x, p.y);
+        if (await until(expr, 15000).then(() => true, () => false)) return true;
+        console.log('     (click again)');
+    }
+    return false;
+};
 const shot = async (name) => {
     if (!SHOTS) return;
     await frames(4);
@@ -87,6 +104,7 @@ check(await G('!document.getElementById("foundry-hud").hidden'), 'the Foundry pa
 // the lines are building robots
 const census = await G(`(() => {
     const f = g.foundry, L = f.lines;
+    L.update(f.clock, null);   // the whole hall, not only what the camera sees
     const main = L.robots.filter((r) => r.line.id === 0);
     const counts = {}; for (const [k, i] of Object.entries(L.inst)) counts[k] = i.mesh.count;
     return { robots: L.robots.length, post: L.robots.filter((r) => r.post).length, onLine: main.filter((r) => !r.post).length, walking: main.filter((r) => r.post).length, counts, arms: L.arms.length };
@@ -106,6 +124,10 @@ await shot('1b-ride-mid');
 await G('(g.foundry.ride.t = 9.9)');
 await until('!g.foundry.busy', 300000);
 check(await G('g.controls.seated === false && g.controls.enabled'), 'the gate opens and you can walk out');
+// a click on the floor from inside the car walks you out of it (it used to send you straight back up)
+check(await clickFor({ x: 560, y: 560 }, '!!g.controls.route || !!g.foundry.ride') && await G('!g.foundry.ride'), 'clicking the floor walks you out of the lift');
+await until('!g.controls.route', 120000);
+check(await G('g.controls.pos.z < 19 && !g.foundry.ride'), 'and out you go');
 // the loudspeakers: an announcement, and the worn-out end of the loop
 await G('(() => { const pa = g.foundry.pa; pa.jump(0); for (let i = 0; i < 40; i++) pa.update(0.1); })()');
 check(await G('!document.getElementById("fd-pa").hidden && /invasion/i.test(document.getElementById("fd-pa-text").textContent)'), `the public address announces the invasion (${await G('document.getElementById("fd-pa-text").textContent')})`);
@@ -121,7 +143,9 @@ const PI = Math.PI;
 // looking across at the line (yaw π/2 faces -x)
 await stand(7, 0, PI / 2 - 0.25, 0.08, 15);
 await shot('3-head-shop');
-check(await G('g.foundry.zone') === 'heads' || await G('g.foundry.log.heads'), 'the head shop is found');
+await place('heads');
+// the place is found after a time spent there, not a number of frames: three slow ones will do
+check(await G(`(() => { const f = g.foundry, p = { x: 7, z: -45 }; f.zone = f.zoneNext = null; for (let i = 0; i < 3; i++) f._where(p, 0.35); const ok = f.zone === 'bodies'; f.zone = null; return ok; })()`), 'and at three frames a second it is found just as soon');
 // the heads at each station are given parts in order: compare a unit at station 1 with one at station 4
 const parts = await G(`(() => {
     const L = g.foundry.lines;
@@ -131,15 +155,21 @@ const parts = await G(`(() => {
 check(parts.s1 && parts.s4 && parts.s20, 'units hang at stations 1, 4 and 20');
 await stand(7, -45, PI / 2 - 0.2, 0.08, 15);
 await shot('4-body-shop');
+await place('bodies');
 await stand(7, -88, PI / 2 - 0.2, 0.05, 15);
 await shot('5-arm-line');
+await place('arms');
 await stand(7, -130, PI / 2 - 0.2, 0.0, 15);
 await shot('6-leg-line');
+await place('legs');
 await stand(8, -165, PI / 2 - 0.35, 0.02, 15);
 await shot('7-test-paint');
+await place('finish');
 await stand(6.5, -170, PI / 2 + 0.6, 0.02, 15);
 await shot('8-release');
 check(await G('g.foundry.log.finish && g.foundry.log.legs && g.foundry.log.arms && g.foundry.log.bodies'), 'every shop is found on the way');
+await stand(18, -186, 0.6, 0, 6);
+await place('apron');
 // the units cross the apron in single file per line: none of them overlap
 const tight = await G(`(() => { const L = g.foundry.lines; let min = 99; for (let s = 0; s < 12; s += 0.25) { L.update(g.foundry.clock + s, null); const w = L.robots.filter((r) => r.post && r.feetY > -0.5); for (let i = 0; i < w.length; i++) for (let j = i + 1; j < w.length; j++) min = Math.min(min, Math.hypot(w[i].x - w[j].x, w[i].z - w[j].z)); } return min; })()`);
 check(tight > 1.3, `finished units never overlap (closest pair ${tight.toFixed(2)} m apart)`);
@@ -152,6 +182,41 @@ check(await G('g.controls.pos.x > 5'), 'the fence keeps you off the line');
 await G('(() => { g.controls.teleport(20, -195, 0); g.controls.walkTo([{ x: 20, z: -210 }]); })()');
 await frames(150);
 check(await G('g.controls.pos.z > -200'), 'the railing at the ledge holds');
+
+// auto-walks go round the columns and machines (run the controls on by hand: rendering is slow here)
+const walk = (x0, z0, x1, z1) => G(`(() => { const c = g.controls; c.teleport(${x0}, ${z0}, 0); c.walkTo([{ x: ${x1}, z: ${z1} }]); let s = 0; while (c.route && s < 90) { c.update(0.05); s += 0.05; } return { off: Math.hypot(c.pos.x - ${x1}, c.pos.z - ${z1}), s }; })()`);
+for (const [n, ...w] of [['a column', 19, 8, 19, -10], ['the furnace', 28, -42, 28, -66], ['the length of the hall', 12, 14, 6.5, -240]]) {
+    const r = await walk(...w);
+    check(r.off < 0.5, `a click past ${n} walks you there (${r.s.toFixed(0)} s, ${r.off.toFixed(2)} m off)`);
+}
+// what is behind the camera is not drawn
+const drawn = await G(`(() => { const f = g.foundry, L = f.lines, n = () => Object.values(L.inst).reduce((a, i) => a + i.mesh.count, 0); L.update(f.clock, null); const all = n(); const c = g.camera; c.position.set(7, 1.65, -60); c.rotation.set(0, Math.PI / 2, 0, 'YXZ'); f.update(0, 0, c); return { all, seen: n() }; })()`);
+check(drawn.seen > 50 && drawn.seen < drawn.all * 0.5, `only the units in view are drawn (${drawn.seen} of ${drawn.all} parts)`);
+// the furnaces' fires show in front of their doors, and the EXIT sign stands clear of its board
+const seenAt = (from, dir) => page.evaluate(async ([from, dir]) => {
+    const T = await import('three'), g = window.__garden;
+    const hits = new T.Raycaster(new T.Vector3(...from), new T.Vector3(...dir), 0, 60).intersectObject(g.foundry.scene, true).filter((h) => h.object.isMesh && !h.object.isInstancedMesh && !h.object.material.transparent);
+    return hits.slice(0, 2).map((h) => ({ d: h.distance, glow: h.object.material === g.foundry.hall.mats.furnace }));
+}, [from, dir]);
+check((await seenAt([-65, 3.2, -13.5], [-1, 0, 0]))[0].glow, 'the furnaces glow');
+const sg = await seenAt([4, 12.5, -240], [0, 0, -1]);
+check(sg[1].d - sg[0].d > 0.04, `the EXIT sign stands off its board (${(sg[1].d - sg[0].d).toFixed(2)} m)`);
+
+// ---------------------------------------------------------------- the overtime lever
+await stand(23.5, -165, -PI / 2, 0, 10);
+const aim = (x, y, z) => page.evaluate(([x, y, z]) => {
+    const g = window.__garden;
+    const p = new g.camera.position.constructor(x, y, z).project(g.camera);
+    return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight };
+}, [x, y, z]);
+const lv = await aim(26.7, 0.7, -164.8);
+await page.mouse.move(lv.x, lv.y);
+await frames(6);
+check(/overtime/i.test(await page.evaluate(() => document.querySelector('#tooltip')?.textContent ?? '')), 'the control desk has an overtime lever');
+await shot('8b-desk');
+check(await clickFor(lv, 'g.foundry.overtime > 0'), 'clicking it pulls it');
+const ot = await G(`(() => { const f = g.foundry, c = g.camera; for (let i = 0; i < 40; i++) f.update(0.05, 0, c); const a = f.clock; for (let i = 0; i < 20; i++) f.update(0.05, 0, c); const fast = f.clock - a; for (let i = 0; i < 600; i++) f.update(0.05, 0, c); const b = f.clock; for (let i = 0; i < 20; i++) f.update(0.05, 0, c); return { fast, slow: f.clock - b }; })()`);
+check(ot.fast > 1.9 && ot.slow < 1.01, `pulling it hurries the lines (${ot.fast.toFixed(2)}x), and they settle again (${ot.slow.toFixed(2)}x)`);
 
 // ---------------------------------------------------------------- the pit
 // wait for a main-line unit to be near the gap, then watch from the catwalk
@@ -167,7 +232,9 @@ const fallAt = await G(`(() => {
 })()`);
 check(!!fallAt, 'a finished unit walks out along the gangway towards the exit, as far as the gap');
 check(await G('g.foundry.lines.lines.length === 3 && !!g.foundry.lines.sarge'), 'three lines feed one walkway, and the quartermaster stands beside it');
-check(await G('g.foundry.lines.rifleBody.mesh.count >= 5'), `units past the quartermaster carry laser rifles (${await G('g.foundry.lines.rifleBody.mesh.count')})`);
+// (again the whole hall, not the camera's view)
+const rifles = await G('(g.foundry.lines.update(g.foundry.clock, null), g.foundry.lines.rifleBody.mesh.count)');
+check(rifles >= 5, `units past the quartermaster carry laser rifles (${rifles})`);
 const lanes = await G(`(() => { const ids = new Set(g.foundry.lines.robots.filter((r) => r.post && r.z < -200 && r.feetY > -0.5).map((r) => r.line.id)); return ids.size; })()`);
 check(lanes === 3, 'units from all three lines share the walkway');
 await stand(6.5, -206, 0.12, -0.08, 10);
@@ -180,7 +247,7 @@ await frames(30);
 await stand(4.0, -242, 0.67, -0.75, 10);
 await frames(10);
 await shot('11-lava');
-check(await G('g.foundry.log.pit'), 'the pit is found');
+await place('pit');
 const burned = await G(`(() => g.foundry.lines.robots.some((r) => r.post && r.y < -10))()`);
 check(burned, 'and units are burning in the lava below');
 const count = await G('Number(document.getElementById("fd-count").textContent.replace(/[^0-9]/g, ""))');
@@ -212,8 +279,14 @@ check(await G('Math.hypot(g.controls.pos.x - g.works.liftOut.x, g.controls.pos.z
 check(await G('document.getElementById("foundry-hud").hidden'), 'the Foundry panel is put away');
 await shot('12-back');
 // and down again with the button the other way: the HUD's button
+// (having left in a rush: overtime on, and the loudspeakers in the middle of a glitch)
 await G('g.rideLift(true)');
 await until('g.roomKind === "foundry"', 300000);
+check(await G('g.foundry.ride.dur < 8'), 'the ride down is shorter once you have seen it');
+await G('(g.foundry.ride.t = 9.9)');
+await until('!g.foundry.busy', 300000);
+await G('(() => { const f = g.foundry; f._pullLever(); f.pa.jump(8); for (let i = 0; i < 48; i++) f.pa.update(0.1); f.pa.cutAt = 5; f.leave(); f.enter(g.controls, g.camera); })()');
+check(await G('g.foundry.overtime === 0 && g.foundry.pa.cutAt === 0 && g.foundry.pa.item === -1'), 'coming back finds the hall as it should be');
 await G('(g.foundry.ride.t = 9.9)');
 await until('!g.foundry.busy', 300000);
 await G('document.getElementById("fd-up").click()');
@@ -225,7 +298,13 @@ await G('g.rideLift(true)');
 await until('g.roomKind === "foundry"', 300000);
 await G('(g.foundry.ride.t = 9.9)');
 await until('!g.foundry.busy', 300000);
+// from the ledge, a click on the exit walks you out there: it is not a way to skip the hall
+await stand(6.5, -203, 0.1, 0.1, 8);
+const far = await aim(2, 12, -251.5);
+check(await clickFor(far, 'g.roomKind !== "foundry" || !!g.controls.route') && await G('g.roomKind === "foundry" && !g.foundry.ride'), 'clicking the exit from the ledge sets off along the catwalk');
 await stand(3.0, -242, 0, 0.18, 12);
+// by keyboard: Space at the rail, facing the door, is the same jump (stepped here in one go, then called off)
+check(await G(`(() => { const f = g.foundry, c = g.controls; dispatchEvent(new KeyboardEvent('keydown', { key: ' ' })); c.update(0.016); f.update(0.016, 0, g.camera); const dir = f.ride?.dir; f.ride = null; c.seated = false; c.teleport(3, -242, 0); c.pitch = 0.18; return dir; })()`) === 'leap', 'Space at the rail jumps it too');
 const ep = await page.evaluate(() => {
     const g = window.__garden;
     const p = new g.camera.position.constructor(0, 10, -251.5).project(g.camera);
@@ -235,8 +314,9 @@ await page.mouse.move(ep.x, ep.y);
 await frames(6);
 check(/exit/i.test(await page.evaluate(() => document.querySelector('#tooltip')?.textContent ?? '')), 'hovering the exit shows its card');
 await shot('13-exit');
-await page.mouse.click(ep.x, ep.y);
+check(await clickFor(ep, 'g.foundry.ride?.dir === "leap"'), 'clicking it from the end of the deck takes a running jump over the gap');
 await until('g.roomKind === "forest" && g.forest?.inside !== false', 300000);
+check(await G('!g.foundry.inside && !g.foundry.ride && g.foundry.log.out === true'), 'and the Foundry is put away behind you');
 check(true, 'clicking the exit takes you out into the Springwood');
 check(errors.length === 0, 'no errors' + (errors.length ? ': ' + errors.join('\n') : ''));
 await browser.close();
