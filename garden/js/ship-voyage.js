@@ -163,7 +163,8 @@ export class Voyage {
         const wp = new Parts(), cp = new Parts();
         wreckParts(wp);
         chest(cp, mats);
-        const wreck = wp.build(mats), box = cp.build(mats);
+        const flat = { castShadow: false, receiveShadow: false }; // out at sea, beyond the shadow map
+        const wreck = wp.build(mats, flat), box = cp.build(mats, flat);
         this.wrecks = Array.from({ length: WRECKS }, (_, i) => {
             const g = i ? wreck.clone() : wreck, c = i ? box.clone() : box;
             const flame = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8).scale(1, 1.4, 1), this.lantern);

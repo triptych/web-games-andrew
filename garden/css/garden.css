@@ -1616,7 +1616,8 @@ body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
 .helm-goal.bears .helm-arrow { color: #ffb050; }
 .helm-fire { background: linear-gradient(90deg, rgba(150, 40, 40, 0.92) var(--load, 100%), rgba(40, 14, 18, 0.88) var(--load, 100%)); border-color: #c0405a; color: #ffe9dc; }
 .helm-fire.bears:not(.loading) { border-color: #ffb050; box-shadow: 0 0 0 2px rgba(255, 176, 80, 0.55); }
-.helm-hud.auto .helm-fire { opacity: 0.35; }
+.helm-hud.auto .helm-fire, .helm-hud.home .helm-fire, .helm-hud.home #helm-down { opacity: 0.35; }
+@media (max-width: 480px) { .helm-top strong { font-size: 0.86rem; white-space: nowrap; } .helm-top { gap: 10px; padding: 7px 13px; } }
 .helm-pad { display: none; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
 .helm-btn { min-width: 58px; min-height: 58px; font-size: 1.3rem; display: grid; place-items: center; line-height: 1; background: rgba(18, 8, 14, 0.8); border-color: #c0405a; touch-action: none; user-select: none; }
 .helm-btn small { font-size: 0.6rem; letter-spacing: 0.04em; }

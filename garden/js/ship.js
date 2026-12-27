@@ -69,6 +69,7 @@ export class Ship {
         this.backT = 0;
         this.onEvent = null;
         this.warned = 0;
+        this._calm = matchMedia('(prefers-reduced-motion: reduce)');
         this._c = Math.cos(this.yaw);
         this._s = Math.sin(this.yaw);
         // the pier's unit vectors: out to sea, and the ship's side
@@ -660,7 +661,7 @@ export class Ship {
         this.heel = damp(this.heel, this.rudder * clamp(this.speed / MAX_SPEED, 0, 1) * 0.04, 1.2, dt);
         const yaw = this.yaw + rate * dt;
         const nx = this.pos.x - Math.sin(yaw) * this.speed * dt, nz = this.pos.z - Math.cos(yaw) * this.speed * dt;
-        if (toB < 60 || this._stuck > 20 || !this._blocked(nx, nz, yaw)) {
+        if (toB < 60 || this._stuck > 60 || !this._blocked(nx, nz, yaw)) {
             this.pos.x = nx; this.pos.z = nz; this.yaw = yaw;
         } else {
             // too close in to turn that way: back off the shoal, turning as the water allows
@@ -678,8 +679,8 @@ export class Ship {
                     while (far < 12 && !this._blocked(this.pos.x + sx * (far + 0.5), this.pos.z + sz * (far + 0.5), this.yaw)) far += 0.5;
                     if (far > best) best = far, dx = sx, dz = sz;
                 }
-                this.pos.x += dx * dt;
-                this.pos.z += dz * dt;
+                this.pos.x += dx * 2.2 * dt;
+                this.pos.z += dz * 2.2 * dt;
             }
         }
         if (toB < 2.2 && this.speed < 1.6) {
@@ -776,6 +777,10 @@ export class Ship {
             yaw = this.yaw + this.lookYaw;
             pitch = clamp(c.pitch, -0.9, 0.9) + this.pitch * 0.5;
             roll = this.roll * 0.55;
+        }
+        if (this._calm.matches) { // reduced motion: the horizon stays level, whatever the swell does
+            roll = 0;
+            if (!chase) pitch = clamp(c.pitch, -0.9, 0.9);
         }
         let k = 1, from = null;
         if (this._blend) {
@@ -975,7 +980,8 @@ export class Ship {
         const on = this.mode === 'sail' || this.mode === 'return' || this.mode === 'castoff';
         if (this.hud.hidden === on) this.hud.hidden = !on;
         if (!on) return;
-        this.hud.classList.toggle('auto', this.mode !== 'sail');
+        this.hud.classList.toggle('auto', this.mode === 'castoff');
+        this.hud.classList.toggle('home', this.mode === 'return');
         this.hud.classList.toggle('quiet', this.mode === 'return' || (this.mode === 'sail' && this.t > 25));
         const home = this.mode === 'return';
         if (this._homeLabel !== home) {
