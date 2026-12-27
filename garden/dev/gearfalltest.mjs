@@ -4,7 +4,7 @@
  * the Great Gear takes you down the ladder into the long hall, a wrong code is
  * refused and 1337 opens the vault door, and then the city: the dirt road, a
  * house in the outskirts (walked into), midtown, downtown, the crater and the
- * giant in it, by day and by night. Checks the city is rebuilt as you go and
+ * giant in it, by day and by night; the four memory cogs, and waking the giant. Checks the city is rebuilt as you go and
  * the old chunks are let go, that walls are solid, and climbs home. Fails on
  * any console or page error. Needs ?debug (the harness handle).
  *
@@ -58,6 +58,8 @@ const shot = async (name) => {
 };
 /** Where a world point lands on screen. */
 const screenOf = (expr) => page.evaluate(`(() => { const g = window.__garden; const p = (${expr}).clone(); p.project(g.camera); return { x: (p.x * 0.5 + 0.5) * innerWidth, y: (-p.y * 0.5 + 0.5) * innerHeight }; })()`);
+/** Play `sec` seconds at a steady 30 steps a second, however slowly this machine draws. */
+const step = (sec) => G(`(() => { for (let i = 0; i < ${sec} * 30 && g.city.inside; i++) { g.controls.update(1 / 30); g.city.update(1 / 30, i / 30, g.camera); } })()`);
 const inCity = 'g.below && g.roomKind === "city" && g.city?.inside';
 
 await page.goto(`${BASE}/index.html?debug&enter&pr=0.6&t=0.42`);
@@ -110,19 +112,45 @@ await shot('4-door-locked');
 check(await G('g.city.bunker.state') === 'locked', 'the vault door is locked');
 // try walking through it
 await G(`(() => { g.controls.teleport(0, ${kz} + 2, 0); g.controls.walkTo([{ x: 0, z: ${kz} - 6 }]); })()`);
-await frames(150);
+await step(5);
 check(await G(`g.controls.pos.z > ${kz} - 1.6`), 'and you cannot walk through it');
 await G('g.city.useKeypad()');
 await frames(5);
 check(await G('!document.getElementById("keypad").hidden'), 'the keypad opens');
+// The refusal shows for 1.4 s of real time, and thirty frames of software GL take longer than that: so
+// note everything the screen says as it says it, instead of looking once and hoping to be in time.
+await page.evaluate(() => {
+    const el = document.getElementById('kp-screen');
+    window.__kp = [];
+    new MutationObserver(() => window.__kp.push(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+});
+const said = (t) => page.waitForFunction((t) => window.__kp.includes(t), t, { timeout: 60000 });
 for (const k of '1234') await page.keyboard.press(k);
-await frames(30);
-check((await page.textContent('#kp-screen')).includes('DENIED'), 'a wrong code is refused');
-await shot('5-denied');
-await page.waitForTimeout(1300);
-for (const k of '1337') await page.keyboard.press(k);
-await frames(20);
-check((await page.textContent('#kp-screen')).includes('GRANTED'), '1337 is accepted');
+await said('ACCESS DENIED');
+check(await G('g.city.bunker.state') === 'locked', 'a wrong code is refused');
+await page.screenshot({ path: path.join(OUT, 'gearfall-5-denied.png'), timeout: 300000 });
+check(/copied it from H/.test(await page.textContent('.kp-hint')), 'having read the log, you are reminded what you copied from it');
+// the next code can be typed straight away: every digit counts, and an old timer must not wipe it
+const typed = await page.evaluate(() => {
+    const k = window.__garden.city.keypad, text = () => document.getElementById('kp-screen').textContent;
+    k._reset();
+    for (const d of '9999') k.press(d);
+    k._submit();
+    const refused = text();
+    for (const d of '133') k.press(d);
+    window.__kp.length = 0;
+    return [refused, text()];
+});
+check(typed[0] === 'ACCESS DENIED' && typed[1] === '1 3 3 \u00b7', `typing on straight after a refusal loses no digits (${typed.join(' -> ')})`);
+await page.waitForTimeout(1800);
+check(await page.textContent('#kp-screen') === '1 3 3 \u00b7', 'and the refusal running out does not wipe them');
+// taking a digit back before the fourth is entered cancels it
+await page.evaluate(() => { const k = window.__garden.city.keypad; k.press('8'); k.press('del'); });
+await page.waitForTimeout(600);
+check(await page.textContent('#kp-screen') === '1 3 3 \u00b7', 'a digit taken back at once is not entered');
+await page.keyboard.press('7');
+await said('ACCESS GRANTED');
+check(true, '1337 is accepted');
 await until('g.city.bunker.state === "opening"', 20000);
 await G(`(() => { g.controls.teleport(1.5, ${kz} + 14, 0.08); g.controls.pitch = 0.12; })()`);
 await page.waitForTimeout(3500);
@@ -132,15 +160,16 @@ check(true, 'the door opens');
 check(await G('JSON.parse(localStorage.getItem("garden.gearfallOpen"))'), 'and stays open next time');
 check(await G('g.city.log.door >= 1'), 'the door is in your log');
 await G(`(() => { g.controls.teleport(0, ${kz} + 6, 0); g.controls.walkTo([{ x: 0, z: ${kz} - 10 }]); })()`);
-await frames(240);
+await step(8);
 check(await G(`g.controls.pos.z < ${kz} - 4`), 'you can walk out through it');
 await shot('7-outside');
 
 // ---------------------------------------------------------------- the road and the city
-const visit = async (name, x, z, yaw, pitch = 0.02, n = 90) => {
+const visit = async (name, x, z, yaw, pitch = 0.02, n = 12) => {
     await G(`(() => { g.controls.teleport(${x}, ${z}, ${yaw}); g.controls.pitch = ${pitch}; })()`);
     await frames(10);
     await until('g.city.queue.length === 0', 240000);
+    await step(2);
     await frames(n);
     await shot(name);
 };
@@ -167,25 +196,14 @@ check(keys1.every((k) => !keys0.split(';').includes(k)) || keys1.length > 0, 'th
 check(await G('g.city.world.collidersNear(g.controls.pos.x, g.controls.pos.z) !== undefined'), 'colliders are there');
 // walls are solid: walk straight at the house's side wall from outside
 const side = { x: house.x + Math.cos(house.yaw) * (house.w / 2 + 2.5), z: house.z - Math.sin(house.yaw) * (house.w / 2 + 2.5) };
-await G(`(() => { g.controls.teleport(${side.x}, ${side.z}, 0); g.controls.walkTo([{ x: ${house.x}, z: ${house.z} }]); })()`);
-await frames(150);
+await G(`(() => { g.controls.teleport(${side.x}, ${side.z}, 0); g.controls.route = { points: [{ x: ${house.x}, z: ${house.z} }], i: 0, stuck: 0, best: Infinity, bestI: -1, replanned: true }; })()`);
+await step(5);
 const inside1 = await G(`(() => { const p = g.controls.pos; return Math.hypot(p.x - ${house.x}, p.z - ${house.z}); })()`);
 check(inside1 > house.w / 2 - 0.4, `the walls are solid (stopped ${inside1.toFixed(1)} m from the middle)`);
-// in through the front door
-await G(`(() => { const d = ${house.d / 2 + 2}; g.controls.teleport(${house.x} + ${fx} * d, ${house.z} + ${fz} * d, ${house.yaw}); })()`);
-await frames(5);
-const doorX = await G(`(() => { return 0; })()`);
-void doorX;
-// find the doorway along the front by trying to walk in at points across it
-let got = false;
-for (let u = -house.w / 2 + 1; u <= house.w / 2 - 1 && !got; u += 0.5) {
-    const sx = house.x + fx * (house.d / 2 + 1.5) + Math.cos(house.yaw) * u, sz = house.z + fz * (house.d / 2 + 1.5) - Math.sin(house.yaw) * u;
-    const tx = house.x + fx * (house.d / 2 - 1.5) + Math.cos(house.yaw) * u, tz = house.z + fz * (house.d / 2 - 1.5) - Math.sin(house.yaw) * u;
-    await G(`(() => { g.controls.teleport(${sx}, ${sz}, ${house.yaw}); g.controls.walkTo([{ x: ${tx}, z: ${tz} }]); })()`);
-    await frames(70);
-    got = await G(`g.city._inBuilding(g.controls.pos.x, g.controls.pos.z)`);
-}
-check(got, 'you can walk in through the front door');
+// in through the front door: one click's walk from the street to the middle of it finds the way by itself
+await G(`(() => { const d = ${house.d / 2 + 8}; g.controls.teleport(${house.x} + ${fx} * d, ${house.z} + ${fz} * d, ${house.yaw}); g.city._walk({ x: ${house.x}, z: ${house.z} }); })()`);
+await step(12);
+check(await G('g.city._inBuilding(g.controls.pos.x, g.controls.pos.z)'), 'you can walk in through the front door');
 await G(`(() => { g.controls.yaw = ${house.yaw}; g.controls.pitch = -0.1; })()`);
 await frames(40);
 await shot('10-house-inside');
@@ -196,14 +214,43 @@ await visit('12-downtown', -4, 250, 0.05, 0.22);
 check(await G('g.city.log.downtown >= 1'), 'downtown is in your log');
 const farthest = await G('(() => { const c = g.city, p = g.controls.pos, ci = Math.floor(p.x / 80), cj = Math.floor(p.z / 80); return Math.max(...[...c.chunks.values()].map((ch) => Math.hypot(ch.i - ci, ch.j - cj))); })()');
 check(farthest <= (await G('g.city.cfg.R')) + 1, 'old chunks are let go');
-await visit('13-crater-rim', 0, 125, 0, -0.08);
+await visit('13-crater-rim', 0, 112, 0, -0.08);   // (the crater begins at CLEAR_R, 118 m: 125 is still downtown)
 check(await G('g.city.log.crater >= 1'), 'the crater is in your log');
-await visit('14-robot', 6, 40, 0.15, 0.25, 60);
+await visit('14-robot', 6, 40, 0.15, 0.25);
 check(await G('g.city.log.robot >= 1'), 'and the giant in it');
 const rp = await screenOf('g.city.robot.hits[0].position');
 await page.mouse.click(rp.x, rp.y);
 await frames(10);
 check(await G('g.city.robot.wake > 0.5'), 'clicking the giant wakes it a little');
+
+// ---------------------------------------------------------------- the four memory cogs, and waking the giant
+check(!(await G('g.city.robot.awake')), 'without its cogs it does not wake');
+const ids = await G('g.city.cogs.list.map((c) => c.id)');
+check(ids.length === 4, 'there are four memory cogs');
+for (const [i, id] of ids.entries()) {
+    await G(`(() => { const c = g.city, k = c.cogs.list.find((q) => q.id === '${id}'), b = k.building;
+        const x = b ? b.x + Math.sin(b.yaw) * (b.d / 2 + 7) : k.x + 14, z = b ? b.z + Math.cos(b.yaw) * (b.d / 2 + 7) : k.z + 12;
+        g.controls.teleport(x, z, 0); c._chunks(g.controls.pos, true); c._walk({ x: k.x, z: k.z }); })()`);
+    await step(14);
+    check(await G('g.city.page.open') && (await G('g.city.cogs.have.size')) === i + 1, `walking in from the street to the cog (${id}) picks it up, and its page opens`);
+    if (i === 0) await shot('17-page');
+    await page.keyboard.press('Escape');
+    check(await G('g.controls.enabled && document.getElementById("city-page").hidden'), 'Esc folds the page away and you can walk again');
+}
+check(await G('JSON.parse(localStorage.getItem("garden.gearfallCogs")).length') === 4, 'the cogs are remembered');
+await G('(() => { g.controls.teleport(6, 40, 0.15); g.city._chunks(g.controls.pos, true); })()');
+await page.keyboard.press('Enter');
+check(await G('g.city.robot.awake'), 'Enter beside the giant gives them back, and it wakes');
+await step(8);
+check(await G('g.city.robot.rise === 1 && g.city.uni.uPower.value === 1'), 'its head comes up and the city lights itself');
+await visit('18-awake', 6, 40, 0.15, 0.3, 10);
+await G('g.city.ride("home")');
+await until('!g.city.riding', 60000);
+check(await G('g.controls.pos.z > 1380'), 'its palm carries you back to the ladder');
+await G('g.city.useKeypad()');
+await until('!g.city.riding', 60000);
+check(await G('Math.hypot(g.controls.pos.x, g.controls.pos.z) < 40'), 'and the keypad calls it to carry you to the crater');
+
 // night
 await G('g.sky.setTime ? g.sky.setTime(0.95) : (g.sky.time = 0.95)');
 await frames(30);
