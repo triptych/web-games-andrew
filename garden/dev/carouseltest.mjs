@@ -4,6 +4,9 @@
  * walks you over and climbs you on, the bell rings and it turns to the organ
  * (the music plays and the ambient score steps back), the creatures rise and
  * fall, a click slows it down and steps you off on the outside, Esc works too,
+ * typing in the library's search box or closing it with Esc does not end the
+ * ride, the ring arm's rings can be caught (the fourth is brass) and the ridden
+ * creatures are remembered, Enter climbs on from the keyboard,
  * and at night it lights up in colours and starts by itself for the midnight
  * fireworks. Screenshots along the way. Fails on any console or page error.
  * Needs ?debug (the harness handle).
@@ -51,6 +54,7 @@ page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.te
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + e.stack));
 
 const G = (expr) => page.evaluate(`(() => { const g = window.__garden; return ${expr}; })()`);
+// the garden's clock runs at most 0.05 s a frame, so on a busy machine a few seconds of ride can take minutes: wait long
 const until = (expr, timeout = 600000) => page.waitForFunction(`(() => { const g = window.__garden; return ${expr}; })()`, null, { timeout, polling: 100 });
 const frames = (n) => page.evaluate((n) => new Promise((res) => { let k = 0; const f = () => (++k >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 const shot = async (name) => {
@@ -106,12 +110,12 @@ if (!PHONE) {
 // click it from afar: walk over, then climb on
 const idx = await G(`g.pick(${sp.x}, ${sp.y})?.idx`);
 await click(sp);
-await until('g.carousel.busy', 300000);
+await until('g.carousel.busy');
 check(true, `clicking ${await G(`g.carousel.info(${idx}).name`)} walks over and climbs on`);
 check(await G('g.controls.seated'), 'the walker is seated');
-await until("g.carousel.ride?.phase === 'ride'", 60000);
+await until("g.carousel.ride?.phase === 'ride'");
 check(true, 'the climb ends in the saddle');
-await until('g.carousel.running', 60000);
+await until('g.carousel.running');
 check(true, 'the carousel starts to turn');
 await page.waitForTimeout(2500);
 const ride = await G('({ speed: g.carousel.speed, beat: g.carousel.music?.beatPos ?? -1, level: g.carousel.music?.level ?? 0, y: g.camera.position.y })');
@@ -138,11 +142,46 @@ await frames(3);
 await shot('3-ride-look');
 await G('g.controls.yaw = 0, g.controls.pitch = -0.08');
 
+if (!PHONE) {
+    // the library opens over the ride: what you type there, and the Esc that closes it, are not for the carousel
+    await page.keyboard.press('l');
+    await until("g.ui.open === 'library'");
+    await page.focus('#lib-search');
+    await page.keyboard.type('was d');
+    await page.keyboard.press('Escape');
+    await until('!g.ui.open');
+    check(await G("g.carousel.ride?.phase === 'ride'"), 'typing in the search box and closing it with Esc do not end the ride');
+}
+
+// the ring arm: hold the machine still just before it, so a slow frame can't carry you past
+await G(`(() => { const c = g.carousel; c.spin0 = c.spin; c.spin = () => {}; c.speed = 0.5;
+    c.theta += c.ring.ahead(c.riderAngle) - 0.6; c._place(); g.controls.yaw = 0; g.controls.pitch = -0.08; return 0; })()`);
+for (let k = 0; k < 4; k++) {
+    await until("g.carousel.ringInReach && g.carousel.ring.t > 0.5");
+    await frames(2);
+    if (k === 0) await shot('3-ring');
+    if (k === 3) check(await G('g.carousel.ring.isBrass && g.carousel.ring.mesh.material === g.carousel.ring.brass'), 'the fourth ring is brass');
+    if (k === 1 && !PHONE) await page.keyboard.press(' ');
+    else {
+        const rp = await G('(() => { const v = g.carousel.ring.mesh.position.clone().project(g.camera); return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight }; })()');
+        await click(rp);
+    }
+    await until(`g.carousel.ring.served === ${k + 1}`);
+    if (k === 0) check(await G("g.carousel.ride.phase === 'ride'"), 'clicking the ring catches it, and you ride on');
+}
+check(await G('g.carousel.gold > 0 && g.carousel.log.brass === 1'), 'the brass ring turns the lights to gold and is counted');
+const kept = await page.evaluate(() => JSON.parse(localStorage.getItem('garden.carousel')));
+check(kept.brass === 1 && kept.ridden.length === 1, `and remembered (${JSON.stringify(kept)})`);
+await G('(() => { const c = g.carousel; c.spin = c.spin0; delete c.spin0; c.ring.update(99, 0, 0, g.camera, false); return 0; })()');
+
 // a click asks to get off: it slows, then you step down outside it
+await until('!g.carousel.ringInReach'); // a click on the ring itself catches it instead
+await G('(g.controls.pitch = 0.9, 0)');          // look up at the ceiling: nothing there to catch
+await frames(2);
 await click({ x: PHONE ? 200 : 640, y: PHONE ? 400 : 360 });
-await until("g.carousel.ride?.phase === 'leave'", 60000);
+await until("g.carousel.ride?.phase === 'leave'");
 check(true, 'a click asks to get off');
-await until('!g.carousel.busy', 120000);
+await until('!g.carousel.busy');
 check(!(await G('g.controls.seated')), 'you step off and can walk');
 const off = await G(`Math.hypot(g.controls.pos.x - ${site.x}, g.controls.pos.z - ${site.z})`);
 check(off > 6.6 && off < 8.5, `on the paving outside the plinth (${off.toFixed(2)} m out)`);
@@ -150,23 +189,55 @@ check(await G('!g.carousel.running'), 'the carousel has stopped');
 await page.waitForTimeout(1600);
 check(await G('g.carousel.music.level < 0.02'), 'and the organ is quiet');
 
+// the far side: a creature behind the drum can't be picked through it, and climbing on goes round the machine
+const far = await G(`(() => { const c = g.carousel, a = c.creatures[2].a + c.theta + Math.PI;
+    const from = g.controls.pos.clone(), yaw = g.controls.yaw, cam = g.camera.position.clone();
+    const at = c.creatures[2].proxy.getWorldPosition(cam.clone()), eye = cam.clone().set(c.x + Math.sin(a) * 8, at.y, c.z + Math.cos(a) * 8);
+    const len = at.distanceTo(eye), dir = at.clone().sub(eye).normalize();
+    const hidden = c._behindDrum({ origin: eye, direction: dir }, len);
+    g.camera.position.copy(eye);
+    c.mount(2, g.camera, g.controls);
+    let near = 99, n = 0;
+    for (; c.ride.phase === 'mount' && n < 900; n++) {
+        c.spin(1 / 60); c.drive(1 / 60, g.camera, g.controls);
+        near = Math.min(near, Math.hypot(g.camera.position.x - c.x, g.camera.position.z - c.z));
+    }
+    c.abort(g.controls); c.speed = 0; c._place();
+    g.controls.teleport(from.x, from.z, yaw); g.camera.position.copy(cam);
+    return { hidden, near, sec: n / 60 }; })()`);
+check(far.hidden, 'a creature behind the centre drum is not picked through it');
+check(far.near > 4 && far.sec < 5, `climbing on from the far side goes round, not through (${far.near.toFixed(1)} m clear, ${far.sec.toFixed(1)} s)`);
+await frames(3);
+
 // on again from close by, and Esc to get off
 const near = await creatureAt(idx);
 sp = await project(near.x, near.y, near.z);
-check(sp.front, 'the creature is still in view');
+check(sp.front && sp.x > 0 && sp.x < (PHONE ? 390 : 1280), 'the creature is still in view');
+check(await G(`g.pick(${sp.x}, ${sp.y})?.idx`) === idx, 'and under the pointer');
 await click(sp);
-await until("g.carousel.ride?.phase === 'ride'", 60000);
+await until("g.carousel.ride?.phase === 'ride'");
 check(true, 'from close by a click climbs straight on');
 await page.waitForTimeout(1500);
 await page.keyboard.press('Escape');
-await until('!g.carousel.busy', 120000);
+await until('!g.carousel.busy');
 check(true, 'Esc gets you off as well');
 
+// the keyboard: Enter climbs onto the creature you face
+await frames(3);
+await page.keyboard.press('Enter');
+await until('g.carousel.busy');
+check(true, 'Enter climbs onto the creature you face');
+await page.keyboard.press('Escape');
+await until('!g.carousel.busy');
+check(true, 'and Esc on the way up steps straight off again');
+
 // the map can take you away mid-ride
-await click(sp);
-await until("g.carousel.ride?.phase === 'ride'", 60000);
+await frames(3);
+const again = await creatureAt(await G('g.carousel.facing(g.camera)'));
+await click(await project(again.x, again.y, again.z));
+await until("g.carousel.ride?.phase === 'ride'");
 await G('g.linkToGame(g.layout.games[0])');
-await until('!g.carousel.busy && !g.controls.seated', 30000);
+await until('!g.carousel.busy && !g.controls.seated');
 check(true, 'linking to a statue mid-ride lifts you off first');
 await page.waitForTimeout(800);
 
@@ -178,7 +249,7 @@ check(idle > 1.0, `after dark the bulbs glow (${idle.toFixed(2)})`);
 check(await G('!g.carousel.running'), 'but it stays still until somebody rides');
 await shot('4-night');
 await G('g.fireworks.start()');
-await until('g.carousel.running', 60000);
+await until('g.carousel.running');
 check(true, 'the midnight fireworks start it by itself');
 await page.waitForTimeout(2500);
 check(await G('g.carousel.music.beatPos > 1 && g.carousel.music.level > 0.1'), 'and the organ plays along');
@@ -188,9 +259,21 @@ await shot('5-fireworks');
 await G(`(g.controls.teleport(${site.x + Math.sin(face + 1.4) * 21}, ${site.z + Math.cos(face + 1.4) * 21}, ${face + 1.4}), g.controls.pitch = 0.3)`);
 await page.waitForTimeout(2000);
 await shot('6-fireworks-far');
-await until('!g.fireworks.active', 120000);
-await until('!g.carousel.running', 60000);
-check(true, 'after the show it winds down');
+// A show is about 25 s and the carousel plays on for 9 after it, in the garden's own time. That runs at most 0.05 s a
+// frame, so at the 1 to 3 frames a second of software rendering it is minutes of real time: play it out by hand instead.
+const end = await G(`(() => { const c = g.carousel, f = g.fireworks, dt = 1 / 30;
+    let T = 0, over = -1;
+    for (; T < 120 && (f.active || c.running); T += dt) {
+        f.update(dt, 600);
+        c.spin(dt);
+        c.update(dt, T, 1, g.camera, f.active, g.audio, true);
+        if (!f.active && over < 0) over = T;
+    }
+    return { over, stopped: T }; })()`);
+check(end.over >= 0 && end.over < 40, `the show ends (after ${end.over.toFixed(1)} s more)`);
+check(end.stopped - end.over > 3 && end.stopped - end.over < 15, `and the carousel winds down after it (${(end.stopped - end.over).toFixed(1)} s later)`);
+await frames(5);
+check(await G('!g.fireworks.active && !g.carousel.running'), 'and it stays stopped');
 
 await frames(10);
 check(errors.length === 0, 'no console or page errors' + (errors.length ? ': ' + errors.join('\n') : ''));
