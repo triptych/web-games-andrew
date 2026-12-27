@@ -227,17 +227,25 @@
 
     <!-- sailing the Black Nocturne from the wheel -->
     <div id="helm-hud" class="helm-hud" hidden>
+        <div class="helm-row">
         <div class="helm-top">
             <strong>&#9875; The Black Nocturne</strong>
             <span class="helm-speed" id="helm-speed">0 kn</span>
             <span class="helm-sails" title="Sails set"><i id="helm-sail"></i></span>
         </div>
-        <p class="helm-keys"><kbd>A</kbd><kbd>D</kbd> steer &middot; <kbd>W</kbd><kbd>S</kbd> sails &middot; <kbd>C</kbd> view &middot; <kbd>Esc</kbd> or back away (<kbd>S</kbd>) to return to the wharf</p>
+        <div class="helm-goal" id="helm-goal" hidden>
+            <span class="helm-arrow" id="helm-arrow" aria-hidden="true">&#11014;&#65038;</span>
+            <span id="helm-goal-text">Drowned lantern</span>
+            <span class="helm-haul" title="Chests aboard on this voyage">&#129689; <b id="helm-haul">0/5</b></span>
+        </div>
+        </div>
+        <p class="helm-keys"><kbd>A</kbd><kbd>D</kbd> steer &middot; <kbd>W</kbd><kbd>S</kbd> sails &middot; <kbd>Space</kbd> fire &middot; <kbd>C</kbd> view &middot; <kbd>Esc</kbd> home</p>
         <div class="helm-pad">
             <button id="helm-left" class="btn helm-btn" aria-label="Steer to port">&#9664;</button>
             <button id="helm-right" class="btn helm-btn" aria-label="Steer to starboard">&#9654;</button>
             <button id="helm-down" class="btn helm-btn" aria-label="Take in sail">&#9660;<small>Sails</small></button>
             <button id="helm-up" class="btn helm-btn" aria-label="Set more sail">&#9650;<small>Sails</small></button>
+            <button id="helm-fire" class="btn helm-return helm-fire" aria-label="Fire the broadside">&#128165; Fire</button>
             <button id="helm-view" class="btn helm-return" aria-label="Change the view">&#128065; View</button>
             <button id="helm-return" class="btn btn-primary helm-return">&#9875; Return</button>
         </div>

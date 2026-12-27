@@ -5,7 +5,9 @@
 // her motion). Stand behind the wheel and she casts off, backing out and
 // swinging round; then the helm is yours: A/D steer, W/S set the sails.
 // Esc, or backing away from the wheel, hands her to the autopilot, which
-// brings her home to the berth. The model is in ship-hull/rig/deck.js.
+// brings her home to the berth (Esc again skips the passage; steering takes the
+// helm back). The model is in ship-hull/rig/deck.js, and what she sails for,
+// the guns, the drowned lanterns and their chests, in ship-voyage.js.
 
 import * as THREE from 'three';
 import { TAU, clamp, lerp, damp, smoothstep, angleDiff, store } from './util.js';
@@ -16,9 +18,9 @@ import { buildHull, glassMaterial, glassTextures } from './ship-hull.js';
 import { buildDeck } from './ship-deck.js';
 import { buildRig } from './ship-rig.js';
 import { softDot } from './ship-textures.js';
+import { Voyage } from './ship-voyage.js';
 
 const $ = (id) => document.getElementById(id);
-const touch = () => matchMedia('(pointer: coarse)').matches;
 
 const MAX_SPEED = 10.5;
 const REVERSE = 3.2;       // casting off: m/s astern
@@ -30,7 +32,6 @@ const CHASE_D = 34, CHASE_H = 18;
 // points round the hull that must stay in deep water
 const HULL_PTS = [[0, -12.5], [0, -18.5], [-2.2, -9], [2.2, -9], [-3.7, -3], [3.7, -3], [-3.7, 3], [3.7, 3], [-2.8, 9], [2.8, 9], [0, 13.2]];
 
-const wrap = (a) => ((a % TAU) + TAU) % TAU;
 const pointSeg = (px, pz, ax, az, bx, bz) => {
     const dx = bx - ax, dz = bz - az, l2 = dx * dx + dz * dz || 1;
     const t = clamp(((px - ax) * dx + (pz - az) * dz) / l2, 0, 1);
@@ -119,6 +120,8 @@ export class Ship {
         group.rotation.set(0, berth.yaw, 0, 'YXZ');
         scene.add(group);
         this.anim = ctx.anim;
+        // the captain's chest stands on the main hatch
+        ctx.col.push({ x: 0, z: -3, r: 0.75 });
 
         // the gangplank: pulled in when she casts off
         const plank = (this.plank = new THREE.Group());
@@ -162,6 +165,7 @@ export class Ship {
         // ---- spray and wake
         this._wake();
         this._bats();
+        this.voyage = new Voyage(this, { scene, ui, audio, quality });
         this._ui();
         this._keys();
         this.update(0, 0, 0);
@@ -225,6 +229,14 @@ export class Ship {
             }
         }
         return false;
+    }
+
+    /** Is there deep water, clear of every dock, for r metres round (x, z)? */
+    openWater(x, z, r) {
+        const I = this.world.island;
+        if (this.obstacles.some((o) => pointSeg(x, z, o[0], o[1], o[2], o[3]) < o[4] + r)) return false;
+        for (let i = 0; i < 8; i++) if (I.heightAt(x + Math.sin((i / 8) * TAU) * r, z + Math.cos((i / 8) * TAU) * r) > -2.5) return false;
+        return true;
     }
 
     /** The planks under (x, z) on the gangplank, else -Infinity. */
@@ -313,9 +325,11 @@ export class Ship {
             this._helmWatch(dt, t);
             if (this._land) this._landGlide(dt);
         } else this._camera(dt);
+        this._skipping(dt);
+        this.voyage.update(dt, t, night);
         this._effects(dt, t);
         this._batsUpdate(dt, t, night);
-        this._hud(dt);
+        this._hud();
         this._sound(dt);
     }
 
@@ -331,7 +345,7 @@ export class Ship {
         const k = 1 - Math.exp(-dt * 1.5);
         const wantH = (bow + stern + port + star + mid * 2) / 6 + 0.12 + Math.sin(t * 0.7) * 0.03;
         const wantP = Math.atan2(bow - stern, 18) * 1.1 + Math.sin(t * 0.4 + 1) * 0.005;
-        const wantR = Math.atan2(star - port, 6.8) * 1.15 + Math.sin(t * 0.33) * 0.008 - this.heel;
+        const wantR = Math.atan2(star - port, 6.8) * 1.15 + Math.sin(t * 0.33) * 0.008 - this.heel + this.voyage.kick;
         if (dt === 0) {
             this.heave = wantH; this.pitch = wantP; this.roll = wantR;
         } else {
@@ -343,7 +357,6 @@ export class Ship {
 
     _plankUpdate(dt) {
         const wh = this.wharf;
-        const g = this.group;
         const out = this.mode === 'docked' || (this.mode === 'castoff' && this.t < 1.2);
         this.plankK = damp(this.plankK, out ? 1 : 0, 6, dt || 1);
         if (dt === 0) this.plankK = 1;
@@ -362,7 +375,6 @@ export class Ship {
         this.plank.position.copy(e.clone().add(bb).multiplyScalar(0.5)).add(V(0, 0.06, 0));
         this.plank.lookAt(this.plank.position.clone().add(d));
         this.plank.scale.set(1, 1, len);
-        void g;
     }
 
     // --------------------------------------------------------- the helm
@@ -406,6 +418,7 @@ export class Ship {
         this.dwell = 0;
         this._castS = 0;
         this.wantHome = false;
+        this._release();
         this._castYaw0 = this.yaw;
         this._arc = null;
         this._blend = { pos: this.camera.position.clone(), yaw: c.yaw, pitch: c.pitch, t: 0 };
@@ -416,6 +429,11 @@ export class Ship {
     _mode(m) {
         this.mode = m;
         this.t = 0;
+    }
+
+    /** Let go of every key and button (one held as the mode changes would otherwise stay down). */
+    _release() {
+        Object.assign(this.input, { left: false, right: false, up: false, down: false });
     }
 
     /** Back out from the berth, then swing round (stern-first) until she faces open sea. */
@@ -460,6 +478,7 @@ export class Ship {
             this.requestReturn();
             return;
         }
+        this.voyage.begin();
         this.onEvent?.('helm');
     }
 
@@ -473,26 +492,34 @@ export class Ship {
         const want = MAX_SPEED * Math.pow(this.sail, 0.85);
         this.speed = damp(this.speed, want, 0.55, dt);
         // she answers the helm slowly, and barely at all when stopped
-        const rate = -this.rudder * 0.44 * clamp(0.28 + this.speed / 5, 0.28, 1);
+        const rate = -this.rudder * 0.44 * clamp(0.4 + this.speed / 6, 0.4, 1);
         this.heel = damp(this.heel, this.rudder * clamp(this.speed / MAX_SPEED, 0, 1) * 0.04, 1.2, dt);
         const yaw = this.yaw + rate * dt;
         const nx = this.pos.x - Math.sin(yaw) * this.speed * dt, nz = this.pos.z - Math.cos(yaw) * this.speed * dt;
-        if (!this._blocked(nx, nz, yaw)) {
+        const rams = this.voyage.rams(nx, nz, yaw);
+        if (!rams && !this._blocked(nx, nz, yaw)) {
             this.pos.x = nx; this.pos.z = nz; this.yaw = yaw;
-        } else if (!this._blocked(this.pos.x, this.pos.z, yaw)) {
-            // turning in place is allowed, going on is not: she grinds to a halt (the sails can't push her through the shoal)
-            this.yaw = yaw;
-            this.speed = 0;
-            this._shoal(t);
         } else {
-            this.speed = 0;
-            this._shoal(t);
+            // she can't be driven on: she strikes, spills her wind and slides back a little, so there is always
+            // room to turn away (stopped dead with her bow aground she could neither turn nor back off)
+            if (this.speed > 0.4) {
+                this.voyage.thud();
+                this.sail = Math.min(this.sail, 0.3);
+                this.speed = -clamp(this.speed * 0.45, 1.4, 3);
+            } else this.speed = this.speed < 0 ? 0 : -0.8;
+            if (!this._blocked(this.pos.x, this.pos.z, yaw)) this.yaw = yaw;
+            this._shoal(t, rams);
         }
         // the edge of the sailing water: a bank of mist turns her back
         const r = Math.hypot(this.pos.x, this.pos.z);
         if (r > this.maxR - 25) {
             const toC = Math.atan2(-this.pos.x, -this.pos.z);
             this.yaw += clamp(angleDiff(this.yaw, toC), -0.2, 0.2) * dt * smoothstep(this.maxR - 25, this.maxR, r) * 2;
+            // (and holds her: a helm hard over used to beat the turn, and she sailed off for good)
+            if (r > this.maxR) {
+                this.pos.x *= this.maxR / r;
+                this.pos.z *= this.maxR / r;
+            }
             if (this.warned < t - 8) {
                 this.warned = t;
                 this.onEvent?.('mist');
@@ -505,25 +532,59 @@ export class Ship {
         } else this.backT = Math.max(0, this.backT - dt);
     }
 
-    _shoal(t) {
+    _shoal(t, wreck) {
         if (this.warned < t - 5) {
             this.warned = t;
-            this.onEvent?.('shoal');
+            if (wreck) this.ui.hint('Drowned timbers grind along her side · stand off and use the guns', 4000);
+            else this.onEvent?.('shoal');
         }
     }
 
     requestReturn() {
         // asked for while still casting off: she comes straight home once she is free of the wharf
-        if (this.mode === 'castoff') this.wantHome = true;
+        if (this.mode === 'castoff' && !this.wantHome) {
+            this.wantHome = true;
+            this.ui.hint('She will turn for home as soon as she is clear of the wharf', 5000);
+        }
+        // asked for again on the way home: skip the rest of the passage
+        if (this.mode === 'return' && this.t > 0.4 && !this._skip) {
+            this._skip = { t: 0 };
+            this.ui.fadeBlack(true);
+        }
         if (this.mode !== 'sail') return;
+        this._release();
+        this._stuck = 0;
         this._route();
         this._mode('return');
         this.onEvent?.('return');
     }
 
+    /** The passage home, skipped: fade out, lie at the berth, fade in. */
+    _skipping(dt) {
+        if (!this._skip) return;
+        this._skip.t += dt;
+        if (this._skip.t < 0.35) return;
+        this._skip = null;
+        if (this.mode === 'return') {
+            this._arrive();
+            this._land = null;
+        }
+        this.ui.fadeBlack(false);
+    }
+
+    /** Steering on the way home takes the helm back, while there is still sea room off the wharf. */
+    _takeBack() {
+        if (this.mode !== 'return' || this._skip || this.t < 0.5) return;
+        if (Math.hypot(this.pos.x - this.berth.x, this.pos.z - this.berth.z) < 75 || this._blocked(this.pos.x, this.pos.z, this.yaw)) return;
+        this.sail = Math.max(0.35, this.sail);
+        this.backT = 0;
+        this._mode('sail');
+        this.ui.hint('The helm is yours again', 3000);
+    }
+
     /** A path home: out to the safe ring if need be, round it, then in along the wharf's axis. */
     _route() {
-        const wh = this.wharf, o = this.o;
+        const wh = this.wharf;
         const berthLx = 7.5;
         const at = (lz, lx = berthLx) => wh.toW(lx, lz);
         const W1 = at(wh.shipC + 80), G = at(wh.shipC + 56), B = { x: this.berth.x, z: this.berth.z };
@@ -534,11 +595,21 @@ export class Ship {
         // already outside the ring and on the wharf's side, or open water all the way to the approach: go straight in
         const direct = (r0 > R - 4 && Math.abs(angleDiff(a0, a1)) < 0.25) || this._lineClear(this.pos, W1);
         if (!direct) {
-            if (r0 < R - 6) pts.push({ x: Math.sin(a0) * R, z: Math.cos(a0) * R });
-            const da = angleDiff(a0, a1);
+            let aOut = a0;
+            if (r0 < R - 6) {
+                // straight out if that is clear water; from a bay or behind a headland, the nearest bearing that is
+                for (let k = 0; k <= 30; k++) {
+                    const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.09;
+                    if (!this._lineClear(this.pos, { x: Math.sin(a) * R, z: Math.cos(a) * R })) continue;
+                    aOut = a;
+                    break;
+                }
+                pts.push({ x: Math.sin(aOut) * R, z: Math.cos(aOut) * R });
+            }
+            const da = angleDiff(aOut, a1);
             const n = Math.max(1, Math.ceil(Math.abs(da) / 0.12));
             for (let i = 1; i <= n; i++) {
-                const a = a0 + (da * i) / n;
+                const a = aOut + (da * i) / n;
                 const r = Math.max(R, r0 > R ? lerp(r0, R, Math.min(1, i / 3)) : R);
                 pts.push({ x: Math.sin(a) * r, z: Math.cos(a) * r });
             }
@@ -546,7 +617,6 @@ export class Ship {
         pts.push({ x: W1.x, z: W1.z }, { x: G.x, z: G.z }, B);
         this.path = pts;
         this.pathI = 1;
-        void o;
     }
 
     /** Is the sea open (deep, clear of the other docks) along a straight line from a to b, a ship's width either side? */
@@ -555,10 +625,12 @@ export class Ship {
         const dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
         const nx = -dz / len, nz = dx / len;
         for (let d = 0; d <= len; d += 5) {
-            for (const off of [0, -7, 7]) {
+            // she starts wherever she lies, perhaps close in: there it is only the water ahead that matters
+            const near = d < 16;
+            for (const off of near ? [0] : [0, -7, 7]) {
                 const x = a.x + (dx / len) * d + nx * off, z = a.z + (dz / len) * d + nz * off;
-                if (I.heightAt(x, z) > -2.5) return false;
-                for (const o of this.obstacles) if (pointSeg(x, z, o[0], o[1], o[2], o[3]) < o[4] + 6) return false;
+                if (I.heightAt(x, z) > (near ? -1.5 : -2.5)) return false;
+                for (const o of this.obstacles) if (pointSeg(x, z, o[0], o[1], o[2], o[3]) < o[4] + (near ? 0 : 6)) return false;
             }
         }
         return true;
@@ -569,7 +641,7 @@ export class Ship {
         const B = p[p.length - 1];
         // pure pursuit: aim at a point a little way along the path
         let i = this.pathI;
-        while (i < p.length - 1 && Math.hypot(p[i].x - this.pos.x, p[i].z - this.pos.z) < 18) i++;
+        while (i < p.length - 1 && Math.hypot(p[i].x - this.pos.x, p[i].z - this.pos.z) < 14) i++;
         this.pathI = i;
         const tgt = p[i];
         const want = Math.atan2(-(tgt.x - this.pos.x), -(tgt.z - this.pos.z));
@@ -577,16 +649,39 @@ export class Ship {
         const G = p[p.length - 2];
         const toG = Math.hypot(G.x - this.pos.x, G.z - this.pos.z);
         const nearEnd = i >= p.length - 1;
-        const targetV = nearEnd ? clamp(toB * 0.14, 0.7, 4) : i === p.length - 2 ? clamp(toG * 0.2 + 3.6, 3.6, 8) : 8;
+        const err = angleDiff(this.yaw, want);
+        // pointing the wrong way she comes about first, slowly, so the turn stays small
+        const about = i < p.length - 2 ? lerp(1, 0.15, smoothstep(0.5, 1.5, Math.abs(err))) : 1;
+        const targetV = about * (nearEnd ? clamp(toB * 0.14, 0.7, 4) : i === p.length - 2 ? clamp(toG * 0.2 + 3.6, 3.6, 8) : 8);
         this.speed = damp(this.speed, targetV, 1.1, dt);
         this.sail = clamp(this.speed / MAX_SPEED, 0, 1);
-        const err = angleDiff(this.yaw, want);
         const rate = clamp(err * 1.4, -0.5, 0.5);
         this.rudder = damp(this.rudder, -clamp(rate / 0.44, -1, 1), 3, dt);
         this.heel = damp(this.heel, this.rudder * clamp(this.speed / MAX_SPEED, 0, 1) * 0.04, 1.2, dt);
-        this.yaw += rate * dt;
-        this.pos.x -= Math.sin(this.yaw) * this.speed * dt;
-        this.pos.z -= Math.cos(this.yaw) * this.speed * dt;
+        const yaw = this.yaw + rate * dt;
+        const nx = this.pos.x - Math.sin(yaw) * this.speed * dt, nz = this.pos.z - Math.cos(yaw) * this.speed * dt;
+        if (toB < 60 || this._stuck > 20 || !this._blocked(nx, nz, yaw)) {
+            this.pos.x = nx; this.pos.z = nz; this.yaw = yaw;
+        } else {
+            // too close in to turn that way: back off the shoal, turning as the water allows
+            this._stuck += dt;
+            const bx = this.pos.x + Math.sin(this.yaw) * 1.5 * dt, bz = this.pos.z + Math.cos(this.yaw) * 1.5 * dt;
+            this.speed = 0;
+            if (!this._blocked(this.pos.x, this.pos.z, yaw)) this.yaw = yaw;
+            else if (!this._blocked(bx, bz, this.yaw)) { this.pos.x = bx; this.pos.z = bz; }
+            else {
+                // wedged bow and stern: the swell sets her off sideways, whichever way the water stays open longest
+                let best = 0, dx = 0, dz = 0;
+                for (let k = 0; k < 16; k++) {
+                    const a = (k / 16) * TAU, sx = Math.sin(a), sz = Math.cos(a);
+                    let far = 0;
+                    while (far < 12 && !this._blocked(this.pos.x + sx * (far + 0.5), this.pos.z + sz * (far + 0.5), this.yaw)) far += 0.5;
+                    if (far > best) best = far, dx = sx, dz = sz;
+                }
+                this.pos.x += dx * dt;
+                this.pos.z += dz * dt;
+            }
+        }
         if (toB < 2.2 && this.speed < 1.6) {
             // the last stretch: ease onto the berth
             const k = 1 - Math.exp(-dt * 2.2);
@@ -605,6 +700,8 @@ export class Ship {
         this.speed = 0; this.sail = 0; this.rudder = 0; this.heel = 0;
         this._c = Math.cos(this.yaw); this._s = Math.sin(this.yaw);
         this._mode('docked');
+        this._release();
+        const news = this.voyage.end();
         this.plankK = 0.01;
         this.group.position.set(this.pos.x, this.heave, this.pos.z);
         this.group.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ');
@@ -621,6 +718,7 @@ export class Ship {
         this.dwell = 0;
         this.world.nav?.reset();
         this.onEvent?.('moored');
+        if (news) this.ui.hint(`Moored · ${news} · the captain’s chest is open on the main hatch`, 10000);
     }
 
     // ---------------------------------------------------------- the camera
@@ -810,28 +908,40 @@ export class Ship {
 
     _keys() {
         const set = (e, down) => {
-            if (this.mode === 'docked') return;
+            if (down && this.mode === 'docked') return;
             const k = e.key.toLowerCase();
             const inp = this.input;
             if ((k === 'c' || k === 'v') && !e.ctrlKey && !e.metaKey && !e.altKey) {
                 if (down && !e.repeat) this.toggleView();
                 return;
             }
-            if (this.mode === 'castoff') return;
+            if (down && this.mode === 'castoff') return;
+            if (k === ' ') {
+                // Space is the guns, even with the focus still on a button of the display
+                if (this.mode === 'docked' || (e.target.closest?.('button, a, select, summary') && !this.hud?.contains(e.target))) return;
+                e.preventDefault();
+                if (down && !e.repeat && !this.ui.blocking) this.voyage.fire();
+                return;
+            }
             if (k === 'a' || k === 'arrowleft' || k === 'q') inp.left = down;
             else if (k === 'd' || k === 'arrowright' || k === 'e') inp.right = down;
             else if (k === 'w' || k === 'arrowup') inp.up = down;
             else if (k === 's' || k === 'arrowdown') inp.down = down;
             else return;
-            if (k.startsWith('arrow')) e.preventDefault();
+            if (down && !e.repeat && !inp.down) this._takeBack();
+            if (down && k.startsWith('arrow')) e.preventDefault();
         };
+        // Esc with a panel open only closes the panel (which has already happened by the time our own listener runs)
+        let panel = false;
+        addEventListener('keydown', (e) => (panel = !!this.ui.open), true);
         addEventListener('keydown', (e) => {
             if (e.target.closest?.('input, textarea')) return;
-            if (e.key === 'Escape' && !this.ui.blocking && (this.mode === 'sail' || this.mode === 'castoff')) this.requestReturn();
-            else set(e, true);
+            if (e.key === 'Escape') {
+                if (!panel && !e.repeat) this.requestReturn();
+            } else set(e, true);
         });
         addEventListener('keyup', (e) => set(e, false));
-        addEventListener('blur', () => Object.assign(this.input, { left: false, right: false, up: false, down: false }));
+        addEventListener('blur', () => this._release());
     }
 
     _ui() {
@@ -844,7 +954,9 @@ export class Ship {
             if (!b) return;
             const on = (e) => {
                 e.preventDefault();
+                if (this.mode === 'castoff') return;
                 this.input[key] = true;
+                if (key !== 'down') this._takeBack();
             };
             const off = () => (this.input[key] = false);
             b.addEventListener('pointerdown', on);
@@ -858,16 +970,23 @@ export class Ship {
         $('helm-view')?.addEventListener('click', () => this.toggleView());
     }
 
-    _hud(dt) {
+    _hud() {
         if (!this.hud) return;
         const on = this.mode === 'sail' || this.mode === 'return' || this.mode === 'castoff';
         if (this.hud.hidden === on) this.hud.hidden = !on;
         if (!on) return;
         this.hud.classList.toggle('auto', this.mode !== 'sail');
+        this.hud.classList.toggle('quiet', this.mode === 'return' || (this.mode === 'sail' && this.t > 25));
+        const home = this.mode === 'return';
+        if (this._homeLabel !== home) {
+            this._homeLabel = home;
+            const b = $('helm-return');
+            if (b) b.textContent = home ? '\u23E9 Skip ahead' : '\u2693 Return';
+        }
+        this.voyage.hud(this.camera.rotation.y);
         const knots = Math.round(Math.abs(this.speed) * 1.94);
         if (this.speedEl) this.speedEl.textContent = `${knots} kn`;
         if (this.sailEl) this.sailEl.style.setProperty('--sail', `${Math.round(this.sail * 100)}%`);
-        void dt;
     }
 
     _sound(dt) {

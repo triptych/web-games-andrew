@@ -1577,8 +1577,12 @@ body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
     gap: 8px;
     justify-items: center;
     pointer-events: none;
-    width: min(94vw, 560px);
+    width: min(94vw, 680px);
 }
+.helm-row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+/* the keys are read once: they bow out so the sea stays in view */
+.helm-keys { transition: opacity 0.6s; }
+.helm-hud.quiet .helm-keys { display: none; }
 .helm-top {
     display: flex;
     align-items: center;
@@ -1603,6 +1607,16 @@ body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
     text-align: center;
 }
 .helm-keys kbd { margin: 0 2px; }
+/* the next drowned lantern or chest: which way, how far, and when the guns bear on it */
+.helm-goal { display: flex; align-items: center; gap: 10px; padding: 5px 14px; border-radius: 999px; background: rgba(8, 20, 20, 0.72); border: 1px solid rgba(109, 255, 200, 0.45); font-size: 0.98rem; color: #d8fff0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.helm-goal[hidden], .helm-arrow[hidden] { display: none; }
+.helm-arrow { display: inline-block; width: 1.2em; line-height: 1; text-align: center; font-size: 1.15rem; color: #6dffc8; }
+.helm-haul { padding-left: 10px; border-left: 1px solid rgba(255, 255, 255, 0.2); color: var(--gold-hi); }
+.helm-goal.bears { border-color: #ffb050; background: rgba(60, 22, 8, 0.82); color: #ffe6c0; }
+.helm-goal.bears .helm-arrow { color: #ffb050; }
+.helm-fire { background: linear-gradient(90deg, rgba(150, 40, 40, 0.92) var(--load, 100%), rgba(40, 14, 18, 0.88) var(--load, 100%)); border-color: #c0405a; color: #ffe9dc; }
+.helm-fire.bears:not(.loading) { border-color: #ffb050; box-shadow: 0 0 0 2px rgba(255, 176, 80, 0.55); }
+.helm-hud.auto .helm-fire { opacity: 0.35; }
 .helm-pad { display: none; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: center; pointer-events: auto; }
 .helm-btn { min-width: 58px; min-height: 58px; font-size: 1.3rem; display: grid; place-items: center; line-height: 1; background: rgba(18, 8, 14, 0.8); border-color: #c0405a; touch-action: none; user-select: none; }
 .helm-btn small { font-size: 0.6rem; letter-spacing: 0.04em; }
