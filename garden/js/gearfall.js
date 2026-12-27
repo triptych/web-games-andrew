@@ -23,6 +23,7 @@ import { clamp, damp, store, smoothstep, lerp, TAU } from './util.js';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
+const touch = () => matchMedia('(pointer: coarse)').matches;
 export const CODE = '1337';
 
 const TIER = {
@@ -392,7 +393,7 @@ export class Gearfall {
         }
         if (!this.keypadHint && Math.hypot(p.x - this.bunker.keypadAt.x, p.z - this.bunker.keypadAt.z) < 7 && this.bunker.state === 'locked') {
             this.keypadHint = true;
-            this.env.ui?.hint('The vault door is locked · a keypad glows on the post beside it · click it, or stand by it and press Enter, to enter a code', 7000);
+            this.env.ui?.hint(`The vault door is locked · a keypad glows on the post beside it · ${touch() ? 'tap it' : 'click it, or stand by it and press Enter,'} to enter a code`, 7000);
         }
 
         // where you are
@@ -616,7 +617,7 @@ export class Gearfall {
         this.sound?.robot();
         this.sound?.waking?.();
         this.env.ui?.zone('Unit 1337', 'wakes, and the lights come on', '#ffb050');
-        this.env.ui?.hint('The four cogs jump from your hands to their spindles. The head comes up. Behind you, window by window, the city lights itself · click its open palm and it will carry you', 14000);
+        this.env.ui?.hint(`The four cogs jump to their spindles, and window by window the city lights itself · ${touch() ? 'tap' : 'click'} its open palm and it will carry you`, 14000);
         this._dash(true);
     }
 

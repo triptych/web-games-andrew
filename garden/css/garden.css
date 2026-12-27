@@ -1466,6 +1466,13 @@ body:has(#claw-hud:not([hidden]), #bowl-hud:not([hidden])) .hint { opacity: 0; }
 .city-hud .fh-arrow span { color: #f0d8a8; }
 #city-arrow, .city-goal-arrow { rotate: -90deg; }
 .city-goal[hidden] { display: none; }
+@media (max-width: 560px) {
+    /* two short rows: where to go and the way home, then the count and the button */
+    .city-hud .fh-row { flex: 1 1 110px; }
+    .city-hud .city-goal { flex-basis: 45%; }
+    .city-hud .fh-row:not(:has(.fh-arrow)) { flex: 0 1 auto; }
+    .city-hud .fh-label { font-size: 0.6rem; letter-spacing: 0.05em; }
+}
 .city-hud .city-goal .fh-arrow { border-color: rgba(255, 176, 80, 0.8); }
 .city-hud .city-goal .fh-arrow span, .city-hud .city-goal .fh-label { color: #ffbe70; }
 
