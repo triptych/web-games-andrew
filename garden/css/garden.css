@@ -1649,6 +1649,8 @@ body:has(#helm-hud:not([hidden])) .hint { bottom: auto; top: calc(64px + var(--s
 .pilot-page .np-sign { text-align: right; font-size: 0.95rem; color: #5a3a2a; }
 @media (max-width: 560px) {
     .rocket-hud, .foundry-hud { width: auto; }
+    .foundry-hud { gap: 8px 18px; }
+    .fd-pa { bottom: calc(136px + var(--safe-b, 0px)); }   /* clear of a hint three lines deep */
     .rk-air { flex: 1 1 100%; }
     .rk-counts { gap: 12px; }
 }

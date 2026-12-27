@@ -414,8 +414,10 @@ export class Lines {
      * Pose and draw every robot, arm and hook for `time`.
      * @param {number} time the Foundry's clock, seconds
      * @param {THREE.Vector3} cam where the camera is (events far away are dropped)
+     * @param {THREE.Frustum} [view] what the camera sees: units, arms and hooks outside it are posed but not drawn
      */
-    update(time, cam) {
+    update(time, cam, view = null) {
+        this.view = view;
         const ev = this.events;
         for (const k in ev) ev[k].length = 0;
         this.robots.length = 0;
@@ -428,6 +430,14 @@ export class Lines {
         for (const i of Object.values(this.armInst)) i.end();
         this.time = time;
         return ev;
+    }
+
+    /** Is any of a ball of radius r at (x, y, z) in view? */
+    _seen(x, y, z, r) {
+        if (!this.view) return true;
+        _ball.center.set(x, y, z);
+        _ball.radius = r;
+        return this.view.intersectsSphere(_ball);
     }
 
     _line(line, time) {
@@ -519,7 +529,7 @@ export class Lines {
         if (k >= 25) glow.eyes = _c.copy(EYE_OFF).lerp(EYE_ON, 0.15);
         const pf = k < 25 ? 0 : k === 25 ? (moving ? 0 : smoothstep(0.15, 0.85, u)) : 1;
         _paint.copy(PRIMER).lerp(paintOf(n, _v3color), pf);
-        for (const pt of PARTS) {
+        if (this._seen(line.x, 2.2, z, 2.8)) for (const pt of PARTS) {
             if (pt.slot > k || (pt.slot === k && (moving || u < ATTACH_U))) continue;
             this._part(pt, bn, glow, 0);
         }
@@ -644,8 +654,10 @@ export class Lines {
             _paint.lerp(HOT, heat * 0.2);
             if (glow.eyes === EYE_ON) glow.eyes = _c.copy(EYE_ON).lerp(HOT, heat);
         }
-        for (const pt of PARTS) this._part(pt, bn, glow, heat);
-        if (rifle) this._rifle(this._carried(bn), heat);
+        if (this._seen(x, y + 1.6, z, 3)) {
+            for (const pt of PARTS) this._part(pt, bn, glow, heat);
+            if (rifle) this._rifle(this._carried(bn), heat);
+        }
         _v.setFromMatrixPosition(bn[B.CHEST]);
         this.robots.push({ line, serial: n, k: LAST + 1, post: true, x: _v.x, y: _v.y, z: _v.z, r: 1.7, tp, rifle, feetY: y });
     }
@@ -787,6 +799,7 @@ export class Lines {
             }
         }
         hookY = Math.min(hookY, yT - 0.6);
+        if (!this._seen(line.x, 6.5, z, 5)) return;
         _m.makeTranslation(line.x, yT, z);
         ai.trolley.push(_m);
         ai.wheels.push(_m);
@@ -810,6 +823,7 @@ export class Lines {
             const tool = TOOL[a.kind];
             let holding = false;
             const tip = a.tip;
+            const seen = this._seen(a.base.x, 2.2, a.base.z, 5);
             if (a.kind === 'place') {
                 const p0 = a.parts[0];
                 const attach = _v3.copy(this.centre[p0.id]).applyMatrix4(bn[p0.bone]);
@@ -833,9 +847,9 @@ export class Lines {
                     arc(tip, approach, above, ease((u - 0.7) / 0.3), 0.6);
                 }
                 // the part in its fingers, and the next one coming up through the feeder
-                if (holding) this._held(a, bn, attach, tip, _m2.identity());
+                if (holding && seen) this._held(a, bn, attach, tip, _m2.identity());
                 const rise = !moving && u >= 0.5 ? smoothstep(0.5, 0.8, u) : moving && s < 0.5 ? 1 : -1;
-                if (rise >= 0) this._held(a, bn, attach, _v3color2.copy(feedTop).setY(feedTop.y - 0.9 * (1 - rise)), null);
+                if (rise >= 0 && seen) this._held(a, bn, attach, _v3color2.copy(feedTop).setY(feedTop.y - 0.9 * (1 - rise)), null);
                 a.grip = damp1(a.grip, holding ? 0.1 : 1, 0.25);
             } else {
                 const target = _v3.copy(a.weldP).applyMatrix4(bn[a.bone]);
@@ -855,12 +869,12 @@ export class Lines {
                         tip.z += Math.cos(w) * 0.05 * Math.abs(a.out.x);
                         tip.y += Math.sin(w * 0.5) * 0.05;
                         this.events.welds.push({ line, x: tip.x, y: tip.y, z: tip.z, nx: a.out.x, nz: a.out.z });
-                    } else if (a.kind === 'torque') a.spin += 0.6;
+                    } else if (a.kind === 'torque') a.spin = T * 36;
                     else if (a.kind === 'probe') this.events.arcs.push({ line, a: tip.clone(), b: target.clone(), probe: true });
                 } else if (u < t1 + 0.06) tip.copy(near).lerp(approach, ease((u - t1) / 0.06));
                 else arc(tip, approach, rest, ease((u - t1 - 0.06) / (1 - t1 - 0.06)), 0.2);
             }
-            this._armPose(a, P, tip, tool);
+            if (seen) this._armPose(a, P, tip, tool);
         }
     }
 
@@ -968,6 +982,7 @@ function arc(out, a, b, t, lift) {
     return out;
 }
 
+const _ball = new THREE.Sphere();
 const damp1 = (a, b, k) => a + (b - a) * k;
 const _v3color = new THREE.Color();
 const _v3color2 = new THREE.Vector3();

@@ -78,6 +78,8 @@ export class FoundryPA {
         this.shown = 0;
         this.glitchStep = 0;
         this.corrupt = 0;
+        this.cutAt = 0;          // (left over from a glitch you walked out on, it cut the next voice short)
+        this.extra = null;       // an announcement out of turn
     }
 
     start() {
@@ -127,15 +129,44 @@ export class FoundryPA {
     /** For the test harness: jump to announcement `i` (8 is the worn-out end of the loop). */
     jump(i) {
         this._hush();
+        this.cutAt = 0;
+        this.extra = null;
         this.item = i - 1;
         this.t = 0;
         this.wait = 0.001;
+    }
+
+    /** Break in on the loop with one announcement; the loop picks up at its next line. */
+    announce(text) {
+        if (!this.on || this.item >= LINES.length) return false;
+        this._hush();
+        this.extra = { text, t: 0, spoken: false };
+        this.caption = '';
+        this.shown = 0;
+        this.env.sound?.paChime(false);
+        return true;
     }
 
     update(dt) {
         if (!this.on) return;
         const s = this.env.sound;
         if (this.quiet && this.synth?.speaking) this._hush();
+        if (this.extra) {
+            const x = this.extra;
+            x.t += dt;
+            this.t = 0;
+            if (!x.spoken && x.t >= CHIME) {
+                x.spoken = true;
+                this._say(x.text);
+                this.caption = x.text;
+            }
+            if (x.t > 11) {
+                this.extra = null;
+                this.caption = '';
+                this.wait = 4;
+            }
+            return this._show(dt);
+        }
         this.t += dt;
         if (this.item < 0 || this.item < LINES.length) {
             // between announcements

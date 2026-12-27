@@ -19,12 +19,17 @@ import { Hall, WALK, CATWALK, DECK, APRON, LIFT, X0, X1, Z_FAR, CEIL } from './f
 import { Particles, Arcs } from './foundry-fx.js';
 import { FoundryAudio } from './foundry-audio.js';
 import { FoundryPA } from './foundry-pa.js';
-import { clamp, lerp, smoothstep, store } from './util.js';
+import { NavGrid } from './nav.js';
+import { clamp, damp, lerp, smoothstep, store } from './util.js';
 
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
 const EYE = 1.65;
-const RIDE_TOP = 35, RIDE_DOWN = 10, RIDE_UP = 3.2;
+const RIDE_TOP = 35, RIDE_DOWN = 10, RIDE_AGAIN = 5.5, RIDE_UP = 3.2;
+const OVERTIME = 24, HURRY = 2;             // how long the desk's lever hurries the lines for, seconds, and how much
+const DESK = { x: 25.7, z: -164.4 };        // where you stand to pull it
+const LEAP = { x: 2.6, z: DECK.z0 + 0.6, land: { x: 0, z: -250.6 }, t: 1.25 };   // the deck's end, and the far side of the gap
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const TIER = {
     high: { sparks: 3000, mist: 900 },
@@ -37,7 +42,7 @@ export const PLACES = [
     { id: 'lift', name: 'The Robot Foundry', hud: 'The lift', sub: 'Down the lift from the Works · three lines that never stop', accent: '#ffb45a' },
     ...SHOPS,
     { id: 'apron', name: 'The Apron', sub: 'Where the three lines meet and file on to the one walkway', accent: '#ffd06a' },
-    { id: 'pit', name: 'The Way Out', sub: 'Over the lava to the exit · a rifle each from the quartermaster · mind the gap', accent: '#ff6a2a' },
+    { id: 'pit', name: 'The Way Out', sub: 'A rifle each from the quartermaster · mind the gap', accent: '#ff6a2a' },
 ];
 const PLACE = Object.fromEntries(PLACES.map((p) => [p.id, p]));
 
@@ -56,14 +61,17 @@ export class Foundry {
         this.env = env;
         this.cfg = TIER[env.quality?.tier] || TIER.high;
         this.inside = false;
-        this.clock = 0;
+        this.clock = 0;          // the lines' clock: overtime hurries it
+        this.now = 0;            // real seconds, for sparks and mist
+        this.rate = 1;
+        this.overtime = 0;
         const s = (this.scene = new THREE.Scene());
         const fog = new THREE.Color(0x2b2420);
         s.background = fog;
         s.fog = new THREE.FogExp2(fog, 0.0078);
         const pmrem = new THREE.PMREMGenerator(env.renderer);
         s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-        s.environmentIntensity = 0.32;
+        s.environmentIntensity = 0.5;
         pmrem.dispose();
 
         this.lines = new Lines(s);
@@ -95,7 +103,16 @@ export class Foundry {
                 return out;
             },
             onArrive: (r) => r?.then?.(),
+            paved: () => true,   // two hundred metres of good floor: hold your course and the stroll lengthens
         };
+        // Auto-walks find their way round the columns and machines. The units are left out: they move on.
+        // (The grid is square round the garden's middle by default; this one is slid along to cover the hall.)
+        const nav = new NavGrid({ island: this.world.island, walkHeight: () => 0, onDeck: () => false, collidersNear: () => [] }, 142);
+        nav.x0 = -150;
+        nav.z0 = -248;
+        this.world.nav = nav;
+        this.frustum = new THREE.Frustum();
+        this._vp = new THREE.Matrix4();
         // a first frame, so everything is in place before anyone looks
         this.lines.update(0, null);
         this.hall.update(0, 0);
@@ -128,10 +145,11 @@ export class Foundry {
     }
 
     _dom() {
-        this.dom = { root: $('foundry-hud'), where: $('fd-where'), count: $('fd-count'), up: $('fd-up') };
+        this.dom = { root: $('foundry-hud'), where: $('fd-where'), count: $('fd-count'), next: $('fd-next'), up: $('fd-up') };
         this.dom.up?.addEventListener('click', () => {
             this.env.audio?.click();
-            if (!this.ride) this.onExit?.();
+            // (on the way down too, if you change your mind)
+            if (!this.ride || this.ride.dir === 'down') this.onExit?.();
         });
     }
 
@@ -149,7 +167,11 @@ export class Foundry {
         this.armed = false;
         this.zone = null;
         this.zoneT = 0;
-        this.ride = { dir: 'down', t: 0 };
+        // the whole descent the first time; after that you know the view (and a click hurries it)
+        this.ride = { dir: 'down', t: 0, dur: calm() ? 2.5 : this.log.lift ? RIDE_AGAIN : RIDE_DOWN };
+        this.rate = 1;
+        this.overtime = 0;
+        this.found7 = PLACES.every((p) => this.log[p.id]);
         this.hall.setGate(0);
         this.hall.setCar(RIDE_TOP);
         if (this.dom.root) this.dom.root.hidden = false;
@@ -191,9 +213,10 @@ export class Foundry {
 
     _rideUpdate(dt, camera) {
         const r = this.ride, h = this.hall, c = this.controls;
-        r.t += dt;
+        if (r.dir === 'leap') return this._leapUpdate(dt, camera);
+        r.t += dt * (r.hurry ? 4 : 1);
         if (r.dir === 'down') {
-            const q = clamp(r.t / RIDE_DOWN, 0, 1);
+            const q = clamp(r.t / r.dur, 0, 1);
             const e = q < 0.5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
             h.setCar(lerp(RIDE_TOP, 0, e));
             this.sound?.liftMotor(q < 1 ? Math.min(1, Math.sin(Math.PI * q) * 1.6 + 0.3) : 0);
@@ -203,7 +226,7 @@ export class Foundry {
                     this.sound?.ding();
                     this.sound?.gate();
                 }
-                const g = clamp((r.t - RIDE_DOWN - 0.3) / 0.9, 0, 1);
+                const g = clamp((r.t - r.dur - 0.3) / 0.9, 0, 1);
                 h.setGate(g);
                 if (g >= 1) {
                     this.ride = null;
@@ -212,7 +235,7 @@ export class Foundry {
                     if (!this.hinted) {
                         this.hinted = true;
                         const touch = matchMedia('(pointer: coarse)').matches;
-                        this.env.ui?.hint(`The heads come first: follow the line down the hall to see what they become, and where they try to go · ${touch ? 'tap anything' : 'hover or click anything'} to see what it is · walk back into the lift, or Ride up, to go back`, 12000);
+                        this.env.ui?.hint(touch ? 'Follow the line down the hall · tap anything to see what it is' : 'Follow the line down the hall, and see where it leads · hover or click anything to see what it is', 9000);
                     }
                 }
             }
@@ -231,6 +254,69 @@ export class Foundry {
         camera.rotation.set(c.pitch, c.yaw, 0, 'YXZ');
     }
 
+    // ------------------------------------------------------------ the way out, and the overtime lever
+
+    /** To the exit: walk to the end of the deck, and from there a running jump over the gap. */
+    _toExit() {
+        const c = this.controls;
+        if (c.pos.z < DECK.z1 - 5 && c.pos.x < DECK.x1) return this._leap();
+        this.env.ui?.hint('To the end of the walkway, and then a running jump', 5000);
+        c.walkTo([{ x: 6.5, z: LEDGE_Z + 3 }, { x: 6.5, z: DECK.z1 - 0.5 }, { x: LEAP.x, z: LEAP.z }].filter((p) => p.z < c.pos.z));
+        c.route.then = () => this._leap();
+    }
+
+    _leap() {
+        const c = this.controls;
+        if (this.ride) return;
+        if (calm()) return this._outside();
+        c.route = null;
+        c.keys.clear();
+        c.air = c.airV = 0;
+        c.seated = true;
+        this.ride = { dir: 'leap', t: 0, x: c.pos.x, z: c.pos.z, yaw: c.yaw, pitch: c.pitch };
+        this.env.audio?.step(this.stepSurface());
+    }
+
+    _leapUpdate(dt, camera) {
+        const r = this.ride, c = this.controls, L = LEAP;
+        r.t += dt;
+        const q = clamp(r.t / L.t, 0, 1);
+        // off the deck, over the rail and the gap, and down on the far stub; the door fills the view
+        const turn = smoothstep(0, 0.35, q);
+        const want = Math.atan2(r.x - L.land.x, r.z - Z_FAR);
+        c.yaw = r.yaw + Math.atan2(Math.sin(want - r.yaw), Math.cos(want - r.yaw)) * turn;
+        c.pitch = lerp(r.pitch, 0.06, turn);
+        camera.position.set(lerp(r.x, L.land.x, q), EYE + 4 * 1.5 * q * (1 - q), lerp(r.z, L.land.z, q));
+        camera.rotation.set(c.pitch, c.yaw, 0, 'YXZ');
+        if (q >= 0.55 && !r.called) {
+            r.called = true;
+            this._outside();
+        }
+        // the door wouldn't open (something else was already taking us somewhere): back on the deck
+        if (r.t > L.t + 2.5) {
+            this.ride = null;
+            c.seated = false;
+            c.teleport(L.x, L.z, c.yaw);
+        }
+    }
+
+    _outside() {
+        if (!this.log.out) {
+            this.log.out = true;
+            store.set('foundryLog', this.log);
+        }
+        this.onForest?.();
+    }
+
+    /** The lever on the control desk: the lines run at double speed for a while. */
+    _pullLever() {
+        if (this.overtime > 0) return this.env.ui?.hint('The lines are already on overtime', 3000);
+        this.overtime = OVERTIME;
+        this.sound?.lever();
+        this.pa.announce('Overtime authorised. All units will be completed sooner. Morale will increase accordingly.');
+        this.env.ui?.hint('Overtime: all three lines at double speed', 4000);
+    }
+
     walkable(x, z) {
         const inMain = x > WALK.x0 && x < WALK.x1 && z > WALK.z0 && z < WALK.z1;
         const inR = (r) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
@@ -243,16 +329,23 @@ export class Foundry {
     // ------------------------------------------------------------ the frame
 
     update(dt, t, camera, viewportH = innerHeight) {
-        this.clock += dt;
+        this.overtime = Math.max(0, this.overtime - dt);
+        this.rate = damp(this.rate, this.overtime > 0 ? HURRY : 1, 2.5, dt);
+        this.clock += dt * this.rate;
+        this.now += dt;
         const time = this.clock;
-        const cam = this.cam.copy(camera.position);
+        const cam = this.cam;
         if (this.ride) this._rideUpdate(dt, camera);
         cam.copy(camera.position);
-        const ev = this.lines.update(time, cam);
-        this.hall.update(dt, time);
-        this._effects(ev, dt, time, cam);
-        this.sparks.update(time, viewportH);
-        this.mist.update(time, viewportH);
+        camera.updateMatrixWorld();
+        this.frustum.setFromProjectionMatrix(this._vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+        const ev = this.lines.update(time, cam, this.frustum);
+        this.hall.update(dt * this.rate, time);
+        this.leverA = damp(this.leverA ?? 0, this.overtime > 0 ? 1 : 0, 12, dt);
+        this.hall.lever.rotation.z = lerp(0.5, -0.55, this.leverA);
+        this._effects(ev, dt, this.now, cam);
+        this.sparks.update(this.now, viewportH);
+        this.mist.update(this.now, viewportH);
         // the counter, the desk's screens and the HUD
         const n = this.lines.despatched(time);
         this.hall.drawCounter(n);
@@ -262,8 +355,11 @@ export class Foundry {
         }
         if (Math.hypot(cam.x - 27, cam.z + 166) < 40) this.hall.drawScreens(time, this._info(n));
         if (!this.ride && this.controls?.enabled) {
-            this._where(cam);
+            this._where(cam, dt);
             this._liftCheck();
+            // or jump the rail yourself, at the end of the deck
+            const c = this.controls;
+            if (c.airV > 0 && c.pos.z < DECK.z0 + 1.6 && Math.cos(c.yaw) > 0.6) this._leap();
         }
         const pitNear = clamp(1 - (cam.z - (LEDGE_Z - 10)) / 60, 0, 1);
         this.sound?.update(pitNear);
@@ -275,12 +371,13 @@ export class Foundry {
     tick(dt) {
         if (this.inside) return;
         this.clock += dt;
+        this.now += dt;
         this.cam.set(11, 6.5, 9);
         const ev = this.lines.update(this.clock, this.cam);
         this.hall.update(dt, this.clock);
-        this._effects(ev, dt, this.clock, this.cam);
-        this.sparks.update(this.clock, 300);
-        this.mist.update(this.clock, 300);
+        this._effects(ev, dt, this.now, this.cam);
+        this.sparks.update(this.now, 300);
+        this.mist.update(this.now, 300);
     }
 
     /** For the test harness: run the hall's clock on by `s` seconds. */
@@ -406,24 +503,23 @@ export class Foundry {
             where: r.post ? 'walking' : `station ${String(r.k + 1).padStart(2, '0')}`,
             state: r.post ? (r.tp > T_TURN + r.line.tWalk ? 'LOST' : 'TO EXIT') : shopAt(r.k)?.name.replace('The ', '').toUpperCase() ?? '',
         }));
-        return { units, lines: this.lines.lines.map((l) => l.state), despatched: n, cycle: CYCLE };
+        return { units, lines: this.lines.lines.map((l) => l.state), despatched: n, cycle: CYCLE, overtime: Math.ceil(this.overtime) };
     }
 
     /** Which shop you are beside, for the banner and the HUD. */
-    _where(p) {
+    _where(p, dt) {
         let id;
         if (p.z < LEDGE_Z) id = 'pit';
         else if (p.z < STRIP_END) id = 'apron';
         else if (p.z > Z0 + 4) id = 'lift';
         else id = shopAt(clamp(Math.round((Z0 - p.z) / PITCH), 0, LAST))?.id ?? 'lift';
-        if (id === this.zoneNext) this.zoneT += 1 / 60;
+        if (id === this.zoneNext) this.zoneT += dt;   // (time, not frames: counted in frames, a slow machine never got there)
         else {
             this.zoneNext = id;
             this.zoneT = 0;
         }
         if (id !== this.zone && this.zoneT > 0.6) {
             this.zone = id;
-            const pl = PLACE[id];
             this._found(id);
         }
     }
@@ -432,10 +528,18 @@ export class Foundry {
         const pl = PLACE[id];
         if (!pl) return;
         if (this.dom.where) this.dom.where.textContent = pl.hud ?? pl.name;
+        if (this.dom.next) {
+            const i = PLACES.indexOf(pl);
+            this.dom.next.textContent = PLACES[i + 1]?.name ?? 'The exit';
+        }
         if (!quiet || !this.log[id]) this.env.ui?.zone(pl.name, pl.sub, pl.accent);
         if (!this.log[id]) {
             this.log[id] = true;
             store.set('foundryLog', this.log);
+            if (!this.found7 && PLACES.every((p) => this.log[p.id])) {
+                this.found7 = true;
+                setTimeout(() => this.inside && this.env.ui?.hint('You have walked the whole line, first head to last step · the way out is over the gap: click the door, or run and jump', 9000), 5200);
+            }
         }
     }
 
@@ -476,9 +580,16 @@ export class Foundry {
             const t = ex.distanceTo(o);
             if (t < 140 && (!best || t < best.t)) best = { type: 'exit', t };
         }
+        // the desk with its lever, and the machines along the walkway
+        for (const card of MACHINES) {
+            const at = ray.ray.intersectBox(card.box, _hit);
+            const t = at ? at.distanceTo(o) : Infinity;
+            if (t < 60 && (!best || t < best.t)) best = { type: 'machine', card, t };
+        }
         // the lift car
         const car = new THREE.Box3(new V3(LIFT.x - 1.7, this.hall.carY, LIFT.z - 1.7), new V3(LIFT.x + 1.7, this.hall.carY + 3.3, LIFT.z + 1.7));
-        const hit = ray.ray.intersectBox(car, new V3());
+        // (not from inside it: every click on the way out of the car would send you back up)
+        const hit = car.containsPoint(o) ? null : ray.ray.intersectBox(car, new V3());
         if (hit) {
             const t = hit.distanceTo(o);
             if (t < 60 && (!best || t < best.t)) best = { type: 'lift', t };
@@ -491,14 +602,22 @@ export class Foundry {
                 const tl = (LAVA_Y - o.y) / d.y;
                 const pl = o.clone().addScaledVector(d, tl);
                 if ((!best || tl < best.t) && pl.z > Z_FAR) return { type: 'lava', t: tl, point: pl };
-            } else if ((!best || t < best.t) && t < 80 && this.walkable(pt.x, pt.z)) return { type: 'ground', t, point: pt };
+            }            else if ((!best || t < best.t) && t < 80) {
+                if (this.walkable(pt.x, pt.z)) return { type: 'ground', t, point: pt };
+                // on the wrong side of a fence, or under a machine: as near as you can get
+                const nav = this.world.nav, c = nav.nearestOpen(pt.x, pt.z, 9);
+                if (c >= 0) return { type: 'ground', t, point: new V3(nav.cx(c), 0, nav.cz(c)) };
+            }
         }
         return best;
     }
 
     /** A click: walk there, look at a robot, take the lift. */
     tap(ray) {
-        if (this.ride) return null;
+        if (this.ride) {
+            if (this.ride.dir === 'down') this.ride.hurry = true;
+            return null;
+        }
         const h = this.pick(ray);
         if (!h) return null;
         const c = this.controls;
@@ -512,8 +631,14 @@ export class Foundry {
             this.env.ui?.hint(`${n.title}: ${n.desc}`, 5000);
         } else if (h.type === 'exit') {
             // the units never reach it, but you can: out into daylight, and the Springwood
-            this.env.audio?.click();
-            this.onForest?.();
+            this._toExit();
+        } else if (h.type === 'machine') {
+            if (!h.card.lever) this.env.ui?.hint(`${h.card.note.title}: ${h.card.note.desc}`, 5000);
+            else if (Math.hypot(c.pos.x - DESK.x, c.pos.z - DESK.z) < 4) this._pullLever();
+            else {
+                c.walkTo([{ x: DESK.x, z: DESK.z }], -Math.PI / 2);
+                c.route.then = () => this._pullLever();
+            }
         } else if (h.type === 'lava') this.env.ui?.hint('A stretch of the main gangway rusted through and fell in here, years ago. Nobody has mended it', 5000);
         return h;
     }
@@ -537,7 +662,8 @@ export class Foundry {
         if (!h) return null;
         if (h.type === 'robot') return this._robotNote(h.robot);
         if (h.type === 'sarge') return SARGE_NOTE;
-        if (h.type === 'exit') return { icon: '\u{1F6AA}', kicker: 'The far wall', title: 'The exit', desc: 'A door full of daylight, under a very large sign. Not one unit has ever reached it. You can.', cta: 'Click to step through →', accent: '#6aff9a' };
+        if (h.type === 'machine') return h.card.note;
+        if (h.type === 'exit') return { icon: '\u{1F6AA}', kicker: 'The far wall', title: 'The exit', desc: 'A door full of daylight, under a very large sign. Not one unit has ever reached it. You could jump the gap.', cta: 'Click to make a run for it →', accent: '#6aff9a' };
         if (h.type === 'lift') return { icon: '\u{1F6D7}', kicker: 'The lift', title: 'Up to the Works', desc: 'A brass cage on a lattice shaft that goes up through the roof to the machine hall under the clock tower.', cta: 'Click, or walk in →', accent: '#ffd98a' };
         if (h.type === 'lava') return { icon: '\u{1F30B}', kicker: 'The pit', title: 'Lava', desc: 'Fourteen metres below the gangways. Long ago a stretch of the walkway rusted through and fell in, and every unit heading for the exit walks straight into the gap.', accent: '#ff6a2a' };
         return null;
@@ -555,5 +681,14 @@ export class Foundry {
 // the exit door and its sign, for picking
 const EXIT_BOX = new THREE.Box3(new V3(-9.2, 0, Z_FAR - 0.5), new V3(9.2, 14.8, Z_FAR + 1.2));
 const _hit = new V3();
+const box = (x0, x1, y1, z0, z1) => new THREE.Box3(new V3(x0, 0, z0), new V3(x1, y1, z1));
+// the machines along the walkway, and the desk with its lever
+const MACHINES = [
+    { lever: true, box: box(26.5, 30.4, 5.9, -169.2, -162.8), note: { icon: '\u{1F579}\u{FE0F}', kicker: 'The control desk', title: 'The overtime lever', desc: 'Pull it, and all three lines run at double speed for a while. The walkway repair request has been open on the screen above for some years.', cta: 'Click to pull →', accent: '#ff8060' } },
+    { box: box(29.7, 31.5, 3.6, -27.8, -2.6), note: { icon: '\u{1F5C4}\u{FE0F}', kicker: 'Beside the head shop', title: 'Spare heads', desc: 'Sixty-three of them, in case. The sign says to take one only if you need one, and on the whole you do not.', accent: '#ffc46a' } },
+    { box: box(23.4, 32.4, 7, -57.6, -50.4), note: { icon: '\u{1F525}', kicker: 'Beside the body shop', title: 'The casting furnace', desc: 'A crucible tips molten steel into the chest moulds, one every fourteen seconds, and has not spilled a drop yet.', accent: '#ff9a52' } },
+    { box: box(26.7, 30.3, 9, -98.4, -92.4), note: { icon: '\u{1F528}', kicker: 'Beside the arm line', title: 'The stamping press', desc: 'It comes down every three seconds on a hot chest plate. The finished ones are stacked beside it.', accent: '#7fd0ff' } },
+    { box: box(30.4, 32.5, 11, -142.8, -133.2), note: { icon: '\u{2699}\u{FE0F}', kicker: 'Beside the leg line', title: 'The gear tower', desc: 'Five gears that turn one another, and nothing else. It was here before the lines, and nobody likes to stop it.', accent: '#9dff9a' } },
+];
 const SARGE_NOTE = { icon: '\u{1F396}\u{FE0F}', kicker: 'Beside the walkway, just short of the exit', title: 'The Quartermaster', desc: 'A big olive-drab unit with a crate of laser rifles, issuing one to every unit that marches past. It has never once looked up from the crate at the walkway ahead.', accent: '#a8c070' };
 export { STATIONS, LINES, MOVE, DWELL, SERIAL0, CEIL };

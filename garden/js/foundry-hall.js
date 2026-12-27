@@ -33,6 +33,7 @@ export const DECK = { x0: 1.75, x1: 8.4, z0: HOLE_Z0 + 2, z1: -231 };
 // the open floor past the ends of the lines, where their units cross to the walkway
 export const APRON = { x0: X0 + 4, x1: X1 - 4, z0: LEDGE_Z + 0.7, z1: STRIP_END - 1.5 };
 export const LIFT = { x: 12, z: 19, w: 3.2 };   // the car's middle; its gate faces -z
+const PLATE_M = 3.4;                             // metres the deck plate's picture covers
 const COLS_X = [-48, -17, 19, 49];
 const COLS_Z = [0, -36, -72, -108, -144, -180];
 
@@ -155,6 +156,40 @@ function wallTex() {
     return toTexture(c);
 }
 
+/** What shows through the exit: a hazy bright wood, the Springwood beyond. */
+function daylightTex() {
+    const n = 256, c = canvas(n), ctx = c.getContext('2d'), r = rng('springwood');
+    const sky = ctx.createLinearGradient(0, 0, 0, n);
+    sky.addColorStop(0, '#fff6d8');
+    sky.addColorStop(0.55, '#e6f2c0');
+    sky.addColorStop(1, '#9cc070');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, n, n);
+    // trunks, paler the farther off
+    for (let i = 0; i < 16; i++) {
+        const k = i / 16, w = 4 + k * 12, x = r() * n;
+        ctx.fillStyle = `rgba(${Math.round(150 - k * 60)},${Math.round(150 - k * 50)},${Math.round(105 - k * 50)},${0.3 + k * 0.35})`;
+        ctx.fillRect(x, 0, w, n * (0.68 + k * 0.2));
+    }
+    // leaves above, grass below
+    for (let i = 0; i < 260; i++) {
+        const top = i < 170;
+        ctx.fillStyle = `rgba(${90 + r() * 110},${150 + r() * 80},${60 + r() * 50},0.3)`;
+        ctx.beginPath();
+        ctx.arc(r() * n, top ? r() ** 1.6 * n * 0.5 : n * (0.82 + r() * 0.2), 5 + r() * 15, 0, TAU);
+        ctx.fill();
+    }
+    // the path out, and the glare
+    const path = ctx.createRadialGradient(n / 2, n * 0.62, 4, n / 2, n * 0.62, n * 0.5);
+    path.addColorStop(0, 'rgba(255,253,235,0.95)');
+    path.addColorStop(1, 'rgba(255,250,220,0)');
+    ctx.fillStyle = path;
+    ctx.fillRect(0, 0, n, n);
+    const t = toTexture(c);
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    return t;
+}
+
 export function signTexture(text, sub, { bg = '#15110c', fg = '#ffd98a', rule = '#d9b46a', w = 1024, h = 256 } = {}) {
     const c = canvas(w, h), ctx = c.getContext('2d');
     ctx.fillStyle = bg;
@@ -197,7 +232,7 @@ export class Hall {
         };
         this.mats = {
             floor: std({ map: rep(tex.concrete, 40, 64), roughness: 0.9, color: 0xb8b2aa }),
-            plate: std({ map: rep(tex.plate, 2.5, 60), roughness: 0.5, metalness: 0.7, color: 0x9aa0a6 }),
+            plate: std({ map: tex.plate, roughness: 0.5, metalness: 0.7, color: 0x9aa0a6 }),
             grate: std({ map: tex.grate, roughness: 0.6, metalness: 0.7, color: 0x9a9ea4 }),
             stripe: std({ map: tex.stripe, roughness: 0.7 }),
             wall: underglow(std({ map: rep(tex.wall, 18, 4), roughness: 0.95, color: 0x8a8580 }), LAVA_Y, 24, 1.4),
@@ -212,20 +247,21 @@ export class Hall {
             green: std({ color: 0x2f5a46, roughness: 0.5, metalness: 0.35 }),
             copper: std({ color: 0xc07a48, roughness: 0.35, metalness: 0.9 }),
             brass: std({ color: 0xd8b060, roughness: 0.3, metalness: 1.0 }),
-            brick: std({ color: 0x6a3a2a, roughness: 0.95, map: rep(tex.wall, 2, 2) }),
+            brick: std({ color: 0xb4644a, roughness: 0.95, map: rep(tex.wall, 2, 2) }),
             rail: std({ color: 0xc8ccd2, roughness: 0.3, metalness: 0.9 }),
             primer: std({ color: 0x8f9499, roughness: 0.45, metalness: 0.35 }),
             robotDark: std({ color: 0x2c2e33, roughness: 0.55, metalness: 0.6 }),
             eyeOff: std({ color: 0x0b0e12, roughness: 0.15, metalness: 0.2 }),
             lamp: std({ color: 0x302010, emissive: 0xffe2b0, emissiveIntensity: 3.0 }),
             fire: std({ color: 0x220800, emissive: 0xff6a1a, emissiveIntensity: 3.2, roughness: 0.8 }),
+            furnace: std({ color: 0x220800, emissive: 0xff6a1a, emissiveIntensity: 2.4, roughness: 0.8 }),
             window: std({ color: 0x201810, emissive: 0xffc77a, emissiveIntensity: 1.6 }),
             coil: std({ color: 0x8a5a30, roughness: 0.3, metalness: 0.9, emissive: 0x3060ff, emissiveIntensity: 0.15 }),
             glass: new THREE.MeshStandardMaterial({ color: 0x9fc0d0, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }),
             screen: std({ color: 0x050a0c, emissive: 0x2fd0a0, emissiveIntensity: 0.5 }),
             darkWood: std({ color: 0x6a5240, roughness: 0.85 }),
             rust: std({ color: 0x6e3b1c, roughness: 0.92, metalness: 0.35 }),
-            daylight: std({ color: 0x202020, emissive: 0xfff0d0, emissiveIntensity: 1.05 }),
+            daylight: std({ color: 0x101010, emissive: 0xffffff, emissiveMap: daylightTex(), emissiveIntensity: 1.25 }),
             rifleGlow: new THREE.MeshBasicMaterial({ color: new THREE.Color(0.4, 2.0, 3.0) }),
         };
         const b = new Batch({ cell: 48 });
@@ -291,7 +327,7 @@ export class Hall {
         }
         for (let x = X0 + 6; x < X1 - 2; x += 12) b.add('steel', new THREE.BoxGeometry(1.6, CEIL, 1.2), xf(x, CEIL / 2, Z_BACK - 0.6));
         // walkway lines painted on the floor
-        for (const x of [WALK.x0 + 0.2, WALK.x1 - 0.2]) b.add('yellow', new THREE.PlaneGeometry(0.16, WALK.z1 - WALK.z0).rotateX(-Math.PI / 2), xf(x, 0.012, (WALK.z1 + WALK.z0) / 2));
+        for (const x of [WALK.x0 + 0.2, WALK.x1 - 0.2]) b.add('yellow', new THREE.PlaneGeometry(0.16, WALK.z1 - STRIP_END).rotateX(-Math.PI / 2), xf(x, 0.012, (WALK.z1 + STRIP_END) / 2));
         for (let z = 4; z > LEDGE_Z + 10; z -= 18) {
             // chevrons pointing down the hall
             const chev = new THREE.Shape();
@@ -327,7 +363,7 @@ export class Hall {
             fall.position.set(x, LAVA_Y + h / 2, Z_FAR + 1.2);
             s.add(fall);
             // the mouth it pours from
-            b.add('iron', lathe([[w * 0.5 + 0.6, 0], [w * 0.5 + 0.6, 1.2], [w * 0.5, 1.2], [w * 0.5, 0]], 16, Math.PI, Math.PI).rotateX(Math.PI / 2), xf(x, top, Z_FAR + 0.4));
+            b.add('iron', lathe([[w * 0.5 + 0.6, 0], [w * 0.5 + 0.6, 1.2], [w * 0.5, 1.2], [w * 0.5, 0]], 16, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), xf(x, top, Z_FAR + 0.4));
             b.add('fire', new THREE.CircleGeometry(w * 0.5, 16, 0, Math.PI), xf(x, top, Z_FAR + 0.3));
         }
         // the far wall's girders and galleries, half lost in the heat
@@ -380,7 +416,7 @@ export class Hall {
     _line(b, line) {
         const x = line.x, H = LINE_HALF;
         const z0 = 16, z1 = STRIP_END, len = z0 - z1, zc = (z0 + z1) / 2;
-        b.add('plate', new THREE.PlaneGeometry(H * 2, len).rotateX(-Math.PI / 2), xf(x, 0.015, zc));
+        b.add('plate', tiled(new THREE.PlaneGeometry(H * 2, len).rotateX(-Math.PI / 2), PLATE_M), xf(x, 0.015, zc));
         for (const sd of [-1, 1]) {
             b.add('stripe', tiled(new THREE.BoxGeometry(0.3, 0.22, len), 0.7), xf(x + sd * (H + 0.15), 0.11, zc));
             // the fence
@@ -462,16 +498,42 @@ export class Hall {
 
     _gangways(b) {
         const W = 3.2, z0 = LEDGE_Z, z1 = GANGWAY_END, x = MERGE.x, r = rng('gap');
-        // across the apron, a lane painted for each line's units, all running in to the walkway
-        for (const line of LINES) {
-            for (const g of line.seg) {
-                if (g.az <= MERGE.z + 0.01) break;
-                const yaw = Math.atan2(g.dx, g.dz), mx = g.ax + (g.dx * g.len) / 2, mz = g.az + (g.dz * g.len) / 2;
-                b.add('plate', tiled(new THREE.BoxGeometry(2.2, 0.02, g.len + 2.2), 1.6), xf(mx, 0.01, mz, yaw));
-                for (const sd of [-1, 1]) b.add('yellow', new THREE.BoxGeometry(0.12, 0.025, g.len + 2.2), xf(mx + Math.cos(yaw) * sd * 1.1, 0.013, mz - Math.sin(yaw) * sd * 1.1, yaw));
-            }
+        // Across the apron, a lane painted for each line's units, all running in to the walkway. Each
+        // plate lies a hair above the last, so the corners where two overlap don't flicker, and a
+        // painted edge stops wherever it would run across another plate.
+        const plates = [];
+        for (const line of LINES) for (const g of line.seg) {
+            if (g.az <= MERGE.z + 0.01) break;
+            plates.push({ ...g, half: 1.1 });
         }
-        b.add('plate', tiled(new THREE.BoxGeometry(3.2, 0.02, MERGE.z - z0 + 2), 1.6), xf(x, 0.01, (MERGE.z + z0) / 2));
+        const mainLane = { ax: x, az: MERGE.z + 1, dx: 0, dz: -1, len: MERGE.z - z0 + 1, half: W / 2 };
+        const onPlate = (g, px, pz, over) => {
+            const u = (px - g.ax) * g.dx + (pz - g.az) * g.dz, v = Math.abs((px - g.ax) * g.dz - (pz - g.az) * g.dx);
+            return v < g.half - over && u > -over && u < g.len + over;
+        };
+        plates.forEach((g, i) => {
+            const yaw = Math.atan2(g.dx, g.dz), mx = g.ax + (g.dx * g.len) / 2, mz = g.az + (g.dz * g.len) / 2;
+            b.add('plate', tiled(new THREE.BoxGeometry(2.2, 0.02, g.len + 1.2), PLATE_M), xf(mx, 0.01 + i * 0.004, mz, yaw));
+            for (const sd of [-1, 1]) {
+                const at = (u) => [g.ax + g.dx * u + g.dz * sd * 1.1, g.az + g.dz * u - g.dx * sd * 1.1];
+                let from = null;
+                const step = 0.1;
+                for (let u = -0.6; u <= g.len + 0.6 + step; u += step) {
+                    const [px, pz] = at(u);
+                    const clear = u <= g.len + 0.6 && pz < STRIP_END && ![...plates, mainLane].some((o) => o !== g && onPlate(o, px, pz, 0.06));
+                    if (clear && from === null) from = u;
+                    else if (!clear && from !== null) {
+                        const len = u - step - from;
+                        if (len > 0.3) {
+                            const [cx, cz] = at(from + len / 2);
+                            b.add('yellow', new THREE.BoxGeometry(0.12, 0.05, len), xf(cx, 0.025, cz, yaw));
+                        }
+                        from = null;
+                    }
+                }
+            }
+        });
+        b.add('plate', tiled(new THREE.BoxGeometry(W, 0.02, mainLane.len), PLATE_M), xf(x, 0.01 + plates.length * 0.004, z0 + mainLane.len / 2));
         // the walkway itself, either side of the stretch that broke away
         const deckSide = (z) => z < CATWALK.z0 + 0.1 && z > DECK.z0 - 0.1;
         for (const [a, c] of [[z0, HOLE_Z0], [HOLE_Z1, z1]]) {
@@ -517,7 +579,7 @@ export class Hall {
         b.add('steel', new THREE.BoxGeometry(7.2, 0.7, 0.8), xf(x, 6.45, zd));
         b.add('daylight', new THREE.PlaneGeometry(6, 6.1), xf(x, 3.05, zd + 0.05));
         const exit = new THREE.Mesh(new THREE.PlaneGeometry(18, 6.2), new THREE.MeshBasicMaterial({ map: signTexture('EXIT', '→   this way out   →', { bg: '#0b6a2e', fg: '#f6fff8', rule: '#c8ffd8', w: 1024, h: 352 }), color: new THREE.Color(1.7, 1.7, 1.7) }));
-        exit.position.set(x, 11.6, zd + 0.15);
+        exit.position.set(x, 11.6, zd + 0.22);   // clear of its board, or the two flicker at a distance
         this.scene.add(exit);
         b.add('steel', new THREE.BoxGeometry(18.8, 7, 0.4), xf(x, 11.6, zd - 0.05));
         for (const sd of [-1, 1]) b.add('iron', new THREE.CylinderGeometry(0.05, 0.05, 8, 4), xf(x + sd * 8, 19, zd));
@@ -660,21 +722,12 @@ export class Hall {
         car.add(mesh(new THREE.BoxGeometry(0.06, 0.6, 0.3), m.iron, cw / 2 - 0.12, 1.4, 0.8));
         for (let i = 0; i < 2; i++) car.add(mesh(new THREE.CircleGeometry(0.05, 10).rotateY(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: i ? new THREE.Color(2.6, 0.5, 0.2) : new THREE.Color(0.4, 2.2, 0.6) }), cw / 2 - 0.16, 1.55 - i * 0.2, 0.8));
         // the folding gate on the open side
-        const gate = new THREE.Group();
-        // waist-high, so you can see out over it on the way down
-        for (let i = 0; i < 14; i++) {
-            const leaf = mesh(new THREE.BoxGeometry(0.03, 1.15, 0.03), m.brass, 0, 0.62, 0);
-            leaf.userData.i = i;
-            gate.add(leaf);
-        }
-        for (const y of [0.1, 0.62, 1.15]) {
-            const bar = mesh(new THREE.BoxGeometry(1, 0.04, 0.04), m.brass, 0, y, 0);
-            bar.userData.rail = true;
-            gate.add(bar);
-        }
+        // waist-high, so you can see out over it on the way down: 14 leaves and 3 rails, in one draw
+        const gate = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), m.brass, 17);
+        gate.frustumCulled = false;
         gate.position.set(0, 0, -cw / 2 + 0.05);
-        car.add(gate);
         mergeChildren(car);
+        car.add(gate);
         car.position.set(x, 0, z);
         this.scene.add(car);
         this.liftLight = new THREE.PointLight(0xffd8a0, 5, 8, 1.6);
@@ -711,12 +764,10 @@ export class Hall {
         const cw = LIFT.w, span = cw - 0.2;
         const shut = span, packed = 0.5;
         const width = lerp(shut, packed, open);
-        for (const c of this.gate.children) {
-            if (c.userData.rail) {
-                c.scale.x = width;
-                c.position.x = cw / 2 - 0.1 - width / 2;
-            } else c.position.x = cw / 2 - 0.1 - (c.userData.i / 13) * width;
-        }
+        const mt = this._gateM ??= new THREE.Matrix4();
+        for (let i = 0; i < 14; i++) this.gate.setMatrixAt(i, mt.makeScale(0.03, 1.15, 0.03).setPosition(cw / 2 - 0.1 - (i / 13) * width, 0.62, 0));
+        [0.1, 0.62, 1.15].forEach((y, i) => this.gate.setMatrixAt(14 + i, mt.makeScale(width, 0.04, 0.04).setPosition(cw / 2 - 0.1 - width / 2, y, 0)));
+        this.gate.instanceMatrix.needsUpdate = true;
         this.gateOpen = open;
     }
 
@@ -863,6 +914,18 @@ export class Hall {
             b.add('iron', new THREE.BoxGeometry(0.2, 2.6, 6.3), xf(x + 2.75, 4.6, z));
             b.add('steel', new THREE.BoxGeometry(0.3, 3.4, 0.3), xf(x + 2.8, 1.7, z - 2.5));
             b.add('steel', new THREE.BoxGeometry(0.3, 3.4, 0.3), xf(x + 2.8, 1.7, z + 2.5));
+            // the overtime lever, and its plate
+            const lever = new THREE.Group();
+            lever.add(mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 10).translate(0, 0.31, 0), m.rail));
+            lever.add(mesh(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: 0xc02a18, roughness: 0.35, emissive: 0xff3010, emissiveIntensity: 0.5 }), 0, 0.66, 0));
+            lever.position.set(x - 0.3, 1.1, z + 2.1);
+            this.scene.add(lever);
+            this.lever = lever;
+            b.add('iron', new THREE.BoxGeometry(0.5, 0.14, 0.3), xf(x - 0.3, 1.13, z + 2.1));
+            const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.33), new THREE.MeshBasicMaterial({ map: signTexture('OVERTIME', 'Pull to encourage', { fg: '#ffb08a', rule: '#d0482a', bg: '#1c0c08' }), color: new THREE.Color(1.2, 1.2, 1.2) }));
+            plate.position.set(x - 0.86, 0.72, z + 1.7);
+            plate.rotation.y = -Math.PI / 2;
+            this.scene.add(plate);
             this.block(x - 0.9, x + 0.9, z - 2.7, z + 2.7);
             this.block(x + 2.5, x + 3.1, z - 2.8, z + 2.8);
         }
@@ -906,11 +969,10 @@ export class Hall {
             mouth.lineTo(3, 3);
             mouth.absarc(0, 3, 3, 0, Math.PI, false);
             mouth.lineTo(-3, 0);
-            b.add('fire', new THREE.ShapeGeometry(mouth, 12).rotateY(Math.PI / 2), xf(x + 5.02, 1, z));
-            b.add('iron', new THREE.BoxGeometry(0.5, 7.6, 7.4), xf(x + 5.1, 4, z - 0.01, 0, 1, 1, 1));
+            b.add('iron', new THREE.BoxGeometry(0.5, 7.6, 7.4), xf(x + 5.1, 4, z));
+            b.add('furnace', new THREE.ShapeGeometry(mouth, 12).rotateY(Math.PI / 2), xf(x + 5.4, 1, z));
+            for (let i = -2; i <= 2; i++) b.add('iron', new THREE.BoxGeometry(0.16, 5.7 - Math.abs(i) * 0.55, 0.22), xf(x + 5.5, 3.8 - Math.abs(i) * 0.27, z + i * 1.05));
             for (const dz of [-5, 5]) b.add('iron', new THREE.CylinderGeometry(1, 1.2, CEIL - 14, 14), xf(x - 1, 14 + (CEIL - 14) / 2, z + dz));
-            this.flames ??= [];
-            this.flames.push({ x: x + 5.6, z });
         }
         // flywheels on the right wall
         for (const z of [-30, -90, -150]) {
@@ -1090,6 +1152,7 @@ export class Hall {
         for (const b of this.belts) b.map.offset.y = -((this.lines.lines[b.line].belt ?? 0) % 0.5) / 0.5;
         this.lava.material.uniforms.uTime.value = t;
         this.falls.uniforms.uTime.value = t;
+        this.mats.furnace.emissiveIntensity = 2.4 + 0.35 * Math.sin(t * 2.1) + 0.2 * Math.sin(t * 5.7);
         // the gantry cranes trundle up and down the hall, their trolleys back and forth
         for (const c of this.cranes) {
             const q = 0.5 - 0.5 * Math.cos(t * c.speed + c.phase);
@@ -1160,7 +1223,7 @@ export class Hall {
             ctx.fillStyle = '#04100c';
             ctx.fillRect(0, 0, w, h);
             ctx.fillStyle = '#0d2a1e';
-            ctx.fillRect(0, 0, w, 28);
+            ctx.fillRect(0, 0, w, s.kind === 'big' ? 48 : 28);
             ctx.font = '600 18px Menlo, Consolas, monospace';
             ctx.textBaseline = 'middle';
             ctx.fillStyle = '#7dff9b';
@@ -1205,12 +1268,12 @@ export class Hall {
                 });
             } else {
                 ctx.font = '700 30px "Cinzel", Georgia, serif';
-                mono('THE ROBOT FOUNDRY · PRODUCTION', 20, 16, '#ffd98a');
+                mono('THE ROBOT FOUNDRY · PRODUCTION', 20, 26, '#ffd98a');
                 ctx.font = '600 120px Menlo, Consolas, monospace';
                 mono(info.despatched.toLocaleString('en-GB'), 30, 150, '#ff9a3a');
                 ctx.font = '22px Menlo, Consolas, monospace';
                 mono('units completed to date', 36, 230, '#c8a868');
-                mono(`cycle ${info.cycle.toFixed(1)} s · 3 lines · 27 stations each`, 36, 270, '#7dff9b');
+                mono(info.overtime ? `OVERTIME · cycle ${(info.cycle / 2).toFixed(1)} s · ${info.overtime} s left` : `cycle ${info.cycle.toFixed(1)} s · 3 lines · 27 stations each`, 36, 270, info.overtime ? '#ffe08a' : '#7dff9b');
                 mono('reached the exit: 0   walkway repair request: OPEN', 36, 310, '#ff8060');
                 mono(`lava ${(1180 + Math.sin(t * 0.3) * 14).toFixed(0)} °C`, 36, 350, '#ff8060');
             }
