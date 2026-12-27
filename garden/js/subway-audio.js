@@ -20,10 +20,9 @@ export class SubwayAudio {
         const ctx = this.ctx;
         this.out = ctx.createGain();
         this.out.gain.value = 0;
-        this.out.connect(engine.master);
-        const send = ctx.createGain();
-        send.gain.value = 0.35;
-        this.out.connect(send).connect(engine.reverb);
+        this.send = ctx.createGain();
+        this.send.gain.value = 0.35;
+        this.send.connect(engine.reverb);
         const loop = (buf, filterType, freq, q = 0.7) => {
             const src = ctx.createBufferSource();
             src.buffer = buf;
@@ -143,6 +142,9 @@ export class SubwayAudio {
     start() {
         if (!this.ctx) return;
         this.on = true;
+        clearTimeout(this.unplug);
+        this.out.connect(this.e.master);
+        this.out.connect(this.send);
         this.out.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
         this.nextNote = this.ctx.currentTime + 2;
         this.nextBell = this.ctx.currentTime + 3;
@@ -152,6 +154,9 @@ export class SubwayAudio {
         if (!this.ctx) return;
         this.on = false;
         this.out.gain.setTargetAtTime(0, this.ctx.currentTime, 0.25);
+        // unplugged once it has faded, so sixty oscillators are not worked out for the rest of the visit
+        clearTimeout(this.unplug);
+        this.unplug = setTimeout(() => this.out.disconnect(), 2000);
     }
 
     /**
@@ -188,7 +193,9 @@ export class SubwayAudio {
             if (s.v > 2 && s.inTrain) this.clack(Math.min(1, s.v / 22));
         }
         // the busker plays a slow line while you are on the platform at Hearthside
-        if (s.buskerGain > 0.01 && t > this.nextNote) this.violin(t);
+        if (s.buskerGlad && !this.glad) this.nextNote = Math.min(this.nextNote, t + 0.8);
+        this.glad = !!s.buskerGlad;
+        if (s.buskerGain > 0.01 && t > this.nextNote) this.violin(t, this.glad);
         // glass bells and the odd drip
         if (t > this.nextBell && s.rot > 0.05) {
             const pent = [57, 60, 62, 64, 67, 69, 72, 74, 76, 79, 81];
@@ -262,16 +269,16 @@ export class SubwayAudio {
     }
 
     /** A wooden-bodied violin line: saw through a lowpass with vibrato, a few phrases then a rest. */
-    violin(t) {
+    violin(t, quick = false) {
         const ctx = this.ctx;
         const scale = [57, 60, 62, 64, 67, 69, 72];
         this.phrase = (this.phrase || 0) + 1;
-        const len = 3 + Math.floor(Math.random() * 3);
+        const len = (quick ? 9 : 3) + Math.floor(Math.random() * 3);
         let at = t + 0.1;
         let deg = Math.floor(Math.random() * scale.length);
         for (let i = 0; i < len; i++) {
             deg = Math.max(0, Math.min(scale.length - 1, deg + Math.floor(Math.random() * 5) - 2));
-            const dur = 0.7 + Math.random() * 1.3;
+            const dur = quick ? (i % 3 === 2 ? 0.5 : 0.27) : 0.7 + Math.random() * 1.3;
             const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
             o.type = o2.type = 'sawtooth';
             o.frequency.value = midi(scale[deg]);
@@ -287,8 +294,8 @@ export class SubwayAudio {
             vib.connect(va).connect(o.detune);
             vib.connect(va).connect(o2.detune);
             g.gain.setValueAtTime(0, at);
-            g.gain.linearRampToValueAtTime(0.1, at + 0.12);
-            g.gain.setValueAtTime(0.1, at + dur - 0.2);
+            g.gain.linearRampToValueAtTime(0.1, at + Math.min(0.12, dur * 0.3));
+            g.gain.setValueAtTime(0.1, at + dur * 0.8);
             g.gain.linearRampToValueAtTime(0, at + dur);
             o.connect(f);
             o2.connect(f);
@@ -299,7 +306,7 @@ export class SubwayAudio {
             }
             at += dur;
         }
-        this.nextNote = at + 3 + Math.random() * 6;
+        this.nextNote = at + (quick ? 0.3 : 3 + Math.random() * 6);
     }
 
     /** The three-note station chime, with a small announcement-style tail. */
@@ -342,6 +349,38 @@ export class SubwayAudio {
         const t = this.ctx.currentTime + 0.1;
         this.bell(midi(60), t, 0.3);
         this.bell(midi(67), t + 0.25, 0.25);
+    }
+
+    /** One of the eight crystals waking: its own note of a rising scale. */
+    crystal(i) {
+        if (!this.ctx || !this.on) return;
+        const t = this.ctx.currentTime + 0.18;
+        this.bell(midi([69, 71, 74, 76, 78, 81, 83, 86][i % 8]), t, 0.2);
+        this.bell(midi([69, 71, 74, 76, 78, 81, 83, 86][i % 8] - 12), t + 0.04, 0.16);
+    }
+
+    /** All eight, one after another, and then together. */
+    chorus() {
+        if (!this.ctx || !this.on) return;
+        const t = this.ctx.currentTime + 0.6;
+        [57, 62, 64, 69, 71, 74, 76, 81].forEach((n, i) => this.bell(midi(n), t + i * 0.22, 0.2));
+        [45, 57, 64, 69, 73, 76].forEach((n) => this.bell(midi(n), t + 2.1, 0.17));
+    }
+
+    /** A cat, close to. */
+    purr() {
+        if (!this.ctx || !this.on) return;
+        const ctx = this.ctx, t = ctx.currentTime + 0.05;
+        for (let b = 0; b < 4; b++) for (let i = 0; i < 18; i++) this.burst(t + b * 0.95 + i * 0.042, 0.035, b % 2 ? 210 : 260, 1.2, 0.3 * Math.sin((Math.PI * (i + 1)) / 19));
+    }
+
+    coin() {
+        if (!this.ctx || !this.on) return;
+        const t = this.ctx.currentTime + 0.05;
+        for (const [d, v] of [[0, 0.14], [0.13, 0.09], [0.21, 0.05]]) {
+            this.tone(3150, t + d, 0.28, v);
+            this.tone(4720, t + d, 0.18, v * 0.6);
+        }
     }
 
     /** The pool answers a touch: a chord whose root depends on where you touched. */

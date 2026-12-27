@@ -3,6 +3,7 @@
 // three-car train. Everything is drawn from primitives and canvases, no files.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Batch, xf } from './materials.js';
 import { rng, TAU } from './util.js';
 
@@ -205,9 +206,23 @@ function posterCanvas(i) {
     return c;
 }
 
-/** A small route map: the line with its stations, a dot for the train. */
-export function routeCanvas(progress, names) {
-    const w = 1024, h = 128, c = cnv(w, h), x = c.getContext('2d');
+/** Several copies of one geometry (or many) as one mesh. */
+function merged(list, mat) {
+    return new THREE.Mesh(mergeGeometries(list, false), mat);
+}
+
+/** A geometry carrying one flat colour in its vertices, for the painted materials. */
+export function tint(geo, color, m) {
+    const g = geo.clone(), n = g.attributes.position.count, c = new THREE.Color(color), a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    if (m) g.applyMatrix4(m);
+    return g;
+}
+
+/** A small route map: the line with its stations, a dot for the train. Draws over `old` if given. */
+export function routeCanvas(progress, names, old = null) {
+    const w = 1024, h = 128, c = old ?? cnv(w, h), x = c.getContext('2d');
     x.fillStyle = '#f1ead8';
     x.fillRect(0, 0, w, h);
     x.fillStyle = '#6a3fbf';
@@ -293,16 +308,20 @@ export function subwayMaterials(base) {
     m.tactile = std({ map: strip, roughness: 0.6 });
     m.ballast = std({ map: concreteTexture([60, 58, 56]), roughness: 1, color: 0x6a6764 });
     m.sleeper = std({ color: 0x3a2f28, roughness: 0.9 });
-    m.rail = std({ color: 0xa9adb8, roughness: 0.28, metalness: 0.9 });
+    // (no environment map down here: a full metal has nothing to reflect and goes black)
+    m.rail = std({ color: 0xa9adb8, roughness: 0.35, metalness: 0.35 });
     m.thirdRail = std({ color: 0x23242a, roughness: 0.6, metalness: 0.4 });
-    m.steel = std({ color: 0x9aa0aa, roughness: 0.35, metalness: 0.85 });
+    m.steel = std({ color: 0xa4aab4, roughness: 0.4, metalness: 0.25 });
+    m.brass = std({ color: 0xc89a48, roughness: 0.4, metalness: 0.3 });
+    m.iron = std({ color: 0x4a4c55, roughness: 0.6, metalness: 0.2 });
+    m.paint = std({ vertexColors: true, roughness: 0.5, metalness: 0.05 });
+    m.folk = std({ vertexColors: true, roughness: 0.88 });
     m.cream = std({ color: 0xece4d2, roughness: 0.45, metalness: 0.1 });
     m.violet = std({ color: 0x6a3fbf, roughness: 0.4, metalness: 0.15 });
     m.fabric = std({ color: 0x5b3aa6, roughness: 0.95 });
-    m.rubber = std({ color: 0x2a2a31, roughness: 0.9 });
+    m.rubber = std({ color: 0x45434e, roughness: 0.9 });
     m.panel = std({ color: 0xd8d3c6, roughness: 0.6 });
     m.black = std({ color: 0x111115, roughness: 0.6 });
-    m.skin = std({ color: 0xd9a77f, roughness: 0.8 });
     m.emitWhite = std({ color: 0x000000, emissive: 0xfff1d6, emissiveIntensity: 2.4 });
     m.emitCool = std({ color: 0x000000, emissive: 0xcfe8ff, emissiveIntensity: 2.2 });
     m.emitViolet = std({ color: 0x000000, emissive: 0x9a6bff, emissiveIntensity: 2.6 });
@@ -469,9 +488,9 @@ export function buildHall(kind, mats, name) {
         const prof = [];
         for (let i = 0; i <= 32; i++) {
             const a = Math.PI - (i / 32) * Math.PI;
-            prof.push([cx + Math.cos(a) * (HALL.hw - 0.01), HALL.wallY + Math.sin(a) * (HALL.arch - 0.01)]);
+            prof.push([cx + Math.cos(a) * (HALL.hw - 0.09), HALL.wallY + Math.sin(a) * (HALL.arch - 0.09)]);
         }
-        b.add('concrete', sweep(prof, z - 0.28, z + 0.28, [cx, 3], { zSteps: 1 }), xf(0, -0.05, 0, 0, 1, 1, 1));
+        b.add('concrete', sweep(prof, z - 0.28, z + 0.28, [cx, 3], { zSteps: 1 }), null);
     }
     // end walls with the tunnel mouths
     for (const sz of [-1, 1]) {
@@ -542,6 +561,7 @@ export function buildHall(kind, mats, name) {
     for (const colX of [-5.2, 9.7]) {
         const hh = vaultY(colX) + 0.1;
         for (let z = -32; z <= 32; z += 8) {
+            if (prism && colX < 0 && z === 0) continue;   // it would stand square in front of the passage
             b.add('concrete', new THREE.CylinderGeometry(0.34, 0.38, hh + 1, 14), xf(colX, hh / 2 - 0.5, z));
             b.add('violet', new THREE.CylinderGeometry(0.4, 0.4, 0.22, 14), xf(colX, 1.2, z));
             b.add('steel', new THREE.BoxGeometry(0.9, 0.3, 0.9), xf(colX, hh - 0.1, z));
@@ -594,9 +614,18 @@ export function buildHall(kind, mats, name) {
     };
     // the name, in tile-sign style, up and down both walls
     const accent = prism ? '#7ff3ff' : '#b79bff';
-    for (let z = -33; z <= 33; z += 11) {
-        plane(signCanvas(name, prism ? 'Violet Line' : 'Violet Line · for the Hut', { accent, bg: prism ? '#14194a' : '#2a1d52' }), 3.2, 0.8, LEFT_X + 0.02, 2.75, z, Math.PI / 2);
-        plane(signCanvas(name, 'Violet Line', { accent, bg: prism ? '#14194a' : '#2a1d52' }), 3.2, 0.8, RIGHT_X - 0.02, 2.75, z + 5.5, -Math.PI / 2);
+    {
+        // one picture and one mesh for all of a wall's signs; none hangs across the way through
+        const at = { left: [], right: [] };
+        for (let z = -33; z <= 33; z += 11) {
+            const g = new THREE.PlaneGeometry(3.2, 0.8);
+            if (!gaps.some(([g0, g1]) => z + 1.7 > g0 && z - 1.7 < g1)) at.left.push(g.clone().applyMatrix4(xf(LEFT_X + 0.02, 2.75, z, Math.PI / 2)));
+            at.right.push(g.applyMatrix4(xf(RIGHT_X - 0.02, 2.75, z + 5.5, -Math.PI / 2)));
+        }
+        for (const [side, sub] of [['left', prism ? 'Violet Line' : 'Violet Line · for the Hut'], ['right', 'Violet Line']]) {
+            const tex = asTexture(signCanvas(name, sub, { accent, bg: prism ? '#14194a' : '#2a1d52' }), { repeat: false });
+            group.add(merged(at[side], new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.55, roughness: 0.6 })));
+        }
     }
     // posters on the back wall
     for (let i = 0; i < 8; i++) {
@@ -607,8 +636,9 @@ export function buildHall(kind, mats, name) {
     }
     for (let i = 0; i < 6; i++) plane(posterCanvas(i + 20), 1.1, 1.65, RIGHT_X - 0.02, 1.55, -33 + i * 13, -Math.PI / 2, 0.25);
     // hanging boards that count down to the next train
+    const led = new LedBoard(512, 128);
+    boards.push(led);
     for (const z of [-14, 16]) {
-        const led = new LedBoard(512, 128);
         const mesh = led.mesh(2.4, 0.6);
         mesh.position.set(-5.0, 3.9, z);
         mesh.rotation.y = Math.PI / 2;
@@ -620,7 +650,6 @@ export function buildHall(kind, mats, name) {
         rodB.position.z = z + 1;
         mesh.position.x += 0.12;
         group.add(mesh, back, rodA, rodB);
-        boards.push(led);
         // the same board seen from the other side
         const mesh2 = led.mesh(2.4, 0.6);
         mesh2.position.set(-5.0 - 0.22, 3.9, z);
@@ -631,7 +660,7 @@ export function buildHall(kind, mats, name) {
     const clockCanvas = cnv(256);
     const clockTex = asTexture(clockCanvas, { repeat: false });
     const clock = new THREE.Mesh(new THREE.CircleGeometry(0.55, 32), new THREE.MeshBasicMaterial({ map: clockTex, toneMapped: false }));
-    clock.position.set(LEFT_X + 0.03, 3.6, prism ? -9 : 0);
+    clock.position.set(LEFT_X + 0.03, 3.5, 5.5);   // between two name signs
     clock.rotation.y = Math.PI / 2;
     group.add(clock);
     clocks.push({ canvas: clockCanvas, tex: clockTex, last: -1 });
@@ -641,15 +670,14 @@ export function buildHall(kind, mats, name) {
     group.add(rim);
 
     // the other platform: a few silhouettes of commuters waiting, far across the tracks
-    const waiters = new THREE.Group();
+    const waiters = [];
     const r = rng('waiters' + kind);
     for (let i = 0; i < 6; i++) {
-        const p = person(mats, r, i);
-        p.position.set(8.2 + r() * 3, 0, -28 + i * 11 + r() * 4);
-        p.rotation.y = -Math.PI / 2 + (r() - 0.5) * 0.8;
-        waiters.add(p);
+        const parts = personParts(r, i);
+        const place = xf(8.2 + r() * 3, 0, -28 + i * 11 + r() * 4, -Math.PI / 2 + (r() - 0.5) * 0.8);
+        waiters.push(...parts.map((g) => g.applyMatrix4(place)));
     }
-    group.add(waiters);
+    group.add(merged(waiters, mats.folk));
 
     return { group, colliders, lamps, boards, clocks };
 }
@@ -689,73 +717,112 @@ export function drawClock(c, date = new Date()) {
 
 // ------------------------------------------------------------------ people
 
-/** A small blocky commuter, seated or standing, built from primitives. */
+/** A small commuter, seated or standing: a list of painted parts, ready to merge.
+ *  `bowing` is a coat colour, and leaves the arms off for the violinist's own. */
+function personParts(r, i, seated = false, bowing = null) {
+    const palette = [0x5a72a8, 0xa84458, 0x4a8a6c, 0xc0963c, 0x7c4a98, 0x7c858e, 0xc8744a];
+    const skins = [0xf0c8a0, 0xd9a77f, 0xa8744c, 0x7a5236];
+    const own = palette[Math.floor(r() * palette.length)], coat = bowing ?? own, trousers = 0x5a6078, shoe = 0x2a2422;
+    const skin = skins[Math.floor(r() * skins.length)];
+    const hairCol = [0x4a3324, 0x8a6a32, 0xb8b8b8, 0x2a2a30, 0x9a4a24][Math.floor(r() * 5)];
+    const parts = [], add = (geo, col, ...at) => parts.push(tint(geo, col, xf(...at)));
+    const by = seated ? 0.95 : 1.15, hy = seated ? 1.42 : 1.62;
+    add(new THREE.CapsuleGeometry(0.2, seated ? 0.35 : 0.5, 4, 12), coat, 0, by, 0, 0, 1, 1, 0.75);
+    add(new THREE.CylinderGeometry(0.1, 0.13, 0.07, 10), coat, 0, hy - 0.16, 0);         // a collar
+    add(new THREE.SphereGeometry(0.14, 14, 10), skin, 0, hy, 0);
+    add(new THREE.SphereGeometry(0.15, 12, 8, 0, TAU, 0, Math.PI * 0.55), hairCol, 0, hy + 0.02, -0.012, 0, 1, 1, 1, -0.25);
+    for (const s of [-1, 1]) {
+        add(new THREE.SphereGeometry(0.017, 8, 6), 0x1a1614, s * 0.05, hy + 0.012, 0.132);  // eyes
+        // arms: at their sides standing, resting on their knees sitting
+        if (seated) {
+            add(new THREE.CapsuleGeometry(0.055, 0.24, 3, 8), coat, s * 0.22, by + 0.02, 0.03, 0, 1, 1, 1, -0.2);
+            add(new THREE.CapsuleGeometry(0.05, 0.2, 3, 8), coat, s * 0.19, by - 0.18, 0.17, 0, 1, 1, 1, 1.25);
+            add(new THREE.SphereGeometry(0.055, 8, 6), skin, s * 0.17, by - 0.22, 0.32);
+            add(new THREE.BoxGeometry(0.15, 0.14, 0.5), trousers, s * 0.11, 0.55, 0.25);
+            add(new THREE.BoxGeometry(0.13, 0.46, 0.13), trousers, s * 0.11, 0.3, 0.47);
+            add(new THREE.BoxGeometry(0.13, 0.08, 0.24), shoe, s * 0.11, 0.04, 0.51);
+        } else {
+            if (bowing === null) {
+                add(new THREE.CapsuleGeometry(0.055, 0.44, 3, 8), coat, s * 0.24, by + 0.02, 0.01, 0, 1, 1, 1, -0.06, s * 0.08);
+                add(new THREE.SphereGeometry(0.055, 8, 6), skin, s * 0.27, by - 0.3, 0.03);
+            }
+            add(new THREE.BoxGeometry(0.14, 0.72, 0.15), trousers, s * 0.1, 0.42, 0);
+            add(new THREE.BoxGeometry(0.13, 0.08, 0.25), shoe, s * 0.1, 0.04, 0.05);
+        }
+    }
+    if (i % 3 === 0) {   // a hat
+        add(new THREE.CylinderGeometry(0.12, 0.15, 0.13, 12), coat, 0, hy + 0.17, -0.01);
+        add(new THREE.CylinderGeometry(0.23, 0.23, 0.02, 16), coat, 0, hy + 0.11, -0.01);
+    }
+    return parts;
+}
+
+/** The busker, violin under the chin; userData.bow is the bowing arm, to be drawn back and forth. */
+export function fiddler(mats) {
+    const g = new THREE.Group(), coat = 0x3f7d86, skin = 0xd9a77f;
+    const parts = personParts(rng('busker'), 3, false, coat);
+    const limb = (a, b, rad, col) => {
+        const p = new THREE.Vector3(...a), q = new THREE.Vector3(...b), d = q.clone().sub(p), l = d.length();
+        const m = new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()));
+        return tint(new THREE.CapsuleGeometry(rad, l, 3, 8), col, m.setPosition(p.add(q).multiplyScalar(0.5)));
+    };
+    const hand = (x, y, z) => tint(new THREE.SphereGeometry(0.05, 8, 6), skin, xf(x, y, z));
+    parts.push(limb([0.2, 1.37, 0.02], [0.33, 1.2, 0.2], 0.055, coat), limb([0.33, 1.2, 0.2], [0.4, 1.4, 0.33], 0.048, coat), hand(0.41, 1.45, 0.35));
+    parts.push(limb([-0.2, 1.37, 0.02], [-0.35, 1.22, 0.2], 0.055, coat));
+    const along = xf(0.06, 1.47, 0.14, -0.53);       // from the chin, out over the left hand
+    const wood = (geo, col, ...at) => parts.push(tint(geo, col, along.clone().multiply(xf(...at))));
+    wood(new THREE.CylinderGeometry(0.09, 0.09, 0.045, 16), 0xa8531f, 0.05, 0, 0);
+    wood(new THREE.CylinderGeometry(0.07, 0.07, 0.045, 16), 0xa8531f, 0.17, 0, 0);
+    wood(new THREE.BoxGeometry(0.3, 0.02, 0.03), 0x2c1d16, 0.29, 0.025, 0);
+    wood(new THREE.SphereGeometry(0.025, 8, 6), 0x2c1d16, 0.44, 0.03, 0);
+    const body = merged(parts, mats.folk);
+    const bow = merged([
+        limb([-0.35, 1.22, 0.2], [-0.12, 1.47, 0.42], 0.045, coat), hand(-0.1, 1.5, 0.43),
+        limb([-0.12, 1.505, 0.43], [0.38, 1.525, 0.1], 0.007, 0xf0e2c0),
+    ], mats.folk);
+    g.add(body, bow);
+    g.userData = { body, bow };
+    return g;
+}
+
+/** A commuter as one mesh in a group; userData.body is the mesh, for breathing and swaying. */
 export function person(mats, r, i, seated = false) {
     const g = new THREE.Group();
-    const palette = [0x3a4a6a, 0x7a2a3a, 0x2f5a46, 0x8a6a2a, 0x4a2a5a, 0x555a60, 0xb0643a];
-    const coat = new THREE.MeshStandardMaterial({ color: palette[Math.floor(r() * palette.length)], roughness: 0.9 });
-    const trousers = new THREE.MeshStandardMaterial({ color: 0x23242a, roughness: 0.9 });
-    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.2, seated ? 0.35 : 0.5, 4, 10), coat);
-    body.position.y = seated ? 0.95 : 1.15;
-    body.scale.z = 0.75;
+    const body = merged(personParts(r, i, seated), mats.folk);
     g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), mats.skin);
-    head.position.y = seated ? 1.42 : 1.62;
-    g.add(head);
-    const hairCol = [0x2a1d14, 0x7a5a2a, 0xb0b0b0, 0x111111, 0x8a3a1a][Math.floor(r() * 5)];
-    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 8, 0, TAU, 0, Math.PI * 0.55), new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.9 }));
-    hair.position.copy(head.position);
-    hair.position.y += 0.02;
-    g.add(hair);
-    if (i % 3 === 0) {   // a hat
-        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.16, 0.1, 12), coat);
-        hat.position.copy(head.position);
-        hat.position.y += 0.15;
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 14), coat);
-        brim.position.copy(hat.position);
-        brim.position.y -= 0.05;
-        g.add(hat, brim);
-    }
-    if (seated) {
-        for (const s of [-1, 1]) {
-            const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.5), trousers);
-            thigh.position.set(s * 0.11, 0.55, 0.25);
-            const shin = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.5, 0.13), trousers);
-            shin.position.set(s * 0.11, 0.28, 0.5);
-            g.add(thigh, shin);
-        }
-    } else {
-        for (const s of [-1, 1]) {
-            const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.75, 0.14), trousers);
-            leg.position.set(s * 0.1, 0.38, 0);
-            g.add(leg);
-        }
-    }
     g.userData.body = body;
-    g.userData.head = head;
     return g;
 }
 
 /** A sleeping cat, curled on the seat. */
-export function cat() {
-    const g = new THREE.Group();
-    const fur = new THREE.MeshStandardMaterial({ color: 0xe0903a, roughness: 1 });
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 8), fur);
-    body.scale.set(1.3, 0.7, 1);
-    body.position.y = 0.1;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), fur);
-    head.position.set(0.2, 0.1, 0.04);
-    for (const s of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.06, 4), fur);
-        ear.position.set(0.21, 0.19, 0.04 + s * 0.05);
-        g.add(ear);
-    }
-    const tail = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.02, 6, 12, Math.PI * 1.3), fur);
-    tail.rotation.x = Math.PI / 2;
-    tail.position.set(-0.05, 0.04, 0.02);
-    g.add(body, head, tail);
+function cat(mats) {
+    const g = new THREE.Group(), fur = 0xe0903a, parts = [], add = (geo, col, ...at) => parts.push(tint(geo, col, xf(...at)));
+    add(new THREE.SphereGeometry(0.17, 14, 10), fur, 0, 0.1, 0, 0, 1.3, 0.7, 1);
+    for (const x of [-0.09, 0, 0.09]) add(new THREE.TorusGeometry(0.118, 0.012, 5, 14, Math.PI), 0xb86a22, x, 0.1, 0, Math.PI / 2, 1.38, 1.0, 1);
+    add(new THREE.SphereGeometry(0.09, 12, 8), fur, 0.2, 0.1, 0.04);
+    add(new THREE.SphereGeometry(0.035, 8, 6), 0xfff0dc, 0.272, 0.08, 0.04);
+    for (const s of [-1, 1]) add(new THREE.ConeGeometry(0.03, 0.06, 6), fur, 0.21, 0.19, 0.04 + s * 0.05);
+    add(new THREE.TorusGeometry(0.17, 0.025, 6, 14, Math.PI * 1.3), fur, -0.05, 0.04, 0.02, 0, 1, 1, 1, Math.PI / 2);
+    const body = merged(parts, mats.folk);
+    g.add(body);
     g.userData.body = body;
+    g.userData.cat = true;
     return g;
+}
+
+/** One door leaf with a real window in it, meeting its twin in the middle (`leafSide` is which half). */
+function doorLeaf(leafSide) {
+    const w = 0.7, hw = 0.2, y0 = 1.12, y1 = 1.93, cream = 0xece4d2, parts = [];
+    const box = (sy, sz, y, z, col = cream, sx = 0.06) => parts.push(tint(new THREE.BoxGeometry(sx, sy, sz), col, xf(0, y - DOOR_H / 2, z)));
+    box(y0, w, y0 / 2, 0);
+    box(DOOR_H - y1, w, (DOOR_H + y1) / 2, 0);
+    for (const s of [-1, 1]) {
+        box(y1 - y0, w / 2 - hw, (y0 + y1) / 2, s * (w / 2 + hw) / 2);
+        box(y1 - y0 + 0.08, 0.04, (y0 + y1) / 2, s * (hw + 0.01), 0x6a7080, 0.075);
+        box(0.04, hw * 2 + 0.02, s < 0 ? y0 : y1, 0, 0x6a7080, 0.075);
+    }
+    box(DOOR_H - 0.01, 0.045, DOOR_H / 2, -leafSide * (w / 2 - 0.0225), 0x6a3fbf, 0.068);
+    return mergeGeometries(parts, false);
 }
 
 // ------------------------------------------------------------------ the train
@@ -778,6 +845,16 @@ export function buildTrain(mats) {
     group.add(interior);
     const people = [];
     const r = rng('train');
+    const leafGeo = { '-1': doorLeaf(-1), 1: doorLeaf(1) };
+    const farLeaves = [];      // the doors on the side away from the platform never open
+    const doorLamp = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xff3a28, emissiveIntensity: 0.9 });
+    const lampBoxes = [];
+    const board = new LedBoard(512, 96);      // every carriage shows the same words
+    led.push(board);
+    const route = { canvas: cnv(1024, 128) };
+    route.tex = asTexture(route.canvas, { repeat: false });
+    led.route = [route];
+    const routeMat = new THREE.MeshBasicMaterial({ map: route.tex, toneMapped: false });
 
     for (let c = 0; c < cars; c++) {
         const z0 = (c - (cars - 1) / 2) * carLen;
@@ -833,20 +910,18 @@ export function buildTrain(mats) {
             // door leaves
             for (const dz of DOORS) {
                 for (const leafSide of [-1, 1]) {
-                    const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.06, DOOR_H, 0.68), mats.cream);
-                    leaf.position.set(x, DOOR_H / 2, z0 + dz + leafSide * 0.35);
-                    // a window in each leaf
-                    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.8, 0.4), mats.black);
-                    glass.position.set(0, 0.45, 0);
-                    leaf.add(glass);
-                    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.08, DOOR_H, 0.04), mats.violet);
-                    edge.position.set(0, 0, -leafSide * 0.32);
-                    leaf.add(edge);
+                    const lx = x + side * 0.08, lz = z0 + dz + leafSide * 0.351;
+                    if (side > 0) {
+                        farLeaves.push(leafGeo[leafSide].clone().translate(lx, DOOR_H / 2, lz));
+                        continue;
+                    }
+                    const leaf = new THREE.Mesh(leafGeo[leafSide], mats.paint);
+                    leaf.position.set(lx, DOOR_H / 2, lz);
                     group.add(leaf);
                     doorLeaves.push({ mesh: leaf, side, home: leaf.position.z, dir: leafSide, car: c, doorZ: z0 + dz });
                 }
-                // the green door-open lamp above the door
-                b.add(side < 0 ? 'emitGreen' : 'emitRed', new THREE.BoxGeometry(0.1, 0.1, 0.2), xf(x - side * 0.02, DOOR_H + 0.15, z0 + dz));
+                // the lamp above each platform door (green to board, amber closing, red on the move)
+                if (side < 0) lampBoxes.push(new THREE.BoxGeometry(0.13, 0.08, 0.2).applyMatrix4(xf(x, DOOR_H + 0.14, z0 + dz)));
             }
         }
         // benches along the walls (between the doors) with violet fabric
@@ -882,23 +957,16 @@ export function buildTrain(mats) {
 
         // route strips above the doors, an LED board at each end, advert panels
         for (const side of [-1, 1]) {
-            const lbd = new LedBoard(512, 96);
-            const m = lbd.mesh(1.5, 0.28);
+            const m = board.mesh(1.5, 0.28);
             m.position.set(0, 2.9, z0 + side * (hl - 0.12));
             m.rotation.y = side > 0 ? Math.PI : 0;
             interior.add(m);
-            led.push(lbd);
         }
         for (const side of [-1, 1]) {
-            const route = { canvas: null };
-            route.canvas = cnv(1024, 128);
-            route.tex = asTexture(route.canvas, { repeat: false });
-            const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.275), new THREE.MeshBasicMaterial({ map: route.tex, toneMapped: false }));
-            m.position.set(side * (halfW - 0.1), 2.65, z0 + (c % 2 ? 0 : 0));
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.275), routeMat);
+            m.position.set(side * (halfW - 0.1), 2.65, z0);
             m.rotation.y = -side * Math.PI / 2;
             interior.add(m);
-            led.route ??= [];
-            led.route.push(route);
         }
         // adverts on the pillars between windows and doors
         for (const side of [-1, 1]) {
@@ -914,14 +982,13 @@ export function buildTrain(mats) {
         for (let k = 0; k < count; k++) {
             const [side, pz] = placeAt[(k + c * 2) % placeAt.length];
             const p = person(mats, r, k + c, true);
-            p.position.set(side * (halfW - 0.4), 0.46 - 0.46, z0 + pz);
-            p.position.y = 0;
+            p.position.set(side * (halfW - 0.4), 0, z0 + pz);
             p.rotation.y = side < 0 ? Math.PI / 2 : -Math.PI / 2;
             interior.add(p);
             people.push(p);
         }
         if (c === 1) {
-            const ct = cat();
+            const ct = cat(mats);
             ct.position.set(halfW - 0.4, 0.48, z0 - 3.0);
             ct.rotation.y = Math.PI + 0.4;
             interior.add(ct);
@@ -937,5 +1004,6 @@ export function buildTrain(mats) {
         for (const x of [-0.9, 0.9]) b.add('emitWhite', new THREE.CylinderGeometry(0.14, 0.14, 0.08, 14).rotateX(Math.PI / 2), xf(x, 1.0, z + s * 0.1));
     }
     group.add(b.build(mats, { castShadow: false, receiveShadow: false }));
-    return { group, doorLeaves, led, lights, people, interior };
+    group.add(merged(farLeaves, mats.paint), merged(lampBoxes, doorLamp));
+    return { group, doorLeaves, doorLamp, led, lights, people, interior };
 }

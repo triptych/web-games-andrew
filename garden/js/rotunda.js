@@ -5,7 +5,8 @@
 
 import * as THREE from 'three';
 import { glowSprite } from './textures.js';
-import { rng, TAU, smoothstep } from './util.js';
+import { Batch, xf } from './materials.js';
+import { rng, TAU, damp } from './util.js';
 
 export const ROT = { R: 24, wallH: 9, pool: 9.6, coping: 11, cx: -44 };
 
@@ -16,6 +17,7 @@ uniform float uTime;
 uniform vec4 uRip[8];       // x, z (local to the pool), start time, strength
 uniform vec2 uPlayer;
 uniform float uPlayerNear;
+uniform float uBloom;      // 0..1: the eight crystals have just woken
 varying vec2 vXZ; varying vec3 vWorld;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -24,7 +26,9 @@ float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a
 vec3 pal(float t) { return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
 vec2 swirl(vec2 p, float t, float k) {
     float r = length(p);
-    float a = atan(p.y, p.x) + k * (1.15 - r) * (1.15 - r) * 3.2 + t * (0.35 + (1.0 - r) * 0.9);
+    // it all turns together, and the middle winds up and lets go again: were the middle simply
+    // faster it would wind for ever, and after a five-minute ride the water is only noise
+    float a = atan(p.y, p.x) + k * (1.15 - r) * (1.15 - r) * 3.2 + t * 0.32 + (1.0 - r) * 1.7 * sin(t * 0.21);
     return vec2(cos(a), sin(a)) * r;
 }
 void main() {
@@ -69,15 +73,16 @@ void main() {
     col = mix(col, vec3(1.0, 0.92, 1.0) * 1.5, eye * 0.5);
     col += pal(t * 0.2) * exp(-r * r * 5.0) * 0.5;
     // glitter
-    vec2 g = floor(s1 * 70.0);
-    float tw = step(0.985, hash(g)) * (0.5 + 0.5 * sin(t * 4.0 + hash(g + 4.0) * 30.0));
+    vec2 g = floor(s1 * 46.0), gf = fract(s1 * 46.0) - 0.5;
+    float tw = step(0.975, hash(g)) * smoothstep(0.4, 0.1, length(gf)) * (0.5 + 0.5 * sin(t * 4.0 + hash(g + 4.0) * 30.0));
     col += vec3(1.0) * tw * 0.9;
     col += vec3(0.7, 0.85, 1.0) * rip * 0.6;
     // rim glow and a darker soft edge so the water meets the stone
     float rim = smoothstep(0.82, 1.0, r);
     col += pal(t * 0.1 + r) * rim * 0.9;
     col *= 1.0 - smoothstep(0.985, 1.0, r) * 0.7;
-    gl_FragColor = vec4(col * 0.8, 1.0);
+    col *= 0.62 + 0.4 * uBloom;
+    gl_FragColor = vec4(col, 1.0);
 }`;
 
 const POINTS_VERT = /* glsl */ `
@@ -132,37 +137,40 @@ vec3 pal(float t) { return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))
 void main() {
     vec3 d = normalize(vDir);
     float h = clamp(d.y, 0.0, 1.0);
-    vec2 uv = vec2(atan(d.x, d.z) * 1.4, acos(clamp(d.y, -1.0, 1.0)) * 3.0);
+    // the noise is laid over the flat of the dome and the ribbons turn a whole number of times
+    // round it, so there is no seam down one side
+    float ang = atan(d.x, d.z), down = acos(clamp(d.y, -1.0, 1.0)) * 3.0;
+    vec2 flat2 = d.xz / (1.0 + d.y);
     // ribbons of aurora wheeling around the oculus
-    float w = fbm(uv * 0.7 + vec2(uTime * 0.03, 0.0));
-    float rib = sin(uv.x * 3.0 + uv.y * 4.0 + w * 7.0 - uTime * 0.5);
+    float w = fbm(flat2 * 2.6 + vec2(uTime * 0.03, 0.0));
+    float rib = sin(ang * 4.0 + down * 4.0 + w * 7.0 - uTime * 0.5);
     float band = smoothstep(0.1, 1.0, rib) * (0.4 + 0.6 * h);
-    vec3 col = vec3(0.012, 0.01, 0.04) + pal(w * 1.2 + uTime * 0.02 + uv.y * 0.08) * band * 0.5;
+    vec3 col = vec3(0.012, 0.01, 0.04) + pal(w * 1.2 + uTime * 0.02 + down * 0.08) * band * (0.42 + 0.4 * uBloom);
     // constellations: a sprinkle of stars
-    vec2 sg = floor(uv * vec2(40.0, 26.0));
-    float star = step(0.975, hash(sg)) * (0.5 + 0.5 * sin(uTime * 2.0 + hash(sg + 3.0) * 20.0));
+    vec2 sg = floor(flat2 * 64.0);
+    float star = step(0.982, hash(sg)) * smoothstep(0.45, 0.1, length(fract(flat2 * 64.0) - 0.5)) * (0.5 + 0.5 * sin(uTime * 2.0 + hash(sg + 3.0) * 20.0));
     col += vec3(1.0, 0.95, 0.85) * star * 0.9;
     // the pool's light reflecting up the dome in wide rings
     float ring = pow(0.5 + 0.5 * sin(acos(clamp(d.y, -1.0, 1.0)) * 18.0 - uTime * 1.2), 5.0);
     col += pal(uTime * 0.07 + h) * ring * (1.0 - h) * 0.5;
     // the oculus: a white-hot eye at the top
-    col += vec3(1.0, 0.9, 1.0) * smoothstep(0.93, 1.0, d.y) * 2.2;
+    col += vec3(1.0, 0.9, 1.0) * smoothstep(0.95, 1.0, d.y) * 1.6;
     gl_FragColor = vec4(col, 1.0);
 }`;
 
 const BEAM_FRAG = /* glsl */ `
 uniform float uTime;
-varying vec2 vUv;
+varying vec2 vUv; varying vec3 vN; varying vec3 vE;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1,0)), f.x), mix(hash(i + vec2(0,1)), hash(i + vec2(1,1)), f.x), f.y); }
 vec3 pal(float t) { return 0.5 + 0.5 * cos(6.28318 * (t + vec3(0.0, 0.33, 0.67))); }
 void main() {
     float u = vUv.x, v = vUv.y;
-    float streak = noise(vec2(u * 14.0, v * 2.0 - uTime * 0.8)) * noise(vec2(u * 6.0 + 4.0, v * 0.7 - uTime * 0.35));
-    float edge = sin(u * 3.14159);
+    float streak = noise(vec2(sin(u * 6.28318) * 3.0 + 9.0, v * 2.0 - uTime * 0.8 + cos(u * 6.28318) * 3.0)) * noise(vec2(cos(u * 6.28318) * 2.0 + 4.0, v * 0.7 - uTime * 0.35));
+    float edge = pow(abs(dot(normalize(vN), normalize(vE))), 1.6) * 1.5;     // soft sides, wherever it is seen from
     float a = streak * edge * (1.0 - smoothstep(0.0, 1.0, v)) * 1.4 + 0.05 * edge * (1.0 - v);
-    gl_FragColor = vec4(pal(v * 0.6 + uTime * 0.06) * a * 0.55, a * 0.6);
+    gl_FragColor = vec4(pal(v * 0.6 + uTime * 0.06) * a * (0.32 + 0.9 * uBloom), a * 0.6);
 }`;
 
 /** A radial mosaic for the floor, painted once. */
@@ -229,7 +237,7 @@ export class Rotunda {
     constructor(mats) {
         this.group = new THREE.Group();
         this.colliders = [];
-        this.u = { uTime: { value: 0 } };
+        this.u = { uTime: { value: 0 }, uBloom: { value: 0 } };
         this.cx = ROT.cx;
         const g = this.group;
         const { R, wallH, pool, coping } = ROT;
@@ -257,8 +265,8 @@ export class Rotunda {
         C.add(wall);
 
         // pillars with capitals, a double cornice that glows, and niches between with a small light each
-        const pil = new THREE.Group();
-        const marble = mats.marble;
+        const still = new Batch();       // everything that never moves, one mesh per material
+        const glows = [];                // soft lights, drawn together as points: { x, y, z }
         const pillarGeo = new THREE.CylinderGeometry(0.46, 0.54, wallH, 16);
         const capGeo = new THREE.BoxGeometry(1.5, 0.35, 1.5);
         const baseGeo = new THREE.CylinderGeometry(0.75, 0.8, 0.4, 16);
@@ -266,24 +274,16 @@ export class Rotunda {
             const a = (i / 24) * TAU;
             if (Math.abs(a - Math.PI / 2) < 0.2) continue;
             const x = Math.sin(a) * (R - 1.0), z = Math.cos(a) * (R - 1.0);
-            const p = new THREE.Mesh(pillarGeo, marble);
-            p.position.set(x, wallH / 2, z);
-            const cap = new THREE.Mesh(capGeo, marble);
-            cap.position.set(x, wallH - 0.1, z);
-            cap.rotation.y = a;
-            const base = new THREE.Mesh(baseGeo, marble);
-            base.position.set(x, 0.2, z);
-            pil.add(p, cap, base);
+            still.add('marble', pillarGeo, xf(x, wallH / 2, z));
+            still.add('marble', capGeo, xf(x, wallH - 0.1, z, a));
+            still.add('marble', baseGeo, xf(x, 0.2, z));
             this.colliders.push({ x: ROT.cx + x, z, r: 0.8 });
             // a niche lamp on the wall behind
-            const nx = Math.sin(a + TAU / 48) * (R - 0.15), nz = Math.cos(a + TAU / 48) * (R - 0.15);
-            const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: new THREE.Color().setHSL(i / 24, 0.8, 0.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
-            lamp.scale.set(2.2, 2.2, 1);
-            lamp.position.set(nx, 3.2, nz);
-            pil.add(lamp);
-            (this.nicheLamps ??= []).push(lamp);
+            // (well off the wall: a glow drawn as one flat disc is cut in half by a wall it touches)
+            const nx = Math.sin(a + TAU / 48) * (R - 1.7), nz = Math.cos(a + TAU / 48) * (R - 1.7);
+            glows.push({ x: nx, y: 3.2, z: nz });
         }
-        C.add(pil);
+        this.niches = glows.length;
         this.cornice = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: 0xffffff, emissiveIntensity: 1.5 });
         for (const [rad, y, th] of [[R - 0.5, wallH + 0.05, 0.16], [R - 0.9, wallH - 0.5, 0.07]]) {
             const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, th, 8, 120), this.cornice);
@@ -296,7 +296,7 @@ export class Rotunda {
         const domeMat = new THREE.ShaderMaterial({
             uniforms: this.u,
             vertexShader: 'varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: DOME_FRAG,
+            fragmentShader: DOME_FRAG.replace('uniform float uTime;', 'uniform float uTime; uniform float uBloom;'),
             side: THREE.BackSide,
         });
         const dome = new THREE.Mesh(new THREE.SphereGeometry(R + 0.2, 64, 32, 0, TAU, 0, Math.PI / 2).scale(1, 0.7, 1), domeMat);
@@ -313,7 +313,7 @@ export class Rotunda {
         C.add(inlay);
         this.rippleData = Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, -100, 0));
         this.playerVec = new THREE.Vector2(100, 100);
-        this.waterUniforms = { uTime: this.u.uTime, uRip: { value: this.rippleData }, uPlayer: { value: this.playerVec }, uPlayerNear: { value: 0 } };
+        this.waterUniforms = { uTime: this.u.uTime, uBloom: this.u.uBloom, uRip: { value: this.rippleData }, uPlayer: { value: this.playerVec }, uPlayerNear: { value: 0 } };
         const water = new THREE.Mesh(
             new THREE.CircleGeometry(pool, 96).rotateX(-Math.PI / 2),
             new THREE.ShaderMaterial({
@@ -333,8 +333,8 @@ export class Rotunda {
             new THREE.CylinderGeometry(3.4, 6.2, wallH + 9, 40, 1, true).translate(0, (wallH + 9) / 2, 0),
             new THREE.ShaderMaterial({
                 uniforms: this.u,
-                vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-                fragmentShader: BEAM_FRAG,
+                vertexShader: 'varying vec2 vUv; varying vec3 vN; varying vec3 vE; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vE = -mv.xyz; gl_Position = projectionMatrix * mv; }',
+                fragmentShader: BEAM_FRAG.replace('uniform float uTime;', 'uniform float uTime; uniform float uBloom;'),
                 transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
             }),
         );
@@ -368,43 +368,45 @@ export class Rotunda {
             const mat = new THREE.MeshStandardMaterial({ color: 0x222233, emissive: new THREE.Color().setHSL(i / 8, 0.9, 0.55), emissiveIntensity: 1.8, roughness: 0.1, metalness: 0.2, flatShading: true });
             const cr = new THREE.Mesh(crystalGeo, mat);
             cr.position.set(x, 3.4, z);
-            const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 0.9, 8), marble);
-            plinth.position.set(x, 0.45, z);
+            still.add('marble', new THREE.CylinderGeometry(0.9, 1.1, 0.9, 8), xf(x, 0.45, z));
             const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: mat.emissive, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.7 }));
             halo.scale.set(6, 8, 1);
             halo.position.set(x, 3.4, z);
-            C.add(plinth, cr, halo);
-            this.obelisks.push({ cr, mat, halo, a, base: 3.4 });
+            C.add(cr, halo);
+            this.obelisks.push({ cr, mat, halo, a, x, z, base: 3.4, awake: false, lit: 0, flare: 0 });
             this.colliders.push({ x: ROT.cx + x, z, r: 1.1 });
         }
         this.lanterns = [];
         const rl = rng('lanterns');
         for (let i = 0; i < 16; i++) {
             const col = new THREE.Color().setHSL(rl(), 0.85, 0.65);
-            const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.95 }));
-            s.scale.set(1.5, 1.5, 1);
-            const core = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: col, toneMapped: false }));
-            const grp = new THREE.Group();
-            grp.add(s, core);
-            C.add(grp);
-            this.lanterns.push({ grp, rad: 6 + rl() * 13, h: 3 + rl() * 5.5, w: (0.05 + rl() * 0.09) * (rl() < 0.5 ? -1 : 1), a: rl() * TAU, ph: rl() * TAU, sprite: s, col });
+            glows.push({ x: 0, y: 0, z: 0 });
+            this.lanterns.push({ rad: 6 + rl() * 13, h: 3 + rl() * 5.5, w: (0.05 + rl() * 0.09) * (rl() < 0.5 ? -1 : 1), a: rl() * TAU, ph: rl() * TAU, col });
         }
+        this.cores = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ toneMapped: false }), this.lanterns.length);
+        this.lanterns.forEach((l, i) => this.cores.setColorAt(i, l.col));
+        this.cores.frustumCulled = false;
+        C.add(this.cores);
+        const gg = new THREE.BufferGeometry();
+        this.glowPos = new THREE.BufferAttribute(new Float32Array(glows.flatMap((q) => [q.x, q.y, q.z])), 3);
+        this.glowCol = new THREE.BufferAttribute(new Float32Array(glows.length * 3), 3);
+        gg.setAttribute('position', this.glowPos);
+        gg.setAttribute('color', this.glowCol);
+        const gp = new THREE.Points(gg, new THREE.PointsMaterial({ map: glowSprite(), size: 3.4, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        gp.frustumCulled = false;
+        C.add(gp);
 
         // benches in eight arcs at the edge
-        const benchGeo = new THREE.CylinderGeometry(19.8, 19.8, 0.5, 8, 1, false, 0, 0.3).translate(0, 0.25, 0);
         const benchMat = new THREE.MeshStandardMaterial({ color: 0x3a2d6a, roughness: 0.7 });
         for (let i = 0; i < 8; i++) {
             const a = (i / 8) * TAU + TAU / 16;
-            const ring = new THREE.Mesh(new THREE.TorusGeometry(19.3, 0.32, 6, 10, 0.34).rotateX(Math.PI / 2), benchMat);
-            ring.position.y = 0.45;
-            ring.rotation.y = a - 0.17;
-            C.add(ring);
+            still.add('bench', new THREE.TorusGeometry(19.3, 0.32, 6, 10, 0.34).rotateX(Math.PI / 2), xf(0, 0.45, 0, a - 0.17));
             for (let k = 0; k < 4; k++) {
                 const aa = a + (k - 1.5) * 0.085;
                 this.colliders.push({ x: ROT.cx + Math.sin(aa) * 19.3, z: Math.cos(aa) * 19.3, r: 0.7 });
             }
         }
-        void benchGeo;
+        C.add(still.build({ marble: mats.marble, bench: benchMat }, { castShadow: false, receiveShadow: false }));
 
         // the way in: a corridor of glowing mosaic from the platform
         const cor = new THREE.Group();
@@ -426,18 +428,12 @@ export class Rotunda {
         }
         this.corridorStrips = [];
         for (let x = cx0 + 0.8; x < cx1 - 0.6; x += 1.6) {
-            const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color().setHSL(((x - CORRIDOR.x0) / L) * 0.9, 0.9, 0.6), emissiveIntensity: 2.2 });
-            for (const s of [-1, 1]) {
-                const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.4, 0.08), m);
-                strip.position.set(x - ROT.cx, 1.8, s * (CORRIDOR.half + 0.4));
-                cor.add(strip);
-            }
-            const top = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.06, 3.6), m);
-            top.position.set(x - ROT.cx, 4.15, 0);
-            cor.add(top);
-            const floorStrip = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.02, 0.1), m);
-            floorStrip.position.set(x - ROT.cx, 0.006, 0);
-            cor.add(floorStrip);
+            const m = new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color().setHSL(((x - CORRIDOR.x0) / L) * 0.9, 0.9, 0.6), emissiveIntensity: 1.3 });
+            const hoop = new Batch();
+            for (const s of [-1, 1]) hoop.add('m', new THREE.BoxGeometry(0.12, 2.4, 0.08), xf(x - ROT.cx, 1.8, s * (CORRIDOR.half + 0.4)));
+            hoop.add('m', new THREE.BoxGeometry(0.12, 0.06, 3.6), xf(x - ROT.cx, 4.15, 0));
+            hoop.add('m', new THREE.BoxGeometry(0.9, 0.02, 0.1), xf(x - ROT.cx, 0.006, 0));
+            cor.add(hoop.build({ m }, { castShadow: false, receiveShadow: false }));
             this.corridorStrips.push({ m, x });
         }
         C.add(cor);
@@ -458,7 +454,7 @@ export class Rotunda {
         px.fillText('The Spectrum Rotunda', 512, 120);
         px.fillStyle = '#9fe9ff';
         px.font = '600 34px system-ui, sans-serif';
-        px.fillText('Look, listen, and touch the air above the water.', 512, 188);
+        px.fillText('Eight crystals sleep here. Touch the water to wake them.', 512, 188);
         const pt = new THREE.CanvasTexture(plc);
         pt.colorSpace = THREE.SRGBColorSpace;
         const plaque = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: pt, toneMapped: false }));
@@ -467,7 +463,8 @@ export class Rotunda {
         cor.add(plaque);
 
         this.lightColors = [new THREE.Color(), new THREE.Color(), new THREE.Color(), new THREE.Color()];
-        this.age = 0;
+        this.sleep();
+        this.update(0, 0, 0, 0);
     }
 
     /** Whether (x, z) — world x, z relative to the station's centre line — is floor you can stand on. */
@@ -488,34 +485,84 @@ export class Rotunda {
         this.rippleData[i].set(x - ROT.cx, z, t, strength);
     }
 
-    /** Colours of the four pooled lights this frame. */
+    /** Which crystal stands nearest the way you would look from the pool's middle through (x, z). */
+    crystalFacing(x, z) {
+        const a = (Math.atan2(x - ROT.cx, z) + TAU) % TAU;
+        return Math.floor((a / TAU) * 8) % 8;
+    }
+
+    /** The crystal the player is standing right beside, or -1. */
+    crystalNear(x, z) {
+        return this.obelisks.findIndex((o) => Math.hypot(ROT.cx + o.x - x, o.z - z) < 2.3);
+    }
+
+    get awake() {
+        return this.obelisks.filter((o) => o.awake).length;
+    }
+
+    /** Wake a crystal. Returns how many are awake if this one was asleep, else 0. */
+    wake(i) {
+        const o = this.obelisks[i];
+        if (!o || o.awake) return 0;
+        o.awake = true;
+        o.flare = 1;
+        const n = this.awake;
+        if (n === 8) {
+            this.bloom = 14;
+            for (const q of this.obelisks) q.flare = 1;
+        }
+        return n;
+    }
+
+    /** All asleep again, for the next visitor. */
+    sleep() {
+        this.bloom = 0;
+        for (const o of this.obelisks) {
+            o.awake = false;
+            o.lit = o.flare = 0;
+        }
+    }
+
     update(dt, t, localX, localZ) {
-        this.age += dt;
         this.u.uTime.value = t;
+        this.bloom = Math.max(0, (this.bloom ?? 0) - dt);
+        const all = this.awake === 8;
+        this.u.uBloom.value = damp(this.u.uBloom.value, this.bloom > 0 ? 1 : all ? 0.3 : 0, 1.6, dt);
         const near = Math.hypot(localX - ROT.cx, localZ);
         this.waterUniforms.uPlayerNear.value = near < ROT.coping + 3.5 ? 1 : 0;
         this.playerVec.set(localX - ROT.cx, localZ);
         for (const o of this.obelisks) {
-            const k = 0.5 + 0.5 * Math.sin(t * 1.4 + o.a * 2);
-            o.mat.emissive.setHSL(((o.a / TAU) + t * 0.04) % 1, 0.9, 0.55);
-            o.mat.emissiveIntensity = 1.2 + k * 1.8;
-            o.cr.position.y = o.base + Math.sin(t * 0.8 + o.a) * 0.25;
-            o.cr.rotation.y = t * 0.3 + o.a;
+            // asleep: a dim ember that hardly breathes. Awake: full colour, spinning, riding higher
+            o.lit = damp(o.lit, o.awake ? 1 : 0, 2.2, dt);
+            o.flare = Math.max(0, o.flare - dt * 0.7);
+            const k = 0.5 + 0.5 * Math.sin(t * (o.awake ? 1.6 : 0.5) + o.a * 2);
+            o.mat.emissive.setHSL((o.a / TAU + (all ? t * 0.04 : 0)) % 1, 0.3 + 0.6 * o.lit, 0.42 + 0.1 * o.lit);
+            o.mat.emissiveIntensity = 0.16 + k * 0.08 + o.lit * (0.9 + k * 0.7) + o.flare * 2;
+            o.cr.position.y = o.base - 0.12 + o.lit * 0.4 + Math.sin(t * 0.8 + o.a) * 0.18 * (0.3 + o.lit);
+            o.spin = (o.spin ?? o.a) + dt * (0.05 + o.lit * 0.5 + o.flare * 3);
+            o.cr.rotation.y = o.spin;
             o.halo.material.color.copy(o.mat.emissive);
             o.halo.position.y = o.cr.position.y;
-            o.halo.material.opacity = 0.2 + 0.2 * k;
+            o.halo.material.opacity = 0.05 + o.lit * (0.16 + 0.16 * k) + o.flare * 0.5;
         }
-        for (const l of this.lanterns) {
+        const col = this._col ??= new THREE.Color(), m4 = this._m4 ??= new THREE.Matrix4();
+        for (let i = 0; i < this.niches; i++) {
+            col.setHSL((i / 24 + t * 0.03) % 1, 0.8, 0.6).multiplyScalar(0.32);
+            this.glowCol.setXYZ(i, col.r, col.g, col.b);
+        }
+        this.lanterns.forEach((l, i) => {
             l.a += l.w * dt;
-            l.grp.position.set(Math.cos(l.a) * l.rad, l.h + Math.sin(t * 0.6 + l.ph) * 0.7, Math.sin(l.a) * l.rad);
-            l.sprite.material.opacity = 0.45 + 0.2 * Math.sin(t * 2 + l.ph);
-        }
-        this.nicheLamps.forEach((s, i) => s.material.color.setHSL(((i / 24) + t * 0.03) % 1, 0.8, 0.6));
-        this.cornice.emissive.setHSL((t * 0.05) % 1, 0.9, 0.55);
+            const x = Math.cos(l.a) * l.rad, y = l.h + Math.sin(t * 0.6 + l.ph) * 0.7, z = Math.sin(l.a) * l.rad, k = this.niches + i;
+            this.cores.setMatrixAt(i, m4.makeTranslation(x, y, z));
+            this.glowPos.setXYZ(k, x, y, z);
+            const b = 0.32 + 0.12 * Math.sin(t * 2 + l.ph);
+            this.glowCol.setXYZ(k, l.col.r * b, l.col.g * b, l.col.b * b);
+        });
+        this.cores.instanceMatrix.needsUpdate = this.glowPos.needsUpdate = this.glowCol.needsUpdate = true;
+        this.cornice.emissive.setHSL((t * 0.05) % 1, 0.85, 0.5);
+        this.cornice.emissiveIntensity = 0.8 + this.u.uBloom.value;
         for (const s of this.corridorStrips) s.m.emissive.setHSL((((s.x - CORRIDOR.x0) / 13.7) * 0.9 + t * 0.06) % 1, 0.9, 0.6);
         for (let i = 0; i < 4; i++) this.lightColors[i].setHSL(((t * 0.05 + i * 0.25) % 1), 0.9, 0.58);
         return this.lightColors;
     }
 }
-
-export { smoothstep };

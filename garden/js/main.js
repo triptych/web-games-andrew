@@ -1242,8 +1242,7 @@ async function boot() {
         if (transit || roomKind !== 'subway') return;
         transit = true;
         controls.route = null;
-        // the way into the well is a rope, and the way out of it too
-        if (!(down && kind === 'well') && roomKind !== 'well') audio.door();
+        audio.door();
         ui.flash(true);
         setTimeout(() => {
             setBelow(true, 'hut');
@@ -2042,6 +2041,8 @@ async function boot() {
                 setTimeout(() => location.assign('console/'), 350);
             } else if (h?.type === 'pool') {
                 subway.touchPool(h.point);
+            } else if (h?.type === 'subway-use') {
+                subway.use(h);
             } else if (h?.type === 'lift') {
                 const L = works.lift;
                 liftArmed = true;
@@ -2598,7 +2599,7 @@ async function boot() {
             audio.update(night, -100);
             if (entered && !intro && mouse && !ui.blocking && !controls.look?.moved) {
                 const h = pickBelow(mouse.x, mouse.y);
-                document.body.classList.toggle('can-hover-pick', h?.type === 'pool' || h?.type === 'door');
+                document.body.classList.toggle('can-hover-pick', h?.type === 'pool' || h?.type === 'door' || h?.type === 'subway-use');
             }
         } else if (below && roomKind === 'mine') {
             if (!mineDrives()) mine.update(dt, t, camera, controls);
