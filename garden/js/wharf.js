@@ -134,7 +134,12 @@ export function buildWharf(world) {
         cyl('iron', 0.17, 0.2, 0.55, hw - 0.1, y + 0.27, lz, 8);
         cyl('trim', 0.2, 0.2, 0.06, hw - 0.1, y + 0.56, lz, 8);
         P.add('bone', new THREE.SphereGeometry(0.17, 10, 8), place(hw - 0.1, y + 0.72, lz).multiply(new THREE.Matrix4().makeScale(1, 1.1, 1)));
-        box('black', 0.16, 0.07, 0.04, hw - 0.1 + 0.03, y + 0.76, lz - 0.12);
+        // the skull looks inboard at whoever walks the deck: sockets, a nose and a row of teeth
+        // (one slot in its side used to be the whole face, and lay buried inside the ball)
+        for (const e of [-0.065, 0.065]) P.add('black', new THREE.SphereGeometry(0.048, 8, 6), place(hw - 0.1 - 0.142, y + 0.755, lz + e));
+        cone('black', 0.022, 0.05, hw - 0.1 - 0.168, y + 0.685, lz, 3);
+        box('bone', 0.12, 0.1, 0.17, hw - 0.1 - 0.09, y + 0.605, lz);
+        for (const e of [-0.045, 0, 0.045]) box('black', 0.01, 0.05, 0.008, hw - 0.1 - 0.153, y + 0.605, lz + e);
         const next = bollards[i + 1];
         if (next !== undefined && !(Math.abs(lz - (lzGang - 1.7)) < 0.01 && Math.abs(next - (lzGang + 1.7)) < 0.01)) {
             for (let k = 0; k < 8; k++) {

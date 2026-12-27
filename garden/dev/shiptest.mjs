@@ -12,6 +12,13 @@
  * cast off again until the player has stepped away; so does backing away
  * (holding S with the sails furled). At night her lamps, windows and lights come on.
  *
+ * Five drowned lanterns burn out at sea: Space fires the broadside that bears on
+ * one, it sinks, its chest is hauled aboard, and the haul is kept. Aground she
+ * slides back into open water; Esc with a panel open only closes the panel;
+ * travel by map waits until she is home; the autopilot finds clear water from
+ * everywhere round the island; Esc again on the way home skips the passage; and
+ * no key held as she moors is still down on the next voyage.
+ *
  *   python3 -m http.server 8077            # from the REPO ROOT
  *   node garden/dev/shiptest.mjs
  *
@@ -151,6 +158,67 @@ try {
     check(!out.blocked, 'in open water');
     await snap('helm');
 
+    console.log('the guns and the drowned lanterns');
+    // (played by stepping her own update at a fixed rate: at one or two frames a second nobody could aim)
+    await page.evaluate(() => {
+        const s = window.__garden.ship;
+        let T = 1000;
+        window.__step = (sec, dt = 1 / 30) => {
+            for (let k = 0; k < sec / dt; k++) s.update(dt, (T += dt), 0);
+        };
+    });
+    const guns = await page.evaluate(() => {
+        const g = window.__garden, s = g.ship, v = s.voyage, w = v.wrecks[0];
+        const lit = v.wrecks.filter((e) => e.state === 'lit').length;
+        const clear = v.wrecks.every((e) => s.openWater(e.x, e.z, 14) && Math.hypot(e.x, e.z) < s.maxR - 20);
+        const home = { x: s.pos.x, z: s.pos.z, yaw: s.yaw };
+        // lie 40 m off the first, broadside on, hove to, and press Space
+        s.yaw = 0.7;
+        s.pos.x = w.x + Math.cos(0.7) * 40; s.pos.z = w.z - Math.sin(0.7) * 40;
+        s.sail = s.speed = 0;
+        window.__step(0.1);
+        const bears = v.bears();
+        dispatchEvent(new KeyboardEvent('keydown', { key: ' ' }));
+        dispatchEvent(new KeyboardEvent('keyup', { key: ' ' }));
+        const again = v.fire(); // still loading
+        window.__step(0.3);
+        const flying = v.balls.length, glance = s._glance;
+        window.__step(5);
+        const chest = w.chest, state = w.state;
+        // and sail close to the chest
+        s.pos.x = w.x + Math.cos(0.7) * 8; s.pos.z = w.z - Math.sin(0.7) * 8;
+        window.__step(2);
+        const out = { lit, clear, side: bears?.side, again, flying, chest, state, haul: v.haul, glance, goal: document.getElementById('helm-haul').textContent };
+        s.pos.x = home.x; s.pos.z = home.z; s.yaw = home.yaw; s.sail = 0.35;
+        window.__step(0.1);
+        return out;
+    });
+    check(guns.lit === 5 && guns.clear, 'five drowned lanterns burn in open water');
+    check(guns.side === -1 && guns.flying > 0 && !guns.again, `Space fires the side that bears (${guns.flying} balls in the air), then the guns must be loaded again`);
+    check(guns.glance > 0.2, 'and from the wheel the view turns over the guns to the wreck');
+    check(guns.state !== 'lit' && guns.chest === 'afloat', 'a broadside puts the lantern out and its chest comes up');
+    check(guns.haul === 1 && guns.goal === '1/5', 'sailing close hauls the chest aboard');
+
+    console.log('panels and travel at sea');
+    const panel = await page.evaluate(async () => {
+        const g = window.__garden, s = g.ship;
+        const key = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+        key('m');
+        const open = !document.getElementById('map').hidden;
+        key('Escape');
+        return { open, closed: document.getElementById('map').hidden, mode: s.mode };
+    });
+    check(panel.open && panel.closed && panel.mode === 'sail', 'Esc closes the map without sending her home');
+    const linked = await page.evaluate(async () => {
+        const g = window.__garden;
+        const st = g.world.statues[0];
+        document.getElementById('hint').textContent = '';
+        g.ui.emit('link', st.game);
+        await new Promise((r) => setTimeout(r, 1200));
+        return { mode: g.ship.mode, seated: g.controls.seated, hint: document.getElementById('hint').textContent, flash: document.getElementById('fade').classList.contains('on') };
+    });
+    check(linked.mode === 'sail' && linked.seated && !linked.flash && /at sea/.test(linked.hint), 'travelling to a statue waits until she is home, and says so');
+
     console.log('sailing');
     await page.evaluate(() => {
         window.__garden.ship.input.up = true;
@@ -199,6 +267,63 @@ try {
     });
     check(stopped.worst < -1.4 && stopped.h < -1.5, `driven at the shore she stops in deep water (${stopped.r.toFixed(0)} m from the centre, the shore at ${shoal.shore} m)`);
 
+    // aground she must be able to get off again by steering alone
+    const off = await page.evaluate(() => {
+        const s = window.__garden.ship, y0 = s.yaw, at = s._blocked(s.pos.x, s.pos.z, s.yaw), p = { ...s.pos };
+        s.input.left = s.input.up = true;
+        window.__step(40);
+        s.input.left = s.input.up = false;
+        return { at, turned: Math.abs(s.yaw - y0), gone: Math.hypot(s.pos.x - p.x, s.pos.z - p.z), speed: s.speed };
+    });
+    check(!off.at && off.turned > 1.5, `and she can steer herself off it (${(off.turned * 57.3).toFixed(0)}° round, ${off.gone.toFixed(0)} m away)`);
+
+    const edge = await page.evaluate(() => {
+        const s = window.__garden.ship, keep = { x: s.pos.x, z: s.pos.z, yaw: s.yaw };
+        let far = 0;
+        s.pos.x = -(s.maxR - 40); s.pos.z = 0; s.yaw = Math.PI / 2;
+        s.input.up = s.input.right = true;
+        for (let i = 0; i < 40; i++) {
+            window.__step(1);
+            s.input.right = i % 6 < 3; // weave, to beat the turn the mist gives her
+            far = Math.max(far, Math.hypot(s.pos.x, s.pos.z));
+        }
+        s.input.up = s.input.right = false;
+        s.pos.x = keep.x; s.pos.z = keep.z; s.yaw = keep.yaw; s.speed = 0;
+        return far - s.maxR;
+    });
+    check(edge < 0.5, 'the mist holds her inside the sailing water, whatever the helm does');
+
+    console.log('the autopilot from everywhere');
+    const auto = await page.evaluate(() => {
+        const s = window.__garden.ship, keep = { x: s.pos.x, z: s.pos.z, yaw: s.yaw };
+        const bad = [], lost = [];
+        let n = 0, longest = 0;
+        for (let a = 0; a < 6.28; a += 0.17) for (let r = 80; r < s.maxR; r += 24) {
+            const x = Math.sin(a) * r, z = Math.cos(a) * r, yaw = a * 3;
+            if (s._blocked(x, z, yaw)) continue;
+            n++;
+            Object.assign(s, { mode: 'sail', yaw, speed: 0, _stuck: 0, _warp: null });
+            s.pos.x = x; s.pos.z = z;
+            s._route();
+            let t = 0, hit = 0, done = false;
+            s._arrive = () => (done = true);
+            while (!done && t < 300) {
+                t += 0.1;
+                s._return(0.1, t);
+                if (Math.hypot(s.pos.x - s.berth.x, s.pos.z - s.berth.z) > 60 && s._blocked(s.pos.x, s.pos.z, s.yaw)) hit++;
+            }
+            delete s._arrive;
+            longest = Math.max(longest, t);
+            if (hit) bad.push([a.toFixed(2), r, hit]);
+            if (!done) lost.push([a.toFixed(2), r]);
+        }
+        Object.assign(s, { mode: 'sail', yaw: keep.yaw, speed: 0, _stuck: 0, _warp: null });
+        s.pos.x = keep.x; s.pos.z = keep.z;
+        window.__step(0.1);
+        return { n, bad, lost, longest };
+    });
+    check(auto.n > 300 && !auto.lost.length && !auto.bad.length, `from ${auto.n} places at sea she comes home without touching a shoal or another dock (${auto.longest.toFixed(0)} s at most)${auto.bad.length || auto.lost.length ? ' ' + JSON.stringify(auto) : ''}`);
+
     console.log('coming home');
     await page.keyboard.press('Escape');
     await until(() => window.__garden.ship.mode === 'return', 'Esc sends her home', 20000);
@@ -208,6 +333,8 @@ try {
         const g = window.__garden, s = g.ship, c = g.controls, w = g.world.wharf, h = s.helm;
         return { off: Math.hypot(s.pos.x - w.berth.x, s.pos.z - w.berth.z), yaw: Math.abs(Math.atan2(Math.sin(s.yaw - w.berth.yaw), Math.cos(s.yaw - w.berth.yaw))), seated: c.seated, enabled: c.enabled, near: Math.hypot(c.pos.x - h.x, c.pos.z - h.z), plank: s.plankK };
     });
+    const bank = await page.evaluate(() => ({ kept: localStorage.getItem('garden.shipHaul'), heap: window.__garden.ship.voyage.heap.visible, wrecks: window.__garden.ship.voyage.wrecks.some((w) => w.g.visible) }));
+    check(bank.kept === '1' && bank.heap && !bank.wrecks, 'the chest she took is kept, and shows as gold in the chest on her hatch');
     check(home.off < 0.2 && home.yaw < 0.05, 'she lies at her berth again, bow to the shore');
     check(!home.seated && home.enabled && home.near < 0.5, 'and the player is standing at the wheel, free to walk');
     await page.waitForTimeout(3000);
@@ -237,7 +364,30 @@ try {
     await page.evaluate(() => {
         window.__garden.ship.input.down = false;
     });
-    await until(() => window.__garden.ship.mode === 'docked', 'she moors again', 480000);
+    // a key still held when she moors must not be down on the next voyage; steering takes the helm back; Esc skips
+    const skip = await page.evaluate(async () => {
+        const g = window.__garden, s = g.ship, hud = document.getElementById('helm-return');
+        const key = (type, k) => document.body.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true }));
+        const a = s.wharf.toW(7.5, s.wharf.shipC + 190);
+        s.pos.x = a.x; s.pos.z = a.z;
+        window.__step(1);
+        key('keydown', 'd');
+        const back = s.mode;
+        window.__step(0.5);
+        key('keyup', 'd');
+        key('keydown', 'Escape');
+        const home = s.mode;
+        window.__step(1);
+        const label = hud.textContent;
+        key('keydown', 's');
+        key('keydown', 'Escape');
+        window.__step(1);
+        const end = s.mode;
+        key('keyup', 's');
+        return { back, home, label, end, held: Object.values(s.input).some(Boolean), dark: document.getElementById('fade').classList.contains('on'), seated: g.controls.seated };
+    });
+    check(skip.back === 'sail' && skip.home === 'return', 'steering on the way home takes the helm back');
+    check(skip.end === 'docked' && !skip.held && !skip.dark && !skip.seated && /Skip/.test(skip.label), 'Esc again skips the passage: moored, no key left down');
 
     console.log('night');
     await page.evaluate(() => {

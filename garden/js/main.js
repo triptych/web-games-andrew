@@ -769,6 +769,7 @@ async function boot() {
     }
 
     function linkTo(x, z, yaw, after) {
+        if (ship.busy) return ui.hint('You are at sea · take her home to the wharf first (Esc, or Return)', 4000);
         fishing.stop();
         fishPending = false;
         audio.link();
@@ -1037,7 +1038,7 @@ async function boot() {
     }
 
     function walkToGame(game) {
-        if (below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
+        if (ship.busy || below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
         fishing.stop();
         const st = statueByGame.get(game);
         const s = standForStatue(st);
@@ -2284,8 +2285,8 @@ async function boot() {
             zoneKey = 'ship';
             ui.zone('The Black Nocturne', 'Casting off from the Delvers\u2019 Wharf', '#c0405a');
             ui.hint('Casting off · hold fast · drag to look around', 6000);
-        } else if (name === 'helm') ui.hint(touch ? 'The helm is yours · hold the arrows to steer and set the sails · Return takes her home' : 'The helm is yours · A/D steer · W/S set the sails · C changes the view · Esc, or back away (S), to return to the wharf', 14000);
-        else if (name === 'return') ui.hint('Bringing her home to the wharf…', 5000);
+        } else if (name === 'helm') ui.hint(touch ? 'The helm is yours · hold the arrows to steer and set the sails · make for the green lanterns out at sea' : 'The helm is yours · A/D steer · W/S set the sails · Space fires the guns · make for the green lanterns out at sea', 14000);
+        else if (name === 'return') ui.hint(touch ? 'Homeward · steer to take the helm back, or Skip ahead' : 'Homeward · steer to take the helm back, or Esc again to skip ahead', 7000);
         else if (name === 'view') ui.hint(ship.view === 'chase' ? 'The view from behind her · drag to swing round, C for the wheel' : 'The wheel\u2019s own view · C for the view from behind', 3500);
         else if (name === 'moored') {
             audio.shipBell();
