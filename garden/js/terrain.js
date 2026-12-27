@@ -197,6 +197,14 @@ export class Island {
             y[i] = lerp(this._mounded(x, z), f.y, f.w);
             pin[i] = f.w > 0.999 && f.d < PATH_HALF + 1.2 ? 1 : 0;
         }
+        // it climbs to the two towers' doorsteps, which stand on hills: passing at the level of the
+        // land round about, it left a bank too steep to walk up between it and the door
+        for (const f of L.features) {
+            if (f.type !== 'tower' && f.type !== 'lighthouse') continue;
+            const top = this._mounded(f.x, f.z) - 1;
+            const near = Math.min(...pts.map((p) => Math.hypot(p.x - f.x, p.z - f.z)));
+            for (let i = 0; i < n; i++) if (Math.hypot(pts[i].x - f.x, pts[i].z - f.z) < near + 0.35) y[i] = top, pin[i] = 1;
+        }
         let a = y;
         for (let k = 0; k < 500; k++) {
             const b = new Float64Array(n);
