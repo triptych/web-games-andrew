@@ -301,7 +301,7 @@ try {
             const x = Math.sin(a) * r, z = Math.cos(a) * r, yaw = a * 3;
             if (s._blocked(x, z, yaw)) continue;
             n++;
-            Object.assign(s, { mode: 'sail', yaw, speed: 0, _stuck: 0 });
+            Object.assign(s, { mode: 'sail', yaw, speed: 0, _stuck: 0, _warp: null });
             s.pos.x = x; s.pos.z = z;
             s._route();
             let t = 0, hit = 0, done = false;
@@ -316,7 +316,7 @@ try {
             if (hit) bad.push([a.toFixed(2), r, hit]);
             if (!done) lost.push([a.toFixed(2), r]);
         }
-        Object.assign(s, { mode: 'sail', yaw: keep.yaw, speed: 0, _stuck: 0 });
+        Object.assign(s, { mode: 'sail', yaw: keep.yaw, speed: 0, _stuck: 0, _warp: null });
         s.pos.x = keep.x; s.pos.z = keep.z;
         window.__step(0.1);
         return { n, bad, lost, longest };

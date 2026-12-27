@@ -555,6 +555,7 @@ export class Ship {
         if (this.mode !== 'sail') return;
         this._release();
         this._stuck = 0;
+        this._warp = null;
         this._route();
         this._mode('return');
         this.onEvent?.('return');
@@ -637,6 +638,50 @@ export class Ship {
         return true;
     }
 
+    /** Can she turn right round where she lies? */
+    _canSpin(x, z) {
+        for (let i = 0; i < 12; i++) if (this._blocked(x, z, (i / 12) * TAU)) return false;
+        return true;
+    }
+
+    /** Too close in to turn for home: haul her off bodily, the shortest clear way to water she can turn round in. */
+    _warpOff(dt) {
+        this._stuck += dt;
+        this.speed = 0;
+        this._warp ??= this._warpPath();
+        // (nowhere to go: after a minute she is let through)
+        let go = 2.4 * dt;
+        while (go > 0 && this._warp.length) {
+            const [x, z] = this._warp[0], dx = x - this.pos.x, dz = z - this.pos.z, l = Math.hypot(dx, dz), k = l > go ? go / l : 1;
+            this.pos.x += dx * k;
+            this.pos.z += dz * k;
+            go -= l;
+            if (k === 1) this._warp.shift();
+        }
+        if (!this._warp.length && this._stuck < 60 && this._canSpin(this.pos.x, this.pos.z)) this._warp = null;
+    }
+
+    /** Flood out from where she lies, on her present heading, metre by metre, to the nearest such water. */
+    _warpPath() {
+        const { x, z } = this.pos, N = 45, W = 2 * N + 1, from = new Map([[N * W + N, -1]]), queue = [N * W + N];
+        const at = (k) => [x + (k % W) - N, z + Math.floor(k / W) - N];
+        for (let q = 0; q < queue.length; q++) {
+            const k = queue[q], [px, pz] = at(k);
+            if (this._canSpin(px, pz)) {
+                const path = [];
+                for (let n = k; from.get(n) !== -1; n = from.get(n)) path.unshift(at(n));
+                return path;
+            }
+            for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+                const cx = (k % W) + dx, cz = Math.floor(k / W) + dz, n = cz * W + cx;
+                if (cx < 0 || cz < 0 || cx >= W || cz >= W || from.has(n) || this._blocked(...at(n), this.yaw)) continue;
+                from.set(n, k);
+                queue.push(n);
+            }
+        }
+        return [];
+    }
+
     _return(dt, t) {
         const p = this.path;
         const B = p[p.length - 1];
@@ -661,28 +706,9 @@ export class Ship {
         this.heel = damp(this.heel, this.rudder * clamp(this.speed / MAX_SPEED, 0, 1) * 0.04, 1.2, dt);
         const yaw = this.yaw + rate * dt;
         const nx = this.pos.x - Math.sin(yaw) * this.speed * dt, nz = this.pos.z - Math.cos(yaw) * this.speed * dt;
-        if (toB < 60 || this._stuck > 60 || !this._blocked(nx, nz, yaw)) {
+        if (toB < 60 || this._stuck > 60 || (!this._warp && !this._blocked(nx, nz, yaw))) {
             this.pos.x = nx; this.pos.z = nz; this.yaw = yaw;
-        } else {
-            // too close in to turn that way: back off the shoal, turning as the water allows
-            this._stuck += dt;
-            const bx = this.pos.x + Math.sin(this.yaw) * 1.5 * dt, bz = this.pos.z + Math.cos(this.yaw) * 1.5 * dt;
-            this.speed = 0;
-            if (!this._blocked(this.pos.x, this.pos.z, yaw)) this.yaw = yaw;
-            else if (!this._blocked(bx, bz, this.yaw)) { this.pos.x = bx; this.pos.z = bz; }
-            else {
-                // wedged bow and stern: the swell sets her off sideways, whichever way the water stays open longest
-                let best = 0, dx = 0, dz = 0;
-                for (let k = 0; k < 16; k++) {
-                    const a = (k / 16) * TAU, sx = Math.sin(a), sz = Math.cos(a);
-                    let far = 0;
-                    while (far < 12 && !this._blocked(this.pos.x + sx * (far + 0.5), this.pos.z + sz * (far + 0.5), this.yaw)) far += 0.5;
-                    if (far > best) best = far, dx = sx, dz = sz;
-                }
-                this.pos.x += dx * 2.2 * dt;
-                this.pos.z += dz * 2.2 * dt;
-            }
-        }
+        } else this._warpOff(dt);
         if (toB < 2.2 && this.speed < 1.6) {
             // the last stretch: ease onto the berth
             const k = 1 - Math.exp(-dt * 2.2);
