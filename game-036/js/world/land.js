@@ -57,21 +57,24 @@ export class Land {
      * Follow the slope from high ground to the sea, cutting a bed as it goes. The bed never rises,
      * so where the hill has a dip the stream digs through its lip instead of stopping dead.
      */
-    stream(x, z) {
-        const pts = [], seen = new Set();
+    stream(x, z, others = []) {
+        const pts = [], seen = new Set(); let join = null;
         let y = this.h(x, z);
         for (let n = 0; n < 160; n++) {
             const g = this.h(x, z);
             y = Math.min(y - 0.03, g - 0.35);
             pts.push({ x, z, y });
             if (y < -0.4) break;
+            // Two streams that meet become one: finish in the other's water, at its level.
+            for (const o of others) for (const p of o) if (Math.hypot(p.x - x, p.z - z) < 5.5) { join = p; break; }
+            if (join) { pts.push({ x: join.x, z: join.z, y: join.y }); for (const p of pts) p.y = Math.max(p.y, join.y + 0.02); break; }
             let best = null, bh = 1e9;
             for (let a = 0; a < 16; a++) {
                 const qx = x + Math.cos(a * Math.PI / 8) * 3, qz = z + Math.sin(a * Math.PI / 8) * 3;
                 const key = `${Math.round(qx / 2)},${Math.round(qz / 2)}`;
                 if (seen.has(key)) continue;
                 const back = pts.length > 3 && Math.hypot(qx - pts[pts.length - 3].x, qz - pts[pts.length - 3].z) < 5;
-                const q = this.h(qx, qz) + (back ? 4 : 0) + this.noise.get(qx * 0.12, qz * 0.12) * 1.2 + (this.keep[this._k(qx, qz)] ? 12 : 0);
+                const q = this.h(qx, qz) + (back ? 4 : 0) + this.noise.get(qx * 0.12, qz * 0.12) * 1.2 + (this.keep[this._k(qx, qz)] ? 12 : 0) + (this.fronts || []).reduce((s, f) => s + Math.max(0, 1 - Math.hypot(f[0] - qx, f[1] - qz) / f[2]) * 14, 0);
                 if (q < bh) { bh = q; best = [qx, qz]; }
             }
             if (!best || this.h(best[0], best[1]) > y + 7) break;
@@ -121,7 +124,7 @@ export class Land {
                 const q = k + dz * N + dx;
                 if (q < 0 || q >= N * N || done[q]) continue;
                 const x = px(q), z = pz(q), h1 = this.h(x, z);
-                if (h1 < 0.8 || (round && this.avoid && Math.hypot(x - a.x, z - a.z) > 6 && Math.hypot(x - b.x, z - b.z) > 6 && this.avoid.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2]))) continue;
+                if (h1 < 0.8 || (round && this.avoid && Math.hypot(x - a.x, z - a.z) > 3.4 && Math.hypot(x - b.x, z - b.z) > 3.4 && this.avoid.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2]))) continue;
                 const l = Math.hypot(dx, dz) * C, g = Math.abs(h1 - h0) / l, kk = this._k(x, z);
                 const c = cost[k] + l * (1 + g * g * 45 + this.noise.get(x * 0.05, z * 0.05) * 1.2 + (this.wet[kk] > 0.3 ? 2.5 : 0)) * (this.wear[kk] > 0.3 ? 0.45 : 1);
                 if (c < cost[q]) { cost[q] = c; from[q] = k; push([c + Math.hypot(px(e) - x, pz(e) - z) * 0.45, q]); }
@@ -256,6 +259,9 @@ export class Land {
             if (r > p || !free(x, z) || this._slope(x, z) > 0.75) continue;
             const kind = pick(kinds) || kinds[0][0], v = 1 + ((rng() * 4) | 0), s0 = (kind === 'oak' ? 1.0 : 0.95) + rng() * 0.75;
             const s = s0 * (this.wear[this._k(x, z)] > 0.02 && kind !== 'palm' ? 1.25 : 1);       // nobody should have to duck on a path
+            // Room to breathe: a crown may brush its neighbour, not grow through it.
+            const mine = { oak: 2.7, pine: 1.5, birch: 1.5, blossom: 2.1, cypress: 0.85, palm: 1.9 }[kind] * s; let tight = false; for (let c = canopy.length - 5; c >= 0 && canopy[c + 2] > z - 9; c -= 5) if (Math.hypot(canopy[c] - x, canopy[c + 2] - z) < (canopy[c + 3] + mine) * (kind === 'pine' ? 0.5 : 0.68)) { tight = true; break; }
+            if (tight) continue;
             put(kind + v, x, z, s, 0.12);
             const R = { oak: 2.7, pine: 1.5, birch: 1.5, blossom: 2.1, cypress: 0.85, palm: 1.9 }[kind] * s, H = { oak: 5, pine: 5, birch: 4.2, blossom: 3.7, cypress: 2.8, palm: 5.2 }[kind] * s;
             canopy.push(x, h + H, z, R, kind === 'pine' || kind === 'cypress' ? H * 0.8 : R * 0.8);

@@ -39,6 +39,10 @@ const SAVE_VERSION = 1;
 // second for no benefit.
 const AUTOSAVE_INTERVAL = 20; // seconds
 
+// Raised whenever the same seed starts to grow a different island. A save from an older layout keeps
+// what was found, but its position and map belong to ground that no longer exists.
+const LAYOUT = 2;
+
 /**
  * RLE as a flat array of run lengths, starting from CELL_UNKNOWN and
  * alternating. A leading 0-length run handles a grid whose very first cell is
@@ -164,6 +168,7 @@ export class SaveManager {
             version: SAVE_VERSION,
             savedAt: Date.now(),
             seedString,
+            layout: LAYOUT,
             hour: this.ctx.clock ? this.ctx.clock.hour : undefined,
             day: this.ctx.clock ? this.ctx.clock.day : undefined,
             player: {
@@ -231,7 +236,8 @@ export class SaveManager {
 
         if (this.ctx.clock && Number.isFinite(data.hour)) { this.ctx.clock.hour = data.hour; this.ctx.clock.day = data.day || 0; }
         // --- player ---
-        if (data.player && Array.isArray(data.player.pos)) {
+        const same = data.layout === LAYOUT;
+        if (same && data.player && Array.isArray(data.player.pos)) {
             camera.pos = data.player.pos.slice();
             if (typeof data.player.yaw === 'number') camera.yaw = data.player.yaw;
             if (typeof data.player.pitch === 'number') camera.pitch = data.player.pitch;
@@ -264,7 +270,7 @@ export class SaveManager {
 
         // --- map ---
         const m = data.map;
-        if (m && m.size === mapState.size && Array.isArray(m.cells)) {
+        if (same && m && m.size === mapState.size && Array.isArray(m.cells)) {
             mapState.restoreCells(decodeCells(m.cells, mapState.size * mapState.size));
             if (Array.isArray(m.spotted)) {
                 for (const id of m.spotted) {

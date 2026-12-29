@@ -44,25 +44,16 @@ export class RegionMap {
         // Drives the per-quad ground tint variation in groundColorAt().
         this._tintNoise = new ValueNoise2D(seed + 8191, 256);
 
-        // Hand-biased placement: pick an angle+distance band per region type so the
-        // island reads as distinct areas rather than random noise soup.
-        const plan = [
-            { type: 'lighthouse', angle: 0.15, dist: 0.92 },
-            { type: 'cave',       angle: 0.55, dist: 0.80 },
-            { type: 'cemetery',   angle: 1.05, dist: 0.68 },
-            { type: 'garden',     angle: 1.65, dist: 0.62 },
-            { type: 'library',    angle: 2.15, dist: 0.55 },
-            { type: 'museum',     angle: 2.65, dist: 0.58 },
-            { type: 'ruins',      angle: 3.35, dist: 0.75 },
-            { type: 'shore',      angle: 3.95, dist: 0.95 },
-            { type: 'forest',     angle: 4.6,  dist: 0.5 },
-            { type: 'meadow',     angle: 5.3,  dist: 0.35 },
-            { type: 'forest',     angle: 0.85, dist: 0.35 },
-            { type: 'shore',      angle: 1.4,  dist: 0.97 },
-            { type: 'forest',     angle: 2.9,  dist: 0.4 },
-            { type: 'shore',      angle: 5.9,  dist: 0.96 },
-            { type: 'meadow',     angle: 4.1,  dist: 0.28 },
-        ];
+        // Ten places round the island in an order drawn from the seed, each at the distance from the
+        // middle that suits it; woods and meadows take the heart. No two islands share a plan.
+        const FAR = { lighthouse: 0.92, cave: 0.8, cemetery: 0.68, garden: 0.62, library: 0.55, museum: 0.58, ruins: 0.75, shore: 0.96 };
+        const places = Object.keys(FAR).filter((t) => t !== 'shore');
+        for (let i = places.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [places[i], places[j]] = [places[j], places[i]]; }
+        // Beaches fall between, never two together.
+        const ring = [...places]; [8, 5, 2].forEach((at) => ring.splice(Math.max(0, at - ((rng() * 2) | 0)), 0, 'shore'));
+        const base = rng() * Math.PI * 2, plan = ring.map((type, i) => ({ type, angle: base + i / ring.length * Math.PI * 2, dist: FAR[type] }));
+        const heart = rng() < 0.5 ? ['forest', 'meadow', 'forest', 'meadow', 'forest'] : ['meadow', 'forest', 'forest', 'meadow', 'forest'], b2 = rng() * Math.PI * 2;
+        heart.forEach((type, i) => plan.push({ type, angle: b2 + i / 5 * Math.PI * 2, dist: 0.28 + rng() * 0.2 }));
 
         for (const p of plan) {
             const jAngle = p.angle + (rng() - 0.5) * 0.3;

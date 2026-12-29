@@ -87,7 +87,7 @@ export class Renderer {
     _adapt(now) {
         if (now < (this.hold || 0)) return;
         // Frame time allowed at each step, for the taste chosen in the menu: 0 smoother, 1 balanced, 2 sharper.
-        const allow = (n) => ([[19, 17, 16.5], [30, 24, 21], [40, 36, 32]][this.taste])[n < 2 ? 0 : n < 3 ? 1 : 2];
+        const allow = (n) => this.still ? (this.taste ? 34 : 24) : ([[19, 17, 16.5], [30, 24, 21], [40, 36, 32]][this.taste])[n < 2 ? 0 : n < 3 ? 1 : 2];
         let to = this.step;
         if (this.cost > allow(to)) {
             to--;

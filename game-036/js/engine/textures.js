@@ -40,10 +40,15 @@ for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) {
     WAVE_Z[k] = (RIP[((y + 1) & 255) * 256 + x] - RIP[((y + 255) & 255) * 256 + x]) * 3;
 }
 
-export const STARS = new Float32Array(512 * 512);
+/** Stars as directions with a brightness: many faint, few bright, thicker along one band of the sky. */
+export const STAR_N = 1500, STARS = new Float32Array(STAR_N * 4);
 {
     const rng = makeRng(404);
-    for (let i = 0; i < 900; i++) STARS[(rng() * STARS.length) | 0] = 70 + rng() * rng() * 185;
+    for (let i = 0; i < STAR_N; i++) {
+        let x, y, z, l;
+        do { x = rng() * 2 - 1; y = rng() * 1.1 - 0.05; z = rng() * 2 - 1; l = Math.hypot(x, y, z); } while (l > 1 || l < 0.1 || (i % 2 && Math.abs(x * 0.62 + y * 0.42 - z * 0.66) / l > 0.17));
+        STARS.set([x / l, y / l, z / l, 0.3 + rng() ** 3 * 0.7], i * 4);
+    }
 }
 
 /**

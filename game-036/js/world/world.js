@@ -71,10 +71,10 @@ export class World {
 
     _sites() {
         const { land } = this, P = (t, n) => this.point(t, n);
-        const lib = this._site('library', P('library'), 9.5, 34), b = this._build(lib, S.buildLibrary());
+        const lib = this._site('library', P('library'), 9.5, 34), b = this._build(lib, S.buildLibrary(this.seed >>> 5));
         Object.assign(lib, { floor: b.floor, lamps: b.lamps, door: lib.at(0, 9.6) });
         this.occluders.push([lib.x, lib.z, 6.2, 4.7, lib.rot, lib.y + 5.2]);
-        const mus = this._site('museum', P('museum'), 11.5, 36), m = this._build(mus, S.buildMuseum());
+        const mus = this._site('museum', P('museum'), 11.5, 36), m = this._build(mus, S.buildMuseum(this.seed >>> 9));
         Object.assign(mus, { floor: m.floor, lamps: m.lamps, door: mus.at(0, 11.6) });
         this.occluders.push([mus.x, mus.z, 7.2, 5.8, mus.rot, mus.y + 5.4]);
         const lh = this._site('lighthouse', P('lighthouse'), 10, 30), l = this._build(lh, S.buildLighthouse());
@@ -115,7 +115,7 @@ export class World {
         { const q = makeMesh(), [dx, dz] = dir, v = (s, a) => [p.x + dx * s - dz * a, y - 0.03, p.z + dz * s + dx * a]; q.verts.push(v(-1.6, -3.4), v(-1.6, 3.4), v(3.6, 3.4), v(3.6, -3.4)); q.tris.push([0, 2, 1, [124, 110, 86], MAT.ROCK], [0, 3, 2, [124, 110, 86], MAT.ROCK]); if ((q.verts[2][0] - q.verts[0][0]) * (q.verts[1][2] - q.verts[0][2]) - (q.verts[2][2] - q.verts[0][2]) * (q.verts[1][0] - q.verts[0][0]) > 0) q.tris = q.tris.map(([a, b, c, k, m]) => [a, c, b, k, m]); this.statics.push({ mesh: compileMesh(q), x: 0, y: 0, z: 0, rot: 0 }); }
         const back = [p.x - dir[0] * 7, p.z - dir[1] * 7];
         this.sites.cave = { name: 'cave', x: p.x, z: p.z, y, dir, door: back };
-        const tunnel = buildCaveTunnel(path, rng); this.statics.push({ mesh: compileMesh(tunnel), x: 0, y: 0, z: 0, rot: 0 });
+        const tunnel = this.tunnel = buildCaveTunnel(path, rng); this.statics.push({ mesh: compileMesh(tunnel), x: 0, y: 0, z: 0, rot: 0 });
         this.caveLamps = [];
         for (let i = 0; i < 17; i++) {
             const n = i < 8 ? 9 + i * 2 + ((rng() * 2) | 0) : 30 + ((rng() * 8) | 0), q = path[Math.min(path.length - 3, n)], a = rng() * 6.283, d = q.r * 0.76, { mesh, color } = buildCrystalCluster(rng);
@@ -143,10 +143,12 @@ export class World {
 
     _streams() {
         const rng = makeRng(this.seed + 555); this.streams = [];
+        // Keep water off the ground you approach a place by.
+        this.land.fronts = Object.values(this.sites).filter((s) => s.at).flatMap((s) => [[...s.at(0, 14), 13], [s.x, s.z, 17]]);
         for (let i = 0, n = 0; i < 26 && n < 5; i++) {
             const a = rng() * 6.283, d = (0.12 + rng() * 0.3) * ISLAND_RADIUS, x = Math.cos(a) * d, z = Math.sin(a) * d;
             if (this.h(x, z) < 22 || this.streams.some((s) => Math.hypot(s[0].x - x, s[0].z - z) < 45) || Object.values(this.sites).some((s) => Math.hypot(s.x - x, s.z - z) < 30)) continue;
-            const s = this.land.stream(x, z); if (!s) continue;
+            const s = this.land.stream(x, z, this.streams); if (!s) continue;
             this.streams.push(s); n++;
         }
         for (const s of this.streams) {
@@ -174,7 +176,7 @@ export class World {
     _dress() {
         const { land, rng } = this, { sites: s } = this;
         const put = (n, x, z, rot = rng() * 6, k = 1, sink = 0.05, r = 0) => { land.put(n, x, z, rot, k, sink); if (r) land.solids.push({ x, z, r }); };
-        for (const n of ['library', 'museum']) { const b = s[n]; land._disc(b.x, b.z, 9, (k, d, x, z) => { const [u, v] = b.local(x, z); if (Math.abs(u) < b.floor.w / 2 + 0.8 && Math.abs(v) < b.floor.d / 2 + 0.8) land.height[k] = Math.min(land.height[k], b.y - 0.02); }); }
+        for (const n of ['library', 'museum']) { const b = s[n]; land._disc(b.x, b.z, 11.5, (k, d, x, z) => { const [u, v] = b.local(x, z); if (Math.abs(u) < b.floor.w / 2 + 1.5 && Math.abs(v) < b.floor.d / 2 + 1.5) land.height[k] = Math.min(land.height[k], b.y - 0.02); }); }
         this._mouth();
         for (const n of ['library', 'museum']) for (const q of [-1, 1]) { const [x, z] = s[n].at(q * (n === 'library' ? 2.1 : 2.6), n === 'library' ? 6.2 : 9.6); put('lamp', x, z, s[n].rot + (q > 0 ? 0 : Math.PI), 1, 0.05, 0.15); land.glowSpots.push({ x, z, r: 6.5 }); land.shade.push([x, z, 0.5, 60]); }
         for (const o of [s.library, s.museum]) land.shade.push([o.x, o.z, 10, 130]);
@@ -211,7 +213,7 @@ export class World {
      * of old fence, a drift of flowers, a leaning rock with ferns, or a tree in blossom.
      */
     _wayside() {
-        const { land, rng } = this, wild = (x, z, r) => this.h(x, z) > 1.2 && !this.solidAt2(x, z, r) && land.wear[land._k(x, z)] < 0.86 && land.wet[land._k(x, z)] < 0.3;
+        const { land, rng } = this, wild = (x, z, r) => this.h(x, z) > 1.2 && !this.benches.some((b) => Math.hypot(b.x + Math.sin(b.rot) * 2.5 - x, b.z + Math.cos(b.rot) * 2.5 - z) < 4) && !this.solidAt2(x, z, r) && land.wear[land._k(x, z)] < 0.86 && land.wet[land._k(x, z)] < 0.3;
         const drop = (n, x, z, rot, s, sink, r) => { land.put(n, x, z, rot, s, sink); if (r) land.solids.push({ x, z, r }); };
         let turn = (rng() * 5) | 0;
         for (const t of this.trails) for (let i = 4, next = 4; i < t.length - 4; i++) {

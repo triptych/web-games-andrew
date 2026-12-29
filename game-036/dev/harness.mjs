@@ -53,6 +53,7 @@ export const goTo = (page, v) => page.evaluate((v) => {
     else if (v.sign !== undefined) { const q = w.signs[v.sign]; x = q.x + 1.6; z = q.z + 1.9; cam.yaw = Math.atan2(q.x - x, -(q.z - z)); }
     else if (s?.at) { [x, z] = s.at(v.lx ?? 0, v.lz ?? 12); if (v.in) y = s.y + 1.7; cam.yaw = Math.atan2(s.x - x, -(s.z - z)); }
     else if (s) { x = s.door[0]; z = s.door[1]; cam.yaw = Math.atan2(s.x - x, -(s.z - z)); }
+    else if (v.stream !== undefined) { const s = w.streams[v.stream % w.streams.length], i = Math.floor(s.length * 0.6), p = s[i], q = s[i - 6]; x = p.x + 2.2; z = p.z + 2.2; cam.yaw = Math.atan2(q.x - x, -(q.z - z)); }
     else if (v.hands) { const q = w.hands; x = q.x; z = q.z; y = q.y + 1.7; cam.yaw = Math.atan2(q.look[0] - x, -(q.look[1] - z)); }
     else if (v.glare) { const a = (v.glare - 6) / 12 * Math.PI, sx = Math.cos(a), sz = 0.42 * Math.max(0.2, Math.sin(a)) + 0.12, l = Math.hypot(sx, sz); let d = 60; while (w.h(sx / l * d, sz / l * d) > 0.35) d += 0.5; x = sx / l * d; z = sz / l * d; cam.yaw = Math.atan2(sx, -sz); v.pitch = -0.14; v.hour = v.glare; }
     else if (v.tree) {

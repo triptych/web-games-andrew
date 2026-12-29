@@ -74,8 +74,9 @@ function begin() {
     startBtn.blur();
     if (!resumed) {
         const T = camera.touch;
-        setTimeout(() => hint(T ? 'Left thumb to walk · right thumb to look' : 'W A S D to walk · mouse to look · Shift to hurry', 8000), 2600);
-        setTimeout(() => hint(T ? 'The trails all lead somewhere' : 'The trails all lead somewhere · M for the map', 7000), 16000);
+        const say = (...a) => { if (!player.bench) hint(...a); };
+        setTimeout(() => say(T ? 'Left thumb to walk · right thumb to look' : 'W A S D to walk · mouse to look · Shift to hurry', 8000), 2600);
+        setTimeout(() => say(T ? 'The trails all lead somewhere' : 'The trails all lead somewhere · M for the map', 7000), 16000);
     }
 }
 startBtn.addEventListener('click', begin);
@@ -116,7 +117,7 @@ function use() {
     if (!started || paused()) return;
     if (player.bench) { player.stand(); return; }
     const n = noteNear(); if (n) { reading = n; card(n.title, n.text, '', 14000); setPrompt(null); playPage(); return; }
-    const b = benchNear(); if (b) player.sit(b);
+    const b = benchNear(); if (b) { player.sit(b); hint(null); }
 }
 document.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) use(); if (e.code === 'KeyN' && started) settings.set('minimap', !settings.get('minimap')); });
 $('prompt').addEventListener('click', use);
@@ -144,7 +145,7 @@ function beamAt(t, e, night) {
 
 // ---------- frame ----------
 let last = performance.now(), T = 40, shown = false, sky = null, slow = 0, rest = 1, satFor = 0, dripN = 0, fresh = false;
-const pool = new Float32Array(12), list = [], caveSeen = () => { if (!state.sawCave) { state.sawCave = true; events.emit('caveEntered'); } };
+const skyOff = [(seed >>> 3) % 512, (seed >>> 14) % 512], pool = new Float32Array(12), list = [], caveSeen = () => { if (!state.sawCave) { state.sawCave = true; events.emit('caveEntered'); } };
 /** Ask for a picture of the world as it is now, unless one is being drawn or nothing has moved since. */
 function request() {
     if (!fresh || !renderer.ready || renderer.busy) return;
@@ -152,12 +153,13 @@ function request() {
     const p = camera.pos;
     const eye = started ? player.eye() : { pos: [p[0], p[1] + 0.25 + Math.sin(T * 0.2) * 0.1, p[2]], yaw: camera.yaw + Math.sin(T * 0.045) * 0.3, pitch: camera.pitch + 0.02 }, e = eye.pos;
     const cave = started && player.inCave, building = !cave && world.isInsideBuilding(e), day = 1 - sky.night, L = world.lampsFor(e, cave, day);
-    const env = { ...sky, t: T, sea: Math.sin(T * 0.42) * 0.07, under: cave, inside: building, lamps: L.lamps, indoor: L.indoor, pool: world.drips(T, pool), beam: sky.night > 0.12 && !cave ? beamAt(T, e, sky.night) : null };
+    const env = { ...sky, t: T, sea: Math.sin(T * 0.42) * 0.07, skyX: skyOff[0] + clock.day * 173, skyZ: skyOff[1] + clock.day * 97, under: cave, inside: building, lamps: L.lamps, indoor: L.indoor, pool: world.drips(T, pool), beam: sky.night > 0.12 && !cave ? beamAt(T, e, sky.night) : null };
     list.length = 0;
     const mouth = cave && world.caveAt(e[0], e[2]).i < 9;
     if (!cave || mouth) { world.fauna.emit(list, T, e, sky); if (sky.night > 0.15) { const c = world.sites.camp; for (let i = 0; i < 2; i++) list.push('flame' + (1 + ((T * 9 + i * 2) | 0) % 4), c.x, c.y + 0.05, c.z, (T * 3 | 0) + i * 1.7, 0.85 + Math.sin(T * 11 + i) * 0.12); } }
     itemManager.emit(list, T, e); collections.emit(list, e);
     renderer.sunlight(env.sun);
+    renderer.still = !started || (player.bench && player.sitT >= 1);      // nobody is moving: spend the time on sharpness
     renderer.draw(eye, env, list, VIEW_FAR, !cave || mouth);
 }
 renderer.onidle = request;

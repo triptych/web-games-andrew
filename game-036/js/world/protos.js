@@ -53,8 +53,9 @@ function tube(m, pts, radii, segs, colors, mt = MAT.ROCK) {
 function puff(m, x, y, z, r, detail, color, rng, squash = 0.82) {
     const b = buildBlob(r, detail, color, detail ? 0.17 : 0.1, rng);
     for (const t of b.tris) {
-        const cy = (b.verts[t[0]][1] + b.verts[t[1]][1] + b.verts[t[2]][1]) / 3 / r, k = 0.86 + cy * 0.2 + (rng() - 0.5) * 0.07;
+        const cy = (b.verts[t[0]][1] + b.verts[t[1]][1] + b.verts[t[2]][1]) / 3 / r, k = 0.84 + cy * 0.22 + (rng() - 0.5) * 0.05;
         t[3] = color.map((c) => c * k); t[4] = MAT.LEAF;
+        const n = [0, 1, 2].map((q) => b.verts[t[0]][q] + b.verts[t[1]][q] + b.verts[t[2]][q]), l = Math.hypot(...n) || 1; t[5] = n.map((q) => q / l);
     }
     for (const v of b.verts) v[1] *= squash;
     mergeMesh(m, b, x, y, z);
@@ -85,7 +86,7 @@ function broadleaf(seed, lod, { bark, leaf, h, spread, puffs, r, lean = 0.25, th
         if (i && lod === 0) limb(m, [lx * 0.6, h * 0.62, lz * 0.6], [x * 0.85, y - q * 0.2, z * 0.85], tr * 0.5, tr * 0.2, 4, bark);
         if (lod === 2 && i > 3) return;
         puff(m, x, y, z, lod === 2 ? q * 1.14 : q, lod === 0 ? 1 : lod === 1 ? (i < 3 ? 1 : 0) : 0, c, sub);
-        if (lod < 2) leaves(m, x, y, z, q, lod ? 4 : 24, c, sub, 0.82);
+        if (lod < 2) leaves(m, x, y, z, q, lod ? 5 : 30, c, sub, 0.82);
     });
     return m;
 }
@@ -103,13 +104,14 @@ function pine(seed, lod) {
 }
 
 function cypress(seed, lod) {
-    const rng = makeRng(seed), m = makeMesh();
-    limb(m, [0, -0.3, 0], [0, 1, 0], 0.16, 0.12, [6, 4, 3][lod], [92, 74, 58]);
-    const b = buildBlob(1, [2, 1, 0][lod], [46, 82, 50], 0.1, rng);
-    for (const v of b.verts) { const k = 0.82 * (1 - Math.max(0, v[1]) * 0.45); v[0] *= k; v[2] *= k; v[1] = v[1] * 2.6 + 3.2; }
-    for (const t of b.tris) { t[3] = vary([48, 86, 52], rng, 16); }
-    mergeMesh(m, mats(b, MAT.LEAF));
-    if (lod === 0) for (let i = 0; i < 7; i++) { const t = i / 6; leaves(m, 0, 1.2 + t * 3.9, 0, 0.85 * Math.sin(Math.PI * (0.22 + t * 0.62)), 9, [48, 86, 52], rng, 0.6); }
+    const rng = makeRng(seed), m = makeMesh(), N = [8, 6, 3][lod], C = [54, 94, 56];
+    limb(m, [0, -0.3, 0], [0, 1.3, 0], 0.16, 0.12, [6, 4, 3][lod], [92, 74, 58]);
+    // Tight tufts climbing the stem, each a little off centre: a flame, not a gem.
+    for (let i = 0; i < N; i++) {
+        const t = (i + 0.35) / N, r = (0.34 + 0.52 * Math.sin(Math.PI * Math.min(1, 0.2 + t * 0.78))) * (0.92 + rng() * 0.16) * (lod === 2 ? 1.12 : 1), a = i * 2.4 + rng(), o = (1 - t) * 0.17, y = 1.0 + t * 4.7, c = vary(C, rng, 18), x = Math.cos(a) * o, z = Math.sin(a) * o;
+        puff(m, x, y, z, r, lod === 0 ? 1 : 0, c, rng, 1.45);
+        if (lod < 2) leaves(m, x, y, z, r, lod ? 5 : 16, c, rng, 1.35);
+    }
     return m;
 }
 

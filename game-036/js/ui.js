@@ -10,7 +10,7 @@ const hide = (id) => { $(id).classList.remove('on'); };
 
 export function initUI() {
     events.on('itemCollected', ({ kind, name, lore }) => card(name, lore, kind === 'book' ? 'A book' : 'Something kept'));
-    events.on('itemsDeposited', ({ kind, items }) => card(items.length === 1 ? items[0].name : `${items.length} ${kind === 'book' ? 'books' : 'things'}`, kind === 'book' ? 'Back on the shelf, spine out.' : 'On its plinth, under the whale.', 'Home again'));
+    events.on('itemsDeposited', ({ kind, items }) => card(items.length === 1 ? items[0].name : `${items.length} ${kind === 'book' ? 'books' : 'things'}`, kind === 'book' ? (items.length === 1 ? 'Back on the shelf, spine out.' : 'Back on the shelf, spines out.') : items.length === 1 ? 'On its plinth, under the whale.' : 'Each on its own plinth, under the whale.', 'Home again'));
     events.on('gameComplete', () => setTimeout(() => card('Everything is where it belongs', 'The shelves are full and the plinths are taken. The lamps stay on. There is no need to hurry off.', 'The island', 14000), 6500));
 }
 export function card(title, text, kicker = '', ms = 9000) { $('found').classList.toggle('long', (text || '').length > 140); $('found-kicker').textContent = kicker; $('found-name').textContent = title; $('found-lore').textContent = text || ''; show('found', ms); window.A11Y?.announce(`${title}. ${text || ''}`); }

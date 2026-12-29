@@ -36,7 +36,7 @@ export function generateItems(seed, world) {
     const pick = (W) => { let r = rng() * Object.values(W).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(W)) { if (r < v) return k; r -= v; } return 'meadow'; };
     const spots = [];
     const place = (name, W) => {
-        const home = HOMES[name]?.(world);
+        const settled = rng() < 0.6, home = settled ? HOMES[name]?.(world) : null;      // not always where you would expect
         if (home) { spots.push(home); return home; }
         for (let n = 0; n < 400; n++) {
             const c = P.filter((p) => p.type === pick(W)), p = c[(rng() * c.length) | 0]; if (!p) continue;

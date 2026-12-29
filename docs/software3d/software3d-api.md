@@ -698,5 +698,9 @@ sea bed's height known from the height grid. Shoreline depth, foam and refractio
 **Check winding with volume.** `buildBox` was inside out from the first version and nobody noticed, because you see a
 box's far inner faces instead. Summing signed tetrahedron volumes over each model finds it in one line.
 
+**Collision and mesh must share an ending.** The cave's collision ran four metres past the wall that was drawn, so you
+could step out of the back into nothing. A test that walks every heading from the far end and casts rays at the real mesh
+found that, and two thinner gaps nobody had seen.
+
 **Test with feet.** Screenshots of landmarks looked right while walking up to them deleted them. A Node test that walks
 the real player along every trail, stair and tunnel takes three seconds and found trails routed through buildings.

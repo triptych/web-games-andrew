@@ -82,7 +82,7 @@ function hall({ w, d, h, rise, doorW, doorH, out, inn, roof, floor, sideWin, fro
 const lantern = (m, x, y, z, chain = 1) => { box(m, 0.02, chain, 0.02, [60, 52, 48], x, y + chain / 2 + 0.2, z, MAT.INDOOR); box(m, 0.22, 0.3, 0.22, [255, 214, 140], x, y, z, MAT.GLOW); mergeMesh(m, mats(buildCone(0.24, 0.16, 4, [64, 54, 48]), MAT.INDOOR), x, y + 0.23, z); box(m, 0.28, 0.04, 0.28, [64, 54, 48], x, y - 0.17, z, MAT.INDOOR); };
 
 export const SHELF_X = [-4, -2, 0, 2, 4];
-export function buildLibrary() {
+export function buildLibrary(v = 0) {
     const b = hall({ w: 12, d: 9, h: 3.7, rise: 2.5, doorW: 2.2, doorH: 2.6, out: [214, 200, 168], inn: [226, 210, 176], roof: [150, 82, 62], floor: [164, 122, 80],
         sideWin: [[-2.9, -1.3, 0.95, 2.6], [1.1, 2.7, 0.95, 2.6]], frontWin: [[-4.7, -2.9, 0.95, 2.6], [2.9, 4.7, 0.95, 2.6]] });
     const m = b.mesh;
@@ -95,7 +95,7 @@ export function buildLibrary() {
         for (let i = 0; i < 14; i++) if ((i * 5 + x) % 7 !== 0) { const q = 0.3 + ((i * 37) % 10) * 0.013; box(m, 0.09, q, 0.24, P[(i * 3 + x + 5) % 5].map((v) => v * 0.86), x - 0.8 + i * 0.12, 2.0 + 0.02 + q / 2, -3.96, MAT.INDOOR); }
     }
     // Rug, reading table, two chairs, a globe.
-    box(m, 5.4, 0.02, 3, [138, 62, 58], 0, 0.035, 0.6, MAT.INDOOR); box(m, 4.9, 0.022, 2.5, [196, 162, 110], 0, 0.04, 0.6, MAT.INDOOR); box(m, 4.5, 0.024, 2.1, [150, 72, 64], 0, 0.045, 0.6, MAT.INDOOR);
+    box(m, 5.4, 0.02, 3, [[138, 62, 58], [58, 86, 112], [74, 100, 72], [128, 92, 52]][v % 4], 0, 0.035, 0.6, MAT.INDOOR); box(m, 4.9, 0.022, 2.5, [196, 162, 110], 0, 0.04, 0.6, MAT.INDOOR); box(m, 4.5, 0.024, 2.1, [[150, 72, 64], [70, 100, 126], [88, 114, 82], [142, 106, 64]][v % 4], 0, 0.045, 0.6, MAT.INDOOR);
     box(m, 2.3, 0.08, 1.1, WOOD, -3.6, 0.78, 0.6, MAT.INDOOR); for (const [x, z] of [[-1, -0.4], [1, -0.4], [-1, 0.4], [1, 0.4]]) box(m, 0.09, 0.76, 0.09, WOOD_DARK, -3.6 + x, 0.38, 0.6 + z, MAT.INDOOR);
     box(m, 0.42, 0.03, 0.3, [240, 230, 204], -3.8, 0.84, 0.6, MAT.INDOOR, 0.3); box(m, 0.1, 0.16, 0.1, [250, 240, 214], -2.9, 0.9, 0.45, MAT.INDOOR); box(m, 0.03, 0.07, 0.03, [255, 214, 120], -2.9, 1.02, 0.45, MAT.GLOW);
     const chair = (x, z, r) => { const c = makeMesh(); box(c, 0.8, 0.4, 0.8, [104, 122, 96], 0, 0.3, 0, MAT.INDOOR); box(c, 0.8, 0.75, 0.2, [96, 114, 88], 0, 0.75, -0.36, MAT.INDOOR); for (const s of [-0.42, 0.42]) box(c, 0.16, 0.62, 0.8, [92, 108, 84], s, 0.34, 0, MAT.INDOOR); mergeMesh(m, c, x, 0, z, r); };
@@ -110,7 +110,7 @@ export function buildLibrary() {
     cyl(m, 0.17, 0.22, 0.34, 8, [168, 100, 74], -5.3, 0.03, 3.6, MAT.INDOOR); for (let i = 0; i < 11; i++) { const a = i * 2.4, k = m.verts.length, h = 0.75 + (i % 4) * 0.2, r = 0.22 + (i % 3) * 0.12; m.verts.push([-5.3 + Math.cos(a) * 0.05, 0.36, 3.6 + Math.sin(a) * 0.05], [-5.3 + Math.cos(a + 0.35) * r * 0.7, h * 0.8, 3.6 + Math.sin(a + 0.35) * r * 0.7], [-5.3 + Math.cos(a) * r * 1.4, h, 3.6 + Math.sin(a) * r * 1.4], [-5.3 + Math.cos(a - 0.35) * r * 0.7, h * 0.8, 3.6 + Math.sin(a - 0.35) * r * 0.7]); const g = [86 + i * 3, 132, 74]; m.tris.push([k, k + 1, k + 2, g, MAT.INDOOR], [k, k + 2, k + 3, g, MAT.INDOOR], [k, k + 2, k + 1, g, MAT.INDOOR], [k, k + 3, k + 2, g, MAT.INDOOR]); }
     for (const [x, c, d] of [[-5.62, [120, 160, 176], [196, 178, 130]], [5.62, [224, 172, 120], [92, 116, 84]]]) { const q = x < 0 ? 1 : -1; box(m, 0.05, 0.85, 1.15, WOOD_DARK, x, 1.9, 0, MAT.INDOOR); box(m, 0.03, 0.42, 1, c, x + q * 0.025, 2.07, 0, MAT.INDOOR); box(m, 0.03, 0.26, 1, d, x + q * 0.025, 1.72, 0, MAT.INDOOR); }
     // The cat, curled up in the good chair.
-    { const C = [206, 142, 84], b = buildBlob(0.23, 1, C, 0.02, () => 0.5); for (const v of b.verts) { v[1] *= 0.55; v[0] *= 1.15; } mergeMesh(m, mats(b, MAT.INDOOR), 3.9, 0.61, 1.6); const h = buildBlob(0.105, 1, C, 0, () => 0.5); mergeMesh(m, mats(h, MAT.INDOOR), 3.72, 0.66, 1.72); for (const q of [-0.05, 0.05]) mergeMesh(m, mats(buildCone(0.035, 0.08, 4, [186, 122, 70]), MAT.INDOOR), 3.72 + q, 0.77, 1.72 - q * 0.6); for (let i = 0; i < 7; i++) { const a = 0.3 + i * 0.3; mergeMesh(m, mats(buildBlob(0.05, 0, i % 2 ? C : [232, 186, 132], 0, () => 0.5), MAT.INDOOR), 3.9 + Math.cos(a) * 0.27, 0.56, 1.6 + Math.sin(a) * 0.24); } cyl(m, 0.1, 0.13, 0.04, 10, [226, 222, 212], 3.2, 0.05, 2.1, MAT.INDOOR); cyl(m, 0.095, 0.095, 0.012, 10, [250, 248, 240], 3.2, 0.08, 2.1, MAT.INDOOR); }
+    { const C = [[206, 142, 84], [92, 88, 92], [226, 216, 200], [134, 116, 100]][(v >> 2) % 4], b = buildBlob(0.23, 1, C, 0.02, () => 0.5); for (const v of b.verts) { v[1] *= 0.55; v[0] *= 1.15; } mergeMesh(m, mats(b, MAT.INDOOR), 3.9, 0.61, 1.6); const h = buildBlob(0.105, 1, C, 0, () => 0.5); mergeMesh(m, mats(h, MAT.INDOOR), 3.72, 0.66, 1.72); for (const q of [-0.05, 0.05]) mergeMesh(m, mats(buildCone(0.035, 0.08, 4, C.map((q) => q * 0.9)), MAT.INDOOR), 3.72 + q, 0.77, 1.72 - q * 0.6); for (let i = 0; i < 7; i++) { const a = 0.3 + i * 0.3; mergeMesh(m, mats(buildBlob(0.05, 0, i % 2 ? C : C.map((q) => Math.min(245, q * 1.14)), 0, () => 0.5), MAT.INDOOR), 3.9 + Math.cos(a) * 0.27, 0.56, 1.6 + Math.sin(a) * 0.24); } cyl(m, 0.1, 0.13, 0.04, 10, [226, 222, 212], 3.2, 0.05, 2.1, MAT.INDOOR); cyl(m, 0.095, 0.095, 0.012, 10, [250, 248, 240], 3.2, 0.08, 2.1, MAT.INDOOR); }
     lantern(m, -2.6, 2.7, -0.6, 0.9); lantern(m, 2.6, 2.7, -0.6, 0.9);
     b.lamps = [[-2.6, 2.6, -0.6, 1.0, 0.72, 0.42, 0.1], [2.6, 2.6, -0.6, 1.0, 0.72, 0.42, 0.1]];
     b.solids = [[0, -3.95, 5.1, 0.35], [-3.6, 0.6, 1.2, 0.6], [3.9, 1.6, 0.5, 0.5], [4.1, -0.9, 0.5, 0.5]];
@@ -119,7 +119,7 @@ export function buildLibrary() {
 
 /** Eight places for eight artifacts, in the order they are filled. */
 export const PEDESTALS = [[-4.9, -3.4], [-1.8, -3.7], [1.8, -3.7], [4.9, -3.4], [-4.9, 0.2], [4.9, 0.2], [-1.7, -0.4], [1.7, -0.4]];
-export function buildMuseum() {
+export function buildMuseum(v = 0) {
     const b = hall({ w: 14, d: 11, h: 4.2, rise: 2.1, doorW: 2.6, doorH: 3, out: [232, 226, 210], inn: [226, 220, 206], roof: [122, 132, 138], floor: [186, 174, 152],
         sideWin: [[-3.8, -2.2, 1.5, 3.3], [-0.8, 0.8, 1.5, 3.3], [2.2, 3.8, 1.5, 3.3]], frontWin: [[-5.4, -3.6, 1.3, 3.1], [3.6, 5.4, 1.3, 3.1]] });
     const m = b.mesh;
@@ -128,7 +128,7 @@ export function buildMuseum() {
     for (const x of [-5.8, -3, 3, 5.8]) { box(m, 0.95, 0.2, 0.95, STONE, x, 0.06, 7.2, MAT.ROCK); cyl(m, 0.36, 0.3, 3.5, 12, [238, 232, 216], x, 0.12, 7.2, MAT.ROCK, false); box(m, 0.9, 0.2, 0.9, STONE, x, 3.7, 7.2, MAT.ROCK); b.solids.push([x, 7.2, 0.45, 0.45]); }
     box(m, 13.2, 0.4, 2.4, [226, 220, 204], 0, 4, 6.5, MAT.ROCK);
     for (const [x, z] of PEDESTALS) { box(m, 0.9, 0.12, 0.9, STONE_DARK, x, 0.08, z, MAT.INDOOR); box(m, 0.66, 0.92, 0.66, [234, 230, 218], x, 0.58, z, MAT.INDOOR); box(m, 0.84, 0.08, 0.84, STONE, x, 1.06, z, MAT.INDOOR); box(m, 0.3, 0.09, 0.02, [196, 164, 96], x, 0.8, z + 0.34, MAT.INDOOR); b.solids.push([x, z, 0.5, 0.5]); }
-    box(m, 2.4, 0.02, 8.6, [92, 74, 104], 0, 0.035, 1, MAT.INDOOR); box(m, 2, 0.024, 8.2, [122, 98, 132], 0, 0.04, 1, MAT.INDOOR);
+    box(m, 2.4, 0.02, 8.6, [[92, 74, 104], [104, 62, 60], [58, 88, 92]][v % 3], 0, 0.035, 1, MAT.INDOOR); box(m, 2, 0.024, 8.2, [[122, 98, 132], [136, 84, 78], [80, 116, 118]][v % 3], 0, 0.04, 1, MAT.INDOOR);
     // The hanging whale.
     const w = buildBlob(0.8, 2, [104, 124, 140], 0, () => 0.5); for (const v of w.verts) { const z = v[2], k = 1 - Math.max(0, -z) * 0.75; v[2] = z * 3.1; v[0] *= k; v[1] *= 0.8 * k; } for (const t of w.tris) if (w.verts[t[0]][1] < -0.25) t[3] = [206, 212, 214];
     const fk = w.verts.length; w.verts.push([0, 0, -2.2], [0.9, 0.12, -3], [-0.9, 0.12, -3], [0.5, -0.2, 0.7], [1.3, -0.5, 0.1], [0.5, -0.25, 0.1], [-0.5, -0.2, 0.7], [-1.3, -0.5, 0.1], [-0.5, -0.25, 0.1]);
@@ -152,7 +152,7 @@ export function buildSign(turns) {
         const b = makeMesh(), y = 1.58 - i * 0.27, c = W[i % 3], q = [[-0.1, 0.12], [-0.86, 0.12], [-1.04, 0], [-0.86, -0.12], [-0.1, -0.12]];
         for (const s of [0.025, -0.025]) { const k = b.verts.length; for (const [z, h] of q) b.verts.push([s, h, -z]); for (const [p, r] of [[1, 2], [2, 3], [3, 4]]) b.tris.push(s > 0 ? [k, k + r, k + p, c, 0] : [k, k + p, k + r, c, 0]); }
         for (let e = 0; e < 5; e++) { const n = (e + 1) % 5; b.tris.push([e, n, n + 5, c.map((v) => v * 0.75), 0], [e, n + 5, e + 5, c.map((v) => v * 0.75), 0]); }
-        for (const z of [0.3, 0.44, 0.58, 0.72]) for (const s of [1, -1]) box(b, 0.004, 0.05 + ((z * 100) % 7) * 0.008, 0.075, [92, 66, 44], 0.028 * s, 0, z);   // carved letters, from a distance
+        for (const e of [1, -1]) for (let q = 0; q < 9 - i; q++) { if ((q + i) % 5 === 3) continue; const h = 0.055 + ((q * 7 + i) % 3) * 0.022; box(b, 0.006, h, 0.022, [78, 54, 36], 0.028 * e, 0.004 - (q % 2) * 0.008, -(0.24 + q * 0.062)); if (q % 3) box(b, 0.006, 0.02, 0.045, [78, 54, 36], 0.028 * e, h / 2 - 0.012, -(0.24 + q * 0.062)); }   // carved words
         mergeMesh(m, b, 0.06 * Math.cos(t), y, -0.06 * Math.sin(t), t);
     });
     return m;

@@ -6,7 +6,7 @@
  * `heightAt(x,z)` rather than storing its own copy of elevation.
  */
 
-import { ValueNoise2D } from './noise.js';
+import { ValueNoise2D, makeRng } from './noise.js';
 
 export class Heightmap {
     /**
@@ -18,13 +18,16 @@ export class Heightmap {
         this.radius = islandRadius;
         this.noise = new ValueNoise2D(seed, 256);
         this.detailNoise = new ValueNoise2D(seed + 777, 256);
+        // The island's own build: how long and narrow it is, which way it lies, where its high ground stands.
+        const rng = makeRng(seed + 5150), turn = rng() * Math.PI; this.ax = Math.cos(turn); this.az = Math.sin(turn); this.narrow = 1 + rng() * 0.24;
+        const w = rng() * Math.PI * 2, o = rng() * 46; this.mx = Math.cos(w) * o; this.mz = Math.sin(w) * o;
     }
 
     /** Raw radial falloff in [0,1], 1 at center, 0 at/after coastline. */
     _falloff(x, z) {
-        const d = Math.sqrt(x * x + z * z) / this.radius;
+        const u = x * this.ax + z * this.az, v = (z * this.ax - x * this.az) * this.narrow, d = Math.sqrt(u * u + v * v) / this.radius;
         // smooth shoulder so the coast isn't a perfect circle — bias with noise below
-        const shoreNoise = (this.noise.fbm(x, z, 3, 0.006, 0.5) - 0.5) * 0.35;
+        const shoreNoise = (this.noise.fbm(x, z, 3, 0.006, 0.5) - 0.5) * 0.44;
         const dd = d - shoreNoise;
         if (dd >= 1) return 0;
         if (dd <= 0) return 1;
@@ -57,7 +60,7 @@ export class Heightmap {
 
         // Central highland massif — the island's spine, and what the lighthouse
         // headland and cave hillside get carved out of.
-        const distCenter = Math.sqrt(x * x + z * z);
+        const distCenter = Math.hypot(x - this.mx, z - this.mz);
         const massifR = this.radius * 0.42;
         if (distCenter < massifR) {
             const t = 1 - distCenter / massifR;

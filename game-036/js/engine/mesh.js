@@ -29,7 +29,7 @@ export function mergeMesh(dst, src, ox = 0, oy = 0, oz = 0, rotY = 0, scale = 1)
     for (const [x, y, z, w] of src.verts) {
         dst.verts.push([(x * cy + z * sy) * scale + ox, y * scale + oy, (z * cy - x * sy) * scale + oz, w]);
     }
-    for (const [a, b, c, color, mat] of src.tris) dst.tris.push([a + base, b + base, c + base, color, mat]);
+    for (const [a, b, c, color, mat, soft] of src.tris) dst.tris.push([a + base, b + base, c + base, color, mat, soft && [soft[0] * cy + soft[2] * sy, soft[1], soft[2] * cy - soft[0] * sy]]);
 }
 
 // ---------- Primitive builders ----------

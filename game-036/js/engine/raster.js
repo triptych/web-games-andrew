@@ -12,7 +12,7 @@
  * (see renderer.js). It knows nothing about workers or the DOM.
  */
 
-import { NOISE, NOISE_MASK, NOISE_SHIFT, CLOUD, CLOUD_MASK, CLOUD_SHIFT, WAVE_X, WAVE_Z, STARS, DETAIL0, DETAIL1, DETAIL2 } from './textures.js';
+import { NOISE, NOISE_MASK, NOISE_SHIFT, CLOUD, CLOUD_MASK, CLOUD_SHIFT, WAVE_X, WAVE_Z, STARS, STAR_N, DETAIL0, DETAIL1, DETAIL2 } from './textures.js';
 
 export const MAT = {
     FLAT: 0,     // sunlit, faint grain
@@ -53,12 +53,14 @@ export function compileMesh(m) {
     for (let i = 0; i < nv; i++) r = Math.max(r, Math.hypot(pos[i * 3] - cx, pos[i * 3 + 1] - cy, pos[i * 3 + 2] - cz));
     const idx = new Uint32Array(nt * 3), nrm = new Float32Array(nt * 3), col = new Uint32Array(nt), mat = new Uint8Array(nt);
     for (let t = 0; t < nt; t++) {
-        const [a, b, c, k, mt] = m.tris[t];
+        const [a, b, c, k, mt, soft] = m.tris[t];
         idx[t * 3] = a; idx[t * 3 + 1] = b; idx[t * 3 + 2] = c;
         const A = m.verts[a], B = m.verts[b], C = m.verts[c];
         const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
         nrm[t * 3] = nx / l; nrm[t * 3 + 1] = ny / l; nrm[t * 3 + 2] = nz / l;
+        // Foliage is lit partly as the round mass it stands for, not as the flat cut it is made of.
+        if (soft) { const x = nx / l * 0.35 + soft[0] * 0.65, y = ny / l * 0.35 + soft[1] * 0.65, z = nz / l * 0.35 + soft[2] * 0.65, q = Math.hypot(x, y, z) || 1; nrm[t * 3] = x / q; nrm[t * 3 + 1] = y / q; nrm[t * 3 + 2] = z / q; }
         const q = (v) => (v < 0 ? 0 : v > 255 ? 255 : v) | 0;
         col[t] = q(k[0]) | (q(k[1]) << 8) | (q(k[2]) << 16);
         mat[t] = mt ?? m.mat ?? 0;
@@ -316,6 +318,7 @@ export class Raster {
                 x = e;
             }
         }
+        if (env.night > 0.45 && !env.under) this._stars(out);
         this._soften(out);
         if (env.beam) this._beam(out);
     }
@@ -351,7 +354,7 @@ export class Raster {
     _ground(row, x, xe, bx, by, bz) {
         const { out, zb, f, cx, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this, { alb, light, glow, kind } = this.land;
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
-        const night = env.night * 0.0062, cover = env.cover, fogK = env.fogK, clx = env.t * 0.605 + env.sun[0] * 60, clz = env.t * 0.3025 + env.sun[2] * 60, near = env.inside || env.under ? 20 : 0;
+        const night = env.night * 0.0062, cover = env.cover, fogK = env.fogK, clx = env.t * 0.605 + env.sun[0] * 60 + env.skyX, clz = env.t * 0.3025 + env.sun[2] * 60 + env.skyZ, near = env.inside || env.under ? 20 : 0;
         let shade = 1, last = -9;
         for (let o = row + x; x < xe; x++, o++) {
             const sX = (x + 0.5 - hw) / f, d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wz = cz + (bz + Rz * sX) * d;
@@ -393,7 +396,7 @@ export class Raster {
         const { out, zb, ib, tCol, tMat, tSun, tAmb, tLamp, f, cx, cy, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this;
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night, cover = env.cover, fogK = env.fogK, T = env.t, near = env.inside || env.under ? 20 : 0;
-        const clx = T * 0.605 + env.sun[0] * 60, clz = T * 0.3025 + env.sun[2] * 60;
+        const clx = T * 0.605 + env.sun[0] * 60 + env.skyX, clz = T * 0.3025 + env.sun[2] * 60 + env.skyZ;
         let lid = -1, lx4 = 0, er = 0, eg = 0, eb = 0;
         for (let o = row + x; x < xe; x++, o++) {
             const sX = (x + 0.5 - hw) / f, id = ib[o], d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wy = cy + by * d, wz = cz + (bz + Rz * sX) * d;
@@ -423,12 +426,17 @@ export class Raster {
                 for (let j = 0; j < nl; j += 7) { const px = lamps[j] - wx, py = lamps[j + 1] - wy, pz = lamps[j + 2] - wz, q = 1 / (1 + (px * px + py * py + pz * pz) * lamps[j + 6]); er += lamps[j + 3] * q; eg += lamps[j + 4] * q; eb += lamps[j + 5] * q; } }
                 const q = 0.55 + 0.45 * amb; r *= er * q; g *= eg * q; b *= eb * q;
             } else if (mt === 4) {
-                // Running water: streaks of light sliding downhill.
+                // Running water: you see the bed near the banks, streaks of light sliding along, white only where it falls.
+                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land; let dep = 1, bed = 0;
+                if (u > 0 && v > 0 && i < L.HN - 1 && j < L.HN - 1) { const p = u - i, q = v - j, k = j * L.HN + i, h = L.height; dep = wy - ((h[k] * (1 - p) + h[k + 1] * p) * (1 - q) + (h[k + L.HN] * (1 - p) + h[k + L.HN + 1] * p) * q); bed = L.alb[((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0)]; if (dep < 0) dep = 0; }
                 const n1 = d < 30 ? blend(NOISE, wx * 9 + wy * 13 + T * 16, wz * 9) : NOISE[((wx * 9 + wy * 13 + T * 16) & NOISE_MASK) | (((wz * 9) & NOISE_MASK) << NOISE_SHIFT)], n2 = d < 30 ? blend(NOISE, wx * 4, wz * 4 + wy * 6 + T * 9) : NOISE[((wx * 4) & NOISE_MASK) | (((wz * 4 + wy * 6 + T * 9) & NOISE_MASK) << NOISE_SHIFT)];
-                let fo = (n1 + n2 - 0.45) * 1.4; fo = fo < 0 ? 0 : fo > 0.6 ? 0.6 : fo; const sk = 0.4 + n2 * 0.22;
-                r = 40 * AR + SR * 10; g = 92 * AG + SG * 26; b = 98 * AB + SB * 28;
-                r += (env.zenith[0] * 0.5 + env.horizon[0] * 0.5 - r) * sk; g += (env.zenith[1] * 0.5 + env.horizon[1] * 0.5 - g) * sk; b += (env.zenith[2] * 0.5 + env.horizon[2] * 0.5 - b) * sk;
-                r += ((AR + SR * 0.7) * 200 - r) * fo; g += ((AG + SG * 0.7) * 205 - g) * fo; b += ((AB + SB * 0.7) * 208 - b) * fo;
+                const steep = Math.min(1, Math.max(0, (0.985 - (amb - 0.8) * 5) * 7)), lr = AR + SR * 0.5, lg = AG + SG * 0.5, lb = AB + SB * 0.5;
+                let fo = (n1 + n2 - 0.95 + steep * 0.75) * 1.3; fo = fo < 0 ? 0 : fo > 0.7 ? 0.7 : fo; const sk = 0.2 + n2 * 0.12 + n1 * 0.06, see = dep < 0.42 ? (1 - dep / 0.42) * 0.92 : 0;
+                r = 30 * lr; g = 74 * lg; b = 78 * lb;
+                r += (env.zenith[0] * 0.55 + env.horizon[0] * 0.45 - r) * sk; g += (env.zenith[1] * 0.55 + env.horizon[1] * 0.45 - g) * sk; b += (env.zenith[2] * 0.55 + env.horizon[2] * 0.45 - b) * sk;
+                r += ((bed & 255) * lr * 0.62 - r) * see; g += (((bed >> 8) & 255) * lg * 0.62 - g) * see; b += (((bed >> 16) & 255) * lb * 0.6 - b) * see;
+                if (dep < 0.16) fo += (0.16 - dep) * (n1 > 0 ? 1.6 : 0.4);      // a thread of foam along the bank
+                r += (lr * 190 - r) * fo; g += (lg * 196 - g) * fo; b += (lb * 200 - b) * fo;
             } else if (mt === 8) {
                 const q = 0.45 + 0.2 * NOISE[((wx * 2 + wz * 2) & NOISE_MASK) | (((wy * 2) & NOISE_MASK) << NOISE_SHIFT)];
                 r = env.horizon[0] * q; g = env.horizon[1] * q; b = env.horizon[2] * q; r += (255 - r) * night; g += (190 - g) * night; b += (96 - b) * night;
@@ -517,11 +525,26 @@ export class Raster {
         }
     }
 
+    /** Stars are points, drawn one by one over open sky: the bright ones first, as the light goes. */
+    _stars(out) {
+        const { W, y0, y1, zb, env, f } = this, hw = W / 2, hh = this.H / 2, T = env.t, cX = this.cx * 0.05 + T * 1.1 + env.skyX, cZ = this.cz * 0.05 + T * 0.55 + env.skyZ, big = W > 700;
+        for (let i = 0, j = 0; i < STAR_N; i++, j += 4) {
+            const x = STARS[j], y = STARS[j + 1], z = STARS[j + 2], b = STARS[j + 3], Z = x * this.Fx + y * this.Fy + z * this.Fz; if (Z < 0.1) continue;
+            const px = (hw + (x * this.Rx + z * this.Rz) / Z * f) | 0, py = (hh - (x * this.Ux + y * this.Uy + z * this.Uz) / Z * f) | 0; if (px < 1 || px >= W - 1 || py < y0 || py >= y1) continue;
+            const o = (py - y0) * W + px; if (zb[o] > 0) continue;
+            let a = (env.night - 0.95 + b * 0.5) * 3; if (a <= 0) continue; if (a > 1) a = 1;
+            const q = 73.6 / (y + 0.06), c = CLOUD[((x * q + cX) & CLOUD_MASK) | (((z * q + cZ) & CLOUD_MASK) << CLOUD_SHIFT)] - env.cover; if (c > 0) a *= Math.max(0, 1 - c * 9);
+            a *= b * (0.8 + 0.2 * Math.sin(T * (1.5 + b * 2) + i)) * (y < 0.2 ? y * 5 : 1); const l = a * 235, w = i % 5 === 0 ? 0.8 : 1, k = i % 7 === 0 ? 0.78 : 1;
+            const add = (p, m) => { const v = out[p], R = (v & 255) + l * m * w, G = ((v >> 8) & 255) + l * m * 0.94, B = ((v >> 16) & 255) + l * m * k; out[p] = 0xff000000 | ((B > 255 ? 255 : B) << 16) | ((G > 255 ? 255 : G) << 8) | (R > 255 ? 255 : R); };
+            add(o, 1); if (b > 0.72) { const s = big ? 0.42 : 0.22; if (zb[o - 1] === 0) add(o - 1, s); if (zb[o + 1] === 0) add(o + 1, s); if (py > y0) add(o - W, s); if (py < y1 - 1) add(o + W, s); }
+        }
+    }
+
     _sky(row, x, xe, bx, by, bz) {
         const { out, f, cx, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this;
         const hw = this.W / 2, T = env.t, night = env.night, cover = env.cover, dS = env.disc, X = env.discCol, XR = X[0], XG = X[1], XB = X[2], dxS = dS[0], dyS = dS[1], dzS = dS[2];
         const ZR = env.zenith[0], ZG = env.zenith[1], ZB = env.zenith[2], CR = env.cloudCol[0], CG = env.cloudCol[1], CB = env.cloudCol[2], DR = env.cloudDark[0], DG = env.cloudDark[1], DB = env.cloudDark[2];
-        const cX = cx * 0.05 + T * 1.1, cZ = cz * 0.05 + T * 0.55, ox = (env.sun[0] * 9) | 0, oz = (env.sun[2] * 9) | 0, halo = env.halo, dr = env.discR, de = env.discE;
+        const cX = cx * 0.05 + T * 1.1 + env.skyX, cZ = cz * 0.05 + T * 0.55 + env.skyZ, ox = (env.sun[0] * 9) | 0, oz = (env.sun[2] * 9) | 0, halo = env.halo, dr = env.discR, de = env.discE;
         let prev = 0;
         for (let i = x; i < xe; i += 2) {
             const sX = (i + 0.5 - hw) / f, dx = bx + Rx * sX, dz = bz + Rz * sX, il = 1 / Math.sqrt(dx * dx + by * by + dz * dz);
@@ -529,11 +552,6 @@ export class Raster {
             const up = 1 - e, hz = up * up * up * (0.4 + 0.6 * up * up);
             let r = ZR + (fogR[i] - ZR) * hz, g = ZG + (fogG[i] - ZG) * hz, b = ZB + (fogB[i] - ZB) * hz;
             const c = (dx * dxS + by * dyS + dz * dzS) * il;
-            if (night > 0.3 && e > 0.02) {
-                // Stars live on a grid of directions, so they hold still as you turn.
-                const q = 430 / (Math.abs(dx) + by + Math.abs(dz)), s = STARS[((dx * q + 1024) & 511) | (((dz * q + 1024) & 511) << 9)];
-                if (s > 0) { const tw = s * (night - 0.3) * 1.43 * (0.75 + 0.25 * Math.sin(T * 2 + s * 90 + dx * 40)) * (e < 0.2 ? e * 5 : 1); r += tw; g += tw; b += tw * 1.05; }
-            }
             if (c > 0.6) {
                 const h1 = (c - 0.6) * 2.5, h2 = h1 * h1 * h1 * h1 * halo;
                 r += (XR - r) * h2; g += (XG - g) * h2; b += (XB - b) * h2;
@@ -548,7 +566,8 @@ export class Raster {
                     if (e < 0.16) al *= (e - 0.015) * 6.9;
                     // Thicker toward the sun means this side is in shade.
                     const n2 = CLOUD[((u0 + ox) & CLOUD_MASK) | (((v0 + oz) & CLOUD_MASK) << CLOUD_SHIFT)] - cover;
-                    let s = n1 * 1.1 + (n2 > 0 ? n2 * 1.3 : 0) - 0.05; if (s < 0) s = 0; if (s > 1) s = 1;
+                    const n3 = CLOUD[((u0 * 3 + 91) & CLOUD_MASK) | (((v0 * 3 + 17) & CLOUD_MASK) << CLOUD_SHIFT)];      // billows inside the big ones
+                    let s = n1 * 0.85 + (n2 > 0 ? n2 * 1.05 : 0) + n3 * 0.34 - 0.03; if (s < 0) s = 0; if (s > 1) s = 1;
                     const rim = c > 0.5 ? (c - 0.5) * 0.36 * (1 - s) : 0;
                     r += (CR + (DR - CR) * s + XR * rim - r) * al; g += (CG + (DG - CG) * s + XG * rim - g) * al; b += (CB + (DB - CB) * s + XB * rim - b) * al;
                 }
@@ -561,19 +580,29 @@ export class Raster {
         }
     }
 
-    /** Blend pixels that sit on a depth edge with their neighbours: cheap antialiasing for silhouettes. */
+    /**
+     * Smooth the outlines. Where depth jumps, find which way the edge runs from the brightness around
+     * the pixel and average along it: a long, shallow staircase becomes a slope, and nothing off an
+     * edge is touched.
+     */
     _soften(out) {
-        const { W, zb } = this, rows = this.y1 - this.y0;
+        const { W, zb, n } = this, rows = this.y1 - this.y0;
+        if (!this.copy || this.copy.length < n) this.copy = new Uint32Array(n);
+        const C = this.copy; C.set(out.length === n ? out : out.subarray(0, n));
+        const at = (x, y) => C[(y < 0 ? 0 : y >= rows ? rows - 1 : y) * W + (x < 0 ? 0 : x >= W ? W - 1 : x)];
+        const half = (p, q) => ((p & 0xfefefe) >>> 1) + ((q & 0xfefefe) >>> 1);
         for (let y = 1; y < rows - 1; y++) {
-            for (let o = y * W + 1, e = o + W - 2; o < e; o++) {
-                const w = zb[o], t = w * 0.07 + 1e-4;
-                const h = zb[o - 1] - zb[o + 1], v = zb[o - W] - zb[o + W];
-                if (h > t || h < -t || v > t || v < -t) {
-                    const a = ((out[o - 1] & 0xfefefe) >>> 1) + ((out[o + 1] & 0xfefefe) >>> 1);
-                    const b = ((out[o - W] & 0xfefefe) >>> 1) + ((out[o + W] & 0xfefefe) >>> 1);
-                    const c = ((a & 0xfefefe) >>> 1) + ((b & 0xfefefe) >>> 1);
-                    out[o] = 0xff000000 | (((out[o] & 0xfefefe) >>> 1) + ((c & 0xfefefe) >>> 1));
-                }
+            for (let x = 1, o = y * W + 1; x < W - 1; x++, o++) {
+                const w = zb[o], t = w * 0.07 + 1e-4, h = zb[o - 1] - zb[o + 1], v = zb[o - W] - zb[o + W];
+                if (h <= t && h >= -t && v <= t && v >= -t) continue;
+                const a = (C[o - W - 1] >> 8) & 255, b = (C[o - W + 1] >> 8) & 255, c = (C[o + W - 1] >> 8) & 255, d = (C[o + W + 1] >> 8) & 255, m = (C[o] >> 8) & 255;
+                let dx = c + d - a - b, dy = a + c - b - d;
+                const lo = Math.min(a, b, c, d, m), hi = Math.max(a, b, c, d, m); if (hi - lo < 10) continue;
+                const k = 1 / (Math.min(dx < 0 ? -dx : dx, dy < 0 ? -dy : dy) + Math.max((a + b + c + d) * 0.031, 2));
+                dx *= k; dy *= k; if (dx > 6) dx = 6; if (dx < -6) dx = -6; if (dy > 6) dy = 6; if (dy < -6) dy = -6;
+                const px = x + 0.5, py = y + 0.5, near = half(at((px - dx / 6) | 0, (py - dy / 6) | 0), at((px + dx / 6) | 0, (py + dy / 6) | 0)), long = half(near, half(at((px - dx / 2) | 0, (py - dy / 2) | 0), at((px + dx / 2) | 0, (py + dy / 2) | 0)));
+                const g = (long >> 8) & 255, e = g < lo || g > hi ? near : long;
+                out[o] = 0xff000000 | half(half(e, C[o]), half(e, half(half(C[o - 1], C[o + 1]), half(C[o - W], C[o + W]))));
             }
         }
     }

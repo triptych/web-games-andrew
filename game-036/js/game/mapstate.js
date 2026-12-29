@@ -220,9 +220,8 @@ export class MapState {
             // Deeper water reads darker and bluer; the shelf stays pale so the
             // beach-to-sea transition is legible.
             const depth = Math.min(1, -h / 6);
-            r = 96 - depth * 62;
-            g = 150 - depth * 84;
-            b = 186 - depth * 52;
+            // Fading out into bare paper, as on an old chart.
+            r = 122 + depth * 60; g = 164 + depth * 22; b = 168 - depth * 4;
         } else {
             // The same colours you walk on, so trails and streams show up too.
             const base = this.world.land.colorAt(wx, wz);

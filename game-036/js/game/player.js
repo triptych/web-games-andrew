@@ -67,7 +67,11 @@ export class Player {
         const w = this.world;
         if (this.cave) {
             // The tunnel wall: slide along it. The only way out is the mouth.
-            const c = w.caveAt(x, z), lim = c.r * 0.86 - 0.35;
+            // The last stretch draws in to a rounded end: stop short of it, and narrow with it.
+            const P = w.cavePath, e = P[P.length - 1], b = P[P.length - 2], el = Math.hypot(e.x - b.x, e.z - b.z), ex = (e.x - b.x) / el, ez = (e.z - b.z) / el, over = (x - e.x) * ex + (z - e.z) * ez + 2.1;
+            if (over > 0 && w.caveAt(x, z).i > P.length - 6) { x -= ex * over; z -= ez * over; }
+            // Where the tunnel opens out quickly, go by the narrower ring next door: the wall runs between the two.
+            const c = w.caveAt(x, z), n = Math.round(c.i), wide = Math.min(c.r, P[Math.max(0, n - 1)].r + 1.2, P[Math.min(P.length - 1, n + 1)].r + 1.2), lim = wide * 0.78 - 0.3;
             if (c.d > lim && c.i > 0.05) { const k = lim / c.d; x = c.x + (x - c.x) * k; z = c.z + (z - c.z) * k; }
             return [x, z];
         }

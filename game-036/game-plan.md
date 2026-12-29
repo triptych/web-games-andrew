@@ -47,8 +47,8 @@ Without module workers the same code draws on the main thread.
 
 [world.js](js/world/world.js) runs once, in about 0.6 s:
 
-1. Raw height from noise, eased into shelves ([heightmap.js](js/world/heightmap.js)); regions placed on it
-   ([regions.js](js/world/regions.js)).
+1. Raw height from noise, eased into shelves ([heightmap.js](js/world/heightmap.js)); regions placed on it in an
+   order drawn from the seed ([regions.js](js/world/regions.js)).
 2. Level ground for each place, a hill raised over the cave, stream beds cut down to the sea.
 3. Trails: cheapest routes joining every place, then two loops, worn into the ground ([land.js](js/world/land.js)).
 4. Trees, undergrowth and stones from a jittered grid; hand-placed things around each site; benches where a trail has a
@@ -73,8 +73,8 @@ birds and drips on top, footsteps by surface, and slow music that rests for long
 ## Saving
 
 [save.js](js/game/save.js) keeps only what the walker did: seed, position, hour, pack, what is on the shelves, the map so
-far. Everything else is rebuilt from the seed. Saves from v1 load; the ground has changed shape, so you may find yourself
-standing a little higher or lower.
+far. Everything else is rebuilt from the seed. Saves from v1 keep what was found and shelved, but the same seed now grows a
+different island, so the walk begins again from its start and the map is blank.
 
 ## Testing
 
