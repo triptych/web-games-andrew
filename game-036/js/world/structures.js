@@ -1,179 +1,212 @@
 /**
- * structures.js — procedural buildings and man-made features.
- * Each builder returns a local-space mesh (origin at ground level, +Y up)
- * ready to be placed by world/chunk.js at a region's anchor point.
+ * structures.js — buildings and other one-off places. Each builder returns
+ *   { mesh, lamps, walls, solids, floor }
+ * in local space (origin at ground level, door toward +Z):
+ *   lamps   [x, y, z, r, g, b, falloff] point lights for the inside
+ *   walls   [x0, z0, x1, z1] collision segments
+ *   floor   { w, d, y } the level floor you stand on inside
  */
+import { makeMesh, addVert, mergeMesh, buildBox, buildCylinder, buildCone, buildBlob } from '../engine/mesh.js';
+import { MAT } from '../engine/raster.js';
 
-import { makeMesh, mergeMesh, buildBox, buildCylinder, buildCone, buildPlane } from '../engine/mesh.js';
+const STONE = [186, 178, 156], STONE_DARK = [142, 136, 122], WOOD = [140, 106, 72], WOOD_DARK = [100, 74, 52];
+const mats = (m, mt) => { for (const t of m.tris) t[4] = mt; return m; };
+const box = (m, w, h, d, c, x, y, z, mt = MAT.FLAT, rot = 0) => mergeMesh(m, mats(buildBox(w, h, d, c), mt), x, y, z, rot);
+const cyl = (m, r0, r1, h, seg, c, x, y, z, mt = MAT.FLAT, top = true) => mergeMesh(m, mats(buildCylinder(r0, h, seg, c, top, false, r1), mt), x, y + h / 2, z);
 
-const STONE = [150, 146, 132];
-const STONE_DARK = [108, 104, 94];
-const WOOD = [104, 76, 48];
-const ROOF_RED = [140, 62, 48];
-
-export function buildLighthouse(rng) {
-    const m = makeMesh();
-    const baseR = 2.4, towerH = 16;
-    mergeMesh(m, buildCylinder(baseR, 1.2, 12, STONE_DARK, true, true, baseR * 0.95), 0, 0.6, 0);
-    mergeMesh(m, buildCylinder(baseR * 0.85, towerH, 12, [214, 206, 188], true, false, baseR * 0.55), 0, 1.2 + towerH / 2, 0);
-    // red stripe band
-    mergeMesh(m, buildCylinder(baseR * 0.7, 1.6, 12, ROOF_RED, false, false, baseR * 0.62), 0, 1.2 + towerH * 0.55, 0);
-    // lantern room
-    const lanternY = 1.2 + towerH + 0.6;
-    mergeMesh(m, buildCylinder(baseR * 0.55, 1.2, 10, [70, 90, 110], true, true, baseR * 0.5), 0, lanternY, 0);
-    mergeMesh(m, buildCone(baseR * 0.62, 1.0, 10, STONE_DARK), 0, lanternY + 1.1, 0);
-    return m;
-}
-
-/** A ruined stretch of ancient wall — segments of varying height with gaps, plus a rubble pile. */
-export function buildRuinedWallSegment(rng) {
-    const m = makeMesh();
-    const len = 2.4;
-    const h = 1.0 + rng() * 1.8;
-    mergeMesh(m, buildBox(len, h, 0.6, STONE), 0, h / 2, 0);
-    if (rng() < 0.4) {
-        mergeMesh(m, buildBox(0.5, 0.3, 0.7, STONE_DARK), (rng() - 0.5) * len, 0.15, 0);
-    }
-    return m;
-}
-
-/** A short tunnel arch prop used to dress cave/ruins entrances (the real cave tube is in cave.js). */
-export function buildStoneArch(rng) {
-    const m = makeMesh();
-    mergeMesh(m, buildBox(0.6, 2.4, 0.6, STONE_DARK), -1.5, 1.2, 0);
-    mergeMesh(m, buildBox(0.6, 2.4, 0.6, STONE_DARK), 1.5, 1.2, 0);
-    mergeMesh(m, buildBox(3.6, 0.6, 0.7, STONE_DARK), 0, 2.6, 0);
-    return m;
-}
-
-export function buildCemeteryGate(rng) {
-    const m = makeMesh();
-    mergeMesh(m, buildBox(0.5, 2.6, 0.5, STONE_DARK), -2, 1.3, 0);
-    mergeMesh(m, buildBox(0.5, 2.6, 0.5, STONE_DARK), 2, 1.3, 0);
-    mergeMesh(m, buildBox(4.4, 0.4, 0.4, STONE_DARK), 0, 2.7, 0);
-    mergeMesh(m, buildCone(0.35, 0.5, 6, STONE_DARK), -2, 2.9, 0);
-    mergeMesh(m, buildCone(0.35, 0.5, 6, STONE_DARK), 2, 2.9, 0);
-    return m;
-}
-
-/** Wall thickness for enterable buildings. Thin enough to read as a wall, thick
- *  enough that the player can't see through the seam at a grazing angle. */
-const WALL_T = 0.35;
-
-/** Width of the doorway gap punched through the front wall. */
-const DOOR_W = 2.6;
+/** A quad given its corners in order, facing the side they run counter-clockwise from. */
+function quad(m, a, b, c, d, color, mt) { const k = [a, b, c, d].map((v) => addVert(m, ...v)); m.tris.push([k[0], k[1], k[2], color, mt], [k[0], k[2], k[3], color, mt]); }
 
 /**
- * Rectangular gabled-roof building the player can walk into.
- *
- * Returns `{ exterior, interior, footprint }` rather than one mesh, because the
- * renderer has no depth buffer: with painter's-algorithm sorting, the ground
- * quads around the building average *nearer* than its wall triangles (a 6-unit
- * ground quad straddling the wall plane out-sorts the wall itself) and paint
- * straight over it. So the inside has to be drawn as its own exclusive scene,
- * exactly like the cave tunnel — see world.js getVisibleInstances().
- *
- *   exterior  — walls + roof as seen from outside, with a doorway gap
- *   interior  — inward-facing walls, floor and ceiling, drawn only when inside
- *   footprint — { w, d, wallH } for the containment query and collision
- *
- * The front wall (+Z) is split into two panels either side of the doorway so
- * there's a real opening to walk through instead of a painted-on door.
+ * A wall along local x from x0 to x1, with real holes for doors and windows. Its -Z face is the
+ * room side and is lit by lamps; everything else is outdoors.
+ * holes: [x0, x1, y0, y1]
  */
-export function buildGabledBuilding(w, d, wallH, wallColor, roofColor) {
-    const exterior = makeMesh();
-    const hw = w / 2, hd = d / 2;
-
-    // --- walls (four panels, front one split around the doorway) ---
-    // Back (-Z) and the two sides are solid.
-    mergeMesh(exterior, buildBox(w, wallH, WALL_T, wallColor), 0, wallH / 2, -hd);
-    mergeMesh(exterior, buildBox(WALL_T, wallH, d, wallColor), -hw, wallH / 2, 0);
-    mergeMesh(exterior, buildBox(WALL_T, wallH, d, wallColor), hw, wallH / 2, 0);
-    // Front (+Z): two panels flanking the door, plus a lintel above it.
-    const sideW = (w - DOOR_W) / 2;
-    const doorH = Math.min(2.8, wallH - 0.6);
-    mergeMesh(exterior, buildBox(sideW, wallH, WALL_T, wallColor), -(DOOR_W / 2 + sideW / 2), wallH / 2, hd);
-    mergeMesh(exterior, buildBox(sideW, wallH, WALL_T, wallColor), (DOOR_W / 2 + sideW / 2), wallH / 2, hd);
-    mergeMesh(exterior, buildBox(DOOR_W, wallH - doorH, WALL_T, wallColor), 0, doorH + (wallH - doorH) / 2, hd);
-
-    // --- roof ---
-    const roofH = 1.6;
-    mergeMesh(exterior, buildBox(w * 1.05, 0.3, d * 1.05, roofColor), 0, wallH + 0.15, 0);
-    mergeMesh(exterior, buildCone(Math.max(w, d) * 0.62, roofH, 4, roofColor), 0, wallH + roofH / 2 + 0.3, 0, 0);
-
-    // --- interior ---
-    // Drawn only while the camera is inside, so it needs its own floor and
-    // ceiling; the exterior's roof is invisible from below once we stop drawing
-    // it. Walls are double-sided at submit time rather than re-wound here, which
-    // keeps this builder simple and costs nothing at these triangle counts.
-    const interior = makeMesh();
-    const iw = w - WALL_T * 2, id = d - WALL_T * 2;
-    const floorColor = [120, 96, 66];   // warm boards
-    const ceilColor = [96, 88, 78];     // lighter than the floor so "up" reads as up
-    mergeMesh(interior, buildPlane(iw, id, floorColor), 0, 0.02, 0);
-    mergeMesh(interior, buildPlane(iw, id, ceilColor), 0, wallH - 0.02, 0);
-    // Inner wall faces, inset so they sit just inside the exterior shell.
-    const inWall = [wallColor[0] * 0.94, wallColor[1] * 0.94, wallColor[2] * 0.94];
-    mergeMesh(interior, buildBox(iw, wallH, 0.08, inWall), 0, wallH / 2, -id / 2);
-    mergeMesh(interior, buildBox(0.08, wallH, id, inWall), -iw / 2, wallH / 2, 0);
-    mergeMesh(interior, buildBox(0.08, wallH, id, inWall), iw / 2, wallH / 2, 0);
-    // Front wall, again split so the doorway stays open from the inside too.
-    const iSideW = (iw - DOOR_W) / 2;
-    mergeMesh(interior, buildBox(iSideW, wallH, 0.08, inWall), -(DOOR_W / 2 + iSideW / 2), wallH / 2, id / 2);
-    mergeMesh(interior, buildBox(iSideW, wallH, 0.08, inWall), (DOOR_W / 2 + iSideW / 2), wallH / 2, id / 2);
-    mergeMesh(interior, buildBox(DOOR_W, wallH - doorH, 0.08, inWall), 0, doorH + (wallH - doorH) / 2, id / 2);
-
-    return { exterior, interior, footprint: { w, d, wallH, doorW: DOOR_W, wallT: WALL_T } };
-}
-
-export function buildLibraryShell(rng) {
-    return buildGabledBuilding(12, 9, 4.2, [188, 176, 148], STONE_DARK);
-}
-
-export function buildMuseumShell(rng) {
-    const b = buildGabledBuilding(14, 11, 4.8, [214, 210, 198], [120, 116, 108]);
-    // Columns across the front, set clear of the doorway so they don't block it.
-    for (let x = -5.5; x <= 5.5; x += 2.75) {
-        if (Math.abs(x) < DOOR_W / 2 + 0.5) continue;
-        mergeMesh(b.exterior, buildCylinder(0.35, 4.4, 8, [230, 226, 214], true, true), x, 2.2, 5.6);
+function wall(x0, x1, h, holes, out, inn, T = 0.34) {
+    const m = makeMesh();
+    const xs = [...new Set([x0, x1, ...holes.flatMap((q) => [q[0], q[1]])])].sort((a, b) => a - b), ys = [...new Set([0, h, ...holes.flatMap((q) => [q[2], q[3]])])].sort((a, b) => a - b);
+    for (let i = 0; i < xs.length - 1; i++) for (let j = 0; j < ys.length - 1; j++) {
+        const cx = (xs[i] + xs[i + 1]) / 2, cy = (ys[j] + ys[j + 1]) / 2;
+        if (holes.some((q) => cx > q[0] && cx < q[1] && cy > q[2] && cy < q[3])) continue;
+        const b = buildBox(xs[i + 1] - xs[i], ys[j + 1] - ys[j], T, out);
+        b.tris.forEach((t, n) => { t[4] = MAT.FLAT; if (n < 2) { t[3] = inn; t[4] = MAT.INDOOR; } });   // faces 0,1 are -Z
+        mergeMesh(m, b, cx, cy, 0);
     }
+    for (const [a, b, c, d] of holes) {
+        const door = c < 0.05;                                   // frames, sills and glazing bars
+        const f = 0.1, F = WOOD_DARK, D = T + 0.08;
+        box(m, f, d - c, D, F, a + f / 2, (c + d) / 2, 0); box(m, f, d - c, D, F, b - f / 2, (c + d) / 2, 0); box(m, b - a, f, D, F, (a + b) / 2, d - f / 2, 0);
+        if (!door) { box(m, b - a + 0.2, f, D + 0.12, STONE, (a + b) / 2, c, 0); box(m, 0.045, d - c, 0.05, F, (a + b) / 2, (c + d) / 2, 0); box(m, b - a, 0.045, 0.05, F, (a + b) / 2, c + (d - c) * 0.6, 0); }
+    }
+    return m;
+}
+
+/** The shell shared by the library and the museum: four walls with openings, floor, open rafters, gable roof. */
+function hall({ w, d, h, rise, doorW, doorH, out, inn, roof, floor, sideWin, frontWin }) {
+    const m = makeMesh(), hw = w / 2, hd = d / 2, T = 0.34;
+    const front = [[-doorW / 2, doorW / 2, 0, doorH], ...frontWin];
+    mergeMesh(m, wall(-hw, hw, h, front, out, inn), 0, 0, hd - T / 2);
+    mergeMesh(m, wall(-hw, hw, h, [], out, inn), 0, 0, -hd + T / 2, Math.PI);
+    mergeMesh(m, wall(-hd, hd, h, sideWin, out, inn), hw - T / 2, 0, 0, Math.PI / 2);
+    mergeMesh(m, wall(-hd, hd, h, sideWin, out, inn), -hw + T / 2, 0, 0, -Math.PI / 2);
+    // Floorboards, a stone plinth, a step.
+    for (let x = -hw + 0.3, i = 0; x < hw - 0.35; x += 0.5, i++) { const k = 0.9 + ((i * 7) % 5) * 0.045; quad(m, [x, 0.02, hd - 0.05], [x + 0.5, 0.02, hd - 0.05], [x + 0.5, 0.02, -hd + 0.2], [x, 0.02, -hd + 0.2], floor.map((v) => v * k), MAT.INDOOR); }
+    box(m, w + 0.5, 0.7, d + 0.5, STONE_DARK, 0, -0.36, 0, MAT.ROCK); box(m, doorW + 1.2, 0.5, 1, STONE, 0, -0.29, hd + 0.5, MAT.ROCK);
+    // Roof: two slopes, tiled above, boarded below.
+    const e = 0.55, y0 = h - 0.12, y1 = h + rise, X = hw + e, Z = hd + e, rows = 7;
+    for (const s of [1, -1]) {
+        for (let r = 0; r < rows; r++) {
+            const t0 = r / rows, t1 = (r + 1) / rows, xa = X * (1 - t0) * s, xb = X * (1 - t1) * s, ya = y0 - e * rise / hw + (y1 - y0 + e * rise / hw) * t0 + 0.2, yb = y0 - e * rise / hw + (y1 - y0 + e * rise / hw) * t1 + 0.13;
+            const c = roof.map((v) => v * (0.92 + ((r * 5 + (s > 0 ? 2 : 0)) % 4) * 0.05));
+            const q = [[xa, ya, Z], [xa, ya, -Z], [xb, yb, -Z], [xb, yb, Z]];
+            if (s < 0) q.reverse(); quad(m, ...q, c, MAT.ROCK);
+        }
+        const u = [[X * s, y0 - e * rise / hw, Z], [X * s, y0 - e * rise / hw, -Z], [0, y1, -Z], [0, y1, Z]]; if (s > 0) u.reverse();
+        quad(m, ...u, [128, 98, 70], MAT.INDOOR);
+        const f = [[X * s, y0 - e * rise / hw, Z], [X * s, y0 - e * rise / hw + 0.2, Z], [0, y1 + 0.2, Z], [0, y1, Z]], f2 = f.map(([a, b, c]) => [a, b, -c]);
+        quad(m, ...(s > 0 ? f : [...f].reverse()), WOOD_DARK, MAT.FLAT); quad(m, ...(s > 0 ? [...f2].reverse() : f2), WOOD_DARK, MAT.FLAT);
+    }
+    box(m, 0.35, 0.2, Z * 2 + 0.1, WOOD_DARK, 0, y1 + 0.2, 0);
+    for (const s of [1, -1]) {   // gable ends: outside and inside
+        const a = [-hw, h, hd * s], b = [hw, h, hd * s], c = [0, y1, hd * s], k = [a, b, c].map((v) => addVert(m, ...v)), n = [a, b, c].map((v) => addVert(m, v[0], v[1], v[2] - 0.3 * s));
+        m.tris.push(s > 0 ? [...k, out, 0] : [k[1], k[0], k[2], out, 0], s > 0 ? [n[1], n[0], n[2], inn, MAT.INDOOR] : [...n, inn, MAT.INDOOR]);
+    }
+    for (let z = -hd + 1.6; z < hd - 1; z += 2.4) { box(m, w - 0.5, 0.18, 0.16, WOOD_DARK, 0, h - 0.05, z, MAT.INDOOR); box(m, 0.14, rise - 0.3, 0.14, WOOD_DARK, 0, h + rise / 2 - 0.15, z, MAT.INDOOR); }
+    const walls = [[-hw, -hd, hw, -hd], [-hw, -hd, -hw, hd], [hw, -hd, hw, hd], [-hw, hd, -doorW / 2, hd], [doorW / 2, hd, hw, hd]];
+    return { mesh: m, walls, floor: { w, d, y: 0.02, h }, lamps: [], solids: [] };
+}
+
+const lantern = (m, x, y, z, chain = 1) => { box(m, 0.02, chain, 0.02, [60, 52, 48], x, y + chain / 2 + 0.2, z, MAT.INDOOR); box(m, 0.22, 0.3, 0.22, [255, 214, 140], x, y, z, MAT.GLOW); mergeMesh(m, mats(buildCone(0.24, 0.16, 4, [64, 54, 48]), MAT.INDOOR), x, y + 0.23, z); box(m, 0.28, 0.04, 0.28, [64, 54, 48], x, y - 0.17, z, MAT.INDOOR); };
+
+export const SHELF_X = [-4, -2, 0, 2, 4];
+export function buildLibrary() {
+    const b = hall({ w: 12, d: 9, h: 3.7, rise: 2.5, doorW: 2.2, doorH: 2.6, out: [214, 200, 168], inn: [226, 210, 176], roof: [150, 82, 62], floor: [164, 122, 80],
+        sideWin: [[-2.9, -1.3, 0.95, 2.6], [1.1, 2.7, 0.95, 2.6]], frontWin: [[-4.7, -2.9, 0.95, 2.6], [2.9, 4.7, 0.95, 2.6]] });
+    const m = b.mesh;
+    // Open bookcases along the back wall. The top shelves hold dusty old stock; the rest wait for you.
+    for (const x of SHELF_X) {
+        box(m, 1.84, 2.7, 0.05, WOOD_DARK, x, 1.35, -4.1, MAT.INDOOR);
+        for (const s of [-0.92, 0.92]) box(m, 0.07, 2.7, 0.42, WOOD, x + s, 1.35, -3.93, MAT.INDOOR);
+        for (let y = 0.12; y < 2.8; y += 0.62) box(m, 1.8, 0.05, 0.4, WOOD, x, y, -3.93, MAT.INDOOR);
+        const P = [[128, 78, 60], [84, 96, 112], [146, 126, 84], [92, 108, 80], [118, 92, 116]];
+        for (let i = 0; i < 14; i++) if ((i * 5 + x) % 7 !== 0) { const q = 0.3 + ((i * 37) % 10) * 0.013; box(m, 0.09, q, 0.24, P[(i * 3 + x + 5) % 5].map((v) => v * 0.86), x - 0.8 + i * 0.12, 2.0 + 0.02 + q / 2, -3.96, MAT.INDOOR); }
+    }
+    // Rug, reading table, two chairs, a globe.
+    box(m, 5.4, 0.02, 3, [138, 62, 58], 0, 0.035, 0.6, MAT.INDOOR); box(m, 4.9, 0.022, 2.5, [196, 162, 110], 0, 0.04, 0.6, MAT.INDOOR); box(m, 4.5, 0.024, 2.1, [150, 72, 64], 0, 0.045, 0.6, MAT.INDOOR);
+    box(m, 2.3, 0.08, 1.1, WOOD, -3.6, 0.78, 0.6, MAT.INDOOR); for (const [x, z] of [[-1, -0.4], [1, -0.4], [-1, 0.4], [1, 0.4]]) box(m, 0.09, 0.76, 0.09, WOOD_DARK, -3.6 + x, 0.38, 0.6 + z, MAT.INDOOR);
+    box(m, 0.42, 0.03, 0.3, [240, 230, 204], -3.8, 0.84, 0.6, MAT.INDOOR, 0.3); box(m, 0.1, 0.16, 0.1, [250, 240, 214], -2.9, 0.9, 0.45, MAT.INDOOR); box(m, 0.03, 0.07, 0.03, [255, 214, 120], -2.9, 1.02, 0.45, MAT.GLOW);
+    const chair = (x, z, r) => { const c = makeMesh(); box(c, 0.8, 0.4, 0.8, [104, 122, 96], 0, 0.3, 0, MAT.INDOOR); box(c, 0.8, 0.75, 0.2, [96, 114, 88], 0, 0.75, -0.36, MAT.INDOOR); for (const s of [-0.42, 0.42]) box(c, 0.16, 0.62, 0.8, [92, 108, 84], s, 0.34, 0, MAT.INDOOR); mergeMesh(m, c, x, 0, z, r); };
+    chair(3.9, 1.6, -2.2); chair(4.1, -0.9, -0.9);
+    cyl(m, 0.05, 0.05, 0.8, 6, WOOD_DARK, 2.4, 0, -2, MAT.INDOOR); mergeMesh(m, mats(buildBlob(0.32, 2, [96, 142, 150], 0, () => 0.5), MAT.INDOOR), 2.4, 1.08, -2);
+    lantern(m, -2.6, 2.7, -0.6, 0.9); lantern(m, 2.6, 2.7, -0.6, 0.9);
+    b.lamps = [[-2.6, 2.6, -0.6, 1.0, 0.72, 0.42, 0.1], [2.6, 2.6, -0.6, 1.0, 0.72, 0.42, 0.1]];
+    b.solids = [[0, -3.95, 5.1, 0.35], [-3.6, 0.6, 1.2, 0.6], [3.9, 1.6, 0.5, 0.5], [4.1, -0.9, 0.5, 0.5]];
     return b;
 }
 
-/** A wooden pier extending from shore into the water, for the shore region. */
-export function buildPier(rng, length = 8) {
-    const m = makeMesh();
-    mergeMesh(m, buildBox(2, 0.3, length, WOOD), 0, -0.05, length / 2);
-    for (let z = 0.5; z < length; z += 1.6) {
-        mergeMesh(m, buildCylinder(0.12, 1.4, 6, WOOD, false, false), -0.9, -0.6, z);
-        mergeMesh(m, buildCylinder(0.12, 1.4, 6, WOOD, false, false), 0.9, -0.6, z);
+/** Eight places for eight artifacts, in the order they are filled. */
+export const PEDESTALS = [[-4.9, -3.4], [-1.8, -3.7], [1.8, -3.7], [4.9, -3.4], [-4.9, 0.2], [4.9, 0.2], [-1.7, -0.4], [1.7, -0.4]];
+export function buildMuseum() {
+    const b = hall({ w: 14, d: 11, h: 4.2, rise: 2.1, doorW: 2.6, doorH: 3, out: [232, 226, 210], inn: [226, 220, 206], roof: [122, 132, 138], floor: [186, 174, 152],
+        sideWin: [[-3.8, -2.2, 1.5, 3.3], [-0.8, 0.8, 1.5, 3.3], [2.2, 3.8, 1.5, 3.3]], frontWin: [[-5.4, -3.6, 1.3, 3.1], [3.6, 5.4, 1.3, 3.1]] });
+    const m = b.mesh;
+    // Portico.
+    box(m, 13.4, 0.36, 2.6, STONE, 0, -0.2, 6.6, MAT.ROCK); box(m, 14.2, 0.36, 3.6, STONE_DARK, 0, -0.42, 6.8, MAT.ROCK);
+    for (const x of [-5.8, -3, 3, 5.8]) { box(m, 0.95, 0.2, 0.95, STONE, x, 0.06, 7.2, MAT.ROCK); cyl(m, 0.36, 0.3, 3.5, 12, [238, 232, 216], x, 0.12, 7.2, MAT.ROCK, false); box(m, 0.9, 0.2, 0.9, STONE, x, 3.7, 7.2, MAT.ROCK); b.solids.push([x, 7.2, 0.45, 0.45]); }
+    box(m, 13.2, 0.4, 2.4, [226, 220, 204], 0, 4, 6.5, MAT.ROCK);
+    for (const [x, z] of PEDESTALS) { box(m, 0.9, 0.12, 0.9, STONE_DARK, x, 0.08, z, MAT.INDOOR); box(m, 0.66, 0.92, 0.66, [234, 230, 218], x, 0.58, z, MAT.INDOOR); box(m, 0.84, 0.08, 0.84, STONE, x, 1.06, z, MAT.INDOOR); box(m, 0.3, 0.09, 0.02, [196, 164, 96], x, 0.8, z + 0.34, MAT.INDOOR); b.solids.push([x, z, 0.5, 0.5]); }
+    box(m, 2.4, 0.02, 8.6, [92, 74, 104], 0, 0.035, 1, MAT.INDOOR); box(m, 2, 0.024, 8.2, [122, 98, 132], 0, 0.04, 1, MAT.INDOOR);
+    // The hanging whale.
+    const w = buildBlob(0.8, 2, [104, 124, 140], 0, () => 0.5); for (const v of w.verts) { const z = v[2], k = 1 - Math.max(0, -z) * 0.75; v[2] = z * 3.1; v[0] *= k; v[1] *= 0.8 * k; } for (const t of w.tris) if (w.verts[t[0]][1] < -0.25) t[3] = [206, 212, 214];
+    const fk = w.verts.length; w.verts.push([0, 0, -2.2], [0.9, 0.12, -3], [-0.9, 0.12, -3], [0.5, -0.2, 0.7], [1.3, -0.5, 0.1], [0.5, -0.25, 0.1], [-0.5, -0.2, 0.7], [-1.3, -0.5, 0.1], [-0.5, -0.25, 0.1]);
+    w.tris.push([fk, fk + 1, fk + 2, [92, 112, 128]], [fk, fk + 2, fk + 1, [92, 112, 128]], [fk + 3, fk + 4, fk + 5, [92, 112, 128]], [fk + 5, fk + 4, fk + 3, [92, 112, 128]], [fk + 6, fk + 7, fk + 8, [92, 112, 128]], [fk + 8, fk + 7, fk + 6, [92, 112, 128]]);
+    mergeMesh(m, mats(w, MAT.INDOOR), 0, 3.6, -0.6); for (const z of [0.8, -2]) box(m, 0.02, 1.6, 0.02, [80, 80, 84], 0, 4.9, z, MAT.INDOOR);
+    lantern(m, -3.4, 3.2, -1.6, 1); lantern(m, 3.4, 3.2, -1.6, 1);
+    b.lamps = [[-3.4, 3.1, -1.6, 0.95, 0.78, 0.55, 0.075], [3.4, 3.1, -1.6, 0.95, 0.78, 0.55, 0.075]];
+    return b;
+}
+
+/** The lighthouse, with a stair winding up the outside to a gallery you can stand on. */
+export const TOWER = { r: 2.5, r1: 1.75, h: 15.5, stairIn: 2.35, stairOut: 3.75, turns: 2.25, gallery: 4.0 };
+export function buildLighthouse() {
+    const m = makeMesh(), T = TOWER, B = 7, rad = (y) => T.r + (T.r1 - T.r) * y / T.h;
+    cyl(m, 4.3, 4.1, 0.5, 20, STONE_DARK, 0, -0.42, 0, MAT.ROCK);
+    for (let i = 0; i < B; i++) { const y0 = T.h * i / B, y1 = T.h * (i + 1) / B; mergeMesh(m, mats(buildCylinder(rad(y0), y1 - y0, 18, i % 2 ? [198, 74, 58] : [240, 234, 220], false, false, rad(y1)), MAT.FLAT), 0, (y0 + y1) / 2, 0); }
+    // Stair treads: a wedge every few degrees, with a rail outside.
+    const N = 78;
+    for (let i = 0; i < N; i++) {
+        const a = i / N * T.turns * 6.2832, b = a + T.turns * 6.2832 / N * 1.04, y = T.h * (i + 1) / N;
+        const p = (r, t, h) => [Math.sin(t) * r, h, Math.cos(t) * r], c = i % 2 ? [176, 168, 148] : [164, 156, 138], ri = rad(y) - 0.1, ro = T.stairOut;
+        quad(m, p(ri, a, y), p(ro, a, y), p(ro, b, y), p(ri, b, y), c, 0); quad(m, p(ri, b, y - 0.2), p(ro, b, y - 0.2), p(ro, a, y - 0.2), p(ri, a, y - 0.2), c.map((v) => v * 0.7), 0);
+        quad(m, p(ri, a, y - 0.2), p(ro, a, y - 0.2), p(ro, a, y), p(ri, a, y), c.map((v) => v * 0.86), 0); quad(m, p(ro, a, y - 0.2), p(ro, b, y - 0.2), p(ro, b, y), p(ro, a, y), c.map((v) => v * 0.9), 0);
+        if (i % 3 === 0) box(m, 0.05, 1, 0.05, [92, 80, 72], Math.sin(a) * (ro - 0.06), y + 0.5, Math.cos(a) * (ro - 0.06));
+        quad(m, p(ro - 0.03, a, y + 0.96), p(ro - 0.03, b, y + 0.96 + T.h / N), p(ro - 0.03, b, y + 1.04 + T.h / N), p(ro - 0.03, a, y + 1.04), [92, 80, 72], MAT.BLADE);
     }
-    return m;
-}
-
-/** A simple garden fountain — cylinder basin + center spout. */
-export function buildFountain(rng) {
-    const m = makeMesh();
-    mergeMesh(m, buildCylinder(1.6, 0.5, 12, STONE, true, true, 1.6), 0, 0.25, 0);
-    mergeMesh(m, buildCylinder(0.9, 0.4, 12, STONE, false, true, 0.9), 0, 0.55, 0);
-    mergeMesh(m, buildCylinder(0.18, 1.1, 8, STONE_DARK, true, true), 0, 1.0, 0);
-    return m;
-}
-
-/** Museum pedestal for an artifact. */
-export function buildPedestal(rng) {
-    const m = makeMesh();
-    mergeMesh(m, buildBox(0.8, 1.0, 0.8, [222, 218, 206]), 0, 0.5, 0);
-    mergeMesh(m, buildBox(0.95, 0.12, 0.95, STONE_DARK), 0, 1.02, 0);
-    return m;
-}
-
-/** Library bookshelf (empty slots filled visually elsewhere via item state, shelf itself is static). */
-export function buildBookshelf(rng) {
-    const m = makeMesh();
-    mergeMesh(m, buildBox(1.8, 2.2, 0.4, WOOD), 0, 1.1, 0);
-    for (let i = 0; i < 4; i++) {
-        mergeMesh(m, buildBox(1.7, 0.06, 0.38, [70, 50, 32]), 0, 0.3 + i * 0.5, 0);
+    // Gallery, with the stair arriving through a gap.
+    const G = 24, end = T.turns * 6.2832, gy = T.h;
+    for (let i = 0; i < G; i++) {
+        const a = i / G * 6.2832, b = (i + 1) / G * 6.2832, p = (r, t, h) => [Math.sin(t) * r, h, Math.cos(t) * r], mid = (a + b) / 2, back = ((end - mid) % 6.2832 + 6.2832) % 6.2832, hole = back < 1.35;
+        const ro = hole ? T.stairIn - 0.1 : T.gallery;
+        quad(m, p(1, a, gy), p(ro, a, gy), p(ro, b, gy), p(1, b, gy), [186, 176, 154], 0); quad(m, p(1, b, gy - 0.25), p(ro, b, gy - 0.25), p(ro, a, gy - 0.25), p(1, a, gy - 0.25), [120, 112, 98], 0);
+        if (!hole) { quad(m, p(ro, a, gy - 0.25), p(ro, b, gy - 0.25), p(ro, b, gy), p(ro, a, gy), [150, 142, 124], 0); for (const y of [0.55, 1.05]) quad(m, p(ro - 0.05, a, gy + y), p(ro - 0.05, b, gy + y), p(ro - 0.05, b, gy + y + 0.07), p(ro - 0.05, a, gy + y + 0.07), [92, 80, 72], MAT.BLADE); box(m, 0.06, 1.1, 0.06, [92, 80, 72], Math.sin(a) * (ro - 0.06), gy + 0.55, Math.cos(a) * (ro - 0.06)); }
     }
+    cyl(m, 1.35, 1.35, 0.5, 12, [240, 234, 220], 0, gy, 0); cyl(m, 0.62, 0.62, 1.4, 10, [255, 226, 150], 0, gy + 0.6, 0, MAT.WINDOW);
+    for (let i = 0; i < 8; i++) box(m, 0.07, 1.7, 0.07, [70, 66, 66], Math.sin(i * 0.785) * 1.28, gy + 1.3, Math.cos(i * 0.785) * 1.28);
+    mergeMesh(m, mats(buildCone(1.65, 1.2, 12, [176, 66, 54]), 0), 0, gy + 2.75, 0); mergeMesh(m, mats(buildBlob(0.16, 1, [212, 176, 96], 0, () => 0.5), 0), 0, gy + 3.45, 0);
+    // Door and two little windows.
+    box(m, 1.05, 2, 0.2, [92, 116, 128], 0, 1, T.r - 0.02, 0, 0); for (const [a, y] of [[1.6, 5], [3.6, 9]]) box(m, 0.5, 0.8, 0.16, [255, 214, 130], Math.sin(a) * rad(y), y, Math.cos(a) * rad(y), MAT.WINDOW, a);
+    return { mesh: m, lamps: [], walls: [], solids: [], light: gy + 1.3 };
+}
+
+/** Keeper's cottage: shut up, but somebody left a light on. */
+export function buildCottage() {
+    const m = makeMesh(), W = [236, 228, 208];
+    box(m, 5, 2.6, 4, W, 0, 1.2, 0); box(m, 5.3, 0.5, 4.3, STONE_DARK, 0, -0.1, 0, MAT.ROCK);
+    for (const s of [1, -1]) { const q = [[2.9 * s, 2.3, 2.4], [2.9 * s, 2.3, -2.4], [0, 4.2, -2.4], [0, 4.2, 2.4]]; quad(m, ...(s < 0 ? [...q].reverse() : q), [132, 112, 82], MAT.ROCK); quad(m, ...(s > 0 ? [...q].reverse() : q).map(([x, y, z]) => [x, y - 0.12, z]), [96, 78, 60], 0); const a = addVert(m, -2.5, 2.5, 2 * s), b = addVert(m, 2.5, 2.5, 2 * s), c = addVert(m, 0, 4.1, 2 * s); m.tris.push(s > 0 ? [a, b, c, W, 0] : [b, a, c, W, 0]); }
+    box(m, 0.95, 1.9, 0.1, [92, 122, 108], 0, 0.95, 2.02); for (const x of [-1.55, 1.55]) { box(m, 0.95, 0.95, 0.1, WOOD, x, 1.45, 2.01); box(m, 0.78, 0.78, 0.12, [255, 214, 130], x, 1.45, 2.02, MAT.WINDOW); }
+    box(m, 0.7, 1.8, 0.7, [166, 126, 104], 1.5, 3.8, -0.8, MAT.ROCK);
+    return { mesh: m, walls: [[-2.5, -2, 2.5, -2], [-2.5, 2, 2.5, 2], [-2.5, -2, -2.5, 2], [2.5, -2, 2.5, 2]] };
+}
+
+export function buildArch() {
+    const m = makeMesh(), n = 9, R = 2.1;
+    for (const s of [-1, 1]) for (let y = 0; y < 5; y++) box(m, 0.86 - (y % 2) * 0.06, 0.62, 0.9, y % 2 ? STONE : [174, 166, 144], R * s, y * 0.6 + 0.1, 0, MAT.ROCK);
+    for (let i = 0; i < n; i++) { if (i === 6) continue; const a = (i + 0.5) / n * Math.PI, b = buildBox(0.78, 0.78, 0.9, i % 2 ? STONE : [174, 166, 144]); for (const v of b.verts) { const x = v[0], y = v[1] * (1 + v[0] * 0.18); v[0] = x * Math.cos(a) - y * Math.sin(a); v[1] = x * Math.sin(a) + y * Math.cos(a); } mergeMesh(m, mats(b, MAT.ROCK), Math.cos(a) * R, 2.8 + Math.sin(a) * R, 0); }
+    return m;
+}
+
+export function buildGate() {
+    const m = makeMesh(), I = [66, 64, 68];
+    for (const s of [-1, 1]) { box(m, 0.6, 2.5, 0.6, STONE, 1.75 * s, 1.2, 0, MAT.ROCK); box(m, 0.78, 0.18, 0.78, STONE_DARK, 1.75 * s, 2.5, 0, MAT.ROCK); mergeMesh(m, mats(buildBlob(0.24, 1, STONE, 0, () => 0.5), MAT.ROCK), 1.75 * s, 2.82, 0); }
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI, b = (i + 1) / 8 * Math.PI; quad(m, [Math.cos(a) * 1.5, 2.3 + Math.sin(a) * 0.9, 0.03], [Math.cos(a) * 1.5, 2.42 + Math.sin(a) * 0.9, 0.03], [Math.cos(b) * 1.5, 2.42 + Math.sin(b) * 0.9, 0.03], [Math.cos(b) * 1.5, 2.3 + Math.sin(b) * 0.9, 0.03], I, MAT.BLADE); }
+    for (const s of [-1, 1]) for (let i = 0; i < 6; i++) box(m, 0.035, 1.9, 0.035, I, (1.42 - i * 0.05) * s, 1, 0.15 + i * 0.22);   // the gates stand open
+    for (const s of [-1, 1]) for (const y of [0.25, 1.8]) box(m, 0.05, 0.05, 1.3, I, 1.3 * s, y, 0.7, 0, -0.2 * s);
+    return m;
+}
+
+export function buildFountain() {
+    const m = makeMesh();
+    for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; box(m, 0.82, 0.6, 0.3, i % 2 ? STONE : [176, 168, 148], Math.sin(a) * 1.95, 0.26, Math.cos(a) * 1.95, MAT.ROCK, a); }
+    mergeMesh(m, mats(buildCylinder(1.85, 0.02, 20, [80, 140, 150], true, false), MAT.STREAM), 0, 0.42, 0);
+    cyl(m, 0.3, 0.2, 1.3, 10, STONE_DARK, 0, 0, 0, MAT.ROCK); cyl(m, 0.25, 0.85, 0.28, 14, STONE, 0, 1.2, 0, MAT.ROCK, false); mergeMesh(m, mats(buildCylinder(0.78, 0.02, 14, [80, 140, 150], true, false), MAT.STREAM), 0, 1.44, 0); cyl(m, 0.1, 0.08, 0.6, 8, STONE_DARK, 0, 1.4, 0, MAT.ROCK);
+    for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, s = Math.sin(a), c = Math.cos(a), p = (r, y, w) => [[s * r + c * w, y, c * r - s * w], [s * r - c * w, y, c * r + s * w]]; let L = p(0.8, 1.44, 0.05); for (let k = 1; k <= 4; k++) { const t = k / 4, n = p(0.8 + t * 0.55, 1.44 - t * t * 1.02, 0.05); quad(m, L[0], n[0], n[1], L[1], [120, 170, 180], MAT.STREAM); L = n; } }
+    return m;
+}
+
+export function buildPier(length = 16) {
+    const m = makeMesh();
+    for (let z = 0; z < length; z += 0.42) box(m, 2.1, 0.09, 0.38, (((z / 0.42) | 0) * 7) % 3 ? [168, 140, 104] : [152, 126, 94], 0, 0, z);
+    for (let z = 0.4; z < length; z += 2.6) for (const x of [-0.95, 0.95]) { cyl(m, 0.12, 0.12, 5, 7, WOOD_DARK, x, -4.2, z); }
+    for (const x of [-0.9, 0.9]) box(m, 0.12, 0.16, length, WOOD_DARK, x, -0.13, length / 2 - 0.2);
+    return m;
+}
+
+/** A small wreck: ribs and a keel, sunk in the sand. */
+export function buildWreck() {
+    const m = makeMesh(), C = [122, 104, 84];
+    box(m, 0.4, 0.4, 11, C, 0, 0, 0, MAT.ROCK);
+    for (let i = 0; i < 9; i++) { const z = -4.6 + i * 1.12, w = 2 * Math.sqrt(1 - ((z) / 6.4) ** 2); for (const s of [-1, 1]) { const full = (i * 5 + (s > 0 ? 1 : 0)) % 4 !== 0; let p = [0, 0]; for (let k = 1; k <= (full ? 4 : 2); k++) { const t = k / 4, q = [Math.sin(t * 1.5) * w, (1 - Math.cos(t * 1.35)) * 2.9], L = Math.hypot(q[0] - p[0], q[1] - p[1]), b = buildBox(L * 1.1, 0.2, 0.24, C), a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const v of b.verts) { const x = v[0], y = v[1]; v[0] = (x * Math.cos(a) - y * Math.sin(a)); v[1] = x * Math.sin(a) + y * Math.cos(a); } if (s < 0) { for (const v of b.verts) v[0] *= -1; for (const t2 of b.tris) [t2[1], t2[2]] = [t2[2], t2[1]]; } mergeMesh(m, mats(b, MAT.ROCK), (p[0] + q[0]) / 2 * s, (p[1] + q[1]) / 2, z); p = q; } } }
+    for (let k = 0; k < 3; k++) for (const s of [-1, 1]) if (k + s !== 2) box(m, 0.1, 0.32, 5.5 - k, [134, 114, 92], (1.45 + k * 0.28) * s, 0.75 + k * 0.5, 0.6 * s - k * 0.4, MAT.ROCK);
+    box(m, 0.3, 4.6, 0.3, C, 0.5, 1.9, 1.4, MAT.ROCK, 0.4);
     return m;
 }

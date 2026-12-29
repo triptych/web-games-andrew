@@ -17,16 +17,16 @@ export const REGION_TYPES = [
 
 // Base tint applied to ground triangles per region (flat-shaded low-poly palette).
 export const REGION_GROUND_COLOR = {
-    shore:      [214, 202, 158],
-    forest:     [58, 96, 46],
-    cave:       [70, 66, 64],
-    lighthouse: [142, 138, 118],
-    cemetery:   [86, 92, 74],
-    garden:     [92, 132, 68],
-    ruins:      [120, 112, 96],
-    library:    [110, 118, 96],
-    museum:     [124, 118, 108],
-    meadow:     [110, 150, 74],
+    shore:      [214, 196, 148],
+    forest:     [78, 108, 50],
+    cave:       [112, 116, 84],
+    lighthouse: [138, 154, 88],
+    cemetery:   [102, 118, 74],
+    garden:     [112, 152, 72],
+    ruins:      [138, 142, 92],
+    library:    [116, 148, 76],
+    museum:     [126, 152, 80],
+    meadow:     [134, 164, 74],
 };
 
 export class RegionMap {
@@ -138,6 +138,24 @@ export class RegionMap {
     }
 
     /**
+     * How much each region has a say at (x,z), as [type, weight] pairs. The borders are pushed about
+     * by noise and shared over ~14 units, so a wood thins into a meadow instead of ending on a line.
+     */
+    blendAt(x, z) {
+        const n = this._tintNoise;
+        const qx = x + (n.fbm(x, z, 2, 0.035, 0.5) - 0.5) * 34, qz = z + (n.fbm(x + 700, z - 300, 2, 0.035, 0.5) - 0.5) * 34;
+        let d0 = 1e9;
+        const P = this.points, D = this._d || (this._d = new Float32Array(P.length));
+        for (let i = 0; i < P.length; i++) { const d = Math.hypot(P[i].x - qx, P[i].z - qz); D[i] = d; if (d < d0) d0 = d; }
+        const out = this._b || (this._b = []);
+        out.length = 0;
+        let tot = 0;
+        for (let i = 0; i < P.length; i++) { const w = 1 - (D[i] - d0) / 14; if (w > 0) { out.push([P[i].type, w]); tot += w; } }
+        for (const o of out) o[1] /= tot;
+        return out;
+    }
+
+    /**
      * Ground tint at (x,z): the region's base colour, varied per-quad.
      *
      * A single flat colour per region makes large open slopes read as untextured
@@ -152,8 +170,8 @@ export class RegionMap {
      *     which also makes cliffs read as cliffs rather than tilted lawn.
      */
     groundColorAt(x, z) {
-        const base = REGION_GROUND_COLOR[this.regionAt(x, z)] || [100, 130, 80];
-        if (!this._tintNoise) return base;
+        const base = [0, 0, 0];
+        for (const [type, w] of this.blendAt(x, z)) for (let i = 0; i < 3; i++) base[i] += REGION_GROUND_COLOR[type][i] * w;
 
         // Three scales, because one doesn't read as ground: a wide sweep that
         // gives a whole hillside lighter and darker regions, a mid band for
@@ -162,14 +180,14 @@ export class RegionMap {
         const sweep = this._tintNoise.fbm(x, z, 2, 0.008, 0.5) - 0.5;
         const patch = this._tintNoise.fbm(x, z, 2, 0.04, 0.5) - 0.5;
         const grain = this._tintNoise.get(x * 0.45, z * 0.45) - 0.5;
-        const v = sweep * 30 + patch * 18 + grain * 9;
+        const v = sweep * 60 + patch * 46 + grain * 10;
 
         let r = base[0] + v, g = base[1] + v * 1.15, b = base[2] + v * 0.8;
 
         if (this.heightmap) {
             const h = this.heightmap.heightAt(x, z);
             // Above ~28 units the turf thins out: desaturate toward cool grey.
-            const alt = Math.max(0, Math.min(1, (h - 28) / 34));
+            const alt = Math.max(0, Math.min(1, (h - 46) / 34));
             if (alt > 0) {
                 r += (150 - r) * alt * 0.55;
                 g += (152 - g) * alt * 0.55;

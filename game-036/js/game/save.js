@@ -164,6 +164,8 @@ export class SaveManager {
             version: SAVE_VERSION,
             savedAt: Date.now(),
             seedString,
+            hour: this.ctx.clock ? this.ctx.clock.hour : undefined,
+            day: this.ctx.clock ? this.ctx.clock.day : undefined,
             player: {
                 pos: [camera.pos[0], camera.pos[1], camera.pos[2]],
                 yaw: camera.yaw,
@@ -227,6 +229,7 @@ export class SaveManager {
         const { seedString, camera, collections, mapState, quests, itemManager } = this.ctx;
         if (data.seedString !== seedString) return false;
 
+        if (this.ctx.clock && Number.isFinite(data.hour)) { this.ctx.clock.hour = data.hour; this.ctx.clock.day = data.day || 0; }
         // --- player ---
         if (data.player && Array.isArray(data.player.pos)) {
             camera.pos = data.player.pos.slice();

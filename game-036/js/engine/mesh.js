@@ -25,14 +25,11 @@ export function addTri(mesh, a, b, c, color) {
 export function mergeMesh(dst, src, ox = 0, oy = 0, oz = 0, rotY = 0, scale = 1) {
     const base = dst.verts.length;
     const cy = Math.cos(rotY), sy = Math.sin(rotY);
-    for (const [x, y, z] of src.verts) {
-        const rx = x * cy + z * sy;
-        const rz = -x * sy + z * cy;
-        dst.verts.push([rx * scale + ox, y * scale + oy, rz * scale + oz]);
+    // v[3] is an optional sway weight and t[4] an optional material; both travel with the geometry.
+    for (const [x, y, z, w] of src.verts) {
+        dst.verts.push([(x * cy + z * sy) * scale + ox, y * scale + oy, (z * cy - x * sy) * scale + oz, w]);
     }
-    for (const [a, b, c, color] of src.tris) {
-        dst.tris.push([a + base, b + base, c + base, color]);
-    }
+    for (const [a, b, c, color, mat] of src.tris) dst.tris.push([a + base, b + base, c + base, color, mat]);
 }
 
 // ---------- Primitive builders ----------
@@ -54,9 +51,10 @@ export function buildBox(w, h, d, color) {
         [3, 2, 6, 7], // top
         [4, 5, 1, 0], // bottom
     ];
+    // Reversed from the order above so normals point out of the box.
     for (const [a, b, c, d2] of faces) {
-        addTri(m, idx[a], idx[b], idx[c], color);
-        addTri(m, idx[a], idx[c], idx[d2], color);
+        addTri(m, idx[a], idx[c], idx[b], color);
+        addTri(m, idx[a], idx[d2], idx[c], color);
     }
     return m;
 }

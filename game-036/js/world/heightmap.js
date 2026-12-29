@@ -41,9 +41,9 @@ export class Heightmap {
      * summit — roughly a 1:4 height-to-radius ratio — so ridgelines actually
      * occlude each other and the regions feel separated by real landform.
      */
-    heightAt(x, z) {
+    rawHeightAt(x, z) {
         const shape = this._falloff(x, z);
-        if (shape <= 0) return -3.5; // seabed below water
+        if (shape <= 0) return -7; // seabed: the dome term reaches the same depth, so there is no step
 
         const hills = this.noise.fbm(x, z, 5, 0.012, 0.52);
         const detail = this.detailNoise.fbm(x, z, 3, 0.08, 0.5);
@@ -51,7 +51,7 @@ export class Heightmap {
         // Raising `shape` to a power >1 keeps the coastal shelf gentle (good for
         // beaches and the shore region) while letting the interior climb steeply.
         const dome = Math.pow(shape, 1.35);
-        let h = dome * 62 - 7;
+        let h = dome * 50 - 7;
         h += (hills - 0.5) * 30 * shape;   // large-scale hills and valleys
         h += (detail - 0.5) * 3.0 * shape; // fine surface roughness
 
@@ -61,9 +61,30 @@ export class Heightmap {
         const massifR = this.radius * 0.42;
         if (distCenter < massifR) {
             const t = 1 - distCenter / massifR;
-            h += t * t * 22;
+            h += t * t * 20;
+        }
+        // Terraces: ease the climb into broad shelves joined by steeper banks, so there is level
+        // ground to stroll on and somewhere to look out from. How strongly varies across the island.
+        if (h > 1) {
+            const step = 13, q = (h - 3) / step, f = Math.floor(q), t = q - f;
+            const s = t * t * t * (t * (t * 6 - 15) + 10), k = 0.55 + (this.noise.get(x * 0.011 + 40, z * 0.011) - 0.5) * 0.7;
+            h += ((f + s) * step + 3 - h) * Math.max(0.2, Math.min(0.88, k)) * Math.min(1, (h - 1) / 4);
         }
         return h;
+    }
+
+    /**
+     * Height of the finished ground. Before land.js has sculpted the island this is the raw noise;
+     * afterwards it is the sculpted grid (level ground under buildings, carved streams, trails),
+     * so walking, planting and drawing all agree on one surface.
+     */
+    heightAt(x, z) {
+        const g = this.grid;
+        if (!g) return this.rawHeightAt(x, z);
+        const N = this.gridN, u = x + this.gridHalf, v = z + this.gridHalf, i = Math.floor(u), j = Math.floor(v);
+        if (i < 0 || j < 0 || i >= N - 1 || j >= N - 1) return -7;
+        const a = u - i, b = v - j, k = j * N + i;
+        return (g[k] * (1 - a) + g[k + 1] * a) * (1 - b) + (g[k + N] * (1 - a) + g[k + N + 1] * a) * b;
     }
 
     /** Approximate surface normal via finite differences (for shading ground chunks / slope checks). */

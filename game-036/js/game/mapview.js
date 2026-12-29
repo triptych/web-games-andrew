@@ -232,7 +232,7 @@ export class MapView {
             ctx.fill();
             return;
         }
-        ctx.font = '13px "Courier New", monospace';
+        ctx.font = '13px Spectral, Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 2.5;
@@ -255,7 +255,7 @@ export class MapView {
      * open, so there is no risk of the arrangement jittering frame to frame.
      */
     _drawRegionLabels(ctx, labels, playerMark) {
-        const LINE_H = 12;
+        const LINE_H = 15;
         // Landmarks claim their preferred position first; scenery labels move.
         const ordered = [...labels].sort((a, b) => (b.reg.unique ? 1 : 0) - (a.reg.unique ? 1 : 0));
         const placed = [];
@@ -271,7 +271,7 @@ export class MapView {
         ctx.textBaseline = 'top';
         for (const item of ordered) {
             const { reg, sx } = item;
-            ctx.font = reg.unique ? 'bold 11px "Courier New", monospace' : '10px "Courier New", monospace';
+            ctx.font = reg.unique ? '600 14px Spectral, Georgia, serif' : 'italic 12px Spectral, Georgia, serif';
             const halfW = ctx.measureText(reg.name).width / 2 + 3;
             let ty = item.sy + 8;
             // Step down until this box clears every box already placed.
@@ -286,7 +286,7 @@ export class MapView {
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(6,10,14,0.85)';
             ctx.strokeText(reg.name, sx, ty);
-            ctx.fillStyle = reg.unique ? '#e8f4ff' : 'rgba(226,240,255,0.62)';
+            ctx.fillStyle = reg.unique ? '#e8f4ff' : 'rgba(240,246,250,0.85)';
             ctx.fillText(reg.name, sx, ty);
         }
     }
@@ -313,7 +313,7 @@ export class MapView {
 
     /** North arrow, scale bar, and legend — full map only. */
     _drawFullChrome(ctx, w, h) {
-        ctx.font = 'bold 12px "Courier New", monospace';
+        ctx.font = 'bold 12px Spectral, Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
@@ -341,7 +341,7 @@ export class MapView {
         ctx.moveTo(bx + barW, by - 4); ctx.lineTo(bx + barW, by + 4);
         ctx.stroke();
         ctx.textAlign = 'left';
-        ctx.font = '11px "Courier New", monospace';
+        ctx.font = '11px Spectral, Georgia, serif';
         ctx.fillStyle = 'rgba(232,244,255,0.8)';
         ctx.fillText('50 paces', bx, by - 12);
 

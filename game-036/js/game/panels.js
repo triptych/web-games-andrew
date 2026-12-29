@@ -24,10 +24,10 @@
  */
 
 import { events } from '../events.js';
-import { state } from '../state.js';
 import { inventory } from './inventory.js';
 import { playUiClick } from '../sounds.js';
 import { showToast } from '../ui.js';
+import { settings } from './settings.js';
 
 const REGION_NAMES = {
     shore: 'The Shore', forest: 'The Forest', cave: 'The Cave',
@@ -53,6 +53,8 @@ export class Panels {
 
         this.open = null;   // 'journal' | 'pause' | null
         this.suppressLockHint = false;
+        this.enabled = false;          // set once the walk begins
+        this.closedAt = 0;
 
         this.$journal = document.getElementById('journal-panel');
         this.$journalItems = document.getElementById('journal-items');
@@ -70,9 +72,6 @@ export class Panels {
         events.on('questsChanged', refresh);
         events.on('progressChanged', refresh);
 
-        events.on('questCompleted', ({ title, track }) => {
-            showToast(`${track === 'main' ? 'OBJECTIVE' : 'SIDE QUEST'} COMPLETE — ${title}`);
-        });
         events.on('gameSaved', () => this._setSaveStatus('Progress saved.'));
         events.on('saveFailed', ({ message }) => {
             this._setSaveStatus(`Could not save: ${message}. Progress will not be kept.`);
@@ -86,6 +85,7 @@ export class Panels {
         document.addEventListener('keydown', (e) => {
             // Tab would otherwise move focus to the back-to-launcher link and the
             // buttons, which in a pointer-locked game looks like nothing happening.
+            if (!this.enabled || e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.code === 'Tab' || e.code === 'KeyI') {
                 e.preventDefault();
                 this.toggle('journal');
@@ -96,6 +96,8 @@ export class Panels {
                 // to put here: the cursor is already back.
                 if (this.mapUI && this.mapUI.isOpen) return;
                 e.preventDefault();
+                // Losing the mouse already opened this menu; the same key press must not shut it again.
+                if (performance.now() - (this.openedAt || 0) < 350) return;
                 if (this.open === 'journal') this.close();
                 else this.toggle('pause');
             }
@@ -111,24 +113,13 @@ export class Panels {
         bind('pause-save', () => {
             if (this.save.save()) this._setSaveStatus('Progress saved.');
         });
-        bind('pause-load', () => this._confirmReload());
         bind('pause-new', () => this._newIsland());
         bind('journal-close', () => this.close());
-    }
-
-    /**
-     * Loading mid-session means rebuilding the world, the item placement and the
-     * map grid from the saved seed — which is exactly what a page load does, and
-     * doing it by hand would mean a second, parallel construction path that only
-     * runs on this button and would quietly rot. So the saved seed goes into the
-     * session and the page reloads into it.
-     */
-    _confirmReload() {
-        if (!this.save.hasSave()) {
-            this._setSaveStatus('No saved walk to load.');
-            return;
+        for (const el of document.querySelectorAll('[data-set]')) {
+            const k = el.dataset.set, box = el.type === 'checkbox', v = settings.get(k);
+            if (box) el.checked = v; else el.value = v;
+            el.addEventListener('input', () => settings.set(k, box ? el.checked : +el.value));
         }
-        this.save.reloadIntoSave();
     }
 
     _newIsland() {
@@ -146,12 +137,13 @@ export class Panels {
     }
 
     _openPanel(which) {
-        if (state.isComplete) return;
+        if (!this.enabled) return;
         // One overlay at a time.
         if (this.mapUI && this.mapUI.isOpen) this.mapUI.close();
         if (this.open) this._hide(this.open);
 
         this.open = which;
+        this.openedAt = performance.now();
         this.suppressLockHint = true;
         if (which === 'journal') this._renderJournal();
         if (which === 'pause') this._renderPause();
@@ -196,8 +188,8 @@ export class Panels {
             const empty = document.createElement('p');
             empty.className = 'panel-empty';
             empty.textContent = inventory.log.length === 0
-                ? 'Your pack is empty. Books and artifacts are scattered across the island — walk into one to pick it up.'
-                : 'Your pack is empty. Everything you have found is already on the shelves.';
+                ? 'Nothing yet. People left things behind here: a book on a bench, a coin by the wreck. If you come across one, it is yours to carry.'
+                : 'Empty. Everything you found is home.';
             host.appendChild(empty);
             return;
         }
@@ -211,7 +203,7 @@ export class Panels {
 
             const tag = document.createElement('span');
             tag.className = `pack-tag pack-tag-${entry.kind}`;
-            tag.textContent = entry.kind === 'book' ? 'BOOK' : 'ARTIFACT';
+            tag.textContent = entry.kind === 'book' ? 'book' : 'object';
             head.appendChild(tag);
 
             const name = document.createElement('span');
@@ -236,8 +228,8 @@ export class Panels {
             const dest = document.createElement('p');
             dest.className = 'pack-dest';
             dest.textContent = entry.kind === 'book'
-                ? 'Belongs on the Library shelves.'
-                : 'Belongs on a Museum pedestal.';
+                ? 'There is a gap for it on the library shelves.'
+                : 'The museum has an empty plinth.';
             row.appendChild(dest);
 
             host.appendChild(row);
@@ -249,7 +241,7 @@ export class Panels {
         if (this.$journalObjective) {
             this.$journalObjective.textContent = active
                 ? active.title
-                : 'Everything is where it belongs.';
+                : 'Everything is where it belongs. The island is still here.';
         }
 
         const host = this.$journalQuests;
@@ -268,20 +260,13 @@ export class Panels {
             // Text marks rather than an icon font: the HUD already uses two emoji
             // and they render at inconsistent sizes, so a bracketed tick reads more
             // predictably in a monospace panel.
-            box.textContent = done ? '[x]' : '[ ]';
+            box.textContent = done ? '✓' : '·';
             head.appendChild(box);
 
             const title = document.createElement('span');
             title.className = 'quest-title';
             title.textContent = def.title;
             head.appendChild(title);
-
-            if (def.track === 'side') {
-                const badge = document.createElement('span');
-                badge.className = 'quest-badge';
-                badge.textContent = 'SIDE';
-                head.appendChild(badge);
-            }
 
             const prog = this.quests.progressFor(def);
             if (prog && !done) {
