@@ -1,0 +1,166 @@
+// LUCKY TILT: boots the view, runs the ball, turns touches, keys and pads into commands, and walks from title to machine to scores.
+// ?debug=1 exposes window.__lt for the dev/ harnesses; &fast=N runs the ball N times as fast.
+import { VERSION, SAVE_KEY, STEP, MAX_FRAME, CHARGE } from './config.js';
+import { $, toast } from '../../lib/core/dom.js';
+import { Input } from '../../lib/core/input.js';
+import { coarsePointer } from '../../lib/core/viewport.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+import { settings as store, slot, loadProgress, saveProgress, table, enter } from './save.js';
+import { newGame, act, step, serialize, deserialize } from './sim/game.js';
+import { think, best, flips } from './sim/bot.js';
+import { MACHINES, machine } from './sim/machines.js';
+import { W, H, moves, gadget } from './sim/board.js';
+import { View, SKINS } from './view/view.js';
+import { Audio } from './audio.js';
+import { Hud } from './ui/hud.js';
+import { Sheets } from './ui/sheets.js';
+
+const params = new URLSearchParams(location.search), DEBUG = params.get('debug') === '1', FAST = DEBUG ? Math.max(1, +(params.get('fast') || 1)) : 1;
+const settings = store.load(); if (!hadSettings() && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) settings.calm = true;
+function hadSettings() { try { return !!localStorage.getItem(SAVE_KEY + '.settings'); } catch { return false; } }
+let P = loadProgress();
+const quality = params.get('q') || (settings.quality === 'auto' ? (coarsePointer() && (navigator.hardwareConcurrency || 4) <= 4 ? 'low' : 'high') : settings.quality);
+const audio = new Audio(); audio.setAll(settings);
+const view = new View($('view'), $('pops'), { quality }), hud = new Hud(), sheets = new Sheets({ onUi: doUi });
+const input = new Input({ actions: {}, padKeys: { 0: 'Enter', 1: 'Escape', 3: 'KeyN', 9: 'KeyP', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' } });
+view.setCalm(settings.calm); view.skin(P.skin);
+let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), idle = 0, botT = 0, auto = false, back = null, saveT = 0;
+const seen = {}, touch = { l: false, r: false, ids: new Map() };
+let sel = null, cur = null, drag = null, hold = null;      // the token picked, the keyboard's marker, a finger's drag, the plunger being pulled
+
+// ------------------------------------------------------------------ events
+view.onEvent = (e) => { if (mode === 'play') { audio.event(e, G); audio.heat = (view.st.heat || 0) * 0.5; say(e); } };
+view.onBanner = (t, pts, tier) => { if (mode === 'play') { hud.banner(t, pts, tier); window.A11Y?.announce?.(t); } }; view.onLand = () => mode === 'play' && audio.tick();
+function pump() { if (!G.events.length) return; const ev = G.events.splice(0); for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1; view.push(ev); }
+function command(c) {
+    if (mode !== 'play' || sheets.on || G.phase !== 'idle') return false; if (view.busy) { view.hurry(); return false; }
+    const r = act(G, c); idle = 0; view.tokens.mark(view.tokens.pick2, null); if (!r.ok) { pump(); if (!r.shown) { audio.ui('no'); if (r.why) hud.tip(r.why); tipT = 2.2; } return false; } pick(null); pump(); save(); return true;
+}
+function save() { if (mode === 'play' && G && (G.phase === 'idle' || G.phase === 'ball' || G.phase === 'lost')) slot.save(G); }
+
+// ------------------------------------------------------------------ teaching, one line at a time
+let tipT = 0, tipQ = null; const LESSONS = [['swap', () => G.turns === 0, 'Drag a token onto its neighbour to line up three.'], ['plunge', () => view.st.charge >= CHARGE.full, 'The plunger is lit. Hold it, aim for the arrow, let go.'], ['flip', () => G.phase === 'ball', 'Tap the left and right of the screen to flip.'], ['bumper', () => G.m === 'sunny' && view.st.mi === 1, 'Match beside a pop bumper to ring it.'], ['toy', () => view.st.fed >= 4, () => `${machine(G.m).toy.name} likes ${machine(G.m).tokens[machine(G.m).feed]}. Keep them coming.`], ['fire', () => G.cells.some((t) => t?.sp && t.sp !== 'silver'), 'A special! Match it, or tap it twice to set it off.'], ['turn', () => G.tables.length > 0, 'Tap a turntable’s hub to spin its four tokens.'], ['magnet', () => G.gads.some((g) => g.k === 'M' && g.n >= 4), 'The magnet is ready. Tap it.'], ['belt', () => G.m === 'deep' && G.turns < 2, 'The current moves two rows after every swap.'], ['ice', () => G.m === 'snow' && G.turns < 2, 'Frozen tokens can be matched, but not moved.'], ['boo', () => G.m === 'tea' && G.turns < 2, 'Match beside a ghost to shoo it.'], ['egg', () => G.m === 'dragon' && G.turns < 2, 'Clear what is under an egg and it will drop.'], ['up', () => G.m === 'moon' && G.turns < 2, 'Up here, tokens fall upwards.']];
+function teach(dt) { tipT -= dt; if (tipT > 0) return; if (tipQ) { tipQ = null; hud.tip(''); tipT = 0.6; return; } if (view.busy) { hud.tip(''); return; } const done = settings.taught.split(','); for (const [k, when, text] of LESSONS) if (!done.includes(k) && when()) { tipQ = k; hud.tip(typeof text === 'function' ? text() : text); tipT = k === 'swap' ? 600 : 5; settings.taught += `,${k}`; store.save(settings); return; } hud.tip(''); }
+function say(e) { if (e.type === 'swap' && tipQ === 'swap') tipT = 0; if (e.type === 'launch' && tipQ === 'plunge') tipT = 0; }
+
+// ------------------------------------------------------------------ picking and swapping
+function pick(i) { sel = i; view.tokens.mark(view.tokens.pick, i ?? cur); }
+/** Tap or press on a cell. */
+function use(i) {
+    const g = gadget(G, i), t = G.cells[i]; if (g) { if (g.k === 'M') command({ t: 'magnet', i }); pick(null); return; } if (!t) { pick(null); return; }
+    if (sel === i) { if (t.sp && t.sp !== 'silver') command({ t: 'fire', a: i }); else pick(null); return; }
+    if (sel !== null && near(sel, i)) { const a = sel; pick(null); command({ t: 'swap', a, b: i }); return; } audio.ui('pick'); pick(i);
+}
+const near = (a, b) => Math.abs(a % W - b % W) + Math.abs(Math.floor(a / W) - Math.floor(b / W)) === 1;
+const canvas = $('view');
+window.addEventListener('pointerdown', () => audio.init(), { capture: true }); window.addEventListener('keydown', () => audio.init(), { capture: true });
+canvas.addEventListener('pointerdown', (e) => {
+    if (mode !== 'play' || sheets.on) return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } cur = null;
+    if (G.phase === 'ball' && !view.queue.length) { const s = e.clientX < view.stage.w / 2 ? 'l' : 'r'; touch.ids.set(e.pointerId, s); touch[s] = true; tapped[s] = 0.07; return; }
+    if (view.busy) { view.hurry(); return; } const h = view.pickHub(e.clientX, e.clientY); if (h >= 0) { command({ t: 'turn', n: h }); return; } const i = view.pickCell(e.clientX, e.clientY); if (i < 0) { pick(null); return; } drag = { i, x: e.clientX, y: e.clientY, id: e.pointerId, was: sel }; if (sel === null || !near(sel, i)) { if (sel !== i && G.cells[i]) { audio.ui('pick'); pick(i); drag.fresh = true; } }
+});
+canvas.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id || view.busy) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y, px = Math.max(12, cellPx() * 0.36); if (Math.hypot(dx, dy) < px) return; const h = Math.abs(dx) > Math.abs(dy), c = drag.i % W + (h ? Math.sign(dx) : 0), r = Math.floor(drag.i / W) + (h ? 0 : Math.sign(dy)), a = drag.i; drag = null; pick(null); if (c >= 0 && r >= 0 && c < W && r < H && G.cells[a]) command({ t: 'swap', a, b: r * W + c }); });
+const cellPx = () => { const a = view.stage.toScreen(0, 0), b = view.stage.toScreen(1, 0); return b[0] - a[0]; };
+const lift = (e) => { const s = touch.ids.get(e.pointerId); if (s) { touch.ids.delete(e.pointerId); touch[s] = [...touch.ids.values()].includes(s); } if (drag && e.pointerId === drag.id) { const d = drag; drag = null; if (!d.fresh) use(d.i); else if (gadget(G, d.i)) use(d.i); } };
+canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', (e) => { const s = touch.ids.get(e.pointerId); if (s) { touch.ids.delete(e.pointerId); touch[s] = false; } drag = null; });
+const tapped = { l: 0, r: 0 };          // a tap shorter than a frame still flips
+
+// plunger: hold to pull, let go to launch
+const plug = $('btn-plunge'); function pull() { if (mode !== 'play' || sheets.on || G.phase !== 'idle' || hold) return; if (view.busy) { view.hurry(); return; } if (G.charge < CHARGE.full) { command({ t: 'plunge', power: 0 }); return; } hold = { t: 0 }; audio.ui('pick'); } function release() { if (!hold) return; const p = power(); hold = null; command({ t: 'plunge', power: p }); }
+const power = () => { const k = (hold.t * 0.62) % 2; return k < 1 ? k : 2 - k; };
+plug.addEventListener('pointerdown', (e) => { e.preventDefault(); try { plug.setPointerCapture(e.pointerId); } catch { /* synthetic */ } pull(); }); for (const ev of ['pointerup', 'pointercancel']) plug.addEventListener(ev, release); plug.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) pull(); } }); plug.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'Enter') release(); }); window.addEventListener('keyup', (e) => { if (e.code === 'KeyX') release(); }); window.addEventListener('blur', () => { hold = null; touch.ids.clear(); touch.l = touch.r = false; });
+let nudgeQ = 0; $('btn-nudge').addEventListener('click', () => { command({ t: 'nudge', d: Math.random() < 0.5 ? -1 : 1 }); $('btn-nudge').blur(); }); $('btn-pause').addEventListener('click', () => pause());
+
+// ------------------------------------------------------------------ keys
+function keys() {
+    const q = input.next(); if (!q) return; const k = q.key, D = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[k];
+    if (document.querySelector('.wg-cloud dialog[open], dialog[open]')) return;
+    if (sheets.on || mode === 'title') { const root = sheets.on ? undefined : $('title'); if (D) { if (document.activeElement?.type === 'range' && D[0]) return; sheets.move(...D, root); } else if (k === 'Enter' && q.pad) document.activeElement?.click?.(); else if (k === 'Escape' || (k === 'KeyP' && sheets.id === 'pause')) esc(); return; }
+    if (mode !== 'play') return; if (k === 'Escape' || k === 'KeyP') { pause(); return; }
+    if (G.phase === 'ball') { if (k === 'KeyN' || k === 'ArrowUp') nudgeQ = Math.random() < 0.5 ? -1 : 1; return; }
+    if (D) { if (view.busy) { view.hurry(); return; } if (cur === null) { cur = sel ?? Math.floor(H / 2) * W + 3; pick(sel); return; } const c = cur % W + D[0], r = Math.floor(cur / W) + D[1]; if (c < 0 || r < 0 || c >= W || r >= H) return; const n = r * W + c; if (sel !== null) { const a = sel; pick(null); cur = n; command({ t: 'swap', a, b: n }); pick(null); } else { cur = n; pick(null); } }
+    else if (k === 'Space' || k === 'Enter') { if (view.busy) { view.hurry(); return; } if (cur === null) { cur = Math.floor(H / 2) * W + 3; pick(null); } else { const T = G.tables.findIndex((t) => cur === t.r * W + t.c); if (gadget(G, cur)) use(cur); else if (sel === cur) use(cur); else if (T >= 0 && sel === null && input.keys.has('ShiftLeft')) command({ t: 'turn', n: T }); else { audio.ui('pick'); pick(cur); } } }
+    else if (k === 'KeyT') { const c = cur ?? 0, L = G.tables.map((t, n) => [Math.hypot(t.c + 0.5 - c % W, t.r + 0.5 - Math.floor(c / W)), n]).sort((a, b) => a[0] - b[0]); if (L.length) command({ t: 'turn', n: L[0][1] }); } else if (k === 'KeyX') pull(); else if (k === 'KeyN') command({ t: 'nudge', d: 1 }); else if (k === 'KeyH') hint();
+}
+function esc() { if (mode === 'title' && !sheets.on) return; if (['howto', 'settings', 'confirm'].includes(sheets.id)) doUi('back'); else if (sheets.id === 'pause') doUi('close'); else if (sheets.id === 'card') doUi('floor'); else if (sheets.id === 'floor' || sheets.id === 'shelf') doUi('title'); }
+function hint() { const m = best(G); if (m && !view.busy) { view.tokens.mark(view.tokens.pick2, m.a); hintB = m.b; hintT = 0; } } let hintB = null, hintT = 0;
+/** Flippers from every source at once. */
+function hands() { const K = input.keys, pads = navigator.getGamepads?.() || [], gp = [...pads].find((p) => p?.connected), b = (i) => !!gp?.buttons[i]?.pressed; const a = settings.auto || auto ? flips(G) : {}; const o = { l: touch.l || tapped.l > 0 || K.has('ArrowLeft') || K.has('KeyA') || K.has('KeyZ') || K.has('Space') || b(4) || b(14) || a.l, r: touch.r || tapped.r > 0 || K.has('ArrowRight') || K.has('KeyD') || K.has('Slash') || K.has('Space') || b(5) || b(15) || a.r, nudge: nudgeQ }; nudgeQ = 0; return o; }
+
+// ------------------------------------------------------------------ screens
+function begin(g, deal = true) { G = g; mode = 'play'; auto = false; $('title').hidden = true; sheets.close(); audio.play(G.m); hud.show(true); pick(cur = null); layout(); input.flush(); hold = null; tipQ = null; tipT = 0; idle = 0; view.wait = 9; view.set(G).then(() => { if (G !== g) return; if (deal) { view.deal(); audio.say(G.m, 3); } }); view.board.say(machine(G.m).missions[G.mi]?.name || '', { top: deal ? 'BALL 1' : 'WELCOME BACK', hold: 2.2 }); if (G.phase === 'lost') { const l = G; ended = l; sheets.open('lost', { G }); } }
+function start(id) { P.plays++; saveProgress(P); begin(newGame(id, (Date.now() % 1e9) | 0)); audio.ui('coin'); save(); }
+let ended = null;
+/** The show is over and the game has ended one way or the other. */
+function finish() {
+    if (ended === G) return; if (G.phase === 'won') {
+        ended = G; const m = machine(G.m), k = G.score >= m.stars[1] ? 3 : G.score >= m.stars[0] ? 2 : 1, had = P.stars[G.m] || 0, i = MACHINES.indexOf(m), T = table(P, G.m), rank = T.findIndex((r) => G.score > r[1]), tickets = 5 + Math.max(0, k - had) * 10 + Math.min(10, Math.floor(G.best / 8)); let first = null;
+        P.stars[G.m] = Math.max(had, k); P.best[G.m] = Math.max(P.best[G.m] || 0, G.score); P.tickets += tickets; if (P.open <= i + 1 && i + 1 < MACHINES.length) { P.open = i + 2; first = MACHINES[i + 1].name; } P.cleared = Object.keys(P.stars).length; slot.clear(); entry = rank >= 0 ? { G, name: P.name.padEnd(3).slice(0, 3) } : null; saveProgress(P); hud.show(false); hud.on = true; sheets.open('won', { G, k, first, tickets, rank, name: entry?.name || '', p: P });
+    } else if (G.phase === 'lost') { ended = G; P.best[G.m] = Math.max(P.best[G.m] || 0, G.score); saveProgress(P); save(); hud.show(false); hud.on = true; sheets.open('lost', { G }); }
+}
+let entry = null; function sign() { if (!entry) return; P.name = entry.name.replace(/ /g, 'A'); enter(P, entry.G.m, P.name, entry.G.score); entry = null; saveProgress(P); }
+function pause() { if (mode !== 'play' || sheets.on || G.phase === 'won') return; hold = null; audio.ui('close'); save(); hud.tip(''); sheets.open('pause'); }
+function title() {
+    sign(); save(); mode = 'title'; sheets.close(); hud.show(false); audio.stop(); $('title').hidden = false; $('btn-continue').hidden = !slot.has(); $('btn-play').textContent = P.cleared ? 'The arcade' : 'Insert coin'; $('btn-play').classList.toggle('primary', !slot.has());
+    G = newGame(MACHINES[P.cleared ? Math.floor(Math.random() * P.open) : 9].id, 7); G.demo = true; G.charge = 60; const d = G; view.set(G).then(() => { if (G === d) view.deal(); }); layout(); botT = 1.5; view.board.idle('INSERT COIN TO PLAY   LUCKY TILT'); (slot.has() ? $('btn-continue') : $('btn-play')).focus({ preventScroll: true });
+}
+const LET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 ';
+function doUi(k, a) {
+    if (k !== 'set') audio.ui(['close', 'back', 'title'].includes(k) ? 'close' : 'click');
+    if (k === 'floor' || k === 'floor!') { sign(); if (k === 'floor!') { slot.clear(); if (mode === 'play') title(); } if (mode === 'play') { mode = 'title'; title(); } $('title').hidden = true; sheets.open('floor', { p: P }); } else if (k === 'card') { View.warm(a); sheets.open('card', { p: P, id: a }); }
+    else if (k === 'start') { if (slot.has()) { back = ['card', { p: P, id: a }]; const g = slot.load(); sheets.open('confirm', { title: 'Start a new game?', text: `There is a game in play on ${g ? machine(g.m).name : 'another machine'}. Starting here ends it.`, yes: 'Start new', ui: 'start!', a }); } else start(a); } else if (k === 'start!') start(a);
+    else if (k === 'continue') { const g = slot.load(); if (g) begin(g, false); else { toast($('toasts'), 'That save could not be read.'); slot.clear(); title(); } } else if (k === 'again') { sign(); slot.clear(); start(G.m); }
+    else if (k === 'done') { sign(); const i = MACHINES.findIndex((m) => m.id === G.m), n = MACHINES[i + 1]; title(); $('title').hidden = true; if (n && P.open > i + 1) sheets.open('card', { p: P, id: n.id }); else sheets.open('floor', { p: P }); }
+    else if (k === 'title') title(); else if (k === 'close') { sheets.close(); input.flush(); layout(); } else if (k === 'quit') title(); else if (k === 'restart') { back = ['pause', {}]; sheets.open('confirm', { title: 'Restart this machine?', text: 'The score so far is lost.', yes: 'Restart', ui: 'restart!' }); } else if (k === 'restart!') { slot.clear(); start(G.m); }
+    else if (k === 'howto' || k === 'settings') { back = sheets.id ? [sheets.id, sheets.arg] : null; $('title').hidden = true; sheets.open(k, { s: settings }); } else if (k === 'back') { const b = back; back = null; if (b) sheets.open(...b); else if (mode === 'title') { sheets.close(); $('title').hidden = false; $('btn-play').focus({ preventScroll: true }); } else sheets.close(); }
+    else if (k === 'set') { settings[a.k] = a.v; store.save(settings); audio.setAll(settings); view.setCalm(settings.calm); if (a.k === 'voice') audio.say('nice'); else if (a.k === 'sfx' && audio.free('try', 0.1)) audio.chime(4); }
+    else if (k === 'shelf') { $('title').hidden = true; sheets.open('shelf', { p: P }); } else if (k === 'skin') { P.skin = a; saveProgress(P); view.skin(a); sheets.render(); } else if (k === 'buy' && P.tickets >= SKINS[a].cost) { P.tickets -= SKINS[a].cost; P.skins.push(a); P.skin = a; saveProgress(P); view.skin(a); audio.ui('coin'); sheets.render(); }
+    else if (k === 'ini' && entry) { const [i, d] = a.split(':').map(Number), s = [...entry.name]; s[i] = LET[(LET.indexOf(s[i]) + d + LET.length) % LET.length]; entry.name = s.join(''); sheets.arg.name = entry.name; sheets.render(); }
+    else if (k === 'match') { act(G, { t: 'match' }); const e = G.events.find((x) => x.type === 'match'); if (!e) return; spinReel(e); }
+    else if (k === 'cloud') cloud.open(); else if (k === 'erase') { const b = back; sheets.open('confirm', { title: 'Erase everything?', text: 'Every star, score and ticket goes. Settings stay.', yes: 'Erase', ui: 'erase!' }); back = ['settings', { s: settings }]; void b; } else if (k === 'erase!') { slot.clear(); P = null; try { localStorage.removeItem(SAVE_KEY); } catch { /* blocked */ } P = loadProgress(); mode = 'title'; back = null; view.skin(P.skin); title(); toast($('toasts'), 'Progress erased.'); }
+}
+/** The match reel: it ticks round, slows, and stops on the number the sim drew. */
+function spinReel(e) {
+    const g = G; let n = 0; const N = settings.calm ? 6 : 18, tick = () => { if (G !== g || sheets.id !== 'lost') return; n++; const last = n >= N; Object.assign(sheets.arg, { drawn: true, roll: String(last ? e.draw : ((e.draw / 10 + n * 3) % 10) * 10).padStart(2, '0'), won: last && e.won }); audio.fm({ note: last ? 84 : 70 + n % 5, ratio: 2, index: 3, dur: 0.06, vol: 0.1 }); if (!last) { sheets.in.innerHTML = `<h2>Match</h2><div class="reel">${sheets.arg.roll}</div><p>Your number: <b>${String(e.mine).padStart(2, '0')}</b></p>`; setTimeout(tick, 60 + n * 9); return; }
+        if (e.won) { audio.knock(); audio.say('match', 9); ended = null; hud.show(true); layout(); pump(); save(); } else { G.events.length = 0; slot.clear(); } sheets.render(); sheets.in.querySelector('.btn.primary')?.focus({ preventScroll: true }); }; tick();
+}
+const cloud = setupCloudSave({ game: 'game-197', keys: [SAVE_KEY, SAVE_KEY + '.game', SAVE_KEY + '.settings'], version: VERSION, flush: () => { save(); saveProgress(P); }, summary: () => `${P.cleared} machines cleared, ${Object.values(P.stars).reduce((a, b) => a + b, 0)} stars`, poll: true });
+
+// ------------------------------------------------------------------ layout: the machine takes what the controls leave
+let lw = 0, lh = 0, lm = ''; function layout(force = true) {
+    const w = view.stage.w, h = view.stage.h, out = G?.phase === 'ball' && !view.queue.length, glide = !force && w === lw && h === lh && lm.slice(0, -1) === mode + (hud.on ? 1 : 0), k = mode + (hud.on ? 1 : 0) + (out ? 'b' : 'i'); if (!force && w === lw && h === lh && k === lm) return; lw = w; lh = h; lm = k; const por = h > w * 1.05; document.body.classList.toggle('portrait', por); document.body.classList.toggle('landscape', !por);
+    const side = Math.max(150, Math.min(250, w * 0.19)); document.body.classList.toggle('wide', w > 900); document.documentElement.style.setProperty('--side', `${side}px`);
+    view.layout(mode === 'title' ? (por ? { l: 0, r: 0, t: 8, b: Math.min(h * 0.5, 390) } : { l: w * 0.44, r: 16, t: 4, b: 4 }) : por ? { l: 0, r: 0, t: 46, b: 128 } : { l: side + 6, r: 124, t: 4, b: 4 }, por, mode === 'play' && !out, glide);
+}
+
+// ------------------------------------------------------------------ the frame
+function frame(now) {
+    requestAnimationFrame(frame); if (halt) return; const raw = (now - last) / 1000; last = now; advance(Math.min(MAX_FRAME, raw), raw);
+}
+let halt = false;
+function advance(dt, raw = dt) {
+    time += dt; if (!DEBUG) view.stage.tune(raw); view.stage.resize(); layout(false); input._pollPad(); keys(); if (!G) return;
+    const running = (mode === 'play' && !sheets.on) || mode === 'title'; for (const s of ['l', 'r']) tapped[s] = Math.max(0, tapped[s] - dt);
+    if (running) {
+        const live = G.phase === 'ball' && !view.queue.length; if (mode === 'play') { hud.running(live); }
+        if (live) { acc += dt * FAST * view.scale; const inp = mode === 'title' || auto ? { l: false, r: false, nudge: 0, ...flips(G, 0.1) } : hands(); if (mode === 'play') hud.flip(inp.l, inp.r); let n = 0; while (acc >= STEP && n++ < 30 * FAST && G.phase === 'ball') { step(G, inp, STEP); inp.nudge = 0; acc -= STEP; } if (G.phase !== 'ball') save(); } else acc = 0;
+        pump(); if (hold) hold.t += dt;
+        if (mode === 'play') { teach(dt); hud.update(G, view.st); if (!view.busy && (G.phase === 'won' || G.phase === 'lost')) finish(); if (!view.busy && G.phase === 'idle') { idle += dt; if (settings.hints && idle > 9) { idle = 4; hint(); } if (hintB !== null) { hintT += dt; const on = view.tokens.pick2.visible; if (on && hintT > 0.5) { hintT = 0; const i = hintB; hintB = view.tokens.pick2.at ?? i; view.tokens.pick2.at = i; view.tokens.mark(view.tokens.pick2, i); } } } if ((saveT += dt) > 15) { saveT = 0; save(); } }
+        if ((mode === 'title' || auto) && !view.busy && G.phase === 'idle' && (botT -= dt) < 0) { botT = auto ? 0.15 : 0.9; const c = think(G, 0.8); if (c) act(G, c); if (mode === 'title' && G.turns > 14) { G.turns = 0; G.swaps = 12; } }
+        if (mode === 'title' && (G.phase === 'won' || G.phase === 'lost') && !view.busy) { G = newGame(G.m, (time * 1000) | 0); G.demo = true; view.set(G); view.deal(); }
+        if (mode === 'title' && !view.table.show) view.table.play('attract', 1e9);
+    }
+    if (mode !== 'title' && view.table.show === 'attract') view.table.play(null, 0); view.frame(running ? dt : dt * 0.0001, time, { aim: hold ? power() : null });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); }); window.addEventListener('pagehide', () => { save(); });
+$('version').textContent = `v${VERSION}`; title(); requestAnimationFrame((t) => { last = t; frame(t); });
+
+if (DEBUG) window.__lt = {
+    get G() { return G; }, set G(g) { G = g; }, get mode() { return mode; }, get busy() { return view.busy || G.events.length > 0; }, get P() { return P; }, get sel() { return sel; }, get cur() { return cur; }, get held() { return !!hold; }, view, hud, sheets, audio, input, seen, settings, slot, doUi, moves: () => moves(G), best: () => best(G), act: command, SKINS,
+    /** Straight onto a machine. */ start(id = 'sunny', seed = 1) { ended = null; begin(newGame(id, seed)); return G; },
+    /** Drop every waiting picture and show the board as it is. */ settle() { pump(); view.queue.length = 0; view.wait = 0; return view.set(G); },
+    /** The bot plays n turns now, unseen. */ ff(n = 1) { for (let k = 0; k < n && G.phase === 'idle'; k++) { const c = think(G, 1); if (!c || !act(G, c).ok) break; while (G.phase === 'ball') step(G, flips(G), STEP); } for (const e of G.events.splice(0)) seen[e.type] = (seen[e.type] || 0) + 1; return this.settle(); },
+    /** Stop the clock, then move it by hand: tick(seconds) runs 60 frames a second and draws only the last. */ halt(on = true) { halt = on; last = performance.now(); }, tick(sec) { halt = true; const n = Math.max(1, Math.round(sec * 60)); view.stage.mute = true; for (let k = 0; k < n; k++) { if (k === n - 1) view.stage.mute = false; advance(1 / 60); } }, /** Until the show is over. */ calm(max = 30) { halt = true; view.stage.mute = true; let t = 0; while ((view.busy || G.events.length || G.phase === 'ball') && t < max) { advance(1 / 60); t += 1 / 60; } view.stage.mute = false; advance(1 / 60); return t; },
+    autoplay(on = true) { auto = on; }, open(n) { P.open = n; }, newGame, serialize, deserialize,
+    /** Where a cell is on the screen. */ at(i) { return view.stage.toScreen(i % W + 0.5 - W / 2, H / 2 - Math.floor(i / W) - 0.5, 0.3); }, hub(n) { const T = G.tables[n]; return view.stage.toScreen(T.c + 1 - W / 2, H / 2 - T.r - 1, 0.3); },
+};

@@ -1,0 +1,74 @@
+// Renderer, the view up the table, lights and the post chain. The camera fits the whole machine into whatever room the controls leave.
+import { THREE, load } from './kit.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { roundBloom } from '../../../lib/round-bloom.js';
+
+const Sanitize = {     // NaN and infinite pixels become black before the bloom can smear them into boxes (learnings.md, game-144)
+    uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; bool bad(float x){ return (floatBitsToUint(x) & 0x7f800000u) == 0x7f800000u; }
+        void main(){ vec4 c = texture2D(tDiffuse, vUv); if (bad(c.r) || bad(c.g) || bad(c.b)) c = vec4(0.0); gl_FragColor = vec4(clamp(c.rgb, 0.0, 6.0), 1.0); }`,
+};
+export const TILT = 0.47;             // how far the table leans away from you (radians)
+
+/** A small arcade to reflect: dark walls, neon strips, a warm ceiling lamp. */
+function neonRoom() {
+    const s = new THREE.Scene(), add = (c, i, x, y, z, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(i) })); m.position.set(x, y, z); s.add(m); };
+    // the classic airbrushed-chrome sky: pale above, a dark horizon, warm floor. Without it a steel ball reflects a dark room and looks black
+    const g = new THREE.SphereGeometry(30, 24, 24), P = g.attributes.position, C = new Float32Array(P.count * 3), c = new THREE.Color(), stops = [[-1, 0x8a5a6a, 0.75], [-0.15, 0x3a2038, 0.4], [0.02, 0x100c20, 0.3], [0.12, 0x9ab4f0, 1.0], [1, 0xf4f8ff, 1.5]];
+    for (let i = 0; i < P.count; i++) { const y = P.getY(i) / 30; let k = 0; while (k < stops.length - 2 && y > stops[k + 1][0]) k++; const [a, p, u] = stops[k], [b, q, v] = stops[k + 1], t = Math.max(0, Math.min(1, (y - a) / (b - a))); c.set(p).multiplyScalar(u).lerp(new THREE.Color(q).multiplyScalar(v), t); C.set([c.r, c.g, c.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(C, 3)); s.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+    add(0xffffff, 9, 0, 6, 7, 7, 0.4, 2.4); add(0xff4fa0, 7, -8, 1, 3, 0.3, 7, 1.2); add(0x3fe0ff, 7, 8, 1, 3, 0.3, 7, 1.2); add(0xffb45a, 5, 0, -7, 6, 9, 0.3, 1.4); add(0x7a5cff, 4, 0, 2, -8, 12, 1, 0.3); add(0xffffff, 5, -3, 3, 9, 1.2, 1.2, 0.2); return s;
+}
+
+export class Stage {
+    constructor(canvas, { quality = 'high' } = {}) {
+        this.canvas = canvas; const low = this.low = quality === 'low', r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: low, powerPreference: 'high-performance' });
+        r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.setClearColor(0x07050d); r.shadowMap.enabled = !low; r.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(26, 1, 1, 120);
+        const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(neonRoom(), 0.03).texture; this.scene.environmentIntensity = 0.55; pm.dispose();
+        this.hemi = new THREE.HemisphereLight(0xfff0ff, 0x40305a, 0.75); this.scene.add(this.hemi);
+        const k = this.key = new THREE.DirectionalLight(0xfff2e0, 1.9); k.position.set(-5, 6, 13); k.castShadow = !low; k.shadow.mapSize.set(1536, 1536); k.shadow.bias = -0.0008; k.shadow.normalBias = 0.03; k.shadow.radius = 4; const c = k.shadow.camera; c.left = -7; c.right = 7; c.top = 11; c.bottom = -9; c.near = 1; c.far = 40; this.scene.add(k);
+        this.pool = Array.from({ length: low ? 2 : 4 }, () => { const L = new THREE.PointLight(0xffffff, 0, 9, 1.4); L.userData = { t: 0, max: 1, pow: 0 }; this.scene.add(L); return L; });
+        if (!low) {
+            const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), cmp = this.composer = new EffectComposer(r, rt); cmp.addPass(new RenderPass(this.scene, this.camera)); cmp.addPass(new ShaderPass(Sanitize));
+            this.bloom = roundBloom(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.5, 1.15)); cmp.addPass(this.bloom); cmp.addPass(new OutputPass());
+        }
+        load('art/room.webp').then((t) => { if (!t) return; this.room = t; this.scene.background = t; this.scene.backgroundIntensity = 0.5; this.cover(); });
+        this.shake = 0; this.sx = 0; this.lean = 0; this.res = 1; this.slow = 0; this.gi = 1; this.giT = 1; this.punch = 0; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.v = new THREE.Vector3(); this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25); this.dist = 30; this.at = [0, 0]; this.box = [[-4.35, 4.9, 0], [4.35, 4.9, 0], [-4.5, -7, 0], [4.5, -7, 0], [-4.4, 9, 2], [4.4, 9, 2]];
+        this.resize();
+    }
+    cover() { const t = this.room; if (!t) return; const a = this.w / this.h, b = 16 / 9; if (a > b) { t.repeat.set(1, b / a); t.offset.set(0, (1 - b / a) / 2); } else { t.repeat.set(a / b, 1); t.offset.set((1 - a / b) / 2, 0); } }
+    /** Room for the controls, in px on each side, and the machine's own corners. */
+    frame(pad, corners = this.box, glide = false) { this.pad = pad; this.box = corners; const d = this.dist, a = this.at; this.fit(); if (glide) { this.dist = d; this.at = a; } }
+    resize() {
+        const vv = window.visualViewport, w = Math.max(1, Math.round(vv ? vv.width : innerWidth)), h = Math.max(1, Math.round(vv ? vv.height : innerHeight)); if (w === this.w && h === this.h) return false;
+        this.w = w; this.h = h; const d = Math.min(window.devicePixelRatio || 1, this.low ? 1.25 : 2) * this.res; this.renderer.setPixelRatio(d); this.renderer.setSize(w, h); if (this.composer) { this.composer.setPixelRatio(d); this.composer.setSize(w, h); } this.camera.aspect = w / h; this.cover(); this.fit(); return true;
+    }
+    place(d, x, y) { const c = this.camera; c.position.set(x, y - Math.sin(TILT) * d, Math.cos(TILT) * d); c.up.set(0, 1, 0); c.lookAt(x, y, 0); c.updateMatrixWorld(); }
+    /** Find the distance and centre that put every corner inside the free rectangle. */
+    fit() {
+        const c = this.camera, { l, r, t, b } = this.pad, fw = Math.max(60, this.w - l - r), fh = Math.max(60, this.h - t - b); c.clearViewOffset(); c.updateProjectionMatrix(); let d = 32, x = 0, y = 0;
+        for (let i = 0; i < 24; i++) {
+            this.place(d, x, y); let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of this.box) { this.v.set(...p).project(c); x0 = Math.min(x0, this.v.x); x1 = Math.max(x1, this.v.x); y0 = Math.min(y0, this.v.y); y1 = Math.max(y1, this.v.y); }
+            const k = Math.max((x1 - x0) / 2 * this.w / fw, (y1 - y0) / 2 * this.h / fh), hh = d * Math.tan(c.fov * Math.PI / 360); x += (x0 + x1) / 2 * hh * c.aspect * 0.9; y += (y0 + y1) / 2 * hh * 0.9; d *= 1 + (k - 1) * 0.85;
+        }
+        this.dist = this.distT = d; this.at = [x, y]; this.atT = [x, y]; c.setViewOffset(this.w, this.h, -(l - r) / 2, -(t - b) / 2, this.w, this.h); this.place(d, x, y);
+    }
+    /** Draw fewer pixels when frames run long, for good. */
+    tune(raw) { this.slow = Math.max(0, this.slow + (raw > 0.028 && raw < 0.25 ? raw : -raw)); if (this.slow > 2.5 && this.res > 0.5) { this.slow = 0; this.res -= 0.17; if (this.res < 0.7 && this.bloom) this.bloom.enabled = this.res > 0.6; this.w = 0; this.resize(); } }
+    kick(s, side = 0) { if (this.calm) s *= 0.2; this.shake = Math.min(1, this.shake + s); this.sx += side; }
+    light(x, y, z, color, pow, life = 0.25) { let L = this.pool[0]; for (const l of this.pool) if (l.userData.t < L.userData.t) L = l; L.position.set(x, y, z); L.color.set(color); L.userData = { t: life, max: life, pow: pow * (this.calm ? 0.15 : 0.38) }; }
+    toScreen(x, y, z = 0) { this.v.set(x, y, z).project(this.camera); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h]; }
+    /** Screen px → where that ray meets the token tops, in world x and y. */
+    toTable(px, py) { const r = this.canvas.getBoundingClientRect(); this.ray.setFromCamera({ x: ((px - r.left) / r.width) * 2 - 1, y: 1 - ((py - r.top) / r.height) * 2 }, this.camera); return this.ray.ray.intersectPlane(this.plane, this.v) ? [this.v.x, this.v.y] : null; }
+    update(dt, time) {
+        this.resize(); this.shake = Math.max(0, this.shake - dt * 2.6); this.sx *= Math.exp(-dt * 7); this.punch *= Math.exp(-dt * 6); this.gi += (this.giT - this.gi) * Math.min(1, dt * 5);
+        const q = 1 - Math.exp(-dt * 5); this.dist += (this.distT - this.dist) * q; this.at = [this.at[0] + (this.atT[0] - this.at[0]) * q, this.at[1] + (this.atT[1] - this.at[1]) * q]; const s = this.shake ** 2 * 0.5; this.place(this.dist * (1 - this.punch * 0.03), this.at[0] + Math.sin(time * 71) * s + this.sx * Math.cos(time * 30), this.at[1] + Math.sin(time * 87) * s);
+        for (const l of this.pool) { const u = l.userData; u.t = Math.max(0, u.t - dt); l.intensity = u.pow * (u.t / u.max); }
+        this.hemi.intensity = 0.75 * this.gi; this.key.intensity = 1.9 * this.gi; this.scene.environmentIntensity = 0.55 * this.gi;
+    }
+    render() { if (this.mute) return; if (this.composer && this.res > 0) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
+}

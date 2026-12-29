@@ -2396,6 +2396,16 @@ h1 {
     box-shadow: 0 0 14px #61ebe066;
 }
 
+.game-preview.lucky-tilt,
+.carousel-slide-bg.lucky-tilt {
+    background: linear-gradient(135deg, #1d0f33, #a11a63 48%, #ff7a3a 76%, #ffd23a);
+}
+.game-card.lucky-tilt .play-button {
+    background: linear-gradient(135deg, #ff4f7a, #ffcb3a);
+    color: #2a0f33;
+    box-shadow: 0 0 14px #ff4f7a88;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;
