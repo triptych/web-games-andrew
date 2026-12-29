@@ -4,7 +4,7 @@ import { BALLS, COMBOS } from '../config.js';
 import { MACHINES, GOALS, say, rule } from '../sim/machines.js';
 
 /** Where each goal's picture is on art/goals.webp (4 by 4). */
-export const ICON = { bumper: 0, bank: 1, toy: 2, spin: 3, letters: 4, lamps: 5, turn: 6, ice: 7, saucer: 8, special: 9, boo: 10, magnet: 11, ball: 12, egg: 13, cup: 14, ticket: 15 };
+export const ICON = { bumper: 0, bank: 1, toy: 2, spin: 3, letters: 4, lamps: 5, turn: 6, ice: 7, saucer: 8, special: 9, boo: 10, magnet: 11, ball: 12, egg: 13, cup: 14, ticket: 15, jackpot: 14, toast: 12, orbit: 12, hole: 8, chain: 9, cups: 8, bridge: 12 };
 /** A picture for a goal: the machine's own token, or a painted icon. */
 export function pic(g, m) { return g.k !== 'color' ? `<i class="pic goalpic" style="font-style:normal;background-position:${(ICON[g.k] % 4) * 33.333}% ${Math.floor(ICON[g.k] / 4) * 33.333}%"></i>` : `<i class="pic" style="font-style:normal;background-image:url(art/tokens/${m.id}.webp);background-position:${(g.c % 3) * 50}% ${g.c < 3 ? 0 : 100}%"></i>`; }
 export class Hud {

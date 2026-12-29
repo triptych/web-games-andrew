@@ -25,7 +25,8 @@ function tally(G, type, o) {
     if (type === 'toy') { up('toyNow'); top('toyBall', s.toyNow); } else if (type === 'ballend') s.toyNow = 0; else if (type === 'drain') top('run', o.hits); else if (type === 'clear') { for (const m of o.made) if (m.sp === 'silver') up('silver'); if (o.cracked.length) up('ice', o.cracked.length); const b = o.gone.filter((g) => g.k === 'boo').length; if (b) up('boo', b); }
     else if (type === 'shot') { if (o.lit) up('shots'); } else if (type === 'call') { if (o.shot) up('jackpot'); } else if (type === 'trick') { if (o.k === 'swallow' || o.k === 'cups') up(o.k); } else if (type === 'egg') up('egg', o.list.length); else if (['skill', 'nudge', 'bank', 'letters', 'turn', 'disco', 'magnet', 'lanes'].includes(type)) up(type); top('field', G.pfx); top('bonus', G.bonusX);
 }
-export function add(G, pts) { const p = Math.round(pts / 10) * 10; G.score += p; return p; }
+/** Every machine pays at its own rate, so that a good game is worth a little more on each one than on the last. */
+export function add(G, pts) { const p = Math.round(pts * (rule(G).pay || 1) / 10) * 10; G.score += p; return p; }
 export function note(G, k, n = 1, c = null) {
     const M = rule(G).missions[G.mi]; if (!M) return;
     M.goals.forEach((g, i) => { if (g.k === k && (k !== 'color' || g.c === c)) G.prog[i] = Math.min(g.n, G.prog[i] + n); });
@@ -190,7 +191,7 @@ export const beside = (G) => { const o = []; for (let i = 0; i < N; i++) if (G.c
 /** Two specials swapped together. */
 export function together(G, a, b) {
     const A = G.cells[a], B = G.cells[b], s = [A.sp, B.sp], silver = s.filter((x) => x === 'silver').length, seeds = [], extra = []; G.combo += 2; G.fired = true; G.chain++;
-    if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i] || isGad(G.map[i])) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); G.called = COMBOS.length; G.combo = Math.max(G.combo, 40); wave(G, seeds, { by: 'combo', extra }); const pts = add(G, 4000000 * G.pfx); emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: G.combo }); return; }
+    if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i] || isGad(G.map[i])) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); G.called = COMBOS.length; G.combo = Math.max(G.combo, 46); wave(G, seeds, { by: 'combo', extra }); const pts = add(G, 4000000 * G.pfx); emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: G.combo }); return; }
     else if (silver) {
         const S = A.sp === 'silver' ? A : B, O = S === A ? B : A, si = S === A ? a : b, c = O.c, L = []; S.sp = null; extra.push({ i: si, sp: 'silver', c, d: 0 });
         for (let i = 0; i < N; i++) { const t = G.cells[i]; if (t && !t.k && t.c === c && i !== si) L.push(i); }

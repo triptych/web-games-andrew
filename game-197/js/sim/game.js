@@ -48,7 +48,7 @@ export function resolve(G, keep = false) {
     if (!keep) { G.auto = false; G.chain = 0; G.combo = 0; G.called = 0; G.fired = false; }
     for (let guard = 0; guard < 300; guard++) {
         const g = matches(G);
-        if (g.length) { G.chain++; wave(G, g.flatMap((x) => x.cells.map((i) => [i, 0])), { groups: g }); G.focus = []; fall(G); continue; }
+        if (g.length) { G.chain++; if (G.chain === 4) note(G, 'chain'); wave(G, g.flatMap((x) => x.cells.map((i) => [i, 0])), { groups: g }); G.focus = []; fall(G); continue; }
         if (fall(G)) continue;
         if (deliver(G)) continue;
         if (G.pending.length) { const k = G.pending[0]; G.toy.modes++; G.combo += 2; G.chain++; const pts = add(G, SCORE.toy * G.pfx); note(G, 'toy'); emit(G, 'toy', { mode: k, pts }); G.auto = true; MODES[k](G); G.pending.shift(); continue; }

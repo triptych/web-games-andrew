@@ -1,6 +1,9 @@
 // Juice: sparks, shards of the tokens themselves, rings, beams, coins that bounce down the table, and score popups.
-import { THREE, glowTex, paint, planeG, cylG, gold, X, Y } from './kit.js';
+import { THREE, glowTex, paint, planeG, cylG, X, Y } from './kit.js';
+import { merge } from './tokens.js';
 const MAX = 1400, BALLS = 70;
+/** A coin: a bright rim round a deeper face with a star on it, so it reads as gold from any side and with the lights down. */
+const coinG = () => merge([[new THREE.CylinderGeometry(1, 1, 1, 28), 0xffd65a, new THREE.Matrix4()], [new THREE.CylinderGeometry(0.8, 0.8, 1.08, 28), 0xf0a828, new THREE.Matrix4()], [new THREE.CylinderGeometry(0.42, 0.42, 1.2, 5), 0xffec9a, new THREE.Matrix4()]]);
 export class FX {
     constructor(scene, stage, layer) {
         this.stage = stage; this.n = 0; this.P = Array.from({ length: MAX }, () => ({ t: 0 })); this.next = 0; this.calm = false;
@@ -19,7 +22,7 @@ export class FX {
         const ringM = () => { const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uC: { value: new THREE.Color() }, uO: { value: 1 }, uR: { value: 1 } }, vertexShader: 'varying vec2 vP; varying vec2 vW; void main(){ vP = position.xy * 2.0; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xy; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'uniform vec3 uC; uniform float uO, uR; varying vec2 vP; varying vec2 vW; void main(){ float d = (length(vP) - 0.8) * uR, a = exp(-d * d * 420.0) + 0.35 * exp(-d * d * 40.0); if (uR > 2.4) a *= smoothstep(3.95, 3.7, abs(vW.x)) * smoothstep(6.2, 5.6, vW.y); if (a * uO < 0.01) discard; gl_FragColor = vec4(uC * a * uO, 1.0); }' }); m.color = m.uniforms.uC.value; Object.defineProperty(m, 'opacity', { get: () => m.uniforms.uO.value, set: (v) => { if (m.uniforms) m.uniforms.uO.value = v; } }); return m; };
         const add = (tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), solid = (tex) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }), beamT = paint(16, 64, (c) => { const q = c.createLinearGradient(0, 0, 0, 64); q.addColorStop(0, 'rgba(255,255,255,0)'); q.addColorStop(0.42, 'rgba(255,255,255,.65)'); q.addColorStop(0.5, '#fff'); q.addColorStop(0.58, 'rgba(255,255,255,.65)'); q.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = q; c.fillRect(0, 0, 16, 64); });
         const pool = (n, tex, mat = add) => Array.from({ length: n }, () => { const m = new THREE.Mesh(planeG(), mat(tex)); m.visible = false; m.renderOrder = 18; m.t = 0; scene.add(m); return m; }); this.rings = pool(26, null, ringM); this.beams = pool(44, beamT, solid); this.glows = pool(16, glowTex());
-        this.balls = new THREE.InstancedMesh(cylG(), gold(), BALLS); this.balls.frustumCulled = false; this.balls.count = 0; this.B = []; scene.add(this.balls); this.o = new THREE.Object3D(); this.c = new THREE.Color();
+        this.balls = new THREE.InstancedMesh(coinG(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.4, roughness: 0.3, emissive: 0xffa020, emissiveIntensity: 0.42, envMapIntensity: 1.2 }), BALLS); this.balls.frustumCulled = false; this.balls.count = 0; this.B = []; scene.add(this.balls); this.o = new THREE.Object3D(); this.c = new THREE.Color();
         this.layer = layer; this.pops = []; this.live = [];
     }
     spark(x, y, z, { vx = 0, vy = 0, vz = 0, g = 0, drag = 1.5, life = 0.6, size = 0.2, color = 0xffffff, kind = 0, grow = 0, spin = 0 } = {}) { const p = this.P[this.next = (this.next + 1) % MAX]; this.c.set(color); Object.assign(p, { x, y, z, vx, vy, vz, g, drag, t: life, life, size, kind, grow, spin, r: this.c.r, gg: this.c.g, b: this.c.b }); }

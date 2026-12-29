@@ -37,7 +37,7 @@ export class Stage {
             this.bloom = roundBloom(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.5, 1.2)); cmp.addPass(this.bloom); cmp.addPass(new OutputPass());
         }
         this.setRoom([]);
-        this.shake = 0; this.sx = 0; this.lean = 0; this.res = 1; this.slow = 0; this.gi = 1; this.giT = 1; this.punch = 0; this.eyeK = 0; this.eyeAt = [0, 0]; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.v = new THREE.Vector3(); this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25); this.dist = 30; this.at = [0, 0]; this.box = [[-4.35, 4.9, 0], [4.35, 4.9, 0], [-4.5, -7, 0], [4.5, -7, 0], [-4.4, 9, 2], [4.4, 9, 2]];
+        this.shake = 0; this.sx = 0; this.lean = 0; this.res = 1; this.slow = 0; this.gi = 1; this.giT = 1; this.punch = 0; this.lift = 0; this.keep = 0; this.eyeK = 0; this.eyeAt = [0, 0]; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.v = new THREE.Vector3(); this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25); this.dist = 30; this.at = [0, 0]; this.box = [[-4.35, 4.9, 0], [4.35, 4.9, 0], [-4.5, -7, 0], [4.5, -7, 0], [-4.4, 9, 2], [4.4, 9, 2]];
         this.resize();
     }
     /** The arcade behind the machine, with whatever has been bought for it standing about. */
@@ -77,6 +77,8 @@ export class Stage {
     update(dt, time) {
         this.resize(); this.shake = Math.max(0, this.shake - dt * 2.6); this.sx *= Math.exp(-dt * 7); this.punch *= Math.exp(-dt * 6); this.gi += (this.giT - this.gi) * Math.min(1, dt * 5);
         const q = 1 - Math.exp(-dt * 5); this.dist += (this.distT - this.dist) * q; this.at = [this.at[0] + (this.atT[0] - this.at[0]) * q, this.at[1] + (this.atT[1] - this.at[1]) * q]; const s = this.shake ** 2 * 0.5; if (this.eye) { this.eye.t -= dt; if (this.eye.t <= 0) this.eye = null; else this.eyeAt = [this.eye.x, this.eye.y]; } this.eyeK += ((this.eye?.amount || 0) - this.eyeK) * Math.min(1, dt * 6); const ax = this.at[0] + (this.eyeAt[0] - this.at[0]) * Math.min(1, this.eyeK * 2), ay = this.at[1] + (this.eyeAt[1] - this.at[1]) * Math.min(1, this.eyeK * 2); this.place(this.dist * (1 - this.punch * 0.03) * (1 - this.eyeK), ax + (this.sway = (this.sway || 0) * Math.exp(-dt * 6)) * 6 + Math.sin(time * 71) * s + this.sx * Math.cos(time * 30), ay + Math.sin(time * 87) * s);
+        // the scoreboard is in the picture or out of it, never cut through the digits
+        if (this.keep > 0) this.keep -= dt; { const land = this.w > this.h * 1.05; let want = 0; if (land && this.eyeK > 0.015 && !this.calm) { const t = this.toScreen(0, 8.95, 1)[1], b = this.toScreen(0, 7.0, 1)[1], per = (this.toScreen(0, 6, 0)[1] - this.toScreen(0, 7, 0)[1]) || 40; if (t - this.lift * per < 6 && b - this.lift * per > -4) want = this.keep > 0 || b - this.lift * per > 60 ? (6 - (t - this.lift * per)) / per : -(b - this.lift * per + 4) / per; } this.lift += (want - this.lift) * Math.min(1, dt * 9); if (Math.abs(this.lift) > 0.003) { const c = this.camera; c.position.y += this.lift; c.updateMatrixWorld(); } }
         for (const l of this.pool) { const u = l.userData; u.t = Math.max(0, u.t - dt); l.intensity = u.pow * (u.t / u.max); }
         this.hemi.intensity = 0.75 * this.gi; this.key.intensity = 1.9 * this.gi; this.scene.environmentIntensity = 0.55 * this.gi;
     }

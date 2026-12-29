@@ -39,6 +39,9 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
 - **Refills.** A lit shot drops the columns and fills the board while the ball is out. What lines up goes off under the ball and counts in the run, but feeds neither toy nor plunger.
 - **Back to the flipper.** Every other ramp shot comes straight down the side to a flipper, so shots can follow one another. The ball can't rattle on a toy: over it there is only a narrow head, and one hit counts at a time (`dev/simtest.mjs` tries every pull).
+- **Finales.** Each machine's last mission asks for something only it has: the toaster, the orbit, the pond, a chain of four, the ploughed road, the drum solo, the teacups, the crater, the bridge, jackpots.
+- **Pay.** Each machine has a pay rate (`pay` in `js/sim/machines.js`), so three stars climb evenly from 40 million to 225 million.
+- **Aim help** eases off from the fourth machine on, and most in wizard mode (`help` in `js/sim/ball.js`).
 - **Power shot.** With the toy lit, a clean flip headed for it carves straight up the table through everything. Any other clean flip keeps its speed through up to nine tokens. `dev/simtest.mjs` checks that every shot the scoreboard asks for can be made.
 - **Wizard time.** The Wizard lights every shot for fifteen seconds, doubled if you don't repeat the last one. After that each jackpot lamp takes two shots, then three.
 - **Records.** B sides, wizard mode and the daily machine each keep their own best score and names; only the A and B sides give stars.
@@ -106,7 +109,7 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins 97, 87, 93, 83, 87, 87, 93, 90, 87 and 87% of the time, in order, and 57 to 100% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins between about two thirds and all of its games, and 54 to 100% on the B sides (24 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 
