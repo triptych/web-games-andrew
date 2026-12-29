@@ -55,6 +55,7 @@ export function buildCaveTunnel(path, rng, segs = 14) {
     // Stalactites and stalagmites.
     for (let n = 0; n < 46; n++) {
         const p = path[4 + ((rng() * (path.length - 6)) | 0)], a = rng() * 6.283, d = p.r * (0.62 + rng() * 0.22), up = rng() < 0.6, h = 0.4 + rng() * (p.r > 4 ? 1.7 : 0.6), roof = p.r * (p.r > 4 ? 0.85 : 1.15) * Math.sqrt(Math.max(0, 1 - (d / p.r) ** 2)) + 0.9;
+        const w = path[35]; if (!up && Math.hypot(p.x + Math.cos(a) * d - w.x, p.z + Math.sin(a) * d - w.z) < 3.6) continue;      // not in the pool
         const c = buildCylinder(up ? 0.02 : 0.17 + h * 0.07, h, 6, [128, 120, 118], false, false, up ? 0.17 + h * 0.07 : 0.02);
         for (const t of c.tris) t[4] = MAT.CAVE;
         mergeMesh(m, c, p.x + Math.cos(a) * d, p.y + (up ? roof - h / 2 + 0.15 : h / 2 - 0.05), p.z + Math.sin(a) * d);

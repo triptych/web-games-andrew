@@ -139,7 +139,7 @@ function beamAt(t, e, night) {
     const face = Math.max(0, Math.cos(a - Math.atan2(e[0] - x, e[2] - z))) ** 30;      // brighter as it swings across you
     // Looking straight into it is a flash at the lamp, not a grey sheet over everything.
     const s = Math.max(0, d * Math.cos(a - Math.atan2(e[0] - x, e[2] - z))), off = Math.hypot(d * Math.sin(a - Math.atan2(e[0] - x, e[2] - z)), e[1] - y + s * 0.03), veil = 1 / (1 + (off / (0.45 + s * 0.05)) ** 2);
-    return [x, y, z, Math.sin(a) / n, -0.03 / n, Math.cos(a) / n, night * 0.62 * (1 - 0.88 * veil), night * (0.8 + face * 1.6) * Math.min(1, 0.4 + d / 60)];
+    return [x, y, z, Math.sin(a) / n, -0.03 / n, Math.cos(a) / n, night * 0.62 * (1 - 0.88 * veil) * Math.min(1, 0.3 + Math.max(0, Math.hypot(d, e[1] - y) - 3) / 22), night * (0.8 + face * 1.6) * Math.min(1, 0.4 + d / 60)];
 }
 
 // ---------- frame ----------

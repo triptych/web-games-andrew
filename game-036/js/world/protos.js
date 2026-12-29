@@ -109,6 +109,7 @@ function cypress(seed, lod) {
     for (const v of b.verts) { const k = 0.82 * (1 - Math.max(0, v[1]) * 0.45); v[0] *= k; v[2] *= k; v[1] = v[1] * 2.6 + 3.2; }
     for (const t of b.tris) { t[3] = vary([48, 86, 52], rng, 16); }
     mergeMesh(m, mats(b, MAT.LEAF));
+    if (lod === 0) for (let i = 0; i < 7; i++) { const t = i / 6; leaves(m, 0, 1.2 + t * 3.9, 0, 0.85 * Math.sin(Math.PI * (0.22 + t * 0.62)), 9, [48, 86, 52], rng, 0.6); }
     return m;
 }
 
@@ -197,9 +198,9 @@ for (let v = 1; v <= 4; v++) {
     add('palm' + v, ...L.map((l) => palm(600 + v, l)));
     add('rock' + v, ...L.map((l) => rock(700 + v, l)));
     const r = makeRng(800 + v);
-    const bush = (l) => { const m = makeMesh(), q = makeRng(820 + v); for (let i = 0; i < 3; i++) puff(m, Math.cos(i * 2.1 + v) * 0.42, 0.36, Math.sin(i * 2.1 + v) * 0.42, 0.52 + q() * 0.14, l ? 0 : 1, vary([84, 124, 52], q, 24), q, 0.85); return m; };
+    const bush = (l) => { const m = makeMesh(), q = makeRng(820 + v), lq = makeRng(840 + v); if (!l) for (let i = 0; i < 3; i++) leaves(m, Math.cos(i * 2.1 + v) * 0.42, 0.38, Math.sin(i * 2.1 + v) * 0.42, 0.62, 13, [82, 122, 52], lq, 0.85); for (let i = 0; i < 3; i++) puff(m, Math.cos(i * 2.1 + v) * 0.42, 0.36, Math.sin(i * 2.1 + v) * 0.42, 0.52 + q() * 0.14, l ? 0 : 1, vary([84, 124, 52], q, 24), q, 0.85); return m; };
     add('bush' + v, bush(0), bush(1));
-    { const g = bush(0), q = makeRng(850 + v); for (let i = 0; i < 90; i++) { const t = g.tris[(q() * 96) | 0], c = [0, 1, 2].map((k) => (g.verts[t[0]][k] + g.verts[t[1]][k] + g.verts[t[2]][k]) / 3 + (q() - 0.5) * 0.16), k = g.verts.length, s = 0.05 + q() * 0.035; if (c[1] < 0.3) continue; g.verts.push([c[0] - s, c[1], c[2] - s, 0], [c[0] + s, c[1], c[2] + s, 0], [c[0] * 1.12, c[1] + s * 2, c[2] * 1.12, 0]); g.tris.push([k, k + 1, k + 2, vary([250, 206, 70], q, 26), MAT.CARD]); } add('gorse' + v, g, bush(1)); }
+    { const g = bush(0), q = makeRng(850 + v); for (let i = 0; i < 90; i++) { const t = g.tris[g.tris.length - 1 - ((q() * 96) | 0)], c = [0, 1, 2].map((k) => (g.verts[t[0]][k] + g.verts[t[1]][k] + g.verts[t[2]][k]) / 3 + (q() - 0.5) * 0.16), k = g.verts.length, s = 0.05 + q() * 0.035; if (c[1] < 0.3) continue; g.verts.push([c[0] - s, c[1], c[2] - s, 0], [c[0] + s, c[1], c[2] + s, 0], [c[0] * 1.12, c[1] + s * 2, c[2] * 1.12, 0]); g.tris.push([k, k + 1, k + 2, vary([250, 206, 70], q, 26), MAT.CARD]); } add('gorse' + v, g, bush(1)); }
     add('fern' + v, fern(r));
     add('flowers' + v, flowers(r, [[236, 110, 122], [246, 240, 232], [168, 132, 222], [250, 196, 78]][v - 1]));
     const sh = makeMesh();
@@ -209,7 +210,7 @@ for (let v = 1; v <= 4; v++) {
 }
 {
     const r = makeRng(31), reed = blades(r, 9, 1.25, 0.028, 0.6, [122, 144, 74], 0.18);
-    for (let i = 0; i < 3; i++) { const x = (r() - 0.5) * 0.4, z = (r() - 0.5) * 0.4; limb(reed, [x, 0, z], [x, 1.2, z], 0.012, 0.01, 3, [122, 140, 76], MAT.SOFT); limb(reed, [x, 1.1, z], [x, 1.36, z], 0.035, 0.03, 5, [112, 74, 42], MAT.SOFT); }
+    for (let i = 0; i < 3; i++) { const x = (r() - 0.5) * 0.4, z = (r() - 0.5) * 0.4; limb(reed, [x, -0.05, z], [x, 1.2, z], 0.03, 0.024, 3, [122, 140, 76], MAT.SOFT); limb(reed, [x, 1.1, z], [x, 1.36, z], 0.035, 0.03, 5, [112, 74, 42], MAT.SOFT); }
     add('reed', reed);
     const log = makeMesh(); limb(log, [-1.1, 0.2, 0], [1.1, 0.26, 0.1], 0.26, 0.21, 8, [104, 82, 58]);
     limb(log, [0.3, 0.3, 0], [0.55, 0.75, 0.2], 0.08, 0.04, 4, [104, 82, 58]);

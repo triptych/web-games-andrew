@@ -494,7 +494,12 @@ export class Raster {
                 const far = seaD < 32 ? 0 : seaD > 56 ? 1 : (seaD - 32) / 24; let k = (sp - 0.9) * 10; if (k > 1) k = 1;
                 let q = 0;
                 if (far > 0) { const c = NOISE[((wx * 5 + T * 5) & NOISE_MASK) | (((wz * 5 - T * 4) & NOISE_MASK) << NOISE_SHIFT)]; q = k * k * k * (c > 0.25 ? 0.75 : 0.22 + (c > 0 ? c : 0)) * far; }
-                if (far < 1) { const c = blend(NOISE, wx * 37 + T * 13, wz * 37 - T * 9) + blend(NOISE, wx * 43 - T * 11, wz * 43 + T * 15); q += (k * k * 0.1 + (c > 0.85 ? (c > 1.35 ? 0.5 : c - 0.85) * k * k * 1.7 : 0)) * (1 - far); }
+                if (far < 1) { const c = blend(NOISE, wx * 37 + T * 13, wz * 37 - T * 9) + blend(NOISE, wx * 43 - T * 11, wz * 43 + T * 15); 
+                    // The pattern has a size of its own, so at your feet a finer one takes over or the sparks turn to confetti.
+                    const at = seaD > 13 ? 0 : seaD < 6 ? 1 : (13 - seaD) / 7; let g0 = at < 1 ? c : 0, g1 = 0;
+                    if (at > 0) g1 = blend(NOISE, wx * 97 + T * 37, wz * 97 - T * 29) + blend(NOISE, wx * 113 - T * 31, wz * 113 + T * 41);
+                    g0 = g0 > 0.85 ? (g0 > 1.35 ? 0.5 : g0 - 0.85) * 1.7 : 0; g1 = g1 > 0.95 ? (g1 > 1.5 ? 0.55 : g1 - 0.95) ** 2 * 2.4 : 0;
+                    q += (k * k * 0.1 + (g0 * (1 - at) + g1 * at) * k * k) * (1 - far); }
                 q *= gl; r += XR * q; g += XG * q; b += XB * q;
                 if (r > 236) r = 236; if (g > 236) g = 236; if (b > 236) b = 236;
             }
