@@ -34,6 +34,19 @@ Most games in this repo were built by a single large model working through the w
 6. A **browser test** drives the real page with real keys and real touches, waits on state (never on the clock), and fails on any console error. Then someone **looks at the screenshots**.
 7. Each thing that goes wrong after release becomes **a symptom, a cause and a test that fails without the fix**, written down here.
 
+### game-197 A match-3 with a real ball in it
+
+[Lucky Tilt](../../game-197/) resolves a swap at once and plays the events as a queue, but its ball runs in real time.
+
+- **Two clocks, one event queue.** `act()` resolves a whole turn; `step()` only runs in the `ball` phase. A turn can end by launching a free ball, so the sim is already in the `ball` phase while the view is still showing the cascade. Step the ball only when the queue is empty, or it plays unseen.
+- **Send the counters with the event.** Each event carries a snapshot of score, charge and goals, so the scoreboard follows the show instead of giving away the end of it.
+- **Name the things that may not feed the engine.** Specials, toys, the ball and the plunger all fed each other, and one bot game scored 18 billion. Only what the player sets off (`played` in [board.js](../../game-197/js/sim/board.js)) charges anything. The balance table showed it on its first run.
+- **Loading counts as busy.** Between Start and the first deal the pictures were loading and `view.busy` was false, so a quick swipe was swallowed.
+- **`Date.now() >> 8` can be negative.** Bit operators work on 32 signed bits. It indexed an array with a negative number and the title crashed, but only after a machine had been cleared. The reload step at the end of the browser test found it.
+- **To photograph an effect, own the clock.** SwiftShader draws a couple of frames a second. `halt()` and `tick(seconds)` in the debug hooks advance 60 steps a second with rendering muted and draw only the last.
+- **A chrome ball needs a sky.** Reflecting a dark room it looks black. Put a gradient (pale top, dark horizon, warm floor) in the environment scene.
+- **Speech with timestamps** (`timestamps: true` on Eleven v4) gives character times, so a take of sixteen lines can be cut without detecting silences.
+
 ### game-184 Aether Tamer: focus across a rebuilt board
 
 A match-3 cascade replaces the rune buttons, which throws keyboard focus back to the page unless it is restored.

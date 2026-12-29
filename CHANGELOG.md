@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Performance**: about 30% fewer draw calls. Sun shadows are redrawn every other frame, meshes too small to see are skipped ([lod.js](garden/js/lod.js)), and trees, rocks, paths and curbs are drawn in fewer pieces.
   - **Fixed**: the dock, the pier and the wharf began in mid air past banks that had already dropped away; raised kerbs crossed the entrances of the hub and every plaza; the clock tower's trail was bare earth and ran through the Standing Stones; gate signs were two loose sheets with a gap between them; overlapping surfaces shimmered on the bridge, on the path in Cinderpeak's cove and on the Hut's woodpile.
 
+- **Lucky Tilt** (game-197) v1.0.0: [match-3 on ten 1980s pinball machines](game-197/index.html), in three.js.
+  - Ten [machines](game-197/js/sim/machines.js), each with its own board, missions, backglass, scoreboard colour and music. Between them: pop bumpers, drop targets, spinners, kickout holes, magnets, turntables, currents, ice, lamps, letters, ghosts, eggs, and one where tokens fall up.
+  - Ten [animatronics](game-197/js/view/toys.js), one a machine, fed by matches: a hen that lays bumpers, a frog that eats a colour, a mouse that launches a multiball.
+  - A plunger charged by matches launches a real [ball](game-197/js/sim/ball.js) that clears what it hits, with flippers, skill shots, nudging and tilt. Chains, streaks, playfield X and bonus X multiply together.
+  - 14-segment scoreboard, lamp shows, particles, initials on the high-score tables, the end-of-game match, a ball shelf and Cloud Save. Art and announcer made with fal; music and mechanical sounds are FM synthesis.
+  - [Sim tests](game-197/dev/simtest.mjs), [browser tests](game-197/dev/browsertest.mjs), a Pocket Garden character, and [notes](docs/generic/learnings.md#game-197-a-match-3-with-a-real-ball-in-it).
+
 - **Borrowed Night** (game-196) v1.1.0: bats charge, foxes shoot and the Sun Lord casts eclipse volleys. Each borrowed form changes combat. Three hidden bells each day grant a medal, coins and a shield. Directional hints, damage numbers, touch prompts and nightly recaps make progress visible.
 
 - **Borrowed Night** (game-196) v1.0.0: [three.js action adventure](game-196/index.html) with three beast shapes, six clans, bonfire upgrades and a Sun Lord fight.

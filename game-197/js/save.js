@@ -1,0 +1,15 @@
+// Progress, settings and the one game in play, on the shared guarded storage.
+import { makeSettings, makeSaveSlot, readJSON, writeJSON } from '../../lib/core/store.js';
+import { SAVE_KEY } from './config.js';
+import { serialize, deserialize } from './sim/game.js';
+import { MACHINES } from './sim/machines.js';
+
+export const settings = makeSettings(SAVE_KEY + '.settings', { sfx: 0.8, music: 0.55, voice: 0.8, calm: false, auto: false, hints: true, quality: 'auto', taught: '' });
+export const slot = makeSaveSlot(SAVE_KEY + '.game', { serialize, deserialize });
+const fresh = () => ({ v: 1, stars: {}, best: {}, hi: {}, open: 1, tickets: 0, skins: ['steel'], skin: 'steel', name: 'YOU', plays: 0, cleared: 0 });
+export function loadProgress() { const p = readJSON(SAVE_KEY); return p && p.v === 1 ? { ...fresh(), ...p } : fresh(); }
+export const saveProgress = (p) => writeJSON(SAVE_KEY, p);
+const HOUSE = ['TLT', 'BRU', 'GAM', 'ROX', 'HEN'];
+/** Five names on every machine: the house's, until you push them off. */
+export function table(p, id) { const [a, b] = MACHINES.find((m) => m.id === id).stars; return p.hi[id] || [b * 1.4, b, a * 1.15, a * 0.7, a * 0.35].map((s, i) => [HOUSE[i], Math.round(s / 1000) * 1000]); }
+export function enter(p, id, name, score) { const t = [...table(p, id), [name, score, 1]].sort((x, y) => y[1] - x[1]).slice(0, 5); p.hi[id] = t; return t.findIndex((r) => r[0] === name && r[1] === score); }

@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Lucky Tilt: the toys</title><style>body{margin:0;background:#8a93a0}canvas{display:block}</style></head><body><canvas id="c"></canvas>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.165.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/" } }</script>
+<script type="module">
+// Every animatronic on a plain background, off the machine and out of the bloom. ?show=1 plays their tricks. ?only=hen
+import { THREE } from '../js/view/kit.js'; import { Toy, FOR } from '../js/view/toys.js';
+const q = new URLSearchParams(location.search), r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true }); r.setSize(innerWidth, innerHeight); r.setClearColor(0x8a93a0); r.toneMapping = THREE.ACESFilmicToneMapping;
+const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(24, innerWidth / innerHeight, 1, 80); c.position.set(0, -4, 22); c.lookAt(0, 0, 0); s.add(new THREE.HemisphereLight(0xffffff, 0x808090, 1.8)); const d = new THREE.DirectionalLight(0xffffff, 2); d.position.set(-4, 6, 10); s.add(d);
+const K = q.get('only') ? [q.get('only')] : Object.values(FOR), T = K.map((k, i) => new Toy(s, k, K.length > 1 ? [(i % 5 - 2) * 3, i < 5 ? 1.9 : -1.9, 0] : [0, 0, 0], K.length > 1 ? 1.25 : 3)); let last = 0;
+window.__toys = T; const f = (t) => { requestAnimationFrame(f); const dt = Math.min(0.05, (t - last) / 1000); last = t; for (const x of T) { if (q.get('show') && x.show <= 0) x.perform(3); x.update(dt, t / 1000); } r.render(s, c); }; requestAnimationFrame(f);
+</script></body></html>

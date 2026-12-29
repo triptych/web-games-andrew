@@ -1,0 +1,151 @@
+{
+ "id": "game-197",
+ "name": "Tilt",
+ "role": "Lucky cat, the arcade on the pier",
+ "emoji": "🐱",
+ "color": "#ff4f7a",
+ "bio": "Has sat on the change booth since 1981, waving. Not for luck. It is a loose servo. The luck is separate.",
+ "portrait": {
+  "subject": "Tilt, a white lucky cat figurine come to life, with one orange patch over an eye and ear, rosy cheeks, a red collar with a gold bell, one paw raised beside the face",
+  "background": "a warm blurred pinball arcade, hot pink and gold lights"
+ },
+ "sprite": {
+  "art": "fal",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Tilt, a chubby white lucky cat standing upright on two legs, one orange patch over the right eye and ear, an orange patch on the back, rosy cheeks, a red collar with a gold bell, a short white tail with an orange tip"
+ },
+ "request": "Hello! I am the cat on the change booth. The power is back on at the pier and I have ten machines and one working coin slot. Do you have a quarter? You do not need one. Come anyway.",
+ "hello": [
+  "{you}! Shoes off if they are sandy. Which machine first?",
+  "I waved at you, {you}. I wave at everyone. I meant yours."
+ ],
+ "about": "LUCKY TILT is game 197. Ten old pinball machines, and every playfield is a match-3 board. Clear one and the next one along lights up. Each has a little fellow living in it. Mine has me.",
+ "how": "Drag a token onto its neighbour to line up three. When the plunger lights, hold it and let go, then tap left and right to flip. On a keyboard it is arrows and Space, X for the plunger, N to nudge.",
+ "tips": [
+  "Match beside a pop bumper, {you}. Every third hit clears everything round it.",
+  "Do not fire the plunger at 100%. Wait for 200% and you get two balls.",
+  "Hold the plunger longer and the ball drops further left. Aim for the arrow. That is a skill shot, and it raises the playfield multiplier.",
+  "Swap two specials together. A lane and a bumper clears three rows and three columns. I closed my eyes the first time.",
+  "Turntables and magnets are free. They cost no swaps at all. People forget.",
+  "Two nudges are fine. A third one soon after is a tilt, and that is three swaps gone. I should know, it is my name.",
+  "Keep making specials or chains and the streak grows. Every two adds one more to your multiplier."
+ ],
+ "chat": [
+  "Henrietta laid three pop bumpers this morning. We do not discuss where she keeps them.",
+  "Bruno has burned the same marshmallow since 1982. He says it is nearly done.",
+  "Gama ate forty lanterns and asked if there was a pudding.",
+  "Morris is shy about his feet. Please do not mention the snow plough.",
+  "Someone put TLT at the top of every high score table. I could not say who. I only have the one free paw.",
+  "Captain Crumb launched again. He went four inches. He was very moved by it.",
+  "Miss Vapour says the tea is ready. It has been ready since 1987."
+ ],
+ "nudge": [
+  "The lamps are on and nobody is playing, {you}. I have been waving at a gull.",
+  "I found a ball under the carpet. It is yours if you come and get it."
+ ],
+ "idle": [
+  "{ago} since you were in. I have dusted your initials.",
+  "It has been {ago}, {you}. Cinder has started counting her eggs out loud."
+ ],
+ "progress": [
+  "{cleared} machines fixed, {you}! The pier is getting bright. The gulls have complained.",
+  "You have {tickets} tickets. There is a ball of yarn on the shelf. I am not hinting. I am looking at it.",
+  "{plays} games played. I waved every time."
+ ],
+ "questions": [
+  {
+   "q": "The jukebox takes one more song before closing. What do we play?",
+   "a": [
+    [
+     "Something to skate to",
+     "Roxy has gone twice round the room already. She has knocked over the gumball machine. It was worth it."
+    ],
+    [
+     "Something slow",
+     "Morris is swaying. He thinks nobody can see. Everybody can see."
+    ],
+    [
+     "Your choice, Tilt",
+     "Nobody ever asks me. I would like the bell sound, please. For three minutes."
+    ]
+   ]
+  },
+  {
+   "q": "I found a quarter from 1981 behind the change booth. What should we do with it?",
+   "a": [
+    [
+     "Play one more game",
+     "It went in. It came out. It went in again. The machine is as sentimental as I am."
+    ],
+    [
+     "Keep it for luck",
+     "It is under my cushion. If you hear jingling, that is not me escaping."
+    ],
+    [
+     "Give it to Henrietta",
+     "She is sitting on it. I think she expects it to hatch."
+    ]
+   ]
+  }
+ ],
+ "update": "The arcade has version {version} now. I supervised. I pointed at things with my good paw.",
+ "bye": [
+  "Goodnight, {you}. I will leave the sign on.",
+  "Mind the step. I am waving. You cannot see it, but I am."
+ ],
+ "save": {
+  "keys": [
+   "lucky-tilt.v1"
+  ],
+  "stats": {
+   "cleared": [
+    "cleared"
+   ],
+   "tickets": [
+    "tickets"
+   ],
+   "plays": [
+    "plays"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "High Five Pin",
+   "motif": "🐾",
+   "note": "Everyone who plays gets one of these, {you}. I have a box of four thousand. You are the first to have one.",
+   "paint": "a white cat paw giving a high five to a shining silver pinball, two small red pinball flippers crossed underneath, on a hot pink sunburst",
+   "art": "fal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Under the glass",
+   "motif": "📸",
+   "note": "I got in through the coin door. It took me two days to get out. The lighting is very good in there.",
+   "paint": "squeezed in under the glass of a pinball machine between two glowing pop bumpers, holding a silver ball in both paws, coloured lamps all around",
+   "art": "fal"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The end of the pier",
+   "motif": "🌙",
+   "note": "This is home. The pink window is Roxy’s. The gold one is mine.",
+   "paint": "a small wooden pinball arcade at the end of a seaside pier at dusk, its windows glowing pink and gold, string lights along the railings, a porthole window, calm sea and a crescent moon, seagulls asleep on the roof",
+   "art": "fal"
+  }
+ ],
+ "art": "fal"
+}

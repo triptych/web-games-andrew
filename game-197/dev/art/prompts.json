@@ -1,0 +1,155 @@
+{
+ "endpoint": "fal-ai/nano-banana-2",
+ "styles": {
+  "glass": "You paint backglass art for cosy 1980s pinball machines: hand-airbrushed illustration, saturated colours, bold dark outlines, warm rim light, chrome-and-neon lettering, cute rounded characters with big friendly eyes. Family friendly. Full bleed, no frame, no machine, no score windows. The only text is the exact title given.",
+  "field": "You paint the flat wooden playfield artwork of 1980s pinball machines, seen perfectly top-down as flat print art: hand-airbrushed, bold outlines, rich deep saturated colours. ONLY the painted art: no flippers, no bumpers, no balls, no rails, no lamps, no holes, no mechanisms. No text, no letters, no numbers. Full bleed.",
+  "tokens": "You draw sheets of small collectible icons for a cute puzzle game: glossy, chunky, rounded cartoon objects with thick dark outlines, bright highlights and simple bold silhouettes that read at 40 pixels. Ordinary objects, NOT characters: no faces, no eyes, no mouths, unless the object is an animal. No text, no letters, no numbers, no grid lines, no frames, no shadows on the background."
+ },
+ "machines": [
+  {
+   "id": "sunny",
+   "title": "SUNNY SIDE UP",
+   "glass": "a cheerful plump white hen in a pink diner waitress dress and little cap, flipping a fried egg in a pan, behind a chrome roadside diner counter at sunrise, pies, milkshakes, a neon arrow outside, a pink convertible",
+   "field": "a roadside diner theme in turquoise, cherry pink and cream: checkerboard floor, sunburst, pies, coffee cups and milkshakes around the edges",
+   "tokens": [
+    "a red cherry pie slice",
+    "a sunny fried egg with a big yellow yolk",
+    "a mint green milkshake in a tall glass",
+    "a blue coffee mug",
+    "a jar of purple grape jam",
+    "a white sugar-glazed ring doughnut"
+   ]
+  },
+  {
+   "id": "camp",
+   "title": "CAMP FIREFLY",
+   "glass": "a big soft brown bear in a green ranger hat toasting a marshmallow on a stick by a campfire, a night forest full of glowing yellow fireflies, a striped tent, a lake and a big moon",
+   "field": "a night campground theme in deep forest green, midnight blue and ember orange: pine trees, tents, a winding path, fireflies and stars around the edges",
+   "tokens": [
+    "a red-orange campfire flame",
+    "a glowing yellow lantern",
+    "a green camping tent",
+    "a blue canoe with a paddle",
+    "a bunch of purple blackberries",
+    "a white marshmallow on a stick"
+   ]
+  },
+  {
+   "id": "koi",
+   "title": "KOI POND",
+   "glass": "a jolly round green frog in a little straw hat sitting on a lily pad with a paper umbrella, big red and white koi leaping around it, a moon bridge, lanterns and cherry blossom at dusk",
+   "field": "a Japanese garden pond theme in deep teal, coral and gold: swirling water, koi, lily pads, waves and cherry blossom around the edges",
+   "tokens": [
+    "a red koi fish",
+    "a yellow paper lantern",
+    "a green lily pad",
+    "a round blue teapot",
+    "a purple iris flower",
+    "a white rice ball with a dark seaweed strip"
+   ]
+  },
+  {
+   "id": "rink",
+   "title": "STARLIGHT RINK",
+   "glass": "a cool orange fox girl in a satin jacket, legwarmers and headband gliding on roller skates under a giant mirrorball, neon stars and laser beams, magenta and cyan 1984 roller disco",
+   "field": "a 1984 neon roller rink theme in magenta, violet and cyan: curved skating lanes, stars, zigzags, triangles and squiggles around the edges",
+   "tokens": [
+    "a red roller skate",
+    "a yellow boombox",
+    "a green soda cup with a straw",
+    "a blue cassette tape",
+    "a purple mirrorball",
+    "a white tub of popcorn"
+   ]
+  },
+  {
+   "id": "snow",
+   "title": "SNOWED INN",
+   "glass": "a huge fluffy white yeti in a red knitted scarf holding a tiny steaming mug of cocoa in front of a snowy log cabin inn with glowing windows, pine trees, northern lights",
+   "field": "a snowy mountain lodge theme in ice blue, cranberry red and pine green: knitted sweater patterns, snowflakes, pines and a cabin around the edges",
+   "tokens": [
+    "a red woollen mitten",
+    "a golden yellow jingle bell",
+    "a green pine tree",
+    "a blue snowflake",
+    "a purple knitted bobble hat",
+    "a white mug of cocoa with marshmallows"
+   ]
+  },
+  {
+   "id": "deep",
+   "title": "DEEP SEA DISCO",
+   "glass": "a joyful pink octopus playing a drum kit with all eight arms on a coral stage, sunken disco ball, glowing jellyfish, a little yellow submarine with a porthole, bubbles, turquoise light rays",
+   "field": "an underwater dance party theme in deep navy, turquoise and coral pink: coral, seaweed, bubbles, shells and light rays around the edges",
+   "tokens": [
+    "a red crab",
+    "a yellow submarine",
+    "a green seahorse",
+    "a blue whale",
+    "a purple jellyfish",
+    "a white scallop shell with a pearl"
+   ]
+  },
+  {
+   "id": "tea",
+   "title": "TEA WITH GHOSTS",
+   "glass": "a sweet round smiling white ghost in a lace bonnet floating up out of a giant teapot, pouring tea, a candlelit haunted parlour, floating teacups, a friendly bat, purple moonlight",
+   "field": "a cosy haunted parlour theme in plum purple, moss green and candle gold: damask wallpaper, teacups, candles, cobwebs and moons around the edges",
+   "tokens": [
+    "a red toffee apple",
+    "a yellow candle in a holder",
+    "a round green potion bottle",
+    "a blue crescent moon",
+    "a purple witch hat",
+    "a white teacup"
+   ]
+  },
+  {
+   "id": "moon",
+   "title": "MOON MICE",
+   "glass": "a brave little grey mouse astronaut in a bubble helmet waving from a red retro rocket landing on a cheese moon, planets, comets, a starry cobalt sky",
+   "field": "a retro outer space theme in cobalt blue, silver and hot orange: planets, orbit rings, comets, stars and cheese craters around the edges",
+   "tokens": [
+    "a red retro rocket",
+    "a yellow wedge of cheese",
+    "a green cactus-like alien plant in a pot",
+    "a blue ringed planet",
+    "a purple flying saucer",
+    "a white astronaut helmet"
+   ]
+  },
+  {
+   "id": "dragon",
+   "title": "DRAGON DROP",
+   "glass": "a small chubby red dragon with tiny wings proudly hugging a spotted egg on top of a castle tower, a cosy medieval village below, banners, golden sunset clouds",
+   "field": "a storybook castle theme in brick red, royal purple and gold: battlements, banners, scrollwork, dragon tails and flames around the edges",
+   "tokens": [
+    "a red heraldic shield",
+    "a golden yellow crown",
+    "a green vine with a round leaf",
+    "a blue knight helmet",
+    "a purple spellbook",
+    "a white castle tower"
+   ]
+  },
+  {
+   "id": "lucky",
+   "title": "LUCKY TILT",
+   "glass": "a big smiling white and orange lucky cat with one paw raised and a gold bell, sitting on a mountain of gold coins and silver pinballs, neon arcade lights, fireworks, red and gold rays",
+   "field": "a lucky charm theme in lacquer red, gold and midnight blue: clouds, coins, clovers, waves and fireworks around the edges",
+   "tokens": [
+    "a red round daruma doll",
+    "a big gold coin with a square hole",
+    "a green four-leaf clover",
+    "a blue lucky fish",
+    "a purple silk pouch",
+    "a pair of white dice"
+   ]
+  }
+ ],
+ "glassPrompt": "Backglass illustration for a 1980s pinball machine. Big title lettering across the top reading exactly \"{title}\". Scene: {glass}.",
+ "fieldPrompt": "Playfield artwork: {field}. The large middle area is calm, dark and simple with a soft pattern; the detailed pictures sit along the left and right edges, the top and the bottom.",
+ "tokensPrompt": "A 3 by 2 sheet of six separate icons, evenly spaced, each centred in its own cell with a wide empty margin, all the same size, on one flat solid bright magenta (#ff00ff) background. Top row, left to right: {0}; {1}; {2}. Bottom row, left to right: {3}; {4}; {5}.",
+ "_about": "Every fal prompt behind game-197's art. A picture's prompt is the *Prompt line with the machine's own words in the braces; the matching style goes in system_prompt.",
+ "room": "The inside of a small cosy seaside pinball arcade at night in 1986, seen straight on: a dark patterned carpet, a row of glowing pinball machines along the back wall softly out of focus, neon stars and squiggles on the wall, string lights, a round window with the moon over the sea, a potted plant, warm pink and teal glow. The centre is calm and dark."
+}

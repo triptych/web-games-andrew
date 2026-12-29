@@ -27,6 +27,7 @@ This directory is the **canonical reference for AI-assisted development** in thi
 - **Butterbog (game-188):** [painting over the simulation's own path, cutting sheets by blob, and a live panel that never swaps a button mid-tap](generic/learnings.md#game-188-butterbog-paint-over-the-simulations-own-path-and-a-panel-that-never-swaps-a-button-mid-tap).
 - **Kaiju Kitbash (game-194):** [picking nested meshes in different modes](generic/learnings.md#game-194-mode-aware-picking).
 - **Web92 (game-195):** [testing a standalone HTML game](generic/learnings.md#game-195-standalone-browser-tests).
+- **Lucky Tilt (game-197):** [mixing a turn-based board with a real-time ball, feedback loops, and photographing effects](generic/learnings.md#game-197-a-match-3-with-a-real-ball-in-it).
 - **Borrowed Night (game-196):** [recoverable transformations](generic/learnings.md#game-196-recoverable-transformations).
 - **Aetherial Genesis (game-187):** [a turn-based panel a frame behind the sim, focus across menus, testing audio with a real gesture, and signed download links](generic/learnings.md#game-187-aetherial-genesis-a-turn-based-panel-that-is-a-frame-behind-the-sim-and-signed-download-links).
 - **A Witch on the Line (game-186):** [one-bit dithered pictures in whole device pixels, one step list for hints, advice and the bot, and a proven tap-only path through a parser story](generic/learnings.md#game-186-a-witch-on-the-line-a-long-parser-story-one-bit-pictures-and-a-tap-interface).
