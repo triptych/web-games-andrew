@@ -1,19 +1,26 @@
 // The controls and counters round the machine, and the big words that cross it. Reads the view's counters, never the game's future.
 import { $ } from '../../../lib/core/dom.js';
 import { BALLS } from '../config.js';
-import { MACHINES, GOALS, machine } from '../sim/machines.js';
+import { MACHINES, GOALS, rule } from '../sim/machines.js';
 
-/** A picture for a goal: the machine's own token, or a symbol. */
-export function pic(g, m) { return g.k === 'color' ? `<i class="pic" style="font-style:normal;background-image:url(art/tokens/${m.id}.webp);background-position:${(g.c % 3) * 50}% ${g.c < 3 ? 0 : 100}%"></i>` : `<i class="pic" style="font-style:normal">${GOALS[g.k].icon}</i>`; }
+/** Where each goal's picture is on art/goals.webp (4 by 4). */
+export const ICON = { bumper: 0, bank: 1, toy: 2, spin: 3, letters: 4, lamps: 5, turn: 6, ice: 7, saucer: 8, special: 9, boo: 10, magnet: 11, ball: 12, egg: 13, cup: 14, ticket: 15 };
+/** A picture for a goal: the machine's own token, or a painted icon. */
+export function pic(g, m) { return g.k !== 'color' ? `<i class="pic goalpic" style="font-style:normal;background-position:${(ICON[g.k] % 4) * 33.333}% ${Math.floor(ICON[g.k] / 4) * 33.333}%"></i>` : `<i class="pic" style="font-style:normal;background-image:url(art/tokens/${m.id}.webp);background-position:${(g.c % 3) * 50}% ${g.c < 3 ? 0 : 100}%"></i>`; }
 export class Hud {
-    constructor() { this.key = ''; this.b = $('banner'); this.prog = []; this.on = false; }
+    constructor() { this.key = ''; this.b = $('banner'); this.c = $('callout'); this.prog = []; this.q = []; this.free = 0; this.on = false; }
     show(on) { this.on = on; $('hud').hidden = !on; if (!on) { this.running(false); this.tip(''); } this.key = ''; }
     running(on) { document.body.classList.toggle('running', on); $('flipL').hidden = $('flipR').hidden = !on; }
     flip(l, r) { $('flipL').classList.toggle('on', !!l); $('flipR').classList.toggle('on', !!r); }
     tip(t) { const e = $('tip'); if (e.textContent !== t) { e.textContent = t; if (t) window.A11Y?.announce?.(t); } e.hidden = !t; }
-    banner(text, pts, tier = 1) { const b = this.b; b.className = ''; void b.offsetWidth; b.children[0].textContent = text; b.children[1].textContent = pts ? `+${pts.toLocaleString('en-US')}` : ''; b.className = `go t${Math.min(3, tier)}`; }
+    /** Big words cross the board only when the ball isn't on it; during a run (small) they sit up over the arch. Each gets its moment. */
+    banner(text, pts, tier = 1, small = false) { this.q.push({ text, pts, tier, small }); if (this.q.length > 3) this.q.splice(this.q.findIndex((x) => x.tier === Math.min(...this.q.map((y) => y.tier))), 1); }
+    /** x: the machine's middle; arch and mid: where small and big words go, all in px. */
+    place(x, arch, mid) { this.b.style.left = this.c.style.left = `${x}px`; this.c.style.top = `${arch}px`; this.b.style.top = `${mid}px`; }
+    show1(dt) { this.free -= dt; if (this.free > 0 || !this.q.length) return; const { text, pts, tier, small } = this.q.shift(), b = small ? this.c : this.b; b.className = ''; void b.offsetWidth; b.children[0].textContent = text; b.children[1].textContent = pts ? `+${pts.toLocaleString('en-US')}` : ''; b.className = `go t${Math.min(3, tier)}`; this.free = small ? 0.65 : 0.85; }
+    clear() { this.q.length = 0; this.b.className = this.c.className = ''; }
     update(G, st) {
-        const m = machine(G.m), M = m.missions[st.mi], k = `${G.m}|${st.mi}`; if (k !== this.key) {
+        const m = rule(G), M = m.missions[st.mi], k = `${G.m}|${st.mi}`; if (k !== this.key) {
             this.key = k; $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${GOALS[g.k].name(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = '';
         }
         if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; e.setAttribute('aria-label', `${GOALS[g.k].name(g, m)}, ${left} to go`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }

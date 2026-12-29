@@ -41,6 +41,7 @@ def inset(im, f): w, h = im.size; return im.crop((int(w * f), int(h * f), int(w 
 CROP = {'glass/moon': .035, 'glass/lucky': .03, 'field/koi': .045, 'field/tea': .012}      # painted-in frames and paper margins
 
 for i in IDS:
+    if not os.path.exists(f'{src}/{i}-glass.png'): continue
     im = inset(Image.open(f'{src}/{i}-glass.png').convert('RGB'), CROP.get(f'glass/{i}', 0)).resize((1024, 572), Image.LANCZOS); im.save(f'{out}/glass/{i}.webp', quality=84)
     im = inset(Image.open(f'{src}/{i}-field.png').convert('RGB'), CROP.get(f'field/{i}', 0)).resize((768, 1144), Image.LANCZOS)
     if i == 'koi':                                                      # the paper showed in its two bottom corners
@@ -53,4 +54,18 @@ for i in IDS:
         s = 232 / max(t.size); t = t.resize((max(1, round(t.width * s)), max(1, round(t.height * s))), Image.LANCZOS)
         sheet.paste(t, (n % 3 * 256 + (256 - t.width) // 2, n // 3 * 256 + (256 - t.height) // 2))
     sheet.save(f'{out}/tokens/{i}.webp', quality=88)
-Image.open(f'{src}/room.png').convert('RGB').resize((1376, 768)).save(f'{out}/room.webp', quality=78)
+if os.path.exists(f'{src}/room.png'): Image.open(f'{src}/room.png').convert('RGB').resize((1376, 768)).save(f'{out}/room.webp', quality=78)
+
+# v1.1: wide backglasses (4:1) for wide screens, painted goal icons (4x4 sheet) and arcade props (4x2 sheet)
+os.makedirs(f'{out}/wide', exist_ok=True); os.makedirs(f'{out}/props', exist_ok=True)
+for i in IDS:
+    if os.path.exists(f'{src}/{i}-wide.png'): Image.open(f'{src}/{i}-wide.png').convert('RGB').resize((1280, 318), Image.LANCZOS).save(f'{out}/wide/{i}.webp', quality=84)
+def grid(name, cols, rows, size):
+    im = Image.open(f'{src}/{name}.png'); W, H = im.size; k = key(im)
+    for n in range(cols * rows): t = pick(k, (n % cols + .5) * W / cols, (n // cols + .5) * H / rows, W / cols, H / rows); t.thumbnail((size, size), Image.LANCZOS); yield n, t
+if os.path.exists(f'{src}/goals.png'):
+    sheet = Image.new('RGBA', (512, 512))
+    for n, t in grid('goals', 4, 4, 120): sheet.paste(t, (n % 4 * 128 + (128 - t.width) // 2, n // 4 * 128 + (128 - t.height) // 2))
+    sheet.save(f'{out}/goals.webp', quality=90)
+if os.path.exists(f'{src}/props.png'):
+    for n, t in grid('props', 4, 2, 420): t.save(f'{out}/props/{["jukebox", "gumball", "bear", "greenlamp", "lavalamp", "popcorn", "claw", "claw2"][n]}.webp', quality=86)

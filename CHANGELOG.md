@@ -16,6 +16,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Performance**: about 30% fewer draw calls. Sun shadows are redrawn every other frame, meshes too small to see are skipped ([lod.js](garden/js/lod.js)), and trees, rocks, paths and curbs are drawn in fewer pieces.
   - **Fixed**: the dock, the pier and the wharf began in mid air past banks that had already dropped away; raised kerbs crossed the entrances of the hub and every plaza; the clock tower's trail was bare earth and ran through the Standing Stones; gate signs were two loose sheets with a gap between them; overlapping surfaces shimmered on the bridge, on the path in Cinderpeak's cove and on the Hut's woodpile.
 
+- **Lucky Tilt** (game-197) v1.1.0: [a second pass](game-197/index.html), made by having a critic play it and doing everything on its list.
+  - **Ball runs** play like pinball: a launch lane and arch, slingshots, two ramps, [lit shots](game-197/js/sim/ball.js) that build to jackpots, a ball save, and a trick for each machine. Flippers tire instead of the run being cut off.
+  - **Animatronics** are ten new [sculpted figures](game-197/js/view/toys.js) that act out their shows, with a ring of lamps to show how nearly fed they are.
+  - **Machines** have ten different [board shapes](game-197/js/sim/machines.js) and get harder in order. Three stars open a wizard mode; there is a daily machine, three feats a machine, and a prize counter with flipper colours, backbox toppers and arcade props.
+  - **Sound**: a written tune for each machine, a voice for each toy, and a ball you can hear roll.
+  - **Fixed**: swipes made while tokens fall are kept, and saving in the middle of a ball run gives the launch back.
+
 - **Lucky Tilt** (game-197) v1.0.0: [match-3 on ten 1980s pinball machines](game-197/index.html), in three.js.
   - Ten [machines](game-197/js/sim/machines.js), each with its own board, missions, backglass, scoreboard colour and music. Between them: pop bumpers, drop targets, spinners, kickout holes, magnets, turntables, currents, ice, lamps, letters, ghosts, eggs, and one where tokens fall up.
   - Ten [animatronics](game-197/js/view/toys.js), one a machine, fed by matches: a hen that lays bumpers, a frog that eats a colour, a mouse that launches a multiball.

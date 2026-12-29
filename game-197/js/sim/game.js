@@ -1,18 +1,18 @@
 // One game on one machine: commands in, events out. act() resolves a whole turn at once; step() runs the ball. Pure.
 import { BALLS, CHARGE, SCORE } from '../config.js';
 import { makeRng } from '../../../lib/core/rng.js';
-import { machine } from './machines.js';
-import { W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
+import { machine, rule, MODS } from './machines.js';
+import { isGad, W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
 import { launch, stepBall } from './ball.js';
 
-export function newGame(id, seed = 1) {
-    const m = machine(id), G = {
-        v: 1, m: id, seed, rng: makeRng(seed, { hashSeed: true }), nid: 1, map: m.map.join(''), cells: Array(N).fill(null), gads: [], lamps: {}, letters: [], tables: [], score: 0, ball: 1, swaps: m.swaps, extra: 0,
-        bonus: 0, bonusX: 1, pfx: 1, pfxT: 0, streak: 0, chain: 0, combo: 0, called: 0, best: 0, fired: false, focus: [], charge: 0, skill: 3, toy: { fed: 0, modes: 0 }, pending: [], reset: [], free: 0,
-        mi: 0, prog: [], tilt: 0, tiltT: 0, phase: 'idle', balls: [], flip: null, run: null, matched: false, auto: false, turns: 0, events: [],
+export function newGame(id, seed = 1, { mod = null, day = null } = {}) {
+    const m = rule({ m: id, mod }), G = {
+        v: 2, m: id, mod: MODS[mod] ? mod : null, day, stat: {}, seed, rng: makeRng(seed, { hashSeed: true }), nid: 1, map: m.map.join(''), cells: Array(N).fill(null), gads: [], lamps: {}, letters: [], tables: [], score: 0, ball: 1, swaps: m.swaps, extra: 0,
+        bonus: 0, bonusX: 1, pfx: m.startX || 1, pfxT: m.startX ? 6 : 0, streak: 0, chain: 0, combo: 0, called: 0, best: 0, fired: false, focus: [], charge: m.startCharge || 0, skill: 3, toy: { fed: 0, modes: 0 }, pending: [], reset: [], free: 0,
+        mi: 0, prog: [], tilt: 0, tiltT: 0, phase: 'idle', balls: [], flip: null, run: null, shots: 0, bestRun: 0, bestShots: 0, matched: false, auto: false, turns: 0, events: [],
     };
     for (let i = 0; i < N; i++) {
-        if (!'.#'.includes(G.map[i])) G.gads.push({ i, k: G.map[i], n: 0 });
+        if (isGad(G.map[i])) G.gads.push({ i, k: G.map[i], n: 0 });
         if (m.lamps?.[ry(i)][cx(i)] === 'o' && open(G, i)) G.lamps[i] = 0;
     }
     m.letters?.forEach(([c, r], n) => G.letters.push({ i: ix(c, r), ch: m.word[n], on: 0 }));
@@ -37,7 +37,7 @@ const MODES = {
     disco: (G) => { boost(G, 2, 5); morph(G, choose(G, 1).map((i) => [i, 'silver']), 'toy'); },
     plough: (G) => { const L = []; for (const r of [H - 1, H - 2]) for (let c = 0; c < W; c++) if (open(G, ix(c, r))) L.push([ix(c, r), c * 0.06 + (H - 1 - r) * 0.1]); for (const [i] of L) if (G.cells[i]?.ice) { G.cells[i].ice = 0; note(G, 'ice'); emit(G, 'crack', { i }); } wave(G, L, { by: 'toy', extra: [{ i: ix(0, H - 1), sp: 'plough', d: 0 }] }); },
     drum: (G) => { const L = choose(G, 8); wave(G, L.map((i, k) => [i, k * 0.09]), { by: 'toy', extra: L.map((i, k) => ({ i, sp: 'slap', d: k * 0.09 })) }); },
-    party: (G) => { const c = G.rng.pick(machine(G.m).colors), b = []; for (let i = 0; i < N; i++) if (G.cells[i]?.k === 'boo') b.push([i, b.length * 0.08]); if (b.length) wave(G, b, { by: 'toy' }); morph(G, choose(G, 9).map((i) => [i, undefined, c]), 'toy'); },
+    party: (G) => { const c = G.rng.pick(rule(G).colors), b = []; for (let i = 0; i < N; i++) if (G.cells[i]?.k === 'boo') b.push([i, b.length * 0.08]); if (b.length) wave(G, b, { by: 'toy' }); morph(G, choose(G, 9).map((i) => [i, undefined, c]), 'toy'); },
     launch: (G) => { G.free = 3; },
     fire: (G) => { const r = G.rng.int(H - 4, H - 2), c = G.rng.int(1, W - 2), L = []; for (let x = 0; x < W; x++) { L.push([ix(x, r), x * 0.05], [ix(x, r + 1), x * 0.05 + 0.06]); } for (let y = 0; y < H; y++) L.push([ix(c, y), 0.4 + y * 0.03]); wave(G, L, { by: 'toy', extra: [{ i: ix(0, r), sp: 'fire', c, d: 0 }] }); },
     wish: (G) => { const L = ['lay', 'lanes', 'eat', 'disco', 'drum'], a = L.splice(G.rng.int(0, 4), 1)[0], b = L[G.rng.int(0, 3)]; MODES[a](G); fall(G); MODES[b](G); },
@@ -60,7 +60,7 @@ export function resolve(G, keep = false) {
 }
 
 function missions(G) {
-    const m = machine(G.m); let M = m.missions[G.mi], any = false;
+    const m = rule(G); let M = m.missions[G.mi], any = false;
     while (M && M.goals.every((g, i) => G.prog[i] >= g.n)) {
         any = true; const pts = add(G, SCORE.mission * (G.mi + 1) * G.pfx); emit(G, 'mission', { n: G.mi, name: M.name, pts }); G.mi++; M = m.missions[G.mi]; G.prog = M ? M.goals.map((g) => (g.k === 'lamps' ? Object.values(G.lamps).filter(Boolean).length : 0)) : [];
         if (M) { G.swaps += 2; charge(G, 25); emit(G, 'next', { n: G.mi, name: M.name }); }
@@ -79,23 +79,24 @@ function lastCall(G) {
 /** After anything that changed the board. turn: it used a swap, so clocks move on. */
 function settle(G, turn) {
     if (turn) {
-        const m = machine(G.m); G.turns++; if (G.pfxT > 0 && --G.pfxT === 0) { G.pfx = 1; emit(G, 'pfx'); }
+        const m = rule(G); G.turns++; if (G.pfxT > 0 && --G.pfxT === 0) { G.pfx = 1; emit(G, 'pfx'); }
         if (++G.tiltT >= 5) { G.tiltT = 0; G.tilt = Math.max(0, G.tilt - 1); }
         for (const t of G.tables) t.cd = Math.max(0, t.cd - 1);
         for (const k of G.reset.splice(0)) { for (const g of G.gads) if (g.k === k) g.n = 0; emit(G, 'reset', { k }); }
         if (m.ice && G.turns % 2 === 0) { const f = G.cells.filter((t) => t?.ice).length; if (f < 9) for (const i of choose(G, 1, (j) => ry(j) > 2)) { G.cells[i].ice = 1; emit(G, 'freeze', { i }); } }
+        if (m.silver && G.turns % m.silver === 0) morph(G, choose(G, 1).map((i) => [i, 'silver']), 'rain');
         if (m.belts) {
             const L = []; for (const [r, d] of m.belts) { const I = []; for (let c = 0; c < W; c++) if (open(G, ix(c, r))) I.push(ix(c, r)); const T = I.map((i) => G.cells[i]); I.forEach((i, n) => { const t = T[(n - d + I.length) % I.length]; G.cells[i] = t; L.push({ id: t.id, i, wrap: d > 0 ? n === 0 : n === I.length - 1, d }); }); }
             emit(G, 'belt', { list: L }); if (matches(G).length) { const s = G.streak; resolve(G); G.streak = Math.max(s, G.streak); }
         }
     }
     if (missions(G)) return;
-    if (G.free) { const n = G.free; G.free = 0; launch(G, G.rng(), n, true); return; }
+    if (G.free) { const n = G.free; G.free = 0; const pre = serialize(G); pre.charge = Math.min(CHARGE.max, G.charge + CHARGE.full); launch(G, G.rng(), n, true); G.pre = JSON.stringify(pre); return; }
     if (!moves(G).length) shuffle(G);
     if (G.swaps <= 0 && G.charge < CHARGE.full) ballOver(G);
 }
 function ballOver(G) {
-    const pts = add(G, G.bonus * G.bonusX), m = machine(G.m), again = G.extra > 0; if (again) G.extra--; else G.ball++;
+    const pts = add(G, G.bonus * G.bonusX), m = rule(G), again = G.extra > 0; if (again) G.extra--; else G.ball++;
     emit(G, 'ballend', { bonus: G.bonus, x: G.bonusX, pts, again, last: G.ball > BALLS }); G.bonus = 0; G.bonusX = 1; G.pfx = 1; G.pfxT = 0; G.streak = 0; G.tilt = 0;
     if (G.ball > BALLS) { G.phase = 'lost'; emit(G, 'lost', {}); return; }
     G.swaps = m.swaps; emit(G, 'ballup', { ball: G.ball, again });
@@ -136,24 +137,25 @@ export function act(G, c) {
         emit(G, 'nudge', { d: c.d || 1, warn: G.tilt }); shuffle(G, 'nudge'); return { ok: true };
     }
     if (c.t === 'plunge') {
-        if (G.charge < CHARGE.full) return no('Clear tokens to charge the plunger.'); const n = G.charge >= CHARGE.max ? 2 : 1; G.charge -= n * CHARGE.full; launch(G, Math.max(0, Math.min(1, c.power)), n); return { ok: true };
+        if (G.charge < CHARGE.full) return no('Clear tokens to charge the plunger.'); const n = G.charge >= CHARGE.max ? 2 : 1; G.pre = null; const pre = JSON.stringify(serialize(G)); G.charge -= n * CHARGE.full; launch(G, Math.max(0, Math.min(1, c.power)), n); G.pre = pre; return { ok: true };
     }
     return no('');
 }
 /** End of game: the machine draws a number. If it matches your last two digits you get a ball back. The cat leans on it a little. */
 function theMatch(G) {
     if (G.phase !== 'lost' || G.matched) return no(''); G.matched = true; const mine = Math.floor(G.score / 10) % 10, luck = G.rng() < 0.35, draw = luck ? mine : (mine + G.rng.int(1, 9)) % 10;
-    emit(G, 'match', { mine: mine * 10, draw: draw * 10, won: luck }); if (luck) { G.ball = BALLS; G.phase = 'idle'; G.swaps = machine(G.m).swaps; emit(G, 'ballup', { ball: G.ball, again: true }); if (!moves(G).length) shuffle(G); } return { ok: true, won: luck };
+    emit(G, 'match', { mine: mine * 10, draw: draw * 10, won: luck }); if (luck) { G.ball = BALLS; G.phase = 'idle'; G.swaps = rule(G).swaps; emit(G, 'ballup', { ball: G.ball, again: true }); if (!moves(G).length) shuffle(G); } return { ok: true, won: luck };
 }
 
 /** Real time, while the ball is in play. inp: { l, r, nudge }. */
 export function step(G, inp, dt) {
     if (G.phase !== 'ball') return; stepBall(G, inp, dt);
     if (!G.balls.length) {
-        const hits = G.run.hits; note(G, 'ball', hits); G.phase = 'idle'; G.run = null; G.chain = Math.floor(hits / 8); G.fired = true; G.auto = true; emit(G, 'drain', { hits, combo: G.combo });
+        const { hits, shots } = G.run; G.bestRun = Math.max(G.bestRun, hits); G.bestShots = Math.max(G.bestShots, shots); note(G, 'ball', hits); G.phase = 'idle'; G.run = null; G.pre = null; G.combo = 0; G.called = 0; G.chain = Math.floor(hits / 10); G.fired = true; G.auto = true; emit(G, 'drain', { hits, shots, best: G.bestRun });
         resolve(G, true); settle(G, false);
     }
 }
 
-export function serialize(G) { const { rng, events, balls, flip, run, ...rest } = G; return JSON.parse(JSON.stringify({ ...rest, phase: G.phase === 'ball' ? 'idle' : G.phase, rngState: rng.state() })); }
-export function deserialize(d) { if (!d || d.v !== 1 || !machine(d.m)) throw new Error('unknown save version'); const { rngState, ...rest } = JSON.parse(JSON.stringify(d)); const G = { ...rest, rng: makeRng(0), events: [], balls: [], flip: null, run: null }; G.rng.setState(rngState); return G; }
+/** A live ball can't be saved, so a game saved mid-run is the game as it was before the plunger went, with the pull refunded. */
+export function serialize(G) { if (G.phase === 'ball' && G.pre) return JSON.parse(G.pre); const { rng, events, balls, flip, run, pre, ...rest } = G; return JSON.parse(JSON.stringify({ ...rest, phase: G.phase === 'ball' ? 'idle' : G.phase, rngState: rng.state() })); }
+export function deserialize(d) { if (!d || d.v !== 2 || !machine(d.m)) throw new Error('unknown save version'); const { rngState, ...rest } = JSON.parse(JSON.stringify(d)); const G = { ...rest, rng: makeRng(0), events: [], balls: [], flip: null, run: null }; G.rng.setState(rngState); return G; }
