@@ -96,7 +96,7 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 90, 80, 97, 80, 87, 60, 97 and 93% of the time, in order (30 seeds). Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 90, 80, 97, 80, 87, 73, 97 and 93% of the time, in order (30 seeds). Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 

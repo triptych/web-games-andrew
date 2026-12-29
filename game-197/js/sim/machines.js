@@ -62,11 +62,11 @@ export const MACHINES = [
         missions: [{ name: 'WHO INVITED YOU', goals: [{ k: 'boo', n: 14 }] }, { name: 'ONE LUMP OR TWO', goals: [{ k: 'saucer', n: 3 }] }, { name: 'THE WITCHING HOUR', goals: [{ k: 'boo', n: 28 }, { k: 'toy', n: 2 }] }],
     },
     {
-        id: 'moon', feats: ['magnet4', 'lanes', 'run40'], stars: [24e6, 48e6], name: 'Moon Mice', year: 1988, swaps: 8, colors: [0, 1, 2, 3, 5], feed: 1, need: 13, up: true,
+        id: 'moon', feats: ['magnet4', 'lanes', 'run40'], stars: [24e6, 48e6], name: 'Moon Mice', year: 1988, swaps: 9, colors: [0, 1, 2, 3, 5], feed: 1, need: 13, up: true,
         toy: { name: 'Captain Crumb', does: 'launches a free three-ball multiball' }, mode: 'launch', tokens: ['rockets', 'cheese', 'cacti', 'planets', 'saucers', 'helmets'],
         blurb: 'No gravity to speak of, so tokens fall up. Charge a magnet, then tap it.',
         trick: 'lowg', toyAt: [6.05, 4], ballTip: 'Half the gravity, twice the hang time.', map: ['##...##', '#.....#', '.....~~', '.M...~~', '.....~~', '.....~~', '#.M...#', '##...##'],
-        missions: [{ name: 'POWER TO THE COILS', goals: [{ k: 'magnet', n: 2 }] }, { name: 'ONE SMALL STEP', goals: [{ k: 'ball', n: 48 }] }, { name: 'CHEESE RUN', goals: [{ k: 'color', c: 1, n: 46 }, { k: 'toy', n: 3 }] }],
+        missions: [{ name: 'POWER TO THE COILS', goals: [{ k: 'magnet', n: 2 }] }, { name: 'ONE SMALL STEP', goals: [{ k: 'ball', n: 48 }] }, { name: 'CHEESE RUN', goals: [{ k: 'color', c: 1, n: 40 }, { k: 'toy', n: 3 }] }],
     },
     {
         id: 'dragon', low: 'bridge', feats: ['egg8', 'shots3', 'calm'], stars: [18e6, 32e6], name: 'Dragon Drop', year: 1989, swaps: 9, colors: [0, 1, 2, 3, 4], feed: 0, need: 13, eggs: 2,
