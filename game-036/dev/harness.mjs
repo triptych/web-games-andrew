@@ -30,7 +30,9 @@ export async function openPage(browser, { seed = 'tour', width = 1280, height = 
     page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
     page.on('pageerror', (e) => page.errors.push(e.message));
     await page.goto(`${BASE}/game-036/?debug=1&seed=${encodeURIComponent(seed)}${query}`);
-    await page.waitForFunction(() => window.__debugRenderer?.stats.frames > 2 && !document.getElementById('start-btn').disabled, null, { timeout: 30000 });
+    // A page that has already thrown will never be ready: say so now instead of timing out.
+    const died = new Promise((_, no) => page.on('pageerror', (e) => no(new Error(`page crashed: ${e.message}`)))); died.catch(() => {});
+    await Promise.race([died, page.waitForFunction(() => window.__debugRenderer?.stats.frames > 2 && !document.getElementById('start-btn').disabled, null, { timeout: 30000 })]);
     if (start) {
         await page.click('#start-btn');
         await page.waitForTimeout(300);
@@ -48,6 +50,7 @@ export const goTo = (page, v) => page.evaluate((v) => {
     if (v.bench !== undefined) { const b = w.benches[v.bench]; x = b.x; z = b.z; cam.yaw = Math.PI - b.rot; }
     else if (v.cave !== undefined) { const p = w.cavePath[v.cave], q = w.cavePath[v.cave + (v.back ? -3 : 3)]; x = p.x; z = p.z; y = p.y + 1.7; cam.yaw = Math.atan2(q.x - x, -(q.z - z)); }
     else if (v.trail !== undefined) { const t = w.trails[v.trail], i = Math.floor(t.length * (v.f ?? 0.5)); x = t[i].x; z = t[i].z; cam.yaw = Math.atan2(t[i + 1].x - x, -(t[i + 1].z - z)); }
+    else if (v.sign !== undefined) { const q = w.signs[v.sign]; x = q.x + 1.6; z = q.z + 1.9; cam.yaw = Math.atan2(q.x - x, -(q.z - z)); }
     else if (s?.at) { [x, z] = s.at(v.lx ?? 0, v.lz ?? 12); if (v.in) y = s.y + 1.7; cam.yaw = Math.atan2(s.x - x, -(s.z - z)); }
     else if (s) { x = s.door[0]; z = s.door[1]; cam.yaw = Math.atan2(s.x - x, -(s.z - z)); }
     else if (v.region) { const p = w.regionMap.points.find((q) => q.type === v.region); x = p.x; z = p.z; cam.yaw = 0; }

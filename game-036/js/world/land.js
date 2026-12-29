@@ -45,7 +45,8 @@ export class Land {
     /** Level a round patch to height y: flat inside r0, blended back to the hill by r1. */
     pad(x, z, r0, r1, y = this.h(x, z), strength = 1, keep = true) {
         this._disc(x, z, r1, (k, d) => {
-            const w = (1 - smooth((d - r0) / (r1 - r0))) * strength;
+            // A straight ramp rather than an S: a rounded lip would hide the building from below.
+            const t = Math.max(0, Math.min(1, (d - r0) / (r1 - r0))), w = (1 - t * (1.25 - 0.25 * t)) * strength;
             this.height[k] += (y - this.height[k]) * w;
             if (keep && d < r0) this.keep[k] = 1;
         });
@@ -160,7 +161,7 @@ export class Land {
         const M = 512, N = MAP_N, S = (LAND_HALF * 2) / M;
         const { rm, noise } = this;
         // Half resolution is enough for colour; the shader's noise supplies the fine edges.
-        const lo = new Float32Array(M * M * 4);
+        const lo = new Float32Array(M * M * 4), kd = new Uint8Array(M * M);
         const GRASS = { shore: 0.1, forest: 0.55, cave: 0.5, lighthouse: 0.8, cemetery: 0.8, garden: 0.85, ruins: 0.7, library: 0.9, museum: 0.9, meadow: 1 };
         for (let j = 0, o = 0; j < M; j++) for (let i = 0; i < M; i++, o += 4) {
             const x = (i + 0.5) * S - LAND_HALF, z = (j + 0.5) * S - LAND_HALF, k = this._k(x, z), h = this.h(x, z);
@@ -171,7 +172,7 @@ export class Land {
             const n = noise.fbm(x, z, 3, 0.09, 0.55) - 0.5;
             // Leaf litter where the wood is thick.
             const sl = this._slope(x, z), rock = smooth((sl + n * 0.4 - 0.82) / 0.3);
-            mix(142 + n * 60, 134 + n * 55, 114 + n * 50, rock); gr *= 1 - rock;
+            mix(124 + n * 60, 118 + n * 55, 104 + n * 50, rock); gr *= 1 - rock;
             const sand = 1 - smooth((h - 1.5 - n * 2.6) / 1.5);
             mix(222 + n * 26, 203 + n * 26, 154 + n * 24, sand); gr *= 1 - sand;
             const damp = 1 - smooth((h - 0.12) / 0.5);
@@ -181,16 +182,18 @@ export class Land {
             const tr = smooth((this.wear[k] - 0.45 + n * 0.3) / 0.35);
             mix(158 + n * 50, 132 + n * 46, 92 + n * 40, tr * 0.9); gr *= 1 - tr;
             if (this.keep[k] === 1 && this.wear[k] < 0.4 && wet < 0.4) gr *= 0.55;
+            kd[o >> 2] = tr > 0.5 || wet > 0.72 ? 1 : sand > 0.5 ? 2 : rock > 0.5 ? 3 : 0;
             if (this.bare && this.bare(x, z)) gr = 0;
             lo[o] = r; lo[o + 1] = g; lo[o + 2] = b; lo[o + 3] = gr;
         }
-        const alb = this.alb = new Uint32Array(N * N), grass = this.grass = new Uint8Array(N * N), ao = this._ao();
+        const alb = this.alb = new Uint32Array(N * N), grass = this.grass = new Uint8Array(N * N), kind = this.kind = new Uint8Array(N * N), ao = this._ao();
         for (let y = 0, k = 0; y < N; y++) for (let x = 0; x < N; x++, k++) {
             const u = Math.max(0, Math.min(M - 1.001, x / 2 - 0.25)), v = Math.max(0, Math.min(M - 1.001, y / 2 - 0.25)), i = u | 0, j = v | 0, a = u - i, c = v - j, o = (j * M + i) * 4;
             const L = (q) => (lo[o + q] * (1 - a) + lo[o + 4 + q] * a) * (1 - c) + (lo[o + M * 4 + q] * (1 - a) + lo[o + M * 4 + 4 + q] * a) * c;
             const s = 1 - ao[k] / 255;
             const cl = (t) => (t < 0 ? 0 : t > 255 ? 255 : t) | 0;
             alb[k] = cl(L(0) * s) | (cl(L(1) * s) << 8) | (cl(L(2) * s) << 16);
+            kind[k] = kd[(y >> 1) * M + (x >> 1)];
             grass[k] = cl(L(3) * 255 * (1 - ao[k] / 400));
         }
         // Lamplight pools for the night.
@@ -275,6 +278,7 @@ export class Land {
             if (sl > 0.7) { p = 0.3; kinds = [['rock', 1]]; }
             if (r > p) continue;
             const kind = pick(kinds) || kinds[0][0], v = 1 + ((rng() * 4) | 0);
+            if (kind === 'rock' && this.wear[k] > 0.05) continue;      // people kick stones off a path
             const s = kind === 'rock' ? 0.35 + rng() ** 3 * (sl > 0.5 ? 2.6 : 1.7) : 0.7 + rng() * 0.6;
             put(kind === 'log' || kind === 'drift' || kind === 'shell' ? kind : kind + v, x, z, s, kind === 'rock' ? 0.12 * s : 0.03);
             if (kind === 'rock' && s > 0.9) this.solids.push({ x, z, r: 0.75 * s, h: 0.8 * s });

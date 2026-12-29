@@ -126,6 +126,20 @@ export function buildMuseum() {
     return b;
 }
 
+/** A signpost whose boards point the way each trail leaves. `turns` are bearings (0 = +Z). */
+export function buildSign(turns) {
+    const m = makeMesh(), W = [[172, 138, 96], [160, 126, 86], [180, 148, 106]];
+    cyl(m, 0.065, 0.055, 1.95, 7, WOOD_DARK, 0, -0.2, 0); mergeMesh(m, mats(buildCone(0.09, 0.1, 7, WOOD_DARK), 0), 0, 1.8, 0);
+    turns.forEach((t, i) => {
+        const b = makeMesh(), y = 1.58 - i * 0.27, c = W[i % 3], q = [[-0.1, 0.12], [-0.86, 0.12], [-1.04, 0], [-0.86, -0.12], [-0.1, -0.12]];
+        for (const s of [0.025, -0.025]) { const k = b.verts.length; for (const [z, h] of q) b.verts.push([s, h, -z]); for (const [p, r] of [[1, 2], [2, 3], [3, 4]]) b.tris.push(s > 0 ? [k, k + r, k + p, c, 0] : [k, k + p, k + r, c, 0]); }
+        for (let e = 0; e < 5; e++) { const n = (e + 1) % 5; b.tris.push([e, n, n + 5, c.map((v) => v * 0.75), 0], [e, n + 5, e + 5, c.map((v) => v * 0.75), 0]); }
+        for (const z of [0.3, 0.44, 0.58, 0.72]) for (const s of [1, -1]) box(b, 0.004, 0.05 + ((z * 100) % 7) * 0.008, 0.075, [92, 66, 44], 0.028 * s, 0, z);   // carved letters, from a distance
+        mergeMesh(m, b, 0.06 * Math.cos(t), y, -0.06 * Math.sin(t), t);
+    });
+    return m;
+}
+
 /** The lighthouse, with a stair winding up the outside to a gallery you can stand on. */
 export const TOWER = { r: 2.5, r1: 1.75, h: 15.5, stairIn: 2.35, stairOut: 3.75, turns: 2.25, gallery: 4.0 };
 export function buildLighthouse() {

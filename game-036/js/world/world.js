@@ -9,7 +9,7 @@ import { Fauna } from './fauna.js';
 import { generateCavePath, buildCaveTunnel, buildCrystalCluster } from './cave.js';
 import * as S from './structures.js';
 import { makeRng } from './noise.js';
-import { makeMesh, mergeMesh } from '../engine/mesh.js';
+import { makeMesh, mergeMesh, buildBlob } from '../engine/mesh.js';
 import { compileMesh, LAND_HALF, MAP_N, MAT } from '../engine/raster.js';
 import { ISLAND_RADIUS } from '../config.js';
 import { PROTO_ID } from './protos.js';
@@ -36,6 +36,7 @@ export class World {
         for (const s of Object.values(this.sites)) land._disc(s.door[0], s.door[1], 5.5, (k) => { land.keep[k] = 1; });
         land.plant();
         this._dress();
+        this._sightlines();
         // Nothing grows through floors, stairs or basins.
         const { library: a, museum: b, lighthouse: c, garden: g } = this.sites;
         land.bare = (x, z) => { for (const [s, w, d0, d1] of [[a, 7, -5.4, 6], [b, 8, -6.4, 9]]) { const [u, v] = s.local(x, z); if (Math.abs(u) < w && v > d0 && v < d1) return true; } return Math.hypot(x - c.x, z - c.z) < 5 || Math.hypot(x - g.x, z - g.z) < 3; };
@@ -103,7 +104,7 @@ export class World {
         const lat = (x, z) => [(x - p.x) * dir[0] + (z - p.z) * dir[1], Math.abs(-(x - p.x) * dir[1] + (z - p.z) * dir[0])];
         // The hill over the tunnel, then a level approach cut in front of it.
         for (let i = 2; i < path.length; i++) { const q = path[i], top = q.y + q.r * (q.r > 4 ? 0.85 : 1.15) + 2.4; land._disc(q.x, q.z, q.r + 12, (k, d) => { const t = top - Math.max(0, d - q.r - 1.5) ** 1.5 * 0.4; if (land.height[k] < t) land.height[k] = t; if (d < 9) land.wear[k] = 0; }); }
-        land._disc(p.x, p.z, 20, (k, d, x, z) => { const [s, a] = lat(x, z); if (s > 0.9 || s < -14) return; const w = (1 - Math.max(0, Math.min(1, (a - 3) / 4))) * (1 - Math.max(0, (-s - 6) / 8)); land.height[k] += (y - land.height[k]) * w; if (w > 0.4) land.keep[k] = 1; });
+        land._disc(p.x, p.z, 20, (k, d, x, z) => { const [s, a] = lat(x, z); if (s > (a > 2.9 ? 6 : 0.9) || s < -14) return; const w = (s > 0.9 ? 1 - (s - 0.9) / 5.1 : 1) * (1 - Math.max(0, Math.min(1, (a - 3) / 8))) * (1 - Math.max(0, (-s - 6) / 8)); land.height[k] += (y - land.height[k]) * w; if (w > 0.4) land.keep[k] = 1; });
         this.hole = [p.x, p.z, dir[0], dir[1]];
         // Solid ground under the threshold, where the hillside was opened.
         { const q = makeMesh(), [dx, dz] = dir, v = (s, a) => [p.x + dx * s - dz * a, y - 0.03, p.z + dz * s + dx * a]; q.verts.push(v(-1.6, -3.4), v(-1.6, 3.4), v(3.6, 3.4), v(3.6, -3.4)); q.tris.push([0, 2, 1, [124, 110, 86], MAT.ROCK], [0, 3, 2, [124, 110, 86], MAT.ROCK]); if ((q.verts[2][0] - q.verts[0][0]) * (q.verts[1][2] - q.verts[0][2]) - (q.verts[2][2] - q.verts[0][2]) * (q.verts[1][0] - q.verts[0][0]) > 0) q.tris = q.tris.map(([a, b, c, k, m]) => [a, c, b, k, m]); this.statics.push({ mesh: compileMesh(q), x: 0, y: 0, z: 0, rot: 0 }); }
@@ -121,12 +122,15 @@ export class World {
             this.caveLamps.push([x, q.y + s, z, color[0] / 270, color[1] / 270, color[2] / 270, 0.14 / s]);
         }
         // A still pool in the chamber.
-        const c = path[35], pool = makeMesh(); mergeMesh(pool, { verts: [[0, 0, 0], ...Array.from({ length: 18 }, (_, i) => [Math.sin(i / 18 * 6.283) * (2.3 + (i % 3) * 0.25), 0, Math.cos(i / 18 * 6.283) * (2.1 + (i % 4) * 0.2)])], tris: Array.from({ length: 18 }, (_, i) => [0, i + 1, (i + 1) % 18 + 1, [60, 170, 190], MAT.GLOW]) });
-        for (const t of pool.tris) { const v = 0.95 + rng() * 0.1; t[3] = [38 * v, 128 * v, 150 * v]; }
+        const c = path[35], pool = makeMesh(); mergeMesh(pool, { verts: [[0, 0, 0], ...Array.from({ length: 18 }, (_, i) => [Math.sin(i / 18 * 6.283) * 2.75, 0, Math.cos(i / 18 * 6.283) * 2.6])], tris: Array.from({ length: 18 }, (_, i) => [0, i + 1, (i + 1) % 18 + 1, [60, 170, 190], MAT.GLOW]) });
+        for (const t of pool.tris) { const v = 0.95 + rng() * 0.1; t[3] = [38 * v, 128 * v, 150 * v]; t[4] = MAT.POOL; }
         this.statics.push({ mesh: compileMesh(pool), x: c.x, y: c.y + 0.07, z: c.z, rot: 0 }); this.caveLamps.push([c.x, c.y + 0.5, c.z, 0.25, 0.75, 0.9, 0.12]);
         this.cavePool = c;
+        { const rim = makeMesh(); for (let i = 0; i < 30; i++) { const a = i / 30 * 6.283 + rng() * 0.1, r = 2.62 + rng() * 0.3, s = 0.28 + rng() * 0.34, g = 122 + rng() * 34, b = buildBlob(0.8 * s, 1, [g, g * 0.96, g * 0.92], 0.16, rng); for (const v of b.verts) v[1] *= 0.7; for (const t of b.tris) t[4] = MAT.CAVE; mergeMesh(rim, b, Math.sin(a) * r, 0.1, Math.cos(a) * r); } this.statics.push({ mesh: compileMesh(rim), x: c.x, y: c.y, z: c.z, rot: 0 }); }
         // Boulders framing the mouth.
-        this._mouth = () => { for (let i = 0; i < 15; i++) { const a = -0.35 + i / 14 * 3.84, r = 3.05 + rng() * 0.45, h = Math.sin(a) * r * 1.02 + 1, o = Math.cos(a) * r, s = 1 + rng() * 0.75, k = 0.3 + rng() * 0.9; land.props.push(this._pid('rock' + (1 + (i % 4))), p.x + dir[0] * k - dir[1] * o, y + h - 0.7 * s, p.z + dir[1] * k + dir[0] * o, rng() * 6, s * 1.25); } };
+        this._mouth = () => { for (let i = 0; i < 15; i++) { const a = -0.35 + i / 14 * 3.84, r = 3.05 + rng() * 0.45, h = Math.sin(a) * r * 1.02 + 1, o = Math.cos(a) * r, s = 1 + rng() * 0.75, k = 0.3 + rng() * 0.9; land.props.push(this._pid('rock' + (1 + (i % 4))), p.x + dir[0] * k - dir[1] * o, y + h - 0.7 * s, p.z + dir[1] * k + dir[0] * o, rng() * 6, s * 1.25); }
+            // Bury the cut edges of the hill on both sides: broken rock, ferns, a bush or two.
+            for (const q of [-1, 1]) for (let i = 0; i < 16; i++) { const o = q * (3.9 + rng() * 5.2), k = -0.8 + rng() * 2.6, x = p.x + dir[0] * k - dir[1] * o, z = p.z + dir[1] * k + dir[0] * o, n = i < 9 ? 'rock' : i < 13 ? 'fern' : 'bush', s = n === 'rock' ? 1.3 + rng() * 1.5 : 1.1 + rng() * 0.5; land.props.push(this._pid(n + (1 + (i % 4))), x, this.h(x, z) - (n === 'rock' ? 0.45 * s : 0.05), z, rng() * 6, s); } };
     }
 
     _streams() {
@@ -149,8 +153,8 @@ export class World {
         // Join every place to its nearest neighbour already on the network, then add two loops.
         const { land } = this, nodes = Object.values(this.sites).map((s) => ({ s, x: s.door[0], z: s.door[1] })), on = [nodes[0]], off = nodes.slice(1);
         this.trails = [];
-        const S = this.sites; land.avoid = [[S.library.x, S.library.z, 9.3], [S.museum.x, S.museum.z, 11.2], [S.lighthouse.x, S.lighthouse.z, 6], [...S.lighthouse.at(-8.5, -3), 5], [S.garden.x, S.garden.z, 10.6], [S.ruins.x, S.ruins.z, 11.5], [S.cemetery.x, S.cemetery.z, 11.5], ...this.cavePath.filter((_, i) => i % 3 === 0).map((p) => [p.x, p.z, p.r + 3])];
-        const lay = (a, b) => { const r = land.route(a, b); if (r) { land.tread(r); this.trails.push(r); } };
+        const S = this.sites; land.avoid = [[S.library.x, S.library.z, 9.3], [S.museum.x, S.museum.z, 11.2], [S.lighthouse.x, S.lighthouse.z, 6], [...S.lighthouse.at(-8.5, -3), 5], [S.garden.x, S.garden.z, 10.6], [S.ruins.x, S.ruins.z, 14], [S.cemetery.x, S.cemetery.z, 11.5], ...this.cavePath.filter((_, i) => i % 3 === 0).map((p) => [p.x, p.z, p.r + 3])];
+        const lay = (a, b) => { const r = land.route(a, b); if (r) { r.from = a.s.name; r.to = b.s.name; land.tread(r); this.trails.push(r); } };
         while (off.length) { let best = [1e9]; for (const a of on) for (const b of off) { const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < best[0]) best = [d, a, b]; } lay(best[1], best[2]); off.splice(off.indexOf(best[2]), 1); on.push(best[2]); }
         const far = []; for (const a of nodes) for (const b of nodes) if (a !== b && a.s.name < b.s.name) far.push([Math.hypot(a.x - b.x, a.z - b.z), a, b]);
         far.sort((a, b) => a[0] - b[0]); for (const i of [nodes.length + 1, nodes.length + 5]) if (far[i]) lay(far[i][1], far[i][2]);
@@ -186,8 +190,43 @@ export class World {
         { const [x, z] = s.garden.at(-5.4, 0); this.benches.push({ x, z, rot: s.garden.rot + 1.571, y: s.garden.y }); const [a, b] = s.pier.at(0, 0); this.benches.push({ x: a - Math.sin(s.pier.rot) * 4 - Math.cos(s.pier.rot) * 3, z: b - Math.cos(s.pier.rot) * 4 + Math.sin(s.pier.rot) * 3, rot: s.pier.rot, y: 0 }); }
         for (const b of this.benches) { this._clear(b.x + Math.sin(b.rot) * 3, b.z + Math.cos(b.rot) * 3, 4); b.y = this.h(b.x, b.z); put('bench', b.x, b.z, b.rot, 1, 0.02, 0.55); land.shade.push([b.x, b.z, 1.2, 80]); }
         // Cairns where trails begin, signposts at the doors of the island's quieter places.
-        for (const n of ['stones', 'cave', 'camp', 'ruins']) { const d = s[n].door; put('cairn', d[0] + 2.3, d[1] + 0.8, 0, 0.75, 0.05, 0.4); }
-        for (const n of ['lighthouse', 'garden', 'cemetery', 'pier']) { const d = s[n].door; put('sign', d[0] + 2.2, d[1] + 0.6, rng() * 6, 1, 0.05, 0.12); }
+        for (const n of ['stones', 'camp', 'ruins']) { const d = s[n].door; put('cairn', d[0] + 2.3, d[1] + 0.8, 0, 0.75, 0.05, 0.4); }
+        this._signs();
+    }
+
+    /** A signpost at each place's door, off the path, one board for every trail that leaves. */
+    _signs() {
+        this.signs = [];
+        for (const [name, s] of Object.entries(this.sites)) {
+            const [dx, dz] = s.door, ways = [];
+            for (const t of this.trails) for (const [end, other, i] of [[t.from, t.to, 4], [t.to, t.from, t.length - 5]]) if (end === name && ways.length < 4 && !ways.some((w) => w.to === other)) { const p = t[Math.max(0, Math.min(t.length - 1, i))]; ways.push({ to: other, turn: Math.atan2(p.x - dx, p.z - dz) }); }
+            if (!ways.length) continue;
+            // Stand where nobody walks and nothing is hidden: beside the door, never in front of it.
+            let best = null, bs = 1e9; const out = Math.atan2(s.x - dx, s.z - dz);
+            for (let i = 0; i < 24; i++) for (const r of [2.6, 3.4, 4.2]) { const a = i * 0.2618, x = dx + Math.sin(a) * r, z = dz + Math.cos(a) * r, k = this.land._k(x, z); const c = this.land.wear[k] * 6 + (this.solidAt2(x, z, 0.9) ? 9 : 0) + Math.max(0, Math.cos(a - out)) ** 6 * 5 + Math.max(0, -Math.cos(a - out)) ** 6 * 5 + Math.abs(this.h(x, z) - this.h(dx, dz)) * 2 + (this.h(x, z) < 0.5 ? 9 : 0) + r * 0.3 + (this.benches.some((b) => Math.hypot(b.x + Math.sin(b.rot) * 2 - x, b.z + Math.cos(b.rot) * 2 - z) < 2.6) ? 9 : 0) + (this.land.keep[k] === 1 && this.land.wear[k] > 0.3 ? 4 : 0); if (c < bs) { bs = c; best = [x, z]; } }
+            const [x, z] = best, y = this.h(x, z); this.statics.push({ mesh: compileMesh(S.buildSign(ways.map((w) => w.turn))), x, y, z, rot: 0 }); this.land.solids.push({ x, z, r: 0.12 }); this.signs.push({ x, y, z, ways }); this.land.shade.push([x, z, 0.5, 60]);
+        }
+    }
+    solidAt2(x, z, r) { return this.land.solids.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + r); }
+
+    /**
+     * Choose where the walk begins and open the view from there, and from a few points along the
+     * trails, to the lighthouse: trees that stand in the line are left out.
+     */
+    _sightlines() {
+        const L = this.sites.lighthouse, top = L.y + 14, C = this.land.canopy, spots = [];
+        for (const t of this.trails) for (let i = 2; i < t.length - 2; i++) {
+            const { x, z } = t[i], h = this.h(x, z), d = Math.hypot(x - L.x, z - L.z); if (h < 2.5 || d < 50 || d > 200) continue;
+            let open = true; for (let k = 1; k < 40 && open; k++) { const u = k / 40; if (h + 1.7 + (top - 3 - h - 1.7) * u < this.h(x + (L.x - x) * u, z + (L.z - z) * u) + 0.3) open = false; }
+            if (!open) continue;
+            const ux = (L.x - x) / d, uz = (L.z - z) / d; let trees = 0; const hit = [];
+            for (let c = 0; c < C.length; c += 5) { const s = (C[c] - x) * ux + (C[c + 2] - z) * uz, w = Math.abs((C[c] - x) * uz - (C[c + 2] - z) * ux); if (s > -1 && s < d - 6 && w < C[c + 3] + 1 + s * 0.03 && C[c + 1] + C[c + 4] > h + 1.7 + (top - 9 - h) * s / d) { trees++; hit.push([C[c], C[c + 2]]); } }
+            const site = Object.values(this.sites).some((s) => Math.hypot(s.x - x, s.z - z) < 24), slope = this.land._slope(x, z);
+            spots.push({ x, z, yaw: Math.atan2(ux, -uz), hit, s: trees * 0.9 + slope * 22 + Math.abs(d - 100) * 0.05 + (site ? 14 : 0) - Math.min(14, h) * 0.5 });
+        }
+        spots.sort((a, b) => a.s - b.s); this.spawn = spots[0] || null; const kept = [];
+        for (const p of spots) { if (kept.length > 5) break; if (p.hit.length > 14 || kept.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 40)) continue; kept.push(p); for (const [x, z] of p.hit) this._clear(x, z, 0.6); }
+        if (this.spawn) { const p = this.spawn; this._clear(p.x + Math.sin(p.yaw) * 3.4, p.z - Math.cos(p.yaw) * 3.4, 3.6); }
     }
 
     _near(x, z) { const c = this.land.canopy; for (let i = 0; i < c.length; i += 5) if (Math.abs(c[i] - x) < 4 && Math.abs(c[i + 2] - z) < 4) return true; return false; }
@@ -207,6 +246,8 @@ export class World {
 
     // ---------- questions ----------
     *solidsNear(x, z) { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = this.solidGrid.get((i + a) * 1000 + j + b); if (l) yield* l; } }
+    /** Drips into the cave pool, as [x, z, 0, age] three times over. The same clock drives their sound. */
+    drips(t, out = new Float32Array(12)) { const c = this.cavePool, P = 1.7; for (let i = 0; i < 3; i++) { const n = Math.floor(t / P) - i, h = Math.sin(n * 91.7) * 43758.5, g = Math.sin(n * 47.3) * 24634.6, a = (h - Math.floor(h)) * 6.283, r = Math.sqrt(g - Math.floor(g)) * 1.9; out[i * 4] = c.x + Math.sin(a) * r; out[i * 4 + 1] = c.z + Math.cos(a) * r; out[i * 4 + 3] = t - n * P; } return out; }
     solidAt(x, z, r = 0) { for (const s of this.solidsNear(x, z)) if (Math.hypot(s.x - x, s.z - z) < s.r + r) return s; return null; }
     grassAt(x, z) { const s = MAP_N / (LAND_HALF * 2), i = ((x + LAND_HALF) * s) | 0, j = ((z + LAND_HALF) * s) | 0; return i < 0 || j < 0 || i >= MAP_N || j >= MAP_N ? 0 : this.land.grass[j * MAP_N + i]; }
 
@@ -246,6 +287,6 @@ export class World {
     /** Everything a drawing thread needs, as structured-cloneable data. */
     scene() {
         const { land } = this;
-        return { height: land.height, HN, alb: land.alb, grass: land.grass, glow: land.glow, props: new Float32Array(land.props), statics: this.statics, hole: this.hole, canopy: new Float32Array(land.canopy), walls: this.occluders };
+        return { height: land.height, HN, alb: land.alb, grass: land.grass, glow: land.glow, kind: land.kind, props: new Float32Array(land.props), statics: this.statics, hole: this.hole, canopy: new Float32Array(land.canopy), walls: this.occluders };
     }
 }

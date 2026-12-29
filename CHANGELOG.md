@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Island Walker** (game-036) v2.0.0: rebuilt around the walk itself, after a review that played it hard.
+  - **Engine**: the painter's sort is gone. [raster.js](game-036/js/engine/raster.js) scan-converts into a depth buffer, then colours each pixel once, in [worker threads](game-036/js/engine/renderer.js) with adaptive resolution. Still plain JavaScript: no WebGL, no libraries. Open land views went from about 20–30 to 50–57 pictures a second on the same machine.
+  - **The island**: [trails](game-036/js/world/land.js) join every place, buildings stand on level ground, streams cut their beds, and the hills have shelves to stroll on. A library and a museum you can walk into and look out of, a lighthouse with a stair to the gallery, a crystal cave, standing stones, a wreck, a pier, a camp.
+  - **Light and life**: a day that turns to dusk, stars and a sweeping beam; shadows, surf, wind in the grass; deer, rabbits, gulls, flocks, dolphins, fireflies.
+  - **Quiet**: no counters, objectives or toasts. Place names fade in, finds show their lore, the journal keeps notes. Benches let the hours pass. Touch controls, settings and new sound for every surface and place.
+  - **Fixed**: landmarks vanished as you walked up to them (each was built once and lost at the next change of detail); boxes were wound inside out; the cave threw you onto the hillside; most birds flew underground; finishing the collection locked the game; keys stuck when the window lost focus.
+  - **Wayfinding**: signposts whose boards point along the trails and read themselves out when you stand by them.
+  - **Tests**: [simtest](game-036/dev/simtest.mjs), [audiotest](game-036/dev/audiotest.mjs), [browsertest](game-036/dev/browsertest.mjs), a [screenshot tour](game-036/dev/tour.mjs) and a [frame probe](game-036/dev/perf.mjs).
+
 - **Garden of Games** v1.23.0: a design pass on the island (requested by the owner).
   - **The Ring Walk**: a paved loop that crosses every genre path between two pairs of statues and passes the front of every set piece. Before, each path was a dead end and no set piece had a way to it. [layout.js](garden/js/layout.js) plots it, [terrain.js](garden/js/terrain.js) beds it into the land, and [walks.js](garden/js/walks.js) adds stepping stones, paved links, fingerposts, lamps and flowers. It is on the map, and automatic walks use it when it is the shorter way.
   - **Look**: copper roofs and the Great Gear are verdigris and bronze instead of near black (their colours were converted to linear twice), trees vary in green, grass is denser near you, the ground has a finer grain, and the hub's paving matches the paths' in size.

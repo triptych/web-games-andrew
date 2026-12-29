@@ -45,3 +45,25 @@ export const STARS = new Float32Array(512 * 512);
     const rng = makeRng(404);
     for (let i = 0; i < 900; i++) STARS[(rng() * STARS.length) | 0] = 70 + rng() * rng() * 185;
 }
+
+/**
+ * Close-up ground, 1 cm a texel, as brightness around 0: four 256×256 tiles (turf, trodden earth,
+ * sand, bare rock) and two half-size copies of each for farther off, so it never shimmers.
+ */
+export const TURF = 0, EARTH = 1, SAND = 2, STONE = 3;
+const detail0 = new Float32Array(65536 * 4);
+{
+    const rng = makeRng(909), at = (k, x, y) => k * 65536 + ((y & 255) << 8 | (x & 255));
+    const grit = tile(256, 64, 2, 0.8, 61), lump = tile(256, 16, 3, 0.6, 62);
+    for (let i = 0; i < 65536; i++) { detail0[i] = lump[i] * 0.16 - 0.06; detail0[65536 + i] = grit[i] * 0.12 + lump[i] * 0.16; detail0[131072 + i] = grit[i] * 0.09; detail0[196608 + i] = grit[i] * 0.1 + lump[i] * 0.2; }
+    // Turf: thousands of short strokes, each with a lit side and a shaded one.
+    for (let n = 0; n < 5200; n++) { let x = rng() * 256, y = rng() * 256; const a = rng() * 6.283, l = 5 + rng() * 11, v = (rng() - 0.45) * 0.5, dx = Math.cos(a), dy = Math.sin(a); for (let t = 0; t < l; t++) { const k = v * (0.45 + 0.55 * t / l); detail0[at(0, x, y)] = k; detail0[at(0, x + 1, y)] = detail0[at(0, x + 1, y)] * 0.5 - 0.07; x += dx; y += dy; } }
+    // Earth: pebbles with a bright crown and a shadow; a few twigs. Sand: wind ripples and shell grit.
+    const stone = (k, r, v) => { const x = rng() * 256, y = rng() * 256; for (let j = -r - 2; j <= r + 2; j++) for (let i = -r - 2; i <= r + 2; i++) { const d = Math.hypot(i, j * 1.25) / r, q = at(k, x + i, y + j); if (d < 1) detail0[q] = v * (1 - d * 0.5) + (-i - j) / r * 0.13; else if (d < 1.45 && i + j > 0) detail0[q] = -0.3; } };
+    for (let n = 0; n < 210; n++) stone(1, 1.5 + rng() ** 3 * 5, (rng() - 0.25) * 0.42);
+    for (let n = 0; n < 90; n++) stone(2, 1 + rng() * 1.4, (rng() - 0.4) * 0.5);
+    for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) detail0[at(2, x, y)] += Math.sin((y + lump[y * 256 + x] * 11) * Math.PI * 2 / 32) * 0.075;
+    for (let n = 0; n < 70; n++) { let x = rng() * 256, y = rng() * 256, a = rng() * 6.283; for (let t = 0; t < 40 + rng() * 60; t++) { detail0[at(3, x, y)] = -0.34; detail0[at(3, x + 1, y + 1)] = 0.14; a += (rng() - 0.5) * 0.5; x += Math.cos(a); y += Math.sin(a); } }
+}
+const halve = (a) => { const o = new Float32Array(a.length), T = new Float32Array(65536); for (let k = 0; k < 4; k++) { for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let s = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s += a[k * 65536 + (((y * 2 + j) & 255) << 8 | ((x * 2 + i) & 255))]; T[y * 256 + x] = s / 4; } o.set(T, k * 65536); } return o; };
+export const DETAIL0 = detail0, DETAIL1 = halve(DETAIL0), DETAIL2 = halve(DETAIL1);

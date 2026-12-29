@@ -543,16 +543,18 @@ const games = [
     {
         id: 'game-036',
         title: 'Island Walker',
-        description: "A first-person walking simulator on a wholly procedural island, rendered by a 3D engine built from scratch — no three.js, no WebGL, just JavaScript transforming and shading triangles into a 2D canvas. Every tree, hill, stream, cave, cloud and building is generated from a seed, so each reload is a new island. Wander the forest, sea cave, lighthouse point, cemetery, garden and ancient ruins to recover 10 lost books and 8 artifacts, then carry them home: the Library's shelves and the Museum's pedestals visibly fill up with everything you return. No enemies, no failing — just exploring.",
+        description: "A first-person walking simulator with nothing you have to do, on an island nobody has walked before: every reload raises a new one. Trails wander between a lit library, a museum with a whale in it, a lighthouse you can climb, a crystal cave, ruins, a garden, a wreck and someone's camp. The sun crosses the sky, dusk comes, the lamps and the campfire light up, and the lighthouse turns. Sit on a bench and let the hours pass. Deer look up, gulls ride the wind, dolphins go by. If you find a book or a keepsake somebody left behind, you can carry it home. No enemies, no failing. All of it is drawn by a 3D engine built from scratch in plain JavaScript \u2014 no three.js, no WebGL \u2014 one pixel at a time, across several worker threads. Mouse and keyboard or touch.",
         icon: '🏝️',
         folder: 'game-036',
-        version: '1.4.1',
+        version: '2.0.0',
         cssClass: 'island-walker',
         genre: 'story',
         tags: [
             { emoji: '🚶', label: 'Exploration' },
             { emoji: '🌱', label: 'Procedural' },
-            { emoji: '🖥️', label: 'Software 3D' }
+            { emoji: '🖥️', label: 'Software 3D' },
+            { emoji: '🌅', label: 'Day and night' },
+            { emoji: '📱', label: 'Touch' }
         ]
     },
     {

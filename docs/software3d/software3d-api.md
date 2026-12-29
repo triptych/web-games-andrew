@@ -5,6 +5,11 @@ walking simulator with a 3D engine written from scratch: no three.js, no WebGL.
 JavaScript transforms, culls, lights and depth-sorts triangles, then fills them
 into a 2D canvas with `Path2D`.
 
+> **Update (game-036 v2.0.0).** The depth-sorted approach described below hit its ceiling: sort errors on every large
+> or intersecting face, and 20–30 fps because Canvas2D path fills dominate. The game now uses its own z-buffer and
+> shades per pixel. See [A z-buffer instead of a sort](#a-z-buffer-instead-of-a-sort) first; the winding, clipping and
+> projection notes still apply, the sorting workarounds do not.
+
 Read this before building another engine-less 3D game. Most of the entries below
 are bugs that cost real debugging time, and every one of them is easy to
 reproduce if you start over from a blank file.
@@ -661,3 +666,37 @@ await page.evaluate(async () => {
 > `/game-036/index` → `/game-036`, and the fallback loads the **root** launcher,
 > whose scripts then throw confusing errors. Use `python -m http.server` for
 > headless testing.
+
+---
+
+## A z-buffer instead of a sort
+
+What replaced the painter's algorithm in game-036 v2.0.0
+([raster.js](../../game-036/js/engine/raster.js), [scene.js](../../game-036/js/engine/scene.js),
+[renderer.js](../../game-036/js/engine/renderer.js)), and what was learned.
+
+**Visibility first, colour second.** Pass one writes only 1/z (`Float32Array`) and a triangle index (`Uint32Array`).
+Pass two colours each pixel once, rebuilding its world position from depth. Overdraw costs one compare, which is what
+makes per-pixel water, fog, ground texture and sky affordable. 1/z is linear in screen space, so it interpolates exactly.
+
+**Many small shading loops beat one big one.** A single loop with a branch per material was 30 to 40% slower, probably because
+the JIT cannot keep that many values in registers. Splitting each row into runs of sky, sea, ground and things, each with its own function, fixed it.
+
+**Share a frame by bands across workers.** Send every worker the island once; after that a frame is a camera, some
+colours and a list of moving things, and what returns is a transferred pixel buffer. No `SharedArrayBuffer`, so no
+special headers. Move the band edges by measured cost, or the band with sky in it sits idle.
+
+**Cull against what is already drawn.** Draw what you stand in, then terrain front to back, then note the farthest depth
+in each 16×16 tile. Testing props' bounding spheres against those tiles cut indoor geometry work by two thirds.
+
+**Noise lookups show their grid.** Nearest-texel noise on the ground reads as pixel blocks. Jittering each coarse lookup
+by the next finer one hides it more cheaply than bilinear filtering.
+
+**The sea needs no mesh.** Each row meets the plane y = 0 at one depth; any pixel farther than that is water, with the
+sea bed's height known from the height grid. Shoreline depth, foam and refraction colour all come from that.
+
+**Check winding with volume.** `buildBox` was inside out from the first version and nobody noticed, because you see a
+box's far inner faces instead. Summing signed tetrahedron volumes over each model finds it in one line.
+
+**Test with feet.** Screenshots of landmarks looked right while walking up to them deleted them. A Node test that walks
+the real player along every trail, stair and tunnel takes three seconds and found trails routed through buildings.

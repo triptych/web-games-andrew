@@ -10,14 +10,14 @@
  */
 import { PROTO_ID } from '../world/protos.js';
 
-const MIN_SCALE = 0.3, MAX_PIXELS = 1.45e6;
+const STEPS = [0.36, 0.45, 0.56, 0.7, 0.85, 1], MAX_PIXELS = 1.45e6;
 
 export class Renderer {
     constructor(canvas, fov) {
         this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false }); this.fov = fov;
-        this.scale = 0.6; this.maxScale = 1; this.frame = 0; this.pending = 0; this.workers = []; this.local = null; this.ready = false;
+        this.step = 2; this.scale = STEPS[2]; this.easy = 0; this.maxScale = 1; this.frame = 0; this.pending = 0; this.workers = []; this.local = null; this.ready = false;
         this.cost = 14; this.stats = { tris: 0, ms: 0, W: 0, H: 0, workers: 0, frames: 0 }; this.detail = 1; this.auto = true;
-        this.onpresent = null;
+        this.onidle = null;            // called the moment the workers are free, so none of them waits for the screen
         this._size();
     }
 
@@ -60,7 +60,7 @@ export class Renderer {
         this._size();
         const dyn = new Float32Array(list.length); for (let i = 0; i < list.length; i++) dyn[i] = i % 6 ? list[i] : PROTO_ID[list[i]];
         const { W, H } = this, k = Math.max(1, this.workers.length), msg = { type: 'frame', frame: ++this.frame, W, H, cam: { x: cam.pos[0], y: cam.pos[1], z: cam.pos[2], yaw: cam.yaw, pitch: cam.pitch }, fov: this.fov, env, dyn, far, mouth, detail: this.detail };
-        this.started = performance.now(); this.pending = k; this.done = null; this.sent = { cam: msg.cam, W, H, env };
+        this.started = performance.now(); this.pending = k; this.sent = { cam: msg.cam, W, H, env };
         const rows = this.cuts.map((c) => Math.round(c * H));
         if (this.local) { const buf = new ArrayBuffer(W * H * 4), t = performance.now(), tris = this.local.draw({ ...msg, y0: 0, y1: H }, new Uint32Array(buf)); this._band({ i: 0, W, H, y0: 0, y1: H, buf, tris, ms: performance.now() - t }); return; }
         this.workers.forEach((w, i) => { const b = this.bufs[i]; this.bufs[i] = null; w.postMessage({ ...msg, i, y0: rows[i], y1: rows[i + 1], buf: b }, b ? [b] : []); });
@@ -69,19 +69,30 @@ export class Renderer {
     _band(b) {
         this.bands[b.i] = b;
         if (--this.pending) return;
+        if (this.done) for (const q of this.done) this.bufs[q.i] = q.buf;      // never shown: a newer one is ready
         const B = this.bands, k = B.length, ms = Math.max(...B.map((q) => q.ms)), wall = performance.now() - this.started;
-        this.done = B; this.stats.ms = ms; this.stats.wall = wall; this.stats.tris = B.reduce((s, q) => s + q.tris, 0); this.stats.W = b.W; this.stats.H = b.H; this.stats.frames++;
+        this.done = B.slice(); this.shown = this.sent; this.stats.ms = ms; this.stats.wall = wall; this.stats.tris = B.reduce((s, q) => s + q.tris, 0); this.stats.W = b.W; this.stats.H = b.H; this.stats.frames++;
         // Rebalance: give each band a height in proportion to how cheap its rows were.
         if (k > 1) { const speed = B.map((q) => (q.y1 - q.y0) / Math.max(0.3, q.ms)), tot = speed.reduce((a, c) => a + c, 0); let at = 0; for (let i = 1; i < k; i++) { at += speed[i - 1] / tot; this.cuts[i] += (Math.max(this.cuts[i - 1] + 0.03, Math.min(1 - (k - i) * 0.03, at)) - this.cuts[i]) * 0.18; } }
         this.cost += (wall - this.cost) * 0.08;
-        if (this.auto && this.stats.frames % 12 === 0 && document.visibilityState === 'visible') {
-            // Below about half size the picture suffers more than the motion gains, so from there on
-            // let frames run longer (still 40 a second) before giving up more detail.
-            const limit = this.scale > 0.52 ? 15.2 : 24;
-            if (this.cost > limit) this.scale = Math.max(MIN_SCALE, this.scale * Math.max(0.86, (limit - 1.8) / this.cost));
-            else if (this.cost < 11.8) this.scale = Math.min(this.maxScale, this.scale * 1.05);
-            this.detail += ((this.scale < 0.42 ? 0.7 : 1) - this.detail) * 0.3;
-        }
+        if (this.auto && document.visibilityState === 'visible') this._adapt(performance.now());
+        if (this.onidle && !this.local) this.onidle();
+    }
+
+    /**
+     * Pick a resolution. It moves in a few fixed steps, down as soon as frames run long and up only
+     * after several easy seconds, so the picture is not forever changing its mind. Below about half
+     * size the picture suffers more than the motion gains, so there it lets frames run longer first.
+     */
+    _adapt(now) {
+        if (now < (this.hold || 0)) return;
+        const limit = this.step > 2 ? 18.5 : this.step > 1 ? 22 : 28;
+        let to = this.step;
+        if (this.cost > limit) to--;
+        else if (this.cost < limit * (STEPS[this.step] / STEPS[Math.min(5, this.step + 1)]) ** 2 * 0.98 + (this.step < 2 ? 3 : 0)) { if (!this.easy) this.easy = now; if (now - this.easy > 3500) to++; } else this.easy = 0;
+        while (to > 0 && STEPS[to] > this.maxScale + 0.01) to--;
+        to = Math.max(0, Math.min(STEPS.length - 1, to));
+        if (to !== this.step) { this.cost *= to < this.step ? 0.75 : 1.25; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + 900; this.detail = to < 1 ? 0.75 : 1; }
     }
 
     /** Copy a finished frame to the canvas. Returns what it was drawn from, or null. */
@@ -91,6 +102,6 @@ export class Renderer {
         if (this.canvas.width !== W || this.canvas.height !== H) { this.canvas.width = W; this.canvas.height = H; }
         for (const b of B) { this.ctx.putImageData(new ImageData(new Uint8ClampedArray(b.buf), W, b.y1 - b.y0), 0, b.y0); this.bufs[b.i] = b.buf; }
         this.done = null;
-        return this.sent;
+        return this.shown;
     }
 }

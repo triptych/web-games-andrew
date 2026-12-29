@@ -20,7 +20,7 @@ PROTOS.forEach((p, i) => {
 export class Scene {
     constructor(s) {
         this.r = new Raster();
-        this.land = { height: s.height, HN: s.HN, alb: s.alb, grass: s.grass, glow: s.glow, light: new Uint8Array(MAP_N * MAP_N).fill(150) };
+        this.land = { height: s.height, HN: s.HN, alb: s.alb, grass: s.grass, glow: s.glow, kind: s.kind, light: new Uint8Array(MAP_N * MAP_N).fill(150) };
         this.r.land = this.land;
         this.statics = s.statics; this.hole = s.hole;
         this.chunks = new Array(NC * NC * 4);
@@ -53,7 +53,10 @@ export class Scene {
             if (lod < 2 && s > -0.4 && s < 3.4 && w < 2.7) continue;               // the cave mouth
             if (Math.abs(y(a) - y(e)) <= Math.abs(y(b) - y(d))) t.push(a, e, b, a, d, e); else t.push(a, d, b, b, d, e);
         }
-        const edge = (p, q) => { const s = SKIRT[lod], i = v.length / 3; v.push(v[p * 3], v[p * 3 + 1] - s, v[p * 3 + 2], v[q * 3], v[q * 3 + 1] - s, v[q * 3 + 2]); t.push(p, q, i, q, i + 1, i); };
+        const edge = (p, q) => {
+            // No skirt across the cave mouth, or it stands there like a post.
+            { const px = (v[p * 3] + v[q * 3]) / 2 - hx, pz = (v[p * 3 + 2] + v[q * 3 + 2]) / 2 - hz, s = px * dx + pz * dz; if (s > -2 && s < 5 && Math.abs(px * dz - pz * dx) < 3.6) return; }
+            const s = SKIRT[lod], i = v.length / 3; v.push(v[p * 3], v[p * 3 + 1] - s, v[p * 3 + 2], v[q * 3], v[q * 3 + 1] - s, v[q * 3 + 2]); t.push(p, q, i, q, i + 1, i); };
         for (let i = 0; i < n; i++) { edge(i, i + 1); edge(n * (n + 1) + i + 1, n * (n + 1) + i); edge((i + 1) * (n + 1), i * (n + 1)); edge(i * (n + 1) + n, (i + 1) * (n + 1) + n); }
         const nt = t.length / 3, lo = this.span[c * 2], hi = this.span[c * 2 + 1];
         const nrm = new Float32Array(nt * 3); for (let i = 0; i < nt; i++) nrm[i * 3 + 1] = 1;
@@ -86,7 +89,7 @@ export class Scene {
                 const px = i * CHUNK + 12 - LAND_HALF, pz = j * CHUNK + 12 - LAND_HALF;
                 if (!r.sees(px, (lo + hi) / 2, pz, Math.hypot(17, (hi - lo) / 2 + 1)) || (ring && r.hidden(px, (lo + hi) / 2, pz, Math.hypot(17, (hi - lo) / 2 + 1)))) continue;
                 const d = Math.hypot(px - X, pz - Z), hole = Math.hypot(px - this.hole[0], pz - this.hole[1]) < 22;
-                r.draw(this._chunk(c, d < 34 * q || hole && d < 130 ? 0 : d < 84 * q || hole ? 1 : d < 190 * q ? 2 : 3), 0, 0, 0);
+                r.draw(this._chunk(c, d < 24 * q || hole && d < 90 ? 0 : d < 84 * q || hole ? 1 : d < 190 * q ? 2 : 3), 0, 0, 0);
             } }
         }
         r.markTiles();
@@ -113,7 +116,7 @@ export class Scene {
                 if (d > far) continue;
                 let s = a[i + 5];
                 if (R.soft && d > far * 0.8) s *= (far - d) / (far * 0.2);
-                const L = PROTOS[id].lod, m = L[Math.min(L.length - 1, R.tree ? (d < 20 * q ? 0 : d < 62 * q ? 1 : 2) : d < 26 ? 0 : d < 80 ? 1 : 2)];
+                const L = PROTOS[id].lod, m = L[Math.min(L.length - 1, R.tree ? (d < 15 * q ? 0 : d < 50 * q ? 1 : 2) : d < 26 ? 0 : d < 80 ? 1 : 2)];
                 if (d > 9) { const h = m.cy * s; if (!r.sees(x, y + h, z, m.r * s + 0.3) || r.hidden(x, y + h, z, m.r * s + 0.3)) continue; }
                 const k = this._texel(x, z);
                 let sun = 1; if (R.ground) sun = land.light[k] / 222; else if (!R.tree) sun = 0.35 + land.light[k] / 260;

@@ -22,6 +22,7 @@ export const ARTIFACT_COUNT = 8;
 
 export const DAY_MINUTES = 24;              // real minutes for one day; nights pass twice as fast
 export const START_HOUR = 8.4;
-export const REST_RATE = 70;                // how much faster time runs while you sit
+export const REST_RATE = 24;                // how much faster time runs while you sit…
+export const REST_DUSK = 3.6;               // …and around sunrise and sunset, which last most of a minute
 
 export const SEED_STORAGE_KEY = 'island-walker-seed';

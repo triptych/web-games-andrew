@@ -76,7 +76,7 @@ export class ItemManager {
             if (it.collected) continue;
             const d = Math.hypot(it.pos[0] - p[0], it.pos[2] - p[2]); if (d > 90) continue;
             out.push(it.mesh, it.pos[0], it.pos[1], it.pos[2], it.rot, 1.25);
-            for (let i = 0; i < 3; i++) { const u = (t * 0.22 + i / 3 + it.rot) % 1, a = it.rot + i * 2.1 + t * 0.5; out.push('mote', it.pos[0] + Math.cos(a) * 0.22, it.pos[1] + 0.2 + u * 1.1, it.pos[2] + Math.sin(a) * 0.22, 0, Math.sin(u * 3.14) * (1.6 + d * 0.05)); }
+            for (let i = 0; i < 3; i++) { const u = (t * 0.22 + i / 3 + it.rot) % 1, a = it.rot + i * 2.1 + t * 0.5; out.push('mote', it.pos[0] + Math.cos(a) * 0.22, it.pos[1] + 0.2 + u * 1.1, it.pos[2] + Math.sin(a) * 0.22, 0, Math.sin(u * 3.14) * (0.8 + d * 0.07) * Math.max(0, Math.min(1, (d - 0.8) / 1.5))); }
         }
     }
 }

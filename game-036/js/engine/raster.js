@@ -12,7 +12,7 @@
  * (see renderer.js). It knows nothing about workers or the DOM.
  */
 
-import { NOISE, NOISE_MASK, NOISE_SHIFT, CLOUD, CLOUD_MASK, CLOUD_SHIFT, WAVE_X, WAVE_Z, STARS } from './textures.js';
+import { NOISE, NOISE_MASK, NOISE_SHIFT, CLOUD, CLOUD_MASK, CLOUD_SHIFT, WAVE_X, WAVE_Z, STARS, DETAIL0, DETAIL1, DETAIL2 } from './textures.js';
 
 export const MAT = {
     FLAT: 0,     // sunlit, faint grain
@@ -26,9 +26,11 @@ export const MAT = {
     WINDOW: 8,   // reflects sky by day, glows by night
     CAVE: 9,     // no sun: the walker's lantern and the crystals
     SOFT: 10,    // small props: sun taken from the ground's shadow map
+    CARD: 11,    // loose leaves: as LEAF, seen from both sides
+    POOL: 12,    // still water under ground, with rings where the roof drips
 };
 const TWO_SIDED = new Uint8Array(16);
-TWO_SIDED[MAT.BLADE] = TWO_SIDED[MAT.STREAM] = 1;
+TWO_SIDED[MAT.BLADE] = TWO_SIDED[MAT.STREAM] = TWO_SIDED[MAT.CARD] = 1;
 
 const NEAR = 0.12;
 export const LAND_HALF = 320;          // the land maps cover -320..320 on both axes
@@ -67,7 +69,7 @@ export function compileMesh(m) {
 /** Roll off the highlights, dither, and pack to ABGR. */
 function pack(r, g, b, di) {
     r += di; g += di; b += di;
-    if (r > 225) r = 225 + (r - 225) * 0.32; if (g > 225) g = 225 + (g - 225) * 0.32; if (b > 225) b = 225 + (b - 225) * 0.32;
+    if (r > 180) { const t = r - 180; r = 180 + t / (1 + t * 0.0052); } if (g > 180) { const t = g - 180; g = 180 + t / (1 + t * 0.0052); } if (b > 180) { const t = b - 180; b = 180 + t / (1 + t * 0.0052); }
     return 0xff000000 | ((b > 255 ? 255 : b < 0 ? 0 : b) << 16) | ((g > 255 ? 255 : g < 0 ? 0 : g) << 8) | (r > 255 ? 255 : r < 0 ? 0 : r);
 }
 
@@ -174,7 +176,7 @@ export class Raster {
         }
         // Rotate the sun into the mesh's space instead of rotating every normal.
         const L = this.env.sun, lx = L[0] * c - L[2] * n, ly = L[1], lz = L[0] * n + L[2] * c;
-        const { idx, nrm, col, mat } = m;
+        const { idx, nrm, col, mat } = m, rows = this.y1 - this.y0, wide = this.W;
         for (let t = 0, j = 0; t < m.nt; t++, j += 3) {
             const a = idx[j], b = idx[j + 1], d = idx[j + 2];
             const za = VZ[a], zb = VZ[b], zd = VZ[d];
@@ -183,14 +185,19 @@ export class Raster {
             if (this.nt >= this.cap) this._alloc(this.cap * 2);
             const mt = mat[t], k = this.nt;
             let front;
-            if (ia && ib && id) front = this._fill(SX[a], SY[a], SW[a], SX[b], SY[b], SW[b], SX[d], SY[d], SW[d], k, TWO_SIDED[mt]);
-            else front = this._clipFill(a, b, d, k, TWO_SIDED[mt]);
+            if (ia && ib && id) {
+                // Most triangles face away or miss this band. Turn them back here, before the call.
+                const x0 = SX[a], y0 = SY[a], x1 = SX[b], y1 = SY[b], x2 = SX[d], y2 = SY[d];
+                if (y0 < 0 && y1 < 0 && y2 < 0 || y0 > rows && y1 > rows && y2 > rows || x0 < 0 && x1 < 0 && x2 < 0 || x0 > wide && x1 > wide && x2 > wide) continue;
+                if ((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0) >= 0 && TWO_SIDED[mt] === 0) continue;
+                front = this._fill(SX[a], SY[a], SW[a], SX[b], SY[b], SW[b], SX[d], SY[d], SW[d], k, TWO_SIDED[mt]);
+            } else front = this._clipFill(a, b, d, k, TWO_SIDED[mt]);
             if (front === 0) continue;
             const ny = nrm[j + 1] * front;
             const l = (nrm[j] * lx + nrm[j + 2] * lz) * front + ny * ly;
             this.tMat[k] = mt;
             this.tCol[k] = tint !== 0 && mt === MAT.BLADE && col[t] === 0 ? tint : col[t];
-            if (mt === MAT.LEAF) this.tSun[k] = (l * 0.5 + 0.46) * sun;           // light wraps through leaves
+            if (mt === MAT.LEAF || mt === MAT.CARD) this.tSun[k] = (l * 0.5 + 0.46) * sun;           // light wraps through leaves
             else if (mt === MAT.BLADE) this.tSun[k] = 0.85 * sun;
             else this.tSun[k] = l > 0 ? l * sun : 0;
             this.tAmb[k] = 0.8 + 0.2 * ny;
@@ -259,7 +266,7 @@ export class Raster {
      * Colour every pixel of the band into `out` (Uint32, ABGR).
      *
      * Each row is split into runs of the same kind of thing — sky, sea, ground, everything else —
-     * and each kind has its own small loop. One loop that handled all four was twice as slow:
+     * and each kind has its own small loop. One loop that handled all four was a good third slower:
      * the JIT cannot keep that many values in registers.
      */
     shade(out) {
@@ -295,26 +302,72 @@ export class Raster {
             }
         }
         this._soften(out);
+        if (env.beam) this._beam(out);
+    }
+
+    /**
+     * The lighthouse beam: light scattered toward the eye from two cones of haze. For each pixel, find
+     * where its ray passes closest to the beam's axis, no farther than whatever the pixel shows, so
+     * trees and hills stand in front of the light or are brushed by it.
+     */
+    _beam(out) {
+        const { W, H, y0, y1, f, zb, env, cx, cy, cz, Rx, Rz } = this, B = env.beam, px = cx - B[0], py = cy - B[1], pz = cz - B[2], hw = W / 2, K = B[6];
+        for (let y = y0, row = 0; y < y1; y++, row += W) {
+            const sY = (H / 2 - (y + 0.5)) / f, bx = this.Fx + this.Ux * sY, dy = this.Fy + this.Uy * sY, bz = this.Fz + this.Uz * sY, sea = dy < -1e-5 ? (env.sea - cy) / dy : 1e9;
+            for (let x = 0; x < W; x += 2) {
+                const o = row + x, sX = (x + 1 - hw) / f, dx = bx + Rx * sX, dz = bz + Rz * sX, a = dx * dx + dy * dy + dz * dz, dd = dx * px + dy * py + dz * pz;
+                let D = zb[o] > 0 ? 1 / zb[o] : 1e9; if (sea < D) D = sea;
+                let I = 0;
+                for (let n = 1; n >= -1; n -= 2) {
+                    const ax = B[3] * n, ay = B[4], az = B[5] * n, bb = dx * ax + dy * ay + dz * az, e = ax * px + ay * py + az * pz, den = a - bb * bb;
+                    let t = den > 1e-6 ? (bb * e - dd) / den : 0; if (t < 0) t = 0; if (t > D) t = D;
+                    let s = e + t * bb; if (s < 0) s = 0; if (s > 260) s = 260;
+                    const qx = px + dx * t - ax * s, qy = py + dy * t - ay * s, qz = pz + dz * t - az * s, w = 0.45 + s * 0.05, g = 1 / (1 + (qx * qx + qy * qy + qz * qz) / (w * w));
+                    if (g > 0.05) I += (g - 0.05) * (g - 0.05) * (n > 0 ? 1 : 0.55) / (1 + s * 0.022);
+                }
+                // The lamp itself, if nothing nearer hides it.
+                const tp = -dd / a; let L = 0; if (tp > 0 && tp < D + 1.5) { const qx = px + dx * tp, qy = py + dy * tp, qz = pz + dz * tp, q = (qx * qx + qy * qy + qz * qz) / (1 + tp * tp * 0.00012); L = B[7] / (1 + q * 2.2); }
+                I = I * K + L; if (I < 0.006) continue;
+                for (let i = o; i < o + 2 && i < row + W; i++) { const p = out[i]; let r = (p & 255) + I * 255, g = ((p >> 8) & 255) + I * 232, b = ((p >> 16) & 255) + I * 176; out[i] = 0xff000000 | ((b > 255 ? 255 : b) << 16) | ((g > 255 ? 255 : g) << 8) | (r > 255 ? 255 : r); }
+            }
+        }
     }
 
     _ground(row, x, xe, bx, by, bz) {
-        const { out, zb, f, cx, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this, { alb, light, glow } = this.land;
+        const { out, zb, f, cx, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this, { alb, light, glow, kind } = this.land;
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night * 0.0062, cover = env.cover, fogK = env.fogK, clx = env.t * 0.605 + env.sun[0] * 60, clz = env.t * 0.3025 + env.sun[2] * 60, near = env.inside || env.under ? 20 : 0;
+        let shade = 1, last = -9;
         for (let o = row + x; x < xe; x++, o++) {
             const sX = (x + 0.5 - hw) / f, d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wz = cz + (bz + Rz * sX) * d;
-            // The colour map is ~0.6 m a texel. Pushing the lookup about with noise turns its squares
-            // into ragged natural edges; each coarser noise is jittered by the finer one.
-            let n0 = 0, nb = 0;
-            if (d < 48) { const i = (wx * 24) & NOISE_MASK, j = (wz * 24) & NOISE_MASK; n0 = NOISE[i | (j << NOISE_SHIFT)]; nb = NOISE[j | ((i ^ 85) << NOISE_SHIFT)]; }
-            const n1 = NOISE[((wx * 4.3 + n0 * 2.5) & NOISE_MASK) | (((wz * 4.3 + nb * 2.5) & NOISE_MASK) << NOISE_SHIFT)];
-            const u = (wx + n0 * 0.62 + n1 * 0.3 + LAND_HALF) * MAP_S, v = (wz + nb * 0.62 - n1 * 0.3 + LAND_HALF) * MAP_S;
-            const k = u >= 0 && v >= 0 && u < MAP_N && v < MAP_N ? (v | 0) * MAP_N + (u | 0) : 0, p = alb[k];
-            const gr = 1 + (d < 60 ? (n0 * 0.19 + n1 * 0.12) * (1 - d / 60) : 0) + n1 * 0.07;
-            let sun = light[k] * 0.0043;
-            const c = CLOUD[((wx * 0.55 + clx) & CLOUD_MASK) | (((wz * 0.55 + clz) & CLOUD_MASK) << CLOUD_SHIFT)] - cover;
-            if (c > 0) sun *= 1 - (c > 0.16 ? 0.55 : c * 3.44);
-            const q0 = glow[k] * night, pr = (p & 255) * gr, pg = ((p >> 8) & 255) * gr, pb = ((p >> 16) & 255) * gr;
+            let pr, pg, pb, sun, q0 = 0;
+            if (d < 15) {
+                // At your feet: blend the land maps between texels, then lay close-up detail over them.
+                let u = (wx + LAND_HALF) * MAP_S - 0.5, v = (wz + LAND_HALF) * MAP_S - 0.5; if (u < 0) u = 0; if (v < 0) v = 0; if (u > MAP_N - 2) u = MAP_N - 2; if (v > MAP_N - 2) v = MAP_N - 2;
+                const i = u | 0, j = v | 0, a = u - i, c = v - j, k = j * MAP_N + i, k1 = k + 1, k2 = k + MAP_N, k3 = k2 + 1;
+                const w3 = (a * c * 256) | 0, w2 = ((1 - a) * c * 256) | 0, w1 = (a * (1 - c) * 256) | 0, w0 = 256 - w1 - w2 - w3, p0 = alb[k], p1 = alb[k1], p2 = alb[k2], p3 = alb[k3];
+                const rb = (p0 & 0xff00ff) * w0 + (p1 & 0xff00ff) * w1 + (p2 & 0xff00ff) * w2 + (p3 & 0xff00ff) * w3;
+                pr = ((rb & 0xffff) >> 8); pb = (rb / 16777216) & 255; pg = (((p0 >> 8) & 255) * w0 + ((p1 >> 8) & 255) * w1 + ((p2 >> 8) & 255) * w2 + ((p3 >> 8) & 255) * w3) >> 8;
+                sun = (light[k] * w0 + light[k1] * w1 + light[k2] * w2 + light[k3] * w3) * 0.0000168;
+                if (night > 0) q0 = (glow[k] * w0 + glow[k1] * w1 + glow[k2] * w2 + glow[k3] * w3) * 0.0039 * night;
+                const n = NOISE[((wx * 31) & NOISE_MASK) | (((wz * 31) & NOISE_MASK) << NOISE_SHIFT)], t = kind[(((v + 0.5 + n * 0.8) | 0) * MAP_N + ((u + 0.5 - n * 0.8) | 0))] << 16;
+                const g = d < 4.5 ? DETAIL0[t | ((wx * 100) & 255) | (((wz * 100) & 255) << 8)] : d < 9 ? DETAIL1[t | ((wx * 50) & 255) | (((wz * 50) & 255) << 8)] : DETAIL2[t | ((wx * 25) & 255) | (((wz * 25) & 255) << 8)];
+                const m = NOISE[((wx * 3.1 + n) & NOISE_MASK) | (((wz * 3.1 + n) & NOISE_MASK) << NOISE_SHIFT)], h = 1 + g * (d < 9 ? 1 : (15 - d) * 0.167) + m * 0.09;
+                pr *= h; pg *= h; pb *= h;
+            } else {
+                // Farther off, pushing the lookup about with noise turns the map's squares into ragged
+                // natural edges; the coarser noise is jittered by the finer one.
+                let n0 = 0, nb = 0;
+                if (d < 48) { const i = (wx * 24) & NOISE_MASK, j = (wz * 24) & NOISE_MASK; n0 = NOISE[i | (j << NOISE_SHIFT)]; nb = NOISE[j | ((i ^ 85) << NOISE_SHIFT)]; }
+                const n1 = NOISE[((wx * 4.3 + n0 * 2.5) & NOISE_MASK) | (((wz * 4.3 + nb * 2.5) & NOISE_MASK) << NOISE_SHIFT)];
+                const u = (wx + n0 * 0.62 + n1 * 0.3 + LAND_HALF) * MAP_S, v = (wz + nb * 0.62 - n1 * 0.3 + LAND_HALF) * MAP_S;
+                const k = u >= 0 && v >= 0 && u < MAP_N && v < MAP_N ? (v | 0) * MAP_N + (u | 0) : 0, p = alb[k];
+                const gr = 1 + (d < 60 ? (n0 * 0.16 + n1 * 0.1) * (1 - d / 60) : 0) + n1 * 0.07;
+                pr = (p & 255) * gr; pg = ((p >> 8) & 255) * gr; pb = ((p >> 16) & 255) * gr; sun = light[k] * 0.0043; if (night > 0) q0 = glow[k] * night;
+            }
+            // Cloud shadows are broad: one lookup serves four pixels.
+            if (x - last > 3) { last = x; const c = CLOUD[((wx * 0.55 + clx) & CLOUD_MASK) | (((wz * 0.55 + clz) & CLOUD_MASK) << CLOUD_SHIFT)] - cover; shade = c > 0 ? 1 - (c > 0.16 ? 0.55 : c * 3.44) : 1; }
+            sun *= shade;
             let r = pr * (AR + SR * sun + q0 * 1.15), g = pg * (AG + SG * sun + q0 * 0.8), b = pb * (AB + SB * sun + q0 * 0.4);
             if (d > near) { const q = d * fogK, h = 1 - 1 / (1 + q * q * (1 + q)); r += (fogR[x] - r) * h; g += (fogG[x] - g) * h; b += (fogB[x] - b) * h; }
             out[o] = pack(r, g, b, dith + (x & 1) * 0.25);
@@ -326,19 +379,23 @@ export class Raster {
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night, cover = env.cover, fogK = env.fogK, T = env.t, near = env.inside || env.under ? 20 : 0;
         const clx = T * 0.605 + env.sun[0] * 60, clz = T * 0.3025 + env.sun[2] * 60;
+        let lid = -1, lx4 = 0, er = 0, eg = 0, eb = 0;
         for (let o = row + x; x < xe; x++, o++) {
             const sX = (x + 0.5 - hw) / f, id = ib[o], d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wy = cy + by * d, wz = cz + (bz + Rz * sX) * d;
             const mt = tMat[id], col = tCol[id], amb = tAmb[id];
             let r = col & 255, g = (col >> 8) & 255, b = (col >> 16) & 255, sun = tSun[id];
-            if (mt === 2) {
+            if (mt === 2 || mt === 11) {
                 const n0 = d < 34 ? NOISE[((wx * 27 + wy * 11) & NOISE_MASK) | (((wz * 27 - wy * 19) & NOISE_MASK) << NOISE_SHIFT)] : 0;
                 const n1 = NOISE[((wx * 9 + wy * 4 + n0 * 2) & NOISE_MASK) | (((wz * 9 - wy * 5 - n0 * 2) & NOISE_MASK) << NOISE_SHIFT)];
-                const q = 1 + n0 * 0.24 + n1 * (d < 90 ? 0.36 : 0.26);
+                // Up close, the turf tile's strokes pass for leaves and needles.
+                const lf = d < 7 ? DETAIL0[(((wx + wz) * 62) & 255) | (((wy * 70 + (wx - wz) * 24) & 255) << 8)] * 0.95 : d < 18 ? DETAIL1[(((wx + wz) * 31) & 255) | (((wy * 35 + (wx - wz) * 12) & 255) << 8)] * 0.95 : 0;
+                const q = 1 + lf + n0 * 0.16 + n1 * (d < 90 ? 0.3 : 0.26);
                 r *= q * 1.04; g *= q; b *= q * 0.94;
             } else if (mt === 7 || mt === 9) {
                 const n1 = NOISE[((wx * 17 + wy * 7) & NOISE_MASK) | (((wz * 17 + wy * 21) & NOISE_MASK) << NOISE_SHIFT)];
                 const n2 = NOISE[((wx * 3.1 + wy * 2 + n1 * 1.8) & NOISE_MASK) | (((wz * 3.1 - wy * 3 - n1 * 1.8) & NOISE_MASK) << NOISE_SHIFT)];
-                const q = 1 + n1 * 0.17 + n2 * 0.2;
+                const st = d < 8 ? DETAIL1[196608 | (((wx + wy * 0.6) * 60) & 255) | (((wz * 60 + wy * 44) & 255) << 8)] * 0.8 : 0;
+                const q = 1 + st + n1 * 0.15 + n2 * 0.18;
                 r *= q; g *= q; b *= q;
             } else if (mt === 0 || mt === 6 || mt === 10) {
                 const q = 1 + 0.1 * NOISE[((wx * 8 + wz * 8) & NOISE_MASK) | (((wy * 34 + wx * 3) & NOISE_MASK) << NOISE_SHIFT)];
@@ -346,9 +403,9 @@ export class Raster {
             }
             if (mt === 6 || mt === 9) {
                 // Lamps: a few point lights, no sun at all.
-                const lamps = env.lamps, nl = lamps.length;
-                let er = env.indoor[0], eg = env.indoor[1], eb = env.indoor[2];
-                for (let j = 0; j < nl; j += 7) { const px = lamps[j] - wx, py = lamps[j + 1] - wy, pz = lamps[j + 2] - wz, q = 1 / (1 + (px * px + py * py + pz * pz) * lamps[j + 6]); er += lamps[j + 3] * q; eg += lamps[j + 4] * q; eb += lamps[j + 5] * q; }
+                // Their light changes slowly across a face, so it is worked out every fourth pixel.
+                if (id !== lid || x - lx4 > 3) { lid = id; lx4 = x; const lamps = env.lamps, nl = lamps.length; er = env.indoor[0]; eg = env.indoor[1]; eb = env.indoor[2];
+                for (let j = 0; j < nl; j += 7) { const px = lamps[j] - wx, py = lamps[j + 1] - wy, pz = lamps[j + 2] - wz, q = 1 / (1 + (px * px + py * py + pz * pz) * lamps[j + 6]); er += lamps[j + 3] * q; eg += lamps[j + 4] * q; eb += lamps[j + 5] * q; } }
                 const q = 0.55 + 0.45 * amb; r *= er * q; g *= eg * q; b *= eb * q;
             } else if (mt === 4) {
                 // Running water: streaks of light sliding downhill.
@@ -360,6 +417,12 @@ export class Raster {
             } else if (mt === 8) {
                 const q = 0.45 + 0.2 * NOISE[((wx * 2 + wz * 2) & NOISE_MASK) | (((wy * 2) & NOISE_MASK) << NOISE_SHIFT)];
                 r = env.horizon[0] * q; g = env.horizon[1] * q; b = env.horizon[2] * q; r += (255 - r) * night; g += (190 - g) * night; b += (96 - b) * night;
+            } else if (mt === 12) {
+                // Rings spread from each drip; the crystals' glow breaks up on them.
+                const P = env.pool; let h = 0;
+                for (let i = 0; i < 3; i++) { const e = P[i * 4 + 3], px = wx - P[i * 4], pz = wz - P[i * 4 + 1], l = Math.sqrt(px * px + pz * pz), k = l - e * 1.15; if (k < 0.12 && k > -0.75) h += Math.sin(k * 21) * (1 + k * 1.33) / (1 + e * 1.1); }
+                const i1 = ((wx * 5 + T * 1.5) & NOISE_MASK) | (((wz * 5 + T) & NOISE_MASK) << NOISE_SHIFT), w = WAVE_X[i1] * 0.14 + h * 0.55, gz = by / Math.sqrt(1 + by * by), k = 0.62 + w * 0.5 + (1 + gz) * 0.35, hi = w > 0.34 ? (w - 0.34) * 190 : 0;
+                r = 26 * k + hi; g = 112 * k + hi * 1.25; b = 134 * k + hi * 1.3;
             } else if (mt !== 5) {
                 if (sun > 0) { const c = CLOUD[((wx * 0.55 + clx) & CLOUD_MASK) | (((wz * 0.55 + clz) & CLOUD_MASK) << CLOUD_SHIFT)] - cover; if (c > 0) sun *= 1 - (c > 0.16 ? 0.55 : c * 3.44); }
                 const lp = tLamp[id]; r *= AR * amb + SR * sun + lp * 1.15; g *= AG * amb + SG * sun + lp * 0.8; b *= AB * amb + SB * sun + lp * 0.4;

@@ -20,13 +20,13 @@ export const REGION_GROUND_COLOR = {
     shore:      [214, 196, 148],
     forest:     [78, 108, 50],
     cave:       [112, 116, 84],
-    lighthouse: [138, 154, 88],
+    lighthouse: [122, 142, 84],
     cemetery:   [102, 118, 74],
-    garden:     [112, 152, 72],
+    garden:     [98, 136, 70],
     ruins:      [138, 142, 92],
-    library:    [116, 148, 76],
-    museum:     [126, 152, 80],
-    meadow:     [134, 164, 74],
+    library:    [104, 136, 74],
+    museum:     [110, 138, 76],
+    meadow:     [112, 144, 72],
 };
 
 export class RegionMap {

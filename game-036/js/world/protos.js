@@ -47,6 +47,16 @@ function puff(m, x, y, z, r, detail, color, rng, squash = 0.82) {
     mergeMesh(m, b, x, y, z);
 }
 
+/** Loose sprays of leaf standing out from a foliage ball, so its outline is ragged up close. */
+function leaves(m, x, y, z, r, n, color, rng, squash) {
+    for (let i = 0; i < n; i++) {
+        const u = rng() * 1.7 - 0.7, a = rng() * 6.283, h = Math.sqrt(1 - Math.min(1, u * u)), nx = Math.cos(a) * h, nz = Math.sin(a) * h, k = m.verts.length, s = r * (0.17 + rng() * 0.14), t = rng() * 6.283;
+        const px = x + nx * r * 0.93, py = y + u * r * 0.93 * squash, pz = z + nz * r * 0.93, tx = -nz * Math.cos(t), ty = Math.sin(t), tz = nx * Math.cos(t), v = 0.8 + u * 0.16 + rng() * 0.3, c = color.map((q) => q * v);
+        m.verts.push([px - tx * s, py - ty * s, pz - tz * s], [px + tx * s, py + ty * s, pz + tz * s], [px + nx * s * 1.5 + tx * s * 0.7, py + u * s * 1.2 - s * 0.35, pz + nz * s * 1.5 + tz * s * 0.7, 0.12], [px + nx * s * 1.3 - tx * s * 0.8, py + u * s * 1.2 - s * 0.2, pz + nz * s * 1.3 - tz * s * 0.8, 0.12]);
+        m.tris.push([k, k + 1, k + 2, c, MAT.CARD], [k, k + 2, k + 3, c.map((q) => q * 0.93), MAT.CARD]);
+    }
+}
+
 function broadleaf(seed, lod, { bark, leaf, h, spread, puffs, r, lean = 0.25, thin = 1 }) {
     const rng = makeRng(seed), m = makeMesh(), segs = [7, 5, 3][lod], tr = 0.24 * thin;
     const lx = (rng() - 0.5) * lean * 2, lz = (rng() - 0.5) * lean * 2, top = [lx, h, lz];
@@ -61,18 +71,19 @@ function broadleaf(seed, lod, { bark, leaf, h, spread, puffs, r, lean = 0.25, th
         const c = vary(leaf, rng, 22), sub = makeRng(seed * 31 + i);
         if (i && lod === 0) limb(m, [lx * 0.6, h * 0.62, lz * 0.6], [x * 0.85, y - q * 0.2, z * 0.85], tr * 0.5, tr * 0.2, 4, bark);
         if (lod === 2 && i > 3) return;
-        puff(m, x, y, z, lod === 2 ? q * 1.14 : q, lod === 0 ? 2 - (i > 2 ? 1 : 0) : lod === 1 ? 1 : 0, c, sub);
+        puff(m, x, y, z, lod === 2 ? q * 1.14 : q, lod === 0 ? 1 : lod === 1 ? (i < 3 ? 1 : 0) : 0, c, sub);
+        if (lod < 2) leaves(m, x, y, z, q, lod ? 4 : 17, c, sub, 0.82);
     });
     return m;
 }
 
 function pine(seed, lod) {
-    const rng = makeRng(seed), m = makeMesh(), H = 8 + rng() * 2.2, tiers = [7, 5, 3][lod], segs = [10, 7, 5][lod];
+    const rng = makeRng(seed), m = makeMesh(), H = 8 + rng() * 2.2, tiers = [7, 5, 3][lod], segs = [14, 7, 5][lod];
     limb(m, [0, -0.4, 0], [0, H * 0.9, 0], 0.2, 0.05, [6, 4, 3][lod], [86, 62, 46]);
     for (let i = 0; i < tiers; i++) {
         const t = i / tiers, y0 = 2 + (H - 2) * t * 0.94, r = (1.95 * (1 - t) + 0.28) * (0.92 + rng() * 0.16), hh = (H - 1) / tiers * 1.75;
         const c = [44 + i * 3, 88 + i * 5, 56 + i * 2], apex = addVert(m, 0, y0 + hh, 0), under = addVert(m, 0, y0 + hh * 0.22, 0), ring = [], tw = rng() * 6;
-        for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (0.86 + rng() * 0.28); ring.push(addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q)); }
+        for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (lod === 0 ? (k & 1 ? 0.7 : 1.05) + rng() * 0.12 : 0.86 + rng() * 0.28); ring.push(addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q)); }
         for (let k = 0; k < segs; k++) { const j = (k + 1) % segs, s = 0.92 + rng() * 0.16; m.tris.push([apex, ring[j], ring[k], c.map((v) => v * s), MAT.LEAF], [under, ring[k], ring[j], c.map((v) => v * 0.8), MAT.LEAF]); }
     }
     return m;
@@ -211,7 +222,6 @@ for (let v = 1; v <= 4; v++) {
     const bench = makeMesh(), W = [138, 104, 70]; for (const x of [-0.75, 0.75]) { box(bench, 0.1, 0.44, 0.42, [104, 78, 54], x, 0.2, 0); box(bench, 0.1, 0.5, 0.08, [104, 78, 54], x, 0.62, -0.2); } for (const z of [-0.12, 0.02, 0.16]) box(bench, 1.8, 0.05, 0.12, W, 0, 0.45, z); for (const y of [0.66, 0.82]) box(bench, 1.8, 0.11, 0.04, W, 0, y, -0.2); add('bench', bench);
     const lamp = (on) => { const m = makeMesh(); limb(m, [0, -0.2, 0], [0, 2.1, 0], 0.06, 0.045, 6, [74, 66, 58], MAT.FLAT); limb(m, [0, 2.05, 0], [0.34, 2.2, 0], 0.03, 0.025, 4, [74, 66, 58], MAT.FLAT); box(m, 0.2, 0.26, 0.2, [255, 206, 120], 0.34, 1.98, 0, on); mergeMesh(m, mats(buildCone(0.19, 0.14, 4, [60, 54, 50]), MAT.FLAT), 0.34, 2.18, 0); return m; };
     add('lamp', lamp(MAT.WINDOW));
-    const sign = makeMesh(); limb(sign, [0, -0.2, 0], [0, 1.7, 0], 0.06, 0.05, 6, [112, 86, 60], MAT.FLAT); box(sign, 0.9, 0.2, 0.05, [164, 128, 86], 0.36, 1.45, 0); box(sign, 0.8, 0.2, 0.05, [152, 118, 80], -0.3, 1.18, 0.03, MAT.FLAT, 0.7); add('sign', sign);
     const cairn = makeMesh(), cr = makeRng(71); let cy = 0; for (let i = 0; i < 5; i++) { const q = 0.42 - i * 0.07, b = buildBlob(q, 1, [148 + cr() * 20, 146, 134], 0.14, cr); for (const p of b.verts) p[1] *= 0.5; mergeMesh(cairn, mats(b, MAT.ROCK), (cr() - 0.5) * 0.06, cy + q * 0.4, (cr() - 0.5) * 0.06); cy += q * 0.82; } add('cairn', cairn);
     const boat = makeMesh(), B = [[-0.05, 0, 2.1], [0.62, 0.02, 0.9], [0.72, 0, -0.5], [0.5, 0.02, -1.6]];
     const hull = (s, c, k) => { const base = boat.verts.length; for (const [x, , z] of B) boat.verts.push([x * k * s, 0.62 + (z > 1.5 ? 0.22 : 0), z * k], [x * 0.55 * k * s, 0.06, z * 0.86 * k]); for (let i = 0; i < 3; i++) { const a = base + i * 2, q = s * (k < 1 ? -1 : 1) > 0; boat.tris.push(q ? [a, a + 2, a + 3, c, 0] : [a, a + 3, a + 2, c, 0], q ? [a, a + 3, a + 1, c, 0] : [a, a + 1, a + 3, c, 0]); } };

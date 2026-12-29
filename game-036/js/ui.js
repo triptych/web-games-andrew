@@ -16,6 +16,13 @@ export function initUI() {
 export function card(title, text, kicker = '', ms = 9000) { $('found-kicker').textContent = kicker; $('found-name').textContent = title; $('found-lore').textContent = text || ''; show('found', ms); window.A11Y?.announce(`${title}. ${text || ''}`); }
 export function place(name, sub = '') { $('place-name').textContent = name; $('place-sub').textContent = sub; show('place', 4600); window.A11Y?.announce(name); }
 export function hint(text, ms = 6500) { if (!text) { hide('hint'); return; } $('hint').textContent = text; show('hint', ms); }
+let signText = '';
+/** Boards of a signpost, as [arrow, place] pairs, or null. */
+export function setSign(ways) {
+    const t = ways ? ways.map((w) => w.join(' ')).join('|') : ''; if (t === signText) return; signText = t;
+    if (!ways) { hide('sign'); return; }
+    $('sign').replaceChildren(...ways.map(([a, n]) => { const d = document.createElement('div'), i = document.createElement('i'); i.textContent = a; d.append(i, n); return d; })); show('sign');
+}
 let promptText = null;
 export function setPrompt(text) { if (text === promptText) return; promptText = text; if (text) { $('prompt').textContent = text; show('prompt'); } else hide('prompt'); }
 export function showToast(text) { hint(text, 4500); }
