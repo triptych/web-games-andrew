@@ -29,7 +29,7 @@ export class Hud {
     clear() { this.q.length = 0; this.b.className = this.c.className = ''; }
     update(G, st) {
         const m = rule(G), M = m.missions[st.mi], k = `${G.m}|${st.mi}`; if (k !== this.key) {
-            this.key = k; $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${GOALS[g.k].name(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = ''; this.explain(7);
+            this.key = k; document.documentElement.style.setProperty('--glass', `url(${new URL(`art/wide/${m.id}.webp`, document.baseURI)})`); $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${GOALS[g.k].name(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = ''; this.explain(7);
         }
         if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; e.setAttribute('aria-label', `${GOALS[g.k].name(g, m)}, ${left} to go`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }
         const s = [st.swaps, st.ball, G.extra, st.pfx, st.bonusX, st.pfxT, G.tilt, st.load, Math.floor(st.charge)].join(); if (s === this.sig) return; this.sig = s;

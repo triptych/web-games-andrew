@@ -38,6 +38,7 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 
 - **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
 - **Refills.** A lit shot drops the columns and fills the board while the ball is out. What lines up goes off under the ball and counts in the run, but feeds neither toy nor plunger.
+- **Target.** One token up the board is ringed for the first seven seconds; steer into it and it counts as a lit shot. On four machines the ramps cross over.
 - **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (5, 10, 17, 26, 40). The board loads the ball, so the two halves feed each other.
 - **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
 - **Below the board** every machine differs: a pop bumper (Sunny Side Up), an orbit up the outside lanes (Camp Firefly), a side hole (Koi Pond), a third flipper (Starlight Rink), a post that lasts five saves (Snowed Inn), a caged ball (Deep Sea Disco), a post that comes and goes (Tea with Ghosts), a crater that throws the ball back (Moon Mice), one wide drawbridge ramp (Dragon Drop) and a wishing well (Lucky Tilt).
@@ -67,7 +68,7 @@ Each board has its own outline: solid plastics (`#`) and open pieces of playfiel
 | 9 | Dragon Drop | eggs to bring down | Cinder burns two rows and a column |
 | 10 | Lucky Tilt | some of everything | Tilt grants two wishes |
 
-Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. Stars, three **feats** a machine and the **daily machine** (the same board and twist for everybody, by UTC date) pay tickets. The prize counter sells balls, flipper colours, a topper for the backbox and things to stand in the arcade. Two stars open a machine's **B side**, a second board with other missions, its own stars and high scores (`SIDES` in `js/sim/machines.js`), so there are twenty boards. Three stars open its **wizard mode**. Each machine keeps five high scores with initials.
+Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. Stars, three **feats** a machine and the **daily machine** (the same board and twist for everybody, by UTC date) pay tickets. The prize counter sells one-use extras (a loaded ball, a full plunger, three swaps), balls, flipper colours, a topper for the backbox and things to stand in the arcade. Two stars open a machine's **B side**, a second board with other missions, its own stars and high scores (`SIDES` in `js/sim/machines.js`), so there are twenty boards. Three stars open its **wizard mode**. Each machine keeps five high scores with initials.
 
 ## Controls
 
@@ -84,7 +85,7 @@ Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. St
 
 The table leans away under a fixed camera that fits the whole cabinet into the space the controls leave. On a short landscape phone it looks at the board alone and pulls back to the flippers when the ball is out. Tokens are bevelled plastic with a different outline for each colour, topped with the machine's painted icon. The scoreboard is a real 14-segment table drawn to a canvas (`js/view/seg.js`). The toys were painted, turned into meshes and cut out by fal; the game projects the painting onto the mesh from the front, lined up by optical flow, and bends neck and shoulders in the vertex shader (`js/view/toys.js`), so ten of them weigh 1.3 MB. They blink, talk and wag from the same shader (`FACE` and `TAIL`). In a show the house lights dip, the camera leans in, and the toy winds up, does the job itself and bows.
 
-Chimes, solenoids and music are two-operator FM; each machine has a written eight-bar tune, a tempo, key, groove and lead voice, and the band plays more as the multiplier climbs. The announcer goes through a band-limited 8-bit filter to sound like a speech chip.
+Chimes, solenoids and music are two-operator FM; each machine has a written eight-bar tune and bridge, with a chord for every bar chosen to fit it (`harmony` in `js/audio.js`; `dev/simtest.mjs` checks the clashes), a tempo, key, groove and lead voice, and the band plays more as the multiplier climbs. The announcer goes through a band-limited 8-bit filter to sound like a speech chip.
 
 ## Modules
 
@@ -111,6 +112,7 @@ A careful bot clears every machine. One that plays half its moves at random wins
 
 ### v1.1.0 (2026-12-29)
 Made by running a critic over v1.0.0 and doing everything on its list.
+- Each call takes over something bigger, from the lamps to the whole machine; the scoreboard has shows of its own. The first ball is coached at half speed. The match is drawn on the real scoreboard.
 - Lit shots refill the board mid-run, so it cascades under the ball. A Silver Storm sets off every gadget and loads the ball to X6. Losing scores can make the high-score table.
 - Ten painted rooms, second and third takes of the calls, two spoken lines for each toy, vibration, and a picture-quality setting.
 - On a wide screen the camera follows the ball. Nine inserts count the lit shots to the jackpots. Each machine colours the room and brings something to stand in it. A fixed machine lights up in front of you.

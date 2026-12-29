@@ -39,7 +39,9 @@ const corners = new Map(); function chutes(map) {
 }
 const arch = (from, to) => { const o = []; for (let k = 0; k <= 10; k++) { const u = k / 10; o.push([from + (to - from) * u, -1.05 - 0.72 * Math.sin(Math.min(1, u * 1.6) * Math.PI / 2) + Math.max(0, u - 0.8) * 1.6]); } return o; };
 export const bridgeUp = (s) => { const m = (x) => W / 2 + s * x; return [[W / 2, H - 0.2], [W / 2, H - 1.5], [m(0.9), H - 2.4], [m(2.6), H - 3.2], [m(3.55), H / 2 - 0.4], [m(3.52), -0.6]]; };
-export const railUp = (s) => { const m = (x) => (s < 0 ? x : W - x); return [[m(1.95), H - 0.2], [m(1.7), H - 1.1], [m(0.7), H - 1.9], [m(0.05), H - 2.7], [m(-0.12), H / 2], [m(-0.05), -0.6]]; };
+/** On four machines the ramps cross over and come out on the other side. */
+export const crossed = (G) => ['tea', 'moon', 'lucky', 'koi'].includes(G.m);
+export const railUp = (s, over = false) => { if (over) { const m = (x) => (s < 0 ? x : W - x); return [[m(1.95), H - 0.2], [m(2.3), H - 1.0], [m(4.4), H - 1.9], [m(6.4), H - 2.6], [m(7.12), H / 2], [m(7.05), -0.6]]; } const m = (x) => (s < 0 ? x : W - x); return [[m(1.95), H - 0.2], [m(1.7), H - 1.1], [m(0.7), H - 1.9], [m(0.05), H - 2.7], [m(-0.12), H / 2], [m(-0.05), -0.6]]; };
 export const laneUp = [[W + 0.52, H + 1.4], [W + 0.52, -0.7]];
 function ride(b, pts, speed, end) { let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); b.ride = { pts, len, d: 0, v: speed, end }; }
 function along(r) { let d = r.d; for (let i = 1; i < r.pts.length; i++) { const [a, b] = r.pts[i - 1], [c, e] = r.pts[i], L = Math.hypot(c - a, e - b); if (d <= L || i === r.pts.length - 1) { const k = Math.min(1, d / L); return [a + (c - a) * k, b + (e - b) * k]; } d -= L; } return r.pts[0]; }
@@ -50,6 +52,8 @@ export function launch(G, power, n, free = false) {
     G.phase = 'ball'; G.flip = { l: FLIP.rest, r: FLIP.rest, vl: 0, vr: 0, hl: 0, hr: 0 }; G.run = { t: 0, hits: 0, shots: 0, x: loadX(G.peak), quick: 0, quickT: 0, cage: 0, lit: two(G), zone: 0, free0: 0, drop: 0, fresh: 0, saves: n, nudges: 0, dead: false, tired: false, free, bid: 1, kicks: 0, lanes: 0, toy: 0, cup: 0, low: 0 }; G.combo = 0; G.called = 0; G.chain = 1; G.balls = [];
     const x = entryX(power), skill = Math.abs(x - (G.skill + 0.5)) < 0.5 ? G.skill : -1;
     for (let k = 0; k < n; k++) G.balls.push(plunged(G, n === 1 ? x : Math.max(0.5, Math.min(W - 0.5, x + (k - (n - 1) / 2) * 1.6)), k * 0.45, n < 3 && k === 0 ? skill : -1));
+    // one token up the board is marked for a few seconds: steer into it and it counts as a lit shot
+    { const L = []; for (let i = W * 2; i < N - W; i++) if (G.cells[i] && !G.cells[i].k && Math.abs(cx(i) + 0.5 - x) < 2.6 && Math.abs(cx(i) + 0.5 - x) > 0.8) L.push(i); G.run.mark = L.length ? G.rng.pick(L) : -1; G.run.markT = 7; }
     emit(G, 'launch', { power, x, n, lane: G.skill, lit: G.run.lit, load: G.run.x }); if (!free) G.peak = 0;
 }
 const mk = (G, x, y) => ({ id: G.run.bid++, x, y, vx: 0, vy: 0, r: BALL.r, wait: 0, in: -1, hot: 0, hold: 0, skill: -1 });
@@ -96,7 +100,7 @@ function refill(G, dt) {
 }
 /** The ball goes through a token and takes it with it. */
 function plough(G, b, i, nx) {
-    const R = G.run, m = rule(G); R.hits++; add(G, SCORE.ball * (1 + Math.floor(R.hits / 8)) * px(G)); b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; if (m.trick === 'snowball') b.r = Math.min(0.31, b.r + 0.006);
+    const R = G.run, m = rule(G); R.hits++; if (i === R.mark && R.markT > 0) { R.mark = -1; emit(G, 'marked', { i }); shot(G, R.lit[0]); } add(G, SCORE.ball * (1 + Math.floor(R.hits / 8)) * px(G)); b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; if (m.trick === 'snowball') b.r = Math.min(0.31, b.r + 0.006);
     const seeds = [[i, 0]]; if (b.hot > 0) for (const j of around(i)) if (open(G, j) && G.cells[j] && G.cells[j].k !== 'egg') { seeds.push([j, 0.04]); R.hits++; } wave(G, seeds, { by: 'ball' });
 }
 
@@ -113,7 +117,7 @@ function flipHit(G, b, p, q, L, s) {
     b.vx = b.vx * 0.25 - q * Math.sin(a) * pow * 0.75; b.vy = b.vy * 0.25 - Math.cos(a) * pow * 0.75;
 }
 export function stepBall(G, inp, dt) {
-    const R = G.run, F = G.flip, m = rule(G), T = toyAt(G); R.t += dt; R.low = Math.max(0, R.low - dt); R.cup = Math.max(0, R.cup - dt); R.quickT = Math.max(0, R.quickT - dt); R.sweet = Math.max(0, (R.sweet || 0) - dt); R.holeT = Math.max(0, (R.holeT || 0) - dt); refill(G, dt);
+    const R = G.run, F = G.flip, m = rule(G), T = toyAt(G); R.t += dt; R.low = Math.max(0, R.low - dt); R.cup = Math.max(0, R.cup - dt); R.quickT = Math.max(0, R.quickT - dt); R.markT = Math.max(0, R.markT - dt); R.sweet = Math.max(0, (R.sweet || 0) - dt); R.holeT = Math.max(0, (R.holeT || 0) - dt); refill(G, dt);
     if (inp.nudge && !R.dead) { R.nudges++; if (R.nudges > 3) { R.dead = true; G.pfx = 1; G.pfxT = 0; emit(G, 'tilt', { ball: true }); } else { for (const b of G.balls) if (!b.ride) { b.vx += inp.nudge * 3.2; b.vy -= 2.6; } emit(G, 'nudge', { d: inp.nudge, warn: R.nudges, ball: true }); } }
     for (const s of ['l', 'r']) { const h = F['h' + s], want = inp[s] && !R.dead ? FLIP.up + (FLIP.rest - FLIP.up) * 0.62 * h : FLIP.rest, o = F[s], k = FLIP.speed * (1 - 0.72 * h) * dt; F[s] = want < o ? Math.max(want, o - k) : Math.min(want, o + FLIP.speed * 0.5 * dt); F['h' + s] = Math.max(0, h - FLIP.cool * dt); if (F['a' + s] > 0 && (F['a' + s] -= dt) <= 0) F['h' + s] = Math.min(1, F['h' + s] + FLIP.heat); F['v' + s] = (F[s] - o) / dt; if (inp[s] && !F['on' + s] && !R.dead) {
         // a press also turns the rollover lamps, and leans a ball that is up among the tokens that way
@@ -138,7 +142,7 @@ export function stepBall(G, inp, dt) {
             if ((y0 < -0.15) !== (b.y < -0.15)) { const c = Math.max(0, Math.min(W - 1, Math.floor(b.x))); if (!(R.lanes >> c & 1)) { R.lanes |= 1 << c; add(G, 3000 * px(G)); emit(G, 'lane', { c }); if (R.lanes === (1 << W) - 1) { R.lanes = 0; const pts = add(G, 80000 * px(G)); emit(G, 'lanes', { pts }); boost(G, 1, 4); } } }
             // ramps
             const M = b.vy < -RAMP.v && b.y > RAMP.y0 && b.y < RAMP.y1 && ramps(G).find(([x]) => Math.abs(b.x - x) < RAMP.w);
-            if (M) { const c = M[1] === 'C', s = c ? (R.shots % 2 ? 1 : -1) : M[1] === 'L' ? -1 : 1, to = s < 0 ? W - 1.3 : 1.3; ride(b, [[b.x, b.y], ...(c ? bridgeUp(s) : railUp(s)), ...arch(s < 0 ? 0.1 : W - 0.1, to)], 15, [s < 0 ? 1.2 : -1.2, 3]); emit(G, 'ramp', { s, k: M[1] }); shot(G, M[1]); continue; }
+            if (M) { const c = M[1] === 'C', s = c ? (R.shots % 2 ? 1 : -1) : M[1] === 'L' ? -1 : 1, ov = !c && crossed(G), e = ov ? -s : s, to = e < 0 ? W - 1.3 : 1.3; ride(b, [[b.x, b.y], ...(c ? bridgeUp(s) : railUp(s, ov)), ...arch(e < 0 ? 0.1 : W - 0.1, to)], 15, [e < 0 ? 1.2 : -1.2, 3]); emit(G, 'ramp', { s, k: M[1] }); shot(G, M[1]); continue; }
             if (m.low === 'toaster' && bump(b, TOAST.x, TOAST.y, TOAST.r, 0.6, (R.toast || 0) < 14 ? 7 : 2) > 0.5) { R.toast = (R.toast || 0) + 1; const pts = add(G, 6000 * px(G)); emit(G, 'toast', { n: R.toast, pts }); if (R.toast % 8 === 0) shot(G, R.lit[0]); }
             if (m.low === 'orbit' && b.vy < -RAMP.v && b.y < H + 0.7 && b.y > H - 0.2 && (b.x < 0.8 || b.x > W - 0.8)) { const s = b.x < W / 2 ? -1 : 1, m2 = (x) => (s < 0 ? x : W - x); ride(b, [[b.x, b.y], [m2(0.02), H - 0.6], [m2(-0.12), H / 2], [m2(-0.05), -0.6], ...arch(m2(0.1), m2(W - 1.3))], 17, [s < 0 ? 1.2 : -1.2, 3]); emit(G, 'ramp', { s, k: 'O' }); shot(G, 'O'); continue; }
             const Q = hole(G); if (Q && R.holeT <= 0 && Math.hypot(b.x - Q.x, b.y - Q.y) < Q.r && Math.hypot(b.vx, b.vy) < 15) { b.hold = 0.9; b.sunk = true; b.x = Q.x; b.y = Q.y; b.vx = b.vy = 0; R.sunk = (R.sunk || 0) + 1; const k = G.rng.pick(['cash', 'field', 'charge', 'shot']), pts = k === 'cash' ? add(G, 40000 * px(G)) : 0; emit(G, 'hole', { x: Q.x, y: Q.y, award: k, pts, n: R.sunk }); if (k === 'field') boost(G, 1, 4); else if (k === 'charge') { G.charge = Math.min(200, G.charge + 20); emit(G, 'pfx'); } else if (k === 'shot') shot(G, R.lit[0]); continue; }

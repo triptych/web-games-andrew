@@ -12,7 +12,7 @@ export class FX {
             // kind 0 a soft spark (adds light), 1 a scrap of confetti, 2 a four-point star, 3 a bubble, 4 smoke, 10 to 15 a token's own picture (the fraction is its turn)
             fragmentShader: `uniform sampler2D uArt; uniform float uHas; varying vec4 vC; varying float vK; void main(){ vec2 p = gl_PointCoord * 2.0 - 1.0; if (vK > 9.5) { if (uHas < 0.5) discard; float n = floor(vK) - 10.0, a = fract(vK) * 6.2832, c = cos(a), s = sin(a); vec2 q = mat2(c, s, -s, c) * p * 1.35; if (max(abs(q.x), abs(q.y)) > 0.98) discard; vec2 uv = (vec2(mod(n, 3.0), n < 2.5 ? 1.0 : 0.0) + vec2(q.x, -q.y) * 0.5 + 0.5) / vec2(3.0, 2.0); vec4 t = texture2D(uArt, uv); if (t.a < 0.1) discard; gl_FragColor = vec4(t.rgb * t.a * vC.a, t.a * vC.a); return; } float d = length(p), a; float solid = 0.0;
                 if (vK < 0.5) a = pow(clamp(1.0 - d, 0.0, 1.0), 1.6) * 1.5; else if (vK < 1.5) { a = step(max(abs(p.x), abs(p.y) * 2.2), 0.85); solid = 1.0; } else if (vK < 2.5) { float s = clamp(1.0 - d, 0.0, 1.0) * (0.12 / (abs(p.x * p.y) + 0.05)); a = clamp(s, 0.0, 1.0); } else if (vK > 3.5) { a = smoothstep(1.0, 0.15, d) * 0.7; solid = 1.0; } else a = smoothstep(1.0, 0.9, d) * (0.15 + smoothstep(0.65, 0.9, d) * 0.8);
-                if (a < 0.01) discard; vec3 c = vC.rgb * (solid > 0.5 ? 1.0 : 1.5); gl_FragColor = vec4(c * a * vC.a, solid * a * vC.a); }`,
+                if (a < 0.01) discard; vec3 c = vC.rgb * (solid > 0.5 ? 1.0 : 1.05); gl_FragColor = vec4(c * a * vC.a, solid * a * vC.a); }`,
         });
         this.points = new THREE.Points(g, this.mat); this.points.frustumCulled = false; this.points.renderOrder = 20; scene.add(this.points);
         // rings keep one line width at any size, and big ones stop at the cabinet's sides

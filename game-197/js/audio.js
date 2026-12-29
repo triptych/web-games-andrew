@@ -3,12 +3,12 @@ import { AudioCore, Sequencer, mtof } from '../../lib/core/audio.js';
 
 const MAJ = [0, 2, 4, 7, 9], MIN = [0, 3, 5, 7, 10], LYD = [0, 2, 4, 6, 7, 9, 11], DOR = [0, 2, 3, 5, 7, 9, 10], JP = [0, 2, 3, 7, 8], WHO = [0, 2, 4, 6, 8, 10];
 /** bpm, key, scale, chord roots a bar, drum feel, lead voice. */
-const SONGS = {
+export const SONGS = {
     title: [84, 60, MAJ, [0, 9, 5, 7], 'soft', 'bell'], sunny: [132, 60, MAJ, [0, 9, 5, 7], 'swing', 'organ'], camp: [104, 57, MAJ, [0, 5, 0, 7], 'walk', 'pluck'], koi: [96, 62, JP, [0, 8, 3, 7], 'soft', 'koto'], rink: [120, 57, DOR, [0, 10, 5, 7], 'disco', 'saw'], snow: [112, 64, MAJ, [0, 7, 9, 5], 'bells', 'bell'],
     deep: [116, 55, DOR, [0, 5, 3, 10], 'disco', 'marimba'], tea: [100, 58, WHO, [0, 3, 6, 1], 'waltz', 'theremin'], moon: [126, 60, LYD, [0, 2, 0, 11], 'electro', 'square'], dragon: [138, 57, MIN, [0, 8, 3, 10], 'march', 'brass'], lucky: [128, 59, MAJ, [0, 5, 9, 7], 'disco', 'saw'],
 };
 /** Eight bars for each machine, a character a sixteenth: a step of its scale, or a rest. Written, not generated, so each machine has a tune you can hum. */
-const HOOKS = {
+export const HOOKS = {
     title: '5.......7...9... 7.......5....... 4.......5...7... 5............... 9.......a...9... 7.......5....... 4...5...7...4... 5...............',
     sunny: '7.7.9.7.5...4... 5.5.7.5.4....... 7.7.9.7.a...9... 7.5.4.5.7....... 9.9.a.9.7...5... 7.7.9.7.5...4... 5.4.5.7.9.7.5.4. 5.......5.......',
     camp: '5...4...5...7... 5...4...2....... 4...5...7...9... 7.......5....... 9...7...5...7... 5...4...2...4... 5.4.2.4.5...7... 5...............',
@@ -16,26 +16,43 @@ const HOOKS = {
     rink: '9..9..9.b.9.7... 9..9..9.7.5..... 9..9..9.b.9.c... b...9...7...9... c..c..c.b.9.7... 9..9..9.b.9.7... 5.7.9.b.c.b.9.7. 9.......9..9....',
     snow: '9...7...5...7... 9...a...9....... 7...5...4...5... 7...9...7....... c...a...9...7... 9...a...c....... a.9.7.5.7...9... a...............',
     deep: '7.7...9.7...5... 7.7...9.b....... 9.9...b.9...7... 5...7...9....... b.b...c.b...9... 7.7...9.7...5... 4.5.7.9.7.5.4.2. 7...............',
-    tea: '6.....8...7..... 6.....4...5..... 6.....8...a..... 9............... a.....9...8..... 7.....6...5..... 4.5.6.7.8.7.6.5. 6...............',
+    tea: '6...8...7... 6...4...5... 6...8...a... 9........... a...9...8... 7...6...5... 4.5.6.7.8.7. 6...........',
     moon: '7.9.b...9...7... 8.a.c...a....... 7.9.b...e...c... b...9...7....... c...b...9...b... a...8...7....... 7.8.9.b.c.b.9.8. 7.......7.7.....',
     dragon: '7..7..7.9.a..... 9..9..9.7.5..... 7..7..7.9.a...c. a...9...7....... c..c..c.a.9..... a..a..a.9.7..... 5.7.9.a.9.7.5.4. 5..5..5.5.......',
     lucky: '9.7.9.a.c...a... 9.7.5.7.9....... 9.7.9.a.c...e... c...a...9....... e.c.a.c.e...c... a.9.7.9.a....... 7.9.a.9.7.5.4.5. 7..7..7.7.......',
 };
 /** A second section for each, four bars, higher up. */
-const BRIDGE = {
+export const BRIDGE = {
     sunny: 'c...a...9...7... 9.9.7.5.7....... c...a...9.a.c... e.c.a.9.a.......',
     camp: '7...7.9.a...9... 7...5...4....... 7...7.9.a...c... b.a.9.7.9.......',
     koi: '5.7.8.........7. 5.3.5........... 5.7.8.......a... 9...8...7.......',
     rink: 'e.e...e.c.b...9. 7.7...9.b....... e.e...e.c.e...g. e...c...b.......',
     snow: 'c.c.a...c.c.a... e...c...a....... c.c.a...9.9.7... 5...7...9.......',
     deep: 'c..b..9.7..9..7. 5..7..9.b....... c..b..9.c..e..c. b..9..7.9.......',
-    tea: 'c.....b...a..... 9.....8...9..... c.....e...c..... b.....a.........',
+    tea: 'c...b...a... 9...8...9... c...e...c... b...a.......',
     moon: 'e...e.g.e...c... b.c.e.....9..... e...e.g.i...g... e.c.b.9.b.......',
     dragon: 'c.c...c.b.a...9. a.a...a.9.7..... c.c...c.e.c...a. 9...a...c.......',
     lucky: 'e...g.e.c...a... c...e.c.a....... e...g.e.c.e.g... i...g...e.......',
     title: 'c.......b...a... 9.......7....... a...9...7...5... 7...............',
 };
 const TAKES = [...'nice super jackpot saved mission multiball skill'.split(' ').flatMap((k) => [`${k}2`, `${k}3`]), ...'hen bear frog fox yeti octopus ghost mouse dragon cat'.split(' ').flatMap((k) => [`${k}1`, `${k}2`])];
+/** The seven-note mode each scale belongs to (whole tone has six), so that chords stay in key. */
+const IONIAN = [0, 2, 4, 5, 7, 9, 11], AEOLIAN = [0, 2, 3, 5, 7, 8, 10];
+export const modeOf = (sc) => (sc === MAJ ? IONIAN : sc === MIN || sc === JP ? AEOLIAN : sc);
+/** A triad on a step of the mode, in semitones above the key note. */
+export const triad = (mode, d) => [0, 2, 4].map((k) => mode[(d + k) % mode.length] + 12 * Math.floor((d + k) / mode.length));
+/** A chord for each bar, chosen to fit the tune over it: chord notes on the beat count most, notes a semitone off a chord note count against, and so does staying put. */
+export function harmony(bars, sc) {
+    const mode = modeOf(sc), D = mode.map((_, d) => d).filter((d) => mode.length < 7 || triad(mode, d)[2] - triad(mode, d)[0] === 7); let last = 0, prev = -1; const used = {};
+    return bars.map((bar, b) => {
+        const notes = []; [...bar].forEach((ch, i) => { if (ch === '.') return; let len = 1; while (i + len < bar.length && bar[i + len] === '.' && len < 6) len++; const k = parseInt(ch, 36); notes.push([sc[k % sc.length], (i % 4 ? 1 : 2) + len * 0.5]); });
+        if (!notes.length) return last; let best = last, bs = -1e9;
+        for (const d of D) { const T = triad(mode, d).map((x) => x % 12); let v = (d === 0 ? (b === 0 || b === bars.length - 1 ? 4 : 1.6) : d === 3 || d === 4 ? 1.4 : d === 5 ? -0.6 : 0) - (d === last ? 4 : d === prev ? 1.2 : 0) - ((used[d] || 0) / bars.length) * 14; for (const [pc, w] of notes) v += T.includes(pc) ? w : T.some((x) => [1, 11].includes((pc - x + 12) % 12)) ? -w * 1.4 : -w * 0.2; if (v > bs) { bs = v; best = d; } }
+        prev = last; used[best] = (used[best] || 0) + 1; return (last = best);
+    });
+}
+/** The whole tune as it is played: twice through with a bridge, and round again. */
+export const formOf = (id) => { const m = HOOKS[id].split(' '), b = BRIDGE[id].split(' '); return [...m, ...b, ...m.slice(4), ...b, ...b.slice(0, 2), ...m.slice(6)]; };
 /** Three eras of sound: struck bells (1981 to 83), square-wave chips (1984 to 86), FM stabs and drums (1987 on). */
 const ERA = {
     bell: { chime: { ratio: 3.5, index: 1.6, dur: 0.55, vol: 0.1, send: 0.35 }, fan: { ratio: 3.5, index: 1.4 } },
@@ -116,17 +133,17 @@ export class Audio extends AudioCore {
     fan(L, step = 0.08) { L.forEach((n, i) => { this.fm({ note: this.scale(n) + 12, dur: step * 2.6, vol: 0.1, delay: i * step, send: 0.2, ...ERA[KIT[this.song][0]].fan }); this.fm({ note: this.scale(n), ratio: 2, index: 2, dur: step * 2, vol: 0.06, delay: i * step }); }); }
 
     // ------------------------------------------------------------------ music: a small band per machine that plays harder as the machine heats up
-    play(id, kind) { this.want = id; if (kind) this.toyKind = kind; if (!this.ctx) return; this.song = id; this.seq.bpm = SONGS[id][0]; this.mel = HOOKS[id].split(' '); { const b = BRIDGE[id].split(' '); this.form = [...this.mel, ...b, ...this.mel.slice(4), ...b, ...b.slice(0, 2), ...this.mel.slice(6)]; } this.arpP = Array.from({ length: 8 }, (_, i) => [0, 2, 4, 2, 3, 1, 4, 2][(i + id.length) % 8]); if (!this.seq.playing) this.seq.start(); }
+    play(id, kind) { this.want = id; if (kind) this.toyKind = kind; if (!this.ctx) return; this.song = id; this.seq.bpm = SONGS[id][0]; this.form = formOf(id); this.chords = harmony(this.form, SONGS[id][2]); this.arpP = Array.from({ length: 8 }, (_, i) => [0, 2, 4, 2, 3, 1, 4, 2][(i + id.length) % 8]); if (!this.seq.playing) this.seq.start(); }
     stop() { this.want = null; this.seq?.stop(); }
     beat(n, t) {
         if (this.song === 'title') { if (n % 48 === 0) this.noiseHit({ dur: 6, vol: 0.05, lp: 420, bus: this.music, at: t }); if (n % 16 === 5 && Math.random() < 0.45) { const a = Math.floor(Math.random() * 6); [0, 2, 4].forEach((k, i) => this.fm({ note: 84 + a + k * 2, ratio: 3.5, index: 1.4, dur: 0.5, vol: 0.012, send: 0.8, bus: this.music, at: t + i * 0.07 })); } if (n % 32 === 21 && Math.random() < 0.5) this.thump({ freq: 150, to: 50, dur: 0.07, vol: 0.05, bus: this.music, at: t }); }
-        if (this.musicVol <= 0 || t < (this.quiet || 0)) return; const [, root, sc, chords, feel, lead] = SONGS[this.song], bus = this.music, i = n % 16, bar = Math.floor(n / 16), ch = chords[bar % 4], h = this.heat, r = root + ch, F = (o) => this.fm({ bus, at: t, ...o }), K = (v = 0.5) => this.thump({ freq: 130, to: 42, dur: 0.16, vol: v, bus, at: t }), S = (v = 0.18) => { this.noiseHit({ dur: 0.12, vol: v, hp: 1500, bus, at: t }); this.tone({ freq: 200, to: 120, dur: 0.07, type: 'triangle', vol: v, bus, at: t }); }, Hh = (v = 0.07, d = 0.03) => this.noiseHit({ dur: d, vol: v, hp: 7500, bus, at: t }), low = r - 24 + (r - 24 > 40 ? -12 : 0), B = (o = 0, d = 0.2) => F({ note: low + o + 12, ratio: 1, index: 2.6, dur: d, vol: 0.27 });
-        const w = feel === 'waltz' ? n % 12 : i; this.seq.bpm = SONGS[this.song][0] * (this.balls > 1 ? 1.16 : this.balls ? 1.06 : 1); if (this.balls > 1) { if (i % 2 === 0) B(i % 4 ? 12 : 0, 0.1); if (i % 4 === 2) Hh(0.12, 0.06); if (i % 8 === 4) S(0.12); }
+        if (this.musicVol <= 0 || t < (this.quiet || 0)) return; const [, root, sc, , feel, lead] = SONGS[this.song], bus = this.music, long = feel === 'waltz' ? 12 : 16, i = n % long, bar = Math.floor(n / long), mode = modeOf(sc), tri = triad(mode, this.chords[bar % this.chords.length]), fifth = tri[2] - tri[0], h = this.heat, r = root + tri[0], F = (o) => this.fm({ bus, at: t, ...o }), K = (v = 0.5) => this.thump({ freq: 130, to: 42, dur: 0.16, vol: v, bus, at: t }), S = (v = 0.18) => { this.noiseHit({ dur: 0.12, vol: v, hp: 1500, bus, at: t }); this.tone({ freq: 200, to: 120, dur: 0.07, type: 'triangle', vol: v, bus, at: t }); }, Hh = (v = 0.07, d = 0.03) => this.noiseHit({ dur: d, vol: v, hp: 7500, bus, at: t }), low = r - 24 + (r - 24 > 40 ? -12 : 0), B = (o = 0, d = 0.2) => F({ note: low + o + 12, ratio: 1, index: 2.6, dur: d, vol: 0.27 });
+        const w = i; this.seq.bpm = SONGS[this.song][0] * (this.balls > 1 ? 1.16 : this.balls ? 1.06 : 1); if (this.balls > 1) { if (i % 2 === 0) B(i % 4 ? 12 : 0, 0.1); if (i % 4 === 2) Hh(0.12, 0.06); if (i % 8 === 4) S(0.12); }
         if (feel === 'disco' || feel === 'electro') { if (i % 4 === 0) K(); if (i % 8 === 4) S(); if (i % 4 === 2) Hh(0.12, 0.08); else if (h > 1) Hh(0.05); if (feel === 'disco' ? i % 2 === 0 : [0, 3, 6, 10, 12, 14].includes(i)) B(i % 4 === 2 ? 12 : 0, 0.17); }
-        else if (feel === 'march') { if (i % 4 === 0) K(0.42); if ([4, 12, 14, 15].includes(i) || (h > 2 && i % 2)) S(0.13); if (i % 4 === 0) B(i % 8 === 4 ? 7 : 0, 0.22); if (i % 2 === 0) Hh(0.05); } else if (feel === 'waltz') { if (w === 0) { K(0.35); B(0, 0.4); } if (w === 4 || w === 8) { Hh(0.08, 0.06); for (const c of [0, 4, 7]) F({ note: r + c - 12, ratio: 2, index: 1, dur: 0.22, vol: 0.05 }); } }
-        else if (feel === 'soft' || feel === 'bells') { if (i === 0) { K(0.3); B(0, 0.9); } if (i === 8) B(7, 0.6); if (i % 4 === 2) Hh(0.035); if (feel === 'bells' && i % 4 === 0) Hh(0.09, 0.05); if (h > 1 && i % 8 === 4) S(0.08); } else { if (i % 8 === 0) K(0.4); if (i % 8 === 4) S(0.11); if (i % 4 === 0 || (feel === 'swing' && i % 4 === 3)) Hh(0.07); if (i % 4 === 0) B([0, 7, 9, 7][i / 4], 0.24); }
-        if (i % 4 === 2 && feel !== 'waltz' && feel !== 'soft') for (const c of [0, sc.includes(3) ? 3 : 4, 7]) F({ note: r + c - (r > 66 ? 12 : 0), ratio: 1, index: 1.8, dur: 0.13, vol: 0.045 });
-        if (h > 0.5 && i % 2 === 0) F({ note: r + sc[this.arpP[(n >> 1) % 8] % sc.length] + 12, ratio: 2, index: 1.5 + h * 0.4, dur: 0.12, vol: 0.026 + Math.min(0.03, h * 0.008) });
-        const q = this.form?.[bar % this.form.length]?.[i], m = q && q !== '.' ? parseInt(q, 36) : null; if (m !== null && (bar % 32 < 26 || h > 1.5 || this.balls)) { const note = root + sc[m % sc.length] + 12 * Math.floor(m / sc.length), V = { organ: { ratio: 2, index: 1.3, dur: 0.22 }, pluck: { ratio: 3, index: 1.8, dur: 0.3 }, koto: { ratio: 3.01, index: 2.6, dur: 0.55, send: 0.4 }, saw: { ratio: 1, index: 2.2, dur: 0.2, send: 0.15 }, bell: { ratio: 3.5, index: 1.3, dur: 0.7, send: 0.4 }, marimba: { ratio: 4, index: 1.1, dur: 0.24, send: 0.2 }, theremin: { ratio: 1.005, index: 0.4, dur: 0.42, att: 0.06, send: 0.5 }, square: { ratio: 2, index: 2.6, dur: 0.15 }, brass: { ratio: 1, index: 3, dur: 0.24, att: 0.02 } }[lead]; F({ note, vol: 0.075, ...V }); if (this.balls) { F({ note: note + 12, vol: 0.035, ...V, dur: 0.1 }); if (this.balls > 1) F({ note: note + 7, vol: 0.03, ...V, dur: 0.1, delay: 0.09 }); } }
+        else if (feel === 'march') { if (i % 4 === 0) K(0.42); if ([4, 12, 14, 15].includes(i) || (h > 2 && i % 2)) S(0.13); if (i % 4 === 0) B(i % 8 === 4 ? fifth : 0, 0.22); if (i % 2 === 0) Hh(0.05); } else if (feel === 'waltz') { if (w === 0) { K(0.35); B(0, 0.4); } if (w === 4 || w === 8) { Hh(0.08, 0.06); for (const c of tri) F({ note: root + c - 12, ratio: 2, index: 1, dur: 0.22, vol: 0.05 }); } }
+        else if (feel === 'soft' || feel === 'bells') { if (i === 0) { K(0.3); B(0, 0.9); } if (i === 8) B(fifth, 0.6); if (i % 4 === 2) Hh(0.035); if (feel === 'bells' && i % 4 === 0) Hh(0.09, 0.05); if (h > 1 && i % 8 === 4) S(0.08); } else { if (i % 8 === 0) K(0.4); if (i % 8 === 4) S(0.11); if (i % 4 === 0 || (feel === 'swing' && i % 4 === 3)) Hh(0.07); if (i % 4 === 0) B([0, fifth, 12, fifth][i / 4], 0.24); }
+        if (i % 4 === 2 && feel !== 'waltz' && feel !== 'soft') for (const c of tri) F({ note: root + c - (r > 66 ? 12 : 0), ratio: 1, index: 1.8, dur: 0.13, vol: 0.045 });
+        if (h > 0.5 && i % 2 === 0) F({ note: root + tri[[0, 1, 2, 1, 2, 0, 1, 2][this.arpP[(n >> 1) % 8] % 8]] + 12 + (this.arpP[(n >> 1) % 8] > 2 ? 12 : 0), ratio: 2, index: 1.5 + h * 0.4, dur: 0.12, vol: 0.026 + Math.min(0.03, h * 0.008) });
+        const q = this.form?.[bar % this.form.length]?.[i], m = q && q !== '.' ? parseInt(q, 36) : null; if (m !== null && (bar % 32 < 26 || h > 1.5 || this.balls)) { const note = root + sc[m % sc.length] + 12 * Math.floor(m / sc.length), V = { organ: { ratio: 2, index: 1.3, dur: 0.22 }, pluck: { ratio: 3, index: 1.8, dur: 0.3 }, koto: { ratio: 3.01, index: 2.6, dur: 0.55, send: 0.4 }, saw: { ratio: 1, index: 2.2, dur: 0.2, send: 0.15 }, bell: { ratio: 3.5, index: 1.3, dur: 0.7, send: 0.4 }, marimba: { ratio: 4, index: 1.1, dur: 0.24, send: 0.2 }, theremin: { ratio: 1.005, index: 0.4, dur: 0.42, att: 0.06, send: 0.5 }, square: { ratio: 2, index: 2.6, dur: 0.15 }, brass: { ratio: 1, index: 3, dur: 0.24, att: 0.02 } }[lead]; F({ note, vol: 0.075, ...V }); if (this.balls) { F({ note: note + 12, vol: 0.035, ...V, dur: 0.1 }); if (this.balls > 1) F({ note: note - 12, vol: 0.03, ...V, dur: 0.1, delay: 0.09 }); } }
     }
 }

@@ -22,6 +22,8 @@ export class Board {
     }
     /** Queue a message for the bottom row. fx: wipe | flash | scroll. top puts it on the upper row as well. */
     say(text, { hold = 1.4, fx = 'wipe', top = null, now = false } = {}) { if ([...String(text)].filter((c) => c !== ',' && c !== '.').length > COLS) fx = 'scroll'; const m = { text: String(text).toUpperCase(), hold, fx, top: top?.toUpperCase() ?? null, t: 0 }; if (now) { this.q.length = 0; this.cur = m; } else { this.q.push(m); if (this.q.length > 5) this.q.shift(); } }
+    /** A show in segments: march, or the machine's own little picture going by. */
+    show(kind, t = 2) { if (kind === 'march') this.anim = { kind, t, T: t }; else this.anim = { kind: 'motif', t, T: t, text: kind }; }
     idle(text) { this.rest = text.toUpperCase(); }
     clear() { this.q.length = 0; this.cur = null; }
     set(row, s) { if (this.rows[row] !== s) { this.rows[row] = s; this.dirty = true; } }
@@ -36,6 +38,8 @@ export class Board {
             else { const n = Math.floor(m.t * 34); bot = n < COLS ? s.slice(0, n) + (n % 2 ? '*' : '+') : s; if (m.t > m.hold) this.cur = null; }
             if (m.top && (this.score === 0 || m.t < Math.min(0.75, m.hold * 0.5))) top = centre(m.top);          // the label first, then the score again
         } else if (bot.length > COLS) { const w = bot + '   ', p = Math.floor(this.t * 5) % w.length; bot = (w + w).slice(p, p + COLS); } else bot = centre(bot);
+        if (this.grow && !(m && m.t < 0.8)) bot = centre(this.grow);
+        if (this.anim) { const a = this.anim, p = Math.floor((a.T - a.t) * 14), F = ['-', '/', '+', '*', '+', '-', ' ', ' ']; a.t -= dt; if (a.t <= 0) this.anim = null; else if (a.kind === 'march') { const line = (d) => Array.from({ length: COLS }, (_, i) => F[(((d ? i : COLS - i) + p) % 8 + 8) % 8]).join(''); top = line(1); if (!m) bot = line(0); } else { const w = ' '.repeat(COLS) + a.text + ' '.repeat(COLS), q = Math.min(w.length - COLS, p); if (!m) bot = w.slice(q, q + COLS); } }
         this.set(0, top); this.set(1, bot); if (this.dirty) { this.dirty = false; this.draw(); return true; } return false;
     }
     draw() {

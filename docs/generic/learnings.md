@@ -48,6 +48,8 @@ Most games in this repo were built by a single large model working through the w
 - **Project the painting, don't bake it.** A mesh made from a picture came with a blotchy texture at 9,000 vertices. Dropping it and mapping the original picture straight onto the front, with its edge colours spread outwards, looks far better. The two don't agree on where the eyes are, though: run an optical flow from a front view of the baked mesh to the painting and shift the UVs by it, and let painted colours spread along the mesh where the front can't see. About 150 KB a figure ([toys.py](../../game-197/dev/art/toys.py)). Joints are a vertex shader: a neck height and a shoulder line are enough to nod, turn and wave.
 - **Never cut a ball run off.** A time limit feels like a fault. Shortening the flippers after a while ends runs just as surely and feels like pressure.
 - **Measure where a ball spends its time.** Averages looked fine while one board held the ball on a ledge for seven seconds. A histogram of ball positions and the longest rest in one place found five such ledges in a minute; now it is a test.
+- **Check generated harmony against the tune.** A fixed third on every chord clashed with the melody on most songs and nobody could hear it here. Twenty lines that count semitone clashes found it, and the same score now picks the chords.
+- **A transparent mesh that fades still writes depth.** Rails at 10% opacity cut slashes through every token icon behind them. `depthWrite: false`.
 - **A critic needs a base score, not a target.** Tell it what the last version scored and never what you hope for.
 - **Speech with timestamps** (`timestamps: true` on Eleven v4) gives character times, so a take of sixteen lines can be cut without detecting silences.
 

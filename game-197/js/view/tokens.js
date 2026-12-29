@@ -45,7 +45,7 @@ export class Tokens {
             if (t.z < 3) add(this.shadow, local(0.05, -0.08, 0.005 - t.z, 1.12));
             if (t.k === 'boo') { o.rotation.z = bob * 0.12; o.position.y += bob * 0.03; o.updateMatrix(); add(this.ghost, o.matrix); return; } if (t.k === 'egg') { o.rotation.z = bob * 0.1; o.updateMatrix(); add(this.egg, o.matrix); return; }
             if (t.sp === 'silver') { add(this.steel, local(0, 0, 0.4, 0.38)); this.halo.setColorAt(this.halo.count, c.setHSL((time * 0.25 + t.born) % 1, 1, 0.55)); add(this.halo, local(0, 0, 0.12, 1.75)); return; }
-            const b = this.body[t.c]; b.setColorAt(b.count, c.setScalar((1 + t.glow * 1.2) * this.dim)); add(b, o.matrix);
+            const b = this.body[t.c]; b.setColorAt(b.count, c.setScalar((1 + t.glow * 0.55) * this.dim)); add(b, o.matrix);
             if (t.sp === 'bump') { add(this.bumpG, o.matrix); this.bumpC.setColorAt(this.bumpC.count, c.set(HUES[t.c])); add(this.bumpC, local(0, 0, 0.5 + 0.02 * bob, 1 + 0.06 * bob)); }
             else { add(this.face[t.c], local(0, 0, 0.278, 1)); add(this.art[t.c], local(0, 0, 0.286, t.c === 4 ? 0.6 : 0.66)); }
             if (t.sp === 'h' || t.sp === 'v') { const rz = t.sp === 'v' ? Math.PI / 2 : 0, s = 1 + 0.05 * Math.sin(time * 6 + t.born); add(this.arrowB, local(0, 0, 0.3, s, rz)); add(this.arrow, local(0, 0, 0.34, s, rz)); this.halo.setColorAt(this.halo.count, c.set(HUES[t.c])); add(this.halo, local(0, 0, 0.01, 1.4)); }
