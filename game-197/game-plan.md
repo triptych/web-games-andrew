@@ -20,6 +20,7 @@ Out of balls? The machine draws a number, as they did. If it matches the end of 
 |---|---|
 | Match | Three or more in a line. 4 makes a **lane** (row or column), an L or T a **pop bumper** (3x3), 5 a **silverball** (a whole colour) |
 | Two specials swapped | lane+lane cross, lane+bumper three lanes each way, bumper+bumper 5x5, silver+special fires that special from every token of the colour, silver+silver the board |
+| Specials attract | Drag a special at another one two cells off and it jumps the gap; pairs in reach glow. Chains of three, target banks and kickouts leave a new special beside one already there |
 | Fire by hand | Tap a lane or bumper twice; costs a swap |
 | Multiplier | (chain step + half the streak) x playfield X. Streak: swaps in a row that chained or used a special |
 | Combo | Counts every match, special and toy in one go (a special made is worth two more). One call, the biggest earned: 5 Nice Shot, 10 Super Combo, 17 Jackpot, 26 Super Jackpot, 40 Wizard |
@@ -34,7 +35,10 @@ Gadgets: **pop bumper** (every third hit clears the eight round it), **drop targ
 
 The ball rides up the lane and over the arch, and drops where the plunger's strength puts it. It ploughs through tokens and slows a little on each. Below the board are two **slingshots**, two **ramps** and two flippers.
 
-- **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
+- **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
+- **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (5, 10, 17, 26, 40). The board loads the ball, so the two halves feed each other.
+- **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
+- **Below the board** four machines differ: a third flipper on Starlight Rink, a post on Snowed Inn that drops after five saves, a caged ball in Deep Sea Disco, one wide drawbridge ramp in Dragon Drop.
 - **Lanes.** Rolling over all seven top lanes raises playfield X.
 - **Ball save** for the first seconds, shown by the lamp between the flippers. Nothing cuts a run short: from 18 s the flippers get shorter ("Last shot").
 - **Its own trick** on each machine: hit Henrietta twice for a second ball, a fireball off Bruno, Gama swallows it and spits it out, a mirrorball to hit, a ball that grows through snow, drums, a teapot that leads to another cup, low gravity, eggs knocked down a row, a wish.
@@ -73,7 +77,7 @@ Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. St
 
 ## Look and sound
 
-The table leans away under a fixed camera that fits the whole cabinet into the space the controls leave. On a short landscape phone it looks at the board alone and pulls back to the flippers when the ball is out. Tokens are bevelled plastic with a different outline for each colour, topped with the machine's painted icon. The scoreboard is a real 14-segment table drawn to a canvas (`js/view/seg.js`). The toys were painted, turned into meshes and cut out by fal; the game projects the painting onto the mesh from the front and bends neck and shoulders in the vertex shader (`js/view/toys.js`), so ten of them weigh 1.3 MB. In a show the house lights dip, the camera leans in, and the toy winds up, does the job itself and bows.
+The table leans away under a fixed camera that fits the whole cabinet into the space the controls leave. On a short landscape phone it looks at the board alone and pulls back to the flippers when the ball is out. Tokens are bevelled plastic with a different outline for each colour, topped with the machine's painted icon. The scoreboard is a real 14-segment table drawn to a canvas (`js/view/seg.js`). The toys were painted, turned into meshes and cut out by fal; the game projects the painting onto the mesh from the front, lined up by optical flow, and bends neck and shoulders in the vertex shader (`js/view/toys.js`), so ten of them weigh 1.3 MB. In a show the house lights dip, the camera leans in, and the toy winds up, does the job itself and bows.
 
 Chimes, solenoids and music are two-operator FM; each machine has a written eight-bar tune, a tempo, key, groove and lead voice, and the band plays more as the multiplier climbs. The announcer goes through a band-limited 8-bit filter to sound like a speech chip.
 
@@ -92,7 +96,7 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins, in order: 100, 100, 87, 80, 93, 70, 83, 60, 73 and 63% (30 seeds). First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 90, 80, 97, 80, 87, 60, 97 and 93% of the time, in order (30 seeds). Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 
@@ -103,6 +107,8 @@ A careful bot clears every machine. One that plays half its moves at random wins
 
 ### v1.1.0 (2026-12-29)
 Made by running a critic over v1.0.0 and doing everything on its list.
+- Combos load the next ball, aimed flips beat mashing, two shots are lit at a time, and four machines have their own lower playfield.
+- The arcade is a row of cabinets to walk along (or a grid). Three eras of sound effects, a voice for each machine's bumpers, and a title tune.
 - The ball run is a pinball game: launch lane and arch, slingshots, ramps, lit shots and jackpots, ball save, tiring flippers in place of a cut-off, and a trick for each machine.
 - Ten new sculpted animatronics that act out their modes; a feed meter of lamps round each.
 - Boards of ten different shapes, a falling win curve, fewer and rarer callouts.

@@ -67,6 +67,7 @@ export function moves(G) {
         if (a.c === b.c && !a.k && !b.k) continue;
         G.cells[i] = b; G.cells[j] = a; const ok = hot(G, i) || hot(G, j); G.cells[i] = a; G.cells[j] = b;
         if (ok) out.push({ a: i, b: j });
+        else if (jump(G, i, j) !== j) out.push({ a: i, b: j }); else if (jump(G, j, i) !== i) out.push({ a: j, b: i });
     }
     return out;
 }
@@ -91,7 +92,7 @@ export function strike(G, g, by = 'match') {
     }
     if (g.k === 'D' || g.k === 'E') {
         if (g.n) return []; g.n = 1; add(G, 5000 * m); emit(G, 'target', { i: g.i, by });
-        if (G.gads.every((x) => x.k !== g.k || x.n)) { G.bonusX = Math.min(8, G.bonusX + 1); const pts = add(G, SCORE.bank * m); note(G, 'bank'); emit(G, 'bank', { k: g.k, cells: G.gads.filter((x) => x.k === g.k).map((x) => x.i), pts }); charge(G, 30); G.reset.push(g.k); }
+        if (G.gads.every((x) => x.k !== g.k || x.n)) { G.bonusX = Math.min(8, G.bonusX + 1); const pts = add(G, SCORE.bank * m); note(G, 'bank'); emit(G, 'bank', { k: g.k, cells: G.gads.filter((x) => x.k === g.k).map((x) => x.i), pts }); charge(G, 30); G.reset.push(g.k); morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'bank'); }
         return [];
     }
     if (g.k === 'H') {
@@ -99,7 +100,7 @@ export function strike(G, g, by = 'match') {
         g.n = 0; const pts = add(G, SCORE.saucer * m), a = G.rng.pick(['swaps', 'pfx', 'charge', 'specials', 'cash']); note(G, 'saucer');
         if (a === 'swaps') G.swaps += 2; else if (a === 'cash') add(G, 100000 * G.pfx);
         emit(G, 'kickout', { i: g.i, award: a, pts, by });
-        if (a === 'pfx') boost(G, 1, 4); else if (a === 'charge') charge(G, 50); else if (a === 'specials') morph(G, choose(G, 2).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'kickout');
+        if (a === 'pfx') boost(G, 1, 4); else if (a === 'charge') charge(G, 50); else if (a === 'specials') for (let k = 0; k < 2; k++) morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'kickout');
         return [];
     }
     if (g.k === 'M') { if (g.n < 4) { g.n++; add(G, 1000 * m); emit(G, 'coil', { i: g.i, n: g.n, by }); } return []; }
@@ -174,15 +175,25 @@ export function calls(G) {
     if (C) emit(G, 'call', { name: C.name, say: C.say, tier: G.called, pts, combo: n, run: live });
 }
 
+/** Specials pull at each other: dragged at one two cells off, over a token it makes no match with, a special jumps the gap. Returns the cell it really goes to. */
+export function jump(G, a, b) {
+    const A = G.cells[a], B = G.cells[b], d = b - a; if (!A?.sp || !B || B.sp || A.sp === 'silver' || A.ice || ![1, -1, W, -W].includes(d) || (Math.abs(d) === 1 && ry(a) !== ry(b))) return b; const c = b + d; if (c < 0 || c >= N || (Math.abs(d) === 1 && ry(c) !== ry(a)) || !G.cells[c]?.sp || G.cells[c].ice) return b;
+    G.cells[a] = B; G.cells[b] = A; const hit = matches(G).length; G.cells[a] = A; G.cells[b] = B; return hit ? b : c;
+}
+/** Every special that could meet another in one move. */
+export function pairs(G) { const S = new Set(); for (let i = 0; i < N; i++) { const A = G.cells[i]; if (!A?.sp || A.ice) continue; for (const d of [1, -1, W, -W]) { const j = i + d; if (j < 0 || j >= N || !G.cells[j] || (Math.abs(d) === 1 && ry(j) !== ry(i))) continue; const k = jump(G, i, j); if (G.cells[k]?.sp && !G.cells[k].ice) { S.add(i); S.add(k); } } } return S; }
+/** A cell beside a special that is already there, so that a new one has company. */
+export const beside = (G) => { const o = []; for (let i = 0; i < N; i++) if (G.cells[i]?.sp) for (const j of around(i)) if (plain(G.cells[j])) o.push(j); return o.length ? [G.rng.pick(o)] : choose(G, 1); };
+
 /** Two specials swapped together. */
 export function together(G, a, b) {
     const A = G.cells[a], B = G.cells[b], s = [A.sp, B.sp], silver = s.filter((x) => x === 'silver').length, seeds = [], extra = []; G.combo += 2; G.fired = true; G.chain++;
-    if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i]) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); const pts = add(G, 1500000 * G.pfx); G.called = COMBOS.length; emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: seeds.length }); }
+    if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i]) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); G.called = COMBOS.length; wave(G, seeds, { by: 'combo', extra }); const pts = add(G, 4000000 * G.pfx); emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: seeds.length }); return; }
     else if (silver) {
         const S = A.sp === 'silver' ? A : B, O = S === A ? B : A, si = S === A ? a : b, c = O.c, L = []; S.sp = null; extra.push({ i: si, sp: 'silver', c, d: 0 });
         for (let i = 0; i < N; i++) { const t = G.cells[i]; if (t && !t.k && t.c === c && i !== si) L.push(i); }
-        if (O.sp) morph(G, L.filter((i) => plain(G.cells[i])).map((i) => [i, O.sp === 'bump' ? 'bump' : G.rng.pick(['h', 'v'])]), 'silver');
-        emit(G, 'combo', { a, b, kind: 'silver' }); seeds.push([si, 0], ...L.map((i, n) => [i, 0.1 + n * 0.03]));
+        emit(G, 'combo', { a, b, kind: 'silver' }); if (O.sp) morph(G, L.filter((i) => plain(G.cells[i])).map((i) => [i, O.sp === 'bump' ? 'bump' : G.rng.pick(['h', 'v'])]), 'silver');
+        seeds.push([si, 0], ...L.map((i, n) => [i, 0.1 + n * 0.03]));
     } else {
         const lanes = s.filter((x) => x !== 'bump').length, c = cx(b), r = ry(b); A.sp = B.sp = null; seeds.push([a, 0], [b, 0]);
         let k = 0; const lane = (sp, i) => { seeds.push(...reach(i, sp)); extra.push({ i, sp, d: 0, c: k++ % 2 ? B.c : A.c }); };

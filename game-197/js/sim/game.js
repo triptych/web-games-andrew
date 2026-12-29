@@ -2,14 +2,14 @@
 import { BALLS, CHARGE, SCORE } from '../config.js';
 import { makeRng } from '../../../lib/core/rng.js';
 import { machine, rule, MODS } from './machines.js';
-import { isGad, W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
+import { jump, beside, isGad, W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
 import { launch, stepBall } from './ball.js';
 
 export function newGame(id, seed = 1, { mod = null, day = null } = {}) {
     const m = rule({ m: id, mod }), G = {
         v: 2, m: id, mod: MODS[mod] ? mod : null, day, stat: {}, seed, rng: makeRng(seed, { hashSeed: true }), nid: 1, map: m.map.join(''), cells: Array(N).fill(null), gads: [], lamps: {}, letters: [], tables: [], score: 0, ball: 1, swaps: m.swaps, extra: 0,
         bonus: 0, bonusX: 1, pfx: m.startX || 1, pfxT: m.startX ? 6 : 0, streak: 0, chain: 0, combo: 0, called: 0, best: 0, fired: false, focus: [], charge: m.startCharge || 0, skill: 3, toy: { fed: 0, modes: 0 }, pending: [], reset: [], free: 0,
-        mi: 0, prog: [], tilt: 0, tiltT: 0, phase: 'idle', balls: [], flip: null, run: null, shots: 0, bestRun: 0, bestShots: 0, matched: false, auto: false, turns: 0, events: [],
+        mi: 0, prog: [], tilt: 0, tiltT: 0, phase: 'idle', balls: [], flip: null, run: null, shots: 0, peak: 0, bestRun: 0, bestShots: 0, matched: false, auto: false, turns: 0, events: [],
     };
     for (let i = 0; i < N; i++) {
         if (isGad(G.map[i])) G.gads.push({ i, k: G.map[i], n: 0 });
@@ -54,7 +54,9 @@ export function resolve(G, keep = false) {
         if (G.pending.length) { const k = G.pending[0]; G.toy.modes++; G.combo += 2; G.chain++; const pts = add(G, SCORE.toy * G.pfx); note(G, 'toy'); emit(G, 'toy', { mode: k, pts }); G.auto = true; MODES[k](G); G.pending.shift(); continue; }
         break;
     }
-    G.best = Math.max(G.best, G.combo);
+    // a long chain leaves something behind, next to a special if there is one
+    if (!keep && G.chain >= 3 && G.phase === 'idle') morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'chain');
+    G.best = Math.max(G.best, G.combo); G.peak = Math.max(G.peak || 0, G.combo);
     const good = G.chain >= 2 || G.fired; G.streak = good ? G.streak + 1 : 0;
     G.auto = false; emit(G, 'settle', { chain: G.chain, combo: G.combo, streak: G.streak });
 }
@@ -108,13 +110,13 @@ export function act(G, c) {
     if (c.t === 'match') return theMatch(G);
     if (G.phase !== 'idle') return no('');
     if (c.t === 'swap') {
-        const { a, b } = c, A = G.cells[a], B = G.cells[b]; if (G.swaps <= 0) return no('Pull the plunger!');
-        if (!A || !B || Math.abs(cx(a) - cx(b)) + Math.abs(ry(a) - ry(b)) !== 1) return no('');
+        const a = c.a, b = jump(G, a, c.b), A = G.cells[a], B = G.cells[b]; if (G.swaps <= 0) return no('Pull the plunger!');
+        if (!A || !B || (b === c.b && Math.abs(cx(a) - cx(b)) + Math.abs(ry(a) - ry(b)) !== 1)) return no('');
         if (A.ice || B.ice) return no('It’s frozen in. Match it where it is.'); if (!movable(A) || !movable(B)) return no('Match beside a ghost to shoo it.');
         const two = (A.sp && B.sp) || (A.sp === 'silver' && !B.k) || (B.sp === 'silver' && !A.k);
         G.cells[a] = B; G.cells[b] = A;
         if (!two && !matches(G).length) { G.cells[a] = A; G.cells[b] = B; emit(G, 'noswap', { a, b, ida: A.id, idb: B.id }); return { ok: false, why: '', shown: true }; }
-        G.swaps--; emit(G, 'swap', { a, b, ida: A.id, idb: B.id }); G.focus = [a, b];
+        G.swaps--; emit(G, 'swap', { a, b, ida: A.id, idb: B.id, jump: b !== c.b }); G.focus = [a, b];
         if (two) { G.chain = 0; G.combo = 0; G.called = 0; together(G, a, b); fall(G); resolve(G, true); } else resolve(G);
         settle(G, true); return { ok: true };
     }

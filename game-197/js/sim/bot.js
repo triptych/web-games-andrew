@@ -1,13 +1,13 @@
 // A player for the tests, the balance table, hints and the attract mode. It uses the same commands a person does. Pure.
 import { CHARGE, FLIP } from '../config.js';
 import { rule } from './machines.js';
-import { W, H, N, ix, cx, ry, around, matches, moves, gadget, isGad } from './board.js';
+import { jump, W, H, N, ix, cx, ry, around, matches, moves, gadget, isGad } from './board.js';
 import { pivot, entryX } from './ball.js';
 
 /** How good is a swap? Tokens cleared, specials made, goals moved. */
 function rate(G, { a, b }) {
     const A = G.cells[a], B = G.cells[b], goals = rule(G).missions[G.mi]?.goals.filter((g, i) => G.prog[i] < g.n) || [], wants = (k, c) => goals.some((g) => g.k === k && (c === undefined || g.c === c));
-    if (A.sp && B.sp) return A.sp === 'silver' || B.sp === 'silver' ? 40 : 24; if (A.sp === 'silver' || B.sp === 'silver') return 16;
+    if (jump(G, a, b) !== b) return 26; if (A.sp && B.sp) return A.sp === 'silver' || B.sp === 'silver' ? 40 : 24; if (A.sp === 'silver' || B.sp === 'silver') return 16;
     G.cells[a] = B; G.cells[b] = A; let s = 0;
     for (const g of matches(G)) {
         const long = Math.max(g.h, g.v); s += g.cells.length + (long >= 5 ? 14 : g.h >= 3 && g.v >= 3 ? 9 : long === 4 ? 6 : 0) + (wants('color', g.c) ? 5 : 0) + (g.c === rule(G).feed ? (wants('toy') ? 5 : 1.5) : 0); if (long > 3 && wants('special')) s += 6;
@@ -36,10 +36,10 @@ export function think(G, skill = 1, rnd = Math.sin) {
 }
 export function turnPays(G, n) { const T = G.tables[n], I = [ix(T.c, T.r), ix(T.c + 1, T.r), ix(T.c + 1, T.r + 1), ix(T.c, T.r + 1)], S = I.map((i) => G.cells[i]); if (S.some((t) => !t)) return false; I.forEach((i, k) => { G.cells[i] = S[(k + 3) % 4]; }); const y = matches(G).length > 0; I.forEach((i, k) => { G.cells[i] = S[k]; }); return y; }
 
-/** When to flip: a ball is over that flipper and coming down. slack > 0 is a worse player. */
-export function flips(G, slack = 0) {
+/** When to flip: a ball is over that flipper and coming down. slack > 0 is a worse player; aim waits for the spot that sends it to a lit ramp. */
+export function flips(G, slack = 0, aim = false) {
     const o = { l: false, r: false, nudge: 0 }; if (G.phase !== 'ball') return o;
-    for (const b of G.balls) for (const [s, k] of [['l', -1], ['r', 1]]) { const p = pivot(k), u = (p.x - b.x) * k / FLIP.len; if (u > 0.3 && u < 1.12 && !b.ride && b.vy > -1 && b.y > p.y - 0.35 + slack && b.y < p.y + 0.9) o[s] = true; }
+    for (const b of G.balls) for (const [s, k] of [['l', -1], ['r', 1]]) { const p = pivot(k), u = (p.x - b.x) * k / FLIP.len; if (u > 0.3 && u < 1.12 && !b.ride && b.vy > -1 && b.y > p.y - 0.35 + slack && b.y < p.y + 0.9) { if (aim) { const L = G.run.lit, own = L.includes(k < 0 ? 'L' : 'R'), far = L.includes(k < 0 ? 'R' : 'L'), c = L.includes('C'), want = own && u < 0.5 ? 0.36 : c ? 0.62 : far ? 0.93 : 0.36; if (u < want - 0.05 && b.vx * -k > 0.2) continue; } o[s] = true; } }
     return o;
 }
 /** Would this many cells still be reachable? Used by the tests. */

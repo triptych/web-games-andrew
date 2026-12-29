@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Lucky Tilt** (game-197) v1.1.0: [a second pass](game-197/index.html), made by having a critic play it and doing everything on its list.
   - **Ball runs** play like pinball: a launch lane and arch, slingshots, two ramps, [lit shots](game-197/js/sim/ball.js) that build to jackpots, a ball save, and a trick for each machine. Flippers tire instead of the run being cut off.
   - **Animatronics** are ten new [sculpted figures](game-197/js/view/toys.js) that act out their shows, with a ring of lamps to show how nearly fed they are.
+  - **Combos load the ball**: the best one since the last launch multiplies the run. Flippers [aim](game-197/js/sim/ball.js) by where the ball is caught, and specials jump a gap to reach each other.
   - **Machines** have ten different [board shapes](game-197/js/sim/machines.js) and get harder in order. Three stars open a wizard mode; there is a daily machine, three feats a machine, and a prize counter with flipper colours, backbox toppers and arcade props.
   - **Sound**: a written tune for each machine, a voice for each toy, and a ball you can hear roll.
   - **Fixed**: swipes made while tokens fall are kept, and saving in the middle of a ball run gives the launch back.

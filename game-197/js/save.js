@@ -4,7 +4,7 @@ import { SAVE_KEY } from './config.js';
 import { serialize, deserialize } from './sim/game.js';
 import { MACHINES } from './sim/machines.js';
 
-export const settings = makeSettings(SAVE_KEY + '.settings', { sfx: 0.8, music: 0.55, voice: 0.8, calm: false, auto: false, hints: true, quality: 'auto', taught: '' });
+export const settings = makeSettings(SAVE_KEY + '.settings', { sfx: 0.8, music: 0.55, voice: 0.8, calm: false, auto: false, hints: true, grid: false, quality: 'auto', taught: '' });
 export const slot = makeSaveSlot(SAVE_KEY + '.game', { serialize, deserialize });
 const fresh = () => ({ v: 1, stars: {}, best: {}, hi: {}, open: 1, tickets: 0, skins: ['steel'], skin: 'steel', flips: ['own'], flip: 'own', toppers: [], topper: null, room: [], feats: {}, wizard: {}, daily: {}, name: 'YOU', plays: 0, cleared: 0 });
 export function loadProgress() { const p = readJSON(SAVE_KEY); return p && p.v === 1 ? { ...fresh(), ...p } : fresh(); }

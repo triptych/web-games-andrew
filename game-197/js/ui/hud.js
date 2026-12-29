@@ -18,15 +18,17 @@ export class Hud {
     /** x: the machine's middle; arch and mid: where small and big words go, all in px. */
     place(x, arch, mid) { this.b.style.left = this.c.style.left = `${x}px`; this.c.style.top = `${arch}px`; this.b.style.top = `${mid}px`; }
     show1(dt) { this.free -= dt; if (this.free > 0 || !this.q.length) return; const { text, pts, tier, small } = this.q.shift(), b = small ? this.c : this.b; b.className = ''; void b.offsetWidth; b.children[0].textContent = text; b.children[1].textContent = pts ? `+${pts.toLocaleString('en-US')}` : ''; b.className = `go t${Math.min(3, tier)}`; this.free = small ? 0.65 : 0.85; }
+    /** Say in words what the mission wants, for a while: small screens only have room for pictures the rest of the time. */
+    explain(sec) { clearTimeout(this.exT); $('mission').classList.add('say'); this.exT = setTimeout(() => $('mission').classList.remove('say'), sec * 1000); }
     clear() { this.q.length = 0; this.b.className = this.c.className = ''; }
     update(G, st) {
         const m = rule(G), M = m.missions[st.mi], k = `${G.m}|${st.mi}`; if (k !== this.key) {
-            this.key = k; $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${GOALS[g.k].name(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = '';
+            this.key = k; $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${GOALS[g.k].name(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = ''; this.explain(7);
         }
         if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; e.setAttribute('aria-label', `${GOALS[g.k].name(g, m)}, ${left} to go`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }
-        const s = [st.swaps, st.ball, G.extra, st.pfx, st.bonusX, st.pfxT, G.tilt, Math.floor(st.charge)].join(); if (s === this.sig) return; this.sig = s;
+        const s = [st.swaps, st.ball, G.extra, st.pfx, st.bonusX, st.pfxT, G.tilt, st.load, Math.floor(st.charge)].join(); if (s === this.sig) return; this.sig = s;
         $('s-swaps').firstElementChild.textContent = st.swaps; $('s-swaps').classList.toggle('low', st.swaps <= 3); $('s-balls').innerHTML = Array.from({ length: BALLS }, (_, i) => `<i class="${i >= st.ball - 1 ? 'on' : ''}"></i>`).join('') + '<i class="extra"></i>'.repeat(G.extra); $('s-balls').setAttribute('aria-label', `Ball ${Math.min(BALLS, st.ball)} of ${BALLS}`);
-        $('s-mult').innerHTML = [st.pfx > 1 ? `Field X${st.pfx}` : '', st.bonusX > 1 ? `Bonus X${st.bonusX}` : ''].filter(Boolean).join('<br>'); $('btn-nudge').querySelector('em').textContent = '!'.repeat(G.tilt);
+        $('s-mult').innerHTML = [st.pfx > 1 ? `Field X${st.pfx}` : '', st.bonusX > 1 ? `Bonus X${st.bonusX}` : '', st.load > 1 ? `Ball X${st.load}` : ''].filter(Boolean).join('<br>'); $('btn-nudge').querySelector('em').textContent = '!'.repeat(G.tilt);
         const p = $('btn-plunge'), lit = st.charge >= 100, two = st.charge >= 200; p.style.setProperty('--fill', `${two ? 100 : st.charge % 100 || 0}%`); if (lit && !two) p.style.setProperty('--fill', '100%'); p.classList.toggle('lit', lit); p.classList.toggle('two', two); p.querySelector('span').textContent = two ? '2 balls!' : lit ? 'Hold' : `${Math.floor(st.charge)}%`;
     }
 }
