@@ -70,5 +70,14 @@
    "dragon (Matilda)": "Stand back, please! / Rawr! Toasty.",
    "cat (Lily)": "Make a wish. / Feeling lucky?"
   }
+ },
+ "parts": {
+  "flipper": "Single pinball flipper solenoid clack",
+  "popper": "Single pinball pop bumper firing",
+  "reset": "Drop target bank resetting",
+  "knock": "Pinball knocker, one wooden crack",
+  "drain": "Ball falling down the drain into the trough",
+  "kick": "Slingshot kicker, double snap",
+  "clack": "One drop target knocked down"
  }
 }

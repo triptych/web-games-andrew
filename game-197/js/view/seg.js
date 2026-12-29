@@ -39,7 +39,7 @@ export class Board {
             if (m.top && (this.score === 0 || m.t < Math.min(0.75, m.hold * 0.5))) top = centre(m.top);          // the label first, then the score again
         } else if (bot.length > COLS) { const w = bot + '   ', p = Math.floor(this.t * 5) % w.length; bot = (w + w).slice(p, p + COLS); } else bot = centre(bot);
         if (this.grow && !(m && m.t < 0.8)) bot = centre(this.grow);
-        if (this.anim) { const a = this.anim, p = Math.floor((a.T - a.t) * 14), F = ['-', '/', '+', '*', '+', '-', ' ', ' ']; a.t -= dt; if (a.t <= 0) this.anim = null; else if (a.kind === 'march') { const line = (d) => Array.from({ length: COLS }, (_, i) => F[(((d ? i : COLS - i) + p) % 8 + 8) % 8]).join(''); top = line(1); if (!m) bot = line(0); } else { const w = ' '.repeat(COLS) + a.text + ' '.repeat(COLS), q = Math.min(w.length - COLS, p); if (!m) bot = w.slice(q, q + COLS); } }
+        this.stage = Math.max(0, (this.stage || 0) - dt); if (this.anim) { const a = this.anim, p = Math.floor((a.T - a.t) * 14), F = ['-', '/', '+', '*', '+', '-', ' ', ' ']; a.t -= dt; if (a.t <= 0) this.anim = null; else if (a.kind === 'march') { const line = (d) => Array.from({ length: COLS }, (_, i) => F[(((d ? i : COLS - i) + p) % 8 + 8) % 8]).join(''); top = line(1); if (!m) bot = line(0); } else { const w = ' '.repeat(COLS) + a.text + ' '.repeat(COLS), q = Math.min(w.length - COLS, p); if (!m) bot = w.slice(q, q + COLS); } }
         this.set(0, top); this.set(1, bot); if (this.dirty) { this.dirty = false; this.draw(); return true; } return false;
     }
     draw() {

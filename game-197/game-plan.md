@@ -38,6 +38,7 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 
 - **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
 - **Refills.** A lit shot drops the columns and fills the board while the ball is out. What lines up goes off under the ball and counts in the run, but feeds neither toy nor plunger.
+- **Back to the flipper.** Every other ramp shot comes straight down the side to a flipper, so shots can follow one another. The ball can't rattle on a toy: over it there is only a narrow head, and one hit counts at a time (`dev/simtest.mjs` tries every pull).
 - **Target.** One token up the board is ringed for the first seven seconds; steer into it and it counts as a lit shot. On four machines the ramps cross over.
 - **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (5, 10, 17, 26, 40). The board loads the ball, so the two halves feed each other.
 - **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
@@ -102,7 +103,7 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 87, 83, 90, 90, 83, 97, 80 and 87% of the time, in order, and 63 to 93% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 97, 80, 73, 73, 70, 83, 93 and 77% of the time, in order, and 50 to 97% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 
@@ -112,6 +113,7 @@ A careful bot clears every machine. One that plays half its moves at random wins
 
 ### v1.1.0 (2026-12-29)
 Made by running a critic over v1.0.0 and doing everything on its list.
+- Henrietta hops about laying her bumpers, Otto's arms reach for the tokens, Roxy skates a lap. Super jackpots bring each machine's own weather. The backglass hangs beside the table on wide screens. Recorded flipper, bumper, target, knocker and drain sounds. Three swaps from the end the machine's heart beats.
 - Each call takes over something bigger, from the lamps to the whole machine; the scoreboard has shows of its own. The first ball is coached at half speed. The match is drawn on the real scoreboard.
 - Lit shots refill the board mid-run, so it cascades under the ball. A Silver Storm sets off every gadget and loads the ball to X6. Losing scores can make the high-score table.
 - Ten painted rooms, second and third takes of the calls, two spoken lines for each toy, vibration, and a picture-quality setting.

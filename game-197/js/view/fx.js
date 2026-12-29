@@ -37,10 +37,12 @@ export class FX {
     shards(x, y, c, n = 3, sp = 4) { if (this.calm) n = 1; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.5 + Math.random() * 0.7); this.spark(x, y, 0.5, { vx: Math.cos(a) * s, vy: Math.sin(a) * s + 2.5, vz: 2 + Math.random() * 3, g: 13, drag: 0.6, life: 0.7 + Math.random() * 0.35, size: 0.2 + Math.random() * 0.12, kind: 10 + c, spin: (Math.random() - 0.5) * 3 }); } }
     /** Coins that spill down the glass: the jackpot shower. Never silver, or they pass for the ball. */
     shower(n = 24, y = 4.6) { if (this.calm) n >>= 1; for (let i = 0; i < n && this.B.length < BALLS; i++) this.B.push({ x: (Math.random() - 0.5) * 6.4, y: y + Math.random() * 1.5, z: 0.9, vx: (Math.random() - 0.5) * 4, vy: 1 - Math.random() * 3, vz: Math.random() * 2, r: 0.1 + Math.random() * 0.08, t: 3 }); }
+    /** One label that counts up where it stands. */
+    count(x, y, text, color, big) { const o = this.counter; if (o && this.live.includes(o)) { o.e.textContent = text; o.e.style.color = color; o.e.style.fontSize = `${Math.round(15 * big)}px`; o.t = 0; o.life = 1.1; return; } this.counter = this.pop(x, y, text, color, big); }
     /** Score text that floats up from the board. */
     pop(x, y, text, color = '#fff', big = 1) {
         let e = this.pops.pop(); if (!e) { if (this.live.length > 15) return; e = document.createElement('b'); this.layer.append(e); } const [px, py] = this.stage.toScreen(x, y, 0.6);
-        e.textContent = text; e.style.color = color; e.style.fontSize = `${Math.round(15 * big)}px`; e.style.display = ''; const o = { e, x: Math.max(34, Math.min(this.stage.w - 34, px)), y: py, t: 0, life: 0.8 + big * 0.15, rot: (Math.random() - 0.5) * 8 }; this.live.push(o);
+        e.textContent = text; e.style.color = color; e.style.fontSize = `${Math.round(15 * big)}px`; e.style.display = ''; const o = { e, x: Math.max(34, Math.min(this.stage.w - 34, px)), y: py, t: 0, life: 0.8 + big * 0.15, rot: (Math.random() - 0.5) * 8 }; this.live.push(o); return o;
     }
     update(dt) {
         const { pos, col, size } = this; let n = 0;

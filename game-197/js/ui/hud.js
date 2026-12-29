@@ -1,7 +1,7 @@
 // The controls and counters round the machine, and the big words that cross it. Reads the view's counters, never the game's future.
 import { $ } from '../../../lib/core/dom.js';
 import { BALLS, COMBOS } from '../config.js';
-import { MACHINES, GOALS, rule } from '../sim/machines.js';
+import { MACHINES, GOALS, say, rule } from '../sim/machines.js';
 
 /** Where each goal's picture is on art/goals.webp (4 by 4). */
 export const ICON = { bumper: 0, bank: 1, toy: 2, spin: 3, letters: 4, lamps: 5, turn: 6, ice: 7, saucer: 8, special: 9, boo: 10, magnet: 11, ball: 12, egg: 13, cup: 14, ticket: 15 };
@@ -12,7 +12,7 @@ export class Hud {
     show(on) { this.on = on; $('hud').hidden = !on; if (!on) { this.running(false); this.tip(''); } this.key = ''; }
     running(on) { document.body.classList.toggle('running', on); $('flipL').hidden = $('flipR').hidden = !on; if (on !== this.ran) { this.ran = on; $('btn-nudge-r').hidden = !on; $('btn-nudge').querySelector('span').textContent = 'Nudge'; $('btn-nudge').querySelector('i').textContent = on ? '⇠' : '↯'; $('btn-nudge').setAttribute('aria-label', on ? 'Nudge left' : 'Nudge the table'); this.sig = ''; this.tn = null; } }
     flip(l, r) { $('flipL').classList.toggle('on', !!l); $('flipR').classList.toggle('on', !!r); }
-    tip(t) { const e = $('tip'); if (e.textContent !== t) { e.textContent = t; if (t) window.A11Y?.announce?.(t); } e.hidden = !t; }
+    tip(t, want = '') { $('flipL').classList.toggle('want', want === 'l'); $('flipR').classList.toggle('want', want === 'r'); const e = $('tip'); if (e.textContent !== t) { e.textContent = t; if (t) window.A11Y?.announce?.(t); } e.hidden = !t; }
     /** Big words cross the board only when the ball isn't on it; during a run (small) they sit up over the arch. Each gets its moment. */
     banner(text, pts, tier = 1, small = false) { this.q.push({ text, pts, tier, small }); if (this.q.length > 3) this.q.splice(this.q.findIndex((x) => x.tier === Math.min(...this.q.map((y) => y.tier))), 1); }
     /** x: the machine's middle; arch and mid: where small and big words go, all in px. */
@@ -29,9 +29,9 @@ export class Hud {
     clear() { this.q.length = 0; this.b.className = this.c.className = ''; }
     update(G, st) {
         const m = rule(G), M = m.missions[st.mi], k = `${G.m}|${st.mi}`; if (k !== this.key) {
-            this.key = k; document.documentElement.style.setProperty('--glass', `url(${new URL(`art/wide/${m.id}.webp`, document.baseURI)})`); $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${GOALS[g.k].name(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = ''; this.explain(7);
+            this.key = k; document.documentElement.style.setProperty('--glass', `url(${new URL(`art/glass/${m.id}.webp`, document.baseURI)})`); $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${say(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = ''; this.explain(7);
         }
-        if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; e.setAttribute('aria-label', `${GOALS[g.k].name(g, m)}, ${left} to go`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }
+        if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; if (left > 0) e.querySelector('span').innerHTML = GOALS[g.k].name(g, m, left); e.setAttribute('aria-label', left > 0 ? say(g, m, left) : `${say(g, m)}: done`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }
         const s = [st.swaps, st.ball, G.extra, st.pfx, st.bonusX, st.pfxT, G.tilt, st.load, Math.floor(st.charge)].join(); if (s === this.sig) return; this.sig = s;
         $('s-swaps').firstElementChild.textContent = st.swaps; $('s-swaps').classList.toggle('low', st.swaps <= 3); $('s-balls').innerHTML = Array.from({ length: BALLS }, (_, i) => `<i class="${i >= st.ball - 1 ? 'on' : ''}"></i>`).join('') + '<i class="extra"></i>'.repeat(G.extra); $('s-balls').setAttribute('aria-label', `Ball ${Math.min(BALLS, st.ball)} of ${BALLS}`);
         $('s-mult').innerHTML = [st.pfx > 1 ? `Field X${st.pfx}${st.pfxT ? ` <small>${st.pfxT} swap${st.pfxT > 1 ? 's' : ''}</small>` : ''}` : '', st.bonusX > 1 ? `Bonus X${st.bonusX}` : '', document.body.classList.contains('portrait') && !document.body.classList.contains('running') && st.load > 1 ? `Ball X${st.load}` : ''].filter(Boolean).join('<br>'); this.tn = null; $('btn-nudge').querySelector('em').textContent = '!'.repeat(G.tilt);

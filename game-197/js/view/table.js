@@ -1,7 +1,7 @@
 // The cabinet: painted playfield, rails, lamps, flippers, plunger and the backbox with its glass and scoreboard.
 import { THREE, X, Y, plastic, chrome, gold, rubber, lampMat, put, post, group, slab, box, poly, paint, planeG, cylG, sphereG, torusG, load, glowTex, HUES, lerp } from './kit.js';
 import { W, H, N, cx, ry } from '../sim/board.js';
-import { pivot, SLOPES, slings, ramps, third, POST, CAPTIVE, TOAST, hole, ghostPost, crossed, railUp, bridgeUp, entryX, flipLen, discoAt, saving } from '../sim/ball.js';
+import { pivot, SLOPES, slings, ramps, third, POST, CAPTIVE, TOAST, hole, ghostPost, crossed, inlane, railUp, bridgeUp, entryX, flipLen, discoAt, saving } from '../sim/ball.js';
 import { loadX, FLIP } from '../config.js';
 import { Board } from './seg.js';
 
@@ -100,6 +100,7 @@ export class Table {
             const lip = put(R, slab(box(wide ? 1.5 : 0.9, wide ? 0.5 : 0.2, 0.06), 0.04, 0.02), wide ? plastic(0x7a4a26) : this.trim, [x, Y(H + (wide ? 0.16 : 0.08)), 0.1]); lip.rotation.x = wide ? -0.4 : -0.55; for (const o of wide ? [-0.8, 0.8] : [-0.46, 0.46]) post(R, chrome(), [x + o, Y(H + 0.02), 0.2], 0.05, 0.4); if (wide) for (const o of [-0.75, 0.75]) put(R, cylG(6), gold(), [x + o, Y(H - 0.12), 0.32], [0.025, 0.7, 0.025], [0.5, 0, 0]);
             return { m: mat, x, k };
         });
+        for (const s of m.low === 'bridge' ? [] : [-1, 1]) rail([[s < 0 ? 0.05 : W - 0.05, H - 2.7], ...inlane(s)], 0.16);
         if (m.low === 'orbit') for (const s of [-1, 1]) { const mat = lampMat(0x3ae0a0), x = s * 3.18, a = new THREE.Shape(); [[0, 0.34], [0.2, 0.06], [0.08, 0.06], [0.08, -0.3], [-0.08, -0.3], [-0.08, 0.06], [-0.2, 0.06]].forEach(([p, q], i) => (i ? a.lineTo(p, q) : a.moveTo(p, q))); put(R, slab(a, 0.02, 0.015, 1), mat, [x, Y(H + 0.62), 0.0]); rail([[X(0) * 0 + (s < 0 ? 0.3 : W - 0.3), H + 0.1], [s < 0 ? 0.02 : W - 0.02, H - 0.8], [s < 0 ? -0.12 : W + 0.12, H / 2], [s < 0 ? -0.05 : W + 0.05, -0.6]], 0.16); this.ramps.push({ m: mat, x, k: 'O', s }); }
         this.toaster = null; if (m.low === 'toaster') { const g = (this.toaster = group(R, [X(TOAST.x), Y(TOAST.y), 0])); put(g, cylG(), plastic(0xfff0e0), [0, 0, 0.14], [TOAST.r, 0.28, TOAST.r], [Math.PI / 2, 0, 0]); put(g, torusG(), chrome(), [0, 0, 0.3], TOAST.r * 0.95); const cap = put(g, cylG(), plastic(0xff4a8a, { glow: 0.5 }), [0, 0, 0.4], [TOAST.r * 1.05, 0.12, TOAST.r * 1.05], [Math.PI / 2, 0, 0]); put(g, slab(poly(5, 0.24, 0.2, 1.57, 0.5), 0.02, 0.01, 1), plastic(0xffffff, { glow: 0.5 }), [0, 0, 0.47]); this.toastM = cap.material; this.toastK = 0; }
         this.hole = null; const Q = hole(G); if (Q) { const g = (this.hole = group(R, [X(Q.x), Y(Q.y), 0.02])), tone = { pond: 0x3ad0c8, crater: 0xffb03a, well: 0xffd23a }[m.low]; put(g, new THREE.CircleGeometry(Q.r, 28), new THREE.MeshBasicMaterial({ color: 0x05030a }), [0, 0, 0.01]); this.holeM = lampMat(tone); put(g, torusG(), this.holeM, [0, 0, 0.05], Q.r * 1.05); if (m.low !== 'pond') for (let k = 0; k < 8; k++) { const a = k / 8 * 6.283 + 0.39; put(g, m.low === 'well' ? cylG() : sphereG(), m.low === 'well' ? gold() : plastic(0x9aa4c0), [Math.cos(a) * Q.r * 1.5, Math.sin(a) * Q.r * 1.5, 0.05], m.low === 'well' ? [0.1, 0.05, 0.1] : [0.1, 0.09, 0.08], m.low === 'well' ? [Math.PI / 2, 0, 0] : [0, 0, 0]); } }

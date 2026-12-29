@@ -2,7 +2,7 @@
 import { BALLS, CHARGE, SCORE } from '../config.js';
 import { makeRng } from '../../../lib/core/rng.js';
 import { machine, rule, MODS } from './machines.js';
-import { jump, beside, isGad, W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
+import { lane, jump, beside, isGad, W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
 import { launch, stepBall } from './ball.js';
 
 export function newGame(id, seed = 1, { mod = null, day = null } = {}) {
@@ -26,7 +26,7 @@ export function newGame(id, seed = 1, { mod = null, day = null } = {}) {
     if (m.boos) for (const i of choose(G, 3)) Object.assign(G.cells[i], { k: 'boo', c: -1 });
     if (m.eggs) for (const i of choose(G, 1, (j) => ry(j) < 2)) Object.assign(G.cells[i], { k: 'egg', c: -1 });
     if (!moves(G).length) { shuffle(G); G.events.length = 0; }
-    return G;
+    G.skill = lane(G); return G;
 }
 
 // ------------------------------------------------------------------ toy modes: what each animatronic does when it has had enough to eat
