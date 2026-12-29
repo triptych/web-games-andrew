@@ -39,7 +39,7 @@ const MODES = {
     drum: (G) => { const L = choose(G, 8); wave(G, L.map((i, k) => [i, k * 0.09]), { by: 'toy', extra: L.map((i, k) => ({ i, sp: 'slap', d: k * 0.09 })) }); },
     party: (G) => { const c = G.rng.pick(rule(G).colors), b = []; for (let i = 0; i < N; i++) if (G.cells[i]?.k === 'boo') b.push([i, b.length * 0.08]); if (b.length) wave(G, b, { by: 'toy' }); morph(G, choose(G, 9).map((i) => [i, undefined, c]), 'toy'); },
     launch: (G) => { G.free = 3; },
-    fire: (G) => { const r = G.rng.int(H - 4, H - 2), c = G.rng.int(1, W - 2), L = []; for (let x = 0; x < W; x++) { L.push([ix(x, r), x * 0.05], [ix(x, r + 1), x * 0.05 + 0.06]); } for (let y = 0; y < H; y++) L.push([ix(c, y), 0.4 + y * 0.03]); wave(G, L, { by: 'toy', extra: [{ i: ix(0, r), sp: 'fire', c, d: 0 }] }); },
+    fire: (G) => { const r = G.rng.int(H - 4, H - 2), c = G.rng.int(1, W - 2), L = []; for (let x = 0; x < W; x++) { L.push([ix(x, r), 0.1 + x * 0.09], [ix(x, r + 1), 0.14 + x * 0.09]); } for (let y = 0; y < H; y++) L.push([ix(c, y), 0.84 + y * 0.04]); wave(G, L, { by: 'toy', extra: [{ i: ix(0, r), sp: 'fire', c, d: 0 }] }); },
     wish: (G) => { const L = ['lay', 'lanes', 'eat', 'disco', 'drum'], a = L.splice(G.rng.int(0, 4), 1)[0], b = L[G.rng.int(0, 3)]; MODES[a](G); fall(G); MODES[b](G); },
 };
 

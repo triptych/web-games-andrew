@@ -41,6 +41,8 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
 - **Below the board** every machine differs: a pop bumper (Sunny Side Up), an orbit up the outside lanes (Camp Firefly), a side hole (Koi Pond), a third flipper (Starlight Rink), a post that lasts five saves (Snowed Inn), a caged ball (Deep Sea Disco), a post that comes and goes (Tea with Ghosts), a crater that throws the ball back (Moon Mice), one wide drawbridge ramp (Dragon Drop) and a wishing well (Lucky Tilt).
 - **Clean flips.** A flip that meets the ball with a cool coil doubles the next lit shot. Nudges go left or right; three warnings, then tilt.
+- **While it is up top** a press turns the rollover lamps and leans the ball that way.
+- **Never still.** Plastics that touch the top row are raised and the ball runs under them; those in the bottom corners slope to the middle; a ball that stays in one spot for 1.4 s is thrown off it. `dev/simtest.mjs` checks both on all twenty boards.
 - **Lanes.** Rolling over all seven top lanes raises playfield X.
 - **Ball save** for the first seconds, shown by the lamp between the flippers. Nothing cuts a run short: from 18 s the flippers get shorter ("Last shot").
 - **Its own trick** on each machine: hit Henrietta twice for a second ball, a fireball off Bruno, Gama swallows it and spits it out, a mirrorball to hit, a ball that grows through snow, drums, a teapot that leads to another cup, low gravity, eggs knocked down a row, a wish.
@@ -79,7 +81,7 @@ Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. St
 
 ## Look and sound
 
-The table leans away under a fixed camera that fits the whole cabinet into the space the controls leave. On a short landscape phone it looks at the board alone and pulls back to the flippers when the ball is out. Tokens are bevelled plastic with a different outline for each colour, topped with the machine's painted icon. The scoreboard is a real 14-segment table drawn to a canvas (`js/view/seg.js`). The toys were painted, turned into meshes and cut out by fal; the game projects the painting onto the mesh from the front, lined up by optical flow, and bends neck and shoulders in the vertex shader (`js/view/toys.js`), so ten of them weigh 1.3 MB. In a show the house lights dip, the camera leans in, and the toy winds up, does the job itself and bows.
+The table leans away under a fixed camera that fits the whole cabinet into the space the controls leave. On a short landscape phone it looks at the board alone and pulls back to the flippers when the ball is out. Tokens are bevelled plastic with a different outline for each colour, topped with the machine's painted icon. The scoreboard is a real 14-segment table drawn to a canvas (`js/view/seg.js`). The toys were painted, turned into meshes and cut out by fal; the game projects the painting onto the mesh from the front, lined up by optical flow, and bends neck and shoulders in the vertex shader (`js/view/toys.js`), so ten of them weigh 1.3 MB. They blink, talk and wag from the same shader (`FACE` and `TAIL`). In a show the house lights dip, the camera leans in, and the toy winds up, does the job itself and bows.
 
 Chimes, solenoids and music are two-operator FM; each machine has a written eight-bar tune, a tempo, key, groove and lead voice, and the band plays more as the multiplier climbs. The announcer goes through a band-limited 8-bit filter to sound like a speech chip.
 
@@ -98,7 +100,7 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 97, 77, 100, 73, 87, 87, 63 and 77% of the time, in order, and 47 to 97% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins 97, 100, 87, 77, 87, 67, 90, 93, 63 and 67% of the time, in order, and 50 to 93% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 
@@ -108,6 +110,7 @@ A careful bot clears every machine. One that plays half its moves at random wins
 
 ### v1.1.0 (2026-12-29)
 Made by running a critic over v1.0.0 and doing everything on its list.
+- On a wide screen the camera follows the ball. Nine inserts count the lit shots to the jackpots. Each machine colours the room and brings something to stand in it. A fixed machine lights up in front of you.
 - Ten B sides, a hurry-up bonus on every mission, and a different lower playfield on every machine.
 - Clear plastics with their own art fill the gaps in the boards. The camera sits closer while you swap, and the first show on each machine starts with a close-up.
 - Combos load the next ball, aimed flips beat mashing, and two shots are lit at a time.

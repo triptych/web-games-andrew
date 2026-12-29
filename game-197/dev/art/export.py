@@ -37,6 +37,12 @@ def pick(k, cx, cy, cw, ch):
     t = k.copy(); t.putalpha(Image.fromarray(np.minimum(np.asarray(k.getchannel('A')), np.asarray(M))))
     return t.crop(t.getchannel('A').point(lambda v: 255 if v > 90 else 0).getbbox())
 
+def trim(im):
+    """Take off a white cut-out edge, then a pixel more."""
+    a = np.asarray(im).copy(); A = a[..., 3] > 40; W = a[..., :3].min(-1) > 150
+    for _ in range(12): P = np.pad(A, 1); edge = A & ~(P[:-2, 1:-1] & P[2:, 1:-1] & P[1:-1, :-2] & P[1:-1, 2:]); A = A & ~(edge & W)
+    im = Image.fromarray(a); im.putalpha(Image.fromarray((A * 255).astype('uint8')).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))); return im.crop(im.getbbox())
+
 def inset(im, f): w, h = im.size; return im.crop((int(w * f), int(h * f), int(w * (1 - f)), int(h * (1 - f))))
 CROP = {'glass/moon': .035, 'glass/lucky': .03, 'field/koi': .045, 'field/tea': .012}      # painted-in frames and paper margins
 
@@ -68,4 +74,8 @@ if os.path.exists(f'{src}/goals.png'):
     for n, t in grid('goals', 4, 4, 120): sheet.paste(t, (n % 4 * 128 + (128 - t.width) // 2, n // 4 * 128 + (128 - t.height) // 2))
     sheet.save(f'{out}/goals.webp', quality=90)
 if os.path.exists(f'{src}/props.png'):
-    for n, t in grid('props', 4, 2, 420): t.save(f'{out}/props/{["jukebox", "gumball", "bear", "greenlamp", "lavalamp", "popcorn", "claw", "claw2"][n]}.webp', quality=86)
+    for n, t in grid('props', 4, 2, 420): trim(t).save(f'{out}/props/{["jukebox", "gumball", "bear", "greenlamp", "lavalamp", "popcorn", "claw", "claw2"][n]}.webp', quality=86)
+# v1.1: a prop for each machine's corner of the room (5x2 sheet)
+if os.path.exists(f'{src}/theme.png'):
+    os.makedirs(f'{out}/theme', exist_ok=True)
+    for n, t in grid('theme', 5, 2, 360): t.save(f'{out}/theme/{"sunny camp koi rink snow deep tea moon dragon lucky".split()[n]}.webp', quality=86)

@@ -30,7 +30,9 @@ export function note(G, k, n = 1, c = null) {
     const M = rule(G).missions[G.mi]; if (!M) return;
     M.goals.forEach((g, i) => { if (g.k === k && (k !== 'color' || g.c === c)) G.prog[i] = Math.min(g.n, G.prog[i] + n); });
 }
-export const charge = (G, n) => { n *= rule(G).chargeX || 1; const was = G.charge; G.charge = Math.min(CHARGE.max, G.charge + n); if (Math.floor(was / 100) < Math.floor(G.charge / 100)) { if (was < 100) G.skill = G.rng.int(1, W - 2); emit(G, 'lit', { two: G.charge >= CHARGE.max }); } };
+/** A lane for the skill shot: one with a token to land on. */
+const lane = (G) => { const L = []; for (let c = 1; c < W - 1; c++) if (open(G, c)) L.push(c); return L.length ? G.rng.pick(L) : 3; };
+export const charge = (G, n) => { n *= rule(G).chargeX || 1; const was = G.charge; G.charge = Math.min(CHARGE.max, G.charge + n); if (Math.floor(was / 100) < Math.floor(G.charge / 100)) { if (was < 100) G.skill = lane(G); emit(G, 'lit', { two: G.charge >= CHARGE.max }); } };
 export const boost = (G, n, turns) => { G.pfx = Math.min(6, G.pfx + n); G.pfxT = Math.max(G.pfxT, turns); emit(G, 'pfx'); };
 export const mult = (G) => (Math.max(1, G.chain) + Math.floor(G.streak / 2)) * G.pfx;
 

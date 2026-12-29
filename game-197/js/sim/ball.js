@@ -8,10 +8,10 @@ export const pivot = (s) => ({ x: W / 2 + s * FLIP.dx, y: H + FLIP.y });
 /** The slopes that feed the flippers: [x0, y0, x1, y1]. */
 export const SLOPES = [[0, H + 1.25, W / 2 - FLIP.dx, H + FLIP.y - 0.08], [W, H + 1.25, W / 2 + FLIP.dx, H + FLIP.y - 0.08]];
 /** Slingshots: three corners each, the first edge is the one that kicks. */
-const SLINGS = [-1, 1].map((s) => [[0.82, 0.22], [1.38, 1.0], [0.82, 0.86]].map(([x, y]) => [s < 0 ? x : W - x, H + y]));
+const SLINGS = [-1, 1].map((s) => [[0.86, 0.08], [1.4, 0.84], [0.86, 0.7]].map(([x, y]) => [s < 0 ? x : W - x, H + y]));
 /** The lower playfield differs: 'flip3' has a third flipper for the right slingshot, 'post' a post between the flippers, 'bridge' one wide centre ramp, 'captive' a caged ball. */
 export const slings = (G) => (rule(G).low === 'flip3' ? [SLINGS[0]] : SLINGS);
-export const third = (G) => (rule(G).low === 'flip3' ? { x: W - 0.62, y: H + 0.62, len: 1.05 } : null);
+export const third = (G) => (rule(G).low === 'flip3' ? { x: W - 0.2, y: H + 0.5, len: 1.4 } : null);
 export const POST = { x: W / 2, y: H + 2.92, r: 0.13 }, CAPTIVE = { x: W / 2, y: H + 0.42, r: 0.27 };
 /** Ramp mouths under the last row: [x, shot]. A hard shot into one climbs the wire over to the other side. */
 /** The other six: a hole or a bumper in the middle or at the side, an orbit up the outside lanes, a post that comes and goes. x, y from the last row down. */
@@ -29,6 +29,14 @@ export const toyAt = (G) => { const t = rule(G).toyAt; return t ? { x: t[0], y: 
 /** Where the moving mirrorball is, t seconds into a run. */
 export const discoAt = (t) => ({ x: W / 2 + Math.sin(t * 1.25) * 2.3, y: H - 0.05 + Math.sin(t * 2.1) * 0.12, r: 0.38 });
 
+/** Plastics that reach the top row are raised: the ball runs under them, or it would lie on top of them for seconds. */
+const raised = new Map(); export function under(map) { if (raised.has(map)) return raised.get(map); const S = new Set(), Q = []; for (let c = 0; c < W; c++) if (map[c] === '#') { S.add(c); Q.push(c); } while (Q.length) { const i = Q.pop(); for (const j of around(i)) if (map[j] === '#' && !S.has(j)) { S.add(j); Q.push(j); } } raised.set(map, S); return S; }
+/** Plastics in the bottom corners get one straight slope towards the middle, so nothing can lie on them. Returns [cells, slopes]. */
+const corners = new Map(); function chutes(map) {
+    if (corners.has(map)) return corners.get(map); const up = under(map), cells = new Set(), slopes = [];
+    for (const s of [0, 1]) { const at = (c, r) => (s ? W - 1 - c : c) + r * W; if (map[at(0, H - 1)] !== '#' || up.has(at(0, H - 1))) continue; let top = H - 1, wide = 0; while (map[at(0, top - 1)] === '#') top--; for (let r = top; r < H; r++) { let c = 0; while (map[at(c, r)] === '#') cells.add(at(c++, r)); wide = Math.max(wide, c); } const m = (x) => (s ? W - x : x); slopes.push([m(0), top - 0.25, m(wide), H + 0.05]); }
+    const o = [cells, slopes]; corners.set(map, o); return o;
+}
 const arch = (from, to) => { const o = []; for (let k = 0; k <= 10; k++) { const u = k / 10; o.push([from + (to - from) * u, -1.05 - 0.72 * Math.sin(Math.min(1, u * 1.6) * Math.PI / 2) + Math.max(0, u - 0.8) * 1.6]); } return o; };
 export const bridgeUp = (s) => { const m = (x) => W / 2 + s * x; return [[W / 2, H - 0.2], [W / 2, H - 1.5], [m(0.9), H - 2.4], [m(2.6), H - 3.2], [m(3.55), H / 2 - 0.4], [m(3.52), -0.6]]; };
 export const railUp = (s) => { const m = (x) => (s < 0 ? x : W - x); return [[m(1.95), H - 0.2], [m(1.7), H - 1.1], [m(0.7), H - 1.9], [m(0.05), H - 2.7], [m(-0.12), H / 2], [m(-0.05), -0.6]]; };
@@ -76,7 +84,7 @@ function hitToy(G, b) {
 }
 /** The ball goes through a token and takes it with it. */
 function plough(G, b, i, nx) {
-    const R = G.run, m = rule(G); R.hits++; add(G, SCORE.ball * (1 + Math.floor(R.hits / 8)) * px(G)); b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; if (m.trick === 'snowball') b.r = Math.min(0.32, b.r + 0.006);
+    const R = G.run, m = rule(G); R.hits++; add(G, SCORE.ball * (1 + Math.floor(R.hits / 8)) * px(G)); b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; if (m.trick === 'snowball') b.r = Math.min(0.31, b.r + 0.006);
     const seeds = [[i, 0]]; if (b.hot > 0) for (const j of around(i)) if (open(G, j) && G.cells[j] && G.cells[j].k !== 'egg') { seeds.push([j, 0.04]); R.hits++; } wave(G, seeds, { by: 'ball' });
 }
 
@@ -91,18 +99,25 @@ function flipHit(G, b, p, q, L, s) {
 export function stepBall(G, inp, dt) {
     const R = G.run, F = G.flip, m = rule(G), T = toyAt(G); R.t += dt; R.low = Math.max(0, R.low - dt); R.cup = Math.max(0, R.cup - dt); R.quickT = Math.max(0, R.quickT - dt); R.sweet = Math.max(0, (R.sweet || 0) - dt); R.holeT = Math.max(0, (R.holeT || 0) - dt);
     if (inp.nudge && !R.dead) { R.nudges++; if (R.nudges > 3) { R.dead = true; G.pfx = 1; G.pfxT = 0; emit(G, 'tilt', { ball: true }); } else { for (const b of G.balls) if (!b.ride) { b.vx += inp.nudge * 3.2; b.vy -= 2.6; } emit(G, 'nudge', { d: inp.nudge, warn: R.nudges, ball: true }); } }
-    for (const s of ['l', 'r']) { const h = F['h' + s], want = inp[s] && !R.dead ? FLIP.up + (FLIP.rest - FLIP.up) * 0.62 * h : FLIP.rest, o = F[s], k = FLIP.speed * (1 - 0.72 * h) * dt; F[s] = want < o ? Math.max(want, o - k) : Math.min(want, o + FLIP.speed * 0.5 * dt); F['h' + s] = Math.max(0, h - FLIP.cool * dt); if (F['a' + s] > 0 && (F['a' + s] -= dt) <= 0) F['h' + s] = Math.min(1, F['h' + s] + FLIP.heat); F['v' + s] = (F[s] - o) / dt; if (inp[s] && !F['on' + s] && !R.dead) { F['a' + s] = 0.16; emit(G, 'flip', { s, hot: F['h' + s] > 0.6 }); } F['on' + s] = !!inp[s]; }
+    for (const s of ['l', 'r']) { const h = F['h' + s], want = inp[s] && !R.dead ? FLIP.up + (FLIP.rest - FLIP.up) * 0.62 * h : FLIP.rest, o = F[s], k = FLIP.speed * (1 - 0.72 * h) * dt; F[s] = want < o ? Math.max(want, o - k) : Math.min(want, o + FLIP.speed * 0.5 * dt); F['h' + s] = Math.max(0, h - FLIP.cool * dt); if (F['a' + s] > 0 && (F['a' + s] -= dt) <= 0) F['h' + s] = Math.min(1, F['h' + s] + FLIP.heat); F['v' + s] = (F[s] - o) / dt; if (inp[s] && !F['on' + s] && !R.dead) {
+        // a press also turns the rollover lamps, and leans a ball that is up among the tokens that way
+        R.lanes = s === 'l' ? (R.lanes >> 1) | ((R.lanes & 1) << (W - 1)) : ((R.lanes << 1) & ((1 << W) - 1)) | (R.lanes >> (W - 1)); const high = G.balls.length && G.balls.every((b) => b.y < H - 0.3 || b.wait > 0);
+        if (high && R.steer <= 0) { R.steer = 0.3; for (const b of G.balls) if (!b.ride && !(b.hold > 0) && !(b.wait > 0)) b.vx += s === 'l' ? -2.6 : 2.6; emit(G, 'steer', { d: s === 'l' ? -1 : 1 }); }
+        if (!high) F['a' + s] = 0.16; emit(G, 'flip', { s, hot: F['h' + s] > 0.6 });
+    } F['on' + s] = !!inp[s]; }
     // a long run gets heavier, never dead: the flippers work to the end. Only a ball stuck for a minute is let fall through
-    if (R.t > BALL.tired && !R.tired) { R.tired = true; emit(G, 'tired', {}); } const heavy = 1 + Math.max(0, Math.min(1.6, (R.t - BALL.tired) * 0.07)), g = BALL.g * heavy * (m.trick === 'lowg' || m.lowg || R.low > 0 ? 0.55 : 1), ghost = R.t > BALL.life;
+    if (R.t > BALL.tired && !R.tired) { R.tired = true; emit(G, 'tired', {}); } const heavy = 1 + Math.max(0, Math.min(1.6, (R.t - BALL.tired) * 0.07)), g0 = BALL.g * heavy, light = ((m.trick === 'lowg' || m.lowg) && R.t < 14) || R.low > 0, up = under(G.map), [corner, chute] = chutes(G.map), ghost = R.t > BALL.life; R.steer = Math.max(0, (R.steer || 0) - dt);
     for (let k = G.balls.length - 1; k >= 0; k--) {
         const b = G.balls[k]; if (b.wait > 0) { b.wait -= dt; continue; } b.hot = Math.max(0, b.hot - dt); if (b.free > 0) b.free -= dt;
         if (b.hold > 0 && b.sunk) { b.hold -= dt; if (b.hold <= 0) { b.sunk = false; const side = b.x < 1; b.vx = side ? 4.5 : (G.rng() - 0.5) * 7; b.vy = side ? -9 : -13.5; b.y -= 0.45; R.holeT = 1; emit(G, 'kick', { x: b.x, y: b.y }); } continue; }
         if (b.hold > 0) { b.hold -= dt; if (b.hold <= 0) { const a = -Math.PI / 2 + (G.rng() - 0.5) * 1.7; b.x = T.x + Math.cos(a) * (T.r + b.r + 0.06); b.y = T.y + Math.sin(a) * (T.r + b.r + 0.06); b.vx = Math.cos(a) * 11; b.vy = Math.sin(a) * 11; emit(G, 'spit', {}); } continue; }
         if (b.ride) { const r = b.ride; r.d += r.v * dt; r.v = Math.max(9, r.v - 9 * dt); [b.x, b.y] = along(r); if (r.d >= r.len) { [b.vx, b.vy] = r.end; b.ride = null; if (b.skill >= 0) { const pts = add(G, SCORE.skill * px(G)); emit(G, 'skill', { pts, lane: b.skill }); boost(G, 1, 4); b.skill = -1; } } continue; }
-        const y0 = b.y; b.vy += g * dt; if (m.trick === 'current') for (const [r, d] of m.belts) if (Math.floor(b.y) === r) b.vx += d * 16 * dt;
+        const y0 = b.y, among = b.y > 0 && b.y < H; b.vy += g0 * (light && !(among && b.vy > 0) ? 0.55 : among ? 1.18 : 1) * dt; if (m.trick === 'current') for (const [r, d] of m.belts) if (Math.floor(b.y) === r) b.vx += d * 16 * dt;
         const sp = Math.hypot(b.vx, b.vy); if (sp > BALL.max) { b.vx *= BALL.max / sp; b.vy *= BALL.max / sp; } b.x += b.vx * dt; b.y += b.vy * dt;
         if (b.x < b.r) { b.x = b.r; b.vx = Math.abs(b.vx) * 0.8; } else if (b.x > W - b.r) { b.x = W - b.r; b.vx = -Math.abs(b.vx) * 0.8; } if (b.y < BALL.top + b.r) { b.y = BALL.top + b.r; b.vy = Math.abs(b.vy) * 0.6; }
         if (!ghost) {
+            // a ball that dawdles up top is let past the toy
+            b.top = b.y < 0.3 ? (b.top || 0) + dt : b.y > 2 ? 0 : b.top || 0; const late = b.top > 1.3; if (late && b.y < 0.3) { b.vy = Math.max(b.vy, 2.5); }
             // rollover lanes under the arch
             if ((y0 < -0.15) !== (b.y < -0.15)) { const c = Math.max(0, Math.min(W - 1, Math.floor(b.x))); if (!(R.lanes >> c & 1)) { R.lanes |= 1 << c; add(G, 3000 * px(G)); emit(G, 'lane', { c }); if (R.lanes === (1 << W) - 1) { R.lanes = 0; const pts = add(G, 80000 * px(G)); emit(G, 'lanes', { pts }); boost(G, 1, 4); } } }
             // ramps
@@ -114,17 +129,17 @@ export function stepBall(G, inp, dt) {
             if (m.low === 'ghostpost' && ghostPost(R.t) && (R.post || 0) < 8 && bump(b, POST.x, POST.y, POST.r, 0.5, 4.6) > 0.5) { R.post = (R.post || 0) + 1; emit(G, 'post', { left: 8 - R.post }); }
             if (m.low === 'post' && (R.post || 0) < 5 && bump(b, POST.x, POST.y, POST.r, 0.5, 4.6) > 0.5) { R.post = (R.post || 0) + 1; emit(G, 'post', { left: 5 - R.post }); }
             if (m.low === 'captive' && bump(b, CAPTIVE.x, CAPTIVE.y, CAPTIVE.r, 0.55) > 1.5) { R.cage++; const pts = add(G, 15000 * px(G)); emit(G, 'captive', { n: R.cage, pts }); if (R.cage % 3 === 0) shot(G, R.lit[0]); }
-            if (bump(b, T.x, T.y, T.r, 0.5, 4.5) > 0.5) { hitToy(G, b); if (b.hold > 0) continue; }
+            if (!late && bump(b, T.x, T.y, T.r, 0.5, b.y < 0 ? 2.6 : 4.5) > 0.5) { hitToy(G, b); if (b.hold > 0) continue; }
             if (m.trick === 'disco') { const D = discoAt(R.t); if (bump(b, D.x, D.y, D.r, 0.6, 9) > 0.3) { add(G, 12000 * px(G)); G.bonus += 500; emit(G, 'disco', { x: D.x, y: D.y }); R.mirror = (R.mirror || 0) + 1; if (R.mirror % 3 === 0) shot(G, R.lit[0]); } }
             const c0 = Math.floor(b.x - 0.8), r0 = Math.floor(b.y - 0.8); let inside = -1;
             for (let r = r0; r <= r0 + 2; r++) for (let c = c0; c <= c0 + 2; c++) {
                 if (c < 0 || c >= W || r < 0 || r >= H) continue; const i = r * W + c, x = c + 0.5, y = r + 0.5, ch = G.map[i];
-                if (ch === '~') continue; if (ch === '#') { if (b.free > 0) continue; if (c === 0 || c === W - 1) { const o = c ? W : 0, q = c ? W - 0.9 : 0.9; seg(b, o, r - 0.25, q, y, 0.06, 0.4); seg(b, q, y, o, r + 1.25, 0.06, 0.4); } else bump(b, x, y, 0.5, 0.6); continue; }
+                if (ch === '~') continue; if (ch === '#') { if (b.free > 0 || up.has(i) || corner.has(i)) continue; if (c === 0 || c === W - 1) { const o = c ? W : 0, q = c ? W - 0.9 : 0.9; seg(b, o, r - 0.25, q, y, 0.06, 0.4); seg(b, q, y, o, r + 1.25, 0.06, 0.4); } else bump(b, x, y, 0.5, 0.6); continue; }
                 if (ch !== '.') {
                     const q = gadget(G, i);
                     if (ch === 'S') { if (Math.hypot(b.x - x, b.y - y) < 0.55) { inside = i; if (b.in !== i) strike(G, q, 'ball'); } continue; }
                     if (ch === 'H' && m.trick === 'cups') { if (R.cup <= 0 && Math.hypot(b.x - x, b.y - y) < 0.45) { const o = G.gads.find((z) => z.k === 'H' && z.i !== i), v = Math.max(6, Math.hypot(b.vx, b.vy)); strike(G, q, 'ball'); b.x = cx(o.i) + 0.5; b.y = ry(o.i) + 0.5; b.vx = (G.rng() - 0.5) * 5; b.vy = -v; R.cup = 0.5; emit(G, 'trick', { k: 'cups', from: i, to: o.i }); } continue; }
-                    const v = bump(b, x, y, 0.42, 0.6, ch === 'B' && R.kicks < 40 ? 7.5 : 0); if (v > 0.6) { R.kicks++; strike(G, q, 'ball'); } continue;
+                    const v = bump(b, x, y, 0.42, 0.6, ch === 'B' && R.kicks < 40 ? 7.5 : ch === 'M' ? 5 : 0); if (v > 0.6) { R.kicks++; strike(G, q, 'ball'); } continue;
                 }
                 const t = G.cells[i]; if (!t) continue; const d = Math.hypot(b.x - x, b.y - y);
                 if (t.k === 'egg') { if (bump(b, x, y, BALL.token, 0.4, 2) > 0.8 && m.trick === 'eggs') { const j = i + W; if (j < N && open(G, j) && G.cells[j]?.k !== 'egg') { if (G.cells[j]) wave(G, [[j, 0]], { by: 'ball' }); G.cells[j] = t; G.cells[i] = null; emit(G, 'eggdown', { id: t.id, i, j }); } } continue; }
@@ -132,12 +147,15 @@ export function stepBall(G, inp, dt) {
                 if (d < BALL.token + b.r - 0.06) plough(G, b, i, (b.x - x) / (d || 1));
             }
             b.in = inside; calls(G);
+            if (!(b.free > 0)) for (const s of chute) seg(b, ...s, 0.06, 0.35);
             for (const s of SLOPES) seg(b, ...s, 0.06, 0.3);
             slings(G).forEach((P, n) => { for (let e = 0; e < 3; e++) { const [a, z] = [P[e], P[(e + 1) % 3]], v = seg(b, ...a, ...z, 0.05, 0.4, 0, 0, 0, e ? 0 : Math.max(2, 7 - (R.slung || 0) * 0.25)); if (!e && v > 0.6) { R.slung = (R.slung || 0) + 1; add(G, 800 * px(G)); emit(G, 'sling', { s: n }); } } });
             for (const [s, q] of [['l', -1], ['r', 1]]) { const p = pivot(q), a = F[s], L = flipLen(R), dx = -q * Math.cos(a) * L, dy = Math.sin(a) * L, v = seg(b, p.x, p.y, p.x + dx, p.y + dy, FLIP.r, 0.25, p.x, p.y, -q * F['v' + s]); if (v >= 0 && F['v' + s] < -1) flipHit(G, b, p, q, L, s); }
             const U = third(G); if (U) { const a = F.r, v = seg(b, U.x, U.y, U.x - Math.cos(a) * U.len, U.y + Math.sin(a) * U.len, FLIP.r, 0.25, U.x, U.y, -F.vr); if (v >= 0 && F.vr < -1) flipHit(G, b, U, 1, U.len, 'r'); }
             if (b.y > H + 1.1 && !R.zone) { R.zone = R.t; emit(G, 'zone', {}); }
         }
+        // and one that stays about the same spot is thrown off it
+        if (!b.at || Math.hypot(b.x - b.at[0], b.y - b.at[1]) > 0.9 || b.y > H + 1.55) { b.at = [b.x, b.y]; b.stay = 0; } else if ((b.stay += dt) > 1.4) { b.at = null; b.free = 0.6; b.vx = (b.x < W / 2 ? 1 : -1) * (3 + G.rng() * 3); b.vy = b.y > H ? 1.5 : -6; if (b.y > H && b.x > 0.9 && b.x < W - 0.9) b.vy = -5; }
         // a ball that has all but stopped anywhere above the flippers gets a tap from under the glass
         b.slow = Math.hypot(b.vx, b.vy) < 1.1 && (b.y < H + 1.4 || !(inp.l || inp.r)) ? (b.slow || 0) + dt : 0; if (b.slow > 0.35) { b.slow = 0; b.taps = (b.taps || 0) + 1; if (b.taps > 2) { b.free = 1.2; b.taps = 0; } b.vx = (b.x < W / 2 ? 1 : -1) * (2 + G.rng() * 2); b.vy = -3; }
         if (b.y > H + DRAIN) {

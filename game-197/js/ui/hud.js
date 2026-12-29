@@ -1,6 +1,6 @@
 // The controls and counters round the machine, and the big words that cross it. Reads the view's counters, never the game's future.
 import { $ } from '../../../lib/core/dom.js';
-import { BALLS } from '../config.js';
+import { BALLS, COMBOS } from '../config.js';
 import { MACHINES, GOALS, rule } from '../sim/machines.js';
 
 /** Where each goal's picture is on art/goals.webp (4 by 4). */
@@ -20,7 +20,7 @@ export class Hud {
     show1(dt) { this.free -= dt; if (this.free > 0 || !this.q.length) return; const { text, pts, tier, small } = this.q.shift(), b = small ? this.c : this.b; b.className = ''; void b.offsetWidth; b.children[0].textContent = text; b.children[1].textContent = pts ? `+${pts.toLocaleString('en-US')}` : ''; b.className = `go t${Math.min(3, tier)}`; this.free = small ? 0.65 : 0.85; }
     /** Say in words what the mission wants, for a while: small screens only have room for pictures the rest of the time. */
     /** The combo ladder: how far this combo has loaded the next ball. */
-    ladder(n) { if (n === this.ln) return; const up = n > (this.ln || 1); this.ln = n; [...$('s-load').children].forEach((e, i) => { e.className = i + 2 <= n ? (up && i + 2 === n ? 'on pop' : 'on') : ''; }); }
+    ladder(n, combo = 0) { const nx = COMBOS[n - 1], t = nx ? (combo ? `Combo ${combo} of ${nx.at}` : `Combo ${nx.at} for X${n + 1}`) : 'Fully loaded'; if (t !== this.lt) { this.lt = t; $('s-next').textContent = t; } if (n === this.ln) return; const up = n > (this.ln || 1); this.ln = n; [...$('s-load').children].forEach((e, i) => { e.className = i + 2 <= n ? (up && i + 2 === n ? 'on pop' : 'on') : ''; }); }
     /** The tilt warnings left, on both nudge buttons, while the ball is out. */
     tilts(n) { if (n === this.tn) return; this.tn = n; for (const b of [$('btn-nudge'), $('btn-nudge-r')]) b.querySelector('em').textContent = '●'.repeat(Math.max(0, 3 - n)); }
     explain(sec) { clearTimeout(this.exT); $('mission').classList.add('say'); this.exT = setTimeout(() => $('mission').classList.remove('say'), sec * 1000); }
@@ -32,7 +32,7 @@ export class Hud {
         if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; e.setAttribute('aria-label', `${GOALS[g.k].name(g, m)}, ${left} to go`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }
         const s = [st.swaps, st.ball, G.extra, st.pfx, st.bonusX, st.pfxT, G.tilt, st.load, Math.floor(st.charge)].join(); if (s === this.sig) return; this.sig = s;
         $('s-swaps').firstElementChild.textContent = st.swaps; $('s-swaps').classList.toggle('low', st.swaps <= 3); $('s-balls').innerHTML = Array.from({ length: BALLS }, (_, i) => `<i class="${i >= st.ball - 1 ? 'on' : ''}"></i>`).join('') + '<i class="extra"></i>'.repeat(G.extra); $('s-balls').setAttribute('aria-label', `Ball ${Math.min(BALLS, st.ball)} of ${BALLS}`);
-        $('s-mult').innerHTML = [st.pfx > 1 ? `Field X${st.pfx}` : '', st.bonusX > 1 ? `Bonus X${st.bonusX}` : '', st.load > 1 ? `Ball X${st.load}` : ''].filter(Boolean).join('<br>'); this.tn = null; $('btn-nudge').querySelector('em').textContent = '!'.repeat(G.tilt);
+        $('s-mult').innerHTML = [st.pfx > 1 ? `Field X${st.pfx}${st.pfxT ? ` <small>${st.pfxT} swap${st.pfxT > 1 ? 's' : ''}</small>` : ''}` : '', st.bonusX > 1 ? `Bonus X${st.bonusX}` : '', document.body.classList.contains('portrait') && st.load > 1 ? `Ball X${st.load}` : ''].filter(Boolean).join('<br>'); this.tn = null; $('btn-nudge').querySelector('em').textContent = '!'.repeat(G.tilt);
         const p = $('btn-plunge'), lit = st.charge >= 100, two = st.charge >= 200; p.style.setProperty('--fill', `${two ? 100 : st.charge % 100 || 0}%`); if (lit && !two) p.style.setProperty('--fill', '100%'); p.classList.toggle('lit', lit); p.classList.toggle('two', two); p.querySelector('span').textContent = two ? '2 balls!' : lit ? 'Hold' : `${Math.floor(st.charge)}%`;
     }
 }
