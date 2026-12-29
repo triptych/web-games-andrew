@@ -78,14 +78,14 @@ export function buildCylinder(radius, height, segs, color, capTop = true, capBot
         const c = addVert(m, 0, y0, 0);
         for (let i = 0; i < segs; i++) {
             const j = (i + 1) % segs;
-            addTri(m, c, bottom[j], bottom[i], color);
+            addTri(m, c, bottom[i], bottom[j], color);
         }
     }
     if (capTop) {
         const c = addVert(m, 0, y1, 0);
         for (let i = 0; i < segs; i++) {
             const j = (i + 1) % segs;
-            addTri(m, c, top[i], top[j], color);
+            addTri(m, c, top[j], top[i], color);
         }
     }
     return m;

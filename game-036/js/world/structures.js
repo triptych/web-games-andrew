@@ -14,6 +14,9 @@ const mats = (m, mt) => { for (const t of m.tris) t[4] = mt; return m; };
 const box = (m, w, h, d, c, x, y, z, mt = MAT.FLAT, rot = 0) => mergeMesh(m, mats(buildBox(w, h, d, c), mt), x, y, z, rot);
 const cyl = (m, r0, r1, h, seg, c, x, y, z, mt = MAT.FLAT, top = true) => mergeMesh(m, mats(buildCylinder(r0, h, seg, c, top, false, r1), mt), x, y + h / 2, z);
 
+/** A line of carving, as seen from a step away: n small marks along `w` metres, facing +Z before turning. */
+export function letters(m, x, y, z, rot, n, w, c, size = 0.05) { for (let i = 0; i < n; i++) { if ((i * 7 + n) % 5 === 3) continue; const u = (i - (n - 1) / 2) * w / n, h = size * (0.7 + ((i * 13) % 5) * 0.12); box(m, w / n * 0.5, h, 0.012, c, x + Math.cos(rot) * u, y, z - Math.sin(rot) * u, 0, rot); } }
+
 /** A quad given its corners in order, facing the side they run counter-clockwise from. */
 function quad(m, a, b, c, d, color, mt) { const k = [a, b, c, d].map((v) => addVert(m, ...v)); m.tris.push([k[0], k[1], k[2], color, mt], [k[0], k[2], k[3], color, mt]); }
 
@@ -179,7 +182,13 @@ export function buildLighthouse() {
         quad(m, p(1, a, gy), p(ro, a, gy), p(ro, b, gy), p(1, b, gy), [186, 176, 154], 0); quad(m, p(1, b, gy - 0.25), p(ro, b, gy - 0.25), p(ro, a, gy - 0.25), p(1, a, gy - 0.25), [120, 112, 98], 0);
         if (!hole) { quad(m, p(ro, a, gy - 0.25), p(ro, b, gy - 0.25), p(ro, b, gy), p(ro, a, gy), [150, 142, 124], 0); for (const y of [0.55, 1.05]) quad(m, p(ro - 0.05, a, gy + y), p(ro - 0.05, b, gy + y), p(ro - 0.05, b, gy + y + 0.07), p(ro - 0.05, a, gy + y + 0.07), [92, 80, 72], MAT.BLADE); box(m, 0.06, 1.1, 0.06, [92, 80, 72], Math.sin(a) * (ro - 0.06), gy + 0.55, Math.cos(a) * (ro - 0.06)); }
     }
-    cyl(m, 1.35, 1.35, 0.5, 12, [240, 234, 220], 0, gy, 0); cyl(m, 0.62, 0.62, 1.4, 10, [255, 226, 150], 0, gy + 0.6, 0, MAT.WINDOW);
+    // The lamp room: a floor, a brass pedestal, and a great banded lens that is warm even at noon.
+    { const D = 18; for (let i = 0; i < D; i++) { const a = i / D * 6.2832, b = (i + 1) / D * 6.2832; m.tris.push([addVert(m, 0, gy + 0.02, 0), addVert(m, Math.sin(a) * 1.75, gy + 0.02, Math.cos(a) * 1.75), addVert(m, Math.sin(b) * 1.75, gy + 0.02, Math.cos(b) * 1.75), i % 2 ? [150, 122, 92] : [160, 132, 100], 0]); } }
+    const BR = [204, 164, 88]; cyl(m, 1.4, 1.4, 0.42, 16, [240, 234, 220], 0, gy, 0); cyl(m, 0.62, 0.36, 0.3, 12, [96, 86, 80], 0, gy + 0.42, 0); cyl(m, 0.5, 0.5, 0.06, 12, BR, 0, gy + 0.7, 0);
+    { const P = [[0.4, 0], [0.56, 0.16], [0.66, 0.42], [0.7, 0.68], [0.66, 0.94], [0.56, 1.2], [0.4, 1.36]]; for (let i = 0; i < 6; i++) { const [r0, y0] = P[i], [r1, y1] = P[i + 1], w = [0.78, 0.9, 1, 1, 0.92, 0.8][i]; mergeMesh(m, mats(buildCylinder(r0, y1 - y0 - 0.035, 14, [255 * w, 222 * w, 142 * w], false, false, r1), MAT.GLOW), 0, gy + 0.78 + (y0 + y1) / 2, 0); if (i) mergeMesh(m, mats(buildCylinder(r0 + 0.035, 0.05, 14, BR, true, true, r0 + 0.035), 0), 0, gy + 0.78 + y0, 0); } }
+    for (let i = 0; i < 4; i++) box(m, 0.05, 1.45, 0.05, BR, Math.sin(i * 1.571 + 0.4) * 0.74, gy + 1.46, Math.cos(i * 1.571 + 0.4) * 0.74); cyl(m, 0.46, 0.2, 0.2, 12, BR, 0, gy + 2.14, 0);
+    // Initials cut into a plate on the rail.
+    box(m, 0.5, 0.24, 0.03, BR, 0, gy + 0.8, 3.93); letters(m, 0, gy + 0.83, 3.905, Math.PI, 11, 0.4, [84, 62, 36]); letters(m, 0, gy + 0.76, 3.905, Math.PI, 7, 0.26, [84, 62, 36]);
     for (let i = 0; i < 8; i++) box(m, 0.07, 1.7, 0.07, [70, 66, 66], Math.sin(i * 0.785) * 1.28, gy + 1.3, Math.cos(i * 0.785) * 1.28);
     mergeMesh(m, mats(buildCone(1.65, 1.2, 12, [176, 66, 54]), 0), 0, gy + 2.75, 0); mergeMesh(m, mats(buildBlob(0.16, 1, [212, 176, 96], 0, () => 0.5), 0), 0, gy + 3.45, 0);
     // Door and two little windows.
@@ -194,6 +203,7 @@ export function buildCottage() {
     for (const s of [1, -1]) { const q = [[2.9 * s, 2.3, 2.4], [2.9 * s, 2.3, -2.4], [0, 4.2, -2.4], [0, 4.2, 2.4]]; quad(m, ...(s < 0 ? [...q].reverse() : q), [132, 112, 82], MAT.ROCK); quad(m, ...(s > 0 ? [...q].reverse() : q).map(([x, y, z]) => [x, y - 0.12, z]), [96, 78, 60], 0); const a = addVert(m, -2.5, 2.5, 2 * s), b = addVert(m, 2.5, 2.5, 2 * s), c = addVert(m, 0, 4.1, 2 * s); m.tris.push(s > 0 ? [a, b, c, W, 0] : [b, a, c, W, 0]); }
     box(m, 0.95, 1.9, 0.1, [92, 122, 108], 0, 0.95, 2.02); for (const x of [-1.55, 1.55]) { box(m, 0.95, 0.95, 0.1, WOOD, x, 1.45, 2.01); box(m, 0.78, 0.78, 0.12, [255, 214, 130], x, 1.45, 2.02, MAT.WINDOW); }
     box(m, 0.7, 1.8, 0.7, [166, 126, 104], 1.5, 3.8, -0.8, MAT.ROCK);
+    box(m, 0.26, 0.32, 0.015, [248, 242, 224], 0.05, 1.4, 2.08, 0); for (let i = 0; i < 4; i++) letters(m, 0.05, 1.5 - i * 0.065, 2.092, 0, 9 - i, 0.2, [70, 64, 84], 0.022);
     return { mesh: m, walls: [[-2.5, -2, 2.5, -2], [-2.5, 2, 2.5, 2], [-2.5, -2, -2.5, 2], [2.5, -2, 2.5, 2]] };
 }
 
@@ -201,6 +211,7 @@ export function buildArch() {
     const m = makeMesh(), n = 9, R = 2.1;
     for (const s of [-1, 1]) for (let y = 0; y < 5; y++) box(m, 0.86 - (y % 2) * 0.06, 0.62, 0.9, y % 2 ? STONE : [174, 166, 144], R * s, y * 0.6 + 0.1, 0, MAT.ROCK);
     for (let i = 0; i < n; i++) { if (i === 6) continue; const a = (i + 0.5) / n * Math.PI, b = buildBox(0.78, 0.78, 0.9, i % 2 ? STONE : [174, 166, 144]); for (const v of b.verts) { const x = v[0], y = v[1] * (1 + v[0] * 0.18); v[0] = x * Math.cos(a) - y * Math.sin(a); v[1] = x * Math.sin(a) + y * Math.cos(a); } mergeMesh(m, mats(b, MAT.ROCK), Math.cos(a) * R, 2.8 + Math.sin(a) * R, 0); }
+    for (let i = 0; i < 3; i++) letters(m, -2.1, 1.75 - i * 0.13, -0.452, Math.PI, 11 - i * 2, 0.62, [104, 98, 82], 0.07);
     return m;
 }
 
@@ -219,6 +230,7 @@ export function buildFountain() {
     mergeMesh(m, mats(buildCylinder(1.85, 0.02, 20, [80, 140, 150], true, false), MAT.STREAM), 0, 0.42, 0);
     cyl(m, 0.3, 0.2, 1.3, 10, STONE_DARK, 0, 0, 0, MAT.ROCK); cyl(m, 0.25, 0.85, 0.28, 14, STONE, 0, 1.2, 0, MAT.ROCK, false); mergeMesh(m, mats(buildCylinder(0.78, 0.02, 14, [80, 140, 150], true, false), MAT.STREAM), 0, 1.44, 0); cyl(m, 0.1, 0.08, 0.6, 8, STONE_DARK, 0, 1.4, 0, MAT.ROCK);
     for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.3, s = Math.sin(a), c = Math.cos(a), p = (r, y, w) => [[s * r + c * w, y, c * r - s * w], [s * r - c * w, y, c * r + s * w]]; let L = p(0.8, 1.44, 0.05); for (let k = 1; k <= 4; k++) { const t = k / 4, n = p(0.8 + t * 0.55, 1.44 - t * t * 1.02, 0.05); quad(m, L[0], n[0], n[1], L[1], [120, 170, 180], MAT.STREAM); L = n; } }
+    for (let i = 0; i < 5; i++) { const a = -0.62 + i * 0.31; letters(m, Math.sin(a) * 2.11, 0.38, Math.cos(a) * 2.11, a, 6, 0.5, [112, 106, 92], 0.07); }
     return m;
 }
 
@@ -227,6 +239,8 @@ export function buildPier(length = 16) {
     for (let z = 0; z < length; z += 0.42) box(m, 2.1, 0.09, 0.38, (((z / 0.42) | 0) * 7) % 3 ? [168, 140, 104] : [152, 126, 94], 0, 0, z);
     for (let z = 0.4; z < length; z += 2.6) for (const x of [-0.95, 0.95]) { cyl(m, 0.12, 0.12, 5, 7, WOOD_DARK, x, -4.2, z); }
     for (const x of [-0.9, 0.9]) box(m, 0.12, 0.16, length, WOOD_DARK, x, -0.13, length / 2 - 0.2);
+    for (const z of [0.4, 3, 5.6, 8.2, 10.8, 13.4]) if (z < length) for (const x of [-0.95, 0.95]) mergeMesh(m, mats(buildCone(0.13, 0.07, 7, [82, 62, 46]), 0), x, 0.835, z);
+    for (let i = 0; i < 4; i++) box(m, 0.9 - i * 0.12, 0.006, 0.035, [96, 74, 52], -0.1, 0.05, length - 1.25 + i * 0.13);
     return m;
 }
 
@@ -237,5 +251,6 @@ export function buildWreck() {
     for (let i = 0; i < 9; i++) { const z = -4.6 + i * 1.12, w = 2 * Math.sqrt(1 - ((z) / 6.4) ** 2); for (const s of [-1, 1]) { const full = (i * 5 + (s > 0 ? 1 : 0)) % 4 !== 0; let p = [0, 0]; for (let k = 1; k <= (full ? 4 : 2); k++) { const t = k / 4, q = [Math.sin(t * 1.5) * w, (1 - Math.cos(t * 1.35)) * 2.9], L = Math.hypot(q[0] - p[0], q[1] - p[1]), b = buildBox(L * 1.1, 0.2, 0.24, C), a = Math.atan2(q[1] - p[1], q[0] - p[0]); for (const v of b.verts) { const x = v[0], y = v[1]; v[0] = (x * Math.cos(a) - y * Math.sin(a)); v[1] = x * Math.sin(a) + y * Math.cos(a); } if (s < 0) { for (const v of b.verts) v[0] *= -1; for (const t2 of b.tris) [t2[1], t2[2]] = [t2[2], t2[1]]; } mergeMesh(m, mats(b, MAT.ROCK), (p[0] + q[0]) / 2 * s, (p[1] + q[1]) / 2, z); p = q; } } }
     for (let k = 0; k < 3; k++) for (const s of [-1, 1]) if (k + s !== 2) box(m, 0.1, 0.32, 5.5 - k, [134, 114, 92], (1.45 + k * 0.28) * s, 0.75 + k * 0.5, 0.6 * s - k * 0.4, MAT.ROCK);
     box(m, 0.3, 4.6, 0.3, C, 0.5, 1.9, 1.4, MAT.ROCK, 0.4);
+    { const b = makeMesh(); box(b, 1.7, 0.3, 0.07, [150, 132, 108], 0, 0, 0); letters(b, 0, 0.01, 0.042, 0, 10, 1.3, [236, 226, 204], 0.15); for (const v of b.verts) { const y = v[1]; v[1] = y * 0.8 + v[2] * 0.6; v[2] = v[2] * 0.8 - y * 0.6; } mergeMesh(m, b, 2.7, 0.72, 0.2, 0.25); }
     return m;
 }

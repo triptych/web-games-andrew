@@ -6,7 +6,7 @@ import { Heightmap } from './heightmap.js';
 import { RegionMap } from './regions.js';
 import { Land, HN } from './land.js';
 import { Fauna } from './fauna.js';
-import { generateCavePath, buildCaveTunnel, buildCrystalCluster } from './cave.js';
+import { generateCavePath, buildCaveTunnel, buildCrystalCluster, buildHands } from './cave.js';
 import * as S from './structures.js';
 import { makeRng } from './noise.js';
 import { makeMesh, mergeMesh, buildBlob } from '../engine/mesh.js';
@@ -50,7 +50,10 @@ export class World {
     point(type, n = 0) { return this.regionMap.points.filter((p) => p.type === type)[n]; }
 
     _site(name, p, r0, r1, strength = 1, y) {
-        const rot = Math.atan2(p.x, p.z);    // doors look out to sea
+        // Doors look out to sea, unless the ground falls away there: then they turn to where it is level,
+        // so the building can be seen by whoever walks up to it.
+        const sea = Math.atan2(p.x, p.z), y0 = y ?? this.h(p.x, p.z); let rot = sea, bs = 1e9;
+        if (name !== 'lighthouse') for (let i = -8; i <= 8; i++) { const a = sea + i * 0.2618; let c = Math.abs(i) * 0.28; for (const r of [20, 30]) { const d = this.h(p.x + Math.sin(a) * r, p.z + Math.cos(a) * r) - y0; c += d < 0 ? -d : d * 0.8; if (y0 + d < 1) c += 6; } if (c < bs) { bs = c; rot = a; } }
         const s = { name, x: p.x, z: p.z, rot, y: this.land.pad(p.x, p.z, r0, r1, y, strength) };
         s.c = Math.cos(rot); s.s = Math.sin(rot);
         s.at = (lx, lz) => [s.x + lx * s.c + lz * s.s, s.z - lx * s.s + lz * s.c];
@@ -79,7 +82,7 @@ export class World {
         this.occluders.push([lh.x, lh.z, 2, 2, 0, lh.y + 17]);
         const [cx, cz] = lh.at(-8.5, -3), cot = { x: cx, z: cz, y: lh.y, rot: lh.rot + 0.5 };
         cot.c = Math.cos(cot.rot); cot.s = Math.sin(cot.rot); cot.at = (a, c) => [cot.x + a * cot.c + c * cot.s, cot.z - a * cot.s + c * cot.c];
-        land.pad(cx, cz, 4.5, 9, lh.y); this._build(cot, S.buildCottage()); this.occluders.push([cx, cz, 2.6, 2.2, cot.rot, lh.y + 3.4]);
+        this.cottage = cot; land.pad(cx, cz, 4.5, 9, lh.y); this._build(cot, S.buildCottage()); this.occluders.push([cx, cz, 2.6, 2.2, cot.rot, lh.y + 3.4]);
         land.glowSpots.push({ x: cot.at(0, 3.5)[0], z: cot.at(0, 3.5)[1], r: 5 });
 
         const g = this._site('garden', P('garden'), 11, 30); this._build(g, S.buildFountain()); g.door = g.at(0, 11); land.solids.push({ x: g.x, z: g.z, r: 2.2 });
@@ -112,7 +115,7 @@ export class World {
         { const q = makeMesh(), [dx, dz] = dir, v = (s, a) => [p.x + dx * s - dz * a, y - 0.03, p.z + dz * s + dx * a]; q.verts.push(v(-1.6, -3.4), v(-1.6, 3.4), v(3.6, 3.4), v(3.6, -3.4)); q.tris.push([0, 2, 1, [124, 110, 86], MAT.ROCK], [0, 3, 2, [124, 110, 86], MAT.ROCK]); if ((q.verts[2][0] - q.verts[0][0]) * (q.verts[1][2] - q.verts[0][2]) - (q.verts[2][2] - q.verts[0][2]) * (q.verts[1][0] - q.verts[0][0]) > 0) q.tris = q.tris.map(([a, b, c, k, m]) => [a, c, b, k, m]); this.statics.push({ mesh: compileMesh(q), x: 0, y: 0, z: 0, rot: 0 }); }
         const back = [p.x - dir[0] * 7, p.z - dir[1] * 7];
         this.sites.cave = { name: 'cave', x: p.x, z: p.z, y, dir, door: back };
-        this.statics.push({ mesh: compileMesh(buildCaveTunnel(path, rng)), x: 0, y: 0, z: 0, rot: 0 });
+        const tunnel = buildCaveTunnel(path, rng); this.statics.push({ mesh: compileMesh(tunnel), x: 0, y: 0, z: 0, rot: 0 });
         this.caveLamps = [];
         for (let i = 0; i < 17; i++) {
             const n = i < 8 ? 9 + i * 2 + ((rng() * 2) | 0) : 30 + ((rng() * 8) | 0), q = path[Math.min(path.length - 3, n)], a = rng() * 6.283, d = q.r * 0.76, { mesh, color } = buildCrystalCluster(rng);
@@ -123,6 +126,9 @@ export class World {
             this.statics.push({ mesh: compileMesh(mesh), x, y: q.y, z, rot: rng() * 6, s });
             this.caveLamps.push([x, q.y + s, z, color[0] / 270, color[1] / 270, color[2] / 270, 0.14 / s]);
         }
+        // Hands painted on the chamber wall, where no crystal stands in front of them.
+        { const q = path[34]; let aim = 0, room = -1; const back = Math.atan2(path[30].x - q.x, path[30].z - q.z), on = Math.atan2(path[38].x - q.x, path[38].z - q.z); for (let a = 0; a < 6.283; a += 0.131) { if (Math.cos(a - back) > 0.25 || Math.cos(a - on) > 0.6) continue; let r = 9; for (const l of this.caveLamps) if (Math.hypot(l[0] - q.x, l[2] - q.z) < 9) r = Math.min(r, Math.abs(Math.atan2(Math.sin(a - Math.atan2(l[0] - q.x, l[2] - q.z)), Math.cos(a - Math.atan2(l[0] - q.x, l[2] - q.z))))); if (r > room) { room = r; aim = a; } }
+          const { mesh, hit } = buildHands(tunnel, [q.x, q.y + 1.55, q.z], aim, makeRng(this.seed + 88)); if (hit) { this.statics.push({ mesh: compileMesh(mesh), x: 0, y: 0, z: 0, rot: 0 }); const l = Math.hypot(hit.N[0], hit.N[2]) || 1; this.hands = { x: hit.P[0] + hit.N[0] / l * 1.7, z: hit.P[2] + hit.N[2] / l * 1.7, y: q.y, look: [hit.P[0], hit.P[2]] }; } }
         // A still pool in the chamber.
         const c = path[35], pool = makeMesh(); mergeMesh(pool, { verts: [[0, 0, 0], ...Array.from({ length: 18 }, (_, i) => [Math.sin(i / 18 * 6.283) * 2.75, 0, Math.cos(i / 18 * 6.283) * 2.6])], tris: Array.from({ length: 18 }, (_, i) => [0, i + 1, (i + 1) % 18 + 1, [60, 170, 190], MAT.GLOW]) });
         for (const t of pool.tris) { const v = 0.95 + rng() * 0.1; t[3] = [38 * v, 128 * v, 150 * v]; t[4] = MAT.POOL; }
@@ -156,7 +162,7 @@ export class World {
         const { land } = this, nodes = Object.values(this.sites).map((s) => ({ s, x: s.door[0], z: s.door[1] })), on = [nodes[0]], off = nodes.slice(1);
         this.trails = [];
         const S = this.sites; land.avoid = [[S.library.x, S.library.z, 9.3], [S.museum.x, S.museum.z, 11.2], [S.lighthouse.x, S.lighthouse.z, 6], [...S.lighthouse.at(-8.5, -3), 5], [S.garden.x, S.garden.z, 10.6], [S.ruins.x, S.ruins.z, 14], [S.cemetery.x, S.cemetery.z, 11.5], ...this.cavePath.filter((_, i) => i % 3 === 0).map((p) => [p.x, p.z, p.r + 3])];
-        const lay = (a, b) => { const r = land.route(a, b); if (r) { r.from = a.s.name; r.to = b.s.name; land.tread(r); this.trails.push(r); } };
+        const lay = (a, b) => { const r = land.route(a, b) || land.route(a, b, false); if (r) { r.from = a.s.name; r.to = b.s.name; land.tread(r); this.trails.push(r); } };
         while (off.length) { let best = [1e9]; for (const a of on) for (const b of off) { const d = Math.hypot(a.x - b.x, a.z - b.z); if (d < best[0]) best = [d, a, b]; } lay(best[1], best[2]); off.splice(off.indexOf(best[2]), 1); on.push(best[2]); }
         const far = []; for (const a of nodes) for (const b of nodes) if (a !== b && a.s.name < b.s.name) far.push([Math.hypot(a.x - b.x, a.z - b.z), a, b]);
         far.sort((a, b) => a[0] - b[0]); for (const i of [nodes.length + 1, nodes.length + 5]) if (far[i]) lay(far[i][1], far[i][2]);
@@ -168,6 +174,7 @@ export class World {
     _dress() {
         const { land, rng } = this, { sites: s } = this;
         const put = (n, x, z, rot = rng() * 6, k = 1, sink = 0.05, r = 0) => { land.put(n, x, z, rot, k, sink); if (r) land.solids.push({ x, z, r }); };
+        for (const n of ['library', 'museum']) { const b = s[n]; land._disc(b.x, b.z, 9, (k, d, x, z) => { const [u, v] = b.local(x, z); if (Math.abs(u) < b.floor.w / 2 + 0.8 && Math.abs(v) < b.floor.d / 2 + 0.8) land.height[k] = Math.min(land.height[k], b.y - 0.02); }); }
         this._mouth();
         for (const n of ['library', 'museum']) for (const q of [-1, 1]) { const [x, z] = s[n].at(q * (n === 'library' ? 2.1 : 2.6), n === 'library' ? 6.2 : 9.6); put('lamp', x, z, s[n].rot + (q > 0 ? 0 : Math.PI), 1, 0.05, 0.15); land.glowSpots.push({ x, z, r: 6.5 }); land.shade.push([x, z, 0.5, 60]); }
         for (const o of [s.library, s.museum]) land.shade.push([o.x, o.z, 10, 130]);
@@ -195,6 +202,7 @@ export class World {
         for (const n of ['stones', 'camp', 'ruins']) { const d = s[n].door; put('cairn', d[0] + 2.3, d[1] + 0.8, 0, 0.75, 0.05, 0.4); }
         this._signs();
         this._wayside();
+        { const [x, z] = this.sites.cemetery.at(-2.1, 0.3); this._clear(x, z, 0.8); put('grave1', x, z, this.sites.cemetery.rot, 0.55, 0.05, 0.3); }
         this._notes();
     }
 
@@ -238,6 +246,8 @@ export class World {
         this.notes = [];
         for (const n of NOTES) {
             const s = this.sites[n.site]; if (!s) continue;
+            if (n.hands) { const p = this.hands || this.cavePath[33]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
+            if (n.cottage) { const [x, z] = this.cottage.at(...n.near); this.notes.push({ ...n, x, z, y: this.h(x, z) }); continue; }
             if (n.path) { const p = this.cavePath[n.path]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
             const [x, z] = s.at(...n.near); this.notes.push({ ...n, x, z, y: n.up ? s.y + n.up : n.site === 'pier' ? s.y : ['library', 'museum'].includes(n.site) ? s.y : this.h(x, z) });
         }
@@ -252,7 +262,7 @@ export class World {
             if (!ways.length) continue;
             // Stand where nobody walks and nothing is hidden: beside the door, never in front of it.
             let best = null, bs = 1e9; const out = Math.atan2(s.x - dx, s.z - dz);
-            for (let i = 0; i < 24; i++) for (const r of [2.6, 3.4, 4.2]) { const a = i * 0.2618, x = dx + Math.sin(a) * r, z = dz + Math.cos(a) * r, k = this.land._k(x, z); const c = this.land.wear[k] * 6 + (this.solidAt2(x, z, 0.9) ? 9 : 0) + Math.max(0, Math.cos(a - out)) ** 6 * 5 + Math.max(0, -Math.cos(a - out)) ** 6 * 5 + Math.abs(this.h(x, z) - this.h(dx, dz)) * 2 + (this.h(x, z) < 0.5 ? 9 : 0) + r * 0.3 + (this.benches.some((b) => Math.hypot(b.x + Math.sin(b.rot) * 2 - x, b.z + Math.cos(b.rot) * 2 - z) < 2.6) ? 9 : 0) + (this.land.keep[k] === 1 && this.land.wear[k] > 0.3 ? 4 : 0); if (c < bs) { bs = c; best = [x, z]; } }
+            for (let i = 0; i < 24; i++) for (const r of [2.6, 3.4, 4.2]) { const a = i * 0.2618, x = dx + Math.sin(a) * r, z = dz + Math.cos(a) * r, k = this.land._k(x, z); const c = this.land.wear[k] * 6 + (this.solidAt2(x, z, 0.9) ? 9 : 0) + Math.max(0, Math.cos(a - out)) ** 3 * 9 + Math.max(0, -Math.cos(a - out)) ** 3 * 9 + ways.reduce((q, w) => q + Math.max(0, Math.cos(a - w.turn)) ** 8 * 4, 0) + Math.abs(this.h(x, z) - this.h(dx, dz)) * 2 + (this.h(x, z) < 0.5 ? 9 : 0) + r * 0.3 + (this.benches.some((b) => Math.hypot(b.x + Math.sin(b.rot) * 2 - x, b.z + Math.cos(b.rot) * 2 - z) < 2.6) ? 9 : 0) + (this.land.keep[k] === 1 && this.land.wear[k] > 0.3 ? 4 : 0); if (c < bs) { bs = c; best = [x, z]; } }
             const [x, z] = best, y = this.h(x, z); this.statics.push({ mesh: compileMesh(S.buildSign(ways.map((w) => w.turn))), x, y, z, rot: 0 }); this.land.solids.push({ x, z, r: 0.12 }); this.signs.push({ x, y, z, ways }); this.land.shade.push([x, z, 0.5, 60]);
         }
     }

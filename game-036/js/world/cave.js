@@ -73,3 +73,27 @@ export function buildCrystalCluster(rng) {
     }
     return { mesh: m, color: c };
 }
+
+/**
+ * Painted hands on the chamber wall. Each is laid against the rock by casting a ray from `from`
+ * (a point in the open) and matching the face it meets: some printed in red, some left bare inside a
+ * blown red halo.
+ */
+export function buildHands(tunnel, from, aim, rng, n = 60) {
+    const m = makeMesh(), V = tunnel.verts;
+    const cast = (d) => { let best = 1e9, nrm = null; for (const [a, b, c] of tunnel.tris) { const A = V[a], B = V[b], C = V[c], ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], N = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx], dn = d[0] * N[0] + d[1] * N[1] + d[2] * N[2]; if (Math.abs(dn) < 1e-9) continue; const t = ((A[0] - from[0]) * N[0] + (A[1] - from[1]) * N[1] + (A[2] - from[2]) * N[2]) / dn; if (t < 0.3 || t >= best) continue; const P = [from[0] + d[0] * t, from[1] + d[1] * t, from[2] + d[2] * t], s = (p, q) => (q[1] - p[1]) * N[2] * (P[0] - p[0]) + (q[2] - p[2]) * N[0] * (P[1] - p[1]) + (q[0] - p[0]) * N[1] * (P[2] - p[2]) - (q[2] - p[2]) * N[1] * (P[0] - p[0]) - (q[0] - p[0]) * N[2] * (P[1] - p[1]) - (q[1] - p[1]) * N[0] * (P[2] - p[2]); if (s(A, B) <= 0 && s(B, C) <= 0 && s(C, A) <= 0) { best = t; nrm = N; } } return nrm ? { t: best, n: nrm.map((v) => v / Math.hypot(...nrm)) } : null; };
+    const PALM = [[-0.05, 0], [0.05, 0], [0.058, 0.09], [-0.052, 0.095]], FING = [[-0.043, 0.09, -0.16, 0.075], [-0.015, 0.098, -0.03, 0.1], [0.015, 0.098, 0.05, 0.095], [0.044, 0.088, 0.2, 0.07], [-0.052, 0.03, -0.95, 0.075]];
+    let hit = null; const done = [];
+    for (let i = 0; i < n; i++) {
+        const a = aim + (rng() + rng() - 1) * 0.42, h = i < 5 ? -1 - rng() * 0.25 : i === 5 ? -0.05 : -0.75 + rng() * 1.25, d = [Math.sin(a), 0, Math.cos(a)], D = [d[0], h * 0.24, d[2]], L = Math.hypot(...D), q = cast(D.map((v) => v / L)); if (!q || q.t > 9) continue;
+        const N = q.n, P = [0, 1, 2].map((k) => from[k] + D[k] / L * q.t + N[k] * 0.02); if (i === 5 || !hit) hit = { P, N };
+        const ul = Math.hypot(N[2], N[0]) || 1, u = [N[2] / ul, 0, -N[0] / ul], w = [N[1] * u[2] - N[2] * u[1], N[2] * u[0] - N[0] * u[2], N[0] * u[1] - N[1] * u[0]], roll = (rng() - 0.5) * 0.7, s = (i < 5 ? 0.9 : 1.55) * (0.9 + rng() * 0.25), flip = rng() < 0.5 ? -1 : 1, c0 = Math.cos(roll), s0 = Math.sin(roll);
+        const at = (x, y, lift) => { const X = (x * flip * c0 - y * s0) * s, Y = (x * flip * s0 + y * c0) * s; return addVert(m, P[0] + u[0] * X + w[0] * Y + N[0] * lift, P[1] + u[1] * X + w[1] * Y + N[1] * lift, P[2] + u[2] * X + w[2] * Y + N[2] * lift); };
+        const face = (pts, c, lift) => { const k = pts.map(([x, y]) => at(x, y, lift)); if (flip < 0) k.reverse(); for (let j = 1; j < k.length - 1; j++) m.tris.push([k[0], k[j], k[j + 1], c, MAT.CAVE]); };
+        if (done.some((o) => Math.hypot(o[0] - P[0], o[1] - P[1], o[2] - P[2]) < 0.27)) continue; done.push(P);
+        const age = 0.8 + rng() * 0.35, red = [142 * age, 66 * age, 50 * age], stencil = rng() < 0.4, ink = stencil ? [116, 109, 109] : red;
+        if (stencil) for (const [q, c] of [[1.12, red.map((v, k) => v * 0.45 + [112, 106, 110][k] * 0.55)], [0.86, red]]) face(Array.from({ length: 15 }, (_, k) => { const t = k / 15 * 6.2832, r = (0.14 + rng() * 0.045) * q; return [Math.cos(t) * r * 0.85, 0.075 + Math.sin(t) * r]; }), c, q > 1 ? 0 : 0.005);
+        face(PALM, ink, 0.012); for (const [x, y, lean, l] of FING) { const dx = Math.sin(lean), dy = Math.cos(lean), e = 0.0125; face([[x - dy * e, y + dx * e], [x + dy * e, y - dx * e], [x + dx * l + dy * e * 0.8, y + dy * l - dx * e * 0.8], [x + dx * (l + 0.012), y + dy * (l + 0.012)], [x + dx * l - dy * e * 0.8, y + dy * l + dx * e * 0.8]], ink, 0.012); }
+    }
+    return { mesh: m, hit };
+}

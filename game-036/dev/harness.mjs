@@ -53,6 +53,8 @@ export const goTo = (page, v) => page.evaluate((v) => {
     else if (v.sign !== undefined) { const q = w.signs[v.sign]; x = q.x + 1.6; z = q.z + 1.9; cam.yaw = Math.atan2(q.x - x, -(q.z - z)); }
     else if (s?.at) { [x, z] = s.at(v.lx ?? 0, v.lz ?? 12); if (v.in) y = s.y + 1.7; cam.yaw = Math.atan2(s.x - x, -(s.z - z)); }
     else if (s) { x = s.door[0]; z = s.door[1]; cam.yaw = Math.atan2(s.x - x, -(s.z - z)); }
+    else if (v.hands) { const q = w.hands; x = q.x; z = q.z; y = q.y + 1.7; cam.yaw = Math.atan2(q.look[0] - x, -(q.look[1] - z)); }
+    else if (v.glare) { const a = (v.glare - 6) / 12 * Math.PI, sx = Math.cos(a), sz = 0.42 * Math.max(0.2, Math.sin(a)) + 0.12, l = Math.hypot(sx, sz); let d = 60; while (w.h(sx / l * d, sz / l * d) > 0.35) d += 0.5; x = sx / l * d; z = sz / l * d; cam.yaw = Math.atan2(sx, -sz); v.pitch = -0.14; v.hour = v.glare; }
     else if (v.tree) {
         // The nearest open side of the first such tree on level ground.
         const P = w.land.props, L = w.land.canopy; for (let i = 0; i < L.length; i += 5) { const h = L[i + 1] - w.h(L[i], L[i + 2]), r = L[i + 3] / h, kind = Math.abs(r - 1.9 / 5.2) < 0.01 ? 'palm' : Math.abs(r - 2.7 / 5) < 0.01 ? 'oak' : ''; if (kind !== v.tree || w.land._slope(L[i], L[i + 2]) > 0.25) continue; x = L[i] + v.d * 0.7; z = L[i + 2] + v.d * 0.7; if (w._near(x + 1, z + 1) && v.tree === 'palm') continue; cam.yaw = Math.atan2(L[i] - x, -(L[i + 2] - z)); break; }

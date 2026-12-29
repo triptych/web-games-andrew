@@ -94,7 +94,7 @@ function pine(seed, lod) {
     const rng = makeRng(seed), m = makeMesh(), H = 8 + rng() * 2.2, tiers = [7, 5, 3][lod], segs = [14, 7, 5][lod];
     limb(m, [0, -0.4, 0], [0, H * 0.9, 0], 0.2, 0.05, [6, 4, 3][lod], [86, 62, 46]);
     for (let i = 0; i < tiers; i++) {
-        const t = i / tiers, y0 = 2 + (H - 2) * t * 0.94, r = (1.95 * (1 - t) + 0.28) * (0.92 + rng() * 0.16), hh = (H - 1) / tiers * 1.75;
+        const t = i / tiers, y0 = 2.7 + (H - 2.7) * t * 0.94, r = (1.95 * (1 - t) + 0.28) * (0.92 + rng() * 0.16), hh = (H - 1.4) / tiers * 1.75;
         const c = [44 + i * 3, 88 + i * 5, 56 + i * 2], apex = addVert(m, 0, y0 + hh, 0), under = addVert(m, 0, y0 + hh * 0.22, 0), ring = [], tw = rng() * 6;
         for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (lod === 0 ? (k & 1 ? 0.7 : 1.05) + rng() * 0.12 : 0.86 + rng() * 0.28); ring.push(addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q)); }
         for (let k = 0; k < segs; k++) { const j = (k + 1) % segs, s = 0.92 + rng() * 0.16; m.tris.push([apex, ring[j], ring[k], c.map((v) => v * s), MAT.LEAF], [under, ring[k], ring[j], c.map((v) => v * 0.8), MAT.LEAF]); }
@@ -199,6 +199,7 @@ for (let v = 1; v <= 4; v++) {
     const r = makeRng(800 + v);
     const bush = (l) => { const m = makeMesh(), q = makeRng(820 + v); for (let i = 0; i < 3; i++) puff(m, Math.cos(i * 2.1 + v) * 0.42, 0.36, Math.sin(i * 2.1 + v) * 0.42, 0.52 + q() * 0.14, l ? 0 : 1, vary([84, 124, 52], q, 24), q, 0.85); return m; };
     add('bush' + v, bush(0), bush(1));
+    { const g = bush(0), q = makeRng(850 + v); for (let i = 0; i < 90; i++) { const t = g.tris[(q() * 96) | 0], c = [0, 1, 2].map((k) => (g.verts[t[0]][k] + g.verts[t[1]][k] + g.verts[t[2]][k]) / 3 + (q() - 0.5) * 0.16), k = g.verts.length, s = 0.05 + q() * 0.035; if (c[1] < 0.3) continue; g.verts.push([c[0] - s, c[1], c[2] - s, 0], [c[0] + s, c[1], c[2] + s, 0], [c[0] * 1.12, c[1] + s * 2, c[2] * 1.12, 0]); g.tris.push([k, k + 1, k + 2, vary([250, 206, 70], q, 26), MAT.CARD]); } add('gorse' + v, g, bush(1)); }
     add('fern' + v, fern(r));
     add('flowers' + v, flowers(r, [[236, 110, 122], [246, 240, 232], [168, 132, 222], [250, 196, 78]][v - 1]));
     const sh = makeMesh();

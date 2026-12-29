@@ -101,7 +101,7 @@ export class Land {
     _k(x, z) { return Math.max(0, Math.min(HN - 1, Math.round(z + LAND_HALF))) * HN + Math.max(0, Math.min(HN - 1, Math.round(x + LAND_HALF))); }
 
     /** Cheapest walk between two places on a 4 m grid: climbing costs, trodden ground is cheap. */
-    route(a, b) {
+    route(a, b, round = true) {
         const C = 4, N = 160, id = (x, z) => Math.round((z + LAND_HALF) / C) * N + Math.round((x + LAND_HALF) / C);
         const px = (k) => (k % N) * C - LAND_HALF, pz = (k) => ((k / N) | 0) * C - LAND_HALF;
         const s = id(a.x, a.z), e = id(b.x, b.z);
@@ -121,7 +121,7 @@ export class Land {
                 const q = k + dz * N + dx;
                 if (q < 0 || q >= N * N || done[q]) continue;
                 const x = px(q), z = pz(q), h1 = this.h(x, z);
-                if (h1 < 0.8 || (this.avoid && Math.hypot(x - a.x, z - a.z) > 6 && Math.hypot(x - b.x, z - b.z) > 6 && this.avoid.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2]))) continue;
+                if (h1 < 0.8 || (round && this.avoid && Math.hypot(x - a.x, z - a.z) > 6 && Math.hypot(x - b.x, z - b.z) > 6 && this.avoid.some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2]))) continue;
                 const l = Math.hypot(dx, dz) * C, g = Math.abs(h1 - h0) / l, kk = this._k(x, z);
                 const c = cost[k] + l * (1 + g * g * 45 + this.noise.get(x * 0.05, z * 0.05) * 1.2 + (this.wet[kk] > 0.3 ? 2.5 : 0)) * (this.wear[kk] > 0.3 ? 0.45 : 1);
                 if (c < cost[q]) { cost[q] = c; from[q] = k; push([c + Math.hypot(px(e) - x, pz(e) - z) * 0.45, q]); }
@@ -254,7 +254,8 @@ export class Land {
             if (type !== 'shore' && h < 3.4) { p = 0.05 * (clump > 0.5 ? 1.6 : 0.5); kinds = [['palm', 1]]; }
             if (h > 34) { p = Math.max(p, 0.1) * 0.8; kinds = [['pine', 1]]; }
             if (r > p || !free(x, z) || this._slope(x, z) > 0.75) continue;
-            const kind = pick(kinds) || kinds[0][0], v = 1 + ((rng() * 4) | 0), s = (kind === 'oak' ? 1.0 : 0.95) + rng() * 0.75;
+            const kind = pick(kinds) || kinds[0][0], v = 1 + ((rng() * 4) | 0), s0 = (kind === 'oak' ? 1.0 : 0.95) + rng() * 0.75;
+            const s = s0 * (this.wear[this._k(x, z)] > 0.02 && kind !== 'palm' ? 1.25 : 1);       // nobody should have to duck on a path
             put(kind + v, x, z, s, 0.12);
             const R = { oak: 2.7, pine: 1.5, birch: 1.5, blossom: 2.1, cypress: 0.85, palm: 1.9 }[kind] * s, H = { oak: 5, pine: 5, birch: 4.2, blossom: 3.7, cypress: 2.8, palm: 5.2 }[kind] * s;
             canopy.push(x, h + H, z, R, kind === 'pine' || kind === 'cypress' ? H * 0.8 : R * 0.8);
@@ -263,10 +264,10 @@ export class Land {
         }
         // Undergrowth, stones, flowers, reeds.
         const LOW = {
-            forest: [0.3, [['fern', 0.45], ['bush', 0.2], ['rock', 0.1], ['log', 0.05], ['shroom', 0.2]]], meadow: [0.16, [['flowers', 0.72], ['bush', 0.12], ['rock', 0.16]]],
-            garden: [0.3, [['flowers', 0.65], ['bush', 0.35]]], cemetery: [0.14, [['bush', 0.4], ['fern', 0.4], ['rock', 0.2]]], ruins: [0.24, [['rock', 0.55], ['fern', 0.25], ['flowers', 0.2]]],
-            library: [0.16, [['flowers', 0.6], ['bush', 0.4]]], museum: [0.16, [['flowers', 0.6], ['bush', 0.4]]], lighthouse: [0.2, [['rock', 0.6], ['flowers', 0.4]]],
-            cave: [0.26, [['rock', 0.65], ['fern', 0.35]]], shore: [0.06, [['drift', 0.3], ['rock', 0.35], ['shell', 0.35]]],
+            forest: [0.3, [['fern', 0.45], ['bush', 0.2], ['rock', 0.1], ['log', 0.05], ['shroom', 0.2]]], meadow: [0.2, [['flowers', 0.62], ['gorse', 0.16], ['bush', 0.08], ['rock', 0.14]]],
+            garden: [0.3, [['flowers', 0.65], ['bush', 0.35]]], cemetery: [0.14, [['bush', 0.4], ['fern', 0.4], ['rock', 0.2]]], ruins: [0.26, [['rock', 0.42], ['fern', 0.2], ['flowers', 0.2], ['gorse', 0.18]]],
+            library: [0.16, [['flowers', 0.6], ['bush', 0.4]]], museum: [0.16, [['flowers', 0.6], ['bush', 0.4]]], lighthouse: [0.26, [['rock', 0.36], ['flowers', 0.34], ['gorse', 0.3]]],
+            cave: [0.28, [['rock', 0.5], ['fern', 0.28], ['gorse', 0.22]]], shore: [0.06, [['drift', 0.3], ['rock', 0.35], ['shell', 0.35]]],
         };
         for (let gz = -LAND_HALF; gz < LAND_HALF; gz += 2.6) for (let gx = -LAND_HALF; gx < LAND_HALF; gx += 2.6) {
             const x = gx + rng() * 2.6, z = gz + rng() * 2.6, r = rng(), h = this.h(x, z), k = this._k(x, z);
@@ -276,6 +277,7 @@ export class Land {
             let [p, kinds] = LOW[h < 2.2 ? 'shore' : this._typeAt(x, z)];
             p *= 0.4 + noise.fbm(x + 90, z, 2, 0.06, 0.5) * 1.2;
             const sl = this._slope(x, z);
+            if (sl > 0.3 && h > 3) p *= 1.5;                     // open banks are what you look at most
             if (sl > 0.7) { p = 0.3; kinds = [['rock', 1]]; }
             if (r > p) continue;
             const kind = pick(kinds) || kinds[0][0], v = 1 + ((rng() * 4) | 0);
@@ -284,7 +286,7 @@ export class Land {
             if (kind === 'rock' && s > 1 && sl > 0.6) continue;
             put(kind === 'log' || kind === 'drift' || kind === 'shell' ? kind : kind + v, x, z, s, kind === 'rock' ? (0.14 + sl * 0.62) * s : kind === 'log' ? 0.05 + sl * 0.5 : 0.03);
             if (kind === 'rock' && s > 0.9) this.solids.push({ x, z, r: 0.75 * s, h: 0.8 * s });
-            if (kind === 'bush' || kind === 'rock') this.shade.push([x, z, 1.1 * s, 80]);
+            if (kind === 'bush' || kind === 'gorse' || kind === 'rock') this.shade.push([x, z, 1.1 * s, 80]);
         }
         this.props = out;
     }

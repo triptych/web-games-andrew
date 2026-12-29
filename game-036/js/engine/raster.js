@@ -197,6 +197,8 @@ export class Raster {
             if (!ia && !ib && !id) continue;
             if (this.nt >= this.cap) this._alloc(this.cap * 2);
             const mt = mat[t], k = this.nt;
+            // Push through a bough and it parts: leaves right against the eye are not drawn.
+            if ((mt === MAT.LEAF || mt === MAT.CARD) && za < 1.7 && zb < 1.7 && zd < 1.7 && (za < 0.8 || zb < 0.8 || zd < 0.8)) continue;
             let front;
             if (ia && ib && id) {
                 // Most triangles face away or miss this band. Turn them back here, before the call.
@@ -334,9 +336,9 @@ export class Raster {
                 for (let n = 1; n >= -1; n -= 2) {
                     const ax = B[3] * n, ay = B[4], az = B[5] * n, bb = dx * ax + dy * ay + dz * az, e = ax * px + ay * py + az * pz, den = a - bb * bb;
                     let t = den > 1e-6 ? (bb * e - dd) / den : 0; if (t < 0) t = 0; if (t > D) t = D;
-                    let s = e + t * bb; if (s < 0) s = 0; if (s > 260) s = 260;
+                    let s = e + t * bb; if (s < 0) s = 0; if (s > 190) s = 190;
                     const qx = px + dx * t - ax * s, qy = py + dy * t - ay * s, qz = pz + dz * t - az * s, w = 0.45 + s * 0.05, g = 1 / (1 + (qx * qx + qy * qy + qz * qz) / (w * w));
-                    if (g > 0.05) I += (g - 0.05) * (g - 0.05) * (n > 0 ? 1 : 0.55) * (1 - s / 260) * (1 - s / 260) / (1 + s * 0.012);
+                    if (g > 0.05) I += (g - 0.05) * (g - 0.05) * (n > 0 ? 1 : 0.55) * (1 - s / 190) ** 3 * 1.15;
                 }
                 // The lamp itself, if nothing nearer hides it.
                 const tp = -dd / a; let L = 0; if (tp > 0 && tp < D + 1.5) { const qx = px + dx * tp, qy = py + dy * tp, qz = pz + dz * tp, q = (qx * qx + qy * qy + qz * qz) / (1 + tp * tp * 0.00012); L = B[7] / (1 + q * 2.2); }
@@ -401,7 +403,7 @@ export class Raster {
                 const n0 = d < 34 ? NOISE[((wx * 27 + wy * 11) & NOISE_MASK) | (((wz * 27 - wy * 19) & NOISE_MASK) << NOISE_SHIFT)] : 0;
                 const n1 = NOISE[((wx * 9 + wy * 4 + n0 * 2) & NOISE_MASK) | (((wz * 9 - wy * 5 - n0 * 2) & NOISE_MASK) << NOISE_SHIFT)];
                 // Up close, the turf tile's strokes pass for leaves and needles.
-                const lf = d < 7 ? DETAIL0[(((wx + wz) * 62) & 255) | (((wy * 70 + (wx - wz) * 24) & 255) << 8)] * 0.95 : d < 18 ? DETAIL1[(((wx + wz) * 31) & 255) | (((wy * 35 + (wx - wz) * 12) & 255) << 8)] * 0.95 : 0;
+                const lf = d < 3.2 ? blend(DETAIL0, (wx + wz) * 62, wy * 70 + (wx - wz) * 24) * 0.95 : d < 7 ? DETAIL0[(((wx + wz) * 62) & 255) | (((wy * 70 + (wx - wz) * 24) & 255) << 8)] * 0.95 : d < 18 ? DETAIL1[(((wx + wz) * 31) & 255) | (((wy * 35 + (wx - wz) * 12) & 255) << 8)] * 0.95 : 0;
                 const q = 1 + lf + n0 * 0.16 + n1 * (d < 90 ? 0.3 : 0.26);
                 r *= q * 1.04; g *= q; b *= q * 0.94;
             } else if (mt === 7 || mt === 9) {
@@ -485,14 +487,16 @@ export class Raster {
             let r = (12 + 34 * cl) * lit, g = (62 + 92 * cl) * litG, b = (92 + 66 * cl) * litB;
             if (dep < 2.4) { const s = 1 - dep / 2.4, see = s * s * 0.9, ca = 1 + (seaD < 45 ? sx * sz * 0.3 : WAVE_X[i1] * WAVE_Z[i2] * 0.4); r += ((bed & 255) * lit * ca - r) * see; g += (((bed >> 8) & 255) * litG * ca - g) * see; b += (((bed >> 16) & 255) * litB * ca - b) * see; }
             r += (mr - r) * fr; g += (mg - g) * fr; b += (mb - b) * fr;
-            // Sun or moon on the ripples: a broad sheen broken into glitter.
+            // Sun or moon on the ripples. Far out, a sheen broken into glitter. Close to, that would light
+            // whole swells at once, so there it is a faint sheen with small sparks that come and go.
             let sp = (ex + nx * 1.7) * dxS - ey * dyS + (ez + nz * 1.7) * dzS;
             if (sp > 0.9) {
-                sp = (sp - 0.9) * 10; if (sp > 1) sp = 1;
-                let tw;
-                if (seaD < 45) { tw = 0.16 + (sx * dxS + sz * dzS) * 0.42 + fine * 0.5; tw = tw < 0.06 ? 0.06 : tw > 0.85 ? 0.85 : tw; }      // the faces that lean toward the light
-                else { const cell = NOISE[((wx * 5 + T * 5) & NOISE_MASK) | (((wz * 5 - T * 4) & NOISE_MASK) << NOISE_SHIFT)]; tw = cell > 0.25 ? 0.75 : 0.22 + (cell > 0 ? cell : 0); }
-                sp = sp * sp * sp * gl * tw; r += XR * sp; g += XG * sp; b += XB * sp;
+                const far = seaD < 32 ? 0 : seaD > 56 ? 1 : (seaD - 32) / 24; let k = (sp - 0.9) * 10; if (k > 1) k = 1;
+                let q = 0;
+                if (far > 0) { const c = NOISE[((wx * 5 + T * 5) & NOISE_MASK) | (((wz * 5 - T * 4) & NOISE_MASK) << NOISE_SHIFT)]; q = k * k * k * (c > 0.25 ? 0.75 : 0.22 + (c > 0 ? c : 0)) * far; }
+                if (far < 1) { const c = blend(NOISE, wx * 37 + T * 13, wz * 37 - T * 9) + blend(NOISE, wx * 43 - T * 11, wz * 43 + T * 15); q += (k * k * 0.1 + (c > 0.85 ? (c > 1.35 ? 0.5 : c - 0.85) * k * k * 1.7 : 0)) * (1 - far); }
+                q *= gl; r += XR * q; g += XG * q; b += XB * q;
+                if (r > 236) r = 236; if (g > 236) g = 236; if (b > 236) b = 236;
             }
             // Foam: a lace that comes in with each wave and thins out behind it.
             if (dep < 1.5) {

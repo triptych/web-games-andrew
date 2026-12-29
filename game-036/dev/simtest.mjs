@@ -76,7 +76,8 @@ for (let a = 0; a < 6; a++) { const p = world.point('shore', a % 3); put(p.x, p.
 
 // Benches face open air; every item can be walked up to and carried home.
 world.benches.forEach((b, i) => check(!world.solidsNear || ![...world.solidsNear(b.x + Math.sin(b.rot) * 2, b.z + Math.cos(b.rot) * 2)].some((s) => Math.hypot(s.x - b.x - Math.sin(b.rot) * 1.5, s.z - b.z - Math.cos(b.rot) * 1.5) < s.r + 0.6), `bench ${i} faces something solid`));
-for (const nt of world.notes) { if (nt.up || nt.path) continue; const ins = ['library', 'museum'].includes(nt.site); let ok = false; for (let a = 0; a < 8 && !ok; a++) { const x = nt.x + Math.sin(a * 0.785) * 1.5, z = nt.z + Math.cos(a * 0.785) * 1.5; if (ins && !world.isInsideBuilding([x, nt.y + 1.5, z])) continue; put(x, z, ins || nt.site === 'pier' ? nt.y + EYE : undefined); walk(nt.x, nt.z, 1.5, 0.4); ok = Math.hypot(cam.pos[0] - nt.x, cam.pos[2] - nt.z) < 1.8 && Math.abs(cam.pos[1] - EYE - nt.y) < 1.5; } check(ok, `cannot get near “${nt.title}”`); }
+check(world.hands, 'no painted hands on the cave wall');
+for (const nt of world.notes) { if (nt.up || nt.path) continue; const ins = ['library', 'museum'].includes(nt.site); let ok = false; for (let a = 0; a < 8 && !ok; a++) { const x = nt.x + Math.sin(a * 0.785) * 1.5, z = nt.z + Math.cos(a * 0.785) * 1.5; if (ins && !world.isInsideBuilding([x, nt.y + 1.5, z])) continue; put(x, z, ins || nt.hands || nt.site === 'pier' ? nt.y + EYE : undefined); walk(nt.x, nt.z, 1.5, 0.4); ok = Math.hypot(cam.pos[0] - nt.x, cam.pos[2] - nt.z) < 1.8 && Math.abs(cam.pos[1] - EYE - nt.y) < 1.5; } check(ok, `cannot get near “${nt.title}”`); }
 const { books, artifacts } = generateItems(hashSeedFromString(seed), world), im = new ItemManager(books, artifacts, world.regionMap), site = new CollectionSites(world);
 for (const it of im.all) {
     let got = false; const gallery = it.name === 'Fogged Lens';
@@ -86,6 +87,19 @@ for (const it of im.all) {
 for (const k of ['library', 'museum']) { const s = world.sites[k]; put(...s.at(0, 1), s.y + EYE); site.update(cam.pos); }
 check(state.isComplete && inventory.count === 0 && site.shelvedBooks.length === 10 && site.displayedArtifacts.length === 8, 'bringing everything home did not complete the walk');
 put(world.trails[0][3].x, world.trails[0][3].z); check(walk(world.trails[0][6].x, world.trails[0][6].z, 9, 1.6) < 3, 'cannot walk on after finishing');
+
+// Low sun on the water, seen from its edge: sparkle, never a white sheet over the picture.
+// Surf along the sand is white too and makes up most of what is counted (up to about 15%).
+{
+    const { Scene } = await import(J + 'engine/scene.js'), { skyAt } = await import(J + 'world/palette.js'), { bakeLight } = await import(J + 'world/bake.js'), { VIEW_FAR, FOV } = await import(J + 'config.js');
+    const sc = world.scene(), scene = new Scene(sc), W = 320, H = 180, buf = new Uint32Array(W * H);
+    for (const hour of [15.5, 16.5, 17.3]) {
+        const env = { ...skyAt(hour), t: 20, sea: 0, under: false, inside: false, lamps: [], indoor: [0.3, 0.3, 0.3], pool: new Float32Array(12), beam: null }, [sx, , sz] = env.disc, l = Math.hypot(sx, sz); let d = 60; while (world.h(sx / l * d, sz / l * d) > 0.35) d += 0.5;
+        bakeLight(sc, env.sun, scene.land.light); const x = sx / l * d, z = sz / l * d; let worst = 0;
+        for (const t of [20, 23.7, 27.1]) { env.t = t; scene.draw({ W, H, y0: 0, y1: H, cam: { x, y: world.h(x, z) + EYE, z, yaw: Math.atan2(sx, -sz), pitch: -0.14 }, fov: FOV, env, dyn: new Float32Array(0), far: VIEW_FAR, detail: 1, mouth: true }, buf); let w = 0; for (let i = W * H / 2; i < W * H; i++) { const p = buf[i]; if ((p & 255) > 205 && ((p >> 8) & 255) > 200 && ((p >> 16) & 255) > 185) w++; } worst = Math.max(worst, w / (W * H / 2)); }
+        check(worst < 0.2, `glare: ${(worst * 100).toFixed(0)}% of the near water is white at ${hour}`);
+    }
+}
 
 // Animals stay above ground and out of the sea.
 for (let t = 0; t < 40; t += 0.05) world.fauna.update(0.05, t, cam.pos, 3, { el: 1, night: 0 });
