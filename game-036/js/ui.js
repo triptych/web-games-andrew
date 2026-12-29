@@ -13,7 +13,8 @@ export function initUI() {
     events.on('itemsDeposited', ({ kind, items }) => card(items.length === 1 ? items[0].name : `${items.length} ${kind === 'book' ? 'books' : 'things'}`, kind === 'book' ? 'Back on the shelf, spine out.' : 'On its plinth, under the whale.', 'Home again'));
     events.on('gameComplete', () => setTimeout(() => card('Everything is where it belongs', 'The shelves are full and the plinths are taken. The lamps stay on. There is no need to hurry off.', 'The island', 14000), 6500));
 }
-export function card(title, text, kicker = '', ms = 9000) { $('found-kicker').textContent = kicker; $('found-name').textContent = title; $('found-lore').textContent = text || ''; show('found', ms); window.A11Y?.announce(`${title}. ${text || ''}`); }
+export function card(title, text, kicker = '', ms = 9000) { $('found').classList.toggle('long', (text || '').length > 140); $('found-kicker').textContent = kicker; $('found-name').textContent = title; $('found-lore').textContent = text || ''; show('found', ms); window.A11Y?.announce(`${title}. ${text || ''}`); }
+export function hideCard() { hide('found'); }
 export function place(name, sub = '') { $('place-name').textContent = name; $('place-sub').textContent = sub; show('place', 4600); window.A11Y?.announce(name); }
 export function hint(text, ms = 6500) { if (!text) { hide('hint'); return; } $('hint').textContent = text; show('hint', ms); }
 let signText = '';

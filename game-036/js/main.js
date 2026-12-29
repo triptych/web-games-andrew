@@ -22,10 +22,10 @@ import { SaveManager } from './game/save.js';
 import { inventory } from './game/inventory.js';
 import { settings } from './game/settings.js';
 import { initTouch } from './game/touch.js';
-import { initUI, place, hint, setPrompt, setSign } from './ui.js';
+import { initUI, place, hint, setPrompt, setSign, card, hideCard } from './ui.js';
 import { events } from './events.js';
 import { state } from './state.js';
-import { initAudio, playUiClick, playArrive, setSoundscape, applyVolume, playDrip, meter } from './sounds.js';
+import { initAudio, playUiClick, playArrive, setSoundscape, applyVolume, playDrip, playPage, meter } from './sounds.js';
 import { SEED_STORAGE_KEY, FOV, VIEW_FAR, DAY_MINUTES, START_HOUR, REST_RATE, REST_DUSK, PLAYER_EYE_HEIGHT, VERSION } from './config.js';
 
 const params = new URLSearchParams(location.search), debug = params.has('debug');
@@ -87,8 +87,8 @@ const paused = () => mapUI.isOpen || panels.isOpen;
 document.addEventListener('pointerlockchange', () => { if (started && !document.pointerLockElement && !paused() && !mapUI.suppressLockHint && !panels.suppressLockHint && !camera.touch) panels.toggle('pause'); });
 canvas.addEventListener('click', () => { if (started && !paused()) camera.requestLock(); });
 window.addEventListener('resize', () => renderer.onResize());
-events.on('settingsChanged', ({ key }) => { if (key === 'volume' || key === 'music') applyVolume(); if (key === 'sharp') renderer.maxScale = settings.get('sharp'); });
-renderer.maxScale = settings.get('sharp');
+events.on('settingsChanged', ({ key }) => { if (key === 'volume' || key === 'music') applyVolume(); if (key === 'taste') { renderer.taste = settings.get('taste'); renderer.calm = 0; } });
+renderer.taste = settings.get('taste');
 if (params.has('sharp')) { renderer.auto = false; renderer.scale = Number(params.get('sharp')) || 1; }   // fixed resolution, for screenshots
 document.addEventListener('visibilitychange', () => { if (document.hidden && started) save.save(); });
 window.addEventListener('pagehide', () => { if (started) save.save(); });
@@ -109,7 +109,15 @@ function readSign() {
     if (!s) { setSign(null); return; }
     setSign(s.ways.map((w) => { const a = ((Math.PI - w.turn - camera.yaw) / (Math.PI / 4) % 8 + 16.5) % 8 | 0; return ['↑↗→↘↓↙←↖'[a], PLACES[w.to][0]]; }));
 }
-function use() { if (!started || paused()) return; if (player.bench) player.stand(); else { const b = benchNear(); if (b) player.sit(b); } }
+let reading = null;
+/** The note within reach that you are most nearly facing. */
+const noteNear = () => { const p = camera.pos, f = camera.forwardXZ(); let best = null, bs = 2; for (const n of world.notes) { const dx = n.x - p[0], dz = n.z - p[2], d = Math.hypot(dx, dz); if (d < 1.9 && Math.abs(n.y - p[1] + PLAYER_EYE_HEIGHT) < 1.6) { const s = d - (dx * f[0] + dz * f[2]) / (d || 1) * 0.5; if (s < bs) { bs = s; best = n; } } } return best; };
+function use() {
+    if (!started || paused()) return;
+    if (player.bench) { player.stand(); return; }
+    const n = noteNear(); if (n) { reading = n; card(n.title, n.text, '', 14000); setPrompt(null); playPage(); return; }
+    const b = benchNear(); if (b) player.sit(b);
+}
 document.addEventListener('keydown', (e) => { if (e.code === 'KeyE' && !e.repeat) use(); if (e.code === 'KeyN' && started) settings.set('minimap', !settings.get('minimap')); });
 $('prompt').addEventListener('click', use);
 
@@ -129,7 +137,9 @@ function listen(env) {
 function beamAt(t, e, night) {
     const L = world.sites.lighthouse, x = L.x, y = L.y + TOWER.h + 1.3, z = L.z, a = t * 0.42, n = Math.hypot(1, 0.03), d = Math.hypot(x - e[0], z - e[2]);
     const face = Math.max(0, Math.cos(a - Math.atan2(e[0] - x, e[2] - z))) ** 30;      // brighter as it swings across you
-    return [x, y, z, Math.sin(a) / n, -0.03 / n, Math.cos(a) / n, night * 0.62, night * (0.8 + face * 1.6) * Math.min(1, 0.4 + d / 60)];
+    // Looking straight into it is a flash at the lamp, not a grey sheet over everything.
+    const s = Math.max(0, d * Math.cos(a - Math.atan2(e[0] - x, e[2] - z))), off = Math.hypot(d * Math.sin(a - Math.atan2(e[0] - x, e[2] - z)), e[1] - y + s * 0.03), veil = 1 / (1 + (off / (0.45 + s * 0.05)) ** 2);
+    return [x, y, z, Math.sin(a) / n, -0.03 / n, Math.cos(a) / n, night * 0.62 * (1 - 0.88 * veil), night * (0.8 + face * 1.6) * Math.min(1, 0.4 + d / 60)];
 }
 
 // ---------- frame ----------
@@ -171,7 +181,7 @@ function frame(now) {
         world.fauna.update(dt, T, p, player.speed, sky);
         itemManager.update(p); collections.update(p);
         if (player.inCave && world.caveAt(p[0], p[2]).i > 4) caveSeen();
-        if ((slow += dt) > 0.2) { slow = 0; state.setRegion(world.regionMap.regionAt(p[0], p[2])); arrivals(now / 1000); mapUI.update(p); satFor = player.bench ? satFor + 0.2 : 0; readSign(); setPrompt(player.bench ? (player.sitT >= 1 && satFor < 6 ? (camera.touch ? 'Tap to stand' : 'E to stand') : null) : benchNear() ? (camera.touch ? 'Sit a while' : 'E · sit a while') : null); }
+        if ((slow += dt) > 0.2) { slow = 0; state.setRegion(world.regionMap.regionAt(p[0], p[2])); arrivals(now / 1000); mapUI.update(p); if (reading && noteNear() !== reading) { reading = null; hideCard(); } satFor = player.bench ? satFor + 0.2 : 0; readSign(); setPrompt(player.bench ? (player.sitT >= 1 && satFor < 6 ? (camera.touch ? 'Tap to stand' : 'E to stand') : null) : noteNear() ? (noteNear() === reading ? null : camera.touch ? 'Look closer' : 'E · look closer') : benchNear() ? (camera.touch ? 'Sit a while' : 'E · sit a while') : null); }
         const dn = Math.floor(T / 1.7); if (dn !== dripN) { dripN = dn; if (player.inCave) playDrip(Math.hypot(world.cavePool.x - p[0], world.cavePool.z - p[2])); }
         save.update(dt);
     } else if (!started) world.fauna.update(dt, T, p, 0, sky);

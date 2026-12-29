@@ -50,7 +50,7 @@ export class Player {
             if (r < 4.2) return { y: l.y + 0.08, kind: 'stone' };
         }
         const y = w.h(x, z);
-        return { y, kind: y < 0.02 ? 'water' : y < 2.3 ? 'sand' : w.land.wet[w.land._k(x, z)] > 0.86 ? 'water' : w.land.wear[w.land._k(x, z)] > 0.6 ? 'dirt' : w.grassAt(x, z) < 45 ? 'rock' : 'grass' };
+        return { y, kind: y < 0.02 ? 'water' : y < 2.3 ? 'sand' : w.land.wet[w.land._k(x, z)] > 0.86 ? 'water' : w.land.wear[w.land._k(x, z)] > 0.88 ? 'dirt' : w.grassAt(x, z) < 45 ? 'rock' : 'grass' };
     }
 
     /** Height of the lighthouse stair or gallery here, if our feet could be on it. */

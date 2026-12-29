@@ -15,14 +15,14 @@ const STEPS = [0.36, 0.45, 0.56, 0.7, 0.85, 1], MAX_PIXELS = 1.45e6;
 export class Renderer {
     constructor(canvas, fov) {
         this.canvas = canvas; this.ctx = canvas.getContext('2d', { alpha: false }); this.fov = fov;
-        this.step = 2; this.scale = STEPS[2]; this.easy = 0; this.maxScale = 1; this.frame = 0; this.pending = 0; this.workers = []; this.local = null; this.ready = false;
+        this.step = 3; this.scale = STEPS[3]; this.easy = 0; this.taste = 1; this.maxScale = 1; this.frame = 0; this.pending = 0; this.workers = []; this.local = null; this.ready = false;
         this.cost = 14; this.stats = { tris: 0, ms: 0, W: 0, H: 0, workers: 0, frames: 0 }; this.detail = 1; this.auto = true;
         this.onidle = null;            // called the moment the workers are free, so none of them waits for the screen
         this._size();
     }
 
     async load(scene) {
-        const cores = navigator.hardwareConcurrency || 4, n = Math.max(1, Math.min(6, cores - 1));
+        const cores = navigator.hardwareConcurrency || 4, n = Math.max(1, Math.min(7, cores - 1));
         try {
             const make = () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
             this.workers = await Promise.all(Array.from({ length: n }, () => new Promise((ok, no) => { const w = make(); const to = setTimeout(() => no(new Error('worker timeout')), 12000); w.onerror = (e) => { clearTimeout(to); no(e); }; w.onmessage = () => { clearTimeout(to); ok(w); }; w.postMessage({ type: 'scene', scene }); })));
@@ -86,13 +86,22 @@ export class Renderer {
      */
     _adapt(now) {
         if (now < (this.hold || 0)) return;
-        const limit = this.step > 2 ? 18.5 : this.step > 1 ? 22 : 28;
+        // Frame time allowed at each step, for the taste chosen in the menu: 0 smoother, 1 balanced, 2 sharper.
+        const allow = (n) => ([[19, 17, 16.5], [30, 24, 21], [40, 36, 32]][this.taste])[n < 2 ? 0 : n < 3 ? 1 : 2];
         let to = this.step;
-        if (this.cost > limit) to--;
-        else if (this.cost < limit * (STEPS[this.step] / STEPS[Math.min(5, this.step + 1)]) ** 2 * 0.98 + (this.step < 2 ? 3 : 0)) { if (!this.easy) this.easy = now; if (now - this.easy > 3500) to++; } else this.easy = 0;
+        if (this.cost > allow(to)) {
+            to--;
+            // Fell straight back: that size is too much for this place. Leave it be for a while.
+            if (now - (this.rose || -1e9) < 9000) this.wait = Math.min(60000, (this.wait || 12000) * 2);
+            this.calm = now + (this.wait || 6000);
+        } else if (to < STEPS.length - 1 && now > (this.calm || 0)) {
+            // Judge the next size by its own limit, and by what it would cost (part of a frame does not scale).
+            const grow = 0.3 + 0.7 * (STEPS[to + 1] / STEPS[to]) ** 2;
+            if (this.cost * grow < allow(to + 1) * 0.92) { if (!this.easy) this.easy = now; if (now - this.easy > 2500) { to++; this.rose = now; } } else this.easy = 0;
+        }
         while (to > 0 && STEPS[to] > this.maxScale + 0.01) to--;
         to = Math.max(0, Math.min(STEPS.length - 1, to));
-        if (to !== this.step) { this.cost *= to < this.step ? 0.75 : 1.25; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + 900; this.detail = to < 1 ? 0.75 : 1; }
+        if (to !== this.step) { this.cost *= to < this.step ? 0.75 : 1.3; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + 1200; this.detail = to < 1 ? 0.75 : 1; }
     }
 
     /** Copy a finished frame to the canvas. Returns what it was drawn from, or null. */

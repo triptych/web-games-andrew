@@ -179,9 +179,10 @@ export class Land {
             mix(166, 146, 106, damp * 0.75);
             const wet = this.wet[k];
             if (wet > 0) { mix(92, 104, 62, smooth(wet * 1.4) * 0.6); if (wet > 0.72) { mix(96, 88, 70, 0.7); gr = 0; } }
-            const tr = smooth((this.wear[k] - 0.45 + n * 0.3) / 0.35);
-            mix(158 + n * 50, 132 + n * 46, 92 + n * 40, tr * 0.9); gr *= 1 - tr;
-            if (this.keep[k] === 1 && this.wear[k] < 0.4 && wet < 0.4) gr *= 0.55;
+            // A path, not a road: about a stride and a half wide, pinched and broadened as it goes.
+            const tr = smooth((this.wear[k] - 0.91 + n * 0.1 + (noise.get(x * 0.07, z * 0.07) - 0.5) * 0.14) / 0.08);
+            mix(158 + n * 50, 132 + n * 46, 92 + n * 40, tr * 0.88); gr *= 1 - tr * 0.86;
+            if (this.keep[k] === 1 && this.wear[k] < 0.4 && wet < 0.4) gr *= 0.7;
             kd[o >> 2] = tr > 0.5 || wet > 0.72 ? 1 : sand > 0.5 ? 2 : rock > 0.5 ? 3 : 0;
             if (this.bare && this.bare(x, z)) gr = 0;
             lo[o] = r; lo[o + 1] = g; lo[o + 2] = b; lo[o + 3] = gr;
@@ -280,7 +281,8 @@ export class Land {
             const kind = pick(kinds) || kinds[0][0], v = 1 + ((rng() * 4) | 0);
             if (kind === 'rock' && this.wear[k] > 0.05) continue;      // people kick stones off a path
             const s = kind === 'rock' ? 0.35 + rng() ** 3 * (sl > 0.5 ? 2.6 : 1.7) : 0.7 + rng() * 0.6;
-            put(kind === 'log' || kind === 'drift' || kind === 'shell' ? kind : kind + v, x, z, s, kind === 'rock' ? 0.12 * s : 0.03);
+            if (kind === 'rock' && s > 1 && sl > 0.6) continue;
+            put(kind === 'log' || kind === 'drift' || kind === 'shell' ? kind : kind + v, x, z, s, kind === 'rock' ? (0.14 + sl * 0.62) * s : kind === 'log' ? 0.05 + sl * 0.5 : 0.03);
             if (kind === 'rock' && s > 0.9) this.solids.push({ x, z, r: 0.75 * s, h: 0.8 * s });
             if (kind === 'bush' || kind === 'rock') this.shade.push([x, z, 1.1 * s, 80]);
         }

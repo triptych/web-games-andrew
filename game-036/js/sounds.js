@@ -94,6 +94,7 @@ export function playLand(kind) { playFootstep(kind, true, 0); burst(brown, 130, 
 const bell = (f, v, delay = 0, d = 1.6, dest) => { tone(f, f, 0.005, d, v, { delay, dest }); tone(f * 2.01, f * 2.01, 0.004, d * 0.5, v * 0.3, { delay, dest }); tone(f * 3.98, f * 3.98, 0.003, d * 0.18, v * 0.12, { delay, dest }); };
 export function playPickupBook() { burst(noise, 2600, 0.7, 0.16, 0.07, 'bandpass', 0, 0, 1200); burst(noise, 3300, 0.7, 0.12, 0.05, 'bandpass', 0, 0.16, 1600); bell(587, 0.05, 0.1); bell(880, 0.04, 0.28); }
 export function playPickupArtifact() { bell(659, 0.05); bell(988, 0.045, 0.14); bell(1319, 0.03, 0.3, 2); }
+export function playPage() { burst(noise, 2400, 0.7, 0.2, 0.05, 'bandpass', 0, 0, 1300); }
 export function playDeposit() { burst(brown, 260, 0.8, 0.14, 0.5); [392, 494, 587, 784].forEach((f, i) => bell(f, 0.045, 0.12 + i * 0.13, 2)); }
 export function playComplete() { [294, 392, 494, 587, 740, 988].forEach((f, i) => bell(f, 0.05, i * 0.24, 3.4)); }
 export function playUiClick() { burst(noise, 1800, 1.5, 0.03, 0.06, 'bandpass'); }

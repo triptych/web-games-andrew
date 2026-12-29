@@ -63,7 +63,7 @@ const detail0 = new Float32Array(65536 * 4);
     for (let n = 0; n < 210; n++) stone(1, 1.5 + rng() ** 3 * 5, (rng() - 0.25) * 0.42);
     for (let n = 0; n < 90; n++) stone(2, 1 + rng() * 1.4, (rng() - 0.4) * 0.5);
     for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) detail0[at(2, x, y)] += Math.sin((y + lump[y * 256 + x] * 11) * Math.PI * 2 / 32) * 0.075;
-    for (let n = 0; n < 70; n++) { let x = rng() * 256, y = rng() * 256, a = rng() * 6.283; for (let t = 0; t < 40 + rng() * 60; t++) { detail0[at(3, x, y)] = -0.34; detail0[at(3, x + 1, y + 1)] = 0.14; a += (rng() - 0.5) * 0.5; x += Math.cos(a); y += Math.sin(a); } }
+    for (let n = 0; n < 70; n++) { let x = rng() * 256, y = rng() * 256, a = rng() * 6.283; for (let t = 0; t < 40 + rng() * 60; t++) { for (const [i, j, v] of [[0, 0, -0.17], [1, 0, -0.1], [0, 1, -0.1], [2, 1, 0.07], [1, 2, 0.07]]) detail0[at(3, x + i, y + j)] = v; a += (rng() - 0.5) * 0.5; x += Math.cos(a); y += Math.sin(a); } }
 }
 const halve = (a) => { const o = new Float32Array(a.length), T = new Float32Array(65536); for (let k = 0; k < 4; k++) { for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let s = 0; for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) s += a[k * 65536 + (((y * 2 + j) & 255) << 8 | ((x * 2 + i) & 255))]; T[y * 256 + x] = s / 4; } o.set(T, k * 65536); } return o; };
 export const DETAIL0 = detail0, DETAIL1 = halve(DETAIL0), DETAIL2 = halve(DETAIL1);

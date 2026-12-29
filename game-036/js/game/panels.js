@@ -118,7 +118,7 @@ export class Panels {
         for (const el of document.querySelectorAll('[data-set]')) {
             const k = el.dataset.set, box = el.type === 'checkbox', v = settings.get(k);
             if (box) el.checked = v; else el.value = v;
-            el.addEventListener('input', () => settings.set(k, box ? el.checked : +el.value));
+            el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => settings.set(k, box ? el.checked : +el.value));
         }
     }
 

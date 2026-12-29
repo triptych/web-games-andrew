@@ -66,11 +66,24 @@ export function compileMesh(m) {
     return { pos, sway: hasSway ? sway : null, idx, nrm, col, mat, cx, cy, cz, r, nv, nt };
 }
 
+/** Four packed colours, weighted by position between them. */
+function mix4(p0, p1, p2, p3, a, c) {
+    const w3 = (a * c * 256) | 0, w2 = ((1 - a) * c * 256) | 0, w1 = (a * (1 - c) * 256) | 0, w0 = 256 - w1 - w2 - w3;
+    return (((p0 & 255) * w0 + (p1 & 255) * w1 + (p2 & 255) * w2 + (p3 & 255) * w3) >> 8) | ((((p0 >> 8) & 255) * w0 + ((p1 >> 8) & 255) * w1 + ((p2 >> 8) & 255) * w2 + ((p3 >> 8) & 255) * w3) & 0xff00) | (((((p0 >> 16) & 255) * w0 + ((p1 >> 16) & 255) * w1 + ((p2 >> 16) & 255) * w2 + ((p3 >> 16) & 255) * w3) & 0xff00) << 8);
+}
+
 /** Roll off the highlights, dither, and pack to ABGR. */
 function pack(r, g, b, di) {
     r += di; g += di; b += di;
     if (r > 180) { const t = r - 180; r = 180 + t / (1 + t * 0.0052); } if (g > 180) { const t = g - 180; g = 180 + t / (1 + t * 0.0052); } if (b > 180) { const t = b - 180; b = 180 + t / (1 + t * 0.0052); }
     return 0xff000000 | ((b > 255 ? 255 : b < 0 ? 0 : b) << 16) | ((g > 255 ? 255 : g < 0 ? 0 : g) << 8) | (r > 255 ? 255 : r < 0 ? 0 : r);
+}
+
+/** Read a 256×256 tiling table between its entries. For water near enough to see them. */
+function blend(A, u, v) {
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, x0 = i & 255, x1 = (i + 1) & 255, y0 = (j & 255) << 8, y1 = ((j + 1) & 255) << 8;
+    const p = A[y0 | x0], q = A[y1 | x0], t = p + (A[y0 | x1] - p) * a;
+    return t + (q + (A[y1 | x1] - q) * a - t) * b;
 }
 
 export class Raster {
@@ -323,7 +336,7 @@ export class Raster {
                     let t = den > 1e-6 ? (bb * e - dd) / den : 0; if (t < 0) t = 0; if (t > D) t = D;
                     let s = e + t * bb; if (s < 0) s = 0; if (s > 260) s = 260;
                     const qx = px + dx * t - ax * s, qy = py + dy * t - ay * s, qz = pz + dz * t - az * s, w = 0.45 + s * 0.05, g = 1 / (1 + (qx * qx + qy * qy + qz * qz) / (w * w));
-                    if (g > 0.05) I += (g - 0.05) * (g - 0.05) * (n > 0 ? 1 : 0.55) / (1 + s * 0.022);
+                    if (g > 0.05) I += (g - 0.05) * (g - 0.05) * (n > 0 ? 1 : 0.55) * (1 - s / 260) * (1 - s / 260) / (1 + s * 0.012);
                 }
                 // The lamp itself, if nothing nearer hides it.
                 const tp = -dd / a; let L = 0; if (tp > 0 && tp < D + 1.5) { const qx = px + dx * tp, qy = py + dy * tp, qz = pz + dz * tp, q = (qx * qx + qy * qy + qz * qz) / (1 + tp * tp * 0.00012); L = B[7] / (1 + q * 2.2); }
@@ -394,7 +407,7 @@ export class Raster {
             } else if (mt === 7 || mt === 9) {
                 const n1 = NOISE[((wx * 17 + wy * 7) & NOISE_MASK) | (((wz * 17 + wy * 21) & NOISE_MASK) << NOISE_SHIFT)];
                 const n2 = NOISE[((wx * 3.1 + wy * 2 + n1 * 1.8) & NOISE_MASK) | (((wz * 3.1 - wy * 3 - n1 * 1.8) & NOISE_MASK) << NOISE_SHIFT)];
-                const st = d < 8 ? DETAIL1[196608 | (((wx + wy * 0.6) * 60) & 255) | (((wz * 60 + wy * 44) & 255) << 8)] * 0.8 : 0;
+                const st = d < 8 ? DETAIL1[196608 | (((wx + wy * 0.6) * 60) & 255) | (((wz * 60 + wy * 44) & 255) << 8)] * (0.8 - d * 0.1) : 0;
                 const q = 1 + st + n1 * 0.15 + n2 * 0.18;
                 r *= q; g *= q; b *= q;
             } else if (mt === 0 || mt === 6 || mt === 10) {
@@ -409,8 +422,8 @@ export class Raster {
                 const q = 0.55 + 0.45 * amb; r *= er * q; g *= eg * q; b *= eb * q;
             } else if (mt === 4) {
                 // Running water: streaks of light sliding downhill.
-                const n1 = NOISE[((wx * 9 + wy * 13 + T * 16) & NOISE_MASK) | (((wz * 9) & NOISE_MASK) << NOISE_SHIFT)], n2 = NOISE[((wx * 4) & NOISE_MASK) | (((wz * 4 + wy * 6 + T * 9) & NOISE_MASK) << NOISE_SHIFT)];
-                const fo = n1 + n2 > 0.7 ? 0.5 : 0, sk = 0.4 + n2 * 0.22;
+                const n1 = d < 30 ? blend(NOISE, wx * 9 + wy * 13 + T * 16, wz * 9) : NOISE[((wx * 9 + wy * 13 + T * 16) & NOISE_MASK) | (((wz * 9) & NOISE_MASK) << NOISE_SHIFT)], n2 = d < 30 ? blend(NOISE, wx * 4, wz * 4 + wy * 6 + T * 9) : NOISE[((wx * 4) & NOISE_MASK) | (((wz * 4 + wy * 6 + T * 9) & NOISE_MASK) << NOISE_SHIFT)];
+                let fo = (n1 + n2 - 0.45) * 1.4; fo = fo < 0 ? 0 : fo > 0.6 ? 0.6 : fo; const sk = 0.4 + n2 * 0.22;
                 r = 40 * AR + SR * 10; g = 92 * AG + SG * 26; b = 98 * AB + SB * 28;
                 r += (env.zenith[0] * 0.5 + env.horizon[0] * 0.5 - r) * sk; g += (env.zenith[1] * 0.5 + env.horizon[1] * 0.5 - g) * sk; b += (env.zenith[2] * 0.5 + env.horizon[2] * 0.5 - b) * sk;
                 r += ((AR + SR * 0.7) * 200 - r) * fo; g += ((AG + SG * 0.7) * 205 - g) * fo; b += ((AB + SB * 0.7) * 208 - b) * fo;
@@ -447,10 +460,20 @@ export class Raster {
             if (u >= 0 && v >= 0 && u < HN - 1 && v < HN - 1) {
                 const a = u | 0, c = v | 0, p = u - a, w = v - c, k = c * HN + a;
                 dep = wl - ((HG_[k] * (1 - p) + HG_[k + 1] * p) * (1 - w) + (HG_[k + HN] * (1 - p) + HG_[k + HN + 1] * p) * w); if (dep < 0) dep = 0;
-                if (dep < 2.4) bed = alb[((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0)];
+                if (dep < 2.4) {
+                    const mu = u * MAP_S - 0.5, mv = v * MAP_S - 0.5, mi = mu | 0, mj = mv | 0, m = mj * MAP_N + mi;
+                    if (seaD < 30 && mi > 0 && mj > 0 && mi < MAP_N - 1 && mj < MAP_N - 1) bed = mix4(alb[m], alb[m + 1], alb[m + MAP_N], alb[m + MAP_N + 1], mu - mi, mv - mj); else bed = alb[((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0)];
+                }
             }
             const i1 = ((wx * 2.3 + T * 3.1) & NOISE_MASK) | (((wz * 2.3 + T * 1.7) & NOISE_MASK) << NOISE_SHIFT), i2 = ((wx * 0.62 - T * 1.3) & NOISE_MASK) | (((wz * 0.62 + T * 2.2) & NOISE_MASK) << NOISE_SHIFT);
-            const nx = (WAVE_X[i1] * 0.55 + WAVE_X[i2]) * nf, nz = (WAVE_Z[i1] * 0.55 + WAVE_Z[i2]) * nf;
+            let sx, sz, fine = 0;
+            if (seaD < 45) {
+                // Close to, the waves are blended between table entries, with small ripples added at your feet.
+                const u1 = wx * 2.3 + T * 3.1, v1 = wz * 2.3 + T * 1.7, u2 = wx * 0.62 - T * 1.3, v2 = wz * 0.62 + T * 2.2;
+                sx = blend(WAVE_X, u1, v1) * 0.55 + blend(WAVE_X, u2, v2); sz = blend(WAVE_Z, u1, v1) * 0.55 + blend(WAVE_Z, u2, v2);
+                if (seaD < 34) { const k = (1 - seaD / 34) * 0.55; fine = blend(WAVE_X, wx * 8.5 - T * 5, wz * 8.5 + T * 3) * k; sx += fine; sz += blend(WAVE_Z, wx * 8.5 - T * 5, wz * 8.5 + T * 3) * k; }
+            } else { sx = WAVE_X[i1] * 0.55 + WAVE_X[i2]; sz = WAVE_Z[i1] * 0.55 + WAVE_Z[i2]; }
+            const nx = sx * nf, nz = sz * nf;
             const il = 1 / Math.sqrt(dx * dx + by * by + dz * dz), ex = dx * il, ey = by * il, ez = dz * il;
             let cs = -(ex * nx + ey + ez * nz); if (cs < 0.02) cs = 0.02;
             const inv = 1 - cs, fr = 0.03 + 0.78 * inv * inv * inv * inv * inv;
@@ -460,18 +483,20 @@ export class Raster {
             // Body: turquoise over sand, blue where it is deep.
             const cl = 1 / (1 + dep * 0.55 + dep * dep * 0.09);
             let r = (12 + 34 * cl) * lit, g = (62 + 92 * cl) * litG, b = (92 + 66 * cl) * litB;
-            if (dep < 2.4) { const s = 1 - dep / 2.4, see = s * s * 0.9, ca = 1 + WAVE_X[i1] * WAVE_Z[i2] * 0.4; r += ((bed & 255) * lit * ca - r) * see; g += (((bed >> 8) & 255) * litG * ca - g) * see; b += (((bed >> 16) & 255) * litB * ca - b) * see; }
+            if (dep < 2.4) { const s = 1 - dep / 2.4, see = s * s * 0.9, ca = 1 + (seaD < 45 ? sx * sz * 0.3 : WAVE_X[i1] * WAVE_Z[i2] * 0.4); r += ((bed & 255) * lit * ca - r) * see; g += (((bed >> 8) & 255) * litG * ca - g) * see; b += (((bed >> 16) & 255) * litB * ca - b) * see; }
             r += (mr - r) * fr; g += (mg - g) * fr; b += (mb - b) * fr;
             // Sun or moon on the ripples: a broad sheen broken into glitter.
             let sp = (ex + nx * 1.7) * dxS - ey * dyS + (ez + nz * 1.7) * dzS;
             if (sp > 0.9) {
                 sp = (sp - 0.9) * 10; if (sp > 1) sp = 1;
-                const tw = NOISE[((wx * 5 + T * 5) & NOISE_MASK) | (((wz * 5 - T * 4) & NOISE_MASK) << NOISE_SHIFT)];
-                sp = sp * sp * sp * gl * (tw > 0.25 ? 0.75 : 0.22 + (tw > 0 ? tw : 0)); r += XR * sp; g += XG * sp; b += XB * sp;
+                let tw;
+                if (seaD < 45) { tw = 0.16 + (sx * dxS + sz * dzS) * 0.42 + fine * 0.5; tw = tw < 0.06 ? 0.06 : tw > 0.85 ? 0.85 : tw; }      // the faces that lean toward the light
+                else { const cell = NOISE[((wx * 5 + T * 5) & NOISE_MASK) | (((wz * 5 - T * 4) & NOISE_MASK) << NOISE_SHIFT)]; tw = cell > 0.25 ? 0.75 : 0.22 + (cell > 0 ? cell : 0); }
+                sp = sp * sp * sp * gl * tw; r += XR * sp; g += XG * sp; b += XB * sp;
             }
             // Foam: a lace that comes in with each wave and thins out behind it.
             if (dep < 1.5) {
-                const lace = NOISE[((wx * 7 + nx * 20) & NOISE_MASK) | (((wz * 7 + nz * 20) & NOISE_MASK) << NOISE_SHIFT)], wob = NOISE[((wx * 0.35) & NOISE_MASK) | (((wz * 0.35) & NOISE_MASK) << NOISE_SHIFT)];
+                const lace = seaD < 45 ? blend(NOISE, wx * 7 + nx * 20, wz * 7 + nz * 20) * 1.15 + (seaD < 16 ? blend(NOISE, wx * 23, wz * 23 + nx * 30) * 0.5 : 0) : NOISE[((wx * 7 + nx * 20) & NOISE_MASK) | (((wz * 7 + nz * 20) & NOISE_MASK) << NOISE_SHIFT)], wob = blend(NOISE, wx * 0.35, wz * 0.35);
                 const ph = dep * 2.3 + T * 0.24 + wob * 0.55, fp = ph - Math.floor(ph);
                 let fo = (1 - dep / 1.5) * (fp < 0.16 ? fp * 6.2 : (1 - fp) * 0.78) + lace * 0.4 - 0.3 + (dep < 0.12 ? 0.35 : 0);
                 if (fo > 0) { fo = fo > 0.45 ? 0.85 : fo * 1.9; r += (238 * lit - r) * fo; g += (242 * litG - g) * fo; b += (240 * litB - b) * fo; }

@@ -10,6 +10,8 @@ An island nobody has walked before, and nothing you have to do on it. You walk, 
 stars come out. Trails join a lit library, a museum with a whale hanging in it, a lighthouse with a stair round the
 outside, a crystal cave, ruins, a garden, a cemetery, standing stones, a pier, a wreck and somebody's camp.
 
+Fifteen things can be read, if you stop and look closer ([notes.js](js/world/notes.js)).
+
 People left things behind: ten books and eight keepsakes. If you come across one you can carry it home, and it takes its
 place on a shelf or a plinth for good. Nothing asks you to, and nothing ends when you have.
 
@@ -64,7 +66,7 @@ birds and drips on top, footsteps by surface, and slow music that rests for long
 | Walk | W A S D or arrows | left thumb |
 | Look | mouse | right thumb |
 | Hurry, jump | Shift, Space | push the stick to its edge |
-| Sit, stand | E | tap the words |
+| Sit, stand, look closer | E | tap the words |
 | Map, journal, menu | M, Tab, Esc | buttons |
 | Small map | N | menu |
 
@@ -81,8 +83,9 @@ standing a little higher or lower.
 | `node game-036/dev/simtest.mjs [seed …]` | Builds islands in Node and walks them with the real player: every trail both ways, both buildings, the lighthouse up and down, the pier, the sea, the cave, every item (3 s) |
 | `node game-036/dev/browsertest.mjs` | Plays the page: desktop, phone, finishing the collection, no storage or workers (about 20 s) |
 | `node game-036/dev/audiotest.mjs` | Loudness of ten places, after the limiter (about 20 s) |
-| `node game-036/dev/tour.mjs [seed]` | 28 screenshots at a fixed resolution (about 20 s) |
+| `node game-036/dev/tour.mjs [seed]` | 35 screenshots at a fixed resolution (about 20 s) |
 | `node game-036/dev/perf.mjs [seed]` | Pictures a second in eight places; run it alone (about 25 s) |
+| `node game-036/dev/steady.mjs [seed]` | Whether the resolution settles on a 35 s walk; run it alone |
 
 `?debug=1` shows frame figures and exposes `window.__debug…`; `?hour=18` sets the time; `?sharp=1` pins the resolution.
 

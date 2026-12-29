@@ -13,6 +13,7 @@ import { makeMesh, mergeMesh, buildBlob } from '../engine/mesh.js';
 import { compileMesh, LAND_HALF, MAP_N, MAT } from '../engine/raster.js';
 import { ISLAND_RADIUS } from '../config.js';
 import { PROTO_ID } from './protos.js';
+import { NOTES } from './notes.js';
 
 const CELL = 8;
 
@@ -193,6 +194,53 @@ export class World {
         // Cairns where trails begin, signposts at the doors of the island's quieter places.
         for (const n of ['stones', 'camp', 'ruins']) { const d = s[n].door; put('cairn', d[0] + 2.3, d[1] + 0.8, 0, 0.75, 0.05, 0.4); }
         this._signs();
+        this._wayside();
+        this._notes();
+    }
+
+    /**
+     * Something to walk past. Every thirty metres or so a trail gets a run of dry-stone wall, a length
+     * of old fence, a drift of flowers, a leaning rock with ferns, or a tree in blossom.
+     */
+    _wayside() {
+        const { land, rng } = this, wild = (x, z, r) => this.h(x, z) > 1.2 && !this.solidAt2(x, z, r) && land.wear[land._k(x, z)] < 0.86 && land.wet[land._k(x, z)] < 0.3;
+        const drop = (n, x, z, rot, s, sink, r) => { land.put(n, x, z, rot, s, sink); if (r) land.solids.push({ x, z, r }); };
+        let turn = (rng() * 5) | 0;
+        for (const t of this.trails) for (let i = 4, next = 4; i < t.length - 4; i++) {
+            if (i < next) continue; next = i + 6 + ((rng() * 5) | 0);
+            if (Object.values(this.sites).some((s) => Math.hypot(s.x - t[i].x, s.z - t[i].z) < 21)) continue;
+            const kind = turn++ % 5, side = rng() < 0.5 ? 1 : -1, off = (p, q, d) => { const l = Math.hypot(q.x - p.x, q.z - p.z) || 1; return [p.x - (q.z - p.z) / l * d, p.z + (q.x - p.x) / l * d]; };
+            if (kind < 2) {
+                // Follow the trail's own bend, one panel at a time, stopping where the ground drops away.
+                let [x, z] = off(t[i], t[i + 1], side * 2.7);
+                for (let k = 0, j = i; k < 7 + rng() * 5 && j < t.length - 2; k++) {
+                    while (j < t.length - 2 && Math.hypot(t[j].x - x, t[j].z - z) < 4) j++;
+                    const [qx, qz] = off(t[j], t[j + 1] || t[j], side * 2.7), l = Math.hypot(qx - x, qz - z); if (l < 0.5) break;
+                    const nx = x + (qx - x) / l * 2.1, nz = z + (qz - z) / l * 2.1, mx = (x + nx) / 2, mz = (z + nz) / 2;
+                    if (Math.abs(this.h(nx, nz) - this.h(x, z)) > 0.75 || !wild(mx, mz, 1)) break;
+                    if (kind || (rng() > 0.12)) { land.put((kind ? 'fence' : 'dry') + (1 + (k & 1)), mx, mz, Math.atan2(-(nz - z), nx - x), 1, kind ? 0.1 : 0.12); this.walls.push([x, z, nx, nz]); land.shade.push([mx, mz, 1.2, 60]); }
+                    x = nx; z = nz;
+                }
+            } else if (kind === 2) {
+                const n = 1 + ((rng() * 4) | 0); for (let k = 0; k < 46; k++) { const p = t[Math.min(t.length - 2, i + ((rng() * 4) | 0))], q = t[Math.min(t.length - 1, i + 4)], [x, z] = off(p, q, (rng() < 0.75 ? side : -side) * (1.9 + rng() ** 1.6 * 7)), a = x + rng() * 3 - 1.5, b = z + rng() * 3 - 1.5; if (wild(a, b, 0.2)) drop('flowers' + (rng() < 0.75 ? n : 1 + ((rng() * 4) | 0)), a, b, rng() * 6, 0.9 + rng() * 0.6, 0.03); }
+            } else if (kind === 3) {
+                const [x, z] = off(t[i], t[i + 1], side * 4.6), s = 1.7 + rng() * 0.7; if (!wild(x, z, 1.6) || land._slope(x, z) > 0.4) continue;
+                drop('rock' + (1 + ((rng() * 4) | 0)), x, z, rng() * 6, s, 0.35 * s, 0.75 * s); land.shade.push([x, z, 1.2 * s, 80]); for (let k = 0; k < 9; k++) { const a = rng() * 6.283, d = 0.95 * s + rng() * 0.8, u = x + Math.sin(a) * d, v = z + Math.cos(a) * d; if (wild(u, v, -0.2)) drop((k < 6 ? 'fern' : 'flowers') + (1 + (k & 3)), u, v, a, 1 + rng() * 0.4, 0.04); }
+            } else {
+                const [x, z] = off(t[i], t[i + 1], side * 3.6); if (!wild(x, z, 1.8)) continue;
+                const s = 1.1 + rng() * 0.3; drop('blossom' + (1 + ((rng() * 4) | 0)), x, z, rng() * 6, s, 0.12, 0.34 * s); land.canopy.push(x, this.h(x, z) + 3.7 * s, z, 2.1 * s, 1.7 * s); land.shade.push([x, z, 2.4 * s, 80]);
+            }
+        }
+    }
+
+    /** Give each note its spot in the world: { x, z, y, title, text }. */
+    _notes() {
+        this.notes = [];
+        for (const n of NOTES) {
+            const s = this.sites[n.site]; if (!s) continue;
+            if (n.path) { const p = this.cavePath[n.path]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
+            const [x, z] = s.at(...n.near); this.notes.push({ ...n, x, z, y: n.up ? s.y + n.up : n.site === 'pier' ? s.y : ['library', 'museum'].includes(n.site) ? s.y : this.h(x, z) });
+        }
     }
 
     /** A signpost at each place's door, off the path, one board for every trail that leaves. */
