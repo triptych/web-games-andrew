@@ -37,6 +37,7 @@ Gadgets: **pop bumper** (every third hit clears the eight round it), **drop targ
 The ball rides up the lane and over the arch, and drops where the plunger's strength puts it. It ploughs through tokens and slows a little on each. Below the board are two **slingshots**, two **ramps** and two flippers.
 
 - **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
+- **Refills.** A lit shot drops the columns and fills the board while the ball is out. What lines up goes off under the ball and counts in the run, but feeds neither toy nor plunger.
 - **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (5, 10, 17, 26, 40). The board loads the ball, so the two halves feed each other.
 - **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
 - **Below the board** every machine differs: a pop bumper (Sunny Side Up), an orbit up the outside lanes (Camp Firefly), a side hole (Koi Pond), a third flipper (Starlight Rink), a post that lasts five saves (Snowed Inn), a caged ball (Deep Sea Disco), a post that comes and goes (Tea with Ghosts), a crater that throws the ball back (Moon Mice), one wide drawbridge ramp (Dragon Drop) and a wishing well (Lucky Tilt).
@@ -100,7 +101,7 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins 97, 100, 87, 77, 87, 67, 90, 93, 63 and 67% of the time, in order, and 50 to 93% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 87, 83, 90, 90, 83, 97, 80 and 87% of the time, in order, and 63 to 93% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 
@@ -110,6 +111,8 @@ A careful bot clears every machine. One that plays half its moves at random wins
 
 ### v1.1.0 (2026-12-29)
 Made by running a critic over v1.0.0 and doing everything on its list.
+- Lit shots refill the board mid-run, so it cascades under the ball. A Silver Storm sets off every gadget and loads the ball to X6. Losing scores can make the high-score table.
+- Ten painted rooms, second and third takes of the calls, two spoken lines for each toy, vibration, and a picture-quality setting.
 - On a wide screen the camera follows the ball. Nine inserts count the lit shots to the jackpots. Each machine colours the room and brings something to stand in it. A fixed machine lights up in front of you.
 - Ten B sides, a hurry-up bonus on every mission, and a different lower playfield on every machine.
 - Clear plastics with their own art fill the gaps in the boards. The camera sits closer while you swap, and the first show on each machine starts with a close-up.

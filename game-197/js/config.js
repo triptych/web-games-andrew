@@ -17,7 +17,7 @@ export const COMBOS = [{ at: 5, name: 'NICE SHOT', say: 'nice', pts: 60000 }, { 
 export const loadX = (peak) => 1 + COMBOS.filter((c) => peak >= c.at).length;
 
 /** The ball's world: x 0..W, y down, one unit a cell. The token rows are 0..H; the arch is above, the flippers below. */
-export const BALL = { r: 0.25, g: 9.5, top: -2, max: 16, token: 0.41, save: 7, tired: 15, life: 60, drag: 0.95 };
+export const BALL = { r: 0.25, g: 9.5, top: -2, max: 16, token: 0.41, save: 10, tired: 15, life: 60, drag: 0.95 };
 export const FLIP = { len: 1.38, dx: 1.8, y: 2.05, rest: 0.42, up: -0.5, speed: 13, r: 0.14, heat: 0.42, cool: 0.42 };
 export const TOY = { x: 3.5, y: -0.95, r: 0.72 };
 export const DRAIN = 3.45;              // this far under the last row, the ball is gone

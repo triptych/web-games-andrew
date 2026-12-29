@@ -65,7 +65,13 @@ for k in 'hen bear frog fox yeti octopus ghost mouse dragon cat'.split():
         if known.all(): break
         s, c = around(np.hstack([col * known[:, None], known[:, None]])); m = ~known & (s[:, 3] > 0); col[m] = s[m, :3] / s[m, 3:]; known |= m
     col[~known] = base[~known]
-    for _ in range(4): s, c = around(col); m = ~g & (c > 0); col[m] = col[m] * .4 + s[m] / c[m][:, None] * .6
+    # the spread colour can carry an ear or a seam a long way round; where the baked mesh, smoothed, clearly says otherwise, believe that
+    soft = base.copy()
+    for _ in range(10): s, c = around(soft); soft = np.where((c > 0)[:, None], soft * .35 + s / np.maximum(c, 1)[:, None] * .65, soft)
+    far = np.linalg.norm(soft - col, axis=1); m = ~g & (far > 45) & (soft.sum(1) > 150); mix = np.clip((far - 45) / 40, 0, 1)[:, None]; col = np.where(m[:, None], col * (1 - mix) + soft * mix, col)
+    for _ in range(6): s, c = around(col); m = ~g & (c > 0); col[m] = col[m] * .4 + s[m] / c[m][:, None] * .6
+    # and lone specks of painting in an unseen patch, or the other way round, go with their neighbours
+    for _ in range(3): s, c = around((w > .5).astype(float)); a = s / np.maximum(c, 1); w = np.where((w > .5) & (a < .4), .1, np.where((w <= .5) & (a > .62) & (np.abs(N[:, 2]) > .2), .9, w))
     with open(f'{out}/{k}.bin', 'wb') as h:
         h.write(b'LTT2' + struct.pack('<II', len(P), I.size)); h.write(np.round(P * 32000).astype('<i2').tobytes()); h.write(np.hstack([np.round(N * 127), np.zeros((len(N), 1))]).astype('i1').tobytes()); h.write(np.round(np.clip(uv, 0, 1) * 32000).astype('<i2').tobytes()); h.write(np.hstack([col, w[:, None] * 255]).round().astype('u1').tobytes()); h.write(I.astype('<u2').tobytes())
     s = 640 / max(im.size); im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS); a = np.asarray(im).astype(float); c, w1 = spread(a[..., :3].copy(), (a[..., 3] > 225).astype(float), 60); c[w1 == 0] = a[..., :3][a[..., 3] > 225].mean(0); Image.fromarray(c.clip(0, 255).astype('uint8')).save(f'{out}/{k}.webp', quality=86)

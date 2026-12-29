@@ -2,7 +2,7 @@
 // then it is yours to flip: into tokens, gadgets, two orbits, two slingshots and the toy. Pure, fixed step, in board units.
 import { BALL, FLIP, TOY, DRAIN, SCORE, SHOTS, loadX } from '../config.js';
 import { rule } from './machines.js';
-import { W, H, N, cx, ry, around, emit, add, boost, calls, gadget, strike, wave, feed, open } from './board.js';
+import { deliver, matches, fall, W, H, N, cx, ry, around, emit, add, boost, calls, gadget, strike, wave, feed, open } from './board.js';
 
 export const pivot = (s) => ({ x: W / 2 + s * FLIP.dx, y: H + FLIP.y });
 /** The slopes that feed the flippers: [x0, y0, x1, y1]. */
@@ -21,7 +21,7 @@ export const TOAST = { x: W / 2, y: H + 0.55, r: 0.4 };
 export const ghostPost = (t) => t % 5 < 2.8;
 export const ramps = (G) => (rule(G).low === 'bridge' ? [[W / 2, 'C']] : [[1.95, 'L'], [W - 1.95, 'R']]);
 const shotsOf = (G) => (rule(G).low === 'bridge' ? ['C', 'T'] : rule(G).low === 'orbit' ? ['L', 'R', 'O'] : ['L', 'R', 'T']);
-export const RAMP = { w: 0.5, y0: H - 0.1, y1: H + 0.45, v: 4 };
+export const RAMP = { w: 0.6, y0: H - 0.1, y1: H + 0.45, v: 4 };
 /** The flippers tire in a long run: a little shorter every second, so every run ends by itself. */
 export const flipLen = (R) => FLIP.len * (1 - Math.max(0, Math.min(0.34, (R.t - BALL.tired) * 0.03)));
 export const entryX = (power) => W - 0.6 - power * (W - 1.2);
@@ -44,8 +44,10 @@ export const laneUp = [[W + 0.52, H + 1.4], [W + 0.52, -0.7]];
 function ride(b, pts, speed, end) { let len = 0; for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); b.ride = { pts, len, d: 0, v: speed, end }; }
 function along(r) { let d = r.d; for (let i = 1; i < r.pts.length; i++) { const [a, b] = r.pts[i - 1], [c, e] = r.pts[i], L = Math.hypot(c - a, e - b); if (d <= L || i === r.pts.length - 1) { const k = Math.min(1, d / L); return [a + (c - a) * k, b + (e - b) * k]; } d -= L; } return r.pts[0]; }
 
+/** Which shots are lit at the start: all of them but one. */
+const two = (G) => { const A = shotsOf(G), out = A.length > 2 ? G.rng.int(0, 2) : -1; return A.filter((k, i) => i !== out).join(''); };
 export function launch(G, power, n, free = false) {
-    G.phase = 'ball'; G.flip = { l: FLIP.rest, r: FLIP.rest, vl: 0, vr: 0, hl: 0, hr: 0 }; G.run = { t: 0, hits: 0, shots: 0, x: loadX(G.peak), quick: 0, quickT: 0, cage: 0, lit: shotsOf(G).filter((k, i, A) => A.length < 3 || i !== G.rng.int(0, 2)).join(''), zone: 0, saves: n, nudges: 0, dead: false, tired: false, free, bid: 1, kicks: 0, lanes: 0, toy: 0, cup: 0, low: 0 }; G.combo = 0; G.called = 0; G.chain = 1; G.balls = [];
+    G.phase = 'ball'; G.flip = { l: FLIP.rest, r: FLIP.rest, vl: 0, vr: 0, hl: 0, hr: 0 }; G.run = { t: 0, hits: 0, shots: 0, x: loadX(G.peak), quick: 0, quickT: 0, cage: 0, lit: two(G), zone: 0, free0: 0, drop: 0, fresh: 0, saves: n, nudges: 0, dead: false, tired: false, free, bid: 1, kicks: 0, lanes: 0, toy: 0, cup: 0, low: 0 }; G.combo = 0; G.called = 0; G.chain = 1; G.balls = [];
     const x = entryX(power), skill = Math.abs(x - (G.skill + 0.5)) < 0.5 ? G.skill : -1;
     for (let k = 0; k < n; k++) G.balls.push(plunged(G, n === 1 ? x : Math.max(0.5, Math.min(W - 0.5, x + (k - (n - 1) / 2) * 1.6)), k * 0.45, n < 3 && k === 0 ? skill : -1));
     emit(G, 'launch', { power, x, n, lane: G.skill, lit: G.run.lit, load: G.run.x }); if (!free) G.peak = 0;
@@ -74,7 +76,7 @@ const px = (G) => G.pfx * G.run.x;
 function shot(G, k) {
     const R = G.run, lit = R.lit.includes(k); if (!lit) { add(G, SHOTS.dim * px(G)); emit(G, 'shot', { k, lit, n: G.shots }); return; }
     // the one just made goes out and the dark one comes on, so there is always more than one thing to aim at
-    R.shots++; G.shots = G.shots % 9 + 1; R.quick = R.quickT > 0 ? R.quick + 1 : 1; R.quickT = SHOTS.quick; const sweet = R.sweet > 0 ? 2 : 1, pts = add(G, SHOTS.value * (1 + G.shots / 3) * Math.min(4, R.quick) * sweet * px(G)), J = SHOTS[G.shots], all = shotsOf(G); if (all.length > 2) R.lit = all.filter((x) => x !== k).join(''); emit(G, 'shot', { k, lit, n: G.shots, pts, next: R.lit, quick: R.quick, sweet }); R.sweet = 0;
+    R.shots++; R.drop = R.drop || 0.35; G.shots = G.shots % 9 + 1; R.quick = R.quickT > 0 ? R.quick + 1 : 1; R.quickT = SHOTS.quick; const sweet = R.sweet > 0 ? 2 : 1, pts = add(G, SHOTS.value * (1 + G.shots / 3) * Math.min(4, R.quick) * sweet * px(G)), J = SHOTS[G.shots], all = shotsOf(G); if (all.length > 2) R.lit = all.filter((x) => x !== k).join(''); emit(G, 'shot', { k, lit, n: G.shots, pts, next: R.lit, quick: R.quick, sweet }); R.sweet = 0;
     if (J) { const p = add(G, SHOTS.jackpot * J[2] * sweet * px(G)); emit(G, 'call', { name: J[0], say: J[1], tier: J[2], pts: p, combo: G.shots, run: true, shot: true }); }
 }
 function hitToy(G, b) {
@@ -82,22 +84,36 @@ function hitToy(G, b) {
     let k = m.trick; if (k === 'wish') { k = G.rng.pick(['fire', 'flip', 'lowg']); if (k === 'lowg') R.low = 6; if (k === 'flip') R.toy = 2; emit(G, 'trick', { k: 'wish', got: k }); }
     if (k === 'fire') { b.hot = 5; emit(G, 'trick', { k }); } else if (k === 'flip' && R.toy % 2 === 0) { emit(G, 'trick', { k }); another(G, 'flip'); } else if (k === 'swallow') { b.hold = 0.85; b.x = T.x; b.y = T.y; b.vx = b.vy = 0; emit(G, 'trick', { k }); }
 }
+/**
+ * A lit shot refills the board while the ball is out: everything drops, and whatever lines up goes off under the ball and counts in the run.
+ * It never feeds the toy or the plunger (see wave), so a run can't pay for the next one.
+ */
+function refill(G, dt) {
+    const R = G.run; if (!R.drop || (R.drop -= dt) > 0) return; R.drop = 0;
+    if (R.fresh < 0) { R.fresh = -R.fresh; fall(G); R.drop = 0.42; return; }
+    if (R.fresh) { const g = matches(G); if (!g.length) { R.fresh = 0; return; } R.fresh++; G.chain = R.fresh; const n = g.reduce((a, x) => a + x.cells.length, 0); wave(G, g.flatMap((x) => x.cells.map((i) => [i, 0])), { groups: g, by: 'ball' }); R.hits += n; G.chain = 1; emit(G, 'cascade', { n: R.fresh - 1, cells: g[0].cells }); R.drop = 0.24; R.fresh = -R.fresh; return; }
+    emit(G, 'refill', {}); fall(G); R.fresh = 1; R.drop = 0.5;
+}
 /** The ball goes through a token and takes it with it. */
 function plough(G, b, i, nx) {
     const R = G.run, m = rule(G); R.hits++; add(G, SCORE.ball * (1 + Math.floor(R.hits / 8)) * px(G)); b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; if (m.trick === 'snowball') b.r = Math.min(0.31, b.r + 0.006);
     const seeds = [[i, 0]]; if (b.hot > 0) for (const j of around(i)) if (open(G, j) && G.cells[j] && G.cells[j].k !== 'egg') { seeds.push([j, 0.04]); R.hits++; } wave(G, seeds, { by: 'ball' });
 }
 
+/** A clean flip that is nearly right is helped the rest of the way to a lit ramp. */
+function aim(G, b, q, a, clean) {
+    if (!clean) return a; let best = a, bd = 0.24; for (const [x, k] of ramps(G)) if (G.run.lit.includes(k)) { const want = Math.atan2(-q * (x - b.x), b.y - (H + 0.2)), d = Math.abs(want - a); if (d < bd) { bd = d; best = want; } } return a + (best - a) * 0.7;
+}
 /**
  * A flipper stroke that meets the ball. Where along the flipper it is caught sets the direction: near the pivot it goes straight up its own side,
  * at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak, so timing beats mashing.
  */
 function flipHit(G, b, p, q, L, s) {
-    const F = G.flip, R = G.run, h = F['h' + s], clean = h < 0.35 && F['a' + s] > 0, u = Math.max(0, Math.min(1, ((p.x - b.x) * q / L - 0.3) / 0.62)), v = Math.hypot(b.vx, b.vy), a = -0.08 + u * 0.98 + (G.rng() - 0.5) * (0.06 + F['h' + s] * 0.9), pow = h > 0.55 ? 6.4 : Math.min(BALL.max, Math.max(v, 13.5)) * (1 - 0.35 * h); F['a' + s] = 0; if (clean) { R.sweet = 4; R.cleans = (R.cleans || 0) + 1; emit(G, 'clean', { s, x: b.x, y: b.y, n: R.cleans }); }
+    const F = G.flip, R = G.run, h = F['h' + s], clean = h < 0.35 && F['a' + s] > 0, u = Math.max(0, Math.min(1, ((p.x - b.x) * q / L - 0.3) / 0.62)), v = Math.hypot(b.vx, b.vy), a = aim(G, b, q, -0.08 + u * 0.98, clean) + (G.rng() - 0.5) * (0.06 + F['h' + s] * 0.9), pow = h > 0.55 ? 6.4 : Math.min(BALL.max, Math.max(v, 13.5)) * (1 - 0.35 * h); F['a' + s] = 0; if (clean) { R.sweet = 4; R.cleans = (R.cleans || 0) + 1; emit(G, 'clean', { s, x: b.x, y: b.y, n: R.cleans }); }
     b.vx = b.vx * 0.25 - q * Math.sin(a) * pow * 0.75; b.vy = b.vy * 0.25 - Math.cos(a) * pow * 0.75;
 }
 export function stepBall(G, inp, dt) {
-    const R = G.run, F = G.flip, m = rule(G), T = toyAt(G); R.t += dt; R.low = Math.max(0, R.low - dt); R.cup = Math.max(0, R.cup - dt); R.quickT = Math.max(0, R.quickT - dt); R.sweet = Math.max(0, (R.sweet || 0) - dt); R.holeT = Math.max(0, (R.holeT || 0) - dt);
+    const R = G.run, F = G.flip, m = rule(G), T = toyAt(G); R.t += dt; R.low = Math.max(0, R.low - dt); R.cup = Math.max(0, R.cup - dt); R.quickT = Math.max(0, R.quickT - dt); R.sweet = Math.max(0, (R.sweet || 0) - dt); R.holeT = Math.max(0, (R.holeT || 0) - dt); refill(G, dt);
     if (inp.nudge && !R.dead) { R.nudges++; if (R.nudges > 3) { R.dead = true; G.pfx = 1; G.pfxT = 0; emit(G, 'tilt', { ball: true }); } else { for (const b of G.balls) if (!b.ride) { b.vx += inp.nudge * 3.2; b.vy -= 2.6; } emit(G, 'nudge', { d: inp.nudge, warn: R.nudges, ball: true }); } }
     for (const s of ['l', 'r']) { const h = F['h' + s], want = inp[s] && !R.dead ? FLIP.up + (FLIP.rest - FLIP.up) * 0.62 * h : FLIP.rest, o = F[s], k = FLIP.speed * (1 - 0.72 * h) * dt; F[s] = want < o ? Math.max(want, o - k) : Math.min(want, o + FLIP.speed * 0.5 * dt); F['h' + s] = Math.max(0, h - FLIP.cool * dt); if (F['a' + s] > 0 && (F['a' + s] -= dt) <= 0) F['h' + s] = Math.min(1, F['h' + s] + FLIP.heat); F['v' + s] = (F[s] - o) / dt; if (inp[s] && !F['on' + s] && !R.dead) {
         // a press also turns the rollover lamps, and leans a ball that is up among the tokens that way
@@ -124,7 +140,7 @@ export function stepBall(G, inp, dt) {
             const M = b.vy < -RAMP.v && b.y > RAMP.y0 && b.y < RAMP.y1 && ramps(G).find(([x]) => Math.abs(b.x - x) < RAMP.w);
             if (M) { const c = M[1] === 'C', s = c ? (R.shots % 2 ? 1 : -1) : M[1] === 'L' ? -1 : 1, to = s < 0 ? W - 1.3 : 1.3; ride(b, [[b.x, b.y], ...(c ? bridgeUp(s) : railUp(s)), ...arch(s < 0 ? 0.1 : W - 0.1, to)], 15, [s < 0 ? 1.2 : -1.2, 3]); emit(G, 'ramp', { s, k: M[1] }); shot(G, M[1]); continue; }
             if (m.low === 'toaster' && bump(b, TOAST.x, TOAST.y, TOAST.r, 0.6, (R.toast || 0) < 14 ? 7 : 2) > 0.5) { R.toast = (R.toast || 0) + 1; const pts = add(G, 6000 * px(G)); emit(G, 'toast', { n: R.toast, pts }); if (R.toast % 8 === 0) shot(G, R.lit[0]); }
-            if (m.low === 'orbit' && b.vy < -RAMP.v && b.y < H + 0.7 && b.y > H - 0.2 && (b.x < 0.62 || b.x > W - 0.62)) { const s = b.x < W / 2 ? -1 : 1, m2 = (x) => (s < 0 ? x : W - x); ride(b, [[b.x, b.y], [m2(0.02), H - 0.6], [m2(-0.12), H / 2], [m2(-0.05), -0.6], ...arch(m2(0.1), m2(W - 1.3))], 17, [s < 0 ? 1.2 : -1.2, 3]); emit(G, 'ramp', { s, k: 'O' }); shot(G, 'O'); continue; }
+            if (m.low === 'orbit' && b.vy < -RAMP.v && b.y < H + 0.7 && b.y > H - 0.2 && (b.x < 0.8 || b.x > W - 0.8)) { const s = b.x < W / 2 ? -1 : 1, m2 = (x) => (s < 0 ? x : W - x); ride(b, [[b.x, b.y], [m2(0.02), H - 0.6], [m2(-0.12), H / 2], [m2(-0.05), -0.6], ...arch(m2(0.1), m2(W - 1.3))], 17, [s < 0 ? 1.2 : -1.2, 3]); emit(G, 'ramp', { s, k: 'O' }); shot(G, 'O'); continue; }
             const Q = hole(G); if (Q && R.holeT <= 0 && Math.hypot(b.x - Q.x, b.y - Q.y) < Q.r && Math.hypot(b.vx, b.vy) < 15) { b.hold = 0.9; b.sunk = true; b.x = Q.x; b.y = Q.y; b.vx = b.vy = 0; R.sunk = (R.sunk || 0) + 1; const k = G.rng.pick(['cash', 'field', 'charge', 'shot']), pts = k === 'cash' ? add(G, 40000 * px(G)) : 0; emit(G, 'hole', { x: Q.x, y: Q.y, award: k, pts, n: R.sunk }); if (k === 'field') boost(G, 1, 4); else if (k === 'charge') { G.charge = Math.min(200, G.charge + 20); emit(G, 'pfx'); } else if (k === 'shot') shot(G, R.lit[0]); continue; }
             if (m.low === 'ghostpost' && ghostPost(R.t) && (R.post || 0) < 8 && bump(b, POST.x, POST.y, POST.r, 0.5, 4.6) > 0.5) { R.post = (R.post || 0) + 1; emit(G, 'post', { left: 8 - R.post }); }
             if (m.low === 'post' && (R.post || 0) < 5 && bump(b, POST.x, POST.y, POST.r, 0.5, 4.6) > 0.5) { R.post = (R.post || 0) + 1; emit(G, 'post', { left: 5 - R.post }); }
@@ -142,7 +158,7 @@ export function stepBall(G, inp, dt) {
                     const v = bump(b, x, y, 0.42, 0.6, ch === 'B' && R.kicks < 40 ? 7.5 : ch === 'M' ? 5 : 0); if (v > 0.6) { R.kicks++; strike(G, q, 'ball'); } continue;
                 }
                 const t = G.cells[i]; if (!t) continue; const d = Math.hypot(b.x - x, b.y - y);
-                if (t.k === 'egg') { if (bump(b, x, y, BALL.token, 0.4, 2) > 0.8 && m.trick === 'eggs') { const j = i + W; if (j < N && open(G, j) && G.cells[j]?.k !== 'egg') { if (G.cells[j]) wave(G, [[j, 0]], { by: 'ball' }); G.cells[j] = t; G.cells[i] = null; emit(G, 'eggdown', { id: t.id, i, j }); } } continue; }
+                if (t.k === 'egg') { if (b.free > 0) continue; if (bump(b, x, y, BALL.token, 0.4, 2) > 0.8 && m.trick === 'eggs') { const j = i + W; if (j < N && open(G, j) && G.cells[j]?.k !== 'egg') { if (G.cells[j]) wave(G, [[j, 0]], { by: 'ball' }); G.cells[j] = t; G.cells[i] = null; emit(G, 'eggdown', { id: t.id, i, j }); deliver(G); } } continue; }
                 if (t.ice) { if (bump(b, x, y, BALL.token, 0.45, 1.5) > 0) wave(G, [[i, 0]], { by: 'ball' }); continue; }
                 if (d < BALL.token + b.r - 0.06) plough(G, b, i, (b.x - x) / (d || 1));
             }
@@ -152,7 +168,7 @@ export function stepBall(G, inp, dt) {
             slings(G).forEach((P, n) => { for (let e = 0; e < 3; e++) { const [a, z] = [P[e], P[(e + 1) % 3]], v = seg(b, ...a, ...z, 0.05, 0.4, 0, 0, 0, e ? 0 : Math.max(2, 7 - (R.slung || 0) * 0.25)); if (!e && v > 0.6) { R.slung = (R.slung || 0) + 1; add(G, 800 * px(G)); emit(G, 'sling', { s: n }); } } });
             for (const [s, q] of [['l', -1], ['r', 1]]) { const p = pivot(q), a = F[s], L = flipLen(R), dx = -q * Math.cos(a) * L, dy = Math.sin(a) * L, v = seg(b, p.x, p.y, p.x + dx, p.y + dy, FLIP.r, 0.25, p.x, p.y, -q * F['v' + s]); if (v >= 0 && F['v' + s] < -1) flipHit(G, b, p, q, L, s); }
             const U = third(G); if (U) { const a = F.r, v = seg(b, U.x, U.y, U.x - Math.cos(a) * U.len, U.y + Math.sin(a) * U.len, FLIP.r, 0.25, U.x, U.y, -F.vr); if (v >= 0 && F.vr < -1) flipHit(G, b, U, 1, U.len, 'r'); }
-            if (b.y > H + 1.1 && !R.zone) { R.zone = R.t; emit(G, 'zone', {}); }
+            if (b.y > H + 1.1 && !R.zone) { R.zone = R.t; R.free0 = R.hits; emit(G, 'zone', {}); }
         }
         // and one that stays about the same spot is thrown off it
         if (!b.at || Math.hypot(b.x - b.at[0], b.y - b.at[1]) > 0.9 || b.y > H + 1.55) { b.at = [b.x, b.y]; b.stay = 0; } else if ((b.stay += dt) > 1.4) { b.at = null; b.free = 0.6; b.vx = (b.x < W / 2 ? 1 : -1) * (3 + G.rng() * 3); b.vy = b.y > H ? 1.5 : -6; if (b.y > H && b.x > 0.9 && b.x < W - 0.9) b.vy = -5; }

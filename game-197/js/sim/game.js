@@ -155,7 +155,7 @@ function theMatch(G) {
 export function step(G, inp, dt) {
     if (G.phase !== 'ball') return; stepBall(G, inp, dt);
     if (!G.balls.length) {
-        const { hits, shots } = G.run; G.bestRun = Math.max(G.bestRun, hits); G.bestShots = Math.max(G.bestShots, shots); note(G, 'ball', hits); G.phase = 'idle'; G.run = null; G.pre = null; G.combo = 0; G.called = 0; G.chain = Math.floor(hits / 10); G.fired = true; G.auto = true; emit(G, 'drain', { hits, shots, best: G.bestRun });
+        const { hits, shots } = G.run; G.bestRun = Math.max(G.bestRun, hits); G.bestShots = Math.max(G.bestShots, shots); if (!G.run.free) note(G, 'ball', hits); G.phase = 'idle'; G.run = null; G.pre = null; G.combo = 0; G.called = 0; G.chain = Math.floor(hits / 10); G.fired = true; G.auto = true; emit(G, 'drain', { hits, shots, best: G.bestRun });
         resolve(G, true); settle(G, false);
     }
 }

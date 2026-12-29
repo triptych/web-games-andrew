@@ -109,7 +109,7 @@ export function strike(G, g, by = 'match') {
     if (g.k === 'S' && by === 'ball') spin(G, g, 6);
     return [];
 }
-export function spin(G, g, n) { g.n += n; add(G, SCORE.spin * n * G.pfx); note(G, 'spin', n); charge(G, n * 0.5); emit(G, 'spin', { i: g.i, n }); }
+export function spin(G, g, n) { g.n += n; add(G, SCORE.spin * n * G.pfx); note(G, 'spin', n); if (G.phase !== 'ball') charge(G, n * 0.5); emit(G, 'spin', { i: g.i, n }); }
 
 /** Pick n plain tokens at random. */
 export function choose(G, n, ok = () => true) { const L = []; for (let i = 0; i < N; i++) if (plain(G.cells[i]) && ok(i)) L.push(i); const o = []; while (o.length < n && L.length) o.push(L.splice(G.rng.int(0, L.length - 1), 1)[0]); return o; }
@@ -173,7 +173,7 @@ export function wave(G, seeds, { groups = [], by = 'match', extra = [] } = {}) {
 export function feed(G) { const M = rule(G); if (G.toy.fed >= M.need && !G.pending.length) { G.toy.fed -= M.need; G.pending.push(M.mode); } G.toy.fed = Math.min(G.toy.fed, M.need - 1); }
 /** Call out the combo. Every mark it passes pays; only the biggest is announced. */
 export function calls(G) {
-    const live = G.phase === 'ball', L = live ? RUNS : COMBOS, n = live ? G.run.hits : G.combo; let pts = 0, C = null; while (G.called < L.length && n >= L[G.called].at) { C = L[G.called++]; pts += add(G, C.pts * G.pfx); }
+    const live = G.phase === 'ball', L = live ? RUNS : COMBOS, n = live ? (G.run.zone ? G.run.hits - G.run.free0 : 0) : G.combo; let pts = 0, C = null; while (G.called < L.length && n >= L[G.called].at) { C = L[G.called++]; pts += add(G, C.pts * G.pfx); }
     if (C) emit(G, 'call', { name: C.name, say: C.say, tier: G.called, pts, combo: n, run: live });
 }
 
@@ -190,7 +190,7 @@ export const beside = (G) => { const o = []; for (let i = 0; i < N; i++) if (G.c
 /** Two specials swapped together. */
 export function together(G, a, b) {
     const A = G.cells[a], B = G.cells[b], s = [A.sp, B.sp], silver = s.filter((x) => x === 'silver').length, seeds = [], extra = []; G.combo += 2; G.fired = true; G.chain++;
-    if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i]) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); G.called = COMBOS.length; wave(G, seeds, { by: 'combo', extra }); const pts = add(G, 4000000 * G.pfx); emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: seeds.length }); return; }
+    if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i] || isGad(G.map[i])) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); G.called = COMBOS.length; G.combo = Math.max(G.combo, 40); wave(G, seeds, { by: 'combo', extra }); const pts = add(G, 4000000 * G.pfx); emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: G.combo }); return; }
     else if (silver) {
         const S = A.sp === 'silver' ? A : B, O = S === A ? B : A, si = S === A ? a : b, c = O.c, L = []; S.sp = null; extra.push({ i: si, sp: 'silver', c, d: 0 });
         for (let i = 0; i < N; i++) { const t = G.cells[i]; if (t && !t.k && t.c === c && i !== si) L.push(i); }
@@ -229,7 +229,7 @@ export function fall(G) {
 export function deliver(G) {
     const m = rule(G), L = []; if (!m.eggs) return false;
     for (let c = 0; c < W; c++) { let i = -1; for (let r = H - 1; r >= 0; r--) if (open(G, ix(c, r))) { i = ix(c, r); break; } const t = G.cells[i]; if (t?.k === 'egg') { G.cells[i] = null; L.push({ i, id: t.id }); add(G, SCORE.egg * mult(G)); note(G, 'egg'); G.combo++; } }
-    if (L.length) { emit(G, 'egg', { list: L }); charge(G, 15); } return L.length > 0;
+    if (L.length) { emit(G, 'egg', { list: L }); if (G.phase !== 'ball') charge(G, 15); } return L.length > 0;
 }
 /** Shuffle the loose tokens until there is a move and nothing already matches. */
 export function shuffle(G, by = 'stuck') {

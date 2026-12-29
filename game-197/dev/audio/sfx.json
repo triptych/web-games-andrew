@@ -54,5 +54,21 @@
    "seconds": 1.2,
    "prompt": "Steel pinball rolling fast along a curved wire ramp, metallic rattling whirr rising, short"
   }
+ },
+ "voice2": {
+  "endpoint": "elevenlabs/tts/eleven-v4 (on fal)",
+  "calls2 (Brian)": "Nice one! / Oh, nice shooting! / Super combo! / What a combo! / JACKPOT! / That's a jackpot! / Still in play! / Saved it! / Mission complete! / That's the mission! / Multiball! / Two balls, go go go! / Skill shot! / Right in the lane!",
+  "toys": {
+   "hen (Jessica)": "Order up, honey! / Who wants eggs?",
+   "bear (Bill)": "Marshmallow time. / Mind the fire, now.",
+   "frog (Callum)": "Ooh, lunch! / Slurp! Delicious.",
+   "fox (Laura)": "Hit the lights! / Let's roll, baby!",
+   "yeti (George)": "Excuse me, coming through! / Cocoa break.",
+   "octopus (Charlie)": "Drum solo! / One, two, three, four!",
+   "ghost (Alice)": "More tea, dears? / Off you pop!",
+   "mouse (Will)": "Lift off! / For the cheese!",
+   "dragon (Matilda)": "Stand back, please! / Rawr! Toasty.",
+   "cat (Lily)": "Make a wish. / Feeling lucky?"
+  }
  }
 }
