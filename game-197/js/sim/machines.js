@@ -80,11 +80,11 @@ export const MACHINES = [
         missions: [{ name: 'FIRST CLUTCH', goals: [{ k: 'egg', n: 3 }] }, { name: 'STORM THE GATE', goals: [{ k: 'bank', n: 3 }] }, { name: 'ALL HOME SAFE', goals: [{ k: 'egg', n: 4 }, { k: 'toy', n: 1 }] }],
     },
     {
-        id: 'lucky', low: 'well', feats: ['jackpot', 'silver2', 'field5'], stars: [330e6, 460e6], name: 'Lucky Tilt', year: 1990, swaps: 11, colors: [0, 1, 2, 3, 4, 5], feed: 1, need: 12, word: 'LUCK', turns: [[1, 6], [4, 6]],
+        id: 'lucky', low: 'well', feats: ['jackpot', 'silver2', 'field5'], stars: [285e6, 400e6], name: 'Lucky Tilt', year: 1990, swaps: 11, colors: [0, 1, 2, 3, 4, 5], feed: 1, need: 12, word: 'LUCK', turns: [[1, 6], [4, 6]],
         toy: { name: 'Tilt', does: 'grants two wishes' }, mode: 'wish', tokens: ['darumas', 'coins', 'clovers', 'fish', 'pouches', 'dice'],
         blurb: 'The first machine in the arcade and the last one fixed. It has a bit of everything in it.',
         trick: 'wish', ballTip: 'Every hit on Tilt grants the ball a wish.', map: ['#..#..#', '.......', 'D..B..E', 'D.....E', '#..M..#', '.......', '...H...', '#..#..#'], letters: [[1, 1], [2, 5], [4, 5], [5, 1]],
-        missions: [{ name: 'BLESSINGS', goals: [{ k: 'letters', n: 1 }, { k: 'bank', n: 1 }] }, { name: 'MAKE A WISH', goals: [{ k: 'toy', n: 2 }, { k: 'saucer', n: 1 }] }, { name: 'WIZARD MODE', goals: [{ k: 'special', n: 14 }, { k: 'ball', n: 140 }] }],
+        missions: [{ name: 'BLESSINGS', goals: [{ k: 'letters', n: 1 }, { k: 'bank', n: 1 }] }, { name: 'MAKE A WISH', goals: [{ k: 'toy', n: 2 }, { k: 'saucer', n: 1 }] }, { name: 'WIZARD MODE', goals: [{ k: 'special', n: 12 }, { k: 'ball', n: 120 }] }],
     },
 ];
 /** The B sides: a second board for each machine, opened by two stars on the first. Same art and toy, another layout and other missions. */
