@@ -105,6 +105,7 @@ export class World {
         // The hill over the tunnel, then a level approach cut in front of it.
         for (let i = 2; i < path.length; i++) { const q = path[i], top = q.y + q.r * (q.r > 4 ? 0.85 : 1.15) + 2.4; land._disc(q.x, q.z, q.r + 12, (k, d) => { const t = top - Math.max(0, d - q.r - 1.5) ** 1.5 * 0.4; if (land.height[k] < t) land.height[k] = t; if (d < 9) land.wear[k] = 0; }); }
         land._disc(p.x, p.z, 20, (k, d, x, z) => { const [s, a] = lat(x, z); if (s > (a > 2.9 ? 6 : 0.9) || s < -14) return; const w = (s > 0.9 ? 1 - (s - 0.9) / 5.1 : 1) * (1 - Math.max(0, Math.min(1, (a - 3) / 8))) * (1 - Math.max(0, (-s - 6) / 8)); land.height[k] += (y - land.height[k]) * w; if (w > 0.4) land.keep[k] = 1; });
+        land._disc(p.x + dir[0], p.z + dir[1], 5, (k) => { land.keep[k] = 1; });      // nothing takes root in the doorway
         this.hole = [p.x, p.z, dir[0], dir[1]];
         // Solid ground under the threshold, where the hillside was opened.
         { const q = makeMesh(), [dx, dz] = dir, v = (s, a) => [p.x + dx * s - dz * a, y - 0.03, p.z + dz * s + dx * a]; q.verts.push(v(-1.6, -3.4), v(-1.6, 3.4), v(3.6, 3.4), v(3.6, -3.4)); q.tris.push([0, 2, 1, [124, 110, 86], MAT.ROCK], [0, 3, 2, [124, 110, 86], MAT.ROCK]); if ((q.verts[2][0] - q.verts[0][0]) * (q.verts[1][2] - q.verts[0][2]) - (q.verts[2][2] - q.verts[0][2]) * (q.verts[1][0] - q.verts[0][0]) > 0) q.tris = q.tris.map(([a, b, c, k, m]) => [a, c, b, k, m]); this.statics.push({ mesh: compileMesh(q), x: 0, y: 0, z: 0, rot: 0 }); }
