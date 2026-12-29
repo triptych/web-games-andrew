@@ -24,7 +24,7 @@ import { MAP_CELL } from './mapstate.js';
 
 // Unexplored ground. Not pure black — a faint blue-grey reads as "chart paper
 // you have not filled in" rather than as a hole in the UI.
-const UNKNOWN_COLOR = [26, 32, 42];
+const UNKNOWN_COLOR = [214, 200, 166];
 
 // Per-region pin glyph on the full map. Region labels do the naming; these
 // just make a landmark findable at a glance.
@@ -134,40 +134,17 @@ export class MapView {
         ctx.beginPath();
         ctx.rect(0, 0, w, h);
         ctx.clip();
-        ctx.imageSmoothingEnabled = false;
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         const gx = toX(-half), gy = toY(-half);
         const gs = this.map.size * MAP_CELL * scale;
         ctx.drawImage(this._grid, gx, gy, gs, gs);
         ctx.imageSmoothingEnabled = true;
 
-        // --- grid lines ---
-        // The brief was a grid-based map, and the lines also give a sense of
-        // distance. Spaced in world units so they mean something (each line is
-        // a fixed number of paces apart) and skipped when they would alias into
-        // a solid wash.
-        const gridStep = mini ? MAP_CELL * 4 : MAP_CELL * 8;
-        if (gridStep * scale > 7) {
-            ctx.strokeStyle = 'rgba(255,255,255,0.055)';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            const x0 = Math.ceil(originX / gridStep) * gridStep;
-            for (let wx = x0; toX(wx) < w; wx += gridStep) {
-                const sx = Math.round(toX(wx)) + 0.5;
-                ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
-            }
-            const z0 = Math.ceil(originZ / gridStep) * gridStep;
-            for (let wz = z0; toY(wz) < h; wz += gridStep) {
-                const sy = Math.round(toY(wz)) + 0.5;
-                ctx.moveTo(0, sy); ctx.lineTo(w, sy);
-            }
-            ctx.stroke();
-        }
-
         // --- item pins ---
         for (const item of this.map.visibleItems()) {
             const sx = toX(item.pos[0]), sy = toY(item.pos[1]);
             if (sx < -8 || sy < -8 || sx > w + 8 || sy > h + 8) continue;
-            this._drawItemPin(ctx, sx, sy, item, mini);
+            if (item.collected) this._drawItemPin(ctx, sx, sy, item, mini);      // a record of the walk, not a list of errands
         }
 
         // --- region annotations ---
@@ -212,10 +189,7 @@ export class MapView {
             ctx.lineTo(sx - r * 1.1, sy + r * 0.9);
             ctx.closePath();
         }
-        if (item.collected) {
-            ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-            ctx.stroke();
-        } else {
+        {
             ctx.fillStyle = color;
             ctx.fill();
             ctx.strokeStyle = 'rgba(0,0,0,0.65)';
@@ -232,7 +206,7 @@ export class MapView {
             ctx.fill();
             return;
         }
-        ctx.font = '13px "Courier New", monospace';
+        ctx.font = '13px Spectral, Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.lineWidth = 2.5;
@@ -255,7 +229,7 @@ export class MapView {
      * open, so there is no risk of the arrangement jittering frame to frame.
      */
     _drawRegionLabels(ctx, labels, playerMark) {
-        const LINE_H = 12;
+        const LINE_H = 15;
         // Landmarks claim their preferred position first; scenery labels move.
         const ordered = [...labels].sort((a, b) => (b.reg.unique ? 1 : 0) - (a.reg.unique ? 1 : 0));
         const placed = [];
@@ -270,23 +244,18 @@ export class MapView {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         for (const item of ordered) {
-            const { reg, sx } = item;
-            ctx.font = reg.unique ? 'bold 11px "Courier New", monospace' : '10px "Courier New", monospace';
+            const { reg } = item;
+            ctx.font = reg.unique ? '600 14px Spectral, Georgia, serif' : 'italic 12px Spectral, Georgia, serif';
             const halfW = ctx.measureText(reg.name).width / 2 + 3;
-            let ty = item.sy + 8;
-            // Step down until this box clears every box already placed.
-            for (let guard = 0; guard < 24; guard++) {
-                const clash = placed.some(p =>
-                    Math.abs(p.ty - ty) < LINE_H && sx - halfW < p.x1 && sx + halfW > p.x0);
-                if (!clash) break;
-                ty += LINE_H;
-            }
+            // Below its mark if there is room, else above or beside; never far from it.
+            const free = (x, y) => !placed.some((p) => Math.abs(p.ty - y) < LINE_H && x - halfW < p.x1 && x + halfW > p.x0) && !ordered.some((o) => o !== item && Math.abs(o.sx - x) < halfW + 6 && o.sy > y - 7 && o.sy < y + 20);
+            const spots = [[0, 9], [0, -25], [halfW + 9, -8], [-halfW - 9, -8], [halfW * 0.7, 12], [-halfW * 0.7, 12], [halfW * 0.7, -27], [-halfW * 0.7, -27], [0, 24], [0, -40]].map(([a, b]) => [item.sx + a, item.sy + b]), [sx, ty] = spots.find(([x, y]) => free(x, y)) || spots[0];
             placed.push({ ty, x0: sx - halfW, x1: sx + halfW });
 
             ctx.lineWidth = 3;
             ctx.strokeStyle = 'rgba(6,10,14,0.85)';
             ctx.strokeText(reg.name, sx, ty);
-            ctx.fillStyle = reg.unique ? '#e8f4ff' : 'rgba(226,240,255,0.62)';
+            ctx.fillStyle = reg.unique ? '#e8f4ff' : 'rgba(240,246,250,0.85)';
             ctx.fillText(reg.name, sx, ty);
         }
     }
@@ -313,7 +282,7 @@ export class MapView {
 
     /** North arrow, scale bar, and legend — full map only. */
     _drawFullChrome(ctx, w, h) {
-        ctx.font = 'bold 12px "Courier New", monospace';
+        ctx.font = 'bold 12px Spectral, Georgia, serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
@@ -324,7 +293,7 @@ export class MapView {
         ctx.lineTo(nx + 5, ny + 4);
         ctx.lineTo(nx - 5, ny + 4);
         ctx.closePath();
-        ctx.fillStyle = 'rgba(232,244,255,0.85)';
+        ctx.fillStyle = 'rgba(62,48,34,0.9)';
         ctx.fill();
         ctx.fillText('N', nx, ny + 14);
 
@@ -333,7 +302,7 @@ export class MapView {
         const scale = Math.min(w, h) / (this.map.halfExtent * 2);
         const barW = 50 * scale;
         const bx = 24, by = h - 26;
-        ctx.strokeStyle = 'rgba(232,244,255,0.8)';
+        ctx.strokeStyle = 'rgba(62,48,34,0.85)';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(bx, by); ctx.lineTo(bx + barW, by);
@@ -341,17 +310,16 @@ export class MapView {
         ctx.moveTo(bx + barW, by - 4); ctx.lineTo(bx + barW, by + 4);
         ctx.stroke();
         ctx.textAlign = 'left';
-        ctx.font = '11px "Courier New", monospace';
-        ctx.fillStyle = 'rgba(232,244,255,0.8)';
+        ctx.font = '11px Spectral, Georgia, serif';
+        ctx.fillStyle = 'rgba(62,48,34,0.85)';
         ctx.fillText('50 paces', bx, by - 12);
 
         // Legend
         const items = [
-            ['#ffcf5c', 'square', 'Book'],
-            ['#7fe3c8', 'triangle', 'Artifact'],
-            [null, 'hollow', 'Already collected'],
+            ['#ffcf5c', 'square', 'A book was here'],
+            ['#7fe3c8', 'triangle', 'Something was here'],
         ];
-        let ly = h - 96;
+        let ly = h - 78;
         ctx.textBaseline = 'middle';
         for (const [color, shape, text] of items) {
             const cx = bx + 6;
@@ -373,7 +341,7 @@ export class MapView {
                 ctx.strokeStyle = 'rgba(255,255,255,0.45)';
             }
             ctx.stroke();
-            ctx.fillStyle = 'rgba(232,244,255,0.8)';
+            ctx.fillStyle = 'rgba(62,48,34,0.85)';
             ctx.fillText(text, cx + 12, ly);
             ly += 18;
         }

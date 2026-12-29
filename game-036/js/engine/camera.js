@@ -1,62 +1,31 @@
 /**
- * camera.js — first-person camera state + Pointer Lock mouse-look.
- * Movement/collision is handled by game/player.js; this module only
- * owns the camera pose and raw look input.
+ * camera.js — where you are looking. Mouse under pointer lock; dragging where lock is refused or
+ * on a touch screen (see game/touch.js).
  */
-
-import { clamp } from './math.js';
+import { settings } from '../game/settings.js';
 
 export class FirstPersonCamera {
     constructor(canvas) {
-        this.canvas = canvas;
-        this.pos = [0, 1.7, 0];
-        this.yaw = 0;     // radians, 0 = looking toward -Z... actually +Z per forward calc
-        this.pitch = 0;   // radians, clamped to avoid flipping
-        this.sensitivity = 0.0022;
-        this.locked = false;
-
-        this._onMouseMove = this._onMouseMove.bind(this);
-        this._onLockChange = this._onLockChange.bind(this);
-        document.addEventListener('pointerlockchange', this._onLockChange);
+        this.canvas = canvas; this.pos = [0, 1.7, 0]; this.yaw = 0; this.pitch = 0;
+        this.locked = false; this.noLock = false; this.touch = false; this.active = false;
+        document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === canvas; });
+        document.addEventListener('pointerlockerror', () => { this.noLock = true; });
+        document.addEventListener('mousemove', (e) => {
+            if (!this.active || this.touch) return;
+            if (this.locked || (e.buttons & 1 && e.target === canvas)) this.turn(e.movementX, e.movementY, this.locked ? 0.0021 : 0.0042);
+        });
     }
-
+    turn(dx, dy, k) {
+        // Some browsers report one huge jump as the lock starts.
+        if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
+        k *= settings.get('look');
+        this.yaw += dx * k;
+        this.pitch = Math.max(-1.45, Math.min(1.45, this.pitch - dy * k));
+    }
     requestLock() {
-        if (document.pointerLockElement !== this.canvas) {
-            this.canvas.requestPointerLock();
-        }
+        if (this.touch || this.locked) return;
+        try { this.canvas.requestPointerLock()?.catch?.(() => { this.noLock = true; }); } catch { this.noLock = true; }
     }
-
-    exitLock() {
-        if (document.pointerLockElement === this.canvas) document.exitPointerLock();
-    }
-
-    _onLockChange() {
-        this.locked = document.pointerLockElement === this.canvas;
-        if (this.locked) {
-            document.addEventListener('mousemove', this._onMouseMove);
-        } else {
-            document.removeEventListener('mousemove', this._onMouseMove);
-        }
-    }
-
-    _onMouseMove(e) {
-        this.yaw += e.movementX * this.sensitivity;
-        this.pitch -= e.movementY * this.sensitivity;
-        this.pitch = clamp(this.pitch, -Math.PI / 2 + 0.05, Math.PI / 2 - 0.05);
-    }
-
-    /** Forward direction on the XZ plane (for movement, ignores pitch). */
-    forwardXZ() {
-        return [Math.sin(this.yaw), 0, -Math.cos(this.yaw)];
-    }
-
-    /** Right direction on the XZ plane. */
-    rightXZ() {
-        return [Math.cos(this.yaw), 0, Math.sin(this.yaw)];
-    }
-
-    destroy() {
-        document.removeEventListener('pointerlockchange', this._onLockChange);
-        document.removeEventListener('mousemove', this._onMouseMove);
-    }
+    exitLock() { if (document.pointerLockElement === this.canvas) document.exitPointerLock(); }
+    forwardXZ() { return [Math.sin(this.yaw), 0, -Math.cos(this.yaw)]; }
 }

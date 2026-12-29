@@ -24,7 +24,6 @@
  */
 
 import { events } from '../events.js';
-import { REGION_GROUND_COLOR } from '../world/regions.js';
 import { ISLAND_RADIUS } from '../config.js';
 
 // World units per map cell. 6 gives a ~94x94 grid over the island bounds:
@@ -45,27 +44,6 @@ export const REVEAL_RADIUS = 34;
 // pickups. Still inside REVEAL_RADIUS so a pin never lands on black.
 export const ITEM_SPOT_RADIUS = 26;
 
-// Sharpness of the region-tint blend in _blendedGroundColor(). Weights are
-// 1/(d^2)^falloff, so larger values pull each cell harder toward its own
-// region's colour and narrow the transition band.
-//
-// Tuned by measuring two things across the island at map resolution: colour
-// variety (per-channel standard deviation, i.e. "do regions still read as
-// different places") and the largest colour step between adjacent cells
-// (i.e. "how hard is the seam"). The unblended lookup scores 39 variety with a
-// 188 seam; too low a falloff trades away far too much variety for very little
-// extra seam softening:
-//
-//   falloff   variety        seam jump
-//   1.1       22  (56%)      37  (19%)
-//   1.7       29  (73%)      35  (19%)
-//   2.4       32  (83%)      46  (24%)
-//   3.5       35  (89%)      61  (33%)
-//
-// 2.4 is the knee: it keeps most of the region identity while still turning the
-// Voronoi edges into gradients, and past it the seams grow faster than the
-// variety recovers.
-const BLEND_FALLOFF = 2.4;
 
 // Fraction of the cells around a region anchor that must be revealed before
 // its name is written on the map.
@@ -242,11 +220,11 @@ export class MapState {
             // Deeper water reads darker and bluer; the shelf stays pale so the
             // beach-to-sea transition is legible.
             const depth = Math.min(1, -h / 6);
-            r = 96 - depth * 62;
-            g = 150 - depth * 84;
-            b = 186 - depth * 52;
+            // Fading out into bare paper, as on an old chart.
+            r = 122 + depth * 60; g = 164 + depth * 22; b = 168 - depth * 4;
         } else {
-            const base = this._blendedGroundColor(wx, wz);
+            // The same colours you walk on, so trails and streams show up too.
+            const base = this.world.land.colorAt(wx, wz);
             // Light from the north-west, the usual cartographic convention, so
             // slopes facing up-left brighten and the opposite faces darken.
             const n = hm.normalAt(wx, wz, MAP_CELL * 0.6);
@@ -258,54 +236,6 @@ export class MapState {
         return (Math.max(0, Math.min(255, r | 0)) << 16)
              | (Math.max(0, Math.min(255, g | 0)) << 8)
              |  Math.max(0, Math.min(255, b | 0));
-    }
-
-    /**
-     * Region tint at (x,z), softened across region borders.
-     *
-     * regionAt() is a hard nearest-seed lookup, which is right for the 3D world
-     * — ground triangles are small, and vegetation and relief hide the seams.
-     * Seen from above at map scale those seams become the straight edges of the
-     * Voronoi cells, and the island reads as a political map of flat-coloured
-     * territories rather than as terrain.
-     *
-     * Blending the nearest few seeds by inverse distance dissolves the borders
-     * into gradients while leaving each region's core at its own colour. The
-     * exponent sets the sharpness: high enough that a region still reads as
-     * itself, low enough that the boundary is a transition rather than a line.
-     *
-     * The per-quad noise, altitude and slope modifiers still come from
-     * groundColorAt(), so the map keeps agreeing with the ground underfoot.
-     */
-    _blendedGroundColor(x, z) {
-        const rm = this.world.regionMap;
-        // Ask groundColorAt for the full treatment at this point, then re-tint it
-        // by the difference between the blended base and the hard base. This
-        // keeps every modifier (noise, hillside greying, bare-earth slopes)
-        // without duplicating any of it here.
-        const exact = rm.groundColorAt(x, z);
-        const hard = REGION_GROUND_COLOR[rm.regionAt(x, z)];
-        if (!hard) return exact;
-
-        let wr = 0, wg = 0, wb = 0, wsum = 0;
-        for (const p of rm.points) {
-            const dx = p.x - x, dz = p.z - z;
-            const d2 = dx * dx + dz * dz;
-            const base = REGION_GROUND_COLOR[p.type];
-            if (!base) continue;
-            // +1 guards the singularity at a seed point itself.
-            const w = 1 / Math.pow(d2 + 1, BLEND_FALLOFF);
-            wr += base[0] * w; wg += base[1] * w; wb += base[2] * w; wsum += w;
-        }
-        if (wsum === 0) return exact;
-
-        // exact - hard is everything groundColorAt added on top of the flat
-        // region colour; carry it over onto the blended base.
-        return [
-            wr / wsum + (exact[0] - hard[0]),
-            wg / wsum + (exact[1] - hard[1]),
-            wb / wsum + (exact[2] - hard[2]),
-        ];
     }
 
     // ---------- item annotations ----------
@@ -426,7 +356,7 @@ export class MapState {
                     name: reg.name,
                     // Plain text rather than a map emoji: U+1F5FA has patchy font
                     // coverage and falls back to a tofu box on some systems.
-                    label: 'MAPPED — ' + reg.name,
+                    label: reg.name,
                 });
             }
         }

@@ -1,105 +1,29 @@
 /**
- * ui.js — DOM HUD bindings. All HUD markup lives as fixed-position DOM
- * elements in index.html; this module just wires them to game state.
+ * ui.js — the few words that appear over the island, and leave again: a place's name as you arrive,
+ * what you just picked up, a hint while you are new. Nothing stays on screen while you walk.
  */
-
-import { state } from './state.js';
 import { events } from './events.js';
-
-let $region, $books, $artifacts, $carried, $prompt, $toast, $lockHint, $complete;
-let $objective, $objectiveText;
-let $toastTimer;
+const $ = (id) => document.getElementById(id);
+let timers = {};
+const show = (id, ms) => { const e = $(id); e.classList.add('on'); clearTimeout(timers[id]); if (ms) timers[id] = setTimeout(() => e.classList.remove('on'), ms); };
+const hide = (id) => { $(id).classList.remove('on'); };
 
 export function initUI() {
-    $region = document.getElementById('region-label');
-    $books = document.getElementById('books-count');
-    $artifacts = document.getElementById('artifacts-count');
-    $carried = document.getElementById('carried-line');
-    $prompt = document.getElementById('interact-prompt');
-    $toast = document.getElementById('toast');
-    $lockHint = document.getElementById('lock-hint');
-    $complete = document.getElementById('complete-overlay');
-    $objective = document.getElementById('hud-objective');
-    $objectiveText = document.getElementById('hud-objective-text');
-
-    _render();
-
-    events.on('progressChanged', _render);
-    events.on('regionEntered', (name) => {
-        if ($region) $region.textContent = _prettyRegion(name);
-    });
-    events.on('itemCollected', ({ kind, name }) => {
-        const where = kind === 'book' ? 'the library' : 'the museum';
-        showToast(`${kind === 'book' ? '📖' : '🏺'} ${name} — carry it to ${where}`);
-    });
-    events.on('gameComplete', () => {
-        if ($complete) $complete.classList.remove('hidden');
-    });
+    events.on('itemCollected', ({ kind, name, lore }) => card(name, lore, kind === 'book' ? 'A book' : 'Something kept'));
+    events.on('itemsDeposited', ({ kind, items }) => card(items.length === 1 ? items[0].name : `${items.length} ${kind === 'book' ? 'books' : 'things'}`, kind === 'book' ? (items.length === 1 ? 'Back on the shelf, spine out.' : 'Back on the shelf, spines out.') : items.length === 1 ? 'On its plinth, under the whale.' : 'Each on its own plinth, under the whale.', 'Home again'));
+    events.on('gameComplete', () => setTimeout(() => card('Everything is where it belongs', 'The shelves are full and the plinths are taken. The lamps stay on. There is no need to hurry off.', 'The island', 14000), 6500));
 }
-
-/**
- * The one-line "what am I doing" readout under the collection counters.
- *
- * Pushed in by whoever owns the quest log rather than pulled from it, so ui.js
- * stays a pure view over events and does not have to import the quest module —
- * the HUD should not need to know that quests have tracks or predicates.
- */
-export function setObjective(text) {
-    if (!$objective || !$objectiveText) return;
-    if (text) {
-        $objectiveText.textContent = text;
-        $objective.classList.remove('hidden');
-    } else {
-        $objective.classList.add('hidden');
-    }
+export function card(title, text, kicker = '', ms = 9000) { $('found').classList.toggle('long', (text || '').length > 140); $('found-kicker').textContent = kicker; $('found-name').textContent = title; $('found-lore').textContent = text || ''; show('found', ms); window.A11Y?.announce(`${title}. ${text || ''}`); }
+export function hideCard() { hide('found'); }
+export function place(name, sub = '') { $('place-name').textContent = name; $('place-sub').textContent = sub; show('place', 4600); window.A11Y?.announce(name); }
+export function hint(text, ms = 6500) { if (!text) { hide('hint'); return; } $('hint').textContent = text; show('hint', ms); }
+let signText = '';
+/** Boards of a signpost, as [arrow, place] pairs, or null. */
+export function setSign(ways) {
+    const t = ways ? ways.map((w) => w.join(' ')).join('|') : ''; if (t === signText) return; signText = t;
+    if (!ways) { hide('sign'); return; }
+    $('sign').replaceChildren(...ways.map(([a, n]) => { const d = document.createElement('div'), i = document.createElement('i'); i.textContent = a; d.append(i, n); return d; })); show('sign');
 }
-
-function _prettyRegion(name) {
-    const map = {
-        shore: 'The Shore', forest: 'The Forest', cave: 'The Cave',
-        lighthouse: 'The Lighthouse', cemetery: 'The Cemetery', garden: 'The Garden',
-        ruins: 'Ancient Ruins', library: 'The Library', museum: 'The Museum',
-        meadow: 'The Meadow',
-    };
-    return map[name] || name;
-}
-
-function _render() {
-    if ($books) $books.textContent = `${state.booksShelved} / ${state.booksTotal}`;
-    if ($artifacts) $artifacts.textContent = `${state.artifactsDisplayed} / ${state.artifactsTotal}`;
-
-    if ($carried) {
-        const b = state.carriedBooks, a = state.carriedArtifacts;
-        if (b === 0 && a === 0) {
-            $carried.classList.add('hidden');
-        } else {
-            const parts = [];
-            if (b > 0) parts.push(`${b} book${b > 1 ? 's' : ''}`);
-            if (a > 0) parts.push(`${a} artifact${a > 1 ? 's' : ''}`);
-            $carried.textContent = `Carrying ${parts.join(' + ')}`;
-            $carried.classList.remove('hidden');
-        }
-    }
-}
-
-export function showToast(text) {
-    if (!$toast) return;
-    $toast.textContent = text;
-    $toast.classList.add('visible');
-    clearTimeout($toastTimer);
-    $toastTimer = setTimeout(() => $toast.classList.remove('visible'), 2800);
-}
-
-export function setPrompt(text) {
-    if (!$prompt) return;
-    if (text) {
-        $prompt.textContent = text;
-        $prompt.classList.remove('hidden');
-    } else {
-        $prompt.classList.add('hidden');
-    }
-}
-
-export function setLockHintVisible(visible) {
-    if ($lockHint) $lockHint.classList.toggle('hidden', !visible);
-}
+let promptText = null;
+export function setPrompt(text) { if (text === promptText) return; promptText = text; if (text) { $('prompt').textContent = text; show('prompt'); } else hide('prompt'); }
+export function showToast(text) { hint(text, 4500); }

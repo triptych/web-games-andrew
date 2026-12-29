@@ -18,7 +18,7 @@
 import { MapView } from './mapview.js';
 import { events } from '../events.js';
 import { state } from '../state.js';
-import { showToast } from '../ui.js';
+import { settings } from './settings.js';
 
 // Minimap crop half-width in world units: close enough that the ~150px canvas
 // shows individual cells and the player's own trail, wide enough to see the
@@ -38,6 +38,7 @@ export class MapUI {
         // True while the map is the reason pointer lock is off, so main.js can
         // tell an intentional release from the player hitting Esc.
         this.suppressLockHint = false;
+        this.enabled = false;          // set once the walk begins
 
         this.$full = document.getElementById('map-panel');
         this.$fullCanvas = document.getElementById('map-canvas');
@@ -51,6 +52,7 @@ export class MapUI {
         window.addEventListener('resize', () => this._resize());
 
         document.addEventListener('keydown', (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
             if (e.code === 'KeyM') {
                 e.preventDefault();
                 this.toggle();
@@ -61,10 +63,9 @@ export class MapUI {
 
         events.on('mapExplored', ({ fraction }) => {
             if (this.$progress) {
-                this.$progress.textContent = Math.round(fraction * 100) + '% charted';
+                this.$progress.textContent = Math.round(fraction * 100) + '% walked';
             }
         });
-        events.on('mapAnnotation', ({ label }) => showToast(label));
     }
 
     /**
@@ -95,7 +96,7 @@ export class MapUI {
     }
 
     open() {
-        if (this.isOpen || state.isComplete) return;
+        if (this.isOpen || !this.enabled) return;
         this.isOpen = true;
         this.suppressLockHint = true;
         if (this.$full) this.$full.classList.remove('hidden');
@@ -138,8 +139,9 @@ export class MapUI {
                 );
             }
         } else {
-            if (this.$mini) this.$mini.classList.remove('hidden');
-            if (this._miniCtx) {
+            const show = this.enabled && settings.get('minimap');
+            if (this.$mini) this.$mini.classList.toggle('hidden', !show);
+            if (show && this._miniCtx) {
                 this.view.draw(
                     this._miniCtx, this.$mini._cssW, this.$mini._cssH,
                     this.camera, { mode: 'mini', viewRadius: MINI_VIEW_RADIUS },
