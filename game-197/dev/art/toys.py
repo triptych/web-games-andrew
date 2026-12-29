@@ -20,10 +20,11 @@ def spread(c, w, n):
     return c, w
 
 # What the painting never shows: the back, in bands from the feet (-0.5) to the top (0.5), each one flat colour. all: the front takes it too
-FLOW = {'ghost': 0}       # this one already lines up with its painting
+FLOW = {'ghost': 0, 'bear': 0, 'frog': 0, 'fox': 0, 'yeti': 0}       # these already line up with their paintings
+NEAR = {'frog': 0.16, 'yeti': 0.09}     # how far behind the front skin still counts as front
 BACK = {
-    'hen': [(-.345, -.215, (250, 240, 228), 'all'), (-.215, .16, (243, 150, 176)), (.16, .41, (250, 246, 240)), (.41, .5, (240, 140, 170))], 'bear': [(-.3, .345, (110, 54, 28)), (.36, .5, (72, 104, 58))], 'frog': [(-.27, .3, (58, 128, 48)), (.31, .5, (214, 182, 122))],
-    'fox': [(-.37, -.25, (246, 164, 204)), (-.25, -.13, (234, 124, 38)), (-.13, -.05, (218, 208, 238)), (-.05, -.025, (250, 208, 70)), (-.025, .175, (150, 72, 190)), (.175, .5, (236, 126, 40))], 'yeti': [(-.35, .115, (238, 241, 247)), (.115, .195, (176, 40, 44)), (.195, .5, (238, 241, 247))],
+    'hen': [(-.345, -.215, (250, 240, 228), 'all'), (-.215, .16, (243, 150, 176)), (.16, .41, (250, 246, 240)), (.41, .5, (240, 140, 170))], 'bear': [(-.3, .35, (124, 66, 40)), (.35, .5, (76, 138, 88))], 'frog': [(-.34, .42, (84, 150, 66)), (.42, .5, (214, 176, 110))],
+    'fox': [(-.4, -.3, (244, 242, 246)), (-.3, -.23, (240, 160, 184)), (-.23, -.195, (228, 104, 34)), (-.195, -.115, (244, 242, 246)), (-.115, .08, (134, 62, 186)), (.08, .335, (232, 108, 36)), (.335, .385, (38, 160, 160)), (.385, .5, (232, 108, 36))], 'yeti': [(-.34, .015, (240, 241, 244)), (.015, .12, (168, 36, 44)), (.12, .5, (240, 241, 244))],
     'octopus': [(-.3, .27, (238, 142, 160)), (.27, .345, (84, 190, 214)), (.345, .5, (238, 142, 160))], 'mouse': [(-.27, -.09, (240, 236, 228)), (-.09, -.055, (240, 134, 44)), (-.055, .1, (240, 236, 228)), (.1, .135, (190, 194, 204)), (.135, .5, (150, 150, 160))],
     'cat': [(-.37, .075, (249, 246, 240)), (.075, .115, (190, 34, 38)), (.115, .5, (249, 246, 240))], 'ghost': [(-.5, -.45, (190, 134, 204), 'all'), (-.45, .0, (202, 150, 214)), (.0, .27, (247, 245, 242)), (.27, .5, (208, 158, 220))],
 }
@@ -64,7 +65,8 @@ for k in 'hen bear frog fox yeti octopus ghost mouse dragon cat'.split():
     dis = cv2.DISOpticalFlow_create(cv2.DISOPTICAL_FLOW_PRESET_MEDIUM); dis.setFinestScale(1); dis.setVariationalRefinementAlpha(40); fl = dis.calc(prep(B, bm), prep(A, am), None); wm = cv2.GaussianBlur(bm.astype(np.float32), (0, 0), 5); fl = fl * FLOW.get(k, 1); fl = cv2.GaussianBlur(fl * bm[..., None], (0, 0), 5) / np.maximum(wm, .05)[..., None]
     ix = np.clip(px[:, 0].astype(int), 0, W - 1); iy = np.clip(px[:, 1].astype(int), 0, R - 1); F = fl[iy, ix]; uv = np.stack([(px[:, 0] + F[:, 0]) / W, 1 - (px[:, 1] + F[:, 1]) / R], 1)
     # how far to trust the painting: seen from the front, and facing it
-    near = cv2.erode(np.where(bm, Z, 9).astype(np.float32), np.ones((5, 5))); see = P[:, 2] > near[iy, ix] - 0.05; w = np.clip((np.abs(N[:, 2]) - 0.1) / 0.25, 0, 1) * see
+    near = cv2.erode(np.where(bm, Z, 9).astype(np.float32), np.ones((5, 5))); see = P[:, 2] > near[iy, ix] - NEAR.get(k, 0.05); w = np.clip((np.abs(N[:, 2]) - 0.1) / 0.25, 0, 1) * see
+    if FLOW.get(k, 1) == 0: w = w * cv2.erode(am.astype(np.uint8), np.ones((13, 13) if k == 'frog' else (5, 5)))[np.clip(((1 - uv[:, 1]) * R).astype(int), 0, R - 1), np.clip((uv[:, 0] * W).astype(int), 0, W - 1)]      # off the edge of the painting there is nothing to use
     E = np.vstack([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); E = np.vstack([E, E[:, ::-1]])
     def around(v): s = np.zeros((len(P),) + v.shape[1:]); c = np.zeros(len(P)); np.add.at(s, E[:, 0], v[E[:, 1]]); np.add.at(c, E[:, 0], 1); return s, c
     # close small holes in what counts as seen, or the two kinds of paint meet in ragged patches
@@ -86,9 +88,10 @@ for k in 'hen bear frog fox yeti octopus ghost mouse dragon cat'.split():
     for lo2, hi2, c2, *o2 in BACK.get(k, []):
         y = P[:, 1]; band = np.clip((y - lo2) / .012 + .5, 0, 1) * np.clip((hi2 - y) / .012 + .5, 0, 1); m = band * (1.0 if o2 else 1 - w)
         if not o2: m = m * (N[:, 2] < .45)
+        if k == 'yeti' and c2[1] < 90: m = m * (np.abs(P[:, 0]) < .2)
         if k == 'mouse': m = m * ~red                                              # the rocket
         if k == 'fox': m = m * ~((P[:, 2] < -.1) & (y < .08))                      # the tail
-        if k == 'fox' and c2[2] > 180: m = m * ~((np.abs(P[:, 0]) > .17) & (y < .03))   # and the paws
+        if k == 'fox' and c2[2] > 180: m = m * ~((np.abs(P[:, 0]) > .215) & (y < .0))   # and the paws
         col = col * (1 - m[:, None]) + np.array(c2) * m[:, None]
         if o2: w = np.where(m > .5, .0, w)
     # and lone specks of painting in an unseen patch, or the other way round, go with their neighbours

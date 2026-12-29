@@ -50,6 +50,7 @@ Most games in this repo were built by a single large model working through the w
 - **Measure where a ball spends its time.** Averages looked fine while one board held the ball on a ledge for seven seconds. A histogram of ball positions and the longest rest in one place found five such ledges in a minute; now it is a test.
 - **Check generated harmony against the tune.** A fixed third on every chord clashed with the melody on most songs and nobody could hear it here. Twenty lines that count semitone clashes found it, and the same score now picks the chords.
 - **A transparent mesh that fades still writes depth.** Rails at 10% opacity cut slashes through every token icon behind them. `depthWrite: false`.
+- **If a generated face looks wrong, change the painting, not the shader.** Four of ten toys kept smeared faces through three rounds of clever projection. Repainting them as smooth, solid vinyl with wide-set eyes, and re-sculpting from that, fixed them in one go.
 - **Let the player start the show.** The toys did their trick by themselves on random cells: pretty, but nothing to decide. Now a full one waits to be pointed at something.
 - **Clearing a tween list leaves its props on screen.** Whatever a tween shows must also be hidden when the scene is reset.
 - **Generated meshes often have a second, inner skin.** Drawn double-sided it pokes through in dark specks. Draw front faces only. Paint what the picture never showed in flat bands by height (`BACK` in `game-197/dev/art/toys.py`).

@@ -23,7 +23,7 @@ const BUILD = {
         put(g, cylG(), plastic(0x2a2438), [0, 0, 0.08], [0.44, 0.16, 0.44], [Math.PI / 2, 0, 0]); for (let i = 0; i < 4; i++) put(g, torusG(0.12), plastic(0xd07a3a, { metal: 0.9, rough: 0.3 }), [0, 0, 0.18 + i * 0.08], [0.28, 0.28, 0.4]); o.core = put(g, cylG(), chrome(), [0, 0, 0.36], [0.2, 0.5, 0.2], [Math.PI / 2, 0, 0]); o.core.castShadow = true;
         o.leds = Array.from({ length: 4 }, (_, i) => { const a = Math.PI / 4 + i * Math.PI / 2, m = lampMat(0x3ae0ff); put(g, sphereG(), m, [Math.cos(a) * 0.38, Math.sin(a) * 0.38, 0.19], 0.075); return m; });
     },
-    D(g, o, hues) { put(g, slab(box(0.9, 0.3, 0.08), 0.03, 0.03, 1), plastic(0x120e1c), [0, 0, 0.02]); o.block = group(g, [0, 0, 0.05]); put(o.block, slab(box(0.74, 0.74, 0.12), 0.34, 0.05), plastic(hues[0])).castShadow = true; put(o.block, new THREE.CircleGeometry(0.31, 28), new THREE.MeshStandardMaterial({ map: bullTex(), roughness: 0.4 }), [0, 0, 0.40]); o.M = lampMat(hues[1]); o.arrow = put(g, slab(poly(3, 0.16, 0.2, 0), 0.03, 0.02, 1), o.M, [0, 0, 0.08]); },
+    D(g, o, hues) { put(g, slab(box(0.9, 0.3, 0.08), 0.03, 0.03, 1), plastic(0x120e1c), [0, 0, 0.02]); o.block = group(g, [0, 0, 0.05]); put(o.block, slab(box(0.74, 0.74, 0.12), 0.34, 0.05), plastic(hues[0])).castShadow = true; put(o.block, new THREE.CircleGeometry(0.31, 28), new THREE.MeshStandardMaterial({ map: bullTex(), roughness: 0.4 }), [0, 0, 0.40]); o.back = put(g, slab(box(0.86, 0.86, 0.12), 0.02, 0.02, 1), lampMat(hues[1]), [0, 0, 0.01]); o.M = lampMat(hues[1]); o.arrow = put(g, slab(poly(3, 0.16, 0.2, 0), 0.03, 0.02, 1), o.M, [0, 0, 0.08]); },
 };
 BUILD.E = (g, o, hues) => BUILD.D(g, o, [hues[1], hues[2] ?? hues[0]]);
 
@@ -36,10 +36,10 @@ export class Gadgets {
         for (const i in this.at) {
             const o = this.at[i]; o.hit = Math.max(0, o.hit - dt * 3.6); const h = o.hit;
             if (o.k === 'B') { o.ring.position.z = 0.42 - 0.26 * Math.sin(Math.min(1, h * 1.4) * Math.PI); o.cap.scale.setScalar(1 + h * 0.22); o.M.emissiveIntensity = 0.18 + h * 1.7 + 0.08 * Math.sin(time * 3 + +i); }
-            else if (o.k === 'S') { o.v *= Math.exp(-dt * 1.7); o.spin += o.v * dt; if (Math.abs(o.v) < 0.7) o.spin += (Math.round(o.spin / Math.PI) * Math.PI - o.spin) * Math.min(1, dt * 6); o.fan.rotation.x = o.spin; }
-            else if (o.k === 'H') { o.ball.visible = !!o.n; o.M.emissiveIntensity = o.n ? 0.9 + 0.6 * Math.sin(time * 9) : 0.15 + h; }
+            else if (o.k === 'S') { o.v *= Math.exp(-dt * 1.7); o.spin += o.v * dt; if (Math.abs(o.v) < 0.7) o.spin += (Math.round(o.spin / Math.PI) * Math.PI - o.spin) * Math.min(1, dt * 6); o.fan.rotation.x = o.spin; const v = Math.abs(o.v); o.blur ??= (() => { const b = put(o.g, planeG(), new THREE.MeshBasicMaterial({ color: 0xffd23a, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), [0, 0, 0.5], [0.66, 0.8, 1]); return b; })(); o.blur.material.opacity = Math.min(0.55, v * 0.016); o.fast = v; }
+            else if (o.k === 'H') { o.ball.visible = !!o.n || h > 0; o.ball.position.z = o.n ? 0.12 : 0.12 + Math.sin(h * 3.14) * 1.6; if (o.n) o.g.position.x += (Math.sin(time * 40) * 0.012); o.M.emissiveIntensity = o.n ? 0.9 + 0.6 * Math.sin(time * 9) : 0.15 + h * 2; }
             else if (o.k === 'M') { const r = o.n >= 4; o.leds.forEach((m, k) => { m.emissiveIntensity = o.n > k ? (r ? 1.1 + 0.8 * Math.sin(time * 9) : 1) : 0.03; }); o.core.scale.y = 0.5 + (r ? 0.08 * Math.sin(time * 9) : 0) + h * 0.2; }
-            else { o.down += ((o.n ? 1 : 0) - o.down) * Math.min(1, dt * 16); o.block.scale.z = Math.max(0.03, 1 - o.down); o.block.scale.x = o.block.scale.y = 1 - o.down * 0.12; o.block.visible = o.down < 0.96; o.M.emissiveIntensity = 0.6 + 0.6 * Math.sin(time * 5) + h; o.arrow.visible = !o.block.visible; }
+            else { o.down += ((o.n ? 1 : 0) - o.down) * Math.min(1, dt * 16); o.block.scale.z = Math.max(0.03, 1 - o.down); o.block.scale.x = o.block.scale.y = 1 - o.down * 0.12; o.block.visible = o.down < 0.96; o.M.emissiveIntensity = 0.6 + 0.6 * Math.sin(time * 5) + h; o.arrow.visible = !o.block.visible; o.block.rotation.x = -o.down * 0.9; o.back.material.emissiveIntensity = o.n ? 0.75 + 0.35 * Math.sin(time * 4 + +i) + h * 2 : 0.04; }
         }
     }
 }

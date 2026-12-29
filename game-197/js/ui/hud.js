@@ -1,3 +1,4 @@
+import { FOR } from '../view/toys.js';
 // The controls and counters round the machine, and the big words that cross it. Reads the view's counters, never the game's future.
 import { $ } from '../../../lib/core/dom.js';
 import { BALLS, COMBOS } from '../config.js';
@@ -22,7 +23,7 @@ export class Hud {
     /** The combo ladder: how far this combo has loaded the next ball. */
     ladder(n, combo = 0) { const nx = COMBOS[n - 1], t = nx ? (combo ? `Combo ${combo} of ${nx.at}` : `Combo ${nx.at} for X${n + 1}`) : 'Fully loaded'; if (t !== this.lt) { this.lt = t; $('s-next').textContent = t; } if (n === this.ln) return; const up = n > (this.ln || 1); this.ln = n; [...$('s-load').children].forEach((e, i) => { e.className = i + 2 <= n ? (up && i + 2 === n ? 'on pop' : 'on') : ''; }); }
     /** During a run on a phone: how near the next jackpot is, and what to shoot. */
-    shoot(G, m) { const R = G.run, n = G.shots % 3, big = ['Jackpot', 'Super jackpot', 'Wizard'][Math.floor((G.shots % 9) / 3)], N = { L: 'left', R: 'right', C: 'the bridge', O: 'the orbit', T: m.toy.name.split(' ').pop() }, hot = R.party > 0, k = `${n}|${R.lit}|${big}|${R.x}|${hot}`; if (k === this.sk) return; this.sk = k; $('s-shoot').innerHTML = `<b>${big}</b>${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<small>${hot ? 'All lit! Mix them for double' : `Shoot ${[...R.lit].map((c) => N[c]).join(' or ')}`}</small>${R.x > 1 ? `<em>Ball X${R.x}</em>` : ''}`; }
+    shoot(G, m) { const R = G.run, n = G.shots % 3, big = ['Jackpot', 'Super jackpot', 'Wizard'][Math.floor((G.shots % 9) / 3)], N = { L: 'left', R: 'right', C: 'the bridge', O: 'the orbit', T: m.toy.name.split(' ').pop() }, hot = R.party > 0, k = `${n}|${R.lit}|${big}|${R.x}|${hot}`; if (k === this.sk) return; this.sk = k; { const f = $('s-face'), src = `art/toppers/${FOR[m.id]}.webp`; if (f.dataset.s !== src) { f.dataset.s = src; f.src = src; } f.hidden = false; f.classList.toggle('lit', hot || R.lit.includes('T')); } $('s-shoot').innerHTML = `<b>${big}</b>${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<small>${hot ? 'All lit! Mix them for double' : `Shoot ${[...R.lit].map((c) => N[c]).join(' or ')}`}</small>${R.x > 1 ? `<em>Ball X${R.x}</em>` : ''}`; }
     /** The tilt warnings left, on both nudge buttons, while the ball is out. */
     tilts(n) { if (n === this.tn) return; this.tn = n; for (const b of [$('btn-nudge'), $('btn-nudge-r')]) b.querySelector('em').textContent = '●'.repeat(Math.max(0, 3 - n)); }
     explain(sec) { clearTimeout(this.exT); $('mission').classList.add('say'); this.exT = setTimeout(() => $('mission').classList.remove('say'), sec * 1000); }

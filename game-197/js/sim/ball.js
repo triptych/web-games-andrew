@@ -78,13 +78,15 @@ function seg(b, x0, y0, x1, y1, r, e, wx = 0, wy = 0, w = 0, kick = 0) {
 }
 /** What a run's points are multiplied by: the playfield, and the combo that loaded the ball. */
 const px = (G) => G.pfx * G.run.x;
+/** Lit shots are worth more on the later machines, where the flippers help less with the aim. */
+const brave = (G) => 1 + 2.6 * (1 - help(G));
 /** An aimed shot: left ramp, right ramp or the toy. The lit one builds towards a jackpot, and the count carries over from one run to the next. */
 function shot(G, k) {
     const R = G.run, lit = R.party > 0 || R.lit.includes(k); if (!lit) { add(G, SHOTS.dim * px(G)); emit(G, 'shot', { k, lit, n: G.shots }); return; }
     // the one just made goes out and the dark one comes on, so there is always more than one thing to aim at
     R.shots++; R.drop = R.drop || 0.35; // after the first Wizard of a game an insert takes two shots to fill, then three
-    G.sub = (G.sub || 0) + 1; const step = 1 + Math.min(2, G.wizards || 0), filled = G.sub >= step; if (filled) { G.sub = 0; G.shots = G.shots % 9 + 1; } R.quick = R.quickT > 0 ? R.quick + 1 : 1; R.quickT = SHOTS.quick; const sweet = R.sweet > 0 ? 2 : 1, pts = add(G, SHOTS.value * (1 + G.shots / 3) * Math.min(4, R.quick) * sweet * (R.party > 0 && k !== R.last ? 2 : 1) * px(G)), J = filled ? SHOTS[G.shots] : null, all = shotsOf(G); if (R.party > 0) R.lit = all.join(''); else if (all.length > 2) R.lit = all.filter((x) => x !== k).join(''); emit(G, 'shot', { k, lit, n: G.shots, pts, next: R.lit, quick: R.quick, sweet }); R.sweet = 0; R.last = k; if (R.party > 0) R.partied = (R.partied || 0) + 1;
-    if (J) { const p = add(G, SHOTS.jackpot * J[2] * sweet * px(G)); emit(G, 'call', { name: J[0], say: J[1], tier: J[2], pts: p, combo: G.shots, run: true, shot: true }); note(G, 'jackpot'); if (G.shots === 9) { G.wizards = (G.wizards || 0) + 1; R.party = 15; R.lit = all.join(''); emit(G, 'party', {}); } }
+    G.sub = (G.sub || 0) + 1; const step = 1 + Math.min(2, G.wizards || 0), filled = G.sub >= step; if (filled) { G.sub = 0; G.shots = G.shots % 9 + 1; } R.quick = R.quickT > 0 ? R.quick + 1 : 1; R.quickT = SHOTS.quick; const sweet = R.sweet > 0 ? 2 : 1, pts = add(G, SHOTS.value * brave(G) * (1.4 + G.shots / 3) * Math.min(4, R.quick) * sweet * (R.party > 0 && k !== R.last ? 2 : 1) * px(G)), J = filled ? SHOTS[G.shots] : null, all = shotsOf(G); if (R.party > 0) R.lit = all.join(''); else if (all.length > 2) R.lit = all.filter((x) => x !== k).join(''); emit(G, 'shot', { k, lit, n: G.shots, pts, next: R.lit, quick: R.quick, sweet }); R.sweet = 0; R.last = k; if (R.party > 0) R.partied = (R.partied || 0) + 1;
+    if (J) { const p = add(G, SHOTS.jackpot * brave(G) * J[2] * sweet * px(G)); emit(G, 'call', { name: J[0], say: J[1], tier: J[2], pts: p, combo: G.shots, run: true, shot: true }); note(G, 'jackpot'); if (G.shots === 9) { G.wizards = (G.wizards || 0) + 1; R.party = 15; R.lit = all.join(''); emit(G, 'party', {}); } }
 }
 function hitToy(G, b) {
     const R = G.run, m = rule(G), T = toyAt(G); if (!R.free) { G.toy.fed += 2; feed(G); } add(G, 10000 * px(G)); R.toy++; emit(G, 'toyhit', { x: b.x, y: b.y, n: R.toy }); if (R.zone) shot(G, 'T');
@@ -103,14 +105,16 @@ function refill(G, dt) {
 }
 /** The ball goes through a token and takes it with it. */
 function plough(G, b, i, nx) {
-    const R = G.run, m = rule(G); R.hits++; if (i === R.mark && R.markT > 0) { R.mark = -1; emit(G, 'marked', { i }); shot(G, R.lit[0]); } add(G, SCORE.ball * (1 + Math.floor(R.hits / 8)) * px(G)); if (b.power > 0) { b.pierce++; emit(G, 'pierce', { n: b.pierce, i }); if (b.pierce >= 9 && !(b.star > 0)) b.power = 0; } else { b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; } if (m.trick === 'snowball') b.r = Math.min(0.31, b.r + 0.006);
+    const R = G.run, m = rule(G); R.hits++; if (i === R.mark && R.markT > 0) { R.mark = -1; emit(G, 'marked', { i }); shot(G, R.lit[0]); } add(G, SCORE.ball * (1 + Math.min(4, Math.floor(R.hits / 12))) * px(G)); if (b.power > 0) { b.pierce++; emit(G, 'pierce', { n: b.pierce, i }); if (b.pierce >= 9 && !(b.star > 0)) b.power = 0; } else { b.vx = b.vx * BALL.drag + nx * 0.45; b.vy *= BALL.drag; } if (m.trick === 'snowball') b.r = Math.min(0.31, b.r + 0.006);
     const seeds = [[i, 0]]; if (b.hot > 0) for (const j of around(i)) if (open(G, j) && G.cells[j] && G.cells[j].k !== 'egg') { seeds.push([j, 0.04]); R.hits++; if (j === R.mark && R.markT > 0) { R.mark = -1; emit(G, 'marked', { i: j }); shot(G, R.lit[0]); } } wave(G, seeds, { by: 'ball' });
 }
 
 /** How far a flipper helps with the aim: a lot on the first machines, less on the later ones, least in wizard mode. */
 export const help = (G) => (G.mod === 'wizard' ? 0.45 : [1, 1, 1, 0.9, 0.85, 0.8, 0.75, 0.75, 0.75, 0.7][MACHINES.findIndex((m) => m.id === G.m)] ?? 1);
+/** The angle from a ball to a shot, for a flipper on side q. */
+export const bearing = (G, b, q, k) => { const T = toyAt(G), r = k === 'T' ? [T.x, T.y] : k === 'O' ? [q < 0 ? 0.4 : W - 0.4, H + 0.5] : [ramps(G).find((x) => x[1] === k)?.[0] ?? 3.5, H + 0.2]; return Math.atan2(-q * (r[0] - b.x), b.y - r[1]); };
 /** Where each part of a flipper sends the ball, as angles from straight up towards the far side. u: 0 at the pivot, 1 at the tip. */
-function heading(G, b, q, u) {
+export function heading(G, b, q, u) {
     const to = (x, y) => Math.atan2(-q * (x - b.x), b.y - y), T = toyAt(G), R = ramps(G), own = q < 0 ? R[0] : R[R.length - 1], far = q < 0 ? R[R.length - 1] : R[0], t = to(T.x, T.y), side = q < 0 ? 0.4 : W - 0.4;
     const P = own === far ? [[0, -0.08], [0.32, t], [0.72, to(own[0], H + 0.2)], [1, 0.95]] : [[0, rule(G).low === 'orbit' ? to(side, H + 0.5) : to(own[0], H + 0.2) - 0.14], [rule(G).low === 'orbit' ? 0.12 : 0.01, rule(G).low === 'orbit' ? to(side, H + 0.5) : to(own[0], H + 0.2) - 0.14], [0.26, to(own[0], H + 0.2)], [0.5, t], [0.78, to(far[0], H + 0.2)], [1, to(far[0], H + 0.2) + 0.14]];
     for (let i = 1; i < P.length; i++) if (u <= P[i][0]) { const [u0, a0] = P[i - 1], [u1, a1] = P[i]; let k = (u - u0) / (u1 - u0); k = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) ** 2; const h = help(G); return (a0 + (a1 - a0) * k) * h + (-0.14 + u * 1.02) * (1 - h); } return P[P.length - 1][1];
@@ -120,7 +124,7 @@ function heading(G, b, q, u) {
  * at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak, so timing beats mashing.
  */
 function flipHit(G, b, p, q, L, s) {
-    const F = G.flip, R = G.run, h = F['h' + s], clean = h < 0.35 && F['a' + s] > 0, u = Math.max(0, Math.min(1, ((p.x - b.x) * q / L - 0.3) / 0.62)), v = Math.hypot(b.vx, b.vy), a = heading(G, b, q, u) + (G.rng() - 0.5) * (0.06 + F['h' + s] * 0.9), pow = h > 0.55 ? 6.4 : Math.min(BALL.max, Math.max(v, 13.5)) * (1 - 0.35 * h); F['a' + s] = 0; if (clean) { b.power = 0.95; b.pierce = 0; R.sweet = 4; R.cleans = (R.cleans || 0) + 1; emit(G, 'clean', { s, x: b.x, y: b.y, n: R.cleans }); }
+    const F = G.flip, R = G.run, h = F['h' + s], clean = h < 0.35 && F['a' + s] > 0, u = Math.max(0, Math.min(1, ((p.x - b.x) * q / L - 0.3) / 0.62)), v = Math.hypot(b.vx, b.vy), a = heading(G, b, q, u) + (G.rng() - 0.5) * (0.06 + F['h' + s] * 0.9), pow = h > 0.55 ? 6.4 : Math.min(BALL.max, Math.max(v, 13.5)) * (1 - 0.35 * h); F['a' + s] = 0; if (clean) { add(G, 6000 * Math.min(5, 1 + (R.neat || 0)) * px(G)); R.neat = (R.neat || 0) + 1; b.power = 0.95; b.pierce = 0; R.sweet = 4; R.cleans = (R.cleans || 0) + 1; emit(G, 'clean', { s, x: b.x, y: b.y, n: R.cleans }); }
     // the toy is lit and the ball is headed for it: a power shot, straight up the table through everything in the way
     if (clean && !b.star && shotsOf(G).includes('T') && (R.party > 0 || R.lit.includes('T')) && Math.abs(a - Math.atan2(-q * (toyAt(G).x - b.x), b.y - toyAt(G).y)) < 0.13) { b.star = 1.3; b.home = 0.4; b.power = 1.3; emit(G, 'power', { x: b.x, y: b.y }); }
     if (clean) { const sp = Math.max(pow, 15); b.vx = -q * Math.sin(a) * sp; b.vy = -Math.cos(a) * sp; return; }
@@ -129,7 +133,7 @@ function flipHit(G, b, p, q, L, s) {
 export function stepBall(G, inp, dt) {
     const R = G.run, F = G.flip, m = rule(G), T = toyAt(G); R.t += dt; R.low = Math.max(0, R.low - dt); R.cup = Math.max(0, R.cup - dt); R.quickT = Math.max(0, R.quickT - dt); R.markT = Math.max(0, R.markT - dt); if (R.mark >= 0 && R.markT > 0 && !R.drop && !G.cells[R.mark]) { const L = []; for (let i = W * 2; i < N - W; i++) if (G.cells[i] && !G.cells[i].k && Math.abs(cx(i) - cx(R.mark)) < 3) L.push(i); R.mark = L.length ? G.rng.pick(L) : -1; emit(G, 'mark', { i: R.mark }); } if (R.party > 0 && (R.party -= dt) <= 0) { R.party = 0; if (shotsOf(G).length > 2) R.lit = two(G); emit(G, 'partyover', { lit: R.lit }); } R.sweet = Math.max(0, (R.sweet || 0) - dt); R.holeT = Math.max(0, (R.holeT || 0) - dt); refill(G, dt);
     if (inp.nudge && !R.dead) { R.nudges++; if (R.nudges > 3) { R.dead = true; G.pfx = 1; G.pfxT = 0; emit(G, 'tilt', { ball: true }); } else { for (const b of G.balls) if (!b.ride) { b.vx += inp.nudge * 3.2; b.vy -= 2.6; } emit(G, 'nudge', { d: inp.nudge, warn: R.nudges, ball: true }); } }
-    for (const s of ['l', 'r']) { const h = F['h' + s], want = inp[s] && !R.dead ? FLIP.up + (FLIP.rest - FLIP.up) * 0.62 * h : FLIP.rest, o = F[s], k = FLIP.speed * (1 - 0.72 * h) * dt; F[s] = want < o ? Math.max(want, o - k) : Math.min(want, o + FLIP.speed * 0.5 * dt); F['h' + s] = Math.max(0, h - FLIP.cool * dt); if (F['a' + s] > 0 && (F['a' + s] -= dt) <= 0) F['h' + s] = Math.min(1, F['h' + s] + FLIP.heat); F['v' + s] = (F[s] - o) / dt; if (inp[s] && !F['on' + s] && !R.dead) {
+    for (const s of ['l', 'r']) { const h = F['h' + s], want = inp[s] && !R.dead ? FLIP.up + (FLIP.rest - FLIP.up) * 0.62 * h : FLIP.rest, o = F[s], k = FLIP.speed * (1 - 0.72 * h) * dt; F[s] = want < o ? Math.max(want, o - k) : Math.min(want, o + FLIP.speed * 0.5 * dt); F['h' + s] = Math.max(0, h - FLIP.cool * dt); if (F['a' + s] > 0 && (F['a' + s] -= dt) <= 0) { F['h' + s] = Math.min(1, F['h' + s] + FLIP.heat); R.neat = 0; R.sweet = 0; } F['v' + s] = (F[s] - o) / dt; if (inp[s] && !F['on' + s] && !R.dead) {
         // a press also turns the rollover lamps, and leans a ball that is up among the tokens that way
         R.lanes = s === 'l' ? (R.lanes >> 1) | ((R.lanes & 1) << (W - 1)) : ((R.lanes << 1) & ((1 << W) - 1)) | (R.lanes >> (W - 1)); const high = G.balls.length && G.balls.every((b) => b.y < H - 0.3 || b.wait > 0);
         if (high && R.steer <= 0) { R.steer = 0.3; for (const b of G.balls) if (!b.ride && !(b.hold > 0) && !(b.wait > 0)) b.vx += s === 'l' ? -2.6 : 2.6; emit(G, 'steer', { d: s === 'l' ? -1 : 1 }); }

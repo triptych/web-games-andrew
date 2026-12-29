@@ -5,18 +5,18 @@ import { THREE, group, load, ease, lerp, clamp01 } from './kit.js';
 
 /** Joints in the figure's own units (one tall, centred): neck height, how wide the head is, shoulder x and y, lowest arm point. */
 const JOINTS = {
-    hen: [0.14, 1, 0.17, 0.07, -0.12], bear: [0.13, 1, 0.275, 0.08, -0.32], frog: [0.12, 1, 0.25, 0.08, -0.36], fox: [0.18, 1, 0.14, 0.13, -0.12], yeti: [0.15, 1, 0.27, 0.06, -0.32],
+    hen: [0.14, 1, 0.17, 0.07, -0.12], bear: [0.073, 1, 0.13, 0.03, -0.15], frog: [0.073, 1, 0.185, 0.02, -0.14], fox: [0.079, 1, 0.12, 0.037, -0.09], yeti: [0.115, 1, 0.185, 0.07, -0.075],
     octopus: [0.02, 0.25, 0.2, -0.06, -0.16], ghost: [0.07, 1, 0.17, 0.02, -0.14], mouse: [0.11, 1, 0.16, 0.06, -0.12], dragon: [0.12, 1, 0.2, 0.08, -0.08], cat: [0.05, 0.24, 0.2, -0.06, -0.12],
 };
 /** Faces, in the painting's own fractions: both eyes [x, y], their size, the lid colours, the mouth. */
 const FACE = {
-    hen: [[0.445, 0.145], [0.558, 0.145], [0.036, 0.032], 0xf6f0ea, 0xf6f0ea, [0.5, 0.215]], bear: [[0.44, 0.215], [0.558, 0.215], [0.042, 0.038], 0x7c3c1e, 0x7c3c1e, [0.5, 0.325]], frog: [[0.39, 0.183], [0.607, 0.183], [0.058, 0.05], 0x4c9444, 0x4c9444, [0.5, 0.318]], fox: [[0.42, 0.18], [0.572, 0.18], [0.054, 0.048], 0xea7c22, 0xea7c22, [0.5, 0.25]], yeti: [[0.395, 0.21], [0.605, 0.21], [0.048, 0.044], 0x7cb6ce, 0x7cb6ce, [0.5, 0.292]],
+    hen: [[0.445, 0.145], [0.558, 0.145], [0.036, 0.032], 0xf6f0ea, 0xf6f0ea, [0.5, 0.215]], bear: [[0.39, 0.252], [0.623, 0.252], [0.054, 0.039], 0x7a4028, 0x7a4028, [0.5, 0.375]], frog: [[0.317, 0.152], [0.675, 0.152], [0.078, 0.056], 0x5a9a48, 0x5a9a48, [0.505, 0.35]], fox: [[0.338, 0.225], [0.62, 0.225], [0.062, 0.042], 0xe8722a, 0xe8722a, [0.481, 0.325]], yeti: [[0.419, 0.19], [0.585, 0.19], [0.036, 0.036], 0x9cc4e4, 0x9cc4e4, [0.5, 0.29]],
     octopus: [[0.41, 0.27], [0.588, 0.27], [0.052, 0.064], 0xf092a2, 0xf092a2, [0.5, 0.375]], ghost: [[0.374, 0.278], [0.516, 0.278], [0.046, 0.05], 0xf4f0ee, 0xf4f0ee, [0.442, 0.372]], mouse: [[0.405, 0.235], [0.617, 0.235], [0.05, 0.052], 0x8c8c94, 0x8c8c94, [0.51, 0.335]], dragon: [[0.42, 0.178], [0.595, 0.178], [0.054, 0.05], 0xca343a, 0xca343a, [0.5, 0.288]], cat: [[0.385, 0.228], [0.685, 0.228], [0.07, 0.056], 0xf8f4f0, 0xf0a030, [0.535, 0.335]],
 };
 /** One more thing that moves: from this far out, below this height, on one side (0) or both (1), by this much. */
-const TAIL = { fox: [0.13, -0.1, 0, 0.16], octopus: [0.27, -0.16, 1, 0.09], dragon: [0.13, -0.18, 1, 0.07] };
+const TAIL = { fox: [0.12, -0.1, 0, 0.16], octopus: [0.27, -0.16, 1, 0.09], dragon: [0.13, -0.18, 1, 0.07] };
 /** How far each may turn its head and swing its arms: the paint only holds up so far from the front. */
-const REACH = { hen: [0.6, 1], bear: [0.55, 0.8], frog: [0.5, 0.7], fox: [0.42, 0.7], yeti: [0.38, 0.45], octopus: [0.45, 0.8], ghost: [0.4, 0.45], mouse: [0.5, 0.8], dragon: [0.75, 1], cat: [0.4, 0.38] };
+const REACH = { hen: [0.6, 1], bear: [0.6, 0.9], frog: [0.5, 0.8], fox: [0.6, 0.9], yeti: [0.55, 0.7], octopus: [0.45, 0.8], ghost: [0.4, 0.45], mouse: [0.5, 0.8], dragon: [0.75, 1], cat: [0.4, 0.38] };
 /** How each one stands about, performs and bows. h: head [nod, turn, tilt], a: arms [left, right], y: lift, s: stretch, r: spin. */
 const MOVES = {
     hen: (p) => ({ y: Math.abs(Math.sin(p * 9.42)) * 0.3, s: 1 + Math.sin(p * 18.8) * 0.12, a: [1.1 * Math.sin(p * 40), 1.1 * Math.sin(p * 40)], h: [Math.sin(p * 18.8) * 0.3, 0, 0] }),

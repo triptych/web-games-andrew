@@ -83,7 +83,7 @@ export class Audio extends AudioCore {
     take(k) { const L = [k, `${k}2`, `${k}3`].filter((q) => this.clips[q]); if (L.length < 2) return k; const M = L.filter((q) => q !== this.last?.[k]), q = M[Math.floor(Math.random() * M.length)]; (this.last ||= {})[k] = q; return q; }
     /** The toy says one of its two lines. */
     toyLine() { if (this.toyKind) this.say(`${this.toyKind}${(this.lineN = 3 - (this.lineN || 2))}`, 7); }
-    say(k, pri = 1) { const b = this.clips[this.take(k)]; if (!this.running || !b || !this.voiceVol) return; if (this.now < this.sayT && pri <= this.sayP) return; try { this.sayS?.stop(); } catch { /* already over */ } const s = this.sayS = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.voice); s.start(); this.sayT = this.now + b.duration; this.sayP = pri; this.music.gain.setTargetAtTime(this.musicVol * 0.2, this.now, 0.03); this.music.gain.setTargetAtTime(this.musicVol * 0.5, this.now + b.duration, 0.15); }
+    say(k, pri = 1) { const b = this.clips[this.take(k)]; if (!this.running || !b || !this.voiceVol) return; if (this.now < this.sayT && pri <= this.sayP) return; try { this.sayS?.stop(); } catch { /* already over */ } const s = this.sayS = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.voice); s.start(); this.sayT = this.now + b.duration; this.sayP = pri; if (pri >= 4) { const g = (this.out || this.sfx).gain, v = this.sfxVol ?? 0.8; g?.setTargetAtTime?.(v * 0.55, this.now, 0.03); g?.setTargetAtTime?.(v, this.now + b.duration * 0.9, 0.12); } this.music.gain.setTargetAtTime(this.musicVol * 0.2, this.now, 0.03); this.music.gain.setTargetAtTime(this.musicVol * 0.5, this.now + b.duration, 0.15); }
 
     clip(k, vol = 0.7, rate = 1) { const b = this.fxb[k]; if (!this.running || !b) return false; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g); g.connect(this.sfx); s.start(); return true; }
     /** The toy speaks. */
@@ -97,7 +97,8 @@ export class Audio extends AudioCore {
         g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g); g.connect(bus || this.sfx); if (send && this.verbIn) { const s = c.createGain(); s.gain.value = send; g.connect(s); s.connect(this.verbIn); } o.start(t); m.start(t); o.stop(t + dur + 0.03); m.stop(t + dur + 0.03);
     }
     scale(n) { const [, root, sc] = SONGS[this.song]; return root + sc[((n % sc.length) + sc.length) % sc.length] + 12 * Math.floor(n / sc.length); }
-    chime(n, o = {}) { this.fm({ note: this.scale(n) + 12, ...ERA[KIT[this.song][0]].chime, ...o }); }
+    /** Chimes share a budget: past ten in a quarter of a second the rest are let go, and each after the fourth is quieter. */
+    chime(n, o = {}) { const t = this.now || 0; if (t > (this.chT || 0) + 0.25) { this.chT = t; this.chN = 0; } this.chN = (this.chN || 0) + 1; if (this.chN > 10) return; const q = this.chN > 4 ? 0.62 : 1; if (o.vol) o = { ...o, vol: o.vol * q }; this.fm({ note: this.scale(n) + 12, ...ERA[KIT[this.song][0]].chime, ...o }); }
     /** A coil firing: the knock you feel through the cabinet. */
     /** This machine's own voice. */
     own(o = {}) { const v = KIT[this.song][1]; this.fm({ vol: 0.12, ...v, note: (v.note || 80) + (o.up || 0), ...(o.delay ? { delay: o.delay } : {}) }); }
@@ -140,7 +141,7 @@ export class Audio extends AudioCore {
     beatHeart() { if (this.free('heart', 0.4)) [0, 0.17].forEach((d) => this.thump({ freq: 78, to: 40, dur: 0.12, vol: d ? 0.3 : 0.42, delay: d })); }
     /** Score reels: a tick a step, faster and higher the more there is to count. */
     tally(pts) { const n = Math.min(22, 6 + Math.floor(pts / 4000)); for (let i = 0; i < n; i++) { this.noiseHit({ dur: 0.015, vol: 0.12, bp: 2200, q: 4, delay: i * 0.055 }); this.fm({ note: 64 + i, ratio: 1, index: 3, dur: 0.045, vol: 0.07, delay: i * 0.055 }); } }
-    fan(L, step = 0.08) { L.forEach((n, i) => { this.fm({ note: this.scale(n) + 12, dur: step * 2.6, vol: 0.1, delay: i * step, send: 0.2, ...ERA[KIT[this.song][0]].fan }); this.fm({ note: this.scale(n), ratio: 2, index: 2, dur: step * 2, vol: 0.06, delay: i * step }); }); }
+    fan(L, step = 0.08) { L.forEach((n, i) => { this.fm({ note: this.scale(n) + 12, dur: step * 2.6, vol: 0.1, delay: i * step, send: 0.2, ...ERA[KIT[this.song][0]].fan }); if (i % 2 === 0) this.fm({ note: this.scale(n), ratio: 2, index: 2, dur: step * 2, vol: 0.06, delay: i * step }); }); }
 
     // ------------------------------------------------------------------ music: a small band per machine that plays harder as the machine heats up
     play(id, kind) { this.want = id; if (kind) this.toyKind = kind; if (!this.ctx) return; this.song = id; this.seq.bpm = SONGS[id][0]; this.form = formOf(id); this.chords = harmony(this.form, SONGS[id][2]); this.arpP = Array.from({ length: 8 }, (_, i) => [0, 2, 4, 2, 3, 1, 4, 2][(i + id.length) % 8]); if (!this.seq.playing) this.seq.start(); }

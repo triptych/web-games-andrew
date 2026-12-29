@@ -25,7 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Shots you can make**: a clean flip at a lit toy is a power shot through everything in the way, ramps feed the flippers and glow under the ball, and a Wizard lights every shot for fifteen seconds.
   - **Shows on your cue**: feed a toy, then tap it and choose where its trick lands. Five machines have [their own special token](game-197/js/sim/board.js), and each ends on a mission of its own.
   - **Records** are kept apart for B sides, wizard mode and the daily machine.
-  - **Sound**: a written tune for each machine, a voice for each toy, recorded flippers and bumpers, and a ball you can hear roll.
+  - **Sound**: a written tune for each machine, a voice for each toy, recorded and panned flippers and bumpers, and a ball you can hear roll.
   - **Fixed**: swipes made while tokens fall are kept, and saving in the middle of a ball run gives the launch back.
 
 - **Lucky Tilt** (game-197) v1.0.0: [match-3 on ten 1980s pinball machines](game-197/index.html), in three.js.

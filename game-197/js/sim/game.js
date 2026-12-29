@@ -5,9 +5,9 @@ import { machine, rule, MODS } from './machines.js';
 import { lane, jump, beside, isGad, W, H, N, ix, cx, ry, inb, around, open, movable, emit, add, note, charge, boost, mult, fresh, matches, moves, gadget, choose, morph, wave, together, fall, deliver, shuffle } from './board.js';
 import { launch, stepBall } from './ball.js';
 
-export function newGame(id, seed = 1, { mod = null, day = null } = {}) {
+export function newGame(id, seed = 1, { mod = null, day = null, coin = 0 } = {}) {
     const m = rule({ m: id, mod }), G = {
-        v: 2, m: id, mod: MODS[mod] ? mod : null, day, stat: {}, seed, rng: makeRng(seed, { hashSeed: true }), nid: 1, map: m.map.join(''), cells: Array(N).fill(null), gads: [], lamps: {}, letters: [], tables: [], score: 0, ball: 1, swaps: m.swaps, extra: 0,
+        v: 2, m: id, mod: MODS[mod] ? mod : null, day, stat: {}, seed, rng: makeRng(seed, { hashSeed: true }), nid: 1, map: m.map.join(''), cells: Array(N).fill(null), gads: [], lamps: {}, letters: [], tables: [], score: 0, ball: 1, swaps: m.swaps + coin, coin, extra: 0,
         bonus: 0, bonusX: 1, pfx: m.startX || 1, pfxT: m.startX ? 6 : 0, streak: 0, chain: 0, combo: 0, called: 0, best: 0, fired: false, focus: [], charge: m.startCharge || 0, skill: 3, toy: { fed: 0, modes: 0 }, pending: [], reset: [], free: 0,
         mi: 0, prog: [], tilt: 0, tiltT: 0, phase: 'idle', balls: [], flip: null, run: null, shots: 0, peak: 0, bestRun: 0, bestShots: 0, matched: false, auto: false, turns: 0, events: [],
     };
@@ -115,7 +115,7 @@ function ballOver(G) {
     const pts = add(G, G.bonus * G.bonusX), m = rule(G), again = G.extra > 0; if (again) G.extra--; else G.ball++;
     emit(G, 'ballend', { bonus: G.bonus, x: G.bonusX, pts, again, last: G.ball > BALLS }); G.bonus = 0; G.bonusX = 1; G.pfx = 1; G.pfxT = 0; G.streak = 0; G.tilt = 0;
     if (G.ball > BALLS) { G.phase = 'lost'; emit(G, 'lost', {}); return; }
-    G.swaps = m.swaps; emit(G, 'ballup', { ball: G.ball, again });
+    G.swaps = m.swaps + (G.coin || 0); emit(G, 'ballup', { ball: G.ball, again });
 }
 
 // ------------------------------------------------------------------ commands
