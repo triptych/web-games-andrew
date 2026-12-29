@@ -1,0 +1,83 @@
+{
+ "endpoint": "elevenlabs/sound-effects/v3 (on fal)",
+ "note": "mono 64 kbps mp3 in audio/sfx/, made by process.sh",
+ "sounds": {
+  "hen": {
+   "seconds": 1.2,
+   "prompt": "Cute cartoon hen, two quick happy clucks and a tiny squawk, funny, clean, dry"
+  },
+  "bear": {
+   "seconds": 1.3,
+   "prompt": "Cute friendly cartoon bear, one short warm contented grumble and huff, clean, dry"
+  },
+  "frog": {
+   "seconds": 1.2,
+   "prompt": "Cute cartoon frog, one big round ribbit followed by a gulp, clean, dry"
+  },
+  "fox": {
+   "seconds": 1,
+   "prompt": "Cute cartoon fox, two playful excited yips, clean, dry"
+  },
+  "yeti": {
+   "seconds": 1.4,
+   "prompt": "Cute cartoon yeti, one gentle low booming hoo hoo, fluffy and friendly, clean, dry"
+  },
+  "octopus": {
+   "seconds": 1.4,
+   "prompt": "Cute cartoon octopus, bubbly giggle underwater with a tiny snare drum roll hit, clean"
+  },
+  "ghost": {
+   "seconds": 1.5,
+   "prompt": "Cute friendly ghost, a sweet wobbly woo-ooh with a little giggle, clean, light reverb"
+  },
+  "mouse": {
+   "seconds": 0.9,
+   "prompt": "Cute tiny cartoon mouse, two brave little squeaks, clean, dry"
+  },
+  "dragon": {
+   "seconds": 1.4,
+   "prompt": "Cute baby dragon, a small chirpy roar that ends in a little puff of fire, clean, dry"
+  },
+  "cat": {
+   "seconds": 1.2,
+   "prompt": "Cute cat, one cheerful short meow with a tiny bell jingle, clean, dry"
+  },
+  "roll": {
+   "seconds": 3,
+   "prompt": "Heavy steel pinball rolling steadily on a varnished wooden playfield, close, continuous even rumble, no hits, seamless loop"
+  },
+  "plunge": {
+   "seconds": 1.2,
+   "prompt": "Pinball machine plunger: spring released, metal rod smacks the steel ball and it shoots up a metal lane, short"
+  },
+  "ramp": {
+   "seconds": 1.2,
+   "prompt": "Steel pinball rolling fast along a curved wire ramp, metallic rattling whirr rising, short"
+  }
+ },
+ "voice2": {
+  "endpoint": "elevenlabs/tts/eleven-v4 (on fal)",
+  "calls2 (Brian)": "Nice one! / Oh, nice shooting! / Super combo! / What a combo! / JACKPOT! / That's a jackpot! / Still in play! / Saved it! / Mission complete! / That's the mission! / Multiball! / Two balls, go go go! / Skill shot! / Right in the lane!",
+  "toys": {
+   "hen (Jessica)": "Order up, honey! / Who wants eggs?",
+   "bear (Bill)": "Marshmallow time. / Mind the fire, now.",
+   "frog (Callum)": "Ooh, lunch! / Slurp! Delicious.",
+   "fox (Laura)": "Hit the lights! / Let's roll, baby!",
+   "yeti (George)": "Excuse me, coming through! / Cocoa break.",
+   "octopus (Charlie)": "Drum solo! / One, two, three, four!",
+   "ghost (Alice)": "More tea, dears? / Off you pop!",
+   "mouse (Will)": "Lift off! / For the cheese!",
+   "dragon (Matilda)": "Stand back, please! / Rawr! Toasty.",
+   "cat (Lily)": "Make a wish. / Feeling lucky?"
+  }
+ },
+ "parts": {
+  "flipper": "Single pinball flipper solenoid clack",
+  "popper": "Single pinball pop bumper firing",
+  "reset": "Drop target bank resetting",
+  "knock": "Pinball knocker, one wooden crack",
+  "drain": "Ball falling down the drain into the trough",
+  "kick": "Slingshot kicker, double snap",
+  "clack": "One drop target knocked down"
+ }
+}

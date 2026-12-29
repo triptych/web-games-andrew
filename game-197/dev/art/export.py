@@ -37,10 +37,17 @@ def pick(k, cx, cy, cw, ch):
     t = k.copy(); t.putalpha(Image.fromarray(np.minimum(np.asarray(k.getchannel('A')), np.asarray(M))))
     return t.crop(t.getchannel('A').point(lambda v: 255 if v > 90 else 0).getbbox())
 
+def trim(im):
+    """Take off a white cut-out edge, then a pixel more."""
+    a = np.asarray(im).copy(); A = a[..., 3] > 40; W = a[..., :3].min(-1) > 150
+    for _ in range(12): P = np.pad(A, 1); edge = A & ~(P[:-2, 1:-1] & P[2:, 1:-1] & P[1:-1, :-2] & P[1:-1, 2:]); A = A & ~(edge & W)
+    im = Image.fromarray(a); im.putalpha(Image.fromarray((A * 255).astype('uint8')).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))); return im.crop(im.getbbox())
+
 def inset(im, f): w, h = im.size; return im.crop((int(w * f), int(h * f), int(w * (1 - f)), int(h * (1 - f))))
 CROP = {'glass/moon': .035, 'glass/lucky': .03, 'field/koi': .045, 'field/tea': .012}      # painted-in frames and paper margins
 
 for i in IDS:
+    if not os.path.exists(f'{src}/{i}-glass.png'): continue
     im = inset(Image.open(f'{src}/{i}-glass.png').convert('RGB'), CROP.get(f'glass/{i}', 0)).resize((1024, 572), Image.LANCZOS); im.save(f'{out}/glass/{i}.webp', quality=84)
     im = inset(Image.open(f'{src}/{i}-field.png').convert('RGB'), CROP.get(f'field/{i}', 0)).resize((768, 1144), Image.LANCZOS)
     if i == 'koi':                                                      # the paper showed in its two bottom corners
@@ -53,4 +60,22 @@ for i in IDS:
         s = 232 / max(t.size); t = t.resize((max(1, round(t.width * s)), max(1, round(t.height * s))), Image.LANCZOS)
         sheet.paste(t, (n % 3 * 256 + (256 - t.width) // 2, n // 3 * 256 + (256 - t.height) // 2))
     sheet.save(f'{out}/tokens/{i}.webp', quality=88)
-Image.open(f'{src}/room.png').convert('RGB').resize((1376, 768)).save(f'{out}/room.webp', quality=78)
+if os.path.exists(f'{src}/room.png'): Image.open(f'{src}/room.png').convert('RGB').resize((1376, 768)).save(f'{out}/room.webp', quality=78)
+
+# v1.1: wide backglasses (4:1) for wide screens, painted goal icons (4x4 sheet) and arcade props (4x2 sheet)
+os.makedirs(f'{out}/wide', exist_ok=True); os.makedirs(f'{out}/props', exist_ok=True)
+for i in IDS:
+    if os.path.exists(f'{src}/{i}-wide.png'): Image.open(f'{src}/{i}-wide.png').convert('RGB').resize((1280, 318), Image.LANCZOS).save(f'{out}/wide/{i}.webp', quality=84)
+def grid(name, cols, rows, size):
+    im = Image.open(f'{src}/{name}.png'); W, H = im.size; k = key(im)
+    for n in range(cols * rows): t = pick(k, (n % cols + .5) * W / cols, (n // cols + .5) * H / rows, W / cols, H / rows); t.thumbnail((size, size), Image.LANCZOS); yield n, t
+if os.path.exists(f'{src}/goals.png'):
+    sheet = Image.new('RGBA', (512, 512))
+    for n, t in grid('goals', 4, 4, 120): sheet.paste(t, (n % 4 * 128 + (128 - t.width) // 2, n // 4 * 128 + (128 - t.height) // 2))
+    sheet.save(f'{out}/goals.webp', quality=90)
+if os.path.exists(f'{src}/props.png'):
+    for n, t in grid('props', 4, 2, 420): trim(t).save(f'{out}/props/{["jukebox", "gumball", "bear", "greenlamp", "lavalamp", "popcorn", "claw", "claw2"][n]}.webp', quality=86)
+# v1.1: a prop for each machine's corner of the room (5x2 sheet)
+if os.path.exists(f'{src}/theme.png'):
+    os.makedirs(f'{out}/theme', exist_ok=True)
+    for n, t in grid('theme', 5, 2, 360): t.save(f'{out}/theme/{"sunny camp koi rink snow deep tea moon dragon lucky".split()[n]}.webp', quality=86)

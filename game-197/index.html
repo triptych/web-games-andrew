@@ -48,15 +48,19 @@
     <canvas id="view" aria-label="A pinball machine whose playfield is a match-3 board"></canvas>
     <div id="pops" aria-hidden="true"></div>
     <div id="banner" aria-hidden="true"><b></b><i></i></div>
+    <div id="callout" aria-hidden="true"><b></b><i></i></div>
 
     <div id="hud" hidden>
         <button id="btn-pause" class="ibtn" aria-label="Pause">❚❚</button>
+        <canvas id="sideboard" width="8" height="2" hidden aria-hidden="true"></canvas>
+        <figure id="glasscard" aria-hidden="true"><i></i></figure>
+        <button id="btn-show" class="btn" hidden>Showtime!</button>
         <section id="mission" aria-label="Mission"><h2 id="m-name"></h2><div id="m-goals"></div></section>
-        <section id="status"><div id="s-swaps"><b>0</b><small>swaps</small></div><div id="s-balls" aria-label="Balls"></div><div id="s-mult"></div></section>
-        <div id="nudges"><button id="btn-nudge" class="dbtn" aria-label="Nudge the table"><i>↯</i><span>Nudge</span><em></em></button></div>
+        <section id="status"><div id="s-swaps"><b>0</b><small>swaps</small></div><div id="s-balls" aria-label="Balls"></div><div id="s-mult"></div><div id="s-shoot"></div><img id="s-face" alt="" hidden><div id="s-loadt">Next ball <small id="s-next"></small></div><div id="s-load" aria-hidden="true"><i>X2</i><i>X3</i><i>X4</i><i>X5</i><i>X6</i></div></section>
+        <div id="nudges"><button id="btn-nudge" class="dbtn" aria-label="Nudge the table"><i>↯</i><span>Nudge</span><em></em></button><button id="btn-nudge-r" class="dbtn" aria-label="Nudge right" hidden><i>⇢</i><span>Nudge</span><em></em></button></div>
         <button id="btn-plunge" class="dbtn" aria-label="Plunger"><i></i><span>Plunger</span></button>
     </div>
-    <div id="flipL" class="flip" hidden aria-hidden="true">◣</div><div id="flipR" class="flip" hidden aria-hidden="true">◢</div>
+    <div id="flipL" class="flip" hidden aria-hidden="true"><svg viewBox="0 0 48 48" width="50" height="50"><path d="M10 13a7 7 0 0 1 9-3l22 18a4.5 4.5 0 0 1-5 7.500L12 24a7 7 0 0 1-2-11z" fill="#fff"/><circle cx="14.500" cy="17" r="3" fill="#a01838"/></svg></div><div id="flipR" class="flip" hidden aria-hidden="true"><svg viewBox="0 0 48 48" width="50" height="50"><path d="M10 13a7 7 0 0 1 9-3l22 18a4.5 4.5 0 0 1-5 7.500L12 24a7 7 0 0 1-2-11z" fill="#fff"/><circle cx="14.500" cy="17" r="3" fill="#a01838"/></svg></div>
     <p id="tip" hidden></p>
 
     <div id="title" class="screen" hidden>
@@ -66,7 +70,7 @@
             <nav class="menu" id="title-menu">
                 <button data-ui="continue" id="btn-continue" class="btn primary" hidden>Continue</button>
                 <button data-ui="floor" id="btn-play" class="btn primary">Insert coin</button>
-                <div class="pair"><button data-ui="shelf" class="btn">Ball shelf</button><button data-ui="howto" class="btn">How to play</button></div>
+                <div class="pair"><button data-ui="shelf" class="btn">Prize counter</button><button data-ui="howto" class="btn">How to play</button></div>
                 <div class="pair"><button data-ui="settings" class="btn">Settings</button><button data-ui="cloud" data-act="cloud" class="btn">Cloud Save</button></div>
             </nav>
             <p class="version" id="version"></p>

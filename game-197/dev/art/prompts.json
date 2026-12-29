@@ -151,5 +151,78 @@
  "fieldPrompt": "Playfield artwork: {field}. The large middle area is calm, dark and simple with a soft pattern; the detailed pictures sit along the left and right edges, the top and the bottom.",
  "tokensPrompt": "A 3 by 2 sheet of six separate icons, evenly spaced, each centred in its own cell with a wide empty margin, all the same size, on one flat solid bright magenta (#ff00ff) background. Top row, left to right: {0}; {1}; {2}. Bottom row, left to right: {3}; {4}; {5}.",
  "_about": "Every fal prompt behind game-197's art. A picture's prompt is the *Prompt line with the machine's own words in the braces; the matching style goes in system_prompt.",
- "room": "The inside of a small cosy seaside pinball arcade at night in 1986, seen straight on: a dark patterned carpet, a row of glowing pinball machines along the back wall softly out of focus, neon stars and squiggles on the wall, string lights, a round window with the moon over the sea, a potted plant, warm pink and teal glow. The centre is calm and dark."
+ "room": "The inside of a small cosy seaside pinball arcade at night in 1986, seen straight on: a dark patterned carpet, a row of glowing pinball machines along the back wall softly out of focus, neon stars and squiggles on the wall, string lights, a round window with the moon over the sea, a potted plant, warm pink and teal glow. The centre is calm and dark.",
+ "v1_1": {
+  "toys": {
+   "steps": "painted with nano-banana-2, meshed with fal-ai/trellis-2, cut out with fal-ai/birefnet/v2, packed by toys.py",
+   "system": "You make product photos of cute collectible toys: moulded vinyl and flocked felt, painted details, visible seams and small brass screws at the shoulders and neck like an 80s arcade animatronic. Whole figure from head to base, facing the camera straight on, symmetrical stance, arms held a little away from the body, chunky simple shapes, matte even light, plain pure white background, no shadow, no text.",
+   "prompts": {
+    "hen": "Toy figure: Henrietta, a plump white hen in a pink diner waitress dress with a white apron and a little pink cap, orange beak, red comb and wattle, big friendly eyes, wings held out to the sides, standing on a round chrome diner stool base.",
+    "bear": "Toy figure: Bruno, a big round brown bear with felt fur, a cream belly and muzzle, a green ranger hat with a gold band, big friendly eyes, sitting on a log, one paw holding a short stick with a marshmallow.",
+    "frog": "Toy figure: Gama, a jolly round green frog with a cream belly, a small straw hat, a red bow tie, a very wide closed smile, big golden eyes on top of the head, sitting on a green lily pad base.",
+    "fox": "Toy figure: Roxy, an orange fox in a shiny purple satin jacket with a yellow star, a cyan sweatband, pink legwarmers and white roller skates, big friendly eyes, bushy tail visible to one side, standing on a round glowing pink disc base.",
+    "yeti": "Toy figure: Morris, a huge round fluffy white yeti with an icy blue face, two tiny fangs, a red knitted scarf, big friendly eyes, one hand holding a small red mug of cocoa, standing on a round snowy base.",
+    "octopus": "Toy figure: Otto, a joyful pink octopus with a big round head and a cyan headband, big friendly eyes, chunky curling tentacles, two of them raised holding drumsticks, sitting behind one small turquoise drum, on a round coral base.",
+    "ghost": "Toy figure: Miss Vapour, a sweet round white ghost in a frilly lavender lace bonnet with rosy cheeks and big friendly eyes, little arms out, one holding a teacup, rising out of the top of a round lavender teapot with gold trim.",
+    "mouse": "Toy figure: Captain Crumb, a small grey mouse with big round pink ears in a white and orange astronaut suit with a silver neck ring, no helmet, big friendly eyes, whiskers, both hands out, sitting astride a chubby red retro toy rocket pointing up behind him, on a round cheese-yellow moon base.",
+    "dragon": "Toy figure: Cinder, a small chubby red dragon with a cream belly, little golden horns, small orange wings spread to the sides, big friendly eyes, hugging a cream egg with green spots, standing on a round grey castle tower top base.",
+    "cat": "Toy figure: Tilt, a white maneki-neko lucky cat with an orange patch over one eye and ear, rosy cheeks, a red collar with a gold bell, one paw raised high beside the head, the other paw holding a gold coin, big friendly eyes, sitting on a round red lacquer base with gold trim."
+   }
+  },
+  "wide": {
+   "endpoint": "fal-ai/nano-banana-2/edit",
+   "input": "the machine's own backglass",
+   "prompts": {
+    "sunny": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"SUNNY SIDE UP\" large on the left half. On the right half show the hen from the chest up, large, her whole face in view, with the frying pan and the pink convertible behind. No other text, no frame, full bleed.",
+    "camp": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"CAMP FIREFLY\" large on the left half. On the right half show the bear from the chest up, large, his whole face and hat in view, toasting the marshmallow over the campfire, fireflies around. No other text, no frame, full bleed.",
+    "koi": "Repaint this pinball backglass as one single continuous very wide 4:1 panorama in exactly the same style, characters and colours: one seamless pond scene from edge to edge, never two panels. The title lettering \"KOI POND\" large, filling the left third. The frog's whole face, hat and shoulders, large, right of centre, with leaping koi either side. No other text, no frame, full bleed.",
+    "rink": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"STARLIGHT RINK\" large on the left half. On the right half show the fox from the waist up, large, whole face in view, with the mirrorball and neon stars. No other text, no frame, full bleed.",
+    "snow": "Repaint this pinball backglass as one single continuous very wide 4:1 panorama in exactly the same style, characters and colours. The title is two words written once only: \"SNOWED\" on the first line and \"INN\" on the second line below it, large, filling the left third. The yeti's whole face and shoulders, large, right of centre, with scarf and cocoa, the cabin at the far right. No other text, no frame, full bleed.",
+    "deep": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"DEEP SEA DISCO\" large on the left half. On the right half show the octopus drummer, large, whole face in view, tentacles with drumsticks, jellyfish around. No other text, no frame, full bleed.",
+    "tea": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"TEA WITH GHOSTS\" large on the left half. On the right half show the ghost in the lace bonnet from the chest up, large, whole face in view, holding a teacup, the bat and a candle beside. No other text, no frame, full bleed.",
+    "moon": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"MOON MICE\" large on the left half. On the right half show the mouse astronaut in the rocket cockpit, large, whole face in view, waving, planets behind. No other text, no frame, full bleed.",
+    "dragon": "Repaint this pinball backglass as one single continuous very wide 4:1 panorama in exactly the same style, characters and colours: one seamless sunset sky and landscape from edge to edge, never two panels. The title lettering \"DRAGON DROP\" on two lines, large, filling the left third. The red dragon hugging the egg on the castle tower, whole face in view, large, right of centre. No other text, no frame, full bleed.",
+    "lucky": "Repaint this pinball backglass as a very wide 4:1 banner in exactly the same style, characters and colours. Put the same title lettering \"LUCKY TILT\" large on the left half. On the right half show the lucky cat from the chest up, large, whole face in view, one paw raised, fireworks and gold rays. No other text on signs, no frame, full bleed."
+   }
+  },
+  "goals": "A 4 by 4 sheet of sixteen separate icons, evenly spaced, each centred in its own cell with a wide empty margin, all the same size, on one flat solid bright magenta (#ff00ff) background. Row 1: a red and white pinball pop bumper seen from above at an angle; a red and white bullseye target; a pink wind-up toy key; a yellow and red striped pinball spinner plate. Row 2: three round glowing arcade letter lights in a row, blank; a glowing yellow light bulb; a purple vinyl record; a pale blue cube of cracked ice. Row 3: a chrome ring around a dark hole with a silver ball sitting in it; a sparkling four-pointed gold star; a cute little white ghost with a face; a red and silver horseshoe magnet. Row 4: a shiny silver pinball with a motion trail; a cream egg with green spots; a gold trophy cup; a golden arcade ticket, blank.",
+  "props": "A 3 by 2 sheet of six separate props, evenly spaced, each centred in its own cell with a wide empty margin, on one flat solid bright magenta (#ff00ff) background. Top row: a glowing 1950s jukebox with rainbow arches; a red gumball machine on a tall stand; a big plush teddy bear in green sunglasses. Bottom row: a tall orange lava lamp on a little table; a retro popcorn cart with a striped awning; a claw machine full of small plush toys.",
+  "plastic": {
+   "aspect_ratio": "1:1",
+   "style": "Flat print artwork for the clear plastic pieces of a 1980s pinball machine, seen perfectly top-down, edge to edge, no gaps, one continuous muted scene with very low contrast and few small details, hand-airbrushed, bold soft outlines, no text, no letters, no people, no faces, no round tokens, no stars, no frames. Theme: ",
+   "themes": {
+    "sunny": "a diner counter in cherry pink and cream",
+    "camp": "a night forest floor seen from above",
+    "koi": "a Japanese garden seen from above: raked sand, rocks, moss, maple",
+    "rink": "a 1984 roller rink barrier and carpet: neon stripes and zigzags on violet",
+    "snow": "deep blue snowdrifts at night seen from above",
+    "deep": "a coral reef seen from above",
+    "tea": "an old haunted parlour: damask, velvet, lace, cobwebs",
+    "moon": "the surface of a cratered moon seen from above",
+    "dragon": "castle walls and roofs seen from above",
+    "lucky": "red lacquer with gold inlay: clouds, waves and fans"
+   }
+  },
+  "theme": "A 5 by 2 sheet of ten separate props on flat magenta: diner stool with pie, camping lantern on a stump, stone garden lantern with bamboo, purple roller skates, snowman; treasure chest with coral, crooked grandfather clock, toy rocket on a stand, suit of armour with shield, pot of lucky bamboo with coins. Polished painterly 3D-rendered cartoon style.",
+  "rooms": {
+   "endpoint": "fal-ai/nano-banana-2/edit",
+   "input": "art/room.webp",
+   "style": "Keep this arcade room, its camera, its blurred pinball machines and its lighting exactly as they are, but change three things: the neon signs, the view through the round window, the potted plant. No text.",
+   "changes": {
+    "sunny": "milkshake, fried egg, arrow; desert sunrise; napkin stand",
+    "camp": "pine, campfire, moon; firefly forest; sapling and sleeping bag",
+    "koi": "koi, wave, blossom; garden with red bridge; bonsai",
+    "rink": "roller skate, bolt, triangles; mirrorball; speakers",
+    "snow": "snowflake, mitten, mountain; snow and northern lights; firewood and skis",
+    "deep": "octopus, jellyfish, bubbles; underwater porthole; coral tub",
+    "tea": "teapot, ghost, bat; misty garden; candelabra",
+    "moon": "planet, rocket, cheese; Earth from space; satellite dish",
+    "dragon": "dragon, crown, sword; castle at sunset; barrel of banners",
+    "lucky": "cat paw, clover, dice; harbour fireworks; paper lanterns"
+   }
+  }
+ },
+ "ghost2": "A cute friendly plump white ghost lady sitting inside a round lilac teapot, waist up. One solid smooth moulded vinyl toy with thick rounded shapes and no gaps: arms fused to the body, held out to both sides, left hand round a chunky lilac teacup. A simple smooth puffy lilac mob cap with a thick plain rim, no lace, no holes. (nano-banana-2, birefnet, trellis-2 at 14,000)",
+ "marks": "A sheet of ten die-cut plastic standees for 1980s pinball machines, two rows of five on flat magenta: diner sign with a fried egg, tent and lantern, red garden pagoda, disco speakers and mirrorball, ski lift pylon, clam with a pearl, haunted clock, rocket gantry, castle tower, slot machine. (nano-banana-2)",
+ "toys2": "bear, frog, fox and yeti again: exact front view, one solid smooth moulded vinyl toy, thick rounded shapes, no gaps, arms clear of the body, big wide-set glossy eyes, no fur texture. (nano-banana-2, birefnet, trellis-2; the frog with seed 21 and remesh_band 2)"
 }

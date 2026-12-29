@@ -1,5 +1,5 @@
 // Renderer, the view up the table, lights and the post chain. The camera fits the whole machine into whatever room the controls leave.
-import { THREE, load } from './kit.js';
+import { glowTex, THREE, load } from './kit.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -34,15 +34,32 @@ export class Stage {
         this.pool = Array.from({ length: low ? 2 : 4 }, () => { const L = new THREE.PointLight(0xffffff, 0, 9, 1.4); L.userData = { t: 0, max: 1, pow: 0 }; this.scene.add(L); return L; });
         if (!low) {
             const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), cmp = this.composer = new EffectComposer(r, rt); cmp.addPass(new RenderPass(this.scene, this.camera)); cmp.addPass(new ShaderPass(Sanitize));
-            this.bloom = roundBloom(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.4, 0.5, 1.15)); cmp.addPass(this.bloom); cmp.addPass(new OutputPass());
+            this.bloom = roundBloom(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.5, 1.2)); cmp.addPass(this.bloom); cmp.addPass(new OutputPass());
         }
-        load('art/room.webp').then((t) => { if (!t) return; this.room = t; this.scene.background = t; this.scene.backgroundIntensity = 0.5; this.cover(); });
-        this.shake = 0; this.sx = 0; this.lean = 0; this.res = 1; this.slow = 0; this.gi = 1; this.giT = 1; this.punch = 0; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.v = new THREE.Vector3(); this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25); this.dist = 30; this.at = [0, 0]; this.box = [[-4.35, 4.9, 0], [4.35, 4.9, 0], [-4.5, -7, 0], [4.5, -7, 0], [-4.4, 9, 2], [4.4, 9, 2]];
+        this.setRoom([]);
+        this.shake = 0; this.sx = 0; this.lean = 0; this.res = 1; this.slow = 0; this.gi = 1; this.giT = 1; this.punch = 0; this.lift = 0; this.keep = 0; this.eyeK = 0; this.eyeAt = [0, 0]; this.pad = { l: 0, r: 0, t: 0, b: 0 }; this.v = new THREE.Vector3(); this.ray = new THREE.Raycaster(); this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), -0.25); this.dist = 30; this.at = [0, 0]; this.box = [[-4.35, 4.9, 0], [4.35, 4.9, 0], [-4.5, -7, 0], [4.5, -7, 0], [-4.4, 9, 2], [4.4, 9, 2]];
         this.resize();
     }
+    /** The arcade behind the machine, with whatever has been bought for it standing about. */
+    async setRoom(props, id = null, tint = null) {
+        const key = this.roomKey = [id, ...props].join(), at = { jukebox: [18, 742, 372], gumball: [262, 700, 250], bear: [1120, 752, 235], greenlamp: [385, 610, 170], lavalamp: [915, 640, 190], popcorn: [960, 760, 330], claw: [1190, 742, 420] }, img = (u) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; }), [bg, own, ...P] = await Promise.all([img(id ? `art/rooms/${id}.webp` : 'art/room.webp'), id ? img(`art/theme/${id}.webp`) : null, ...props.map((p) => img(`art/props/${p}.webp`))]); if (!bg || this.roomKey !== key) return;
+        const c = document.createElement('canvas'); c.width = 1376; c.height = 768; const g = c.getContext('2d'); g.drawImage(bg, 0, 0, 1376, 768); if (tint) { g.globalCompositeOperation = 'overlay'; g.globalAlpha = 0.16; g.fillStyle = tint; g.fillRect(0, 0, 1376, 768); g.globalCompositeOperation = 'soft-light'; g.fillRect(0, 0, 1376, 768); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; } const stand = (i, x, y, h) => { if (!i) return; const w = i.width * h / i.height; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x + w / 2, y - 5, w * 0.5, 11, 0, 0, 7); g.fill(); g.filter = 'blur(1.1px) brightness(.74)'; g.drawImage(i, x, y - h, w, h); g.filter = 'none'; }; stand(own, 352, 716, 208); stand(own, 958, 690, 150); props.map((p, i) => [at[p], P[i]]).filter(([a, i]) => a && i).sort((a, b) => a[0][1] - b[0][1]).forEach(([[x, y, h], i]) => { const w = i.width * h / i.height; g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(x + w / 2, y - 4, w * 0.5, 11, 0, 0, 7); g.fill(); g.filter = `blur(${y > 730 ? 1.6 : 2.4}px) brightness(${y > 730 ? 0.62 : 0.55}) saturate(.9)`; g.drawImage(i, x, y - h, w, h); g.filter = 'none'; });
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.room?.dispose(); this.room = t; this.scene.background = t; this.scene.backgroundIntensity = 0.62; this.cover();
+    }
+    /** Life in the room: neighbour machines that flicker, dust in the lamplight, somebody walking past, neon that answers a jackpot. */
+    air(dt, time) {
+        if (!this.dust) { const n = 70, g = new THREE.BufferGeometry(), P = new Float32Array(n * 3); for (let i = 0; i < n; i++) P.set([(Math.random() - 0.5) * 40, (Math.random() - 0.5) * 22, -3 - Math.random() * 8], i * 3); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); this.dust = new THREE.Points(g, new THREE.PointsMaterial({ map: glowTex(), color: 0xffe2b0, size: 0.32, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending })); this.dust.frustumCulled = false; const plane = (c, w, h, x, y, z, o) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: glowTex(), color: c, transparent: true, opacity: o, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); m.position.set(x, y, z); this.scene.add(m); return m; }; this.scene.add(this.dust); this.glims = [[0xff5a7a, -13.5, 3.2], [0x4ac8ff, 13, 3.4], [0xffb03a, 17.5, 2.6], [0xb06aff, -18, 2.8], [0x5affa0, 9.6, 3.0]].map(([c, x, y], i) => plane(c, 6, 5, x, y, -9, 0.2 + i * 0.01)); this.shade = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 13), new THREE.MeshBasicMaterial({ map: glowTex(), color: 0, transparent: true, opacity: 0.0, depthWrite: false })); this.scene.add(this.shade); this.walk = 6; }
+        const P = this.dust.geometry.attributes.position; if (!this.calm) for (let i = 0; i < P.count; i++) { P.array[i * 3] += Math.sin(time * 0.3 + i) * dt * 0.25; P.array[i * 3 + 1] += dt * (0.12 + (i % 5) * 0.03); if (P.array[i * 3 + 1] > 11) P.array[i * 3 + 1] = -11; } P.needsUpdate = true;
+        this.neon = Math.max(0, (this.neon || 0) - dt * 0.5); this.glims.forEach((m, i) => { const f = this.calm ? 0.75 : 0.62 + 0.24 * Math.sin(time * (1.1 + i * 0.37) + i * 2) + (Math.sin(time * (7 + i * 3)) > 0.93 ? 0.3 : 0); m.material.opacity = 0.11 * f + this.neon * 0.5; });
+        if (!this.calm) { this.walk -= dt; if (this.walk < -9) { this.walk = 9 + Math.random() * 14; this.way = Math.random() < 0.5 ? -1 : 1; } if (this.walk < 0) { const k = -this.walk / 9; this.shade.position.set((k * 46 - 23) * (this.way || 1), -1 + Math.abs(Math.sin(k * 26)) * 0.18, -7); this.shade.material.opacity = 0.62 * Math.sin(k * 3.14); } else this.shade.material.opacity = 0; }
+    }
+    /** Slide the view up or down the table (world units), to stay with the ball. */
+    follow(dy) { if (this.base) this.atT = [this.base[0], this.base[1] + dy]; }
+    /** Lean the camera in on a spot (world x, y) for a moment. */
+    look(x, y, amount = 0.22, t = 0.9) { if (!this.calm) this.eye = { x, y, amount, t, life: t }; }
     cover() { const t = this.room; if (!t) return; const a = this.w / this.h, b = 16 / 9; if (a > b) { t.repeat.set(1, b / a); t.offset.set(0, (1 - b / a) / 2); } else { t.repeat.set(a / b, 1); t.offset.set((1 - a / b) / 2, 0); } }
     /** Room for the controls, in px on each side, and the machine's own corners. */
-    frame(pad, corners = this.box, glide = false) { this.pad = pad; this.box = corners; const d = this.dist, a = this.at; this.fit(); if (glide) { this.dist = d; this.at = a; } }
+    frame(pad, corners = this.box, glide = false) { this.pad = pad; this.box = corners; const d = this.dist, a = this.at; this.fit(); this.base = [...this.atT]; if (glide) { this.dist = d; this.at = a; } }
     resize() {
         const vv = window.visualViewport, w = Math.max(1, Math.round(vv ? vv.width : innerWidth)), h = Math.max(1, Math.round(vv ? vv.height : innerHeight)); if (w === this.w && h === this.h) return false;
         this.w = w; this.h = h; const d = Math.min(window.devicePixelRatio || 1, this.low ? 1.25 : 2) * this.res; this.renderer.setPixelRatio(d); this.renderer.setSize(w, h); if (this.composer) { this.composer.setPixelRatio(d); this.composer.setSize(w, h); } this.camera.aspect = w / h; this.cover(); this.fit(); return true;
@@ -65,8 +82,11 @@ export class Stage {
     /** Screen px → where that ray meets the token tops, in world x and y. */
     toTable(px, py) { const r = this.canvas.getBoundingClientRect(); this.ray.setFromCamera({ x: ((px - r.left) / r.width) * 2 - 1, y: 1 - ((py - r.top) / r.height) * 2 }, this.camera); return this.ray.ray.intersectPlane(this.plane, this.v) ? [this.v.x, this.v.y] : null; }
     update(dt, time) {
+        this.short = this.h < 500; this.air(dt, time);
         this.resize(); this.shake = Math.max(0, this.shake - dt * 2.6); this.sx *= Math.exp(-dt * 7); this.punch *= Math.exp(-dt * 6); this.gi += (this.giT - this.gi) * Math.min(1, dt * 5);
-        const q = 1 - Math.exp(-dt * 5); this.dist += (this.distT - this.dist) * q; this.at = [this.at[0] + (this.atT[0] - this.at[0]) * q, this.at[1] + (this.atT[1] - this.at[1]) * q]; const s = this.shake ** 2 * 0.5; this.place(this.dist * (1 - this.punch * 0.03), this.at[0] + Math.sin(time * 71) * s + this.sx * Math.cos(time * 30), this.at[1] + Math.sin(time * 87) * s);
+        const q = 1 - Math.exp(-dt * 5); this.dist += (this.distT - this.dist) * q; this.at = [this.at[0] + (this.atT[0] - this.at[0]) * q, this.at[1] + (this.atT[1] - this.at[1]) * q]; const s = this.shake ** 2 * 0.5; if (this.eye) { this.eye.t -= dt; if (this.eye.t <= 0) this.eye = null; else this.eyeAt = [this.eye.x, this.eye.y]; } this.eyeK += ((this.eye?.amount || 0) - this.eyeK) * Math.min(1, dt * 6); const ax = this.at[0] + (this.eyeAt[0] - this.at[0]) * Math.min(1, this.eyeK * 2), ay = this.at[1] + (this.eyeAt[1] - this.at[1]) * Math.min(1, this.eyeK * 2); this.place(this.dist * (1 - this.punch * 0.03) * (1 - this.eyeK), ax + (this.sway = (this.sway || 0) * Math.exp(-dt * 6)) * 6 + Math.sin(time * 71) * s + this.sx * Math.cos(time * 30), ay + Math.sin(time * 87) * s);
+        // the scoreboard is in the picture or out of it, never cut through the digits
+        if (this.keep > 0) this.keep -= dt; { const land = this.w > this.h * 1.05; let want = 0; if (land && this.eyeK > 0.015 && !this.calm) { const t = this.toScreen(0, 8.95, 1)[1], b = this.toScreen(0, 7.0, 1)[1], per = (this.toScreen(0, 6, 0)[1] - this.toScreen(0, 7, 0)[1]) || 40; if (t - this.lift * per < 6 && b - this.lift * per > -4) want = this.keep > 0 || b - this.lift * per > 60 ? (6 - (t - this.lift * per)) / per : -(b - this.lift * per + 4) / per; } this.lift += (want - this.lift) * Math.min(1, dt * 9); if (Math.abs(this.lift) > 0.003) { const c = this.camera; c.position.y += this.lift; c.updateMatrixWorld(); } }
         for (const l of this.pool) { const u = l.userData; u.t = Math.max(0, u.t - dt); l.intensity = u.pow * (u.t / u.max); }
         this.hemi.intensity = 0.75 * this.gi; this.key.intensity = 1.9 * this.gi; this.scene.environmentIntensity = 0.55 * this.gi;
     }
