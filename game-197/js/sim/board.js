@@ -26,7 +26,7 @@ function tally(G, type, o) {
     else if (type === 'shot') { if (o.lit) up('shots'); } else if (type === 'call') { if (o.shot) up('jackpot'); } else if (type === 'trick') { if (o.k === 'swallow' || o.k === 'cups') up(o.k); } else if (type === 'egg') up('egg', o.list.length); else if (['skill', 'nudge', 'bank', 'letters', 'turn', 'disco', 'magnet', 'lanes'].includes(type)) up(type); top('field', G.pfx); top('bonus', G.bonusX);
 }
 /** Every machine pays at its own rate, so that a good game is worth a little more on each one than on the last. */
-export function add(G, pts) { const p = Math.round(pts * (rule(G).pay || 1) / 10) * 10; G.score += p; return p; }
+export function add(G, pts) { const m = rule(G), p = Math.round(pts * (m.pay || 1) * (G.phase === 'ball' ? m.live || 1 : 1) / 10) * 10; G.score += p; return p; }
 export function note(G, k, n = 1, c = null) {
     const M = rule(G).missions[G.mi]; if (!M) return;
     M.goals.forEach((g, i) => { if (g.k === k && (k !== 'color' || g.c === c)) G.prog[i] = Math.min(g.n, G.prog[i] + n); });
@@ -126,6 +126,19 @@ const reach = (i, sp) => {
     else if (sp === 'big') for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) if (inb(c + x, r + y)) o.push([ix(c + x, r + y), Math.hypot(x, y) * 0.05]);
     return o;
 };
+/** Five machines have their own special in place of the pop bumper: [cell, delay, or true to dye it]. */
+const SIG = {
+    // fireflies: the tokens round the jar, and four more of its colour wherever they are
+    jar: (G, i, c) => { const near = [i, ...around(i, true)], far = []; for (let j = 0; j < N; j++) if (!near.includes(j) && plain(G.cells[j]) && G.cells[j].c === c) far.push(j); const o = near.map((j) => [j, 0.06]); for (let k = 0; k < 4 && far.length; k++) o.push([far.splice(G.rng.int(0, far.length - 1), 1)[0], 0.25 + k * 0.09]); return o; },
+    // a record: itself and the groove two tokens out, all the way round
+    record: (G, i) => { const c = cx(i), r = ry(i), o = [[i, 0]]; for (const j of around(i)) o.push([j, 0.05]); [[0, -2], [1, -2], [2, -1], [2, 0], [2, 1], [1, 2], [0, 2], [-1, 2], [-2, 1], [-2, 0], [-2, -1], [-1, -2]].forEach(([x, y], k) => { if (inb(c + x, r + y)) o.push([ix(c + x, r + y), 0.12 + k * 0.045]); }); return o; },
+    // a snowball: rolls to the far side and gets bigger on the way
+    snowball: (G, i) => { const c = cx(i), r = ry(i), d = c < W / 2 ? 1 : -1, o = []; for (let k = 0, x = c; x >= 0 && x < W; x += d, k++) for (let y = -Math.min(1, k >> 1); y <= Math.min(1, k >> 1); y++) if (inb(x, r + y)) o.push([ix(x, r + y), k * 0.07]); return o; },
+    // a potion: clears a cross, and turns what is just beyond to its own colour
+    potion: (G, i) => { const c = cx(i), r = ry(i), o = [[i, 0], ...around(i).map((j) => [j, 0.05])]; for (const [x, y] of [[1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) if (inb(c + x, r + y)) o.push([ix(c + x, r + y), 0.3, true]); return o; },
+    // a rocket: its whole column, and the ones beside it from there to the top
+    rocket: (G, i) => { const c = cx(i), r = ry(i), o = []; for (let y = H - 1; y >= 0; y--) for (const x of [0, -1, 1]) if ((!x || y <= r) && inb(c + x, y)) o.push([ix(c + x, y), Math.abs(r - y) * 0.045 + Math.abs(x) * 0.03]); return o; },
+};
 const wild = (G, t) => { const n = {}; for (const u of G.cells) if (u && !u.k && u.sp !== 'silver') n[u.c] = (n[u.c] || 0) + 1; let b = t?.c ?? 0, k = -1; for (const c in n) if (n[c] > k) { k = n[c]; b = +c; } return b; };
 
 /**
@@ -135,7 +148,7 @@ const wild = (G, t) => { const n = {}; for (const u of G.cells) if (u && !u.k &&
 export function wave(G, seeds, { groups = [], by = 'match', extra = [] } = {}) {
     // only what the player set off feeds the toy and the plunger; toys, the ball and last call don't, or the machine plays itself for ever
     const played = by !== 'ball' && by !== 'toy' && by !== 'last' && G.phase === 'idle' && !G.auto;
-    const m = mult(G), M = rule(G), hit = new Map(), shots = [...extra], gone = [], cracked = [], Q = [], lamps = [], letters = [], struck = new Map(), made = [];
+    const m = mult(G), M = rule(G), hit = new Map(), shots = [...extra], gone = [], cracked = [], Q = [], lamps = [], letters = [], struck = new Map(), made = [], dye = [];
     const push = (i, d) => { if (!hit.has(i)) { hit.set(i, d); Q.push(i); } };
     const inGroup = new Set(groups.flatMap((g) => g.cells));
     for (const g of groups) {
@@ -151,18 +164,19 @@ export function wave(G, seeds, { groups = [], by = 'match', extra = [] } = {}) {
         if (t.ice) { t.ice--; cracked.push({ i, d, left: t.ice }); add(G, SCORE.ice * m); note(G, 'ice'); continue; }
         G.cells[i] = null; gone.push({ i, id: t.id, c: t.c, sp: t.sp, k: t.k, d });
         if (t.k === 'boo') { add(G, SCORE.boo * m); note(G, 'boo'); }
-        else { if (!inGroup.has(i)) add(G, SCORE.token * m); note(G, 'color', 1, t.c); if (played) { if (t.c === M.feed && !G.pending.length) G.toy.fed++; charge(G, CHARGE.token); } G.bonus += 100; }
+        else { if (!inGroup.has(i)) add(G, SCORE.token * m); note(G, 'color', 1, t.c); if (played) { if (t.c === M.feed && !G.toy.ready) G.toy.fed++; charge(G, CHARGE.token); } G.bonus += 100; }
         if (G.lamps[i] === 0) { G.lamps[i] = 1; lamps.push(i); note(G, 'lamps'); add(G, 2000 * m); }
         const L = G.letters.find((l) => l.i === i && !l.on); if (L) { L.on = 1; letters.push(L.ch); }
         if (t.sp) {
             G.combo += 2; G.fired = true;
             if (t.sp === 'silver') { const c = wild(G, t); for (let j = 0; j < N; j++) if (G.cells[j] && !G.cells[j].k && G.cells[j].c === c) push(j, d + 0.1 + 0.02 * (j % 9)); shots.push({ i, sp: 'silver', c, d }); }
-            else { for (const [j, e] of reach(i, t.sp)) push(j, d + e); shots.push({ i, sp: t.sp, c: t.c, d }); }
+            else { const sig = t.sp === 'bump' && M.sig?.k, L = sig ? SIG[sig](G, i, t.c, hit) : reach(i, t.sp); for (const [j, e, tint] of L) if (tint) dye.push([j, undefined, t.c]); else push(j, d + e); shots.push({ i, sp: t.sp, c: t.c, d, ...(sig ? { sig, cells: L.map(([j, e]) => [j, e]) } : {}) }); }
         }
     }
     for (const s of made) if (!G.cells[s.i]) { const o = gone.find((x) => x.i === s.i); G.cells[s.i] = { id: G.nid++, c: s.c, sp: s.sp, ice: 0 }; s.id = G.cells[s.i].id; s.from = o?.id; add(G, SCORE.made * m); note(G, 'special'); G.fired = true; }
     const loose = gone.filter((g) => !inGroup.has(g.i)).length; if (by !== 'ball') G.combo += Math.floor(loose / 4);
     emit(G, 'clear', { by, chain: G.chain, m, gone, cracked, lamps, letters, shots, made: made.filter((s) => s.id), groups: groups.map((g) => ({ c: g.c, cells: g.cells, pts: g.pts })), live: G.phase === 'ball' });
+    { const L = dye.filter(([j]) => plain(G.cells[j]) && !G.cells[j].ice); if (L.length) morph(G, L, 'potion'); }
     // gadgets answer after the wave, and may start another
     const more = []; for (const [i] of struck) { const g = gadget(G, i); if (g) more.push(...strike(G, g, by === 'ball' ? 'ball' : 'match')); }
     if (letters.length && G.letters.every((l) => l.on)) { for (const l of G.letters) l.on = 0; G.bonusX = Math.min(8, G.bonusX + 1); add(G, SCORE.letters * m); note(G, 'letters'); emit(G, 'letters', { word: M.word }); boost(G, 1, 4); }
@@ -170,8 +184,8 @@ export function wave(G, seeds, { groups = [], by = 'match', extra = [] } = {}) {
     feed(G);
     if (more.length) { G.combo++; wave(G, more.map((i) => [i, 0.05]), { by: 'pop' }); }
 }
-/** One toy show at a time: food beyond it waits for the next. */
-export function feed(G) { const M = rule(G); if (G.toy.fed >= M.need && !G.pending.length) { G.toy.fed -= M.need; G.pending.push(M.mode); } G.toy.fed = Math.min(G.toy.fed, M.need - 1); }
+/** A full toy waits, ready, until the player asks for its show. */
+export function feed(G) { const M = rule(G); if (G.toy.fed >= M.need) { G.toy.fed = M.need; if (!G.toy.ready) { G.toy.ready = true; emit(G, 'ready', {}); } } }
 /** Call out the combo. Every mark it passes pays; only the biggest is announced. */
 export function calls(G) {
     const live = G.phase === 'ball', L = live ? RUNS : COMBOS, n = live ? (G.run.zone ? G.run.hits - G.run.free0 : 0) : G.combo; let pts = 0, C = null; while (G.called < L.length && n >= L[G.called].at) { C = L[G.called++]; pts += add(G, C.pts * G.pfx); }

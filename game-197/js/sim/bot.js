@@ -2,6 +2,7 @@
 import { CHARGE, FLIP } from '../config.js';
 import { rule } from './machines.js';
 import { jump, W, H, N, ix, cx, ry, around, matches, moves, gadget, isGad } from './board.js';
+import { aimFor } from './game.js';
 import { pivot, entryX } from './ball.js';
 
 /** How good is a swap? Tokens cleared, specials made, goals moved. */
@@ -27,6 +28,7 @@ export function best(G) { let m = null, bs = -1; for (const x of moves(G)) { con
 export function think(G, skill = 1, rnd = Math.sin) {
     const roll = Math.abs(rnd(G.turns * 12.9898 + G.score * 0.001 + G.nid)) % 1;
     if (G.charge >= CHARGE.full && (G.swaps <= 0 || G.charge >= CHARGE.max * (skill < 0.8 ? 1 : 0.75))) { let p = 0.5, d = 9; for (let k = 0; k <= 40; k++) { const e = Math.abs(entryX(k / 40) - G.skill - 0.5); if (e < d) { d = e; p = k / 40; } } return { t: 'plunge', power: roll < skill ? p : roll }; }
+    if (G.toy.ready && G.phase === 'idle') return { t: 'show', i: roll < skill ? aimFor(G) : -1 };
     if (roll < skill) {
         for (const g of G.gads) if (g.k === 'M' && g.n >= 4) return { t: 'magnet', i: g.i };
         const want = rule(G).missions[G.mi]?.goals.some((g, i) => g.k === 'turn' && G.prog[i] < g.n); for (let n = 0; n < G.tables.length; n++) if (!G.tables[n].cd && (want || turnPays(G, n))) return { t: 'turn', n };

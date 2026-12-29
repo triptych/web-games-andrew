@@ -44,7 +44,7 @@ export class FX {
     count(x, y, text, color, big) { const o = this.counter; if (o && this.live.includes(o)) { o.e.textContent = text; o.e.style.color = color; o.e.style.fontSize = `${Math.round(15 * big)}px`; o.t = 0; o.life = 1.1; return; } this.counter = this.pop(x, y, text, color, big); }
     /** Score text that floats up from the board. */
     pop(x, y, text, color = '#fff', big = 1) {
-        let e = this.pops.pop(); if (!e) { if (this.live.length > 15) return; e = document.createElement('b'); this.layer.append(e); } const [px, py] = this.stage.toScreen(x, y, 0.6);
+        let e = this.pops.pop(); if (!e) { if (this.live.length > 15) return; e = document.createElement('b'); this.layer.append(e); } let [px, py] = this.stage.toScreen(x, y, 0.6); for (let k = 0; k < 3; k++) if (this.live.some((o) => o.t < 0.5 && Math.abs(o.x - px) < 46 && Math.abs(o.y - py) < 19)) py -= 22;
         e.textContent = text; e.style.color = color; e.style.fontSize = `${Math.round(15 * big)}px`; e.style.display = ''; const o = { e, x: Math.max(34, Math.min(this.stage.w - 34, px)), y: py, t: 0, life: 0.8 + big * 0.15, rot: (Math.random() - 0.5) * 8 }; this.live.push(o); return o;
     }
     update(dt) {

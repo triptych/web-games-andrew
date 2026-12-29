@@ -16,7 +16,7 @@ export class Hud {
     /** Big words cross the board only when the ball isn't on it; during a run (small) they sit up over the arch. Each gets its moment. */
     banner(text, pts, tier = 1, small = false) { this.q.push({ text, pts, tier, small }); if (this.q.length > 3) this.q.splice(this.q.findIndex((x) => x.tier === Math.min(...this.q.map((y) => y.tier))), 1); }
     /** x: the machine's middle; arch and mid: where small and big words go, all in px. */
-    place(x, arch, mid) { this.b.style.left = this.c.style.left = `${x}px`; this.c.style.top = `${arch}px`; this.b.style.top = `${mid}px`; }
+    place(x, arch, mid, bx = x) { this.c.style.left = `${x}px`; this.b.style.left = `${bx}px`; this.c.style.top = `${arch}px`; this.b.style.top = `${mid}px`; }
     show1(dt) { this.free -= dt; if (this.free > 0 || !this.q.length) return; const { text, pts, tier, small } = this.q.shift(), b = small ? this.c : this.b; b.className = ''; void b.offsetWidth; b.children[0].textContent = text; b.children[1].textContent = pts ? `+${pts.toLocaleString('en-US')}` : ''; b.className = `go t${Math.min(3, tier)}`; this.free = small ? 0.65 : 0.85; }
     /** Say in words what the mission wants, for a while: small screens only have room for pictures the rest of the time. */
     /** The combo ladder: how far this combo has loaded the next ball. */

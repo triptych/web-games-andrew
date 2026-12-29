@@ -30,18 +30,30 @@ export function newGame(id, seed = 1, { mod = null, day = null } = {}) {
 }
 
 // ------------------------------------------------------------------ toy modes: what each animatronic does when it has had enough to eat
+// Each is pointed at a token by the player (G.toy.aim), or picks for itself when it is -1.
+const near = (G, n) => { const a = G.toy.aim ?? -1; if (a < 0) return choose(G, n); const L = []; for (let i = 0; i < N; i++) if (G.cells[i] && !G.cells[i].k && !G.cells[i].sp) L.push(i); return L.sort((p, q) => Math.hypot(cx(p) - cx(a), ry(p) - ry(a)) - Math.hypot(cx(q) - cx(a), ry(q) - ry(a)) || p - q).slice(0, n); };
+const aimed = (G) => { const t = G.cells[G.toy.aim ?? -1]; return t && !t.k ? t : null; };
 const MODES = {
-    lay: (G) => morph(G, choose(G, 3).map((i) => [i, 'bump']), 'toy'),
-    lanes: (G) => { const L = choose(G, 4); morph(G, L.map((i, n) => [i, n % 2 ? 'h' : 'v']), 'toy'); wave(G, L.map((i, n) => [i, n * 0.12]), { by: 'toy' }); },
-    eat: (G) => { const n = {}; G.cells.forEach((t) => { if (t && !t.k) n[t.c] = (n[t.c] || 0) + 1; }); const c = +Object.keys(n).sort((a, b) => n[b] - n[a])[0], L = []; for (let i = 0; i < N; i++) if (G.cells[i] && !G.cells[i].k && G.cells[i].c === c) L.push(i); wave(G, L.map((i, k) => [i, k * 0.05]), { by: 'toy', extra: L.map((i, k) => ({ i, sp: 'tongue', d: k * 0.05 })) }); },
-    disco: (G) => { boost(G, 2, 5); morph(G, choose(G, 1).map((i) => [i, 'silver']), 'toy'); },
-    plough: (G) => { const L = []; for (const r of [H - 1, H - 2]) for (let c = 0; c < W; c++) if (open(G, ix(c, r))) L.push([ix(c, r), c * 0.06 + (H - 1 - r) * 0.1]); for (const [i] of L) if (G.cells[i]?.ice) { G.cells[i].ice = 0; note(G, 'ice'); emit(G, 'crack', { i }); } wave(G, L, { by: 'toy', extra: [{ i: ix(0, H - 1), sp: 'plough', d: 0 }] }); },
-    drum: (G) => { const L = choose(G, 8); wave(G, L.map((i, k) => [i, k * 0.09]), { by: 'toy', extra: L.map((i, k) => ({ i, sp: 'slap', d: k * 0.09 })) }); },
-    party: (G) => { const c = G.rng.pick(rule(G).colors), b = []; for (let i = 0; i < N; i++) if (G.cells[i]?.k === 'boo') b.push([i, b.length * 0.08]); if (b.length) wave(G, b, { by: 'toy' }); morph(G, choose(G, 9).map((i) => [i, undefined, c]), 'toy'); },
+    lay: (G) => morph(G, near(G, 3).map((i) => [i, 'bump']), 'toy'),
+    lanes: (G) => { const a = near(G, 1), L = [...a, ...choose(G, 3, (j) => !a.includes(j))]; morph(G, L.map((i, n) => [i, n % 2 ? 'h' : 'v']), 'toy'); wave(G, L.map((i, n) => [i, n * 0.12]), { by: 'toy' }); },
+    eat: (G) => { const n = {}; G.cells.forEach((t) => { if (t && !t.k) n[t.c] = (n[t.c] || 0) + 1; }); const c = aimed(G)?.c ?? +Object.keys(n).sort((a, b) => n[b] - n[a])[0], L = []; for (let i = 0; i < N; i++) if (G.cells[i] && !G.cells[i].k && G.cells[i].c === c) L.push(i); wave(G, L.map((i, k) => [i, k * 0.05]), { by: 'toy', extra: L.map((i, k) => ({ i, sp: 'tongue', d: k * 0.05 })) }); },
+    disco: (G) => { boost(G, 2, 5); morph(G, near(G, 1).map((i) => [i, 'silver']), 'toy'); },
+    plough: (G) => { const b = G.toy.aim >= 0 ? Math.max(1, ry(G.toy.aim)) : H - 1, L = []; for (const r of [b, b - 1]) for (let c = 0; c < W; c++) if (open(G, ix(c, r))) L.push([ix(c, r), c * 0.06 + (b - r) * 0.1]); for (const [i] of L) if (G.cells[i]?.ice) { G.cells[i].ice = 0; note(G, 'ice'); emit(G, 'crack', { i }); } wave(G, L, { by: 'toy', extra: [{ i: ix(0, b), sp: 'plough', d: 0 }] }); },
+    drum: (G) => { const L = near(G, 9); wave(G, L.map((i, k) => [i, k * 0.09]), { by: 'toy', extra: L.map((i, k) => ({ i, sp: 'slap', d: k * 0.09 })) }); },
+    party: (G) => { const c = aimed(G)?.c ?? G.rng.pick(rule(G).colors), b = []; for (let i = 0; i < N; i++) if (G.cells[i]?.k === 'boo') b.push([i, b.length * 0.08]); if (b.length) wave(G, b, { by: 'toy' }); morph(G, choose(G, 9).map((i) => [i, undefined, c]), 'toy'); },
     launch: (G) => { G.free = 3; },
-    fire: (G) => { const r = G.rng.int(H - 4, H - 2), c = G.rng.int(1, W - 2), L = []; for (let x = 0; x < W; x++) { L.push([ix(x, r), 0.1 + x * 0.09], [ix(x, r + 1), 0.14 + x * 0.09]); } for (let y = 0; y < H; y++) L.push([ix(c, y), 0.84 + y * 0.04]); wave(G, L, { by: 'toy', extra: [{ i: ix(0, r), sp: 'fire', c, d: 0 }] }); },
+    fire: (G) => { const a = G.toy.aim ?? -1, r = a >= 0 ? Math.min(H - 2, ry(a)) : G.rng.int(H - 4, H - 2), c = a >= 0 ? cx(a) : G.rng.int(1, W - 2), L = []; for (let x = 0; x < W; x++) { L.push([ix(x, r), 0.1 + x * 0.09], [ix(x, r + 1), 0.14 + x * 0.09]); } for (let y = 0; y < H; y++) L.push([ix(c, y), 0.84 + y * 0.04]); wave(G, L, { by: 'toy', extra: [{ i: ix(0, r), sp: 'fire', c, d: 0 }] }); },
     wish: (G) => { const L = ['lay', 'lanes', 'eat', 'disco', 'drum'], a = L.splice(G.rng.int(0, 4), 1)[0], b = L[G.rng.int(0, 3)]; MODES[a](G); fall(G); MODES[b](G); },
 };
+/** Where a show does most good: the colour the mission wants, the iciest rows, under an egg. */
+export function aimFor(G) {
+    const m = rule(G), goals = m.missions[G.mi]?.goals.filter((g, i) => G.prog[i] < g.n) || [], at = (f) => { for (let i = N - 1; i >= 0; i--) if (G.cells[i] && !G.cells[i].k && !G.cells[i].sp && f(G.cells[i], i)) return i; return -1; };
+    if (m.mode === 'eat' || m.mode === 'party') { const w = goals.find((g) => g.k === 'color'); if (w) return at((t) => t.c === w.c); const n = {}; G.cells.forEach((t) => { if (t && !t.k) n[t.c] = (n[t.c] || 0) + 1; }); const c = +Object.keys(n).sort((a, b) => n[b] - n[a])[0]; return at((t) => t.c === c); }
+    if (m.mode === 'plough') { let b = H - 1, k = -1; for (let r = 1; r < H; r++) { let q = 0; for (let c = 0; c < W; c++) for (const y of [r, r - 1]) if (G.cells[ix(c, y)]) q += G.cells[ix(c, y)].ice ? 3 : 1; if (q >= k) { k = q; b = r; } } return at((t, i) => ry(i) === b); }
+    if (m.mode === 'fire') { const e = G.cells.findIndex((t) => t?.k === 'egg'); if (e >= 0) return at((t, i) => cx(i) === cx(e)); } return at((t, i) => Math.abs(cx(i) - 3) < 2 && ry(i) > 2 && ry(i) < H - 1);
+}
+/** The player's cue: the toy does its turn, pointed at a token. It costs nothing. */
+function perform(G, i) { G.toy.ready = false; G.toy.fed = 0; G.toy.aim = i; G.pending.push(rule(G).mode); const s = G.streak; resolve(G); G.streak = Math.max(s, G.streak); G.toy.aim = -1; settle(G, false); }
 
 /** Run the board until nothing more happens. */
 export function resolve(G, keep = false) {
@@ -51,7 +63,7 @@ export function resolve(G, keep = false) {
         if (g.length) { G.chain++; if (G.chain === 4) note(G, 'chain'); wave(G, g.flatMap((x) => x.cells.map((i) => [i, 0])), { groups: g }); G.focus = []; fall(G); continue; }
         if (fall(G)) continue;
         if (deliver(G)) continue;
-        if (G.pending.length) { const k = G.pending[0]; G.toy.modes++; G.combo += 2; G.chain++; const pts = add(G, SCORE.toy * G.pfx); note(G, 'toy'); emit(G, 'toy', { mode: k, pts }); G.auto = true; MODES[k](G); G.pending.shift(); continue; }
+        if (G.pending.length) { const k = G.pending[0]; G.toy.modes++; G.combo += 2; G.chain++; const pts = add(G, SCORE.toy * G.pfx); note(G, 'toy'); emit(G, 'toy', { mode: k, pts, aim: G.toy.aim ?? -1 }); G.auto = true; MODES[k](G); G.pending.shift(); continue; }
         break;
     }
     // a long chain leaves something behind, next to a special if there is one
@@ -97,7 +109,7 @@ function settle(G, turn) {
     if (missions(G)) return;
     if (G.free) { const n = G.free; G.free = 0; const pre = serialize(G); pre.charge = Math.min(CHARGE.max, G.charge + CHARGE.full); launch(G, G.rng(), n, true); G.pre = JSON.stringify(pre); return; }
     if (!moves(G).length) shuffle(G);
-    if (G.swaps <= 0 && G.charge < CHARGE.full) ballOver(G);
+    if (G.swaps <= 0 && G.charge < CHARGE.full) { if (G.toy.ready) perform(G, aimFor(G)); else ballOver(G); }
 }
 function ballOver(G) {
     const pts = add(G, G.bonus * G.bonusX), m = rule(G), again = G.extra > 0; if (again) G.extra--; else G.ball++;
@@ -122,6 +134,7 @@ export function act(G, c) {
         if (two) { G.chain = 0; G.combo = 0; G.called = 0; together(G, a, b); fall(G); resolve(G, true); } else resolve(G);
         settle(G, true); return { ok: true };
     }
+    if (c.t === 'show') { if (!G.toy.ready) return no(`${rule(G).toy.name} is still hungry.`); perform(G, c.i >= 0 && G.cells[c.i] ? c.i : aimFor(G)); return { ok: true }; }
     if (c.t === 'fire') {
         const t = G.cells[c.a]; if (G.swaps <= 0) return no('Pull the plunger!'); if (!t?.sp || t.ice || t.sp === 'silver') return no('');
         G.swaps--; G.chain = 1; G.combo = 0; G.called = 0; wave(G, [[c.a, 0]], { by: 'fire' }); fall(G); resolve(G, true); settle(G, true); return { ok: true };

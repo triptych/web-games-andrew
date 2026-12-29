@@ -24,7 +24,7 @@ Out of balls? The machine draws a number, as they did. If it matches the end of 
 | Hurry-up | Every mission carries a bonus that starts to fall after three swaps |
 | Fire by hand | Tap a lane or bumper twice; costs a swap |
 | Multiplier | (chain step + half the streak) x playfield X. Streak: swaps in a row that chained or used a special |
-| Combo | Counts every match, special and toy in one go (a special made is worth two more). One call, the biggest earned: 5 Nice Shot, 10 Super Combo, 17 Jackpot, 26 Super Jackpot, 40 Wizard |
+| Combo | Counts every match, special and toy in one go (a special made is worth two more). One call, the biggest earned: 7 Nice Shot, 14 Super Combo, 22 Jackpot, 32 Super Jackpot, 46 Wizard |
 | Playfield X | Up to 6, for a few swaps: letters, skill shots, some kickout awards, Roxy |
 | Bonus X | Up to 8, until the ball ends: target banks and letters |
 | Toy | Eats one colour. When full, its mode runs once the board is still. Toys, the ball and Last Call never feed a toy or the plunger |
@@ -39,6 +39,9 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
 - **Refills.** A lit shot drops the columns and fills the board while the ball is out. What lines up goes off under the ball and counts in the run, but feeds neither toy nor plunger.
 - **Back to the flipper.** Every other ramp shot comes straight down the side to a flipper, so shots can follow one another. The ball can't rattle on a toy: over it there is only a narrow head, and one hit counts at a time (`dev/simtest.mjs` tries every pull).
+- **Your cue.** A full toy waits. Tap it (or press T), then tap where its show should go: the colour Gama eats, the rows Morris ploughs, the column Cinder burns. It costs no swap, and an unused one goes off by itself before a ball is lost.
+- **Own specials.** On five machines the L or T special is something else: a firefly jar, a record, a snowball, a potion, a rocket (`SIG` in `js/sim/board.js`).
+- **Board and ball.** `live` in `js/sim/machines.js` sets what ball runs pay, so that the board earns about 40 to 50% of a good score everywhere.
 - **Finales.** Each machine's last mission asks for something only it has: the toaster, the orbit, the pond, a chain of four, the ploughed road, the drum solo, the teacups, the crater, the bridge, jackpots.
 - **Pay.** Each machine has a pay rate (`pay` in `js/sim/machines.js`), so three stars climb evenly from 40 million to 225 million.
 - **Aim help** eases off from the fourth machine on, and most in wizard mode (`help` in `js/sim/ball.js`).
@@ -46,7 +49,7 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Wizard time.** The Wizard lights every shot for fifteen seconds, doubled if you don't repeat the last one. After that each jackpot lamp takes two shots, then three.
 - **Records.** B sides, wizard mode and the daily machine each keep their own best score and names; only the A and B sides give stars.
 - **Target.** One token up the board is ringed for the first seven seconds; steer into it and it counts as a lit shot. On four machines the ramps cross over.
-- **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (5, 10, 17, 26, 40). The board loads the ball, so the two halves feed each other.
+- **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (7, 14, 22, 32, 46). The board loads the ball, so the two halves feed each other.
 - **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
 - **Below the board** every machine differs: a pop bumper (Sunny Side Up), an orbit up the outside lanes (Camp Firefly), a side hole (Koi Pond), a third flipper (Starlight Rink), a post that lasts five saves (Snowed Inn), a caged ball (Deep Sea Disco), a post that comes and goes (Tea with Ghosts), a crater that throws the ball back (Moon Mice), one wide drawbridge ramp (Dragon Drop) and a wishing well (Lucky Tilt).
 - **Clean flips.** A flip that meets the ball with a cool coil doubles the next lit shot. Nudges go left or right; three warnings, then tilt.
