@@ -29,6 +29,7 @@ html body canvas#game-canvas:focus-visible { outline: none !important; box-shado
 /* One message at a time: a find outranks a place, a signpost, a prompt, a hint. */
 #found.on ~ #sign, #found.on ~ #prompt, #found.on ~ #hint, #sign.on ~ #prompt, #sign.on ~ #hint, #prompt.on ~ #hint { opacity: 0; pointer-events: none; }
 #found.long #found-lore { font-size: clamp(16px, 1.7vw, 18px); }
+body:has(#found.on) #place { opacity: 0; }
 #hint { bottom: 7%; left: 0; right: 0; text-align: center; font-size: 17px; font-style: italic; }
 #prompt { bottom: 21%; left: 50%; transform: translateX(-50%); background: none; border: 0; padding: 12px 22px; font-size: 18px; transition-duration: .4s; }
 #prompt.on { pointer-events: auto; }

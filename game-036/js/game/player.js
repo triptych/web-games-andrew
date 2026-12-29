@@ -50,6 +50,7 @@ export class Player {
             if (r < 4.2) return { y: l.y + 0.08, kind: 'stone' };
         }
         const y = w.h(x, z);
+        if (w.land.wet[w.land._k(x, z)] > 0.5) for (const q of w.steps) if (Math.hypot(q.x - x, q.z - z) < 0.62) return { y: Math.max(y, q.y + 0.02), kind: 'stone' };
         return { y, kind: y < 0.02 ? 'water' : y < 2.3 ? 'sand' : w.land.wet[w.land._k(x, z)] > 0.86 ? 'water' : w.land.wear[w.land._k(x, z)] > 0.88 ? 'dirt' : w.grassAt(x, z) < 45 ? 'rock' : 'grass' };
     }
 

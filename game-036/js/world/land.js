@@ -26,6 +26,9 @@ export class Land {
         this.keep = new Float32Array(HN * HN);     // 1 = nothing may grow here
         this.wear = new Float32Array(HN * HN);     // how trodden the ground is
         this.wet = new Float32Array(HN * HN);
+        this.run = new Float32Array(HN * HN);      // near a stream: metres downstream from its source…
+        this.side = new Float32Array(HN * HN);     // …and metres left or right of midstream
+        this.fall = new Float32Array(HN * HN);     // how steeply the water drops there, 0..1
         this.glowSpots = [];                       // {x, z, r}: ground lit by lamps at night
         this.solids = [];                          // {x, z, r}: things you cannot walk through
     }
@@ -86,15 +89,19 @@ export class Land {
         for (let p = 0; p < 3; p++) for (let i = 1; i < pts.length - 1; i++) {
             pts[i].x = (pts[i - 1].x + pts[i].x * 2 + pts[i + 1].x) / 4; pts[i].z = (pts[i - 1].z + pts[i].z * 2 + pts[i + 1].z) / 4;
         }
+        let far = 0;
         for (let i = 0; i < pts.length; i++) {
+            if (i) far += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
+            const up = pts[Math.max(0, i - 3)], dn = pts[Math.min(pts.length - 1, i + 3)], drop = Math.max(0, Math.min(1, ((up.y - dn.y) / (Math.hypot(up.x - dn.x, up.z - dn.z) || 1) - 0.16) * 2.4));
             const p = pts[i]; p.w = 0.55 + 0.75 * i / pts.length;
             for (let s = 0; s < 3; s++) {
                 const q = pts[Math.min(i + 1, pts.length - 1)], t = s / 3, qx = p.x + (q.x - p.x) * t, qz = p.z + (q.z - p.z) * t, qy = p.y + (q.y - p.y) * t;
-                this._disc(qx, qz, 6, (k, d) => {
+                const a = pts[Math.max(0, i - (s ? 0 : 1))], l = Math.hypot(q.x - a.x, q.z - a.z) || 1, ux = (q.x - a.x) / l, uz = (q.z - a.z) / l, here = far + t * Math.hypot(q.x - p.x, q.z - p.z);
+                this._disc(qx, qz, 6, (k, d, gx, gz) => {
                     const bank = qy - 0.3 + Math.max(0, d - p.w * 0.6) ** 1.35 * 0.55;
                     if (bank < this.height[k]) this.height[k] = bank;
                     if (d < p.w + 1.6) this.keep[k] = 1;
-                    this.wet[k] = Math.max(this.wet[k], 1 - d / 5);
+                    if (1 - d / 5 > this.wet[k]) { this.wet[k] = 1 - d / 5; this.fall[k] = drop; this.run[k] = here + (gx - qx) * ux + (gz - qz) * uz; this.side[k] = (gz - qz) * ux - (gx - qx) * uz; }
                 });
             }
         }
@@ -278,7 +285,7 @@ export class Land {
         for (let gz = -LAND_HALF; gz < LAND_HALF; gz += 2.6) for (let gx = -LAND_HALF; gx < LAND_HALF; gx += 2.6) {
             const x = gx + rng() * 2.6, z = gz + rng() * 2.6, r = rng(), h = this.h(x, z), k = this._k(x, z);
             if (h < 0.15) continue;
-            if (this.wet[k] > 0.35 && this.wet[k] < 0.75 && r < 0.4) { put(r < 0.25 ? 'reed' : 'rock' + (1 + ((rng() * 4) | 0)), x, z, 0.35 + rng() * 0.5); continue; }
+            if (this.wet[k] > 0.35 && this.wet[k] < 0.75 && this.wear[k] < 0.3 && r < 0.4) { put(r < 0.25 ? 'reed' : 'rock' + (1 + ((rng() * 4) | 0)), x, z, 0.35 + rng() * 0.5); continue; }
             if (!free(x, z)) continue;
             let [p, kinds] = LOW[h < 2.2 ? 'shore' : this._typeAt(x, z)];
             p *= 0.4 + noise.fbm(x + 90, z, 2, 0.06, 0.5) * 1.2;

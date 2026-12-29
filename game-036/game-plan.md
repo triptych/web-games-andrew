@@ -10,7 +10,8 @@ An island nobody has walked before, and nothing you have to do on it. You walk, 
 stars come out. Trails join a lit library, a museum with a whale hanging in it, a lighthouse with a stair round the
 outside, a crystal cave, ruins, a garden, a cemetery, standing stones, a pier, a wreck and somebody's camp.
 
-Fifteen things can be read, if you stop and look closer ([notes.js](js/world/notes.js)).
+Eighteen things can be read on each island, if you stop and look closer; three of them are curiosities set down beside
+the trails. All are drawn by the seed from a larger set ([notes.js](js/world/notes.js)).
 
 People left things behind: ten books and eight keepsakes. If you come across one you can carry it home, and it takes its
 place on a shelf or a plinth for good. Nothing asks you to, and nothing ends when you have.

@@ -80,11 +80,17 @@ for (let a = 0; a < 6; a++) { const p = world.point('shore', a % 3); put(p.x, p.
 
 // Benches face open air; every item can be walked up to and carried home.
 world.benches.forEach((b, i) => check(!world.solidsNear || ![...world.solidsNear(b.x + Math.sin(b.rot) * 2, b.z + Math.cos(b.rot) * 2)].some((s) => Math.hypot(s.x - b.x - Math.sin(b.rot) * 1.5, s.z - b.z - Math.cos(b.rot) * 1.5) < s.r + 0.6), `bench ${i} faces something solid`));
+check(world.curios.length === 3, `${world.curios.length} curiosities`);
+{
+    // Signpost lettering must lie on the boards, on whichever side of the post they point.
+    const { buildSign } = await import(J + 'world/structures.js'), m = buildSign([0]); const board = m.tris.filter((t) => t[3][0] > 150).flatMap((t) => t.slice(0, 3)).map((k) => m.verts[k]), ink = m.tris.filter((t) => t[3][0] === 78).flatMap((t) => t.slice(0, 3)).map((k) => m.verts[k]), B = (k) => [Math.min(...board.map((v) => v[k])), Math.max(...board.map((v) => v[k]))];
+    check(ink.length > 20 && [1, 2].every((k) => ink.every((v) => v[k] >= B(k)[0] && v[k] <= B(k)[1])), 'signpost lettering is off its board');
+}
 check(world.hands, 'no painted hands on the cave wall');
 for (const nt of world.notes) { if (nt.up || nt.path) continue; const ins = ['library', 'museum'].includes(nt.site); let ok = false; for (let a = 0; a < 8 && !ok; a++) { const x = nt.x + Math.sin(a * 0.785) * 1.5, z = nt.z + Math.cos(a * 0.785) * 1.5; if (ins && !world.isInsideBuilding([x, nt.y + 1.5, z])) continue; put(x, z, ins || nt.hands || nt.site === 'pier' ? nt.y + EYE : undefined); walk(nt.x, nt.z, 1.5, 0.4); ok = Math.hypot(cam.pos[0] - nt.x, cam.pos[2] - nt.z) < 1.8 && Math.abs(cam.pos[1] - EYE - nt.y) < 1.5; } check(ok, `cannot get near “${nt.title}”`); }
 const { books, artifacts } = generateItems(hashSeedFromString(seed), world), im = new ItemManager(books, artifacts, world.regionMap), site = new CollectionSites(world);
 for (const it of im.all) {
-    let got = false; const gallery = it.name === 'Fogged Lens';
+    let got = false; const gallery = it.pos[1] > world.sites.lighthouse.y + 14 && Math.hypot(it.pos[0] - world.sites.lighthouse.x, it.pos[2] - world.sites.lighthouse.z) < 5;
     for (let a = 0; a < 8 && !got; a++) { const x = it.pos[0] + Math.sin(a * 0.785) * (gallery ? 0.9 : 2.6), z = it.pos[2] + Math.cos(a * 0.785) * (gallery ? 0.9 : 2.6); put(x, z, gallery || world.isInsideCave([it.pos[0], it.pos[1] + 1, it.pos[2]]) || it.pos[1] > world.h(x, z) + 0.5 ? it.pos[1] + EYE : undefined); walk(it.pos[0], it.pos[2], 3, 0.5); im.update(cam.pos); got = it.collected; }
     check(got, `cannot reach ${it.name}`);
 }

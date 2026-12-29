@@ -13,7 +13,7 @@ import { makeMesh, mergeMesh, buildBlob } from '../engine/mesh.js';
 import { compileMesh, LAND_HALF, MAP_N, MAT } from '../engine/raster.js';
 import { ISLAND_RADIUS } from '../config.js';
 import { PROTO_ID } from './protos.js';
-import { NOTES } from './notes.js';
+import { NOTES, CURIOS } from './notes.js';
 
 const CELL = 8;
 
@@ -153,7 +153,8 @@ export class World {
         }
         for (const s of this.streams) {
             const m = makeMesh(); let L = null;
-            s.forEach((p, i) => { const q = s[Math.max(0, i - 1)], r = s[Math.min(s.length - 1, i + 1)], l = Math.hypot(r.x - q.x, r.z - q.z) || 1, w = p.w + 0.55, nx = -(r.z - q.z) / l * w, nz = (r.x - q.x) / l * w, k = m.verts.length, y = Math.max(p.y - 0.1, -0.05); m.verts.push([p.x + nx, y, p.z + nz], [p.x, y - 0.02, p.z], [p.x - nx, y, p.z - nz]); if (L !== null) for (const o of [0, 1]) m.tris.push([L + o, k + o, k + o + 1, [70, 130, 140], MAT.STREAM], [L + o, k + o + 1, L + o + 1, [70, 130, 140], MAT.STREAM]); L = k; });
+            s.forEach((p, i) => { const q = s[Math.max(0, i - 1)], r = s[Math.min(s.length - 1, i + 1)], l = Math.hypot(r.x - q.x, r.z - q.z) || 1, w = p.w + 0.55, nx = -(r.z - q.z) / l * w, nz = (r.x - q.x) / l * w, k = m.verts.length, y = Math.max(p.y - 0.1, -0.05), tag = [p.w * 100, 0, 1];      // the shader reads the width from the colour
+                m.verts.push([p.x + nx, y, p.z + nz], [p.x, y - 0.02, p.z], [p.x - nx, y, p.z - nz]); if (L !== null) for (const o of [0, 1]) m.tris.push([L + o, k + o, k + o + 1, tag, MAT.STREAM], [L + o, k + o + 1, L + o + 1, tag, MAT.STREAM]); L = k; });
             // Split so culling works on short lengths.
             for (let i = 0; i < m.tris.length; i += 48) { const part = makeMesh(), map = new Map(); for (const t of m.tris.slice(i, i + 48)) part.tris.push([...t.slice(0, 3).map((v) => { if (!map.has(v)) { map.set(v, part.verts.length); part.verts.push(m.verts[v]); } return map.get(v); }), t[3], t[4]]); this.statics.push({ mesh: compileMesh(part), x: 0, y: 0, z: 0, rot: 0 }); }
         }
@@ -204,6 +205,10 @@ export class World {
         for (const n of ['stones', 'camp', 'ruins']) { const d = s[n].door; put('cairn', d[0] + 2.3, d[1] + 0.8, 0, 0.75, 0.05, 0.4); }
         this._signs();
         this._wayside();
+        this._crossings();
+        this._curios();
+        // Nothing tall between a door and whoever is walking up to it.
+        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 24; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3.2); }
         { const [x, z] = this.sites.cemetery.at(-2.1, 0.3); this._clear(x, z, 0.8); put('grave1', x, z, this.sites.cemetery.rot, 0.55, 0.05, 0.3); }
         this._notes();
     }
@@ -243,13 +248,41 @@ export class World {
         }
     }
 
+    /** Flat stones where a trail meets a stream. */
+    _crossings() {
+        const { land, rng } = this; this.steps = [];
+        for (const t of this.trails) for (let i = 0; i < t.length - 1; i++) for (let u = 0; u < 1; u += 0.2) {
+            const x = t[i].x + (t[i + 1].x - t[i].x) * u, z = t[i].z + (t[i + 1].z - t[i].z) * u; let near = null, d = 1.6;
+            for (const s of this.streams) for (const p of s) { const q = Math.hypot(p.x - x, p.z - z); if (q < p.w + 0.35 && q < d + p.w) { near = p; d = q - p.w; } }
+            if (!near || this.steps.some((o) => Math.hypot(o.x - x, o.z - z) < 0.8)) continue;
+            const y = Math.max(near.y - 0.1, -0.05) + 0.1; this.steps.push({ x, z, y }); land.props.push(this._pid('slab' + (1 + (this.steps.length % 3))), x + (rng() - 0.5) * 0.12, y, z + (rng() - 0.5) * 0.12, rng() * 6, 0.95 + rng() * 0.2);
+            this._clearRocks(x, z, 1.7);
+        }
+    }
+    _clearRocks(x, z, r) { const L = this.land, rocks = new Set([1, 2, 3, 4].map((v) => this._pid('rock' + v))), P = []; for (let i = 0; i < L.props.length; i += 6) if (!(rocks.has(L.props[i]) && Math.hypot(L.props[i + 1] - x, L.props[i + 3] - z) < r)) P.push(...L.props.slice(i, i + 6)); if (P.length !== L.props.length) { L.props = P; L.solids = L.solids.filter((s) => !(s.h && Math.hypot(s.x - x, s.z - z) < r)); } }
+
+    /** Three things only this island has, on level ground a few steps from a trail. */
+    _curios() {
+        const { land } = this, rng = makeRng(this.seed + 777), names = Object.keys(CURIOS); this.curios = [];
+        for (let i = names.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [names[i], names[j]] = [names[j], names[i]]; }
+        const spots = []; for (const t of this.trails) for (let i = 3; i < t.length - 3; i++) for (const side of [1, -1]) { const p = t[i], q = t[i + 1], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, x = p.x - (q.z - p.z) / l * 6.5 * side, z = p.z + (q.x - p.x) / l * 6.5 * side; if (this.h(x, z) < 1.4 || land._slope(x, z) > 0.24 || land.wet[land._k(x, z)] > 0.05 || land.wear[land._k(x, z)] > 0.02 || Object.values(this.sites).some((s) => Math.hypot(s.x - x, s.z - z) < 25)) continue; spots.push([x, z, Math.atan2(p.x - x, p.z - z), rng()]); }
+        spots.sort((a, b) => a[3] - b[3]);
+        for (const [x, z, rot] of spots) {
+            if (this.curios.length >= 3) break; if (this.curios.some((c) => Math.hypot(c.x - x, c.z - z) < 60) || this.benches.some((b) => Math.hypot(b.x - x, b.z - z) < 7)) continue;
+            const name = names[this.curios.length], y = land.pad(x, z, 1.8, 4.5); this._clear(x, z, 3.4);
+            this.statics.push({ mesh: compileMesh(S.CURIO_MODELS[name]()), x, y: y - 0.02, z, rot }); if (name !== 'kite') land.solids.push({ x, z, r: name === 'door' ? 0.5 : 0.85 }); land.shade.push([x, z, 1.6, 90]); this.curios.push({ name, x, z, y, rot });
+        }
+    }
+
     /** Give each note its spot in the world: { x, z, y, title, text }. */
     _notes() {
         this.notes = [];
-        for (const n of NOTES) {
-            const s = this.sites[n.site]; if (!s) continue;
+        const pick = makeRng(this.seed + 1212), chosen = [...new Set(NOTES.map((n) => n.slot))].map((k) => { const l = NOTES.filter((n) => n.slot === k); return l[(pick() * l.length) | 0]; });
+        for (const c of this.curios) this.notes.push({ x: c.x + Math.sin(c.rot) * 1.5, z: c.z + Math.cos(c.rot) * 1.5, y: c.y, title: CURIOS[c.name][0], text: CURIOS[c.name][1] });
+        for (const n of chosen) {
+            const s = n.site === 'cottage' ? this.cottage : this.sites[n.site]; if (!s) continue;
             if (n.hands) { const p = this.hands || this.cavePath[33]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
-            if (n.cottage) { const [x, z] = this.cottage.at(...n.near); this.notes.push({ ...n, x, z, y: this.h(x, z) }); continue; }
+            if (n.site === 'cottage') { const [x, z] = this.cottage.at(...n.near); this.notes.push({ ...n, x, z, y: this.h(x, z) }); continue; }
             if (n.path) { const p = this.cavePath[n.path]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
             const [x, z] = s.at(...n.near); this.notes.push({ ...n, x, z, y: n.up ? s.y + n.up : n.site === 'pier' ? s.y : ['library', 'museum'].includes(n.site) ? s.y : this.h(x, z) });
         }
@@ -348,6 +381,6 @@ export class World {
     /** Everything a drawing thread needs, as structured-cloneable data. */
     scene() {
         const { land } = this;
-        return { height: land.height, HN, alb: land.alb, grass: land.grass, glow: land.glow, kind: land.kind, props: new Float32Array(land.props), statics: this.statics, hole: this.hole, canopy: new Float32Array(land.canopy), walls: this.occluders };
+        return { height: land.height, HN, alb: land.alb, grass: land.grass, glow: land.glow, kind: land.kind, wet: land.wet, run: land.run, fall: land.fall, side: land.side, props: new Float32Array(land.props), statics: this.statics, hole: this.hole, canopy: new Float32Array(land.canopy), walls: this.occluders };
     }
 }

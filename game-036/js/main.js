@@ -143,8 +143,10 @@ function beamAt(t, e, night) {
     return [x, y, z, Math.sin(a) / n, -0.03 / n, Math.cos(a) / n, night * 0.62 * (1 - 0.88 * veil) * Math.min(1, 0.3 + Math.max(0, Math.hypot(d, e[1] - y) - 3) / 22), night * (0.8 + face * 1.6) * Math.min(1, 0.4 + d / 60)];
 }
 
+events.on('itemCollected', () => { foundAt = [...camera.pos]; });
+
 // ---------- frame ----------
-let last = performance.now(), T = 40, shown = false, sky = null, slow = 0, rest = 1, satFor = 0, dripN = 0, fresh = false;
+let last = performance.now(), T = 40, shown = false, sky = null, slow = 0, rest = 1, satFor = 0, dripN = 0, fresh = false, quiet = 0, lastLook = 0, foundAt = null;
 const skyOff = [(seed >>> 3) % 512, (seed >>> 14) % 512], pool = new Float32Array(12), list = [], caveSeen = () => { if (!state.sawCave) { state.sawCave = true; events.emit('caveEntered'); } };
 /** Ask for a picture of the world as it is now, unless one is being drawn or nothing has moved since. */
 function request() {
@@ -159,7 +161,7 @@ function request() {
     if (!cave || mouth) { world.fauna.emit(list, T, e, sky); if (sky.night > 0.15) { const c = world.sites.camp; for (let i = 0; i < 2; i++) list.push('flame' + (1 + ((T * 9 + i * 2) | 0) % 4), c.x, c.y + 0.05, c.z, (T * 3 | 0) + i * 1.7, 0.85 + Math.sin(T * 11 + i) * 0.12); } }
     itemManager.emit(list, T, e); collections.emit(list, e);
     renderer.sunlight(env.sun);
-    renderer.still = !started || (player.bench && player.sitT >= 1);      // nobody is moving: spend the time on sharpness
+    renderer.still = !started || quiet > 1.4;      // nobody is moving: spend the time on sharpness
     renderer.draw(eye, env, list, VIEW_FAR, !cave || mouth);
 }
 renderer.onidle = request;
@@ -185,6 +187,9 @@ function frame(now) {
         if (player.inCave && world.caveAt(p[0], p[2]).i > 4) caveSeen();
         if ((slow += dt) > 0.2) { slow = 0; state.setRegion(world.regionMap.regionAt(p[0], p[2])); arrivals(now / 1000); mapUI.update(p); if (reading && noteNear() !== reading) { reading = null; hideCard(); } satFor = player.bench ? satFor + 0.2 : 0; readSign(); setPrompt(player.bench ? (player.sitT >= 1 && satFor < 6 ? (camera.touch ? 'Tap to stand' : 'E to stand') : null) : noteNear() ? (noteNear() === reading ? null : camera.touch ? 'Look closer' : 'E · look closer') : benchNear() ? (camera.touch ? 'Sit a while' : 'E · sit a while') : null); }
         const dn = Math.floor(T / 1.7); if (dn !== dripN) { dripN = dn; if (player.inCave) playDrip(Math.hypot(world.cavePool.x - p[0], world.cavePool.z - p[2])); }
+        const look = camera.yaw + camera.pitch; quiet = player.speed < 0.05 && Math.abs(look - lastLook) < 0.0008 ? quiet + dt : 0; lastLook = look;
+        // Walk on and the card about your find lets go.
+        if (foundAt && Math.hypot(foundAt[0] - p[0], foundAt[2] - p[2]) > 7) { foundAt = null; if (!reading) hideCard(); }
         save.update(dt);
     } else if (!started) world.fauna.update(dt, T, p, 0, sky);
     if (started && (sndT += dt) > 0.25) { sndT = 0; listen(sky); }

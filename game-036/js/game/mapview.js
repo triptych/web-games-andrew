@@ -244,17 +244,12 @@ export class MapView {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
         for (const item of ordered) {
-            const { reg, sx } = item;
+            const { reg } = item;
             ctx.font = reg.unique ? '600 14px Spectral, Georgia, serif' : 'italic 12px Spectral, Georgia, serif';
             const halfW = ctx.measureText(reg.name).width / 2 + 3;
-            let ty = item.sy + 8;
-            // Step down until this box clears every box already placed.
-            for (let guard = 0; guard < 24; guard++) {
-                const clash = placed.some(p =>
-                    Math.abs(p.ty - ty) < LINE_H && sx - halfW < p.x1 && sx + halfW > p.x0);
-                if (!clash) break;
-                ty += LINE_H;
-            }
+            // Below its mark if there is room, else above or beside; never far from it.
+            const free = (x, y) => !placed.some((p) => Math.abs(p.ty - y) < LINE_H && x - halfW < p.x1 && x + halfW > p.x0) && !ordered.some((o) => o !== item && Math.abs(o.sx - x) < halfW + 6 && o.sy > y - 7 && o.sy < y + 20);
+            const spots = [[0, 9], [0, -25], [halfW + 9, -8], [-halfW - 9, -8], [halfW * 0.7, 12], [-halfW * 0.7, 12], [halfW * 0.7, -27], [-halfW * 0.7, -27], [0, 24], [0, -40]].map(([a, b]) => [item.sx + a, item.sy + b]), [sx, ty] = spots.find(([x, y]) => free(x, y)) || spots[0];
             placed.push({ ty, x0: sx - halfW, x1: sx + halfW });
 
             ctx.lineWidth = 3;

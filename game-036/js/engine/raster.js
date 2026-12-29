@@ -426,16 +426,21 @@ export class Raster {
                 for (let j = 0; j < nl; j += 7) { const px = lamps[j] - wx, py = lamps[j + 1] - wy, pz = lamps[j + 2] - wz, q = 1 / (1 + (px * px + py * py + pz * pz) * lamps[j + 6]); er += lamps[j + 3] * q; eg += lamps[j + 4] * q; eb += lamps[j + 5] * q; } }
                 const q = 0.55 + 0.45 * amb; r *= er * q; g *= eg * q; b *= eb * q;
             } else if (mt === 4) {
-                // Running water: you see the bed near the banks, streaks of light sliding along, white only where it falls.
-                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land; let dep = 1, bed = 0;
-                if (u > 0 && v > 0 && i < L.HN - 1 && j < L.HN - 1) { const p = u - i, q = v - j, k = j * L.HN + i, h = L.height; dep = wy - ((h[k] * (1 - p) + h[k + 1] * p) * (1 - q) + (h[k + L.HN] * (1 - p) + h[k + L.HN + 1] * p) * q); bed = L.alb[((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0)]; if (dep < 0) dep = 0; }
-                const n1 = d < 30 ? blend(NOISE, wx * 9 + wy * 13 + T * 16, wz * 9) : NOISE[((wx * 9 + wy * 13 + T * 16) & NOISE_MASK) | (((wz * 9) & NOISE_MASK) << NOISE_SHIFT)], n2 = d < 30 ? blend(NOISE, wx * 4, wz * 4 + wy * 6 + T * 9) : NOISE[((wx * 4) & NOISE_MASK) | (((wz * 4 + wy * 6 + T * 9) & NOISE_MASK) << NOISE_SHIFT)];
-                const steep = Math.min(1, Math.max(0, (0.985 - (amb - 0.8) * 5) * 7)), lr = AR + SR * 0.5, lg = AG + SG * 0.5, lb = AB + SB * 0.5;
-                let fo = (n1 + n2 - 0.95 + steep * 0.75) * 1.3; fo = fo < 0 ? 0 : fo > 0.7 ? 0.7 : fo; const sk = 0.2 + n2 * 0.12 + n1 * 0.06, see = dep < 0.42 ? (1 - dep / 0.42) * 0.92 : 0;
-                r = 30 * lr; g = 74 * lg; b = 78 * lb;
+                // Running water. The land remembers how far downstream and how far from the middle each spot is,
+                // so the current runs unbroken round bends and the banks are smooth however coarse the mesh.
+                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land, half = r * 0.01 + 0.05, still = b > 1; let steep = 0, off = 0, bed = 0, al = wx, ac = wz;
+                if (!still && u > 0 && v > 0 && i < L.HN - 1 && j < L.HN - 1) {
+                    const p = u - i, q = v - j, k = j * L.HN + i, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q, R = L.run, D = L.side, F = L.fall; steep = F[k] * w0 + F[k + 1] * w1 + F[k + L.HN] * w2 + F[k + L.HN + 1] * w3; ac = D[k] * w0 + D[k + 1] * w1 + D[k + L.HN] * w2 + D[k + L.HN + 1] * w3;
+                    const lo = Math.min(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]), hi = Math.max(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]); al = hi - lo < 4 ? R[k] * w0 + R[k + 1] * w1 + R[k + L.HN] * w2 + R[k + L.HN + 1] * w3 : R[k];
+                    off = (ac < 0 ? -ac : ac) / half; bed = L.alb[((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0)];
+                }
+                const n1 = blend(NOISE, al * 2.2 - T * 9, ac * 11), n2 = blend(NOISE, al * 5 - T * 15, ac * 17 + 40), lr = AR + SR * 0.5, lg = AG + SG * 0.5, lb = AB + SB * 0.5;
+                let fo = steep > 0.05 ? (n1 + n2 * 0.7 - 0.7 + steep * 1.1) * steep * 0.9 : 0; fo = fo < 0 ? 0 : fo > 0.72 ? 0.72 : fo; const line = n1 + n2 * 0.6 > 0.62 ? (n1 + n2 * 0.6 - 0.62) * 0.4 : 0; fo += line > 0.17 ? 0.17 : line;
+                const e = off < 0.45 ? 0 : off > 1.05 ? 1 : (off - 0.45) / 0.6, see = still ? 0 : 0.16 + e * e * (3 - 2 * e) * 0.8, sk = (0.24 + n2 * 0.07 + n1 * 0.08) * (1 - e * 0.6);
+                r = 30 * lr; g = 76 * lg; b = 80 * lb;
                 r += (env.zenith[0] * 0.55 + env.horizon[0] * 0.45 - r) * sk; g += (env.zenith[1] * 0.55 + env.horizon[1] * 0.45 - g) * sk; b += (env.zenith[2] * 0.55 + env.horizon[2] * 0.45 - b) * sk;
-                r += ((bed & 255) * lr * 0.62 - r) * see; g += (((bed >> 8) & 255) * lg * 0.62 - g) * see; b += (((bed >> 16) & 255) * lb * 0.6 - b) * see;
-                if (dep < 0.16) fo += (0.16 - dep) * (n1 > 0 ? 1.6 : 0.4);      // a thread of foam along the bank
+                r += ((bed & 255) * lr * 0.6 - r) * see; g += (((bed >> 8) & 255) * lg * 0.61 - g) * see; b += (((bed >> 16) & 255) * lb * 0.6 - b) * see;
+                fo *= 1 - e;
                 r += (lr * 190 - r) * fo; g += (lg * 196 - g) * fo; b += (lb * 200 - b) * fo;
             } else if (mt === 8) {
                 const q = 0.45 + 0.2 * NOISE[((wx * 2 + wz * 2) & NOISE_MASK) | (((wy * 2) & NOISE_MASK) << NOISE_SHIFT)];

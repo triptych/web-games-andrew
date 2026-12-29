@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Light and life**: a day that turns to dusk, stars and a sweeping beam; shadows, surf, wind in the grass; deer, rabbits, gulls, flocks, dolphins, fireflies.
   - **Quiet**: no counters, objectives or toasts. Place names fade in, finds show their lore, the journal keeps notes. Benches let the hours pass. Touch controls, settings and new sound for every surface and place.
   - **Fixed**: landmarks vanished as you walked up to them (each was built once and lost at the next change of detail); boxes and the ends of cylinders were wound inside out; the cave threw you onto the hillside; every seed put the same places in the same order round the coast; most birds flew underground; finishing the collection locked the game; keys stuck when the window lost focus.
-  - **Along the way**: dry-stone walls, fences, flower drifts and trees in blossom beside the trails, and [fifteen things to read](game-036/js/world/notes.js), from the lending book to the cave wall.
+  - **Along the way**: dry-stone walls, fences, flower drifts and trees in blossom beside the trails, and eighteen things to read on each island, drawn from [a larger set](game-036/js/world/notes.js). Three curiosities an island (a piano, a door with no house…), and ten books out of twenty, so a second island has different things to find.
   - **Wayfinding**: signposts whose boards point along the trails and read themselves out when you stand by them.
   - **Tests**: [simtest](game-036/dev/simtest.mjs), [audiotest](game-036/dev/audiotest.mjs), [browsertest](game-036/dev/browsertest.mjs), a [screenshot tour](game-036/dev/tour.mjs) and a [frame probe](game-036/dev/perf.mjs).
 

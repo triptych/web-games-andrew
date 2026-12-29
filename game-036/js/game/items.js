@@ -12,8 +12,9 @@ import { state } from '../state.js';
 import { inventory } from './inventory.js';
 import { playPickupBook, playPickupArtifact } from '../sounds.js';
 
-const BOOKS = ['Tidewrack Almanac', "The Keeper's Log", 'Cairn & Compass', 'Leaves of the Grove', 'A History of Silt', 'Lighthouse Watches', 'Names for the Dead', 'The Garden Ledger', 'Cave Songs', 'Charts of a Small Sea'];
+const BOOKS = ['Tidewrack Almanac', "The Keeper's Log", 'Cairn & Compass', 'Leaves of the Grove', 'A History of Silt', 'Lighthouse Watches', 'Names for the Dead', 'The Garden Ledger', 'Cave Songs', 'Charts of a Small Sea', 'The Last Harvest', 'Notes on Migration', 'Forty Kinds of Rain', 'How to Whistle', 'The Slow Atlas', 'Letters Never Sent', 'Soup', 'A Field Guide to Gates', 'Stars, Mostly', 'What the Gulls Said'];
 const ARTIFACTS = ['Corroded Sextant', 'Bone Needle', 'Shattered Sundial', 'Tide-worn Coin', 'Carved Antler', 'Fogged Lens', 'Iron Ring', 'Sea-glass Idol'];   // same order as ART_KINDS
+const OTHER = { 'Bone Needle': 'Wooden Spoon', 'Tide-worn Coin': 'Whale-tooth Button', 'Fogged Lens': 'Glass Eye', 'Iron Ring': 'Lamp Key', 'Corroded Sextant': 'Tin Compass', 'Shattered Sundial': 'Brass Nameplate' };   // what may lie there instead
 const BOOK_W = { forest: 3, cemetery: 2, ruins: 2, garden: 2, meadow: 3, shore: 1 }, ART_W = { ruins: 3, lighthouse: 2, shore: 3, cemetery: 1, forest: 2, garden: 1, meadow: 1 };
 
 /** Homes that go with the name. Each returns [x, y, z] or null. */
@@ -34,6 +35,8 @@ const onLand = (w, [x, z]) => { const y = w.h(x, z); return y > 0.25 ? [x, y, z]
 export function generateItems(seed, world) {
     const rng = makeRng(seed + 90210), P = world.regionMap.points;
     const pick = (W) => { let r = rng() * Object.values(W).reduce((a, b) => a + b, 0); for (const [k, v] of Object.entries(W)) { if (r < v) return k; r -= v; } return 'meadow'; };
+    // More was lost than any one island gives back: ten of the twenty books, and some different keepsakes.
+    const draw = makeRng(seed + 1717), shelf = [...BOOKS]; for (let i = shelf.length - 1; i > 0; i--) { const j = (draw() * (i + 1)) | 0; [shelf[i], shelf[j]] = [shelf[j], shelf[i]]; }
     const spots = [];
     const place = (name, W) => {
         const settled = rng() < 0.6, home = settled ? HOMES[name]?.(world) : null;      // not always where you would expect
@@ -46,8 +49,8 @@ export function generateItems(seed, world) {
         }
         const p = world.sites.library.at(4, 9); return onLand(world, p) || [p[0], 1, p[1]];
     };
-    const make = (kind, names, count, W) => Array.from({ length: count }, (_, i) => ({ id: `${kind}_${i}`, kind, name: names[i], pos: place(names[i], W), rot: rng() * 6.283, collected: false, mesh: kind === 'book' ? 'book' + (i % 5) : 'art_' + ART_KINDS[i] }));
-    return { books: make('book', BOOKS, BOOK_COUNT, BOOK_W), artifacts: make('artifact', ARTIFACTS, ARTIFACT_COUNT, ART_W) };
+    const make = (kind, names, count, W) => Array.from({ length: count }, (_, i) => ({ id: `${kind}_${i}`, kind, name: kind === 'artifact' && OTHER[names[i]] && draw() < 0.5 ? OTHER[names[i]] : names[i], pos: place(names[i], W), rot: rng() * 6.283, collected: false, mesh: kind === 'book' ? 'book' + (i % 5) : 'art_' + ART_KINDS[i] }));
+    return { books: make('book', shelf, BOOK_COUNT, BOOK_W), artifacts: make('artifact', ARTIFACTS, ARTIFACT_COUNT, ART_W) };
 }
 
 export class ItemManager {

@@ -85,6 +85,8 @@ export class Renderer {
      * size the picture suffers more than the motion gains, so there it lets frames run longer first.
      */
     _adapt(now) {
+        // Standing still buys a sharper picture. The size for walking is kept and comes straight back.
+        if (this.still !== this.wasStill) { this.wasStill = this.still; if (this.still) this.pace = this.step; else if (this.pace !== undefined && this.step > this.pace) { this.cost *= (STEPS[this.pace] / STEPS[this.step]) ** 2; this.step = this.pace; this.scale = STEPS[this.pace]; this.hold = now + 600; this.easy = 0; return; } }
         if (now < (this.hold || 0)) return;
         // Frame time allowed at each step, for the taste chosen in the menu: 0 smoother, 1 balanced, 2 sharper.
         const allow = (n) => this.still ? (this.taste ? 34 : 24) : ([[19, 17, 16.5], [30, 24, 21], [40, 36, 32]][this.taste])[n < 2 ? 0 : n < 3 ? 1 : 2];
@@ -92,12 +94,12 @@ export class Renderer {
         if (this.cost > allow(to)) {
             to--;
             // Fell straight back: that size is too much for this place. Leave it be for a while.
-            if (now - (this.rose || -1e9) < 9000) this.wait = Math.min(60000, (this.wait || 12000) * 2);
-            this.calm = now + (this.wait || 6000);
+            if (!this.still && now - (this.rose || -1e9) < 9000) this.wait = Math.min(60000, (this.wait || 12000) * 2);
+            this.calm = now + (this.still ? 5000 : this.wait || 6000);
         } else if (to < STEPS.length - 1 && now > (this.calm || 0)) {
             // Judge the next size by its own limit, and by what it would cost (part of a frame does not scale).
             const grow = 0.3 + 0.7 * (STEPS[to + 1] / STEPS[to]) ** 2;
-            if (this.cost * grow < allow(to + 1) * 0.92) { if (!this.easy) this.easy = now; if (now - this.easy > 2500) { to++; this.rose = now; } } else this.easy = 0;
+            if (this.cost * grow < allow(to + 1) * 0.92) { if (!this.easy) this.easy = now; if (now - this.easy > (this.still ? 500 : 2500)) { to++; this.rose = now; } } else this.easy = 0;
         }
         while (to > 0 && STEPS[to] > this.maxScale + 0.01) to--;
         to = Math.max(0, Math.min(STEPS.length - 1, to));
