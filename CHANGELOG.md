@@ -22,7 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Combos load the ball**: the best one since the last launch multiplies the run. Flippers [aim](game-197/js/sim/ball.js) by where the ball is caught, and specials jump a gap to reach each other.
   - **Ten B sides**: two stars open a second board on each machine, with its own missions, stars and high scores.
   - **Machines** have ten different [board shapes](game-197/js/sim/machines.js) and ten different lower playfields, and get harder in order. Three stars open a wizard mode; there is a daily machine, three feats a machine, and a prize counter with flipper colours, backbox toppers and arcade props.
-  - **Sound**: a written tune for each machine, a voice for each toy, and a ball you can hear roll.
+  - **Shots you can make**: a clean flip at a lit toy is a power shot through everything in the way, ramps feed the flippers and glow under the ball, and a Wizard lights every shot for fifteen seconds.
+  - **Records** are kept apart for B sides, wizard mode and the daily machine.
+  - **Sound**: a written tune for each machine, a voice for each toy, recorded flippers and bumpers, and a ball you can hear roll.
   - **Fixed**: swipes made while tokens fall are kept, and saving in the middle of a ball run gives the launch back.
 
 - **Lucky Tilt** (game-197) v1.0.0: [match-3 on ten 1980s pinball machines](game-197/index.html), in three.js.

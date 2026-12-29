@@ -13,5 +13,5 @@ export function today(now = Date.now()) { const n = Math.floor(now / 864e5), k =
 export const saveProgress = (p) => writeJSON(SAVE_KEY, p);
 const HOUSE = ['TLT', 'BRU', 'GAM', 'ROX', 'HEN'];
 /** Five names on every machine: the house's, until you push them off. */
-export function table(p, id) { const [m, b2] = id.split('.'), [a, b] = rule({ m, mod: b2 || null }).stars; return p.hi[id] || [b * 1.4, b, a * 1.15, a * 0.7, a * 0.35].map((s, i) => [HOUSE[i], Math.round(s / 1000) * 1000]); }
+export function table(p, id) { const [m, b2] = id.split('.'), [a, b] = id === 'daily' ? [15e6, 40e6] : rule({ m, mod: b2 === 'b' ? 'b' : null }).stars.map((v) => v * (b2 === 'w' ? 1.5 : 1)); return p.hi[id] || [b * 1.4, b, a * 1.15, a * 0.7, a * 0.35].map((s, i) => [HOUSE[i], Math.round(s / 1000) * 1000]); }
 export function enter(p, id, name, score) { const t = [...table(p, id), [name, score, 1]].sort((x, y) => y[1] - x[1]).slice(0, 5); p.hi[id] = t; return t.findIndex((r) => r[0] === name && r[1] === score); }

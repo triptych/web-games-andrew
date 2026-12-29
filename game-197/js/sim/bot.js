@@ -39,7 +39,7 @@ export function turnPays(G, n) { const T = G.tables[n], I = [ix(T.c, T.r), ix(T.
 /** When to flip: a ball is over that flipper and coming down. slack > 0 is a worse player; aim waits for the spot that sends it to a lit ramp. */
 export function flips(G, slack = 0, aim = false) {
     const o = { l: false, r: false, nudge: 0 }; if (G.phase !== 'ball') return o;
-    for (const b of G.balls) for (const [s, k] of [['l', -1], ['r', 1]]) { const p = pivot(k), u = (p.x - b.x) * k / FLIP.len; if (u > 0.3 && u < 1.12 && !b.ride && b.vy > -1 && b.y > p.y - 0.35 + slack && b.y < p.y + 0.9) { if (aim) { const L = G.run.lit, own = L.includes(k < 0 ? 'L' : 'R'), far = L.includes(k < 0 ? 'R' : 'L'), c = L.includes('C'), want = own && u < 0.5 ? 0.36 : c ? 0.62 : far ? 0.93 : 0.36; if (u < want - 0.05 && b.vx * -k > 0.2) continue; } o[s] = true; } }
+    for (const b of G.balls) for (const [s, k] of [['l', -1], ['r', 1]]) { const p = pivot(k), u = (p.x - b.x) * k / FLIP.len; if (u > 0.3 && u < 1.12 && !b.ride && b.vy > -1 && b.y > p.y - 0.35 + slack && b.y < p.y + 0.9) { if (aim) { const L = G.run.lit, own = L.includes(k < 0 ? 'L' : 'R'), far = L.includes(k < 0 ? 'R' : 'L'), c = L.includes('C'), L2 = [[L.includes('O'), 0.31], [own, 0.44], [L.includes('T'), c ? 0.5 : 0.61], [c, 0.75], [far, 0.78]].filter(([on, x]) => on && x > u - 0.04), want = L2.length ? L2[(G.run.shots + (G.run.cleans || 0)) % L2.length][1] : 0; if (u < want - 0.03 && b.vx * -k > 0.2) continue; } o[s] = true; } }
     return o;
 }
 /** Would this many cells still be reachable? Used by the tests. */

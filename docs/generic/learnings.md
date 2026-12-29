@@ -50,6 +50,7 @@ Most games in this repo were built by a single large model working through the w
 - **Measure where a ball spends its time.** Averages looked fine while one board held the ball on a ledge for seven seconds. A histogram of ball positions and the longest rest in one place found five such ledges in a minute; now it is a test.
 - **Check generated harmony against the tune.** A fixed third on every chord clashed with the melody on most songs and nobody could hear it here. Twenty lines that count semitone clashes found it, and the same score now picks the chords.
 - **A transparent mesh that fades still writes depth.** Rails at 10% opacity cut slashes through every token icon behind them. `depthWrite: false`.
+- **Measure whether the player can do what the screen asks.** "Shoot the toy" was lit half the time and a bot that aimed made it 0 times in some machines' runs. Count each asked-for action per run in a test.
 - **Sweep every input, not a typical one.** A launch at exactly half strength wedged the ball between a toy and the ceiling and paid out sixteen hits; 0.54 was fine. The test now tries forty strengths on every machine.
 - **A critic needs a base score, not a target.** Tell it what the last version scored and never what you hope for.
 - **Speech with timestamps** (`timestamps: true` on Eleven v4) gives character times, so a take of sixteen lines can be cut without detecting silences.
