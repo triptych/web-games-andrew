@@ -52,9 +52,10 @@
 
     <div id="hud" hidden>
         <button id="btn-pause" class="ibtn" aria-label="Pause">❚❚</button>
+        <canvas id="sideboard" width="8" height="2" hidden aria-hidden="true"></canvas>
         <section id="mission" aria-label="Mission"><h2 id="m-name"></h2><div id="m-goals"></div></section>
-        <section id="status"><div id="s-swaps"><b>0</b><small>swaps</small></div><div id="s-balls" aria-label="Balls"></div><div id="s-mult"></div></section>
-        <div id="nudges"><button id="btn-nudge" class="dbtn" aria-label="Nudge the table"><i>↯</i><span>Nudge</span><em></em></button></div>
+        <section id="status"><div id="s-swaps"><b>0</b><small>swaps</small></div><div id="s-balls" aria-label="Balls"></div><div id="s-mult"></div><div id="s-load" aria-hidden="true"><i>X2</i><i>X3</i><i>X4</i><i>X5</i><i>X6</i></div></section>
+        <div id="nudges"><button id="btn-nudge" class="dbtn" aria-label="Nudge the table"><i>↯</i><span>Nudge</span><em></em></button><button id="btn-nudge-r" class="dbtn" aria-label="Nudge right" hidden><i>⇢</i><span>Nudge</span><em></em></button></div>
         <button id="btn-plunge" class="dbtn" aria-label="Plunger"><i></i><span>Plunger</span></button>
     </div>
     <div id="flipL" class="flip" hidden aria-hidden="true">◣</div><div id="flipR" class="flip" hidden aria-hidden="true">◢</div>

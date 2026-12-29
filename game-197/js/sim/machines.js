@@ -11,21 +11,21 @@ export const GOALS = {
 
 export const MACHINES = [
     {
-        id: 'sunny', feats: ['toy2', 'run30', 'skill'], stars: [18e6, 28e6], name: 'Sunny Side Up', year: 1981, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 1, need: 12,
+        id: 'sunny', low: 'toaster', feats: ['toy2', 'run30', 'skill'], stars: [20e6, 43e6], name: 'Sunny Side Up', year: 1981, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 1, need: 12,
         toy: { name: 'Henrietta', does: 'lays three pop bumpers' }, mode: 'lay', tokens: ['pie', 'eggs', 'milkshakes', 'coffee', 'jam', 'doughnuts'],
         blurb: 'A roadside diner that never closes. Feed the hen eggs. Do not think about it.',
         trick: 'flip', ballTip: 'Hit Henrietta twice and she flips you a second ball.', map: ['.......', '.......', '..B.B..', '.......', '.......', '...S...', '.......', '#.....#'],
         missions: [{ name: 'BREAKFAST RUSH', goals: [{ k: 'color', c: 1, n: 20 }] }, { name: 'RING FOR SERVICE', goals: [{ k: 'bumper', n: 15 }] }, { name: 'LAST ORDERS', goals: [{ k: 'color', c: 0, n: 30 }, { k: 'toy', n: 2 }] }],
     },
     {
-        id: 'camp', feats: ['bank3', 'shots3', 'calm'], stars: [20e6, 32e6], name: 'Camp Firefly', year: 1982, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 0, need: 13,
+        id: 'camp', low: 'orbit', feats: ['bank3', 'shots3', 'calm'], stars: [22e6, 36e6], name: 'Camp Firefly', year: 1982, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 0, need: 13,
         toy: { name: 'Bruno', does: 'sets off four firefly lanes' }, mode: 'lanes', tokens: ['campfires', 'lanterns', 'tents', 'canoes', 'berries', 'marshmallows'],
         blurb: 'Two banks of drop targets and a bear who is very serious about marshmallows.',
         trick: 'fire', ballTip: 'Hit Bruno and the ball catches fire for a while.', map: ['#.....#', '.......', '.......', 'D..B..E', 'D.....E', 'D.....E', '..#.#..', '..#.#..'],
         missions: [{ name: 'PITCH THE TENTS', goals: [{ k: 'bank', n: 1 }] }, { name: 'LIGHTS IN THE TREES', goals: [{ k: 'color', c: 1, n: 24 }, { k: 'color', c: 2, n: 24 }] }, { name: 'MIDNIGHT FEAST', goals: [{ k: 'bank', n: 3 }, { k: 'toy', n: 2 }] }],
     },
     {
-        id: 'koi', feats: ['letters3', 'swallow3', 'run30'], stars: [22e6, 38e6], name: 'Koi Pond', year: 1983, swaps: 11, colors: [0, 1, 2, 3, 5], feed: 0, need: 13, word: 'KOI',
+        id: 'koi', low: 'pond', feats: ['letters3', 'swallow3', 'run30'], stars: [28e6, 48e6], name: 'Koi Pond', year: 1983, swaps: 11, colors: [0, 1, 2, 3, 5], feed: 0, need: 13, word: 'KOI',
         toy: { name: 'Gama', does: 'eats every token of one colour' }, mode: 'eat', tokens: ['koi', 'lanterns', 'lily pads', 'teapots', 'irises', 'rice balls'],
         blurb: 'Light the lamps under the water. The frog will help, if there is something in it for him.',
         trick: 'swallow', toyAt: [3.5, 4], ballTip: 'Gama swallows the ball and spits it back out.', map: ['.......', '.......', '.......', 'S.~~~.S', '..~~~..', '.......', '.......', '#.....#'],
@@ -33,69 +33,84 @@ export const MACHINES = [
         missions: [{ name: 'SAY IT WITH KOI', goals: [{ k: 'letters', n: 2 }] }, { name: 'LANTERN NIGHT', goals: [{ k: 'lamps', n: 10 }] }, { name: 'BIG LUNCH', goals: [{ k: 'toy', n: 2 }, { k: 'color', c: 0, n: 34 }] }],
     },
     {
-        id: 'rink', low: 'flip3', feats: ['turns8', 'disco5', 'field5'], stars: [34e6, 60e6], name: 'Starlight Rink', year: 1984, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 4, need: 13, turns: [[1, 3], [4, 3]],
+        id: 'rink', low: 'flip3', feats: ['turns8', 'disco5', 'field5'], stars: [32e6, 47e6], name: 'Starlight Rink', year: 1984, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 4, need: 13, turns: [[1, 3], [4, 3]],
         toy: { name: 'Roxy', does: 'raises the playfield multiplier by 2' }, mode: 'disco', tokens: ['skates', 'boomboxes', 'sodas', 'tapes', 'mirrorballs', 'popcorn'],
         blurb: 'Tap a turntable to spin its four tokens. Couples’ skate in five minutes.',
         trick: 'disco', ballTip: 'Keep the ball off the floor and into the moving mirrorball.', map: ['#.....#', '...S...', '.......', '...#...', '...#...', '.......', '.......', '#.....#'],
-        missions: [{ name: 'DROP THE NEEDLE', goals: [{ k: 'turn', n: 3 }] }, { name: 'MIRRORBALL', goals: [{ k: 'color', c: 4, n: 18 }, { k: 'spin', n: 16 }] }, { name: 'COUPLES’ SKATE', goals: [{ k: 'special', n: 5 }, { k: 'toy', n: 1 }] }],
+        missions: [{ name: 'DROP THE NEEDLE', goals: [{ k: 'turn', n: 2 }] }, { name: 'MIRRORBALL', goals: [{ k: 'color', c: 4, n: 18 }, { k: 'spin', n: 16 }] }, { name: 'COUPLES’ SKATE', goals: [{ k: 'special', n: 5 }, { k: 'toy', n: 1 }] }],
     },
     {
-        id: 'snow', low: 'post', feats: ['ice20', 'toy2', 'ball2'], stars: [32e6, 60e6], name: 'Snowed Inn', year: 1985, swaps: 10, colors: [0, 1, 2, 3, 5], feed: 5, need: 13,
+        id: 'snow', low: 'post', feats: ['ice20', 'toy2', 'ball2'], stars: [40e6, 83e6], name: 'Snowed Inn', year: 1985, swaps: 10, colors: [0, 1, 2, 3, 5], feed: 5, need: 13,
         toy: { name: 'Morris', does: 'ploughs the bottom two rows' }, mode: 'plough', tokens: ['mittens', 'bells', 'pines', 'snowflakes', 'hats', 'cocoa'],
         blurb: 'Frozen tokens can be matched but not moved. The yeti clears the road, eventually.',
         trick: 'snowball', ballTip: 'The ball picks up snow and grows with every token.', map: ['###.###', '##...##', '#.....#', '...H...', '.......', '.......', '.......', '.......'],
         ice: ['.......', '.......', '.......', '1.....1', '.1...1.', '..1.1..', '.1.1.1.', '1.1.1.1'],
-        missions: [{ name: 'DIG OUT THE DOOR', goals: [{ k: 'ice', n: 7 }] }, { name: 'ROOM SERVICE', goals: [{ k: 'saucer', n: 1 }, { k: 'color', c: 5, n: 22 }] }, { name: 'CLEAR THE ROAD', goals: [{ k: 'ice', n: 9 }, { k: 'toy', n: 1 }] }],
+        missions: [{ name: 'DIG OUT THE DOOR', goals: [{ k: 'ice', n: 7 }] }, { name: 'ROOM SERVICE', goals: [{ k: 'saucer', n: 1 }, { k: 'color', c: 5, n: 28 }] }, { name: 'CLEAR THE ROAD', goals: [{ k: 'ice', n: 11 }, { k: 'toy', n: 2 }] }],
     },
     {
-        id: 'deep', low: 'captive', feats: ['silver2', 'shots3', 'bonus5'], stars: [18e6, 30e6], name: 'Deep Sea Disco', year: 1986, swaps: 10, colors: [0, 1, 2, 3, 4], feed: 4, need: 13, belts: [[3, 1], [6, -1]],
+        id: 'deep', low: 'captive', feats: ['silver2', 'shots3', 'bonus5'], stars: [21e6, 32e6], name: 'Deep Sea Disco', year: 1986, swaps: 10, colors: [0, 1, 2, 3, 4], feed: 4, need: 13, belts: [[3, 1], [6, -1]],
         toy: { name: 'Otto', does: 'drums on eight tokens at once' }, mode: 'drum', tokens: ['crabs', 'submarines', 'seahorses', 'whales', 'jellyfish', 'shells'],
         blurb: 'Two currents carry their rows one step after every swap. Plan ahead, or go with the flow.',
         trick: 'current', ballTip: 'The currents push the ball too.', map: ['#.....#', '.......', '..B.B..', '.......', '#..#..#', '.......', '.......', '##...##'],
         missions: [{ name: 'SOUND CHECK', goals: [{ k: 'special', n: 5 }] }, { name: 'RISING TIDE', goals: [{ k: 'color', c: 3, n: 30 }, { k: 'bumper', n: 16 }] }, { name: 'DRUM SOLO', goals: [{ k: 'toy', n: 2 }, { k: 'color', c: 4, n: 36 }] }],
     },
     {
-        id: 'tea', feats: ['boo25', 'cups3', 'ball2'], stars: [18e6, 34e6], name: 'Tea with Ghosts', year: 1987, swaps: 10, colors: [0, 1, 2, 3, 4], feed: 1, need: 13, boos: 5,
+        id: 'tea', low: 'ghostpost', feats: ['boo25', 'cups3', 'ball2'], stars: [24e6, 42e6], name: 'Tea with Ghosts', year: 1987, swaps: 10, colors: [0, 1, 2, 3, 4], feed: 1, need: 13, boos: 5,
         toy: { name: 'Miss Vapour', does: 'shoos the ghosts and gathers one colour' }, mode: 'party', tokens: ['toffee apples', 'candles', 'potions', 'moons', 'witch hats', 'teacups'],
         blurb: 'Uninvited guests keep taking seats. Match beside one to send it off politely.',
         trick: 'cups', ballTip: 'Into one teacup and out of the other.', map: ['.......', '.......', '...#...', '.H.#.H.', '...#...', '.......', '.......', '#.....#'],
-        missions: [{ name: 'WHO INVITED YOU', goals: [{ k: 'boo', n: 14 }] }, { name: 'ONE LUMP OR TWO', goals: [{ k: 'saucer', n: 3 }] }, { name: 'THE WITCHING HOUR', goals: [{ k: 'boo', n: 28 }, { k: 'toy', n: 2 }] }],
+        missions: [{ name: 'WHO INVITED YOU', goals: [{ k: 'boo', n: 14 }] }, { name: 'ONE LUMP OR TWO', goals: [{ k: 'saucer', n: 4 }] }, { name: 'THE WITCHING HOUR', goals: [{ k: 'boo', n: 32 }, { k: 'toy', n: 2 }] }],
     },
     {
-        id: 'moon', feats: ['magnet4', 'lanes', 'run40'], stars: [24e6, 48e6], name: 'Moon Mice', year: 1988, swaps: 9, colors: [0, 1, 2, 3, 5], feed: 1, need: 13, up: true,
+        id: 'moon', low: 'crater', feats: ['magnet4', 'lanes', 'run40'], stars: [64e6, 110e6], name: 'Moon Mice', year: 1988, swaps: 9, colors: [0, 1, 2, 3, 5], feed: 1, need: 13, up: true,
         toy: { name: 'Captain Crumb', does: 'launches a free three-ball multiball' }, mode: 'launch', tokens: ['rockets', 'cheese', 'cacti', 'planets', 'saucers', 'helmets'],
         blurb: 'No gravity to speak of, so tokens fall up. Charge a magnet, then tap it.',
         trick: 'lowg', toyAt: [6.05, 4], ballTip: 'Half the gravity, twice the hang time.', map: ['##...##', '#.....#', '.....~~', '.M...~~', '.....~~', '.....~~', '#.M...#', '##...##'],
-        missions: [{ name: 'POWER TO THE COILS', goals: [{ k: 'magnet', n: 2 }] }, { name: 'ONE SMALL STEP', goals: [{ k: 'ball', n: 48 }] }, { name: 'CHEESE RUN', goals: [{ k: 'color', c: 1, n: 40 }, { k: 'toy', n: 3 }] }],
+        missions: [{ name: 'POWER TO THE COILS', goals: [{ k: 'magnet', n: 2 }] }, { name: 'ONE SMALL STEP', goals: [{ k: 'ball', n: 48 }] }, { name: 'CHEESE RUN', goals: [{ k: 'color', c: 1, n: 48 }, { k: 'toy', n: 3 }] }],
     },
     {
-        id: 'dragon', low: 'bridge', feats: ['egg8', 'shots3', 'calm'], stars: [18e6, 32e6], name: 'Dragon Drop', year: 1989, swaps: 9, colors: [0, 1, 2, 3, 4], feed: 0, need: 13, eggs: 2,
+        id: 'dragon', low: 'bridge', feats: ['egg8', 'shots3', 'calm'], stars: [24e6, 53e6], name: 'Dragon Drop', year: 1989, swaps: 9, colors: [0, 1, 2, 3, 4], feed: 0, need: 13, eggs: 2,
         toy: { name: 'Cinder', does: 'breathes fire across the board' }, mode: 'fire', tokens: ['shields', 'crowns', 'vines', 'helmets', 'spellbooks', 'towers'],
         blurb: 'Clear the tokens under an egg to bring it down safely. She is counting them.',
         trick: 'eggs', ballTip: 'The ball knocks an egg one step nearer home.', map: ['#.#.#.#', '.......', '.......', 'D.....E', 'D..S..E', '.......', '...~...', '..~~~..'],
-        missions: [{ name: 'FIRST CLUTCH', goals: [{ k: 'egg', n: 3 }] }, { name: 'STORM THE GATE', goals: [{ k: 'bank', n: 3 }] }, { name: 'ALL HOME SAFE', goals: [{ k: 'egg', n: 3 }, { k: 'toy', n: 1 }] }],
+        missions: [{ name: 'FIRST CLUTCH', goals: [{ k: 'egg', n: 3 }] }, { name: 'STORM THE GATE', goals: [{ k: 'bank', n: 4 }] }, { name: 'ALL HOME SAFE', goals: [{ k: 'egg', n: 4 }, { k: 'toy', n: 2 }] }],
     },
     {
-        id: 'lucky', feats: ['jackpot', 'silver2', 'field5'], stars: [180e6, 280e6], name: 'Lucky Tilt', year: 1990, swaps: 11, colors: [0, 1, 2, 3, 4, 5], feed: 1, need: 12, word: 'LUCK', turns: [[1, 6], [4, 6]],
+        id: 'lucky', low: 'well', feats: ['jackpot', 'silver2', 'field5'], stars: [210e6, 295e6], name: 'Lucky Tilt', year: 1990, swaps: 11, colors: [0, 1, 2, 3, 4, 5], feed: 1, need: 12, word: 'LUCK', turns: [[1, 6], [4, 6]],
         toy: { name: 'Tilt', does: 'grants two wishes' }, mode: 'wish', tokens: ['darumas', 'coins', 'clovers', 'fish', 'pouches', 'dice'],
         blurb: 'The first machine in the arcade and the last one fixed. It has a bit of everything in it.',
         trick: 'wish', ballTip: 'Every hit on Tilt grants the ball a wish.', map: ['#..#..#', '.......', 'D..B..E', 'D.....E', '#..M..#', '.......', '...H...', '#..#..#'], letters: [[1, 1], [2, 5], [4, 5], [5, 1]],
-        missions: [{ name: 'COUNT YOUR BLESSINGS', goals: [{ k: 'letters', n: 1 }, { k: 'bank', n: 1 }] }, { name: 'MAKE A WISH', goals: [{ k: 'toy', n: 2 }, { k: 'saucer', n: 1 }] }, { name: 'WIZARD MODE', goals: [{ k: 'special', n: 11 }, { k: 'ball', n: 80 }] }],
+        missions: [{ name: 'COUNT YOUR BLESSINGS', goals: [{ k: 'letters', n: 1 }, { k: 'bank', n: 1 }] }, { name: 'MAKE A WISH', goals: [{ k: 'toy', n: 2 }, { k: 'saucer', n: 1 }] }, { name: 'WIZARD MODE', goals: [{ k: 'special', n: 12 }, { k: 'ball', n: 90 }] }],
     },
 ];
+/** The B sides: a second board for each machine, opened by two stars on the first. Same art and toy, another layout and other missions. */
+const SIDES = {
+    sunny: { title: 'Night Shift', swaps: 10, stars: [25e6, 56e6], map: ['#.....#', '.......', '.B...B.', '...S...', '.......', '..B.B..', '.......', '.......'], missions: [{ name: 'FRESH COFFEE', goals: [{ k: 'bumper', n: 20 }] }, { name: 'PIE OF THE DAY', goals: [{ k: 'color', c: 0, n: 28 }, { k: 'toy', n: 1 }] }, { name: 'CLOSING TIME', goals: [{ k: 'special', n: 6 }, { k: 'spin', n: 20 }] }] },
+    camp: { title: 'Rainy Day', swaps: 10, stars: [18e6, 37e6], map: ['.......', 'D.....E', 'D..S..E', 'D.....E', '#..#..#', '.......', '.......', '##...##'], missions: [{ name: 'DIG A TRENCH', goals: [{ k: 'bank', n: 2 }] }, { name: 'DRY FIREWOOD', goals: [{ k: 'color', c: 0, n: 22 }, { k: 'special', n: 4 }] }, { name: 'RAINBOW', goals: [{ k: 'bank', n: 3 }, { k: 'toy', n: 2 }] }] },
+    koi: { title: 'Moon Viewing', swaps: 11, stars: [36e6, 51e6], map: ['..#.#..', '.......', '.......', 'B.~~~.B', '..~~~..', '.......', '.......', '.......'], lamps: ['.......', '.......', 'o.o.o.o', '.......', '.......', '.o...o.', 'o.....o', '.......'], letters: [[1, 1], [3, 6], [5, 1]], missions: [{ name: 'PAPER LANTERNS', goals: [{ k: 'lamps', n: 8 }] }, { name: 'WRITE A POEM', goals: [{ k: 'letters', n: 2 }] }, { name: 'MIDNIGHT SNACK', goals: [{ k: 'toy', n: 3 }, { k: 'bumper', n: 10 }] }] },
+    rink: { title: 'All-Night Skate', swaps: 11, stars: [39e6, 71e6], map: ['.......', '...#...', '...#...', '...S...', '.......', '...#...', '...#...', '.......'], turns: [[0, 1], [5, 1], [0, 5], [5, 5]], missions: [{ name: 'FOUR DECKS', goals: [{ k: 'turn', n: 4 }] }, { name: 'SLOW DANCE', goals: [{ k: 'color', c: 4, n: 20 }, { k: 'special', n: 3 }] }, { name: 'LIGHTS UP', goals: [{ k: 'toy', n: 1 }, { k: 'spin', n: 14 }] }] },
+    snow: { title: 'Avalanche', swaps: 10, stars: [36e6, 67e6], map: ['.......', '.......', '..H.H..', '#.....#', '##...##', '#.....#', '.......', '.......'], ice: ['1.....1', '.1...1.', '.......', '.......', '.......', '.......', '1.1.1.1', '1111111'], missions: [{ name: 'RING THE BELLS', goals: [{ k: 'saucer', n: 2 }] }, { name: 'SHOVEL', goals: [{ k: 'ice', n: 17 }] }, { name: 'COCOA FOR ALL', goals: [{ k: 'color', c: 5, n: 42 }, { k: 'toy', n: 3 }] }] },
+    deep: { title: 'Undertow', swaps: 10, stars: [37e6, 78e6], belts: [[1, 1], [3, -1], [5, 1]], map: ['.......', '.......', '#.....#', '.......', '#.....#', '.......', '...B...', '.......'], missions: [{ name: 'WHALE SONG', goals: [{ k: 'color', c: 3, n: 38 }] }, { name: 'REMIX', goals: [{ k: 'special', n: 7 }] }, { name: 'ENCORE', goals: [{ k: 'toy', n: 4 }, { k: 'bumper', n: 14 }] }] },
+    tea: { title: 'Second Pot', swaps: 10, stars: [66e6, 110e6], map: ['#.....#', '.......', '.H...H.', '...#...', '.......', '.H...H.', '.......', '##...##'], missions: [{ name: 'MORE GUESTS', goals: [{ k: 'boo', n: 18 }] }, { name: 'POUR', goals: [{ k: 'saucer', n: 4 }, { k: 'color', c: 1, n: 22 }] }, { name: 'LAST TRAIN HOME', goals: [{ k: 'boo', n: 34 }, { k: 'toy', n: 3 }] }] },
+    moon: { title: 'Far Side', swaps: 9, stars: [93e6, 150e6], map: ['#.....#', '.......', '..M..~~', '.....~~', 'M....~~', '.....~~', '..M....', '#.....#'], missions: [{ name: 'THREE COILS', goals: [{ k: 'magnet', n: 4 }] }, { name: 'CHEESE MINE', goals: [{ k: 'color', c: 1, n: 38 }] }, { name: 'SPLASHDOWN', goals: [{ k: 'ball', n: 70 }, { k: 'toy', n: 2 }] }] },
+    dragon: { title: 'Siege', swaps: 9, stars: [22e6, 45e6], eggs: 3, map: ['.......', '#.....#', '.......', 'D..#..E', 'D.....E', '...S...', '.......', '#.#.#.#'], missions: [{ name: 'EGG RUN', goals: [{ k: 'egg', n: 4 }] }, { name: 'SHIELD WALL', goals: [{ k: 'bank', n: 2 }, { k: 'color', c: 0, n: 24 }] }, { name: 'HATCHING DAY', goals: [{ k: 'egg', n: 4 }, { k: 'toy', n: 1 }] }] },
+    lucky: { title: 'Double or Nothing', swaps: 10, stars: [300e6, 420e6], map: ['...#...', '.......', '..B.B..', '.......', 'D.....E', 'D..H..E', 'D.....E', '#.....#'], letters: [[0, 1], [6, 1], [1, 3], [5, 3]], turns: [[1, 6], [4, 6]], missions: [{ name: 'BEGINNER’S LUCK', goals: [{ k: 'letters', n: 1 }, { k: 'bumper', n: 12 }] }, { name: 'HOT HAND', goals: [{ k: 'bank', n: 2 }, { k: 'saucer', n: 1 }] }, { name: 'ALL IN', goals: [{ k: 'special', n: 10 }, { k: 'toy', n: 2 }] }] },
+};
+export const side = (id) => SIDES[id];
 export const machine = (id) => MACHINES.find((m) => m.id === id);
 
 /** Twists for the daily machine. Each one changes a few of the machine's own numbers. */
 export const MODS = {
     surge: { name: 'Power surge', text: 'The plunger charges twice as fast.', chargeX: 2 }, hungry: { name: 'Hungry toys', text: 'The toy needs half as much to eat.', needX: 0.5 }, haunted: { name: 'Haunted', text: 'Ghosts have got into this machine too.', boos: 4 }, light: { name: 'Low gravity', text: 'The ball hangs in the air.', lowg: true },
     silver: { name: 'Silver rain', text: 'A silverball drops every fourth swap.', silver: 4 }, tight: { name: 'Short balls', text: 'Eight swaps a ball, but the playfield starts at X3.', swaps: 8, startX: 3 },
+    b: { name: 'B side', text: 'Another board and other missions.', side: true },
     wizard: { name: 'Wizard mode', text: 'Bigger missions and fewer swaps. The plunger starts charged and the playfield starts at X2.', harder: 1.45, less: 2, startX: 2, startCharge: 100 },
 };
 const COUNTED = { bank: 1, letters: 1, turn: 2, magnet: 1, saucer: 1, toy: 1, egg: 2 }, made = new Map();
 /** The rules in force for a game: its machine, with today's twist on top. */
 export function rule(G) {
     const key = `${G.m}|${G.mod || ''}`; if (made.has(key)) return made.get(key); const m = machine(G.m), x = MODS[G.mod]; let r = m;
-    if (x) { const { name, text, harder, less, needX, ...o } = x; void name; void text; r = { ...m, ...o }; if (needX) r.need = Math.ceil(m.need * needX); if (less) r.swaps = m.swaps - less; if (harder) r.missions = m.missions.map((M) => ({ ...M, goals: M.goals.map((g) => ({ ...g, n: g.k === 'lamps' ? g.n : COUNTED[g.k] ? g.n + COUNTED[g.k] : Math.ceil(g.n * harder) })) })); }
+    if (x) { const { name, text, harder, less, needX, side: B, ...o } = x; void name; void text; r = { ...m, ...(B ? { lamps: null, letters: null, turns: null, ice: null, ...SIDES[m.id] } : {}), ...o }; if (needX) r.need = Math.ceil(m.need * needX); if (less) r.swaps = m.swaps - less; if (harder) r.missions = m.missions.map((M) => ({ ...M, goals: M.goals.map((g) => ({ ...g, n: g.k === 'lamps' ? g.n : COUNTED[g.k] ? g.n + COUNTED[g.k] : Math.ceil(g.n * harder) })) })); }
     made.set(key, r); return r;
 }
 

@@ -186,6 +186,22 @@
    }
   },
   "goals": "A 4 by 4 sheet of sixteen separate icons, evenly spaced, each centred in its own cell with a wide empty margin, all the same size, on one flat solid bright magenta (#ff00ff) background. Row 1: a red and white pinball pop bumper seen from above at an angle; a red and white bullseye target; a pink wind-up toy key; a yellow and red striped pinball spinner plate. Row 2: three round glowing arcade letter lights in a row, blank; a glowing yellow light bulb; a purple vinyl record; a pale blue cube of cracked ice. Row 3: a chrome ring around a dark hole with a silver ball sitting in it; a sparkling four-pointed gold star; a cute little white ghost with a face; a red and silver horseshoe magnet. Row 4: a shiny silver pinball with a motion trail; a cream egg with green spots; a gold trophy cup; a golden arcade ticket, blank.",
-  "props": "A 3 by 2 sheet of six separate props, evenly spaced, each centred in its own cell with a wide empty margin, on one flat solid bright magenta (#ff00ff) background. Top row: a glowing 1950s jukebox with rainbow arches; a red gumball machine on a tall stand; a big plush teddy bear in green sunglasses. Bottom row: a tall orange lava lamp on a little table; a retro popcorn cart with a striped awning; a claw machine full of small plush toys."
+  "props": "A 3 by 2 sheet of six separate props, evenly spaced, each centred in its own cell with a wide empty margin, on one flat solid bright magenta (#ff00ff) background. Top row: a glowing 1950s jukebox with rainbow arches; a red gumball machine on a tall stand; a big plush teddy bear in green sunglasses. Bottom row: a tall orange lava lamp on a little table; a retro popcorn cart with a striped awning; a claw machine full of small plush toys.",
+  "plastic": {
+   "aspect_ratio": "1:1",
+   "style": "Flat print artwork for the clear plastic pieces of a 1980s pinball machine, seen perfectly top-down, edge to edge, no gaps, one continuous muted scene with very low contrast and few small details, hand-airbrushed, bold soft outlines, no text, no letters, no people, no faces, no round tokens, no stars, no frames. Theme: ",
+   "themes": {
+    "sunny": "a diner counter in cherry pink and cream",
+    "camp": "a night forest floor seen from above",
+    "koi": "a Japanese garden seen from above: raked sand, rocks, moss, maple",
+    "rink": "a 1984 roller rink barrier and carpet: neon stripes and zigzags on violet",
+    "snow": "deep blue snowdrifts at night seen from above",
+    "deep": "a coral reef seen from above",
+    "tea": "an old haunted parlour: damask, velvet, lace, cobwebs",
+    "moon": "the surface of a cratered moon seen from above",
+    "dragon": "castle walls and roofs seen from above",
+    "lucky": "red lacquer with gold inlay: clouds, waves and fans"
+   }
+  }
  }
 }

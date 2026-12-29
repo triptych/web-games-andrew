@@ -55,6 +55,9 @@ for k in 'hen bear frog fox yeti octopus ghost mouse dragon cat'.split():
     near = cv2.erode(np.where(bm, Z, 9).astype(np.float32), np.ones((5, 5))); see = P[:, 2] > near[iy, ix] - 0.05; w = np.clip((np.abs(N[:, 2]) - 0.1) / 0.25, 0, 1) * see
     E = np.vstack([I[:, [0, 1]], I[:, [1, 2]], I[:, [2, 0]]]); E = np.vstack([E, E[:, ::-1]])
     def around(v): s = np.zeros((len(P),) + v.shape[1:]); c = np.zeros(len(P)); np.add.at(s, E[:, 0], v[E[:, 1]]); np.add.at(c, E[:, 0], 1); return s, c
+    # close small holes in what counts as seen, or the two kinds of paint meet in ragged patches
+    face = (np.abs(N[:, 2]) > .3) & (P[:, 2] > near[iy, ix] - 0.16)
+    for _ in range(4): s, c = around((w > .5).astype(float)); w = np.where(face & (s / np.maximum(c, 1) > .45), np.maximum(w, .85), w)
     s, c = around(w); w = np.where(w > .5, np.maximum(w, s / np.maximum(c, 1)), w)
     # where it can't be seen, the painting's colours spread over the mesh from the parts that can; a part with nothing painted on it keeps its baked colour
     paint = cv2.GaussianBlur(A[..., :3], (0, 0), 2)[np.clip((1 - uv[:, 1]) * R, 0, R - 1).astype(int), np.clip(uv[:, 0] * W, 0, W - 1).astype(int)]; g = w > .8; base = np.clip(col * (paint[g].mean(0) / np.maximum(col[g].mean(0), 1)), 0, 255); known = g.copy(); col = np.where(g[:, None], paint, 0)

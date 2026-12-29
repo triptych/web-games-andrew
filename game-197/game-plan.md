@@ -21,6 +21,7 @@ Out of balls? The machine draws a number, as they did. If it matches the end of 
 | Match | Three or more in a line. 4 makes a **lane** (row or column), an L or T a **pop bumper** (3x3), 5 a **silverball** (a whole colour) |
 | Two specials swapped | lane+lane cross, lane+bumper three lanes each way, bumper+bumper 5x5, silver+special fires that special from every token of the colour, silver+silver the board |
 | Specials attract | Drag a special at another one two cells off and it jumps the gap; pairs in reach glow. Chains of three, target banks and kickouts leave a new special beside one already there |
+| Hurry-up | Every mission carries a bonus that starts to fall after three swaps |
 | Fire by hand | Tap a lane or bumper twice; costs a swap |
 | Multiplier | (chain step + half the streak) x playfield X. Streak: swaps in a row that chained or used a special |
 | Combo | Counts every match, special and toy in one go (a special made is worth two more). One call, the biggest earned: 5 Nice Shot, 10 Super Combo, 17 Jackpot, 26 Super Jackpot, 40 Wizard |
@@ -38,7 +39,8 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Lit shot.** One of left ramp, right ramp and toy flashes, and the scoreboard says which. Making it lights another. Two of the three are lit at a time. Shots made within five seconds of each other are worth up to four times as much. Shots 3, 6 and 9 are Jackpot, Super Jackpot and Wizard, and the count carries on to the next ball run of that ball.
 - **Loaded ball.** The best combo since the last launch sets what the run's points are multiplied by: X1, and one more for each call it earned (5, 10, 17, 26, 40). The board loads the ball, so the two halves feed each other.
 - **Aim.** Where the ball sits on the flipper sets where it goes: near the pivot up its own side, at the tip right across. Flips that hit nothing heat the coil, and a hot coil is weak and lifts less, so timing beats mashing.
-- **Below the board** four machines differ: a third flipper on Starlight Rink, a post on Snowed Inn that drops after five saves, a caged ball in Deep Sea Disco, one wide drawbridge ramp in Dragon Drop.
+- **Below the board** every machine differs: a pop bumper (Sunny Side Up), an orbit up the outside lanes (Camp Firefly), a side hole (Koi Pond), a third flipper (Starlight Rink), a post that lasts five saves (Snowed Inn), a caged ball (Deep Sea Disco), a post that comes and goes (Tea with Ghosts), a crater that throws the ball back (Moon Mice), one wide drawbridge ramp (Dragon Drop) and a wishing well (Lucky Tilt).
+- **Clean flips.** A flip that meets the ball with a cool coil doubles the next lit shot. Nudges go left or right; three warnings, then tilt.
 - **Lanes.** Rolling over all seven top lanes raises playfield X.
 - **Ball save** for the first seconds, shown by the lamp between the flippers. Nothing cuts a run short: from 18 s the flippers get shorter ("Last shot").
 - **Its own trick** on each machine: hit Henrietta twice for a second ball, a fireball off Bruno, Gama swallows it and spits it out, a mirrorball to hit, a ball that grows through snow, drums, a teapot that leads to another cup, low gravity, eggs knocked down a row, a wish.
@@ -62,7 +64,7 @@ Each board has its own outline: solid plastics (`#`) and open pieces of playfiel
 | 9 | Dragon Drop | eggs to bring down | Cinder burns two rows and a column |
 | 10 | Lucky Tilt | some of everything | Tilt grants two wishes |
 
-Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. Stars, three **feats** a machine and the **daily machine** (the same board and twist for everybody, by UTC date) pay tickets. The prize counter sells balls, flipper colours, a topper for the backbox and things to stand in the arcade. Three stars open a machine's **wizard mode**. Each machine keeps five high scores with initials.
+Stars: one for clearing, two and three at the scores in `js/sim/machines.js`. Stars, three **feats** a machine and the **daily machine** (the same board and twist for everybody, by UTC date) pay tickets. The prize counter sells balls, flipper colours, a topper for the backbox and things to stand in the arcade. Two stars open a machine's **B side**, a second board with other missions, its own stars and high scores (`SIDES` in `js/sim/machines.js`), so there are twenty boards. Three stars open its **wizard mode**. Each machine keeps five high scores with initials.
 
 ## Controls
 
@@ -96,18 +98,19 @@ Chimes, solenoids and music are two-operator FM; each machine has a written eigh
 
 ## Balance (from the bot, `dev/bal.mjs`)
 
-A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 90, 80, 97, 80, 87, 73, 97 and 93% of the time, in order (30 seeds). Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
+A careful bot clears every machine. One that plays half its moves at random wins 100, 100, 97, 77, 100, 73, 87, 87, 63 and 77% of the time, in order, and 47 to 97% on the B sides (30 seeds). A bot that aims its flips makes about twice what one that mashes both does. Ball runs make about 55% of the points. First pass, before toys and the ball were stopped from feeding the plunger and each other, a run could go on for ever (one game reached 18 billion).
 
 ## Open
 
 - Tuned by a bot and drawn by a software renderer. It needs a person, a GPU and a real phone.
-- No keyboard way to aim a nudge.
 
 ## Changelog
 
 ### v1.1.0 (2026-12-29)
 Made by running a critic over v1.0.0 and doing everything on its list.
-- Combos load the next ball, aimed flips beat mashing, two shots are lit at a time, and four machines have their own lower playfield.
+- Ten B sides, a hurry-up bonus on every mission, and a different lower playfield on every machine.
+- Clear plastics with their own art fill the gaps in the boards. The camera sits closer while you swap, and the first show on each machine starts with a close-up.
+- Combos load the next ball, aimed flips beat mashing, and two shots are lit at a time.
 - The arcade is a row of cabinets to walk along (or a grid). Three eras of sound effects, a voice for each machine's bumpers, and a title tune.
 - The ball run is a pinball game: launch lane and arch, slingshots, ramps, lit shots and jackpots, ball save, tiring flippers in place of a cut-off, and a trick for each machine.
 - Ten new sculpted animatronics that act out their modes; a feed meter of lamps round each.

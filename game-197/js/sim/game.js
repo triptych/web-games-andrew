@@ -61,10 +61,12 @@ export function resolve(G, keep = false) {
     G.auto = false; emit(G, 'settle', { chain: G.chain, combo: G.combo, streak: G.streak });
 }
 
+/** A bonus for doing a mission quickly. It starts to fall after three swaps and is gone after thirteen. */
+export const hurry = (G) => Math.round(SCORE.hurry * (G.mi + 1) * Math.max(0, Math.min(1, 1.3 - (G.miT || 0) * 0.1)) / 1000) * 1000;
 function missions(G) {
     const m = rule(G); let M = m.missions[G.mi], any = false;
     while (M && M.goals.every((g, i) => G.prog[i] >= g.n)) {
-        any = true; const pts = add(G, SCORE.mission * (G.mi + 1) * G.pfx); emit(G, 'mission', { n: G.mi, name: M.name, pts }); G.mi++; M = m.missions[G.mi]; G.prog = M ? M.goals.map((g) => (g.k === 'lamps' ? Object.values(G.lamps).filter(Boolean).length : 0)) : [];
+        any = true; const quick = add(G, hurry(G) * G.pfx), pts = add(G, SCORE.mission * (G.mi + 1) * G.pfx) + quick; emit(G, 'mission', { n: G.mi, name: M.name, pts, quick }); G.miT = 0; G.mi++; M = m.missions[G.mi]; G.prog = M ? M.goals.map((g) => (g.k === 'lamps' ? Object.values(G.lamps).filter(Boolean).length : 0)) : [];
         if (M) { G.swaps += 2; charge(G, 25); emit(G, 'next', { n: G.mi, name: M.name }); }
     }
     if (any && G.mi >= m.missions.length) { lastCall(G); return true; }
@@ -81,7 +83,7 @@ function lastCall(G) {
 /** After anything that changed the board. turn: it used a swap, so clocks move on. */
 function settle(G, turn) {
     if (turn) {
-        const m = rule(G); G.turns++; if (G.pfxT > 0 && --G.pfxT === 0) { G.pfx = 1; emit(G, 'pfx'); }
+        const m = rule(G); G.turns++; G.miT = (G.miT || 0) + 1; if (G.pfxT > 0 && --G.pfxT === 0) { G.pfx = 1; emit(G, 'pfx'); }
         if (++G.tiltT >= 5) { G.tiltT = 0; G.tilt = Math.max(0, G.tilt - 1); }
         for (const t of G.tables) t.cd = Math.max(0, t.cd - 1);
         for (const k of G.reset.splice(0)) { for (const g of G.gads) if (g.k === k) g.n = 0; emit(G, 'reset', { k }); }

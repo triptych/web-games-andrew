@@ -25,18 +25,19 @@ export class Tokens {
         const body = new THREE.LatheGeometry([[0, 0.46], [0.16, 0.43], [0.28, 0.3], [0.33, 0.08], [0.35, -0.2], [0.38, -0.38], [0.24, -0.3], [0, -0.32]].map(([x, y]) => new THREE.Vector2(x, y)), 18), eye = sphereG();
         this.ghost = I(merge([[body, 0xf4f0ff, M(0, 0, 0.32, 1)], [eye, 0x2a1f48, M(-0.11, 0.12, 0.6, 0.055, 0.085, 0.04)], [eye, 0x2a1f48, M(0.11, 0.12, 0.6, 0.055, 0.085, 0.04)], [eye, 0x2a1f48, M(0, -0.03, 0.635, 0.05, 0.055, 0.03)], [eye, 0xff9ab8, M(-0.2, 0.0, 0.56, 0.06, 0.035, 0.03)], [eye, 0xff9ab8, M(0.2, 0.0, 0.56, 0.06, 0.035, 0.03)]]), vc, 4, true);
         const spots = [[0.1, 0.18, 0.1], [-0.18, 0.05, 0.08], [0.16, -0.15, 0.09], [-0.08, -0.26, 0.07], [-0.05, 0.32, 0.06]]; this.egg = I(merge([[eye, 0xffe9c4, M(0, -0.02, 0.32, 0.35, 0.44, 0.34)], ...spots.map(([x, y, r]) => { const z = 0.32 + 0.34 * Math.sqrt(Math.max(0, 1 - (x / 0.35) ** 2 - ((y + 0.02) / 0.44) ** 2)); return [eye, 0x3ac07a, M(x, y, z - 0.01, r, r, 0.03)]; }), [new THREE.TorusGeometry(0.36, 0.06, 8, 24), 0xc08a3a, M(0, -0.3, 0.16, 1, 0.45, 1)]]), vc, 4, true);
-        this.ice = I(slab(box(0.94, 0.94, 0.12), 0.42, 0.06, 2), new THREE.MeshStandardMaterial({ color: 0xbfeaff, transparent: true, opacity: 0.4, roughness: 0.08, envMapIntensity: 2, depthWrite: false, emissive: 0x4ab0e0, emissiveIntensity: 0.12 }), 7);
+        this.ice = I(slab((() => { const q = box(0.98, 0.98, 0.1); q.holes.push(poly(9, 0.43, 0.12, 0.3, 0.88) instanceof THREE.Shape ? poly(9, 0.43, 0.12, 0.3, 0.88) : box(0.6, 0.6, 0.12)); return q; })(), 0.36, 0.05, 2), new THREE.MeshStandardMaterial({ color: 0x9fdcff, transparent: true, opacity: 0.55, roughness: 0.08, envMapIntensity: 2, depthWrite: false, emissive: 0x4ab0e0, emissiveIntensity: 0.12 }), 7);
         this.pick = new THREE.Mesh((() => { const s = box(1.06, 1.06, 0.26); s.holes.push(box(0.92, 0.92, 0.2)); return new THREE.ShapeGeometry(s, 6); })(), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true })); this.pick.visible = false; this.pick.renderOrder = 9; scene.add(this.pick); this.pick2 = this.pick.clone(); this.pick2.material = this.pick.material.clone(); this.pick2.material.color.set(0xffd23a); scene.add(this.pick2);
         this.lists = [...this.body, ...this.face, ...this.art, this.shadow, this.arrow, this.arrowB, this.bumpG, this.bumpC, this.steel, this.halo, this.ghost, this.egg, this.ice];
     }
     async dress(m) { this.id = m.id; const t = await load(`art/tokens/${m.id}.webp`); if (this.id !== m.id) { t?.dispose(); return; } this.tex?.dispose(); this.tex = t; for (const a of this.art) { a.material.map = t; a.visible = !!t; a.material.needsUpdate = true; } }
     /** Match the board exactly, with no animation. */
+    dim = 1;
     reset(G) { this.map.clear(); this.dying.length = 0; G.cells.forEach((t, i) => { if (t) this.add(t, i % 7, Math.floor(i / 7)); }); }
     add(t, c, r) { const o = { id: t.id, c: t.c, sp: t.sp, ice: t.ice, k: t.k, x: c + 0.5, y: r + 0.5, z: 0, s: 1, sx: 1, sy: 1, rot: 0, tip: 0, glow: 0, born: Math.random() * 9 }; this.map.set(t.id, o); return o; }
     get(id) { return this.map.get(id); }
     kill(id) { const o = this.map.get(id); if (o) { this.map.delete(id); this.dying.push(o); } return o; }
     frame(time, calm) {
-        const { o, c } = this; for (const l of this.lists) l.count = 0; const add = (m, mat) => { if (m.count < CAP) m.setMatrixAt(m.count++, mat); };
+        const { o, c } = this; if (this.dimmed !== this.dim) { this.dimmed = this.dim; for (const q of [...this.face, ...this.art]) { q.material.userData.base ??= q.material.color.clone(); q.material.color.copy(q.material.userData.base).multiplyScalar(this.dim); } } for (const l of this.lists) l.count = 0; const add = (m, mat) => { if (m.count < CAP) m.setMatrixAt(m.count++, mat); };
         const m = new THREE.Matrix4(), v = this.v ??= new THREE.Vector3();
         const local = (x, y, z, s, rz = 0) => m.compose(v.set(x, y, z), this.q ??= new THREE.Quaternion(), this.vs ??= new THREE.Vector3(1, 1, 1)).makeRotationZ(rz).scale(this.vs.set(s, s, s)).setPosition(x, y, z).premultiply(o.matrix);
         const draw = (t) => {
@@ -44,7 +45,7 @@ export class Tokens {
             if (t.z < 3) add(this.shadow, local(0.05, -0.08, 0.005 - t.z, 1.12));
             if (t.k === 'boo') { o.rotation.z = bob * 0.12; o.position.y += bob * 0.03; o.updateMatrix(); add(this.ghost, o.matrix); return; } if (t.k === 'egg') { o.rotation.z = bob * 0.1; o.updateMatrix(); add(this.egg, o.matrix); return; }
             if (t.sp === 'silver') { add(this.steel, local(0, 0, 0.4, 0.38)); this.halo.setColorAt(this.halo.count, c.setHSL((time * 0.25 + t.born) % 1, 1, 0.55)); add(this.halo, local(0, 0, 0.12, 1.75)); return; }
-            const b = this.body[t.c]; b.setColorAt(b.count, c.setScalar(1 + t.glow * 1.2)); add(b, o.matrix);
+            const b = this.body[t.c]; b.setColorAt(b.count, c.setScalar((1 + t.glow * 1.2) * this.dim)); add(b, o.matrix);
             if (t.sp === 'bump') { add(this.bumpG, o.matrix); this.bumpC.setColorAt(this.bumpC.count, c.set(HUES[t.c])); add(this.bumpC, local(0, 0, 0.5 + 0.02 * bob, 1 + 0.06 * bob)); }
             else { add(this.face[t.c], local(0, 0, 0.278, 1)); add(this.art[t.c], local(0, 0, 0.286, t.c === 4 ? 0.6 : 0.66)); }
             if (t.sp === 'h' || t.sp === 'v') { const rz = t.sp === 'v' ? Math.PI / 2 : 0, s = 1 + 0.05 * Math.sin(time * 6 + t.born); add(this.arrowB, local(0, 0, 0.3, s, rz)); add(this.arrow, local(0, 0, 0.34, s, rz)); this.halo.setColorAt(this.halo.count, c.set(HUES[t.c])); add(this.halo, local(0, 0, 0.01, 1.4)); }

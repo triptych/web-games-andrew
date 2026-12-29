@@ -1,6 +1,8 @@
 // The gadgets that stand on the board: pop bumpers, spinners, kickout holes, magnets and drop targets.
 import { THREE, X, Y, plastic, chrome, gold, rubber, lampMat, put, post, group, slab, poly, box, paint, planeG, sphereG, torusG, cylG, HUES } from './kit.js';
 import { cx, ry } from '../sim/board.js';
+/** Bright steel: in a dark room plain chrome looks black. */
+const STEEL = () => new THREE.MeshStandardMaterial({ color: 0xf4f8ff, metalness: 0.62, roughness: 0.18, emissive: 0xb8c4dc, emissiveIntensity: 0.4 });
 
 let bull; const bullTex = () => (bull ??= paint(128, 128, (g) => { g.fillStyle = '#fff4e0'; g.fillRect(0, 0, 128, 128); for (const [r, c] of [[52, '#ff2340'], [37, '#fff4e0'], [22, '#ff2340'], [8, '#fff4e0']]) { g.fillStyle = c; g.beginPath(); g.arc(64, 64, r, 0, 7); g.fill(); } }));
 let strip; const stripTex = () => (strip ??= paint(64, 64, (g) => { g.fillStyle = '#ffe23a'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#ff2a7a'; for (let i = -1; i < 3; i++) { g.beginPath(); g.moveTo(i * 32, 64); g.lineTo(i * 32 + 16, 64); g.lineTo(i * 32 + 48, 0); g.lineTo(i * 32 + 32, 0); g.fill(); } }));
@@ -15,7 +17,7 @@ const BUILD = {
         o.fan = group(g, [0, 0, 0.42]); const m = new THREE.MeshStandardMaterial({ map: stripTex(), roughness: 0.35, emissive: 0xffffff, emissiveMap: stripTex(), emissiveIntensity: 0.18 }); put(o.fan, slab(box(0.66, 0.56, 0.07), 0.03, 0.015, 1), plastic(0xff2a7a), [0, 0, -0.03]); put(o.fan, planeG(), m, [0, 0, 0.022], [0.58, 0.48, 1]); put(o.fan, planeG(), m, [0, 0, -0.05], [0.58, 0.48, 1], [Math.PI, 0, 0]);
     },
     H(g, o, hues) {
-        put(g, new THREE.CircleGeometry(0.36, 28), new THREE.MeshBasicMaterial({ color: 0x040308 }), [0, 0, 0.07]); put(g, torusG(0.12), chrome(), [0, 0, 0.09], [0.4, 0.4, 0.6]).castShadow = true; o.M = lampMat(hues[1]); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; put(g, sphereG(), o.M, [Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0.07], 0.05); } o.ball = put(g, sphereG(), chrome(), [0, 0, 0.12], 0.25);
+        put(g, new THREE.CircleGeometry(0.36, 28), new THREE.MeshBasicMaterial({ color: 0x040308 }), [0, 0, 0.07]); put(g, torusG(0.12), chrome(), [0, 0, 0.09], [0.4, 0.4, 0.6]).castShadow = true; o.M = lampMat(hues[1]); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; put(g, sphereG(), o.M, [Math.cos(a) * 0.45, Math.sin(a) * 0.45, 0.07], 0.05); } o.ball = put(g, sphereG(), STEEL(), [0, 0, 0.12], 0.25);
     },
     M(g, o) {
         put(g, cylG(), plastic(0x2a2438), [0, 0, 0.08], [0.44, 0.16, 0.44], [Math.PI / 2, 0, 0]); for (let i = 0; i < 4; i++) put(g, torusG(0.12), plastic(0xd07a3a, { metal: 0.9, rough: 0.3 }), [0, 0, 0.18 + i * 0.08], [0.28, 0.28, 0.4]); o.core = put(g, cylG(), chrome(), [0, 0, 0.36], [0.2, 0.5, 0.2], [Math.PI / 2, 0, 0]); o.core.castShadow = true;

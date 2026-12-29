@@ -34,7 +34,7 @@ export class Board {
             if (m.fx === 'scroll') { const p = Math.floor(m.t * 13), w = ' '.repeat(COLS) + m.text + ' '.repeat(COLS); bot = w.slice(p, p + COLS); if (p > m.text.length + COLS) this.cur = null; }
             else if (m.fx === 'flash') { bot = calm || Math.floor(m.t * 5) % 2 === 0 || m.t > 0.9 ? s : ''; if (m.t > m.hold) this.cur = null; }
             else { const n = Math.floor(m.t * 34); bot = n < COLS ? s.slice(0, n) + (n % 2 ? '*' : '+') : s; if (m.t > m.hold) this.cur = null; }
-            if (m.top) top = centre(m.top);
+            if (m.top && (this.score === 0 || m.t < Math.min(0.75, m.hold * 0.5))) top = centre(m.top);          // the label first, then the score again
         } else if (bot.length > COLS) { const w = bot + '   ', p = Math.floor(this.t * 5) % w.length; bot = (w + w).slice(p, p + COLS); } else bot = centre(bot);
         this.set(0, top); this.set(1, bot); if (this.dirty) { this.dirty = false; this.draw(); return true; } return false;
     }
