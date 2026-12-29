@@ -7,6 +7,7 @@ import * as Save from './save.js';
 import * as Q from './quests.js';
 import { audio } from './audio.js';
 import { art } from './art.js';
+import { portal } from './platform.js';
 import { createBoard } from './board.js';
 import { createScreenFx } from './screenfx.js';
 import { ui, $, hud, jewel, toast, srSay, callout, setScreen, setWorld, renderTitle, renderMap, levelIntroModal, resultModal, pauseModal, questsModal, shopModal, settingsModal, closeModal, modalOpen, BOOSTERS, TIPS } from './ui.js';
@@ -14,7 +15,7 @@ import { ui, $, hud, jewel, toast, srSay, callout, setScreen, setWorld, renderTi
 const sv = Save.load();
 Q.ensureQuests(sv);
 Q.touchStreak(sv);
-Save.save();
+if (!portal) Save.save();
 
 const fx = createScreenFx($('#fx'));
 let cur = null;                       // { level, st, seed, committed, lastCallout }
@@ -23,7 +24,9 @@ function setBusy(v) { busy = v; busySince = Date.now(); }
 
 // ---------------------------------------------------------------- the board and its hooks
 const board = createBoard($('#board'), {
-  busy: () => busy || !cur || cur.st.status !== 'play' || modalOpen(),
+  busy: () => portal?.paused || busy || !cur || cur.st.status !== 'play' || modalOpen(),
+  paused: () => portal?.paused,
+  whenActive: () => portal.whenActive(),
   requestSwap: (a, b) => doSwap(a, b),
   requestTap: (c) => doHammer(c),
   mood: (n, ms) => jewel.mood(n, ms),
@@ -79,6 +82,10 @@ function startLevel(level, pre = []) {
   }
   if (sv.totals.lastDay !== Q.today()) { sv.totals.lastDay = Q.today(); Q.record(sv, { daysPlayed: 1 }); }
   sv.totals.plays++;
+  if (portal && !level.daily && level.id === 2 && !sv.seen.playgamaLevelTwo) {
+    sv.seen.playgamaLevelTwo = true;
+    portal.milestone('gemcore_level_two_started');
+  }
   Save.save();
 
   setWorld(level.world);
@@ -142,7 +149,7 @@ function unstick() {
 // belt and braces: a move never takes more than a few seconds, so a game still "busy" after 20 s is stuck
 // (no unhandledrejection hook: a stray rejection from a sound or a picture loading is not a failed move, and freeing
 // `busy` while a move is still animating let a second swap start on top of it)
-setInterval(() => { if (busy && cur && cur.st.status === 'play' && !modalOpen() && Date.now() - busySince > 20000) { console.warn('gemcore: freeing a stuck move'); unstick(); } }, 2000);
+setInterval(() => { if (!portal?.paused && busy && cur && cur.st.status === 'play' && !modalOpen() && Date.now() - busySince > 20000) { console.warn('gemcore: freeing a stuck move'); unstick(); } }, 2000);
 
 async function afterMove() {
   const st = cur.st;
@@ -205,7 +212,7 @@ async function wishRaw() {
 function clearHint() { clearTimeout(hintTimer); board.showHint(null); }
 function scheduleIdle() {
   clearTimeout(hintTimer);
-  if (!sv.settings.hints) return;
+  if (portal?.paused || !sv.settings.hints) return;
   hintTimer = setTimeout(() => showHint(true), 9000);
 }
 function showHint(auto = false) {
@@ -250,6 +257,7 @@ async function finishLevel() {
     gems = 12 + stars * 6 + (firstClear ? 25 : 0) + (lv.boss && firstClear ? 20 : 0) + (lv.daily ? 14 : 0);
     sv.gems += gems;
     if (!lv.daily) sv.stars[lv.id] = Math.max(prev, stars);
+    if (portal && !lv.daily && lv.id === 1 && firstClear) portal.milestone('gemcore_level_one_completed');
     sv.totals.levels++;
     commitStats({ wins: 1, starsEarned: lv.daily ? 0 : Math.max(0, stars - prev), bosses: lv.boss ? 1 : 0 });
   } else commitStats({});
@@ -271,6 +279,7 @@ async function finishLevel() {
   }
   setBusy(true);
   await new Promise((res) => setTimeout(res, won ? 1500 : 900));
+  if (portal?.paused) await portal.whenActive();
   if (cur !== mine) return;                    // left for the map or the title (or restarted) while the fanfare played
   const next = lv.daily ? null : levelById(lv.id + 1);
   const canNext = won && next && Save.totalStars(sv) >= STARS_TO_OPEN[next.world];
@@ -306,7 +315,7 @@ function showTitle() {
 /** A waiting daily gift is offered once per visit, on the title screen. */
 let greeted = false;
 function greet() {
-  if (greeted || sv.streak.claimed) return;
+  if (portal || greeted || sv.streak.claimed) return;
   greeted = true;
   setTimeout(() => { if (document.body.dataset.screen === 'title' && !modalOpen()) openQuests('gifts'); }, 700);
 }
@@ -342,6 +351,11 @@ function openPause() {
 // ---------------------------------------------------------------- actions the UI asks for
 ui.actions = {
   playLevel, playDaily,
+  async leaveResult(action) {
+    if (portal) await portal.betweenLevels();
+    closeModal(true);
+    action();
+  },
   next() { const n = levelById(cur.level.id + 1); if (n) playLevel(n.id); else showMap(); },
   retry() { startLevel(cur.level); },
   toMap: showMap,
@@ -384,7 +398,11 @@ ui.actions = {
     if (k === 'reduce') { board.setReduce(v); document.body.classList.toggle('reduce', v); }
     Save.save();
   },
-  resetAll() { Save.reset(); location.reload(); },
+  async resetAll() {
+    if (!portal) { Save.reset(); location.reload(); return; }
+    try { await Save.reset(); location.reload(); }
+    catch (error) { portal.reportError('Progress could not be reset.', error); }
+  },
 };
 
 // ---------------------------------------------------------------- wiring
@@ -417,11 +435,12 @@ function bind() {
 
   window.addEventListener('pointerdown', () => audio.unlock(), { passive: true });
   window.addEventListener('keydown', (e) => {
+    if (portal?.paused) return;
     audio.unlock();
     if (e.target.matches?.('input, select, textarea')) return;
     if (document.body.dataset.screen !== 'game' || modalOpen() || !cur) return;
     const k = e.key.toLowerCase();
-    if (k === 'escape') { if (armed) { disarm(); e.preventDefault(); return; } if (!board.key(e)) openPause(); return; }
+    if (k === 'escape') { if (portal) return; if (armed) { disarm(); e.preventDefault(); return; } if (!board.key(e)) openPause(); return; }
     if (k === 'p') { openPause(); return; }
     if (k === 'h') { clearHint(); showHint(false); return; }
     if (k === 'r') { useBooster('shuffle'); return; }
@@ -430,11 +449,15 @@ function bind() {
     if (board.key(e)) e.preventDefault();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && cur && cur.st.status === 'play' && !modalOpen() && document.body.dataset.screen === 'game') openPause();
+    if (!portal && document.hidden && cur && cur.st.status === 'play' && !modalOpen() && document.body.dataset.screen === 'game') openPause();
   });
 }
 
 bind();
+portal?.onPause((paused) => {
+  if (paused) clearHint();
+  else { if (busy) busySince = Date.now(); if (cur) scheduleIdle(); }
+});
 board.setReduce(sv.settings.reduce);
 document.body.classList.toggle('reduce', sv.settings.reduce);
 audio.configure(sv.settings); audio.setMuted(sv.settings.muted);
@@ -443,9 +466,11 @@ renderTitle(sv);
 audio.music('menu');
 
 // dev and test entry points (?level=7 jumps straight in; ?screen=map; ?date=2026-12-01 pretends it is that day)
-const params = new URLSearchParams(location.search);
-if (params.get('level')) { const lv = levelById(Number(params.get('level'))); if (lv) startLevel(lv); }
-else if (params.get('screen') === 'map') showMap();
-else if (params.get('screen') === 'quests') setTimeout(() => openQuests(), 100);
-else greet();
-window.__gemcore = { get cur() { return cur; }, get busy() { return busy; }, sv, startLevel, showMap, showTitle, board, art, Q, Save, fx, afterMove: () => afterMove() };
+if (!portal) {
+  const params = new URLSearchParams(location.search);
+  if (params.get('level')) { const lv = levelById(Number(params.get('level'))); if (lv) startLevel(lv); }
+  else if (params.get('screen') === 'map') showMap();
+  else if (params.get('screen') === 'quests') setTimeout(() => openQuests(), 100);
+  else greet();
+  window.__gemcore = { get cur() { return cur; }, get busy() { return busy; }, sv, startLevel, showMap, showTitle, board, art, Q, Save, fx, afterMove: () => afterMove() };
+}

@@ -1,0 +1,5 @@
+body[data-device="touch"] .board-foot span:not(.swipe-hint) { display: none; }
+body[data-device="touch"] .swipe-hint { display: inline; }
+body[data-platform-paused] *, body[data-platform-paused] *::before, body[data-platform-paused] *::after {
+  animation-play-state: paused !important;
+}

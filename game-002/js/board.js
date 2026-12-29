@@ -161,8 +161,10 @@ export function createBoard(canvas, hooks) {
     api.playing++;
     try {
       for (const step of steps) {
+        if (hooks.paused?.()) await hooks.whenActive();
         try { await playStep(step); } catch (e) { console.error('gemcore: step', step.k, e); }
       }
+      if (hooks.paused?.()) await hooks.whenActive();
     } finally { api.playing--; }
     const d = drift();
     if (d.length) { api.drift += d.length; api.driftLog.push(...d.slice(0, 5)); if (api.driftLog.length > 50) api.driftLog.splice(0, api.driftLog.length - 50); }
@@ -614,6 +616,7 @@ export function createBoard(canvas, hooks) {
     for (let i = rings.length - 1; i >= 0; i--) {
       const r = rings[i], p = (now - r.t0) / r.dur;
       if (p >= 1) { rings.splice(i, 1); continue; }
+      if (p < 0) continue;
       const [cx, cy] = centre(r.x, r.y);
       ctx.strokeStyle = r.color; ctx.globalAlpha = (1 - p) * 0.9; ctx.lineWidth = cell * 0.14 * (1 - p) + 1;
       ctx.beginPath(); ctx.arc(cx, cy, cell * r.max * ease.out(p) * 0.6 + cell * 0.1, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;

@@ -10,6 +10,14 @@ Run from the repo root.
 | `python3 -I game-002/dev/art/process.py RAW` | Raw ElevenLabs pictures to `art/*.webp`: Jewel's four poses and the six gems keyed off magenta, backdrops and title resized. |
 | `python3 -I game-002/dev/audio/process.py RAW` | Raw ElevenLabs audio to `audio/*.mp3`: music looped by an equal-power crossfade, effects and voice trimmed, faded and normalised. |
 
+## Playgama
+
+From `game-002/dev/playgama`, run `npm ci` and `npm run build`. The build prints a new temporary directory containing the standalone portal files, with `index.html` and the Bridge config at its root. Serve that directory over HTTP (for example, `python -m http.server 5503 --bind 127.0.0.1`) and open its URL in the [Playgama QA Tool](https://wiki.playgama.com/playgama/faq/submitting-a-game.md#how-do-i-test-before-publishing). If preparing an upload, ZIP the contents, not the enclosing directory.
+
+Run `npx playwright install chromium` once and `npm test` for a desktop and touch-browser test of the generated build with a simulated Bridge host. It checks startup order, first-level play, platform mute and pause, normal and skipped ads, and save restoration.
+
+The portal build leaves the website entry point alone. It uses Bridge storage only (website saves are not imported), bundled audio, and no Garden links, service worker, or site play counter. Interstitials are requested only when leaving a result via **Next level**, **Play again**, or **Level map**; the Bridge controls ad frequency. `gemcore_level_one_completed` and `gemcore_level_two_started` are Bridge milestones emitted once per save. Application creation, covers, and publication are separate from this build.
+
 ## Media (ElevenLabs, 2026-11-30, flow "Gemcore game art and audio")
 
 One take of everything, `gpt-image-2.5-sunburst` for pictures, `eleven_music_v2_5` (instrumental) for music, `eleven_text_to_sound_v2` with `duration_seconds` set on every effect, `eleven_v4` for Jewel's voice (Candy – Girly and Sweet). About 3,500 credits in all (music 1,050, pictures 1,960, effects and voice about 190).

@@ -5,6 +5,7 @@ import { GEMS, WORLDS, LEVELS, PER_WORLD, STARS_TO_OPEN, goalText, worldOf } fro
 import { totalStars, highestUnlocked } from './save.js';
 import * as Q from './quests.js';
 import { audio } from './audio.js';
+import { portal } from './platform.js';
 
 export const $ = (s, el = document) => el.querySelector(s);
 export const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -83,7 +84,7 @@ export function closeModal(silent = false) {
   if (!silent) m.onClose?.();
 }
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && modal?.closable) { e.stopPropagation(); closeModal(); }
+  if (!portal && e.key === 'Escape' && modal?.closable) { e.stopPropagation(); closeModal(); }
 }, true);
 
 // ---------------------------------------------------------------- title and map
@@ -283,10 +284,10 @@ export function resultModal(r) {
     const step = (now) => { const p = Math.min(1, (now - t0) / 1200); el.textContent = fmt(r.score * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  $('#r-next', ov)?.addEventListener('click', () => { audio.play('ui'); closeModal(true); ui.actions.next(); });
+  $('#r-next', ov)?.addEventListener('click', () => { audio.play('ui'); ui.actions.leaveResult(ui.actions.next); });
   $('#r-cont', ov)?.addEventListener('click', () => { audio.play('claim'); closeModal(true); ui.actions.continuePlay(); });
-  $('#r-retry', ov)?.addEventListener('click', () => { audio.play('ui'); closeModal(true); ui.actions.retry(); });
-  $('#r-map', ov)?.addEventListener('click', () => { audio.play('ui'); closeModal(true); ui.actions.toMap(); });
+  $('#r-retry', ov)?.addEventListener('click', () => { audio.play('ui'); ui.actions.leaveResult(ui.actions.retry); });
+  $('#r-map', ov)?.addEventListener('click', () => { audio.play('ui'); ui.actions.leaveResult(ui.actions.toMap); });
 }
 
 export function pauseModal(onResume) {

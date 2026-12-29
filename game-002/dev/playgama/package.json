@@ -1,0 +1,14 @@
+{
+  "name": "gemcore-playgama",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node browsertest.mjs"
+  },
+  "dependencies": {
+    "@playgama/bridge": "2.5.3"
+  },
+  "devDependencies": {
+    "playwright": "1.60.0"
+  }
+}

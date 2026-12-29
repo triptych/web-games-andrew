@@ -1,6 +1,8 @@
 // save.js — progress, inventory, quests and settings, in one guarded localStorage key.
 // Every read and write is wrapped: with storage blocked the game still plays, it just can't remember.
 
+import { portal } from './platform.js';
+
 const KEY = 'gemcore.save.v2';
 const LEGACY_BEST = 'gemcore.best';
 
@@ -27,6 +29,10 @@ function fresh() {
 
 let memory = null;
 let storageOk = true;
+let written = null;
+let queued = null;
+let writes = Promise.resolve();
+let resetting = false;
 
 function merge(base, over) {
   if (!over || typeof over !== 'object') return base;
@@ -41,6 +47,7 @@ function merge(base, over) {
 
 export function load() {
   if (memory) return memory;
+  if (portal) throw new Error('Gemcore: Bridge save must be loaded before gameplay');
   let raw = null;
   try { raw = localStorage.getItem(KEY); } catch { storageOk = false; }
   const s = fresh();
@@ -53,27 +60,65 @@ export function load() {
   return s;
 }
 
+export async function loadPortalSave() {
+  const [raw] = await portal.storage.get([KEY]);
+  const data = raw === null ? null : JSON.parse(raw);
+  if (raw !== null && (!data || data.v !== 2)) throw new Error('Gemcore: invalid Bridge save');
+  memory = merge(fresh(), data);
+  for (const key of ['stars', 'best', 'seen']) memory[key] = { ...data?.[key] };
+  written = JSON.stringify(memory);
+}
+
 let pending = 0;
 export function save() {
-  if (!memory) return;
+  if (!memory || resetting || (!portal && !storageOk)) return;
   clearTimeout(pending);
   pending = setTimeout(flush, 120);
 }
 
 export function flush() {
   clearTimeout(pending);
-  if (!memory || !storageOk) return;
+  if (!memory || resetting || (!portal && !storageOk)) return;
   memory.level = highestUnlocked(memory);
   memory.starTotal = totalStars(memory);
+  if (portal) {
+    const raw = JSON.stringify(memory);
+    if (raw === (queued?.raw ?? written)) return writes;
+    const snapshot = queued = { raw };
+    writes = writes.then(async () => {
+      try {
+        await portal.storage.set([KEY], [raw]);
+        written = raw;
+      } catch (error) {
+        portal.reportError('Progress could not be saved.', error);
+      } finally {
+        if (queued === snapshot) queued = null;
+      }
+    });
+    return writes;
+  }
   try { localStorage.setItem(KEY, JSON.stringify(memory)); } catch { storageOk = false; }
 }
 
 export function canPersist() { return storageOk; }
 
 export function reset() {
+  if (portal) return resetPortal();
   memory = fresh();
   try { localStorage.removeItem(KEY); } catch { /* blocked */ }
   return memory;
+}
+
+async function resetPortal() {
+  resetting = true;
+  clearTimeout(pending);
+  try {
+    await writes;
+    await portal.storage.delete([KEY]);
+    memory = null;
+  } finally {
+    resetting = false;
+  }
 }
 
 export function totalStars(s = load()) { return Object.values(s.stars).reduce((a, b) => a + b, 0); }

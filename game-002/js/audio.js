@@ -3,6 +3,8 @@
 // missing or fails to decode plays a small synthesised blip instead, so the game is never silent by accident.
 // ../lib/page-audio.js already suspends this context in a hidden tab.
 
+import { portal } from './platform.js';
+
 const SFX = ['ui', 'swap', 'bad', 'match', 'forge', 'blast', 'bomb', 'rainbow', 'combo', 'star', 'claim', 'shuffle', 'hammer', 'win', 'lose'];
 const VOICE = ['sweet', 'sparkly', 'dazzling', 'gemtastic', 'letsplay', 'ohno', 'yay'];
 const MUSIC = ['menu', 'play'];
@@ -23,6 +25,7 @@ const loading = new Map();
 const last = new Map();
 let vols = { music: 0.7, sfx: 0.9, voice: true };
 let muted = false;
+let hostMuted = false;
 let wantMusic = null;
 let music = null;       // { name, src, gain }
 let unlocked = false;
@@ -57,22 +60,23 @@ export const audio = {
   },
 
   setMuted(m) { muted = m; applyVolumes(); },
+  setHostMuted(m) { hostMuted = m; applyVolumes(); },
 
   /** One sound effect. opts: rate (pitch), vol, delay (seconds). */
   play(name, opts = {}) {
-    if (muted || !ctx || !buses) return;
+    if (muted || hostMuted || !ctx || !buses) return;
     const now = ctx.currentTime;
     const gap = opts.gap ?? (name === 'match' ? 0.045 : 0.02);
     if (now - (last.get(name) || 0) < gap) return;
     last.set(name, now);
     const buf = buffers.get('sfx-' + name);
-    if (!buf) { if (!missing.has('sfx-' + name)) load(name); blip(name, opts); return; }
+    if (!buf) { if (!missing.has('sfx-' + name)) load(name); if (!portal) blip(name, opts); return; }
     start(buf, buses.sfx, opts);
   },
 
   /** One of Jewel's callouts (silent if voice is off). */
   voice(name, opts = {}) {
-    if (muted || !ctx || !buses || !vols.voice) return;
+    if (muted || hostMuted || !ctx || !buses || !vols.voice) return;
     const now = ctx.currentTime;
     if (now - (last.get('voice') || 0) < 0.6) return;
     last.set('voice', now);
@@ -113,7 +117,7 @@ export const audio = {
 
 // A sound must never be able to break a move: a context the phone has closed or suspended throws from
 // createBufferSource and friends. Every public call is wrapped, so the worst case is silence.
-for (const k of ['unlock', 'configure', 'setMuted', 'play', 'voice', 'music', 'duck']) {
+for (const k of ['unlock', 'configure', 'setMuted', 'setHostMuted', 'play', 'voice', 'music', 'duck']) {
   const f = audio[k];
   audio[k] = (...args) => { try { return f.apply(audio, args); } catch { return undefined; } };
 }
@@ -121,7 +125,10 @@ for (const k of ['unlock', 'configure', 'setMuted', 'play', 'voice', 'music', 'd
 function applyVolumes() {
   if (!ctx || !buses) return;
   const t = ctx.currentTime;
-  buses.master.gain.setTargetAtTime(muted ? 0 : 1, t, 0.03);
+  const master = buses.master.gain;
+  master.cancelScheduledValues(t);
+  if (hostMuted) master.setValueAtTime(0, t);
+  else master.setTargetAtTime(muted ? 0 : 1, t, 0.03);
   buses.music.gain.setTargetAtTime(vols.music * 0.6, t, 0.05);
   buses.sfx.gain.setTargetAtTime(vols.sfx, t, 0.05);
   buses.voice.gain.setTargetAtTime(vols.voice ? 1 : 0, t, 0.05);
@@ -153,7 +160,10 @@ function load(name) {
     .then((r) => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
     .then((data) => new Promise((res, rej) => { const d = ctx.decodeAudioData(data, res, rej); if (d?.then) d.then(res, rej); }))
     .then((buf) => { buffers.set(key, buf); loading.delete(key); return buf; })
-    .catch(() => { missing.add(key); loading.delete(key); return null; });
+    .catch((error) => {
+      if (portal) console.error(`Gemcore: could not load audio ${key}`, error);
+      missing.add(key); loading.delete(key); return null;
+    });
   loading.set(key, p);
   return p;
 }

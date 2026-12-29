@@ -1,0 +1,7 @@
+{
+  "advertisement": {
+    "interstitial": {
+      "placements": [{ "id": "level_end" }]
+    }
+  }
+}
