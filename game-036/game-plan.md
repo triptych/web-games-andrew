@@ -2,7 +2,7 @@
 
 **Genre:** First-person walking simulator
 **Engine:** None: a software 3D rasterizer written for this game (vanilla HTML, CSS and JS modules, no WebGL)
-**Status:** v2.0.1
+**Status:** v2.0.2
 
 ## Concept
 

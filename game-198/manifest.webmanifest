@@ -1,0 +1,39 @@
+{
+  "name": "Night School for Magic",
+  "short_name": "Night School…",
+  "description": "Sort parcels by day, study sorcery by night. A cosy romantic visual novel: eight weeks of evening classes, four mini-games, weekly study dates with four classmates, one final exam, and somebody to choose on the roof at dawn.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#14102b",
+  "theme_color": "#14102b",
+  "categories": [
+    "games"
+  ],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

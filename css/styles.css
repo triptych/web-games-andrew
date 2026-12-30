@@ -2406,6 +2406,16 @@ h1 {
     box-shadow: 0 0 14px #ff4f7a88;
 }
 
+.game-preview.night-school,
+.carousel-slide-bg.night-school {
+    background: radial-gradient(circle at 72% 26%, #ffe9c4 0 7%, transparent 8%), linear-gradient(160deg, #14102b, #2f2468 55%, #7a4a7c 82%, #ffb550);
+}
+.game-card.night-school .play-button {
+    background: linear-gradient(135deg, #ffd68f, #ff8aa6);
+    color: #2a1540;
+    box-shadow: 0 0 14px #ffc46b88;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

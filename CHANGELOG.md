@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Night School for Magic** (game-198) v1.1.0: [a romantic visual novel at an evening college of sorcery](game-198/index.html).
+  - **A term**: eight weeks of [Monday classes, three free evenings, a Friday study date and rent on Sunday](game-198/js/sim/game.js), then the Certificate: a theory paper on what the lectures said, four practicals and, if you need it, one resit.
+  - **Four classmates**, all adults with day jobs (or a coffin): Mari the baker, Isolde the disgraced prodigy, Tam the street musician and Odette the vampire. Each has [four dates and a quieter one that repeats](game-198/js/sim/data/dates.js), teaches one school of magic, likes certain presents and sends you luck for her paper.
+  - **Four mini-games** on [canvas](game-198/js/view/mini.js), by touch, mouse or keyboard: draw a glyph from memory, pour to the line, play four strings, turn ley lines until every candle is lit. They can be made gentler, or skipped.
+  - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
+  - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
+
+- **Lucky Tilt** (game-197) v1.3.0: a bigger board on phones, and thumbs that can't tilt it by accident.
+  - **Phones**: while you swap, [the board fills the width](game-197/js/view/view.js) and the flippers come back into view with the launch. A full toy's button sits by the thumb.
+  - **Endings**: each ball run ends with its tally on the scoreboard. Winning counts the score up, stamps the stars one by one and shows how far the next one is.
+  - **Cards**: A side, B side and Wizard are a choice at the top, so the missions stay in view. A run shows one figure for what the ball pays.
+  - **Fixed**: taps that went on after the ball drained landed on Nudge and could [tilt the table](game-197/js/main.js). Nudge did nothing while a flipper was held.
+  - **Fixed**: machine cards had no mission numbers on wide screens, and a late frame could run time backwards and hold banners up.
 - **Lucky Tilt** (game-197) v1.2.0: cascades that grow, and machines that take as long as they should.
   - **Cascades**: tokens that drop into a running chain now and then [line up where they land](game-197/js/sim/board.js), so far fewer swaps fizzle after one match.
   - **Balance**: missions are tuned by [how many swaps a game takes](game-197/dev/bal.mjs), from about 15 on the first machine to the mid twenties on the last. Moon Mice no longer ends in seven. Ball runs stop paying for the next ball, magnets need a match and a rest, and bumpers clear their neighbours on every third ball hit.
@@ -197,7 +210,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hearthbloom** (game-180) v1.1.0: your own cottage, so a full bag no longer stops you gathering (asked for by the owner: "allow the player to have a house of their own that they can store things different from their bag"). A coral cottage at the top of the village lane, opened by tapping it, the 🏡 Cottage button (it replaces the panel's Menu button; Menu stays in the top bar and on Escape) or <kbd>H</kbd>, holds a chest apart from the bag. Store one, store all, take back, or "Put away all finds" (materials and treasures; treats and gear stay packed); the last copy of worn gear never leaves the bag. Requests count the bag and the chest and can be given from either. The chest holds 40 and grows to 70, 110, 160 and 240 for 🌰 120, 300, 650 and 1200, a use for acorns that used to pile up, with a crate by the door for each size. Neighbours now ask mostly for things you hold fewer than two of, so a hoard does not answer every request. Old saves load with an empty chest ([dev/src/sim.js](game-180/dev/src/sim.js), [dev/src/app.js](game-180/dev/src/app.js), [dev/src/view.js](game-180/dev/src/view.js)). The bot reaches the festival around day 24 instead of on about half the seeds by day 45. [dev/simtest.mjs](game-180/dev/simtest.mjs) (473 checks) and [dev/browsertest.mjs](game-180/dev/browsertest.mjs) (130 checks) cover storing, taking, put away all, full chest and bag, upgrades, giving from the chest, old saves, the Cottage button, tapping the house and <kbd>H</kbd>.
 
 ### Fixed
--- **Island Walker** (game-036) v2.0.1:
+-- **Lucky Tilt** (game-197) v1.3.1, all on phones held upright unless noted:
+  - The Showtime button was [hidden behind the control panel](game-197/style.css) in v1.3.0.
+  - The close-up at a toy's first show cut its head off.
+  - A brush of the plunger no longer wastes a full charge: hold it, then let go. Slide off the button to cancel.
+  - On short wide screens the plunger's "2 balls!" label broke apart.
+- **Island Walker** (game-036) v2.0.2:
+  - Distant broadleaf trees keep the outline of the near ones instead of turning into diamonds, and no longer all change at the same distance ([protos.js](game-036/js/world/protos.js), [scene.js](game-036/js/engine/scene.js)).
+  - Pale lines and notches in the arch, ruins, fountain and well are gone: curved stonework now shares its corners ([structures.js](game-036/js/world/structures.js)).
+  - Foam at the waterline is broken up and never solid white, and tall trees keep clear of the doors of buildings.
+  - Some libraries have a long reading table, and some museums have three tall paintings, cabinets of bottles and potted trees.
+  - Cloud shadows have soft edges instead of ruler-straight ones, and now fall on stream banks too, which used to show as pale strips ([raster.js](game-036/js/engine/raster.js)).
+  - Pines keep their jagged hems at a distance, bushes are leafier, and stepping stones lie a stride apart.
+  - Saves from v2.0.1 carry on where they were.
+
+- **Island Walker** (game-036) v2.0.1:
   - Two places could stand on top of each other (stones in the garden, a camp without its logs). They now keep at least 38 m apart ([regions.js](game-036/js/world/regions.js)).
   - The cave wall still leaked on some islands. You now collide with the rock as it is drawn ([world.js](game-036/js/world/world.js)).
   - Outlines are sharper for the same time ([raster.js](game-036/js/engine/raster.js)), the picture sharpens when you stand still, and full HD keeps a steadier pace.

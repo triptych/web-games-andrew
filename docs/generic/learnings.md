@@ -34,6 +34,23 @@ Most games in this repo were built by a single large model working through the w
 6. A **browser test** drives the real page with real keys and real touches, waits on state (never on the clock), and fails on any console error. Then someone **looks at the screenshots**.
 7. Each thing that goes wrong after release becomes **a symptom, a cause and a test that fails without the fix**, written down here.
 
+### game-198 A dating sim that can be proved
+
+[Night School for Magic](../../game-198/) is a DOM visual novel with four canvas mini-games on the sim/view split. It reuses game-133's scene runner and game-170's portrait method.
+
+- **Write scenes as plain text and compile them.** `? answer >> mari+4` followed by `> reply` lines ([script.js](../../game-198/js/sim/data/script.js)) becomes the runner's choices, labels and gotos. Seventy scenes were written without one hand-made label, and the duplicate-label loop of game-133 can't happen.
+- **Lint the story against the art and the sound.** The sim test checks that every speaker has the look a line asks for, every backdrop and picture exists at each width, and every tune and effect has a recipe in `audio.js`. It also checks that each lecture really says the answer the exam wants. A renamed file or a rewritten lecture fails in Node in under a second.
+- **A bot that idles is a balance test.** The first numbers let a player who rested every evening pass. "Resting does not pass first time" is now an assertion, next to one bot per route that proves each ending can be reached.
+- **Record voices in takes, then prove the cuts.** Twenty lines a generation keep one delivery. Cutting at the longest pauses fails where an actor pauses for effect; [process.py](../../game-198/dev/audio/process.py) picks the cuts by pause length and by how long each line should take. A forced aligner (pocketsphinx, offline) then agreed with all but 3 of 301 cuts, and those three were in real pauses.
+- **Name a clip after its words.** With a [hash of speaker and text](../../game-198/js/voice-key.js), an edited line goes quiet instead of saying the old words, and the sim test names it.
+- **`python3 -m http.server` cannot seek.** It ignores Range requests, so setting `currentTime` on an `<audio>` jumps back to 0. Test a music loop by raising `playbackRate`.
+- **Judge a rhythm press when it was made.** Input handlers call `catchUp()` in [main.js](../../game-198/js/main.js), which steps the simulation to `performance.now()` before the press is applied. Otherwise every hit is judged up to a frame late.
+- **Image models read layout words as interface.** "The lower third simple and uncluttered" with "visual novel" in the prompt painted a pale dialogue box, or whole menu buttons, into four of twelve backdrops. An edit ("remove the pale rectangle and paint the floor underneath") fixed each one. Better: describe an empty floor.
+- **One good portrait is the style guide.** Four portraits from one style prompt came back in two styles. Repainting the odd ones with `nano-banana-2/edit`, the best portrait attached and "use this picture ONLY as the art style reference … a completely DIFFERENT woman", made the cast match.
+- **An `<img>` with alt text and no `src` yet shows its alt text.** Portraits that wait for their picture to load flashed the character's name on the stage. Hide `img:not([src])`. Only the screenshot showed it.
+- **Loading a save at a choice needs the line before it.** The dialogue box keeps the last line on screen above the answers, and after a reload there was no last line. The stage looks it up in the script.
+- **A test's fast-forward must not replay old events.** The debug hook that lets the bot play ahead drops everything it queued, then sets up whatever is running now, or the view starts a mini-game that ended weeks ago.
+
 ### game-197 A match-3 with a real ball in it
 
 [Lucky Tilt](../../game-197/) resolves a swap at once and plays the events as a queue, but its ball runs in real time.
@@ -50,6 +67,10 @@ Most games in this repo were built by a single large model working through the w
 - **Measure where a ball spends its time.** Averages looked fine while one board held the ball on a ledge for seven seconds. A histogram of ball positions and the longest rest in one place found five such ledges in a minute; now it is a test.
 - **Check generated harmony against the tune.** A fixed third on every chord clashed with the melody on most songs and nobody could hear it here. Twenty lines that count semitone clashes found it, and the same score now picks the chords.
 - **A transparent mesh that fades still writes depth.** Rails at 10% opacity cut slashes through every token icon behind them. `depthWrite: false`.
+- **Buttons that swap places need a quiet moment.** When play controls and menu controls share a corner, thumbs still mashing the first will press the second. Ignore the corner until that burst of tapping stops; a fixed delay is too short for some and too long for others.
+- **Clamp the frame time at both ends.** `Math.min(MAX, now - last)` lets a stale frame timestamp through as a negative step, and every countdown grows.
+- **A second finger makes no click.** Controls used while another is held must act on `pointerdown`.
+- **A hit test doesn't prove a control is visible.** With `pointer-events: none` on a panel, `elementFromPoint` finds the button underneath it while the player sees only the panel. Check the colour of the pixels in a screenshot as well.
 - **Tests must press the button the player sees.** The flipper pads were drawn over a panel that swallowed every touch. The phone test tapped the table beside them, which worked, and checked only that nothing was painted on top. Send a real touch to the middle of each visible control and check what it did.
 - **An event queue that waits must never gate the physics.** Pictures were shown one at a time, and the ball only moved while that queue was empty, so every bank, hole or word froze it for up to a second. Twelve reviews missed it because stills look fine. Count frames in which the simulation's own clock stood still.
 - **Balance on how long a game takes, not only on how often it is won.** Every machine was won 100% of the time by a careful bot, and one of the last ended in seven swaps: a free gadget fed a free ball run that charged the gadget. Median turns, and what a run gives back, showed it at once.
