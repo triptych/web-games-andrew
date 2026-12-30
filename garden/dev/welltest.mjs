@@ -231,6 +231,35 @@ if (!ONLY || ONLY === 'desktop') {
     check(true, 'and a boulder gives moonlichen');
     await shot('9-lichen');
 
+    // ---- the waterfall comes down in front of the rocks, not inside them
+    check(await page.evaluate(async () => {
+        const T = await import('three'), w = window.__garden.grotto, p = w.fall.geometry.attributes.position;
+        w.scene.updateMatrixWorld(true);
+        for (let i = 0; i < p.count; i += 2) {
+            const y = p.getY(i), r = new T.Raycaster(new T.Vector3(-5, y, -0.9), new T.Vector3(-1, 0, 0));
+            const rock = r.intersectObject(w.poolMesh, false)[0];
+            if (rock && rock.point.x > p.getX(i)) return false;
+        }
+        return true;
+    }), 'the waterfall falls clear of the rocks');
+
+    // ---- you can walk to every bed, and the pool from the landing
+    const reach = await page.evaluate(() => {
+        const G = window.__garden, w = G.grotto, c = G.controls, bad = [];
+        const walk = (name, x, z, r, reach) => {
+            c.teleport(w.spawn.x, w.spawn.z, w.spawn.yaw);
+            let got = false;
+            w._goThen(x, z, r, reach, () => (got = true));
+            for (let i = 0; i < 200 && !got; i++) c.update(0.1);
+            if (!got) bad.push(name);
+        };
+        for (const q of w.plots) walk(q.kind + q.i, q.x, q.z, q.R + 0.75, 2.7 + q.R * 0.5);
+        walk('pool', -6.3, -0.9, 3.7, 4.7);
+        c.route = null;
+        return bad;
+    });
+    check(reach.length === 0, 'every bed and the pool can be walked to ' + reach.join(' '));
+
     // ---- it is all kept
     const saved = await G('JSON.parse(localStorage.getItem("garden.wellGarden"))');
     check(saved && saved.bag.glowcap >= 2 && saved.bag.lumen >= 2 && saved.bag.fruit >= 3 && saved.bag.lichen >= 2, 'what you picked is saved');

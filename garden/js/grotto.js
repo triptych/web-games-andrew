@@ -13,7 +13,7 @@
 import * as THREE from 'three';
 import { NavGrid } from './nav.js';
 import { LAND, POOL, SHAFT_R, wallR, insideCave, ceilingAt, shellPoint, shellNormal, buildShell, buildBasin, buildShaft } from './grotto-cave.js';
-import { C, floraMaterial, floraUniforms, waterMaterial, waterfallMaterial, sparkMaterial, sparkPoints, beamTexture } from './grotto-kit.js';
+import { C, floraMaterial, floraUniforms, waterMaterial, waterfallMaterial, sparkMaterial, sparkPoints, beamMaterial } from './grotto-kit.js';
 import * as F from './grotto-flora.js';
 import { Acc, mat } from './forest-kit.js';
 import { GrottoAudio } from './grotto-audio.js';
@@ -183,7 +183,7 @@ export class Grotto {
         this.shaftLight.position.set(LAND.x, top - 1.5, LAND.z);
         // a column of daylight from the mouth down to the floor
         const H = top;
-        this.beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), color: 0xcfeeff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+        this.beamMat = beamMaterial();
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(SHAFT_R * 0.95, 2.7, H - 1.0, 24, 1, true), this.beamMat);
         beam.position.set(LAND.x, (H - 1.0) / 2, LAND.z);
         this.scene.add(beam);
@@ -254,13 +254,31 @@ export class Grotto {
         }
         this.poolMesh = new THREE.Mesh(acc.build(), this.matStatic);
         this.scene.add(this.poolMesh);
-        // the waterfall: a ribbon of light falling from the ledge into the pool
+        // the waterfall: a ribbon of light that comes over the ledge and falls clear of the rocks into the pool
         this.fallMat = waterfallMaterial();
-        const fall = new THREE.Mesh(new THREE.PlaneGeometry(0.75, FALL.h, 1, 1), this.fallMat);
-        fall.position.set(FALL.x + 0.1, POOL.y + FALL.h / 2, FALL.z);
-        fall.rotation.y = Math.PI / 2;
+        const ray = new THREE.Raycaster(), west = new V3(-1, 0, 0);
+        const face = (y) => Math.max(...[-0.35, -0.12, 0.12, 0.35].map((dz) => {
+            ray.set(new V3(POOL.x, y, FALL.z + dz), west);
+            return ray.intersectObject(this.poolMesh, false)[0]?.point.x ?? -Infinity;
+        }));
+        ray.set(new V3(FALL.x - 0.6, 6, FALL.z), new V3(0, -1, 0));
+        const top = (ray.intersectObject(this.poolMesh, false)[0]?.point.y ?? FALL.h) - 0.02;
+        const N = 12;
+        const fallGeo = new THREE.PlaneGeometry(0.95, 1, 1, N);
+        const fp = fallGeo.attributes.position;
+        let fx = FALL.x - 0.6;
+        for (let j = 0; j <= N; j++) {
+            const y = lerp(top, POOL.y, j / N);
+            fx = Math.max(fx + 0.16 * (1 - j / N) + 0.015, face(y) + 0.07);
+            for (const i of [j * 2, j * 2 + 1]) {
+                const w = fp.getX(i);
+                fp.setXYZ(i, fx, y, FALL.z - w);
+            }
+        }
+        const fall = this.fall = new THREE.Mesh(fallGeo, this.fallMat);
+        fall.renderOrder = 3;
         this.scene.add(fall);
-        this.fallAt = { x: FALL.x + 0.5, z: FALL.z };
+        this.fallAt = { x: fx + 0.05, z: FALL.z };
         // a few glowing fish
         this.fish = [];
         const fishMat = [new THREE.MeshBasicMaterial({ color: 0xffb070 }), new THREE.MeshBasicMaterial({ color: 0xfff2d0 }), new THREE.MeshBasicMaterial({ color: 0x9affc8 })];
@@ -328,7 +346,9 @@ export class Grotto {
         }
         for (let i = 0; i < Math.round(8 * k); i++) {
             const p = edge(1.6);
-            if (p) F.mushroom(acc, rnd, p.x, p.z, rnd.range(0.7, 1.1), rnd.pick(['teal', 'violet', 'blue', 'pink']), { tall: rnd.range(1.3, 2) });
+            if (!p) continue;
+            F.mushroom(acc, rnd, p.x, p.z, rnd.range(0.7, 1.1), rnd.pick(['teal', 'violet', 'blue', 'pink']), { tall: rnd.range(1.3, 2) });
+            this.cols.push({ x: p.x, z: p.z, r: 0.28 });
         }
         // ferns
         for (let i = 0; i < Math.round(28 * k); i++) {
@@ -351,7 +371,10 @@ export class Grotto {
         }
         for (let i = 0; i < Math.round(16 * k); i++) {
             const p = edge(0.9);
-            if (p) F.stalagmite(acc, rnd, p.x, p.z, rnd.range(0.15, 0.45), rnd.range(0.6, 2.1));
+            if (!p) continue;
+            const rad = rnd.range(0.15, 0.45);
+            F.stalagmite(acc, rnd, p.x, p.z, rad, rnd.range(0.6, 2.1));
+            if (rad > 0.22) this.cols.push({ x: p.x, z: p.z, r: rad * 0.8 });
         }
         // the walls: shelf fungus, lichen, and the dome: drips, vines, lichen
         const p = new V3(), n = new V3();
@@ -945,8 +968,8 @@ export class Grotto {
         this.shaftLight.color.set(0xfff0d0).lerp(C('#4a66c8'), night);
         this.shaftLight.intensity = 1.5 + 5.5 * day;
         this.shaftGlow.material.opacity = 0.25 + 0.6 * day;
-        this.beamMat.opacity = 0.07 + 0.2 * day;
-        this.beamMat.color.set(0xcfeeff).lerp(C('#4466aa'), night);
+        this.beamMat.uniforms.uOpacity.value = 0.05 + 0.13 * day;
+        this.beamMat.uniforms.uColor.value.set(0xcfeeff).lerp(C('#4466aa'), night);
         this.dustMat.uniforms.uTwinkle.value = 0.6;
 
         // the pool
