@@ -13,7 +13,7 @@ import { xf } from './materials.js';
 import { glowSprite, softGlow } from './textures.js';
 import { stainedGlass } from './stained-glass.js';
 import { IslandSurvey, HerculesTerminal } from './hut-computer.js';
-import { FluteSynth, FluteUI, SONGS } from './hut-flute.js';
+import { FluteSynth, FluteUI, SONGS, knownSongs } from './hut-flute.js';
 import { rng, TAU, clamp, smoothstep, damp } from './util.js';
 
 export const KNEE = 1.7, RIDGE = 3.5;      // loft knee walls and ridge, above the loft floor
@@ -996,7 +996,7 @@ export class Loft {
     }
 
     _flute() {
-        this.fluteUI ??= new FluteUI({ synth: this.synth(), audio: this.env.audio, onSong: (s) => this.songEffect(s), onClose: () => this._giveControls() });
+        this.fluteUI ??= new FluteUI({ synth: this.synth(), audio: this.env.audio, onSong: (s) => this.songEffect(s), onAll: () => this.encore(), onClose: () => this._giveControls() });
         return this.fluteUI;
     }
 
@@ -1008,7 +1008,10 @@ export class Loft {
             const name = this.glass.next();
             this._refreshTint();
             env.ui?.hint(`The window shimmers… ${name}`, 5000);
-        } else if (song.id === 'fireflies') this.flyUntil = this.time + 40;
+        } else if (song.id === 'fireflies') {
+            this.flyUntil = this.time + 40;
+            this.flyLong = 40;
+        }
         else if (song.id === 'lullaby') {
             this.purrUntil = this.time + 9;
             this._purr(8);
@@ -1016,6 +1019,24 @@ export class Loft {
             const s = env.sky, night = s.time < 0.25 || s.time > 0.75;
             s.setTime(night ? 0.29 : 0.84);
         }
+    }
+
+    /** How many of the loft's songs you know. */
+    known() {
+        return this.fluteUI?.known.size ?? (this._known ??= knownSongs().length);
+    }
+
+    get songs() {
+        return SONGS.length;
+    }
+
+    /** You know all five: the lights, the fireflies and the cat all join in. */
+    encore() {
+        this.danceUntil = this.time + 45;
+        this.flyUntil = this.time + 45;
+        this.flyLong = 45;
+        this.purrUntil = this.time + 9;
+        this._purr(8);
     }
 
     /** You have left the hut, however it was: nothing up here keeps hold of you. */
@@ -1321,7 +1342,7 @@ export class Loft {
         cat.ears[1].rotation.z = 0.25 + flick * 0.3;
         cat.tail.rotation.z = 1.2 + Math.sin(t * 0.5) * 0.06 + purr * Math.sin(t * 3) * 0.08;
         // fireflies
-        const fly = t < this.flyUntil ? smoothstep(0, 3, this.flyUntil - t) * smoothstep(this.flyUntil - 40, this.flyUntil - 37, t) : 0;
+        const fly = t < this.flyUntil ? smoothstep(0, 3, this.flyUntil - t) * smoothstep(this.flyUntil - this.flyLong, this.flyUntil - this.flyLong + 3, t) : 0;
         this.flyPts.visible = fly > 0.01;
         if (this.flyPts.visible) {
             this.flyMat.opacity = fly;
