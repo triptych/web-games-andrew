@@ -100,6 +100,18 @@ for (let i = 1; i < tv.n; i++) {
     if (/Arcade|Works|Foundry/.test(tv.names[i])) check(!live, `${tv.names[i]} has no signal before it is found`);
     else check(live, `${tv.names[i]} is live`);
 }
+// into the sphere: a drag only looks round, a click comes back out
+await G('g.startTrip()');
+await until("g.trip?.phase === 'in' && g.trip.age > 1", 120000);
+await page.mouse.move(200, 300);
+await page.mouse.down();
+await page.mouse.move(320, 300, { steps: 3 });
+await page.mouse.up();
+await frames(2);
+check(await G("g.trip?.phase === 'in'"), 'dragging to look round inside the sphere does not throw you out');
+await page.mouse.click(200, 300);
+await until('!g.trip', 60000);
+check(await G('g.controls.enabled'), 'and a click puts you back at the desk');
 check(errors.length === 0, 'every channel draws without errors' + (errors.length ? ':\n' + errors.join('\n') : ''));
 await browser.close();
 console.log('huttvtest: all good');

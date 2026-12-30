@@ -1184,13 +1184,14 @@ async function boot() {
         if (trip.phase === 'fall') {
             trip.t += dt;
             const k = Math.min(1, trip.t / FALL);
-            const e = k * k * (1.4 - 0.4 * k);   // slow start, quick finish
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // then turn to it, and let the flash do the rest
+            const e = calm ? 0 : k * k * (1.4 - 0.4 * k);   // slow start, quick finish
             tmpV.copy(trip.from).lerp(hut.orbPos, e);
             camera.position.copy(tmpV);
             // turn to face the sphere early, then keep it dead ahead
             tmpQ.setFromRotationMatrix(tmpM.lookAt(trip.from, hut.orbPos, camera.up));
             camera.quaternion.copy(trip.fromQ).slerp(tmpQ, smoothstep(0, 0.45, k));
-            camera.fov = baseFov() + smoothstep(0.5, 1, k) * 70;
+            camera.fov = baseFov() + (calm ? 0 : smoothstep(0.5, 1, k) * 70);
             camera.updateProjectionMatrix();
             if (!trip.flashed && k > 0.8) {
                 trip.flashed = true;
@@ -1205,7 +1206,7 @@ async function boot() {
                 trip.phase = 'in';
                 trip.age = 0;
                 setTimeout(() => ui.flash(false), 120);
-                ui.hint('Click or press Esc to return to the hut', 7000);
+                ui.hint(matchMedia('(pointer: coarse)').matches ? 'Drag to look around · tap to return to the hut' : 'Move the pointer to look around · click or press Esc to return to the hut', 7000);
             }
         } else {
             trip.age += dt;
@@ -1216,7 +1217,12 @@ async function boot() {
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && trip) leaveTrip();
     });
-    canvas.addEventListener('pointerup', () => leaveTrip());
+    // a click or a tap comes back out of the sphere; a drag is only you looking round
+    let tripDown = null;
+    canvas.addEventListener('pointerdown', (e) => (tripDown = { x: e.clientX, y: e.clientY }));
+    canvas.addEventListener('pointerup', (e) => {
+        if (!tripDown || Math.hypot(e.clientX - tripDown.x, e.clientY - tripDown.y) < 12) leaveTrip();
+    });
     canvas.addEventListener('pointermove', (e) => {
         look.x = (e.clientX / innerWidth) * 2 - 1;
         look.y = (e.clientY / innerHeight) * 2 - 1;

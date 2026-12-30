@@ -235,21 +235,32 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p *= 2.1; a *= 0.5; } return s; }
 void main() {
     vec3 p = normalize(vP);
-    // a spiral drawn on the sphere's near face, turning slowly
-    float ang = atan(p.x, p.z) + uTime * 0.25;
-    float rad = length(p.xy) * 2.2;
+    // a little spiral galaxy, always face on to you, turning slowly
+    vec2 q = vN.xy;
+    float rad = length(q) * 2.2;
+    float ang = atan(q.y, q.x) + uTime * 0.25;
     float arm = sin(ang * 2.0 - log(rad + 0.05) * 6.0 + uTime * 0.4);
     float cloud = fbm(p.xy * 3.0 + vec2(uTime * 0.05, 0.0) + arm * 0.4);
     vec3 col = mix(vec3(0.95, 0.25, 0.6), vec3(0.25, 0.4, 1.0), cloud);
     col = mix(col, vec3(0.2, 0.95, 0.9), smoothstep(0.55, 0.9, fbm(p.yz * 4.0 - uTime * 0.04)) * 0.7);
     float glow = pow(max(0.0, 1.0 - rad * 0.9), 2.0);
-    col = mix(col * (0.45 + 0.8 * smoothstep(-0.6, 0.6, arm)), vec3(1.0, 0.85, 0.6), glow * 0.55);
+    col = mix(col * (0.16 + 0.95 * smoothstep(-0.5, 0.8, arm)), vec3(1.0, 0.8, 0.5), glow * 0.7);
     float stars = step(0.992, hash(floor(p.xy * 90.0 + 3.0))) * (0.5 + 0.5 * sin(uTime * 3.0 + hash(floor(p.xy * 90.0)) * 20.0));
     col += stars;
     float fres = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vView))), 0.0, 1.0), 2.5);
     col += vec3(0.45, 0.35, 1.0) * fres * 0.7;
-    col *= 0.62 + 0.45 * uHover;
+    col *= 0.5 + 0.35 * uHover;
     gl_FragColor = vec4(col, 1.0);
+}`;
+
+/** The glass round it: clear in the middle, bright at the rim, with one soft highlight. */
+const GLASS_FRAG = /* glsl */ `
+varying vec3 vN; varying vec3 vP; varying vec3 vView;
+void main() {
+    vec3 n = normalize(vN), v = normalize(vView);
+    float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 3.0);
+    float shine = smoothstep(0.965, 0.995, dot(n, normalize(vec3(-0.45, 0.6, 0.66))));
+    gl_FragColor = vec4(vec3(0.72, 0.66, 1.0) * rim * 0.5 + shine * 0.45, 1.0);
 }`;
 
 const LOFT_THINGS = new Set(['bed', 'computer', 'flute', 'cat', 'window']);
@@ -278,7 +289,6 @@ export class Hut {
         this.mats.paper = new THREE.MeshStandardMaterial({ color: 0xe9dfc6, roughness: 0.9 });
         this.mats.window = new THREE.MeshStandardMaterial({ color: 0x0b1020, emissive: 0x8fb4ff, emissiveIntensity: 0.9, roughness: 0.3 });
         this.mats.lamp = new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc070, emissiveIntensity: 2.2, roughness: 0.4 });
-        this.mats.glassBall = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0, clearcoat: 1, depthWrite: false });
 
         const batch = new Batch();
         this._shell(batch);
@@ -586,18 +596,18 @@ export class Hut {
         core.position.copy(this.orbPos);
         this.orbCore = core;
         // glass shell, and a generous invisible target so it is easy to click
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.132, 40, 28), this.mats.glassBall);
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.132, 40, 28), new THREE.ShaderMaterial({ vertexShader: ORB_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
         shell.position.copy(this.orbPos);
-        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.copy(this.orbPos);
         hit.userData.kind = 'orb';
         this.orbHit = hit;
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0xb48cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3 }));
         halo.scale.set(1.0, 1.0, 1);
-        halo.position.copy(this.orbPos);
+        halo.position.copy(this.orbPos).z -= 0.15;   // behind the glass, so it never washes out the galaxy
         this.halo = halo;
-        const light = new THREE.PointLight(0xb48cff, 3.5, 5, 2);
-        light.position.copy(this.orbPos).add(new THREE.Vector3(0, 0.15, 0.15));
+        const light = new THREE.PointLight(0xb48cff, 1.5, 5, 2);
+        light.position.copy(this.orbPos).add(new THREE.Vector3(0, 0.34, 0.3));
         this.orbLight = light;
         this.scene.add(core, shell, hit, halo, light);
     }
@@ -875,11 +885,11 @@ export class Hut {
         this.papersTop.rotation.z = this.papersHover * 0.05;
         const bob = Math.sin(t * 1.2) * 0.004;
         this.orbCore.position.y = this.orbPos.y + bob;
-        this.halo.material.opacity = 0.26 + 0.08 * Math.sin(t * 1.7) + this.hover * 0.2;
-        const s = 0.9 + this.hover * 0.25 + Math.sin(t * 1.7) * 0.04;
+        this.halo.material.opacity = 0.2 + 0.06 * Math.sin(t * 1.7) + this.hover * 0.2;
+        const s = 0.85 + this.hover * 0.25 + Math.sin(t * 1.7) * 0.04;
         this.halo.scale.set(s, s, 1);
-        this.orbLight.intensity = 3 + Math.sin(t * 1.7) * 0.8 + this.hover * 2;
         this.fireplace.update(dt, t);
+        this.orbLight.intensity = 1.4 + Math.sin(t * 1.7) * 0.3 + this.hover * 1.2;
         this.lamp.intensity = (9 + Math.sin(t * 2.1) * 0.25) * down;
     }
 }

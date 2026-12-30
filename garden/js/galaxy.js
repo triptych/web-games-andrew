@@ -81,10 +81,12 @@ void main() {
 const RIBBON_VERT = /* glsl */ `
 varying vec2 vUv;
 varying float vFacing;
+varying float vNear;
 void main() {
     vUv = uv;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vFacing = abs(normalize(normalMatrix * normal).z);
+    vNear = smoothstep(8.0, 30.0, -mv.z);   // melts away before you fly through it
     gl_Position = projectionMatrix * mv;
 }`;
 const RIBBON_FRAG = /* glsl */ `
@@ -93,11 +95,12 @@ uniform vec3 uColor;
 uniform float uSeed;
 varying vec2 vUv;
 varying float vFacing;
+varying float vNear;
 void main() {
     float core = pow(vFacing, 2.5);
     float flow = 0.5 + 0.5 * sin(vUv.x * 18.0 - uTime * 0.9 + uSeed * 6.0);
     float fade = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-    float a = core * (0.25 + 0.75 * flow) * fade;
+    float a = core * (0.25 + 0.75 * flow) * fade * vNear;
     gl_FragColor = vec4(uColor * a * 1.7, a);
 }`;
 
@@ -180,7 +183,7 @@ export class Galaxy {
             if (t < 0.25) tmp.copy(core).lerp(mid, t / 0.25);
             else tmp.copy(mid).lerp(edge, Math.min(1, (t - 0.3) / 0.7));
             if (r() < 0.3) tmp.set(r.pick(PALETTE));
-            const bright = (bulge ? 0.2 : 0.3) + r() * 0.6;
+            const bright = (bulge ? 0.05 : 0.3) + r() * (bulge ? 0.16 : 0.6);
             col.set([tmp.r * bright, tmp.g * bright, tmp.b * bright], i * 3);
             size[i] = bulge ? 1.6 + r() * 2.2 : 1.2 + Math.pow(r(), 3) * 5;
             phase[i] = r() * TAU;
@@ -241,8 +244,8 @@ export class Galaxy {
             this.clouds.push(s);
         }
         // a hot glow at the heart
-        const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0xffc080, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.6 }));
-        heart.scale.set(34, 34, 1);
+        const heart = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0xffc080, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3 }));
+        heart.scale.set(26, 26, 1);
         this.root.add(heart);
         this.heart = heart;
     }
@@ -260,7 +263,7 @@ export class Galaxy {
                 pts.push(new THREE.Vector3(Math.cos(a) * d, (r() - 0.5) * 22 + Math.sin(k * 0.8 + i) * 6, Math.sin(a) * d));
             }
             const curve = new THREE.CatmullRomCurve3(pts);
-            const geo = new THREE.TubeGeometry(curve, 160, 0.9 + r() * 1.2, 5, false);
+            const geo = new THREE.TubeGeometry(curve, 160, 0.9 + r() * 1.2, 9, false);
             const mat = new THREE.ShaderMaterial({
                 uniforms: { uTime: this.uniforms.uTime, uColor: { value: new THREE.Color(r.pick(PALETTE)) }, uSeed: { value: r() } },
                 vertexShader: RIBBON_VERT, fragmentShader: RIBBON_FRAG,
@@ -311,7 +314,7 @@ export class Galaxy {
             s.material.rotation += s.userData.spin * dt;
             s.material.opacity = s.userData.base * (0.8 + 0.2 * Math.sin(t * 0.3 + s.userData.phase));
         }
-        this.heart.material.opacity = 0.5 + 0.1 * Math.sin(t * 0.8);
+        this.heart.material.opacity = 0.24 + 0.05 * Math.sin(t * 0.8);
         // a slow orbit above the plane, drifting inward and out again
         const ease = Math.min(1, age / 3);
         const ang = t * 0.035 + 0.6;
