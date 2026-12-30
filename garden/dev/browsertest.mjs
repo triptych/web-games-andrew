@@ -411,6 +411,22 @@ async function fishing() {
     check(access.rise < 0.3, `no step up where the trail meets the deck (largest rise ${access.rise.toFixed(2)} m in 0.25 m)`);
     check(access.d < 0.6, `walking from the trail out along the pier reaches its end (${access.d.toFixed(2)} m short)`);
 
+    // the sea's grid is even out here (its outer rings once slid whole cells past each other, and the
+    // long slivers of triangle between them cut across the swell in hard-edged patches)
+    const sliver = await page.evaluate(() => {
+        const g = window.__garden, p = g.world.pier, W = g.scene.getObjectByName('water').geometry, P = W.attributes.position, I = W.index;
+        let ratio = 0;
+        for (let i = 0; i < I.count; i += 3) {
+            const v = [0, 1, 2].map((k) => [P.getX(I.getX(i + k)), P.getZ(I.getX(i + k))]);
+            if (Math.hypot(v[0][0] - p.bx, v[0][1] - p.bz) > 60) continue;
+            const e = [0, 1, 2].map((k) => Math.hypot(v[k][0] - v[(k + 1) % 3][0], v[k][1] - v[(k + 1) % 3][1]));
+            const area = Math.abs((v[1][0] - v[0][0]) * (v[2][1] - v[0][1]) - (v[2][0] - v[0][0]) * (v[1][1] - v[0][1]));
+            ratio = Math.max(ratio, Math.max(...e) ** 2 / area);     // the longest side against the height on it
+        }
+        return ratio;
+    });
+    check(sliver < 14, `the sea off the pier has no slivers in it (the worst triangle is ${sliver.toFixed(1)} times as long as it is high)`);
+
     // walk out along the deck: the arrival hint
     await page.evaluate(() => {
         const g = window.__garden, p = g.world.pier;

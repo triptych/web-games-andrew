@@ -148,9 +148,11 @@ function polarGrid(innerStep, innerR, outerR, segs) {
     }
     radii.push(outerR);
     const pos = [];
-    for (const rr of radii) {
+    for (const [k, rr] of radii.entries()) {
         for (let i = 0; i < segs; i++) {
-            const a = (i / segs) * Math.PI * 2 + (rr * 0.013);
+            // every other ring is turned half a cell. (Turning them in step with the radius slid the wide outer
+            // rings whole cells past each other: long slivers of triangle that cut across the swell in hard edges.)
+            const a = ((i + (k % 2) * 0.5) / segs) * Math.PI * 2;
             pos.push(Math.sin(a) * rr, 0, Math.cos(a) * rr);
         }
     }
