@@ -4,27 +4,9 @@
 
 export const VERSION = '2.1.0';
 
-// --- Canvas ---
-export const GAME_WIDTH  = 1280;
-export const GAME_HEIGHT = 720;
-
 // --- Starting resources ---
 export const STARTING_SCORE = 0;
 export const STARTING_LIVES = 3;  // party wipes before game over
-
-// --- Color palette ---
-export const COLORS = {
-    bg:         [8, 6, 20],         // deep indigo night
-    panel:      [18, 14, 36],       // battle panel background
-    panelBorder:[80, 60, 140],      // panel border
-    text:       [220, 210, 240],    // parchment white
-    accent:     [200, 160, 80],     // gold
-    danger:     [220, 60, 60],      // HP red
-    mana:       [60, 120, 220],     // MP blue
-    success:    [80, 200, 100],     // healing green
-    xp:         [160, 80, 220],     // XP purple
-    shadow:     [0, 0, 0],
-};
 
 // --- Party definitions ---
 export const PARTY_DEFS = {
@@ -32,28 +14,24 @@ export const PARTY_DEFS = {
         name: 'Warrior',
         hp: 180, mp: 30,
         atk: 28, def: 18, mag: 6, spd: 10,
-        color: [200, 80, 60],       // crimson
         description: 'Stalwart frontliner. High HP and physical attack.',
     },
     mage: {
         name: 'Mage',
         hp: 80, mp: 120,
         atk: 8, def: 6, mag: 36, spd: 14,
-        color: [80, 140, 220],      // sapphire
         description: 'Glass cannon. Devastating spells, fragile body.',
     },
     healer: {
         name: 'Healer',
         hp: 110, mp: 100,
         atk: 10, def: 12, mag: 22, spd: 12,
-        color: [80, 200, 130],      // emerald
         description: 'Keeps the party alive. Balanced magic and support.',
     },
     rogue: {
         name: 'Rogue',
         hp: 120, mp: 50,
         atk: 24, def: 10, mag: 8, spd: 20,
-        color: [160, 160, 60],      // bronze
         description: 'Fast striker. First to act; chance to hit twice.',
     },
 };
@@ -90,13 +68,13 @@ export const CLASS_ABILITIES = {
 
 // --- Enemy definitions ---
 export const ENEMY_DEFS = {
-    goblin:     { name: 'Goblin',      hp: 60,  atk: 14, def: 6,  mag: 4,  spd: 12, xp: 20,  gold: 8,  color: [80, 160, 60] },
-    skeleton:   { name: 'Skeleton',    hp: 80,  atk: 18, def: 10, mag: 2,  spd: 8,  xp: 30,  gold: 12, color: [200, 200, 180] },
-    orc:        { name: 'Orc',         hp: 140, atk: 24, def: 14, mag: 2,  spd: 6,  xp: 50,  gold: 20, color: [100, 140, 60] },
-    darkElf:    { name: 'Dark Elf',    hp: 90,  atk: 16, def: 8,  mag: 20, spd: 16, xp: 60,  gold: 25, color: [120, 60, 160] },
-    golem:      { name: 'Stone Golem', hp: 220, atk: 30, def: 28, mag: 0,  spd: 4,  xp: 100, gold: 40, color: [140, 130, 120] },
-    dragon:     { name: 'Dragon',      hp: 400, atk: 40, def: 20, mag: 30, spd: 10, xp: 300, gold: 100,color: [180, 60, 40],  isBoss: true },
-    lichKing:   { name: 'Lich King',   hp: 600, atk: 35, def: 18, mag: 50, spd: 14, xp: 500, gold: 200,color: [80, 60, 140],  isBoss: true },
+    goblin:     { name: 'Goblin',      hp: 60,  atk: 14, def: 6,  mag: 4,  spd: 12, xp: 20,  gold: 8,   weakness: 'fire' },
+    skeleton:   { name: 'Skeleton',    hp: 80,  atk: 18, def: 10, mag: 2,  spd: 8,  xp: 30,  gold: 12,  weakness: 'fire' },
+    orc:        { name: 'Orc',         hp: 140, atk: 24, def: 14, mag: 2,  spd: 6,  xp: 50,  gold: 20,  weakness: 'ice' },
+    darkElf:    { name: 'Dark Elf',    hp: 90,  atk: 16, def: 8,  mag: 20, spd: 16, xp: 60,  gold: 25,  weakness: 'fire' },
+    golem:      { name: 'Stone Golem', hp: 220, atk: 30, def: 28, mag: 0,  spd: 4,  xp: 100, gold: 40,  weakness: 'ice' },
+    dragon:     { name: 'Dragon',      hp: 400, atk: 40, def: 20, mag: 30, spd: 10, xp: 300, gold: 100, weakness: 'ice',  isBoss: true },
+    lichKing:   { name: 'Lich King',   hp: 600, atk: 35, def: 18, mag: 50, spd: 14, xp: 500, gold: 200, weakness: 'fire', isBoss: true },
 };
 
 // --- Encounter / battle list ---
@@ -159,34 +137,4 @@ export const MAP_CONFIG = {
         ['battle'],                             // col 5 — pre-boss
         ['boss'],                               // col 6
     ],
-};
-
-// --- Battle layout constants ---
-export const BATTLE = {
-    // Enemy sprites (right side, 3 slots)
-    ENEMY_X:  [720, 920, 1120],
-    ENEMY_Y:  [200, 250, 180],
-    ENEMY_W:  100,
-    ENEMY_H:  120,
-
-    // Party sprites (left side, 2-column grid)
-    // Back col x=70 (mage, healer), front col x=230 (warrior, rogue)
-    // Row 1 y=169, Row 2 y=334 — group vertically centered in battlefield (y=36–480)
-    // Indexed by party slot: warrior=0, mage=1, healer=2, rogue=3
-    PARTY_X:  [230, 70, 70, 230],
-    PARTY_Y:  [169, 169, 334, 334],
-    PARTY_W:  110,
-    PARTY_H:  130,
-
-    // Command panel
-    PANEL_X:  20,
-    PANEL_Y:  480,
-    PANEL_W:  400,
-    PANEL_H:  220,
-
-    // Status panel
-    STATUS_X: 440,
-    STATUS_Y: 480,
-    STATUS_W: 820,
-    STATUS_H: 220,
 };

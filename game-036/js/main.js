@@ -56,6 +56,7 @@ const mapUI = new MapUI(mapState, camera), quests = new QuestLog({ mapState });
 const save = new SaveManager({ seedString, camera, world, itemManager, collections, mapState, quests, clock });
 const panels = new Panels({ camera, quests, save, mapUI });
 const resumed = save.load();
+[camera.pos[0], camera.pos[2]] = world.freeOf(camera.pos[0], camera.pos[2], camera.pos[1]);
 player.settle();
 if (params.get('hour')) clock.hour = Number(params.get('hour'));
 mapState.updateSilent(camera.pos);

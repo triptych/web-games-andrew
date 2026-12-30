@@ -78,7 +78,8 @@ function startBattle(g, index) {
     g.phase = 'battle';
     g.message = `${enc.region}: battle begins!`;
     nextRound(g);
-    advance(g);
+    const msgs = advance(g);
+    if (msgs.length) g.message = [g.message, ...msgs].join(' ');
 }
 
 function getUnit(g, id) {
@@ -92,10 +93,14 @@ function nextRound(g) {
     g.battle.turn = 0;
 }
 
-function damage(g, actor, target, power, magical = false, elem) {
+function beginUnitTurn(u) {
+    if (u.buffs.defending) delete u.buffs.defending;
+}
+
+function damage(g, actor, target, power, magical = false, elem, defMult = 0.5) {
     let raw = magical
         ? actor.mag * power - (target.mag || 0) * 0.3
-        : actor.atk * (actor.buffs.atkUp ? 1.5 : 1) * power - target.def * (target.buffs.defUp ? 1.4 : 1) * 0.5;
+        : actor.atk * (actor.buffs.atkUp ? 1.5 : 1) * power - target.def * (target.buffs.defUp ? 1.4 : 1) * defMult;
     if (elem && target.weakness === elem) raw *= 1.5;
     const amount = Math.max(1, Math.round(Math.max(1, raw) * (0.85 + random(g) * 0.3) * (target.buffs.defending ? 0.5 : 1)));
     target.hp = Math.max(0, target.hp - amount);
@@ -146,6 +151,7 @@ function tick(g) {
             u.statusEffects = u.statusEffects.filter(s => s.turnsLeft > 0);
         }
         for (const key of Object.keys(u.buffs)) {
+            if (key === 'defending') continue;
             if (--u.buffs[key] <= 0) delete u.buffs[key];
         }
     }
@@ -155,36 +161,39 @@ function enemyTurn(g, enemy) {
     const party = alive(g.party);
     if (enemy.type === 'dragon' && random(g) < 0.35) {
         for (const p of party) damage(g, enemy, p, 1.6, true, 'fire');
-        g.message = 'The Dragon unleashes fire breath!';
+        return 'The Dragon unleashes fire breath!';
     } else if (enemy.type === 'lichKing' && random(g) < 0.30) {
         for (const p of party) {
             if (!p.statusEffects.some(s => s.type === 'poison')) p.statusEffects.push({ type: 'poison', turnsLeft: 5 });
             damage(g, enemy, p, 1, true);
         }
-        g.message = 'The Lich King casts Death Curse!';
+        return 'The Lich King casts Death Curse!';
     } else {
         const target = enemy.type === 'golem' ? party.reduce((a, b) => a.atk > b.atk ? a : b) : pick(g, party);
         if (enemy.type === 'darkElf' && random(g) < 0.4 && !target.statusEffects.some(s => s.type === 'poison'))
             target.statusEffects.push({ type: 'poison', turnsLeft: 4 });
-        if (enemy.buffs.accDown && random(g) < 0.3) g.message = `${enemy.name} misses ${target.name}.`;
-        else g.message = `${enemy.name} hits ${target.name} for ${damage(g, enemy, target, 1)}.`;
+        if (enemy.buffs.accDown && random(g) < 0.3) return `${enemy.name} misses ${target.name}.`;
+        return `${enemy.name} hits ${target.name} for ${damage(g, enemy, target, 1)}.`;
     }
 }
 
 function advance(g) {
+    const messages = [];
     while (g.phase === 'battle') {
-        if (endCheck(g)) return;
+        if (endCheck(g)) { messages.push(g.message); return messages; }
         if (g.battle.turn >= g.battle.order.length) {
             tick(g);
-            if (endCheck(g)) return;
+            if (endCheck(g)) { messages.push(g.message); return messages; }
             nextRound(g);
         }
         const u = getUnit(g, g.battle.order[g.battle.turn]);
         if (!u || u.hp <= 0) { g.battle.turn++; continue; }
-        if (u.classId) return;
-        enemyTurn(g, u);
+        beginUnitTurn(u);
+        if (u.classId) return messages;
+        messages.push(enemyTurn(g, u));
         g.battle.turn++;
     }
+    return messages;
 }
 
 export function actor(g) {
@@ -239,8 +248,12 @@ export function act(g, cmd) {
     } else if (cmd.type === 'attack') {
         const target = g.battle.enemies.find(e => e.id === cmd.target && e.hp > 0);
         if (!target) return false;
-        const amount = damage(g, p, target, 1);
-        g.message = `${p.name} attacks ${target.name} for ${amount} damage.`;
+        if (p.buffs.accDown && random(g) < 0.3) {
+            g.message = `${p.name} attacks ${target.name} but misses!`;
+        } else {
+            const amount = damage(g, p, target, 1);
+            g.message = `${p.name} attacks ${target.name} for ${amount} damage.`;
+        }
     } else if (cmd.type === 'ability') {
         const a = ABILITY_DEFS[cmd.id];
         if (!a || !CLASS_ABILITIES[p.classId].includes(cmd.id) || p.mp < a.mp) return false;
@@ -249,11 +262,12 @@ export function act(g, cmd) {
         if (!targets.length) return false;
         p.mp -= a.mp;
         if (a.type === 'physical' || a.type === 'magical') {
+            const defMult = cmd.id === 'powerSlash' ? 0.2 : 0.5;
             let total = 0;
             for (const t of targets) {
                 for (let i = 0; i < (a.hits || 1) && t.hp > 0; i++) {
                     if (p.buffs.accDown && random(g) < 0.3) continue;
-                    total += damage(g, p, t, a.power, a.type === 'magical', a.elem);
+                    total += damage(g, p, t, a.power, a.type === 'magical', a.elem, defMult);
                 }
                 if (a.steal && t.gold) { const stolen = Math.min(t.gold, Math.floor(t.gold * 0.3) + 1); t.gold -= stolen; g.gold += stolen; }
             }
@@ -276,6 +290,7 @@ export function act(g, cmd) {
         g.message = `${p.name} uses ${item.name} on ${target.name}.`;
     } else return false;
     g.battle.turn++;
-    advance(g);
+    const msgs = advance(g);
+    if (msgs.length) g.message = [g.message, ...msgs].join(' ');
     return true;
 }

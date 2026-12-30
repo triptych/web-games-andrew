@@ -81,6 +81,20 @@ function broadleaf(seed, lod, { bark, leaf, h, spread, puffs, r, lean = 0.25, th
         const a = (i + rng() * 0.6) / puffs * Math.PI * 2, d = spread * (0.75 + rng() * 0.4);
         list.push([lx + Math.cos(a) * d, h + (rng() - 0.25) * r * 0.75, lz + Math.sin(a) * d, r * (0.62 + rng() * 0.24)]);
     }
+    if (lod) {
+        // Farther off, one skin drawn round the very same puffs: from the crown's middle, each point goes out
+        // to the farthest puff in its direction. The outline is the near tree's, for a fraction of the faces.
+        const c = [0, 1, 2].map((k) => list.reduce((t, p) => t + p[k], 0) / list.length), b = buildBlob(1, lod === 1 ? 2 : 1, vary(leaf, rng, 12), 0, rng);
+        for (const v of b.verts) {
+            const l = Math.hypot(...v), d = v.map((q) => q / l); let far = 0.35;
+            for (const p of list) { const o = [c[0] - p[0], (c[1] - p[1]) / 0.82, c[2] - p[2]], e = [d[0], d[1] / 0.82, d[2]], A = e[0] ** 2 + e[1] ** 2 + e[2] ** 2, B = o[0] * e[0] + o[1] * e[1] + o[2] * e[2], C = o[0] ** 2 + o[1] ** 2 + o[2] ** 2 - p[3] ** 2, D = B * B - A * C; if (D > 0) far = Math.max(far, (-B + Math.sqrt(D)) / A); }
+            const k = far * (0.94 + rng() * 0.1); v[0] = c[0] + d[0] * k; v[1] = c[1] + d[1] * k; v[2] = c[2] + d[2] * k; v[3] = 0; v[4] = d[0]; v[5] = d[1]; v[6] = d[2];
+        }
+        for (const t of b.tris) { const k = 0.96 + rng() * 0.08; t[3] = t[3].map((q) => q * k); t[4] = MAT.LEAF; }
+        mergeMesh(m, b);
+        if (lod === 1) list.forEach(([x, y, z, q], i) => leaves(m, x, y, z, q, 6, vary(leaf, rng, 14), makeRng(seed * 37 + i), 0.82));
+        return m;
+    }
     list.forEach(([x, y, z, q], i) => {
         const c = vary(leaf, rng, 22), sub = makeRng(seed * 31 + i);
         if (i && lod === 0) limb(m, [lx * 0.6, h * 0.62, lz * 0.6], [x * 0.85, y - q * 0.2, z * 0.85], tr * 0.5, tr * 0.2, 4, bark);
@@ -92,12 +106,12 @@ function broadleaf(seed, lod, { bark, leaf, h, spread, puffs, r, lean = 0.25, th
 }
 
 function pine(seed, lod) {
-    const rng = makeRng(seed), m = makeMesh(), H = 8 + rng() * 2.2, tiers = [7, 5, 3][lod], segs = [14, 7, 5][lod];
+    const rng = makeRng(seed), m = makeMesh(), H = 8 + rng() * 2.2, tiers = [7, 6, 4][lod], segs = [14, 10, 6][lod];      // every version keeps the zigzag hem
     limb(m, [0, -0.4, 0], [0, H * 0.9, 0], 0.2, 0.05, [6, 4, 3][lod], [86, 62, 46]);
     for (let i = 0; i < tiers; i++) {
-        const t = i / tiers, y0 = 2.7 + (H - 2.7) * t * 0.94, r = (1.95 * (1 - t) + 0.28) * (0.92 + rng() * 0.16), hh = (H - 1.4) / tiers * 1.75;
+        const t = i / tiers, y0 = 2.7 + (H - 2.7) * t * 0.94, r = (1.95 * (1 - t) + 0.28) * (0.96 + 0.08 * Math.sin(seed * 3 + t * 21)), hh = (H - 1.4) / tiers * 1.75;
         const c = [44 + i * 3, 88 + i * 5, 56 + i * 2], apex = addVert(m, 0, y0 + hh, 0), under = addVert(m, 0, y0 + hh * 0.22, 0), ring = [], tw = rng() * 6;
-        for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (lod === 0 ? (k & 1 ? 0.7 : 1.05) + rng() * 0.12 : 0.86 + rng() * 0.28); const i0 = addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q); m.verts[i0].push(0, Math.cos(a) * 0.93, 0.36, Math.sin(a) * 0.93); ring.push(i0); }
+        for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (k & 1 ? 0.7 : 1.05) + rng() * 0.12; const i0 = addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q); m.verts[i0].push(0, Math.cos(a) * 0.93, 0.36, Math.sin(a) * 0.93); ring.push(i0); }
         m.verts[apex].push(0, 0, 1, 0); m.verts[under].push(0, 0, -0.6, 0);
         for (let k = 0; k < segs; k++) { const j = (k + 1) % segs, s = 0.96 + rng() * 0.08; m.tris.push([apex, ring[j], ring[k], c.map((v) => v * s), MAT.LEAF], [under, ring[k], ring[j], c.map((v) => v * 0.8), MAT.LEAF]); }
     }
@@ -195,6 +209,8 @@ function fern(rng) {
 
 const box = (m, w, h, d, c, x, y, z, mt = MAT.FLAT, rot = 0) => mergeMesh(m, mats(buildBox(w, h, d, c), mt), x, y, z, rot);
 
+const CORE = [74, 70, 64];       // what you glimpse between stones: shadow, never daylight
+
 // ---------- the list ----------
 const OAK = { bark: [96, 72, 52], leaf: [92, 134, 52], h: 3.6, spread: 1.55, puffs: 6, r: 1.55 };
 const BIRCH = { bark: [214, 208, 194], leaf: [138, 164, 66], h: 4.2, spread: 0.75, puffs: 4, r: 1.05, thin: 0.6 };
@@ -209,7 +225,7 @@ for (let v = 1; v <= 4; v++) {
     add('palm' + v, ...L.map((l) => palm(600 + v, l)));
     add('rock' + v, ...L.map((l) => rock(700 + v, l)));
     const r = makeRng(800 + v);
-    const bush = (l) => { const m = makeMesh(), q = makeRng(820 + v), lq = makeRng(840 + v); if (!l) for (let i = 0; i < 3; i++) leaves(m, Math.cos(i * 2.1 + v) * 0.42, 0.38, Math.sin(i * 2.1 + v) * 0.42, 0.62, 13, [82, 122, 52], lq, 0.85); for (let i = 0; i < 3; i++) puff(m, Math.cos(i * 2.1 + v) * 0.42, 0.36, Math.sin(i * 2.1 + v) * 0.42, 0.52 + q() * 0.14, l ? 0 : 1, vary([84, 124, 52], q, 24), q, 0.85); return m; };
+    const bush = (l) => { const m = makeMesh(), q = makeRng(820 + v), lq = makeRng(840 + v); for (let i = 0; i < 3; i++) leaves(m, Math.cos(i * 2.1 + v) * 0.42, 0.38, Math.sin(i * 2.1 + v) * 0.42, l ? 0.72 : 0.66, l ? 9 : 52, [82, 122, 52], lq, 0.85); for (let i = 0; i < 3; i++) puff(m, Math.cos(i * 2.1 + v) * 0.42, 0.36, Math.sin(i * 2.1 + v) * 0.42, 0.52 + q() * 0.14, l ? 0 : 1, vary([84, 124, 52], q, 24), q, 0.85); return m; };
     add('bush' + v, bush(0), bush(1));
     { const g = bush(0), q = makeRng(850 + v); for (let i = 0; i < 90; i++) { const t = g.tris[g.tris.length - 1 - ((q() * 96) | 0)], c = [0, 1, 2].map((k) => (g.verts[t[0]][k] + g.verts[t[1]][k] + g.verts[t[2]][k]) / 3 + (q() - 0.5) * 0.16), k = g.verts.length, s = 0.05 + q() * 0.035; if (c[1] < 0.3) continue; g.verts.push([c[0] - s, c[1], c[2] - s, 0], [c[0] + s, c[1], c[2] + s, 0], [c[0] * 1.12, c[1] + s * 2, c[2] * 1.12, 0]); g.tris.push([k, k + 1, k + 2, vary([250, 206, 70], q, 26), MAT.CARD]); } add('gorse' + v, g, bush(1)); }
     add('fern' + v, fern(r));
@@ -236,7 +252,8 @@ for (let v = 1; v <= 4; v++) {
     }
     for (let v = 1; v <= 3; v++) {
         const m = makeMesh(), q = makeRng(40 + v);
-        for (let x = -1.4; x < 1.4; x += 0.7) { const h = 0.5 + q() * (v === 3 ? 2.4 : 1.4); for (let y = 0; y < h; y += 0.38) box(m, 0.725, 0.4, 0.58 - q() * 0.02, vary([170, 162, 138], q, 34), x + 0.35 + ((y / 0.38) & 1) * 0.16, y + 0.12, (q() - 0.5) * 0.05, MAT.ROCK); }
+        for (let x = -1.4; x < 1.4; x += 0.7) { const h = 0.5 + q() * (v === 3 ? 2.4 : 1.4); const rows = Math.ceil(h / 0.38); for (let y = 0; y < rows; y++) box(m, 0.7, 0.38, 0.58, vary([170, 162, 138], q, 34), x + 0.35 + (y & 1) * 0.16, y * 0.38 + 0.12, 0, MAT.ROCK); box(m, 0.5, rows * 0.38 - 0.06, 0.52, CORE, x + 0.43, rows * 0.19 - 0.07, 0, MAT.ROCK); }
+        box(m, 2.75, 0.5, 0.5, CORE, 0.08, 0.16, 0, MAT.ROCK);
         for (let i = 0; i < 4; i++) box(m, 0.4, 0.3, 0.36, vary([158, 152, 130], q, 26), (q() - 0.5) * 3, 0.1, 0.6 + q() * 0.6, MAT.ROCK, q() * 3);
         add('wall' + v, m);
     }
@@ -250,7 +267,7 @@ for (let v = 1; v <= 4; v++) {
     add('lamp', lamp(MAT.WINDOW));
     for (let v = 1; v <= 2; v++) {
         const q = makeRng(160 + v), f = makeMesh(), C = [148, 128, 102]; limb(f, [-1.05, -0.3, 0], [-1.05, 1.02 + q() * 0.1, 0], 0.065, 0.055, 6, C); for (const y of [0.42, 0.82]) limb(f, [-1.12, y + (q() - 0.5) * 0.05, 0.05], [1.12, y + (q() - 0.5) * 0.07, 0.05], 0.04, 0.035, 5, vary(C, q, 20)); add('fence' + v, f);
-        const w = makeMesh(); for (let y = 0; y < 4; y++) for (let x = -1.05 + (y & 1) * 0.12; x < 1.05;) { const l = 0.24 + q() * 0.26, g = 128 + q() * 40, b = buildBox(l, 0.2, 0.42 - y * 0.035, q() < 0.18 ? [112, 128, 82] : [g, g * 0.97, g * 0.9]); for (const p of b.verts) { p[0] += (q() - 0.5) * 0.05; p[1] += (q() - 0.5) * 0.05; p[2] += (q() - 0.5) * 0.06; } mergeMesh(w, mats(b, MAT.ROCK), x + l / 2, y * 0.19 - 0.02, 0); x += l; } add('dry' + v, w);
+        const w = makeMesh(); for (let y = 0; y < 4; y++) for (let x = -1.05 + (y & 1) * 0.12; x < 1.05;) { const l = 0.24 + q() * 0.26, g = 128 + q() * 40, b = buildBox(l, 0.2, 0.42 - y * 0.035, q() < 0.18 ? [112, 128, 82] : [g, g * 0.97, g * 0.9]); for (const p of b.verts) { p[0] += (q() - 0.5) * 0.05; p[1] += (q() - 0.5) * 0.05; p[2] += (q() - 0.5) * 0.06; } mergeMesh(w, mats(b, MAT.ROCK), x + l / 2, y * 0.19 - 0.02, 0); x += l; } box(w, 2.08, 0.7, 0.27, CORE, 0, 0.25, 0, MAT.ROCK); add('dry' + v, w);
     }
     for (let v = 1; v <= 3; v++) { const q = makeRng(180 + v), b = buildCylinder(0.5, 0.5, 9, [150, 146, 132], true, false, 0.46), k = Array.from({ length: 9 }, () => 0.84 + q() * 0.3); b.verts.forEach((p, i) => { if (i < 18) { p[0] *= k[i >> 1]; p[2] *= k[i >> 1] * 0.85; } p[1] -= 0.24; }); add('slab' + v, mats(b, MAT.ROCK)); }
     const cairn = makeMesh(), cr = makeRng(71); let cy = 0; for (let i = 0; i < 5; i++) { const q = 0.42 - i * 0.07, b = buildBlob(q, 1, [148 + cr() * 20, 146, 134], 0.14, cr); for (const p of b.verts) p[1] *= 0.5; mergeMesh(cairn, mats(b, MAT.ROCK), (cr() - 0.5) * 0.06, cy + q * 0.4, (cr() - 0.5) * 0.06); cy += q * 0.82; } add('cairn', cairn);
