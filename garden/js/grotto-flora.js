@@ -199,6 +199,8 @@ export function lanternTree(acc, rnd, x, z, s, o = {}) {
     }));
     if (!o.fruitOnly) {
         acc.add(limbGeometry([new V3(0, -0.2, 0), new V3(lean.x * 0.4, H * 0.28, lean.z * 0.4), top], 0.2 * s * girth, 0.11 * s * girth, 8, 7), mat(x, 0, z, 0, 1), bark);
+        // the fork the boughs grow out of (without it the trunk ends in a sawn-off stump)
+        acc.add(blob(1, 2, 3.1, 0.12), mat(x + top.x, top.y + 0.02 * s, z + top.z, 0, 0.125 * s * girth, 0.15 * s * girth, 0.125 * s * girth), bark);
         for (const r of roots) {
             const root = limbGeometry([new V3(0, 0.25 * s, 0), new V3(Math.cos(r.a) * r.len * 0.55, 0.12 * s, Math.sin(r.a) * r.len * 0.55), new V3(Math.cos(r.a) * r.len, -0.05, Math.sin(r.a) * r.len)], 0.1 * s * girth, 0.025 * s, 6, 5);
             acc.add(root, mat(x, 0, z, 0, 1), bark);
@@ -251,7 +253,7 @@ export function lanternTree(acc, rnd, x, z, s, o = {}) {
 /** A boulder to carry lichen: lumpy slate with a little moss. */
 export function boulder(acc, rnd, x, z, size, o = {}) {
     const g = rockGeo(rnd() * 60, 2);
-    const slate = C('#4a5660'), dark = C('#2a323c'), moss = C('#3f7a58');
+    const slate = C('#8b99a4'), dark = C('#5a6772'), moss = C('#4f9a70');
     const t = new THREE.Color();
     const sx = size * rnd.range(1.0, 1.4), sy = size * rnd.range(0.7, 1.0), sz = size * rnd.range(0.9, 1.3);
     const yaw = rnd() * TAU;
@@ -262,7 +264,7 @@ export function boulder(acc, rnd, x, z, size, o = {}) {
             if (n.y > 0.3) t.lerp(moss, clamp((n.y - 0.3) * 1.4, 0, 0.7) * (0.5 + k));
             return t;
         },
-        glow: o.glow ?? 0,
+        glow: o.glow ?? 0.12,
     });
     return { x, z, y: o.y ?? 0, sx, sy, sz, yaw, geo: g };
 }
@@ -330,7 +332,7 @@ export function stalactite(acc, rnd, x, y, z, r, len, o = {}) {
         p.setZ(i, p.getZ(i) * k);
     }
     g.computeVertexNormals();
-    const slate = C('#59666e'), wet = C('#7a929a');
+    const slate = C('#82919a'), wet = C('#a2bcc4');
     acc.add(g, mat(x, y - len / 2, z, rnd() * TAU, 1), { colorFn: (v) => _c.copy(slate).lerp(wet, clamp(-v.y / len + 0.5, 0, 1) * 0.6), glow: 0 });
     if (o.tip) acc.add(BUD, mat(x, y - len - 0.04, z, 0, 0.035, 0.05, 0.035), { color: C(o.tip), glow: 3 });
 }
@@ -344,7 +346,7 @@ export function stalagmite(acc, rnd, x, z, r, len) {
         p.setZ(i, p.getZ(i) * k);
     }
     g.computeVertexNormals();
-    const slate = C('#4c5a63'), moss = C('#3a6e52');
+    const slate = C('#7d8d97'), moss = C('#4a9068');
     acc.add(g, mat(x, len / 2 - 0.05, z, rnd() * TAU, 1), { colorFn: (v) => _c.copy(slate).lerp(moss, clamp(0.6 - v.y / len, 0, 1) * 0.6), glow: 0 });
 }
 
@@ -352,7 +354,7 @@ export function stalagmite(acc, rnd, x, z, r, len) {
 export function shelfFungus(acc, rnd, p, n, r, hue = 'teal') {
     const H = HUES[hue];
     // the half cylinder bulges towards local +x; its flat edge lies against the wall
-    const g = new THREE.CylinderGeometry(1, 0.85, 0.2, 12, 1, false, 0, Math.PI);
+    const g = new THREE.CylinderGeometry(1, 0.45, 0.36, 12, 1, false, 0, Math.PI);
     const yaw = Math.atan2(-n.z, n.x);
     const h = Math.hypot(n.x, n.z) || 1;
     const capC = C(H.cap), rimC = C(H.rim);

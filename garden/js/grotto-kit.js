@@ -259,24 +259,27 @@ export function brickTexture() {
     return t;
 }
 
-/** A column of light: bright down the middle, soft at the sides and the ends. */
-export function beamTexture() {
-    const c = canvas(64, 128);
-    const g = c.getContext('2d');
-    const img = g.createImageData(64, 128);
-    for (let y = 0; y < 128; y++) {
-        for (let x = 0; x < 64; x++) {
-            const u = Math.abs(x / 63 - 0.5) * 2;
-            const a = Math.pow(1 - u, 1.6) * Math.min(1, y / 20) * Math.min(1, (127 - y) / 40);
-            const k = (y * 64 + x) * 4;
-            img.data[k] = img.data[k + 1] = img.data[k + 2] = 255;
-            img.data[k + 3] = a * 255;
-        }
-    }
-    g.putImageData(img, 0, 0);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
+/**
+ * A column of light: soft at the ends, and thinning to nothing at its outline
+ * (a plain see-through cylinder has a hard edge down each side, which crosses
+ * the whole view when you stand in the light or near it).
+ */
+export function beamMaterial() {
+    return new THREE.ShaderMaterial({
+        vertexShader: `varying vec3 vN; varying vec3 vV; varying float vH;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalMatrix * normal; vV = -mv.xyz; vH = uv.y; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `uniform vec3 uColor; uniform float uOpacity; varying vec3 vN; varying vec3 vV; varying float vH;
+void main() {
+    float f = abs(dot(normalize(vN), normalize(vV)));
+    float a = uOpacity * f * f * smoothstep(0.0, 0.3, vH) * smoothstep(1.0, 0.85, vH);
+    gl_FragColor = vec4(uColor * a, 1.0);
+}`,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        uniforms: { uColor: { value: C('#cfeeff') }, uOpacity: { value: 0.2 } },
+    });
 }
 
 /** A canvas disc of mottled lichen: pale bloom, darker rim, speckles. */
