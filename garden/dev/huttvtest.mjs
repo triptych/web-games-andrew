@@ -119,6 +119,14 @@ await until("g.hut.facing()?.type === 'tv' && document.getElementById('hut-label
 const dial = await G('g.hut.tv.index');
 await page.keyboard.press('Enter');
 check(await G('g.hut.tv.index') === (dial + 1) % tv.n, 'facing the set, a tag names it and Enter turns the dial');
+// the fire: it can be stirred, it can be heard, and it goes quiet when you leave
+await G('g.audio.start()');
+await G("g.hut.use({ type: 'fire' })");
+await until('!!g.hut.roar', 20000);
+check(true, 'the fire can be stirred and heard');
+await G('g.throughDoor(false, "hut")');
+await until('!g.below', 60000);
+check(await G('!g.hut.roar && document.getElementById("hut-label").hidden'), 'and out in the garden neither the fire nor the tag follows you');
 check(errors.length === 0, 'every channel draws without errors' + (errors.length ? ':\n' + errors.join('\n') : ''));
 await browser.close();
 console.log('huttvtest: all good');

@@ -2251,7 +2251,7 @@ async function boot() {
         if (below && roomKind === 'well') return audio.step(grotto.stepSurface());
         if (below && roomKind === 'rocket') return audio.step(rocket.stepSurface());
         if (below && roomKind === 'foundry') return audio.step(foundry.stepSurface());
-        if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : 'metal');
+        if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : roomKind === 'hut' ? 'wood' : 'metal');
         const p = controls.pos;
         const surface = world.onDeck(p.x, p.z) ? 'wood' : world.paved(p.x, p.z) ? 'stone' : 'grass';
         audio.step(surface);

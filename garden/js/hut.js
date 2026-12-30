@@ -263,6 +263,7 @@ void main() {
     gl_FragColor = vec4(vec3(0.72, 0.66, 1.0) * rim * 0.5 + shine * 0.45, 1.0);
 }`;
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const LOFT_THINGS = new Set(['bed', 'computer', 'flute', 'cat', 'window']);
 
 export class Hut {
@@ -305,7 +306,10 @@ export class Hut {
         this.handheld = new HutConsole({ scene: this.scene, mats: this.mats, renderer: env.renderer, titles: env.titles, x: DESK.x - 0.3, y: DESK.h + 0.035, z: DESK.z + 0.24, yaw: 0.22 });
         if (env.tv?.length) {
             // the television on its cabinet, between the desk and the bookshelf, facing the room
-            this.tv = new HutTV({ renderer: env.renderer, scene: this.scene, camera: env.camera, mats: this.mats, quality: env.quality, channels: env.tv, onChannel: env.onChannel, x: 1.85, z: -R_Z + 0.38, ry: -0.12 });
+            this.tv = new HutTV({ renderer: env.renderer, scene: this.scene, camera: env.camera, mats: this.mats, quality: env.quality, channels: env.tv, onChannel: (...a) => {
+                env.onChannel?.(...a);
+                this._crackle();
+            }, x: 1.85, z: -R_Z + 0.38, ry: -0.12 });
             this._collide(1.85, -R_Z + 0.38, 0.95, 0.5);
         }
         this._grid();
@@ -369,11 +373,19 @@ export class Hut {
         this.active = false;
         this.loft.leave();
         this.setHover(null);
+        this._roar(0);
     }
 
     /** Something in the room was clicked. Returns true if the hut dealt with it itself (the trips are main.js's). */
     use(h) {
         const audio = this.env.audio;
+        if (h?.type === 'fire') {
+            this.fireplace.stir();
+            for (let k = 0; k < 9; k++) this._snap(k * 0.05 + Math.random() * 0.06, 0.1);
+            this.env.ui?.hint(this.stirred ? 'Sparks race up the chimney.' : 'You stir the logs with the poker, and the fire wakes up.', 3500);
+            this.stirred = true;
+            return true;
+        }
         if (!LOFT_THINGS.has(h?.type)) return false;
         audio?.click();
         this.loft.activate(h.type);
@@ -390,6 +402,7 @@ export class Hut {
             case 'papers': return ['Old papers', 'read the maintenance log'];
             case 'console': return ['Pocket Garden', 'every game on a handheld'];
             case 'tv': return [`Channel ${this.tv.index + 2} · ${this.tv.channel.name}`, 'next channel ▶'];
+            case 'fire': return ['The fire', 'stir the logs'];
             case 'door': return ['The door', 'back out to the garden'];
             case 'stairs': return ['The stair', this.level ? 'down to the room' : 'up to the loft'];
             case 'bed': return ['The bed', time > 0.7 || time < 0.21 ? 'sleep until morning' : 'nap until the stars come out'];
@@ -445,12 +458,54 @@ export class Hut {
 
     /** Everything to click on the floor you are on. */
     _targets() {
-        return this.level ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
+        return this.level ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.fireHit, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
     }
 
     _kind(mesh) {
         const k = mesh.userData.kind;
         return k === 'hutExit' ? 'door' : k;
+    }
+
+    // ------------------------------------------------------------ sound
+
+    /** A log cracks, `after` seconds from now. */
+    _snap(after = 0, vol = 0.05) {
+        const a = this.env.audio;
+        if (!a?.ctx || a.muted) return;
+        a._noiseBurst(a.ctx.currentTime + after, 0.015 + Math.random() * 0.04, 1200 + Math.random() * 3200, 2.5, vol * (0.5 + Math.random()));
+    }
+
+    /** The television between channels. */
+    _crackle() {
+        const a = this.env.audio;
+        if (!a?.ctx || a.muted) return;
+        const t = a.ctx.currentTime;
+        a._noiseBurst(t, 0.4, 3600, 0.5, 0.05);
+        a._noiseBurst(t + 0.02, 0.06, 300, 3, 0.1);
+    }
+
+    /** The low breath of the fire, at volume `v`. It starts with the first sound and stops when you leave. */
+    _roar(v) {
+        const a = this.env.audio, r = this.roar;
+        if (!a?.ctx) return;
+        const t = a.ctx.currentTime;
+        if (!this.active) {
+            if (!r) return;
+            r.g.gain.setTargetAtTime(0, t, 0.12);
+            r.src.stop(t + 0.8);
+            this.roar = null;
+            return;
+        }
+        if (r) return void r.g.gain.setTargetAtTime(v, t, 0.3);
+        const src = a.ctx.createBufferSource(), lp = a.ctx.createBiquadFilter(), g = a.ctx.createGain();
+        src.buffer = a.noise;
+        src.loop = true;
+        lp.type = 'lowpass';
+        lp.frequency.value = 210;
+        g.gain.value = 0;
+        src.connect(lp).connect(g).connect(a.sfx);
+        src.start();
+        this.roar = { src, g };
     }
 
     /** Can you stand at (x, z) on the floor you are on? The stair belongs to both. */
@@ -582,6 +637,8 @@ export class Hut {
         this.fireplace = buildFireplace({ batch: b, scene: this.scene, mats: this.mats, x: -R_X + 0.9, back: -R_Z + 0.06, left: -R_X + 0.06, ceil: CEIL });
         const fc = this.fireplace.collider;
         this._collide(fc.x, fc.z, fc.w, fc.d);
+        this.fireHit = this.fireplace.hit;
+        this.fireHit.userData.kind = 'fire';
     }
 
     _furniture(batch) {
@@ -1004,8 +1061,17 @@ export class Hut {
         this.halo.material.opacity = 0.2 + 0.06 * Math.sin(t * 1.7) + this.hover * 0.2;
         const s = 0.85 + this.hover * 0.25 + Math.sin(t * 1.7) * 0.04;
         this.halo.scale.set(s, s, 1);
-        this.fireplace.update(dt, t);
         this.orbLight.intensity = 1.4 + Math.sin(t * 1.7) * 0.3 + this.hover * 1.2;
+        this.fireplace.update(dt, calm.matches ? t * 0.35 : t);
+        // the fire's voice: a low breath, and a crack now and then, softer from across the room and upstairs
+        const p = this.env.controls?.pos, f = this.fireHit.position;
+        const near = away || !p ? 0 : (1 / (1 + Math.hypot(p.x - f.x, p.z - f.z) * 0.45)) * (1 - this.up * 0.75);
+        this._roar(near * 0.3);
+        this.snapT = (this.snapT ?? 1) - dt;
+        if (this.snapT <= 0) {
+            this.snapT = 0.12 + Math.random() ** 2 * 1.8;
+            if (near) this._snap(0, near * 0.07);
+        }
         this.lamp.intensity = (9 + Math.sin(t * 2.1) * 0.25) * down;
     }
 }

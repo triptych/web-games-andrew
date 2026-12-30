@@ -318,15 +318,34 @@ export function buildFireplace({ batch, scene, mats, x: FX, back, left, ceil }) 
     inner.position.set(FX, y0 + 0.4, fz);
     scene.add(room, inner);
 
+    // something to click, over the mouth of the firebox
+    const hit = new THREE.Mesh(new THREE.BoxGeometry(OW, OH, FD + 0.1), new THREE.MeshBasicMaterial({ visible: false }));
+    hit.position.set(FX, y0 + OH / 2, fz + 0.05);
+    scene.add(hit);
+    let lively = 0;   // 1 just after the logs are stirred, dying away over a few seconds
+
     return {
+        hit,
+        /** Stir the logs: sparks fly, and the flames stand up for a while. */
+        stir() {
+            lively = 1;
+            sparks.forEach((s, i) => {
+                respawn(s, i);
+                s.vy *= 1.7;
+                s.vx *= 3;
+                s.max *= 1.3;
+            });
+        },
         collider: { x: FX, z: back + (BD + 0.3) / 2, w: BW, d: BD + 0.3 },
         update(dt, t) {
             const f1 = flicker(t, 3), f2 = flicker(t * 1.3, 41);
-            room.intensity = 3.4 + f1 * 2.6;
+            lively = Math.max(0, lively - dt / 5);
+            sMat.size = 0.03 + lively * 0.03;
+            room.intensity = 3.4 + f1 * 2.6 + lively * 3;
             room.position.x = FX + 0.15 + (f2 - 0.5) * 0.12;
             room.position.y = y0 + 0.42 + f1 * 0.1;
             inner.intensity = 1.6 + f2 * 1.4;
-            glow.material.opacity = 0.16 + f1 * 0.16;
+            glow.material.opacity = 0.16 + f1 * 0.16 + lively * 0.15;
             logMat.uniforms.uTime.value = coalMat.uniforms.uTime.value = t;
             logMat.uniforms.uFlick.value = coalMat.uniforms.uFlick.value = 0.6 + f1 * 0.8;
             for (let k = 0; k < flames.length; k++) {
@@ -334,7 +353,7 @@ export function buildFireplace({ batch, scene, mats, x: FX, back, left, ceil }) 
                 u.uTime.value = t;
                 const g = flicker(t * 1.6, u.uSeed.value);
                 u.uGain.value = 0.75 + g * 0.5;
-                u.uSize.value.y = flames[k].userData.base * (0.85 + g * 0.25);
+                u.uSize.value.y = flames[k].userData.base * (0.85 + g * 0.25) * (1 + lively * 0.35);
             }
             const step = Math.min(dt, 0.05);
             for (let i = 0; i < NS; i++) {
