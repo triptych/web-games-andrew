@@ -1,0 +1,1619 @@
+{
+ "grubb-1": [
+  {
+   "key": "grubb-1hjjlyk",
+   "mood": "deadpan",
+   "say": "Rent."
+  },
+  {
+   "key": "grubb-ux7t4k",
+   "mood": "deadpan",
+   "say": "I like to give people something to look forward to."
+  },
+  {
+   "key": "grubb-11hvs89",
+   "mood": "deadpan",
+   "say": "That came for you. It's been opened, because I opened it."
+  },
+  {
+   "key": "grubb-1ndp5eq",
+   "mood": "deadpan",
+   "say": "Eight weeks and an exam. My sister's boy did pottery there. He's got a kiln now."
+  },
+  {
+   "key": "grubb-1n30dy5",
+   "mood": "deadpan",
+   "say": "Then don't. You'd be amazed how many people never think of that."
+  },
+  {
+   "key": "grubb-kuertz",
+   "mood": "fondly",
+   "say": "You talked my boiler round last winter. I'm not saying it's genius. I'm saying it's a boiler."
+  },
+  {
+   "key": "grubb-1rp08ld",
+   "mood": "deadpan",
+   "say": "This is short."
+  },
+  {
+   "key": "grubb-xsyyeq",
+   "mood": "deadpan",
+   "say": "You can do my gutters, is what you can. Tonight. And you can eat this while you do it. It's soup. Don't look at me like that, it's YESTERDAY'S."
+  }
+ ],
+ "oddlot-1": [
+  {
+   "key": "oddlot-v8t0tw",
+   "mood": "kindly, tired",
+   "say": "Come in, come in, sit anywhere, there is a great deal of anywhere. I'm Professor Oddlot. I teach the day children too, so if I fall asleep, do carry on."
+  },
+  {
+   "key": "oddlot-11vs794",
+   "mood": "kindly, tired",
+   "say": "Miss Nightingale. Consider yourself invited for the term."
+  },
+  {
+   "key": "oddlot-dmvmvj",
+   "mood": "kindly, tired",
+   "say": "Now. Magic. It is not a force, whatever the day school says. It is a neighbour. So: three courtesies, and you will write them down."
+  },
+  {
+   "key": "oddlot-1kyi60w",
+   "mood": "kindly, tired",
+   "say": "You ASK. You PAY. You THANK. Every accident I have ever swept up was somebody who left one out."
+  },
+  {
+   "key": "oddlot-qjw18x",
+   "mood": "beaming",
+   "say": "Splendid. Runes tonight. Find a neighbour."
+  },
+  {
+   "key": "oddlot-1kpn1yi",
+   "mood": "kindly, tired",
+   "say": "Miss Fenwick has just given my lecture, and with more feeling. Never stir against the clock after midnight. You will undo whatever you are making, and then you will begin on yourself."
+  },
+  {
+   "key": "oddlot-jxtio2",
+   "mood": "kindly, tired",
+   "say": "That is my left eyebrow, Miss Vane. It took a year to come back."
+  },
+  {
+   "key": "oddlot-diob8k",
+   "mood": "kindly, tired",
+   "say": "Cauldrons, please. Two to a bench."
+  },
+  {
+   "key": "oddlot-19rw4n9",
+   "mood": "kindly, tired",
+   "say": "Charms. The oldest school. A voice, a tune, and somebody on the other end of it. And that is the difficulty."
+  },
+  {
+   "key": "oddlot-1s52ju1",
+   "mood": "kindly, tired",
+   "say": "A charm without consent is a crime. Not a mistake; a crime. You may sing a door open. You may not sing a PERSON open. Not for money, not for love, not for their own good."
+  },
+  {
+   "key": "oddlot-14axwy0",
+   "mood": "kindly, tired",
+   "say": "Then you learn to know. That is what the class is for, Miss Rook. It is not a punishment. I would like you to consider that it might be a door."
+  },
+  {
+   "key": "oddlot-1gct9uc",
+   "mood": "beaming",
+   "say": "Now then. Scales! Loudly! We are nowhere near a residential street."
+  },
+  {
+   "key": "oddlot-1j43koj",
+   "mood": "kindly, tired",
+   "say": "A ward is a wall made of attention. And what does every wall need?"
+  },
+  {
+   "key": "oddlot-11kw1rk",
+   "mood": "beaming",
+   "say": "A door! Always leave a door. A ward with no way out is not protection. It is a prison with good intentions."
+  },
+  {
+   "key": "oddlot-lsygxp",
+   "mood": "kindly, tired",
+   "say": "They have jobs, Pell. That's what it's for."
+  },
+  {
+   "key": "oddlot-1uimug2",
+   "mood": "kindly, tired",
+   "say": "Sit down, Miss Vane. You are just in time for mistakes."
+  }
+ ],
+ "oddlot-2": [
+  {
+   "key": "oddlot-1cb4e21",
+   "mood": "kindly, tired",
+   "say": "You will all draw a bad rune. When you do, you will want to rub it out. Never. A rubbed rune is a wound with nobody's name on it. You put one clean line through it, and you beg its pardon."
+  },
+  {
+   "key": "oddlot-16zmmxb",
+   "mood": "kindly, tired",
+   "say": "Just so. Good mages are not the ones with clean paper."
+  },
+  {
+   "key": "oddlot-4pgobu",
+   "mood": "kindly, tired",
+   "say": "Miss Fenwick, when did you last eat something you hadn't sold?"
+  },
+  {
+   "key": "oddlot-rai8yz",
+   "mood": "kindly, tired",
+   "say": "Then this is for you, and for everybody. Magic is paid for in WARMTH. Yours. Every spell comes out of your own fire. Never cast cold, and never cast hungry."
+  },
+  {
+   "key": "oddlot-1qtfv70",
+   "mood": "kindly, tired",
+   "say": "I have buried cleverer people than you who thought they could skip supper."
+  },
+  {
+   "key": "oddlot-z9w3xx",
+   "mood": "kindly, tired",
+   "say": "Every tide has a turn. The sea has two a day. Magic has one. Does anybody know when?"
+  },
+  {
+   "key": "oddlot-1ypx7ut",
+   "mood": "kindly, tired",
+   "say": "And how do you know that, Miss Nightingale?"
+  },
+  {
+   "key": "oddlot-zmfe0g",
+   "mood": "beaming",
+   "say": "Three in the morning. What you begin before it, ebbs. What you begin after it, GROWS. So plant your spells late, and your arguments early."
+  },
+  {
+   "key": "oddlot-jxx75m",
+   "mood": "kindly, tired",
+   "say": "You will get questions on Friday about what a mage may do. So I shall finish with what a mage may not."
+  },
+  {
+   "key": "oddlot-m8ebqo",
+   "mood": "kindly, tired",
+   "say": "You may enchant a door, a kettle, a river. You may, with paperwork, enchant a king. The one thing you may never enchant is a HEART. Not another's, and not your own."
+  },
+  {
+   "key": "oddlot-tslvbx",
+   "mood": "kindly, tired",
+   "say": "Then you have it honestly, and it will mend honestly. I've tried it the other way. I was twenty. I didn't feel a thing for six years, and I missed my sister's wedding, and I didn't mind."
+  },
+  {
+   "key": "oddlot-olkxzt",
+   "mood": "beaming",
+   "say": "Well! That's the syllabus. You are the worst-slept class I have ever taught, and I would not swap you for the whole Royal Athenaeum."
+  },
+  {
+   "key": "oddlot-phyorj",
+   "mood": "kindly, tired",
+   "say": "It is CHALK. Wards, please. One last time."
+  },
+  {
+   "key": "oddlot-1v6leml",
+   "mood": "kindly, tired",
+   "say": "No lecture tonight. You know it all. What you want is practice, and supper."
+  },
+  {
+   "key": "oddlot-rmec75",
+   "mood": "beaming",
+   "say": "To the night shift! Long may they yawn!"
+  },
+  {
+   "key": "oddlot-sd2iu0",
+   "mood": "beaming",
+   "say": "Ah! There you all are. Four assistants, and... yes. Your old desk's free. Shall we go again?"
+  }
+ ],
+ "mari-1": [
+  {
+   "key": "mari-11hht4d",
+   "mood": "delighted",
+   "say": "Sorry! Sorry I'm late, the dough wouldn't... oh, there's hardly anyone here! I'm Marigold. Mari. Has everybody eaten?"
+  },
+  {
+   "key": "mari-mxypxh",
+   "mood": "warmly",
+   "say": "It's only cross. Somebody's been stirring it BACKWARDS. Who stirs backwards?"
+  },
+  {
+   "key": "mari-12ax3ba",
+   "mood": "indignant",
+   "say": "Is that BAD?"
+  },
+  {
+   "key": "mari-12bnmm7",
+   "mood": "warmly",
+   "say": "Bun?"
+  },
+  {
+   "key": "mari-p8ltyo",
+   "mood": "indignant",
+   "say": "He can't do that! He can't, can he?"
+  },
+  {
+   "key": "mari-12x7ud6",
+   "mood": "sad, tired",
+   "say": "I'm fine. I'm just resting my eyes on the desk."
+  },
+  {
+   "key": "mari-go2y49",
+   "mood": "bashful, softly",
+   "say": "What day is it?"
+  },
+  {
+   "key": "mari-4pimft",
+   "mood": "warmly",
+   "say": "Don't."
+  },
+  {
+   "key": "mari-gdfl34",
+   "mood": "delighted",
+   "say": "Same table at the market. Every Monday. Certificate or not. Promise."
+  },
+  {
+   "key": "mari-1y94ux6",
+   "mood": "bashful, softly",
+   "say": "He's crying."
+  },
+  {
+   "key": "mari-1fzg9d1",
+   "mood": "sad, tired",
+   "say": "I can't remember anything. I can't remember what an EGG is."
+  },
+  {
+   "key": "mari-1ox3i3g",
+   "mood": "delighted",
+   "say": "WE DID IT!"
+  },
+  {
+   "key": "mari-1513jod",
+   "mood": "indignant",
+   "say": "Then un-pass me."
+  },
+  {
+   "key": "mari-1uof1dr",
+   "mood": "warmly",
+   "say": "Soup first!"
+  },
+  {
+   "key": "mari-kythov",
+   "mood": "delighted",
+   "say": "You came! Sit, sit. Not there, that's rising."
+  },
+  {
+   "key": "mari-1a817d9",
+   "mood": "warmly",
+   "say": "So. Brewing's just baking where you're allowed to swear. You get it hot, you put things in, you don't PANIC."
+  },
+  {
+   "key": "mari-1cdcr8g",
+   "mood": "bashful, softly",
+   "say": "That's Cinders. She's a salamander. Great-gran took her in. Three generations of bread off that one little fire."
+  },
+  {
+   "key": "mari-w9an2l",
+   "mood": "warmly",
+   "say": "Only the law's changed. Bound fire needs a certificate now, or the Guild comes and... collects."
+  },
+  {
+   "key": "mari-xcqci",
+   "mood": "sad, tired",
+   "say": "Most people say she sounds dangerous."
+  },
+  {
+   "key": "mari-1dg0dym",
+   "mood": "warmly",
+   "say": "You heard that through the DOOR?"
+  },
+  {
+   "key": "mari-180nv14",
+   "mood": "delighted",
+   "say": "Ha! She's a Fenwick, then."
+  }
+ ],
+ "mari-2": [
+  {
+   "key": "mari-1pzvnfi",
+   "mood": "warmly",
+   "say": "Safest seat in the house. She only ever burned one person and he was from the council."
+  },
+  {
+   "key": "mari-1cut3xx",
+   "mood": "delighted",
+   "say": "Right. Aprons. I'm going to teach you to pour."
+  },
+  {
+   "key": "mari-1uez8of",
+   "mood": "bashful, softly",
+   "say": "I'm awake! I was just listening to the flour."
+  },
+  {
+   "key": "mari-9osdq6",
+   "mood": "warmly",
+   "say": "Oh, Sundays. A bit. Gran did it till she was seventy, and Mum till her hands went. It's only getting up at four. It's only every day."
+  },
+  {
+   "key": "mari-1mzvelj",
+   "mood": "sad, tired",
+   "say": "If I stop, it stops. That's all. People think it's lovely, a family shop. It's a lovely great STONE and you're holding it up."
+  },
+  {
+   "key": "mari-1tjrccm",
+   "mood": "bashful, softly",
+   "say": "Nobody's ever done a batch for me before. They were TERRIBLE. Thank you."
+  },
+  {
+   "key": "mari-1qk6tot",
+   "mood": "sad, tired",
+   "say": "Am I? Who do I ask?"
+  },
+  {
+   "key": "mari-1suhx1h",
+   "mood": "warmly",
+   "say": "With what, raisins?"
+  },
+  {
+   "key": "mari-1o2utvo",
+   "mood": "warmly",
+   "say": "Come on, then. Cauldron. Before I drift off and you have to explain me to the milkman."
+  },
+  {
+   "key": "mari-19v0653",
+   "mood": "sad, tired",
+   "say": "She went out. Just now, she just... I only turned round to get the salt. She's never gone OUT."
+  },
+  {
+   "key": "mari-1fohbpy",
+   "mood": "sad, tired",
+   "say": "I've put everything in. Coal, and brandy, and Gran's good chair. I don't know what else to give her."
+  },
+  {
+   "key": "mari-xxpk26",
+   "mood": "warmly",
+   "say": "A hundred years of bread. No. I don't think anyone ever SAID."
+  },
+  {
+   "key": "mari-1omh0kb",
+   "mood": "delighted",
+   "say": "Oh, there you are. There you are, you AWFUL old lady."
+  },
+  {
+   "key": "mari-1yj7t34",
+   "mood": "bashful, softly",
+   "say": "You've got ash on your... no. I'll get it."
+  },
+  {
+   "key": "mari-zev7na",
+   "mood": "warmly",
+   "say": "I thought we'd study outside. And then I thought we wouldn't, actually. Study."
+  },
+  {
+   "key": "mari-1uzrp2z",
+   "mood": "bashful, softly",
+   "say": "In our family you give that to... it's the best bit. You don't give it to customers. Mum used to save it for Dad."
+  },
+  {
+   "key": "mari-scym0e",
+   "mood": "sad, tired",
+   "say": "I look after people. It's what I'm for. And I've been lying awake, when I should be asleep, thinking: when they're all fed, who'd I want to sit down with?"
+  },
+  {
+   "key": "mari-y9xywh",
+   "mood": "bashful, softly",
+   "say": "Yeah. You. You great LUMP."
+  },
+  {
+   "key": "mari-e4tlie",
+   "mood": "bashful, softly",
+   "say": "You're not supposed to... nobody ever gives it BACK."
+  },
+  {
+   "key": "mari-1kzkuj8",
+   "mood": "warmly",
+   "say": "Yeah. There's always the shop."
+  },
+  {
+   "key": "mari-1h1ll02",
+   "mood": "delighted",
+   "say": "Right. One recipe. Just one! I brought the little cauldron. Of COURSE I brought the little cauldron."
+  }
+ ],
+ "mari-3": [
+  {
+   "key": "mari-1g0m8mk",
+   "mood": "delighted",
+   "say": "Cinders has been asking for you. She did a little smoke ring. It was mostly heart shaped."
+  },
+  {
+   "key": "mari-10w434r",
+   "mood": "warmly",
+   "say": "A mess, and then supper."
+  },
+  {
+   "key": "mari-7yj1fs",
+   "mood": "bashful, softly",
+   "say": "You know where everything is. I like that you know where everything is."
+  },
+  {
+   "key": "mari-beb8y",
+   "mood": "delighted",
+   "say": "Shove up, I've got the good stool. Have you eaten? That wasn't a question, open your hand."
+  },
+  {
+   "key": "mari-elgjak",
+   "mood": "warmly",
+   "say": "I've put our names on the bench in icing. It'll come off. It might come off."
+  },
+  {
+   "key": "mari-lpiirx",
+   "mood": "bashful, softly",
+   "say": "You smell of string. It's nice! It's a TIDY smell. I'll stop talking."
+  },
+  {
+   "key": "mari-az38ho",
+   "mood": "warmly",
+   "say": "If I nod off, just tilt me the other way."
+  },
+  {
+   "key": "mari-1xx2108",
+   "mood": "warmly",
+   "say": "It's for the Hobbs girl. Third wedding. I do her a discount."
+  },
+  {
+   "key": "mari-1990nhp",
+   "mood": "bashful, softly",
+   "say": "Cake or wedding? I'd want somebody else to do the cake."
+  },
+  {
+   "key": "mari-5rurrn",
+   "mood": "delighted",
+   "say": "Squeeze! Not like that. It's icing, not a goose."
+  },
+  {
+   "key": "mari-1xh8ahz",
+   "mood": "delighted",
+   "say": "Never pay the first price! It's RUDE. He'd worry about me."
+  },
+  {
+   "key": "mari-wgzhqz",
+   "mood": "warmly",
+   "say": "Rule one. Look at the carrot as if it's let you down."
+  },
+  {
+   "key": "mari-16zw42q",
+   "mood": "warmly",
+   "say": "I know, love. That's why I'm carrying your purse."
+  },
+  {
+   "key": "mari-1vcd1zw",
+   "mood": "warmly",
+   "say": "I used to tell her everything, when I was small. She's dreadful at secrets. It all goes up the chimney."
+  },
+  {
+   "key": "mari-4yup6e",
+   "mood": "bashful, softly",
+   "say": "Oh, you know. Prices. The weather. Mondays."
+  },
+  {
+   "key": "mari-19f88n8",
+   "mood": "warmly",
+   "say": "I should go. It's nearly four. I mean, it's nearly five. I've got the ovens."
+  },
+  {
+   "key": "mari-1xrwvz9",
+   "mood": "bashful, softly",
+   "say": "What, for the OVENS?"
+  },
+  {
+   "key": "mari-15ua3nc",
+   "mood": "delighted",
+   "say": "You're holding a cake fork. You're saying that to me with a cake fork. Come here!"
+  },
+  {
+   "key": "mari-4lz605",
+   "mood": "delighted",
+   "say": "Come here, you! Budge up, everyone! Hold on to somebody!"
+  }
+ ],
+ "isolde-1": [
+  {
+   "key": "isolde-1l86ht6",
+   "mood": "crisp, composed",
+   "say": "It is four minutes past eight. Isolde Vane. I shall be sitting at the front, where the draught is."
+  },
+  {
+   "key": "isolde-gtm00g",
+   "mood": "crisp, composed",
+   "say": "That is folklore."
+  },
+  {
+   "key": "isolde-ulvf5t",
+   "mood": "crisp, composed",
+   "say": "A foundation."
+  },
+  {
+   "key": "isolde-1k212qg",
+   "mood": "crisp, composed",
+   "say": "He can. I know precisely what the Board can do."
+  },
+  {
+   "key": "isolde-fg7861",
+   "mood": "quiet, sad",
+   "say": "I beg your pardon. There was... a letter. It is of no consequence."
+  },
+  {
+   "key": "isolde-2k59fm",
+   "mood": "crisp, composed",
+   "say": "One line. So that anybody may still read what was there."
+  },
+  {
+   "key": "isolde-1iue9pa",
+   "mood": "warm, amused",
+   "say": "Give it here. Both of you. Honestly."
+  },
+  {
+   "key": "isolde-g7tpzl",
+   "mood": "flustered",
+   "say": "This is not in the timetable."
+  },
+  {
+   "key": "isolde-1jnxpj9",
+   "mood": "crisp, composed",
+   "say": "There is always the possibility of... correspondence."
+  },
+  {
+   "key": "isolde-nbvbtl",
+   "mood": "warm, amused",
+   "say": "That is the first sensible thing anybody has said this evening."
+  },
+  {
+   "key": "isolde-6q53xj",
+   "mood": "crisp, composed",
+   "say": "You feed forty families before breakfast. This is one room."
+  },
+  {
+   "key": "isolde-1brh7rb",
+   "mood": "flustered",
+   "say": "I am not a duch... oh, VERY well."
+  },
+  {
+   "key": "isolde-269p09",
+   "mood": "crisp, composed",
+   "say": "And me. My paper was adequate. I should prefer to improve it."
+  },
+  {
+   "key": "isolde-1luspw7",
+   "mood": "crisp, composed",
+   "say": "You are not permitted to thank us. It is not on the schedule."
+  },
+  {
+   "key": "isolde-2u3hwz",
+   "mood": "crisp, composed",
+   "say": "You are punctual. Good. You may have the chair."
+  },
+  {
+   "key": "isolde-p7eo79",
+   "mood": "crisp, composed",
+   "say": "I had not reached that part of the plan."
+  },
+  {
+   "key": "isolde-1c3fkkb",
+   "mood": "crisp, composed",
+   "say": "Runes are not drawings. They are DECISIONS. You make the stroke or you do not. A hesitant line is a lie."
+  },
+  {
+   "key": "isolde-181xwsm",
+   "mood": "flustered",
+   "say": "It passes the time. One must do something with... evenings."
+  },
+  {
+   "key": "isolde-3v2cor",
+   "mood": "crisp, composed",
+   "say": "A diploma. I was told that it would be more accurate to take it down."
+  },
+  {
+   "key": "isolde-l47qw8",
+   "mood": "crisp, composed",
+   "say": "I do not follow the question."
+  },
+  {
+   "key": "isolde-m4nizq",
+   "mood": "crisp, composed",
+   "say": "Attend. I shall show you a stroke, and you will show it back to me. And you will NOT apologise to the pen."
+  },
+  {
+   "key": "isolde-cwkyt2",
+   "mood": "flustered",
+   "say": "That is a work of social history."
+  }
+ ],
+ "isolde-2": [
+  {
+   "key": "isolde-1b6q4xo",
+   "mood": "sharply",
+   "say": "If you tell Rook, I shall have you transcribed."
+  },
+  {
+   "key": "isolde-10jv8q5",
+   "mood": "flustered",
+   "say": "Not until the third volume. I have not been able to... it is eighteen coins. It's of no consequence."
+  },
+  {
+   "key": "isolde-um4xfw",
+   "mood": "crisp, composed",
+   "say": "He is very foolish. He could simply SAY it. Four hundred pages, and he stands about in the rain."
+  },
+  {
+   "key": "isolde-1c5ufao",
+   "mood": "warm, amused",
+   "say": "The horse has never had LINES before."
+  },
+  {
+   "key": "isolde-1f3fks8",
+   "mood": "crisp, composed",
+   "say": "Thank you. It is a small thing. One becomes protective of small things, when they are what is left."
+  },
+  {
+   "key": "isolde-g5zn5v",
+   "mood": "crisp, composed",
+   "say": "At the Athenaeum I had a room with a view and nobody to speak to in it. This has the stationer's drains. And yet."
+  },
+  {
+   "key": "isolde-1fz828i",
+   "mood": "flustered",
+   "say": "And yet. Runes!"
+  },
+  {
+   "key": "isolde-11w72bc",
+   "mood": "quiet, sad",
+   "say": "They will have me back. The Royal Athenaeum. If I will sign that it was my error."
+  },
+  {
+   "key": "isolde-c1r2mq",
+   "mood": "quiet, sad",
+   "say": "There was a girl in my year. Seventeen. She drew a summoning she wasn't ready for, and half the east wing went into the lake. She would never have worked again. I was the best they had. I thought they could AFFORD to forgive me."
+  },
+  {
+   "key": "isolde-61za52",
+   "mood": "crisp, composed",
+   "say": "So I said it was mine. And they could not afford it at all."
+  },
+  {
+   "key": "isolde-33m8pq",
+   "mood": "quiet, sad",
+   "say": "Nobody has ever said BOTH."
+  },
+  {
+   "key": "isolde-rfvmul",
+   "mood": "flustered",
+   "say": "That is Oddlot's. You wrote that DOWN."
+  },
+  {
+   "key": "isolde-1nl3cc6",
+   "mood": "warm, amused",
+   "say": "They're all out of ORDER! Oh, look at them! They're so much better!"
+  },
+  {
+   "key": "isolde-1cn2hzo",
+   "mood": "flustered",
+   "say": "You have a... there is ink on you. I believe that I have... it is my handprint. I do beg your pardon."
+  },
+  {
+   "key": "isolde-1v80lcl",
+   "mood": "crisp, composed",
+   "say": "It was on offer. It is a purely practical chair."
+  },
+  {
+   "key": "isolde-zir8ce",
+   "mood": "flustered",
+   "say": "I have prepared some remarks."
+  },
+  {
+   "key": "isolde-zaey17",
+   "mood": "flustered",
+   "say": "\"Item one. I have been, on the whole, alone, and I had come to think that I was good at it. Item two. I find that I listen for the stairs on Fridays. Item three.\""
+  },
+  {
+   "key": "isolde-ififn5",
+   "mood": "flustered",
+   "say": "The Duke stands in the rain for four hundred pages. I always thought him such an IDIOT."
+  },
+  {
+   "key": "isolde-1589ocu",
+   "mood": "flustered",
+   "say": "You haven't heard it."
+  },
+  {
+   "key": "isolde-1gpj4gh",
+   "mood": "flustered",
+   "say": "I imagine that it is, yes."
+  },
+  {
+   "key": "isolde-9gc270",
+   "mood": "crisp, composed",
+   "say": "It is, isn't it. Yes. Well. It was on offer."
+  },
+  {
+   "key": "isolde-iz5fl7",
+   "mood": "warm, amused",
+   "say": "Now sit in it. We have work to do, and I should like, for once, to do it BADLY."
+  }
+ ],
+ "isolde-3": [
+  {
+   "key": "isolde-1ebymcc",
+   "mood": "warm, amused",
+   "say": "You are four minutes early. I have been ready for eleven."
+  },
+  {
+   "key": "isolde-efggw6",
+   "mood": "flustered",
+   "say": "I have been practising the horse."
+  },
+  {
+   "key": "isolde-7uxr01",
+   "mood": "crisp, composed",
+   "say": "Your left-hand strokes no longer make me want to lie down."
+  },
+  {
+   "key": "isolde-fh1fcl",
+   "mood": "crisp, composed",
+   "say": "You may share the desk. The left half is yours. I have drawn a line."
+  },
+  {
+   "key": "isolde-i25pyv",
+   "mood": "crisp, composed",
+   "say": "You have improved. I noticed, that is all. I notice everything; do not read into it."
+  },
+  {
+   "key": "isolde-1nx7lb5",
+   "mood": "flustered",
+   "say": "I appear to have brought two pens. It is a coincidence."
+  },
+  {
+   "key": "isolde-mhjqul",
+   "mood": "warm, amused",
+   "say": "The line seems to have been rubbed out. How careless of somebody."
+  },
+  {
+   "key": "isolde-zrkyew",
+   "mood": "crisp, composed",
+   "say": "He is WRONG about the Third Dynasty. Somebody has to tell him."
+  },
+  {
+   "key": "isolde-ymwugo",
+   "mood": "crisp, composed",
+   "say": "Then he has no excuse. He has had plenty of time to think."
+  },
+  {
+   "key": "isolde-190hujl",
+   "mood": "flustered",
+   "say": "So I have. I believe that is the most attractive thing that anybody has said to me in a library."
+  },
+  {
+   "key": "isolde-4mlons",
+   "mood": "flustered",
+   "say": "That is to say, HELPFUL. The most helpful thing."
+  },
+  {
+   "key": "isolde-10fdfto",
+   "mood": "crisp, composed",
+   "say": "It is exactly one mile. I find it settling."
+  },
+  {
+   "key": "isolde-1voc8vb",
+   "mood": "warm, amused",
+   "say": "Do you know, I have no idea."
+  },
+  {
+   "key": "isolde-1ck08i0",
+   "mood": "flustered",
+   "say": "You are very easy to be quiet with. It is not a small thing."
+  },
+  {
+   "key": "isolde-1pc1jm4",
+   "mood": "crisp, composed",
+   "say": "There is no PLATE."
+  },
+  {
+   "key": "isolde-6zw9ei",
+   "mood": "flustered",
+   "say": "You would, too. You'd actually go and find one."
+  },
+  {
+   "key": "isolde-1fe8bm2",
+   "mood": "crisp, composed",
+   "say": "The Athenaeum has written again. They saw my mark. They have found, on reflection, that they were hasty."
+  },
+  {
+   "key": "isolde-1k1c727",
+   "mood": "crisp, composed",
+   "say": "I have ruled a line through it."
+  },
+  {
+   "key": "isolde-qr9w2o",
+   "mood": "flustered",
+   "say": "That is... concise."
+  },
+  {
+   "key": "isolde-knp0hf",
+   "mood": "flustered",
+   "say": "I had eleven drafts. Yours is better. I should like it entered in the record that yours is BETTER."
+  },
+  {
+   "key": "isolde-1vhjjcl",
+   "mood": "crisp, composed",
+   "say": "I am ASSESSING it."
+  }
+ ],
+ "tam-1": [
+  {
+   "key": "tam-nx7r38",
+   "mood": "casual, playful",
+   "say": "Tam. I'm here because a judge told me to be. Is that window for show, or does it open?"
+  },
+  {
+   "key": "tam-uy98yu",
+   "mood": "casual, playful",
+   "say": "Is that bad?"
+  },
+  {
+   "key": "tam-1wbwe0o",
+   "mood": "grinning, excited",
+   "say": "What happened to him?"
+  },
+  {
+   "key": "tam-qxa2o4",
+   "mood": "defensive",
+   "say": "And if you didn't know you were doing it?"
+  },
+  {
+   "key": "tam-1mzvrnh",
+   "mood": "casual, playful",
+   "say": "Right."
+  },
+  {
+   "key": "tam-1t6z6nc",
+   "mood": "casual, playful",
+   "say": "I'm not a..."
+  },
+  {
+   "key": "tam-bqg978",
+   "mood": "shy, softly",
+   "say": "Yeah. All right. Thanks."
+  },
+  {
+   "key": "tam-1y9yjro",
+   "mood": "casual, playful",
+   "say": "So nobody fails. Easy. We've got one cook, one genius, one criminal, one dead lady and..."
+  },
+  {
+   "key": "tam-173f37g",
+   "mood": "grinning, excited",
+   "say": "There it is. That's the missing piece. I feel safe now."
+  },
+  {
+   "key": "tam-tfiv51",
+   "mood": "casual, playful",
+   "say": "Mine's got nine lines through it."
+  },
+  {
+   "key": "tam-d3qz2x",
+   "mood": "grinning, excited",
+   "say": "Budge up, then. All of you. Oi, Vane, that means you."
+  },
+  {
+   "key": "tam-17y4zwi",
+   "mood": "casual, playful",
+   "say": "Two weeks."
+  },
+  {
+   "key": "tam-1r9no7h",
+   "mood": "casual, playful",
+   "say": "I'm only saying. Two weeks, then it's the big room and the hourglass man. And after that, no more Mondays."
+  },
+  {
+   "key": "tam-qyb2u0",
+   "mood": "casual, playful",
+   "say": "What if yours is broken?"
+  },
+  {
+   "key": "tam-cdvj1g",
+   "mood": "grinning, excited",
+   "say": "See you on the other side, night shift."
+  },
+  {
+   "key": "tam-1goxf52",
+   "mood": "grinning, excited",
+   "say": "We DID it! Somebody hold my lute, I'm going to hug a duchess!"
+  },
+  {
+   "key": "tam-10ozr1w",
+   "mood": "casual, playful",
+   "say": "I'm told I'm a repeat offender anyway."
+  },
+  {
+   "key": "tam-1ryamm6",
+   "mood": "grinning, excited",
+   "say": "You used the STAIRS? There's stairs?"
+  },
+  {
+   "key": "tam-1rk8uwz",
+   "mood": "casual, playful",
+   "say": "Best room in town. No rent, no neighbours, and if you don't like the company you can always leave quickly. In one direction."
+  },
+  {
+   "key": "tam-o7ie3r",
+   "mood": "casual, playful",
+   "say": "So, singing. It's not about being good. It's about MEANING it. People can smell a fib in a tune."
+  },
+  {
+   "key": "tam-gncyrc",
+   "mood": "quiet, serious",
+   "say": "See, that. That's what they had me up for. I didn't do anything. I just... sang. And then the whole of Tanner Street gave me their shoes."
+  },
+  {
+   "key": "tam-39597g",
+   "mood": "grinning, excited",
+   "say": "Forty-one pairs! I gave them back. It took all DAY. There was a fella crying over a clog."
+  }
+ ],
+ "tam-2": [
+  {
+   "key": "tam-1aa2x1k",
+   "mood": "casual, playful",
+   "say": "Nobody asks that. They ask how much I got for the shoes."
+  },
+  {
+   "key": "tam-1l3m0uw",
+   "mood": "defensive",
+   "say": "Don't. Not even as a joke. I'd never know if you meant anything again."
+  },
+  {
+   "key": "tam-zzmx3c",
+   "mood": "grinning, excited",
+   "say": "Anyway! Lesson one. Loosen your shoulders. No, that's your ears. Shoulders."
+  },
+  {
+   "key": "tam-13ixcxx",
+   "mood": "casual, playful",
+   "say": "Field work. You're going to hold the hat."
+  },
+  {
+   "key": "tam-6twehx",
+   "mood": "grinning, excited",
+   "say": "Four coins and a button! It's a nice button."
+  },
+  {
+   "key": "tam-jd386x",
+   "mood": "grinning, excited",
+   "say": "So! Pie?"
+  },
+  {
+   "key": "tam-4yl4fh",
+   "mood": "quiet, serious",
+   "say": "Then I've got nothing in my hands, have I?"
+  },
+  {
+   "key": "tam-mpepky",
+   "mood": "grinning, excited",
+   "say": "That was the worst thing I've ever heard, do it AGAIN."
+  },
+  {
+   "key": "tam-19uumag",
+   "mood": "casual, playful",
+   "say": "Leave it. Leave it! If I'm near a fight, it's my fight. You can go home after. I can't."
+  },
+  {
+   "key": "tam-jequzf",
+   "mood": "shy, softly",
+   "say": "Hey. Thanks for... hat duty. Come up the roof. I'll teach you a real one."
+  },
+  {
+   "key": "tam-1w79ot3",
+   "mood": "quiet, serious",
+   "say": "Judge's man came round. If I fail, they take my voice. They've got a jar for it. It's quite a small jar."
+  },
+  {
+   "key": "tam-1m5ztgt",
+   "mood": "casual, playful",
+   "say": "I've been thinking, maybe that's all right. Maybe then I'd know. If somebody stayed, I'd know it wasn't me doing it."
+  },
+  {
+   "key": "tam-1wpqy7s",
+   "mood": "shy, softly",
+   "say": "You... I fell on the RADIATOR."
+  },
+  {
+   "key": "tam-f7hg9l",
+   "mood": "casual, playful",
+   "say": "What, just ask?"
+  },
+  {
+   "key": "tam-17uldo9",
+   "mood": "shy, softly",
+   "say": "Can I... would you like me to sing you something? You can say no. You can say stop. Any time."
+  },
+  {
+   "key": "tam-9qsx7w",
+   "mood": "shy, softly",
+   "say": "Okay. Okay. Don't look at me, I'll go all funny."
+  },
+  {
+   "key": "tam-1fvosuq",
+   "mood": "shy, softly",
+   "say": "You're still here."
+  },
+  {
+   "key": "tam-biy66p",
+   "mood": "grinning, excited",
+   "say": "I DIDN'T, did I? I didn't do a thing!"
+  },
+  {
+   "key": "tam-10bcnqc",
+   "mood": "casual, playful",
+   "say": "I walked. Along the road! People have front doors. Who knew?"
+  },
+  {
+   "key": "tam-1126sc5",
+   "mood": "casual, playful",
+   "say": "I've got this rule, right? Pavement's for people with plans. If you've not got a plan, nobody can take it off you."
+  },
+  {
+   "key": "tam-1irliot",
+   "mood": "shy, softly",
+   "say": "Only I've gone and got one. It's really annoying. It's got you in it."
+  },
+  {
+   "key": "tam-1u7kiyd",
+   "mood": "shy, softly",
+   "say": "You hold the hat. And you're there after. That's, um. That's the whole plan. It's mostly AFTER."
+  }
+ ],
+ "tam-3": [
+  {
+   "key": "tam-1uvlafy",
+   "mood": "shy, softly",
+   "say": "You ASKED. Nobody ever... yeah. Yeah, you can."
+  },
+  {
+   "key": "tam-o3fi84",
+   "mood": "casual, playful",
+   "say": "Yeah, but you turn up, don't you? Every time. That's worse. That's BETTER."
+  },
+  {
+   "key": "tam-1wukw17",
+   "mood": "grinning, excited",
+   "say": "Come on, study buddy. Sing me the scale. The whole canal's asleep, and I want to wake up the DUCKS."
+  },
+  {
+   "key": "tam-1572p9i",
+   "mood": "grinning, excited",
+   "say": "Oi oi! I wrote you a tune. It's about string. Don't read into it."
+  },
+  {
+   "key": "tam-1j4npug",
+   "mood": "shy, softly",
+   "say": "It does NOT. It... give me that. Give me that, it's a first draft."
+  },
+  {
+   "key": "tam-1kd6h8h",
+   "mood": "casual, playful",
+   "say": "Back row! Good choice. You can see everybody's mistakes from here."
+  },
+  {
+   "key": "tam-1m5u3fq",
+   "mood": "grinning, excited",
+   "say": "Bet you a toffee I can finish before the duchess. Bet you two I do it WRONG."
+  },
+  {
+   "key": "tam-93qiw4",
+   "mood": "casual, playful",
+   "say": "I saved your seat. I put my boots on it. That's how you know it's serious."
+  },
+  {
+   "key": "tam-5lxc49",
+   "mood": "shy, softly",
+   "say": "You always sit next to people. I mean. Just go on doing that."
+  },
+  {
+   "key": "tam-1ch74h9",
+   "mood": "grinning, excited",
+   "say": "Shh! Watch. Third window down. He's going to try the soufflé again."
+  },
+  {
+   "key": "tam-ua9u3l",
+   "mood": "casual, playful",
+   "say": "Every TUESDAY."
+  },
+  {
+   "key": "tam-5ju9ka",
+   "mood": "casual, playful",
+   "say": "Yeah. That's why I watch. One day he's going to, and somebody ought to be there to clap."
+  },
+  {
+   "key": "tam-xw6e8x",
+   "mood": "casual, playful",
+   "say": "Lead with your knee! Your OTHER knee!"
+  },
+  {
+   "key": "tam-1503qbr",
+   "mood": "casual, playful",
+   "say": "Doors have got people behind them, deciding. Windows just let you get on with it."
+  },
+  {
+   "key": "tam-135ynrn",
+   "mood": "casual, playful",
+   "say": "Go on. Give it a wallop. That's how I started."
+  },
+  {
+   "key": "tam-17rvqep",
+   "mood": "shy, softly",
+   "say": "Me? With a register? ...Would I, though?"
+  },
+  {
+   "key": "tam-lcklrx",
+   "mood": "grinning, excited",
+   "say": "It was out of tune BEFORE. Now it's got character."
+  },
+  {
+   "key": "tam-1cb131d",
+   "mood": "grinning, excited",
+   "say": "Licensed! Me! I can sing in the BATH! I can sing in the magistrate's bath!"
+  },
+  {
+   "key": "tam-1x1uqid",
+   "mood": "casual, playful",
+   "say": "Dunno. Go somewhere. I always go somewhere. That's the... that's the thing I do."
+  },
+  {
+   "key": "tam-116mg3l",
+   "mood": "shy, softly",
+   "say": "You're doing it Oddlot's way."
+  },
+  {
+   "key": "tam-1mef1bm",
+   "mood": "shy, softly",
+   "say": "Yeah. Yeah. I would, actually. I'd really, really like that."
+  },
+  {
+   "key": "tam-rxy53b",
+   "mood": "casual, playful",
+   "say": "Oi! What are you doing over there, being POETIC? There's one slice left, and the duchess is looking at it."
+  }
+ ],
+ "odette-1": [
+  {
+   "key": "odette-194w2kq",
+   "mood": "gently, graciously",
+   "say": "Good evening. Forgive the entrance. One must be INVITED in, and there was nobody at the door."
+  },
+  {
+   "key": "odette-m7rtuz",
+   "mood": "bashful, softly",
+   "say": "How very kind. I have brought my own cup."
+  },
+  {
+   "key": "odette-144h7ac",
+   "mood": "gently, graciously",
+   "say": "I once knew a man who stirred his soup that way every night for a wager."
+  },
+  {
+   "key": "odette-jz6pqr",
+   "mood": "gently, graciously",
+   "say": "He became very young, and then there was a crib."
+  },
+  {
+   "key": "odette-gvy07a",
+   "mood": "gently, graciously",
+   "say": "A door."
+  },
+  {
+   "key": "odette-u5vuv7",
+   "mood": "delighted",
+   "say": "Oh, a SOCIETY! Shall there be minutes?"
+  },
+  {
+   "key": "odette-14glgv8",
+   "mood": "gently, graciously",
+   "say": "Mine has a tea stain. I begged its pardon also."
+  },
+  {
+   "key": "odette-e7v8ic",
+   "mood": "bashful, softly",
+   "say": "I am afraid I am no use at that. I have not been warm since my own funeral. But I do have a great many shawls."
+  },
+  {
+   "key": "odette-teklvp",
+   "mood": "gently, graciously",
+   "say": "Three in the morning."
+  },
+  {
+   "key": "odette-u23ow8",
+   "mood": "gently, graciously",
+   "say": "I have been awake for all of them."
+  },
+  {
+   "key": "odette-zvw0te",
+   "mood": "wistful",
+   "say": "I have had a great many friends by correspondence. They write less and less, and then it is their grandchildren."
+  },
+  {
+   "key": "odette-1m9a8as",
+   "mood": "gently, graciously",
+   "say": "The night has always been kind to me. I have asked it to be kind to you."
+  },
+  {
+   "key": "odette-byyki9",
+   "mood": "delighted",
+   "say": "Oh, I do wish I could faint. It used to be so easy."
+  },
+  {
+   "key": "odette-ogftpc",
+   "mood": "gently, graciously",
+   "say": "I have waited two hundred years. I can certainly wait a week."
+  },
+  {
+   "key": "odette-8f3hd0",
+   "mood": "delighted",
+   "say": "You found it! Do come in. I so rarely get to be the one who says it."
+  },
+  {
+   "key": "odette-1g9tkxa",
+   "mood": "gently, graciously",
+   "say": "I shall teach you wards. I am something of an authority. I have been on the wrong side of a great many."
+  },
+  {
+   "key": "odette-cm2sx9",
+   "mood": "gently, graciously",
+   "say": "People will tell you that a ward is a wall. I can tell you what it is like to stand outside one, in the snow, looking at a supper."
+  },
+  {
+   "key": "odette-i1ixud",
+   "mood": "bashful, softly",
+   "say": "I had stood by that gate for three terms before I came through it. One gets out of the way of being expected."
+  },
+  {
+   "key": "odette-p8po02",
+   "mood": "gently, graciously",
+   "say": "Oh, heaps. They get old, you know. It is nobody's fault."
+  },
+  {
+   "key": "odette-gfj584",
+   "mood": "bashful, softly",
+   "say": "It is a sock. It has rather got away from me."
+  },
+  {
+   "key": "odette-tqfwn4",
+   "mood": "delighted",
+   "say": "Now. The first thing is to find where the moon is getting in, and to be polite to it."
+  },
+  {
+   "key": "odette-1egcsp8",
+   "mood": "delighted",
+   "say": "It goes up! And then it goes DOWN! Whoever thought of it must be so proud!"
+  }
+ ],
+ "odette-2": [
+  {
+   "key": "odette-jt28ta",
+   "mood": "gently, graciously",
+   "say": "In my day one had forty buttons and a maid called Prudence."
+  },
+  {
+   "key": "odette-tquht8",
+   "mood": "wistful",
+   "say": "They have got the colour wrong, I think. I think that it was pinker. I used to be quite sure."
+  },
+  {
+   "key": "odette-wtryn6",
+   "mood": "bashful, softly",
+   "say": "I have not said that aloud since the year of the comet. I was afraid that I should find it was gone."
+  },
+  {
+   "key": "odette-3my6d9",
+   "mood": "gently, graciously",
+   "say": "A hundred and eighty-five years. It was a Tuesday. If I had known, I should have paid more attention."
+  },
+  {
+   "key": "odette-1czw8h0",
+   "mood": "gently, graciously",
+   "say": "You are kind. But it isn't really a thing that keeps in a picture."
+  },
+  {
+   "key": "odette-ac89cp",
+   "mood": "gently, graciously",
+   "say": "That is why I came to night school, you know. There is a ward, in the old books. A DAYLIGHT ward. One needs a certificate even to be shown the page."
+  },
+  {
+   "key": "odette-edd0wo",
+   "mood": "delighted",
+   "say": "So! I have to pass. And therefore you do too, for I should hate to do it without you. Home, and candles!"
+  },
+  {
+   "key": "odette-i3tmpx",
+   "mood": "bashful, softly",
+   "say": "I thought that perhaps... wards are all footwork, really. One keeps a distance, and one minds the corners. It is exactly like a waltz."
+  },
+  {
+   "key": "odette-183yrlv",
+   "mood": "bashful, softly",
+   "say": "That isn't true. I just wanted to ask you to dance, and I had two hundred years to think of an excuse, and that was the best one."
+  },
+  {
+   "key": "odette-jcr2ck",
+   "mood": "bashful, softly",
+   "say": "Oh."
+  },
+  {
+   "key": "odette-ih777s",
+   "mood": "delighted",
+   "say": "Oh, that is DREADFUL. Your elbow! Prudence would have had you out of the house. Do it again."
+  },
+  {
+   "key": "odette-12joq5m",
+   "mood": "bashful, softly",
+   "say": "You're warm. I had forgotten that it... comes off on one."
+  },
+  {
+   "key": "odette-14c1sji",
+   "mood": "wistful",
+   "say": "I ought to say this, it's only honest. They all go, you see. Everybody does, and I stay, and I mind the grave. I had decided not to do it any more. I had DECIDED."
+  },
+  {
+   "key": "odette-14wey1a",
+   "mood": "wistful",
+   "say": "I did. I said that in front of EVERYONE."
+  },
+  {
+   "key": "odette-kgdkak",
+   "mood": "bashful, softly",
+   "say": "How very inconvenient of me."
+  },
+  {
+   "key": "odette-ujkesw",
+   "mood": "delighted",
+   "say": "That is precisely what Prudence would have said. She ran off with a balloonist."
+  },
+  {
+   "key": "odette-14rwlnl",
+   "mood": "gently, graciously",
+   "say": "There is a moment. About ten to six. It's quite safe, if one is quick. The sky goes the colour of the inside of a shell, and then I have to go in."
+  },
+  {
+   "key": "odette-1vmk4zd",
+   "mood": "gently, graciously",
+   "say": "I've watched ten minutes of every morning for a hundred and eighty-five years. I have never seen how it ENDS."
+  },
+  {
+   "key": "odette-abhxtj",
+   "mood": "bashful, softly",
+   "say": "I used to think that it was the sun I missed. But I've been thinking about who I should like to be standing next to. And I find that I had it the wrong way about."
+  },
+  {
+   "key": "odette-1yo4p75",
+   "mood": "bashful, softly",
+   "say": "You must not say things like that at ten to six. I haven't TIME to faint."
+  },
+  {
+   "key": "odette-o5cw71",
+   "mood": "delighted",
+   "say": "It is pinker. I was right. Oh, I was right!"
+  },
+  {
+   "key": "odette-561fhx",
+   "mood": "gently, graciously",
+   "say": "Do you know, I believe that I am."
+  }
+ ],
+ "odette-3": [
+  {
+   "key": "odette-16oo5uk",
+   "mood": "delighted",
+   "say": "Safe! Shut the curtains! Now, since we're both so very awake... shall we work?"
+  },
+  {
+   "key": "odette-1nh9fe8",
+   "mood": "delighted",
+   "say": "I have finished the sock! It is a blanket. I have decided to be pleased."
+  },
+  {
+   "key": "odette-1bm7y14",
+   "mood": "bashful, softly",
+   "say": "You are MUCH better at the elbow."
+  },
+  {
+   "key": "odette-1h4zr42",
+   "mood": "delighted",
+   "say": "Oh! Well! It began, as these things so often do, with a borrowed ham."
+  },
+  {
+   "key": "odette-196cpv1",
+   "mood": "gently, graciously",
+   "say": "How kind. People do so often take the desk by the radiator, and I am not one."
+  },
+  {
+   "key": "odette-1d51icl",
+   "mood": "delighted",
+   "say": "I have sharpened you a pencil. I got rather interested, and it is now very short."
+  },
+  {
+   "key": "odette-1qaeb3e",
+   "mood": "gently, graciously",
+   "say": "Do tell me if I hum. It will be something from an opera that has since burned down."
+  },
+  {
+   "key": "odette-1l6don7",
+   "mood": "bashful, softly",
+   "say": "I have been looking forward to this since last Monday. I have such a great deal of time to look forward in."
+  },
+  {
+   "key": "odette-118croq",
+   "mood": "gently, graciously",
+   "say": "I am so sorry. I cannot think how that happened. Do you see the end anywhere?"
+  },
+  {
+   "key": "odette-16464td",
+   "mood": "delighted",
+   "say": "You are very gallant. It suits you. It is rather the shape of a hat."
+  },
+  {
+   "key": "odette-1wpxf4l",
+   "mood": "gently, graciously",
+   "say": "And there was a poet in that one. He wrote eleven odes to my neck. I thought it a little on the nose."
+  },
+  {
+   "key": "odette-hqz8ar",
+   "mood": "delighted",
+   "say": "They were APPALLING. He rhymed \"throat\" with \"goat\". I have kept them all."
+  },
+  {
+   "key": "odette-cry902",
+   "mood": "wistful",
+   "say": "I'd rather not practise that one. If you don't mind."
+  },
+  {
+   "key": "odette-1qmqbfe",
+   "mood": "scandalised",
+   "say": "They have said that nobody LAUGHED! In my own century! We did nothing else! Prudence once laughed so hard that she put out a candle with her nose!"
+  },
+  {
+   "key": "odette-xxmx9h",
+   "mood": "delighted",
+   "say": "I shall write a FOOTNOTE. I shall sign it \"eyewitness\"."
+  },
+  {
+   "key": "odette-gxfwe7",
+   "mood": "gently, graciously",
+   "say": "I must go in. It is ten to six."
+  },
+  {
+   "key": "odette-32rd6u",
+   "mood": "wistful",
+   "say": "Suppose that it isn't how I remember? I've been so fond of it."
+  },
+  {
+   "key": "odette-v0pnge",
+   "mood": "bashful, softly",
+   "say": "You do know what you're asking? I'm not at all a TEMPORARY person."
+  },
+  {
+   "key": "odette-12izdcw",
+   "mood": "bashful, softly",
+   "say": "Then... yes. Oh, yes. Quickly, take my hand. Mind the corners."
+  },
+  {
+   "key": "odette-rxug5r",
+   "mood": "delighted",
+   "say": "It's TUESDAY."
+  }
+ ],
+ "pell-1": [
+  {
+   "key": "pell-1f6ckh5",
+   "mood": "cold, exact",
+   "say": "Professor. I am sorry to interrupt. No, I am not. Pell, Board of Certification."
+  },
+  {
+   "key": "pell-pwvi4a",
+   "mood": "cold, exact",
+   "say": "Five students. The Board heats this building, lights it, and pays you to be awake in it, for FIVE students. At the day college we should call that a corridor."
+  },
+  {
+   "key": "pell-154af3k",
+   "mood": "cold, exact",
+   "say": "Then let us be fair. Five candidates sit the Certificate in four weeks. If five pass, evening classes continue. If one fails, I turn off the lamps."
+  },
+  {
+   "key": "pell-1uy5o6c",
+   "mood": "cold, exact",
+   "say": "Good evening. Your urn is making a noise."
+  },
+  {
+   "key": "pell-96g5x",
+   "mood": "cold, exact",
+   "say": "Candidates. One paper of theory. Four practicals. You may not confer. You may not weep on the parchment, as it affects the ink."
+  },
+  {
+   "key": "pell-17gksbe",
+   "mood": "cold, exact",
+   "say": "You may turn over your papers."
+  },
+  {
+   "key": "pell-1n80xck",
+   "mood": "cold, exact",
+   "say": "Pens down. Wands down. Miss Nightingale, PLEASE come down."
+  },
+  {
+   "key": "pell-l7pmt1",
+   "mood": "cold, exact",
+   "say": "Passed."
+  },
+  {
+   "key": "pell-1urg9lb",
+   "mood": "cold, exact",
+   "say": "A narrow door, but it is a door. Fenwick, passed. Vane, passed. Rook, passed, to the relief of the magistrate. Nightingale, passed, in a remarkable hand."
+  },
+  {
+   "key": "pell-1u6skas",
+   "mood": "cold, exact",
+   "say": "Passed. With merit."
+  },
+  {
+   "key": "pell-mhw174",
+   "mood": "cold, exact",
+   "say": "Fenwick, passed. Vane, passed. Rook, passed, to the relief of the magistrate. Nightingale, passed, in a remarkable hand."
+  },
+  {
+   "key": "pell-1l5suvk",
+   "mood": "cold, exact",
+   "say": "I have marked this paper twice, because I did not believe it the first time."
+  },
+  {
+   "key": "pell-l6kksm",
+   "mood": "softening",
+   "say": "Passed. With distinction. I have given four of those in twenty years. The other three had tutors."
+  },
+  {
+   "key": "pell-21pqma",
+   "mood": "cold, exact",
+   "say": "Five of five. It appears that I shall have to go on heating that building."
+  },
+  {
+   "key": "pell-106z08i",
+   "mood": "softening",
+   "say": "I did my own certificate at night, you know. I was a coalman. One tends not to mention it."
+  },
+  {
+   "key": "pell-1ls8dna",
+   "mood": "cold, exact",
+   "say": "Not yet."
+  },
+  {
+   "key": "pell-lxk5xb",
+   "mood": "cold, exact",
+   "say": "The other four have passed. I said that if one failed, I would turn off the lamps."
+  },
+  {
+   "key": "pell-1flzk6f",
+   "mood": "cold, exact",
+   "say": "There is a provision for one resit. Seven days. I have never been asked for it by four people who did not need it."
+  },
+  {
+   "key": "pell-gzzxcb",
+   "mood": "cold, exact",
+   "say": "Do not waste them."
+  },
+  {
+   "key": "pell-4lqjhw",
+   "mood": "cold, exact",
+   "say": "I am here about the, ah. Offers. Three guilds telegraphed. They read the results as they came out."
+  },
+  {
+   "key": "pell-1fajsy",
+   "mood": "cold, exact",
+   "say": "I am sorry. I find that I am. Not yet."
+  }
+ ]
+}
