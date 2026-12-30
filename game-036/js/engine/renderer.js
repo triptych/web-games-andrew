@@ -90,14 +90,17 @@ export class Renderer {
         if (now < (this.hold || 0)) return;
         // Time allowed for a frame, by how sharp the picture already is. A small one may run long before it
         // gives up more detail; a large one must keep pace. The menu's choice shifts the whole scale.
-        const tall = this.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1.5), allow = (n) => { if (this.still) return this.taste ? 34 : 24; const r = tall * STEPS[n]; return (r > 560 ? 17.3 : r > 470 ? 18.5 : r > 390 ? 22 : 27) * [0.82, 1, 1.6][this.taste]; };
+        const tall = this.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1.5), allow = (n) => { if (this.still) return this.seated && this.taste < 2 ? 24 : this.taste ? 34 : 24; /* seated, the sea and sky are the show: keep them moving */ const r = tall * STEPS[n]; return (r > 560 ? 17.3 : r > 470 ? 18.5 : r > 390 ? 22 : 27) * [0.82, 1, 1.6][this.taste]; };
+        // Come to rest: go straight to the largest size the measured time allows, in one change.
+        if (this.still && !this.settled) { this.settled = true; let n = STEPS.length - 1; while (n > this.step && (this.cost * (0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2) > allow(n) * 0.95 || STEPS[n] > this.maxScale + 0.01)) n--; if (n > this.step) { this.cost *= 0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2; this.step = n; this.scale = STEPS[n]; this.hold = now + 900; return; } }
+        if (!this.still) { this.settled = false; this.usual = (this.usual ?? this.step) + (this.step - (this.usual ?? this.step)) * 0.002; }      // the size of the last half minute or so
         let to = this.step;
         if (this.cost > allow(to)) {
             to--;
             // Fell straight back: that size is too much for this place. Leave it be for a while.
             if (!this.still && now - (this.rose || -1e9) < 9000) this.wait = Math.min(60000, (this.wait || 12000) * 2);
             this.calm = now + (this.still ? 5000 : to < 2 ? 2500 : this.wait || 6000);
-        } else if (to < STEPS.length - 1 && now > (this.calm || 0)) {
+        } else if (to < STEPS.length - 1 && now > (this.calm || 0) && (this.still || to + 1 <= this.usual + 1.2)) {
             // Judge the next size by its own limit, and by what it would cost (part of a frame does not scale).
             const grow = 0.3 + 0.7 * (STEPS[to + 1] / STEPS[to]) ** 2;
             if (this.cost * grow < allow(to + 1) * 0.92) { if (!this.easy) this.easy = now; if (now - this.easy > (this.still ? 500 : 2500)) { to++; this.rose = now; } } else this.easy = 0;

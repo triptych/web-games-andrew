@@ -41,11 +41,13 @@ const MAP_S = MAP_N / (LAND_HALF * 2);
 export function compileMesh(m) {
     const nv = m.verts.length, nt = m.tris.length;
     const pos = new Float32Array(nv * 3), sway = new Float32Array(nv);
+    const vn = m.verts.some((v) => v[4] !== undefined) ? new Float32Array(nv * 3) : null;      // directions out of a crown's middle
     let cx = 0, cy = 0, cz = 0, hasSway = false;
     for (let i = 0; i < nv; i++) {
         const v = m.verts[i];
         pos[i * 3] = v[0]; pos[i * 3 + 1] = v[1]; pos[i * 3 + 2] = v[2];
         if (v[3]) { sway[i] = v[3]; hasSway = true; }
+        if (vn && v[4] !== undefined) { vn[i * 3] = v[4]; vn[i * 3 + 1] = v[5]; vn[i * 3 + 2] = v[6]; }
         cx += v[0]; cy += v[1]; cz += v[2];
     }
     cx /= nv || 1; cy /= nv || 1; cz /= nv || 1;
@@ -65,7 +67,7 @@ export function compileMesh(m) {
         col[t] = q(k[0]) | (q(k[1]) << 8) | (q(k[2]) << 16);
         mat[t] = mt ?? m.mat ?? 0;
     }
-    return { pos, sway: hasSway ? sway : null, idx, nrm, col, mat, cx, cy, cz, r, nv, nt };
+    return { vn, pos, sway: hasSway ? sway : null, idx, nrm, col, mat, cx, cy, cz, r, nv, nt };
 }
 
 /** Four packed colours, weighted by position between them. */
@@ -106,7 +108,7 @@ export class Raster {
     _alloc(n) {
         const g = (T, old) => { const a = new T(n); if (old) a.set(old); return a; };
         this.tCol = g(Uint32Array, this.tCol); this.tMat = g(Uint8Array, this.tMat);
-        this.tSun = g(Float32Array, this.tSun); this.tLamp = g(Float32Array, this.tLamp); this.tAmb = g(Float32Array, this.tAmb);
+        this.tSun = g(Float32Array, this.tSun); this.tLamp = g(Float32Array, this.tLamp); this.tGX = g(Float32Array, this.tGX); this.tGY = g(Float32Array, this.tGY); this.tAmb = g(Float32Array, this.tAmb);
         this.cap = n;
     }
 
@@ -194,7 +196,7 @@ export class Raster {
         }
         // Rotate the sun into the mesh's space instead of rotating every normal.
         const L = this.env.sun, lx = L[0] * c - L[2] * n, ly = L[1], lz = L[0] * n + L[2] * c;
-        const { idx, nrm, col, mat } = m, rows = this.y1 - this.y0, wide = this.W;
+        const { idx, nrm, col, mat, vn } = m, rows = this.y1 - this.y0, wide = this.W;
         for (let t = 0, j = 0; t < m.nt; t++, j += 3) {
             const a = idx[j], b = idx[j + 1], d = idx[j + 2];
             const za = VZ[a], zb = VZ[b], zd = VZ[d];
@@ -222,6 +224,12 @@ export class Raster {
             else this.tSun[k] = l > 0 ? l * sun : 0;
             this.tAmb[k] = 0.8 + 0.2 * ny;
             this.tLamp[k] = this.lamp;
+            this.tGX[k] = this.tGY[k] = 0;
+            if (mt === MAT.LEAF && vn !== null && ia && ib && id) {
+                // Light runs smoothly across a crown: work it out at the corners and store how it changes over the screen.
+                const f1 = (q) => ((vn[q] * lx + vn[q + 1] * ly + vn[q + 2] * lz) * 0.5 + 0.46) * sun, x0 = SX[a], y0 = SY[a], ux = SX[b] - x0, uy = SY[b] - y0, wx1 = SX[d] - x0, wy1 = SY[d] - y0, ar = ux * wy1 - uy * wx1;
+                if (ar > 0.5 || ar < -0.5) { const s0 = f1(a * 3), p = f1(b * 3) - s0, q = f1(d * 3) - s0, gx = (p * wy1 - q * uy) / ar, gy = (q * ux - p * wx1) / ar; this.tGX[k] = gx; this.tGY[k] = gy; this.tSun[k] = s0 - gx * x0 - gy * y0; this.tAmb[k] = 0.92; }
+            }
             this.nt++;
         }
     }
@@ -361,6 +369,8 @@ export class Raster {
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night * 0.0062, cover = env.cover, fogK = env.fogK, clx = env.t * 0.605 + env.sun[0] * 60 + env.skyX, clz = env.t * 0.3025 + env.sun[2] * 60 + env.skyZ, near = env.inside || env.under ? 20 : 0;
         let shade = 1, last = -9;
+        const fine = 560 / this.H, calm = this.H < 420 ? 0.55 + (this.H - 200) * 0.002 : 1;      // a small picture cannot hold fine detail: use less of it
+
         for (let o = row + x; x < xe; x++, o++) {
             // On an unbroken surface only one pixel in four is worked out (even column, even row); _fillIn()
             // blends the rest from those. Anything beside an edge is always worked out for itself.
@@ -383,8 +393,8 @@ export class Raster {
                 sun = (light[k] * w0 + light[k1] * w1 + light[k2] * w2 + light[k3] * w3) * 0.0000168;
                 if (night > 0) q0 = (glow[k] * w0 + glow[k1] * w1 + glow[k2] * w2 + glow[k3] * w3) * 0.0039 * night;
                 const n = NOISE[((wx * 31) & NOISE_MASK) | (((wz * 31) & NOISE_MASK) << NOISE_SHIFT)], t = kind[(((v + 0.5 + n * 0.8) | 0) * MAP_N + ((u + 0.5 - n * 0.8) | 0))] << 16;
-                const g = d < 4.5 ? DETAIL0[t | ((wx * 100) & 255) | (((wz * 100) & 255) << 8)] : d < 9 ? DETAIL1[t | ((wx * 50) & 255) | (((wz * 50) & 255) << 8)] : DETAIL2[t | ((wx * 25) & 255) | (((wz * 25) & 255) << 8)];
-                const m = NOISE[((wx * 3.1 + n) & NOISE_MASK) | (((wz * 3.1 + n) & NOISE_MASK) << NOISE_SHIFT)], h = 1 + g * (d < 9 ? 1 : (15 - d) * 0.167) + m * 0.09;
+                const fd = d * fine, g = fd < 4.5 ? DETAIL0[t | ((wx * 100) & 255) | (((wz * 100) & 255) << 8)] : fd < 9 ? DETAIL1[t | ((wx * 50) & 255) | (((wz * 50) & 255) << 8)] : DETAIL2[t | ((wx * 25) & 255) | (((wz * 25) & 255) << 8)];
+                const m = NOISE[((wx * 3.1 + n) & NOISE_MASK) | (((wz * 3.1 + n) & NOISE_MASK) << NOISE_SHIFT)], h = 1 + g * calm * (d < 9 ? 1 : (15 - d) * 0.167) + m * 0.09;
                 pr *= h; pg *= h; pb *= h;
             } else {
                 // Farther off, pushing the lookup about with noise turns the map's squares into ragged
@@ -394,7 +404,7 @@ export class Raster {
                 const n1 = NOISE[((wx * 4.3 + n0 * 2.5) & NOISE_MASK) | (((wz * 4.3 + nb * 2.5) & NOISE_MASK) << NOISE_SHIFT)];
                 const u = (wx + n0 * 0.62 + n1 * 0.3 + LAND_HALF) * MAP_S, v = (wz + nb * 0.62 - n1 * 0.3 + LAND_HALF) * MAP_S;
                 const k = u >= 0 && v >= 0 && u < MAP_N && v < MAP_N ? (v | 0) * MAP_N + (u | 0) : 0, p = alb[k];
-                const gr = 1 + (d < 60 ? (n0 * 0.16 + n1 * 0.1) * (1 - d / 60) : 0) + n1 * 0.07;
+                const gr = 1 + (d < 60 ? (n0 * 0.16 + n1 * 0.1) * calm * (1 - d / 60) : 0) + n1 * 0.07;
                 pr = (p & 255) * gr; pg = ((p >> 8) & 255) * gr; pb = ((p >> 16) & 255) * gr; sun = light[k] * 0.0043; if (night > 0) q0 = glow[k] * night;
             }
             // Cloud shadows are broad: one lookup serves four pixels.
@@ -407,7 +417,7 @@ export class Raster {
     }
 
     _things(row, x, xe, bx, by, bz) {
-        const { out, zb, ib, tCol, tMat, tSun, tAmb, tLamp, f, cx, cy, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this;
+        const { out, zb, ib, tCol, tMat, tSun, tAmb, tLamp, tGX, tGY, f, cx, cy, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this;
         const W = this.W, y = row / W, inner = y > 0 && y < this.y1 - this.y0 - 1;
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night, cover = env.cover, fogK = env.fogK, T = env.t, near = env.inside || env.under ? 20 : 0;
@@ -426,6 +436,7 @@ export class Raster {
             const sX = (x + 0.5 - hw) / f, id = ib[o], d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wy = cy + by * d, wz = cz + (bz + Rz * sX) * d;
             const mt = tMat[id], col = tCol[id], amb = tAmb[id];
             let r = col & 255, g = (col >> 8) & 255, b = (col >> 16) & 255, sun = tSun[id];
+            if (mt === 2) { sun += tGX[id] * (x + 0.5) + tGY[id] * (y + 0.5); if (sun < 0) sun = 0; else if (sun > 1.05) sun = 1.05; }
             if (mt === 2 || mt === 11) {
                 const n0 = d < 34 ? NOISE[((wx * 27 + wy * 11) & NOISE_MASK) | (((wz * 27 - wy * 19) & NOISE_MASK) << NOISE_SHIFT)] : 0;
                 const n1 = NOISE[((wx * 9 + wy * 4 + n0 * 2) & NOISE_MASK) | (((wz * 9 - wy * 5 - n0 * 2) & NOISE_MASK) << NOISE_SHIFT)];
@@ -452,18 +463,18 @@ export class Raster {
             } else if (mt === 4) {
                 // Running water. The land remembers how far downstream and how far from the middle each spot is,
                 // so the current runs unbroken round bends and the banks are smooth however coarse the mesh.
-                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land, half = r * 0.01 + 0.05, still = b > 1; let steep = 0, sunny = 0.5, off = 0, bed = 0, al = wx, ac = wz;
+                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land, half = r * 0.01 + 0.05, still = b > 1; let steep = 0, grain = 1, sunny = 0.5, off = 0, bed = 0, al = wx, ac = wz;
                 if (!still && u > 0 && v > 0 && i < L.HN - 1 && j < L.HN - 1) {
                     const p = u - i, q = v - j, k = j * L.HN + i, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q, R = L.run, D = L.side, F = L.fall; steep = F[k] * w0 + F[k + 1] * w1 + F[k + L.HN] * w2 + F[k + L.HN + 1] * w3; ac = D[k] * w0 + D[k + 1] * w1 + D[k + L.HN] * w2 + D[k + L.HN + 1] * w3;
                     const lo = Math.min(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]), hi = Math.max(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]); al = hi - lo < 4 ? R[k] * w0 + R[k + 1] * w1 + R[k + L.HN] * w2 + R[k + L.HN + 1] * w3 : R[k];
-                    const bk = ((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0); off = (ac < 0 ? -ac : ac) / half; bed = L.alb[bk]; sunny = L.light[bk] * 0.0043;
+                    const bk = ((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0); off = (ac < 0 ? -ac : ac) / half; const mu = u * MAP_S - 0.5, mv = v * MAP_S - 0.5, mi = mu | 0, mj = mv | 0, mk = mj * MAP_N + mi; bed = mix4(L.alb[mk], L.alb[mk + 1], L.alb[mk + MAP_N], L.alb[mk + MAP_N + 1], mu - mi, mv - mj); if (d < 15) { const tl = L.kind[bk] << 16; grain = 1 + (d < 5 ? DETAIL0[tl | ((wx * 100) & 255) | (((wz * 100) & 255) << 8)] : DETAIL1[tl | ((wx * 50) & 255) | (((wz * 50) & 255) << 8)]) * (d < 9 ? 1 : (15 - d) * 0.167); } sunny = L.light[bk] * 0.0043;
                 }
                 const n1 = blend(NOISE, al * 2.2 - T * 9, ac * 11), n2 = blend(NOISE, al * 5 - T * 15, ac * 17 + 40), lr = AR + SR * 0.5, lg = AG + SG * 0.5, lb = AB + SB * 0.5;
                 let fo = steep > 0.05 ? (n1 + n2 * 0.7 - 0.7 + steep * 1.1) * steep * 0.9 : 0; fo = fo < 0 ? 0 : fo > 0.72 ? 0.72 : fo; const line = n1 + n2 * 0.6 > 0.62 ? (n1 + n2 * 0.6 - 0.62) * 0.4 : 0; fo += line > 0.17 ? 0.17 : line;
                 const e = off < 0.45 ? 0 : off > 1.05 ? 1 : (off - 0.45) / 0.6, see = still ? 0 : 0.16 + e * e * (3 - 2 * e) * 0.8, sk = (0.24 + n2 * 0.07 + n1 * 0.08) * (1 - e * 0.6);
                 r = 30 * lr; g = 76 * lg; b = 80 * lb;
                 r += (env.zenith[0] * 0.55 + env.horizon[0] * 0.45 - r) * sk; g += (env.zenith[1] * 0.55 + env.horizon[1] * 0.45 - g) * sk; b += (env.zenith[2] * 0.55 + env.horizon[2] * 0.45 - b) * sk;
-                const wetK = 0.62 + 0.36 * e, su = 0.5 + (sunny - 0.5) * e;
+                const wetK = (0.62 + 0.38 * e) * (1 + (grain - 1) * e), su = 0.5 + (sunny - 0.5) * e;
                 r += ((bed & 255) * (AR + SR * su) * wetK - r) * see; g += (((bed >> 8) & 255) * (AG + SG * su) * wetK - g) * see; b += (((bed >> 16) & 255) * (AB + SB * su) * wetK - b) * see;
                 fo *= 1 - e;
                 r += (lr * 190 - r) * fo; g += (lg * 196 - g) * fo; b += (lb * 200 - b) * fo;

@@ -72,10 +72,10 @@ export class World {
     _sites() {
         const { land } = this, P = (t, n) => this.point(t, n);
         const lib = this._site('library', P('library'), 9.5, 34), b = this._build(lib, S.buildLibrary(this.seed >>> 5));
-        Object.assign(lib, { floor: b.floor, lamps: b.lamps, door: lib.at(0, 9.6) });
+        Object.assign(lib, { mirror: b.mirror, floor: b.floor, lamps: b.lamps, door: lib.at(0, 9.6) });
         this.occluders.push([lib.x, lib.z, 6.2, 4.7, lib.rot, lib.y + 5.2]);
         const mus = this._site('museum', P('museum'), 11.5, 36), m = this._build(mus, S.buildMuseum(this.seed >>> 9));
-        Object.assign(mus, { floor: m.floor, lamps: m.lamps, door: mus.at(0, 11.6) });
+        Object.assign(mus, { piece: m.piece, floor: m.floor, lamps: m.lamps, door: mus.at(0, 11.6) });
         this.occluders.push([mus.x, mus.z, 7.2, 5.8, mus.rot, mus.y + 5.4]);
         const lh = this._site('lighthouse', P('lighthouse'), 10, 30), l = this._build(lh, S.buildLighthouse());
         Object.assign(lh, { light: l.light, door: lh.at(0, 6.4) });
@@ -277,14 +277,14 @@ export class World {
     /** Give each note its spot in the world: { x, z, y, title, text }. */
     _notes() {
         this.notes = [];
-        const pick = makeRng(this.seed + 1212), chosen = [...new Set(NOTES.map((n) => n.slot))].map((k) => { const l = NOTES.filter((n) => n.slot === k); return l[(pick() * l.length) | 0]; });
+        const pick = makeRng(this.seed + 1212), chosen = [...new Set(NOTES.map((n) => n.slot))].map((k) => { const l = NOTES.filter((n) => n.slot === k && (!n.piece || n.piece === this.sites.museum.piece)); return l[(pick() * l.length) | 0]; });
         for (const c of this.curios) this.notes.push({ x: c.x + Math.sin(c.rot) * 1.5, z: c.z + Math.cos(c.rot) * 1.5, y: c.y, title: CURIOS[c.name][0], text: CURIOS[c.name][1] });
         for (const n of chosen) {
             const s = n.site === 'cottage' ? this.cottage : this.sites[n.site]; if (!s) continue;
             if (n.hands) { const p = this.hands || this.cavePath[33]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
             if (n.site === 'cottage') { const [x, z] = this.cottage.at(...n.near); this.notes.push({ ...n, x, z, y: this.h(x, z) }); continue; }
             if (n.path) { const p = this.cavePath[n.path]; this.notes.push({ ...n, x: p.x, z: p.z, y: p.y }); continue; }
-            const [x, z] = s.at(...n.near); this.notes.push({ ...n, x, z, y: n.up ? s.y + n.up : n.site === 'pier' ? s.y : ['library', 'museum'].includes(n.site) ? s.y : this.h(x, z) });
+            const flip = n.site === 'library' && this.sites.library.mirror ? -1 : 1, [x, z] = s.at(n.near[0] * flip, n.near[1]); this.notes.push({ ...n, x, z, y: n.up ? s.y + n.up : n.site === 'pier' ? s.y : ['library', 'museum'].includes(n.site) ? s.y : this.h(x, z) });
         }
     }
 

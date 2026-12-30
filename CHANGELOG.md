@@ -192,6 +192,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Two places could stand on top of each other (stones in the garden, a camp without its logs). They now keep at least 38 m apart ([regions.js](game-036/js/world/regions.js)).
   - The cave wall still leaked on some islands. You now collide with the rock as it is drawn ([world.js](game-036/js/world/world.js)).
   - Outlines are sharper for the same time ([raster.js](game-036/js/engine/raster.js)), the picture sharpens when you stand still, and full HD keeps a steadier pace.
+  - Trees are lit smoothly instead of face by face, stream banks melt into the ground, and small pictures carry less noise.
+  - Sixteen curiosities instead of eight, three different centrepieces in the museum, and a library that is sometimes the other way round.
   - The same seed now grows a slightly different island: older saves keep their finds and begin again from the start of the walk.
 
  **Ink Against the Void** (game-193) v1.0.3: on a phone held sideways the party's HP was squeezed on the road; the marks are now one button there and the labels are short ([road.js](game-193/js/ui/road.js)). The Endless Scroll no longer says "Before you go" at every page, Anansi's goods use the full width on phones, a road with one or two rules says what they do, and a sheet with more below shows an arrow.

@@ -161,6 +161,7 @@ function request() {
     if (!cave || mouth) { world.fauna.emit(list, T, e, sky); if (sky.night > 0.15) { const c = world.sites.camp; for (let i = 0; i < 2; i++) list.push('flame' + (1 + ((T * 9 + i * 2) | 0) % 4), c.x, c.y + 0.05, c.z, (T * 3 | 0) + i * 1.7, 0.85 + Math.sin(T * 11 + i) * 0.12); } }
     itemManager.emit(list, T, e); collections.emit(list, e);
     renderer.sunlight(env.sun);
+    renderer.seated = !!player.bench;
     renderer.still = !started || quiet > 1;      // nobody is moving: spend the time on sharpness
     renderer.draw(eye, env, list, VIEW_FAR, !cave || mouth);
 }

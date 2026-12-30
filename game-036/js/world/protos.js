@@ -53,11 +53,11 @@ function tube(m, pts, radii, segs, colors, mt = MAT.ROCK) {
 function puff(m, x, y, z, r, detail, color, rng, squash = 0.82) {
     const b = buildBlob(r, detail, color, detail ? 0.17 : 0.1, rng);
     for (const t of b.tris) {
-        const cy = (b.verts[t[0]][1] + b.verts[t[1]][1] + b.verts[t[2]][1]) / 3 / r, k = 0.84 + cy * 0.22 + (rng() - 0.5) * 0.05;
+        const cy = (b.verts[t[0]][1] + b.verts[t[1]][1] + b.verts[t[2]][1]) / 3 / r, k = 0.95 + cy * 0.05 + (rng() - 0.5) * 0.02;
         t[3] = color.map((c) => c * k); t[4] = MAT.LEAF;
         const n = [0, 1, 2].map((q) => b.verts[t[0]][q] + b.verts[t[1]][q] + b.verts[t[2]][q]), l = Math.hypot(...n) || 1; t[5] = n.map((q) => q / l);
     }
-    for (const v of b.verts) v[1] *= squash;
+    for (const v of b.verts) { const l = Math.hypot(v[0], v[1], v[2]) || 1; v[3] = 0; v[4] = v[0] / l; v[5] = v[1] / l; v[6] = v[2] / l; v[1] *= squash; }
     mergeMesh(m, b, x, y, z);
 }
 
@@ -97,8 +97,9 @@ function pine(seed, lod) {
     for (let i = 0; i < tiers; i++) {
         const t = i / tiers, y0 = 2.7 + (H - 2.7) * t * 0.94, r = (1.95 * (1 - t) + 0.28) * (0.92 + rng() * 0.16), hh = (H - 1.4) / tiers * 1.75;
         const c = [44 + i * 3, 88 + i * 5, 56 + i * 2], apex = addVert(m, 0, y0 + hh, 0), under = addVert(m, 0, y0 + hh * 0.22, 0), ring = [], tw = rng() * 6;
-        for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (lod === 0 ? (k & 1 ? 0.7 : 1.05) + rng() * 0.12 : 0.86 + rng() * 0.28); ring.push(addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q)); }
-        for (let k = 0; k < segs; k++) { const j = (k + 1) % segs, s = 0.92 + rng() * 0.16; m.tris.push([apex, ring[j], ring[k], c.map((v) => v * s), MAT.LEAF], [under, ring[k], ring[j], c.map((v) => v * 0.8), MAT.LEAF]); }
+        for (let k = 0; k < segs; k++) { const a = k / segs * Math.PI * 2 + tw, q = r * (lod === 0 ? (k & 1 ? 0.7 : 1.05) + rng() * 0.12 : 0.86 + rng() * 0.28); const i0 = addVert(m, Math.cos(a) * q, y0 - 0.14 * r + (rng() - 0.5) * 0.14, Math.sin(a) * q); m.verts[i0].push(0, Math.cos(a) * 0.93, 0.36, Math.sin(a) * 0.93); ring.push(i0); }
+        m.verts[apex].push(0, 0, 1, 0); m.verts[under].push(0, 0, -0.6, 0);
+        for (let k = 0; k < segs; k++) { const j = (k + 1) % segs, s = 0.96 + rng() * 0.08; m.tris.push([apex, ring[j], ring[k], c.map((v) => v * s), MAT.LEAF], [under, ring[k], ring[j], c.map((v) => v * 0.8), MAT.LEAF]); }
     }
     return m;
 }
@@ -107,12 +108,12 @@ function cypress(seed, lod) {
     const rng = makeRng(seed), m = makeMesh(), N = [11, 8, 5][lod], K = [11, 8, 6][lod], C = [54, 94, 56], H = 5.4, prof = (t) => 0.8 * Math.sin(Math.PI * Math.min(1, 0.17 + t * 0.83)) ** 0.75 * (1 - t * 0.28);
     limb(m, [0, -0.3, 0], [0, 1.2, 0], 0.16, 0.12, [6, 4, 3][lod], [92, 74, 58]);
     // One tapering flame with a ragged surface. Every level of detail samples the same bumps, so it holds its shape.
-    const bump = (t, a) => 1 + 0.13 * Math.sin(a * 3 + t * 17 + seed) + 0.09 * Math.sin(a * 5 - t * 29 + seed * 2), at = (t, a, k = 1) => { const r = prof(t) * bump(t, a) * k; return [Math.cos(a) * r, 0.75 + t * H, Math.sin(a) * r]; };
-    let L = null; const lo = addVert(m, 0, 0.72, 0), hi = addVert(m, 0, 0.95 + H, 0);
+    const bump = (t, a) => 1 + 0.13 * Math.sin(a * 3 + t * 17 + seed) + 0.09 * Math.sin(a * 5 - t * 29 + seed * 2), at = (t, a, k = 1) => { const r = prof(t) * bump(t, a) * k; return [Math.cos(a) * r, 0.75 + t * H, Math.sin(a) * r, 0, Math.cos(a) * 0.95, 0.05 + t * 0.35, Math.sin(a) * 0.95]; };
+    let L = null; const lo = addVert(m, 0, 0.72, 0), hi = addVert(m, 0, 0.95 + H, 0); m.verts[lo].push(0, 0, -1, 0); m.verts[hi].push(0, 0, 1, 0);
     for (let i = 0; i <= N; i++) {
-        const t = i / N * 0.97, R = Array.from({ length: K }, (_, k) => addVert(m, ...at(t, (k + (i & 1) * 0.5) / K * 6.2832)));
+        const t = i / N * 0.97, R = Array.from({ length: K }, (_, k) => m.verts.push(at(t, (k + (i & 1) * 0.5) / K * 6.2832)) - 1);
         for (let k = 0; k < K; k++) {
-            const j = (k + 1) % K, a = (k + 0.5) / K * 6.2832, n = [Math.cos(a) * 0.94, 0.12 + t * 0.3, Math.sin(a) * 0.94], c = () => { const s = 0.84 + t * 0.2 + rng() * 0.13; return C.map((v) => v * s); };
+            const j = (k + 1) % K, a = (k + 0.5) / K * 6.2832, n = [Math.cos(a) * 0.94, 0.12 + t * 0.3, Math.sin(a) * 0.94], c = () => { const s = 0.92 + t * 0.1 + rng() * 0.04; return C.map((v) => v * s); };
             if (L) { if (i & 1) m.tris.push([L[k], R[k], L[j], c(), MAT.LEAF, n], [L[j], R[k], R[j], c(), MAT.LEAF, n]); else m.tris.push([L[k], R[j], L[j], c(), MAT.LEAF, n], [L[k], R[k], R[j], c(), MAT.LEAF, n]); } else m.tris.push([lo, R[k], R[j], c(), MAT.LEAF, [0, -1, 0]]);
             if (i === N) m.tris.push([hi, R[j], R[k], c(), MAT.LEAF, n]);
         }
@@ -235,7 +236,7 @@ for (let v = 1; v <= 4; v++) {
     }
     for (let v = 1; v <= 3; v++) {
         const m = makeMesh(), q = makeRng(40 + v);
-        for (let x = -1.4; x < 1.4; x += 0.7) { const h = 0.5 + q() * (v === 3 ? 2.4 : 1.4); for (let y = 0; y < h; y += 0.38) box(m, 0.725, 0.4, 0.6 - q() * 0.07, vary([170, 162, 138], q, 34), x + 0.35 + ((y / 0.38) & 1) * 0.16, y + 0.12, (q() - 0.5) * 0.05, MAT.ROCK); }
+        for (let x = -1.4; x < 1.4; x += 0.7) { const h = 0.5 + q() * (v === 3 ? 2.4 : 1.4); for (let y = 0; y < h; y += 0.38) box(m, 0.725, 0.4, 0.58 - q() * 0.02, vary([170, 162, 138], q, 34), x + 0.35 + ((y / 0.38) & 1) * 0.16, y + 0.12, (q() - 0.5) * 0.05, MAT.ROCK); }
         for (let i = 0; i < 4; i++) box(m, 0.4, 0.3, 0.36, vary([158, 152, 130], q, 26), (q() - 0.5) * 3, 0.1, 0.6 + q() * 0.6, MAT.ROCK, q() * 3);
         add('wall' + v, m);
     }
