@@ -260,6 +260,58 @@ if (!ONLY || ONLY === 'desktop') {
     });
     check(reach.length === 0, 'every bed and the pool can be walked to ' + reach.join(' '));
 
+    // ---- time and saves, checked on the store itself and then put back as it was
+    const saves = await page.evaluate(() => {
+        const w = window.__garden.grotto, KEY = 'garden.wellGarden';
+        w._store();
+        const kept = localStorage.getItem(KEY), out = {};
+        const put = (o) => { localStorage.setItem(KEY, typeof o === 'string' ? o : JSON.stringify(o)); w._load(); return w; };
+        const beds = (g, water) => w.plots.map(() => ({ g, w: water }));
+        const MIN = 60000, now = Date.now();
+        out.watered = put({ t: now - 31 * MIN, can: 5, bag: {}, plots: beds(0.05, 1) }).plots.every((p) => p.ripe) && w.awayRipe === 14;
+        out.dry = put({ t: now - 600 * MIN, can: 5, bag: {}, plots: beds(0.3, 0) }).plots.every((p) => Math.abs(p.g - 0.3) < 1e-6);
+        const q = put({ t: now - 3 * MIN, can: 5, bag: {}, plots: beds(0, 1) }).plots;
+        out.some = q[7].g > 0.3 && q[7].g < 0.6;
+        out.back = put({ t: now + 5000 * MIN, can: 3, bag: { glowcap: 9 }, plots: beds(0.4, 0.5) }).plots.every((p) => p.g === 0.4 && p.water === 0.5) && w.save.bag.glowcap === 9;
+        w._store();
+        out.backHeals = JSON.parse(localStorage.getItem(KEY)).t <= Date.now();
+        // a save as the first version wrote it
+        out.old = put({ t: now, can: 2, bag: { glowcap: 40, lumen: 3, fruit: 7, lichen: 1 }, total: 51, log: { intro: 1 }, plots: beds(0.5, 0) }).save.bag.glowcap === 40 && w.save.can === 2;
+        out.fewer = put({ t: now, can: 2, bag: {}, plots: [{ g: 0.77, w: 0 }] }).plots[0].g === 0.77;
+        let ok = true;
+        for (const junk of ['null', '7', '"x"', '[]', '{"t":"soon","can":"lots","bag":7,"log":[1],"plots":"no"}', '{"t":1e999,"can":-4,"bag":{"glowcap":-3,"lumen":"NaN"},"plots":[null,{"g":"a","w":9}]}', '{not json']) {
+            put(junk);
+            const s = w.save;
+            ok &&= Number.isFinite(s.t) && s.can >= 0 && s.can <= 5 && Object.values(s.bag).every((n) => Number.isInteger(n) && n >= 0) && !Array.isArray(s.log) && w.plots.every((p) => p.g >= 0 && p.g <= 1 && p.water >= 0 && p.water <= 1);
+        }
+        out.junk = ok;
+        // nothing in the store at all (blocked storage): the visit's garden stays in memory
+        put(kept);
+        const bag = JSON.stringify(w.save.bag);
+        w._store();
+        localStorage.removeItem(KEY);
+        w._load();
+        out.memory = JSON.stringify(w.save.bag) === bag;
+        put(kept);
+        // the tab asleep for ten minutes with you down here
+        const b = w.plots[8];
+        b.g = 0.1; b.water = 1; b.ripe = false;
+        w.lastNow -= 10 * MIN;
+        w.update(0.05, 0, window.__garden.camera, { night: 0 });
+        out.asleep = b.g > 0.7;
+        put(kept);
+        return out;
+    });
+    check(saves.watered, 'a bed watered before you leave is ready half an hour later, whatever it grows');
+    check(saves.dry, 'a dry one waits as it was');
+    check(saves.some, 'three minutes away brings a tree on part of the way');
+    check(saves.back && saves.backHeals, 'a clock put back costs nothing, and the next save puts the time right');
+    check(saves.old, 'an old save keeps its bag, its can and its beds');
+    check(saves.fewer, 'a save with fewer beds keeps the ones it has');
+    check(saves.junk, 'rubbish in the store never gives a broken garden');
+    check(saves.memory, 'with no storage the garden is remembered for the visit');
+    check(saves.asleep, 'the beds grow while the tab is asleep too');
+
     // ---- it is all kept
     const saved = await G('JSON.parse(localStorage.getItem("garden.wellGarden"))');
     check(saved && saved.bag.glowcap >= 2 && saved.bag.lumen >= 2 && saved.bag.fruit >= 3 && saved.bag.lichen >= 2, 'what you picked is saved');

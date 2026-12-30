@@ -4,8 +4,8 @@
 // shelf fungus, hanging vines, and a pool with a thread of waterfall and a few
 // glowing fish. It is a small garden you keep: fill your can at the pool, water
 // the beds and the plants drink and grow; when one is ready to pick, pick it.
-// What you gather is counted in the corner and kept between visits, and the
-// beds go on growing (for a while) while you are away.
+// What you gather is counted in the corner and kept between visits, and a bed you
+// watered before you left goes on growing, slowly, for half an hour while you are away.
 //
 // Its own scene, drawn by the garden's composer, walked with the garden's
 // controls. The cave itself is grotto-cave.js; the plants are grotto-flora.js.
@@ -28,7 +28,10 @@ export const CAN_MAX = 5;           // waterings in a full can
 export const REACH = 2.7;           // how near you must stand to tend a plant
 export const WATER_TIME = 36;       // seconds one watering keeps a plant drinking
 const SLIDE_T = 4.4, CLIMB_T = 3.8;
-const OFFLINE_MAX = 30 * 60;        // the beds grow for at most this long while you are away
+const SOAK = 30 * 60;               // how long a bed with a full watering keeps sipping while you are away...
+const SIP = 1 / 12;                 // ...and how fast it grows then, once the quick first drink is gone
+const GAP = 5;                      // a frame this late (seconds) means the tab was asleep: the beds sipped meanwhile
+const num = (v, d = 0) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
 /** What can be grown: how long it takes (seconds of being watered), what it yields, and how far back picking sets it. */
 export const KINDS = {
@@ -132,6 +135,10 @@ export class Grotto {
             onArrive: (r) => r?.then?.(),
         };
         this.world.nav = new NavGrid(this.world, 22);
+        // (saved as the tab is hidden, not as it closes: a hidden tab's clock has stopped, and the time since counts as away)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.inside) this._store();
+        });
         // beside the rope, turned a little to take in the garden (the rope itself would fill the view)
         this.spawn = { x: LAND.x + 1.25, z: LAND.z + 1.0, yaw: 0.3 };
         this._load();
@@ -616,8 +623,9 @@ export class Grotto {
     // ------------------------------------------------------------ saving
 
     _load() {
-        const s = store.get(SAVE_KEY, null);
-        this.save = {
+        // (with no storage to read, as in some private windows, this visit's garden is kept in memory)
+        const s = store.get(SAVE_KEY, null) ?? this.save;
+        const save = {
             t: Date.now(),
             can: CAN_MAX,
             bag: Object.fromEntries(KIND_KEYS.map((k) => [k, 0])),
@@ -625,31 +633,49 @@ export class Grotto {
             log: {},
             plots: null,
         };
+        const count = (v) => Math.max(0, Math.floor(num(v)));
+        this.save = save;
         if (s && typeof s === 'object') {
-            this.save.t = Number(s.t) || Date.now();
-            this.save.can = clamp(Math.round(Number(s.can) || 0), 0, CAN_MAX);
-            for (const k of KIND_KEYS) this.save.bag[k] = Math.max(0, Math.floor(Number(s.bag?.[k]) || 0));
-            this.save.total = Math.max(0, Math.floor(Number(s.total) || 0));
-            this.save.log = s.log && typeof s.log === 'object' ? s.log : {};
-            if (Array.isArray(s.plots) && s.plots.length === this.plots.length) {
+            save.t = num(s.t, save.t);
+            save.can = clamp(Math.round(num(s.can, CAN_MAX)), 0, CAN_MAX);
+            for (const k of KIND_KEYS) save.bag[k] = count(s.bag?.[k]);
+            save.total = count(s.total);
+            if (s.log && typeof s.log === 'object' && !Array.isArray(s.log)) save.log = s.log;
+            // bed by bed, so a save with more or fewer beds than there are now still keeps what it can
+            if (Array.isArray(s.plots)) {
                 this.plots.forEach((p, i) => {
-                    p.g = clamp(Number(s.plots[i]?.g) || 0, 0, 1);
-                    p.water = clamp(Number(s.plots[i]?.w) || 0, 0, 1);
+                    if (!s.plots[i]) return;
+                    p.g = clamp(num(s.plots[i].g), 0, 1);
+                    p.water = clamp(num(s.plots[i].w), 0, 1);
                 });
             }
         }
-        // the beds went on growing while you were away, as long as they had water
-        const away = clamp((Date.now() - this.save.t) / 1000, 0, OFFLINE_MAX);
+        for (const p of this.plots) p.ripe = p.g >= 1;
+        // the beds went on growing while you were away. (A clock put back since then counts as no time at all.)
+        this.awayRipe = this._pass((Date.now() - save.t) / 1000);
+        this.lastNow = Date.now();
+        for (const p of this.plots) this._showPlot(p, 0, true);
+        this._hud();
+    }
+
+    /**
+     * Time passes with nobody here. A watered bed takes its quick drink, then sips what soaked in: a full
+     * watering lasts it half an hour, which is enough to bring anything on to ripe. A dry bed waits.
+     * Returns how many came ready.
+     */
+    _pass(away) {
+        if (!(away > 0)) return 0;
+        let n = 0;
         for (const p of this.plots) {
-            if (p.g < 1 && away > 0) {
-                const drink = Math.min(away, p.water * WATER_TIME);
-                p.g = Math.min(1, p.g + drink / p.K.grow);
+            if (p.g < 1) {
+                const quick = Math.min(away, p.water * WATER_TIME);
+                const sip = Math.max(0, Math.min(away, SOAK * p.water) - quick);
+                p.g = Math.min(1, p.g + (quick + sip * SIP) / p.K.grow);
+                if (p.g >= 1) p.ripe = true, n++;
             }
             p.water = Math.max(0, p.water - away / WATER_TIME);
-            p.ripe = p.g >= 1;
-            this._showPlot(p, 0, true);
         }
-        this._hud();
+        return n;
     }
 
     _store() {
@@ -735,7 +761,13 @@ export class Grotto {
         if (!this.save.log.intro) {
             this.save.log.intro = 1;
             setTimeout(() => this.inside && this.env.ui?.hint(`Fill your can at the pool, water what is thirsty, and pick what is ready · ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} anything that glows · the rope behind you leads home`, 12000), 1800);
+        } else if (this.awayRipe > 0) {
+            setTimeout(() => this.inside && this._welcome(this.awayRipe), 1500);
         }
+    }
+
+    _welcome(n) {
+        this.env.ui?.hint(`While you were away, ${n === 1 ? 'a bed' : `${n} beds`} came ready to pick`, 6000);
     }
 
     /** Up the rope: walk to it first if you are away, then rise to the light. */
@@ -948,6 +980,13 @@ export class Grotto {
     update(dt, t, camera, sky) {
         if (!this.inside) return;
         this.camera = camera;
+        // no frame for a while: the tab was asleep, so the beds sipped as they do when you are away
+        const now = Date.now(), gap = (now - this.lastNow) / 1000;
+        this.lastNow = now;
+        if (gap > GAP) {
+            const n = this._pass(gap);
+            if (n) this._welcome(n);
+        }
         dt = Math.min(dt, 0.1);
         this.clock += dt;
         const clock = this.clock;
@@ -1169,7 +1208,7 @@ export class Grotto {
                 icon: K.icon,
                 kicker: drinking ? `Growing · ${pct}%` : `Thirsty · ${pct}%`,
                 title: K.name,
-                desc: drinking ? `It is drinking, and will keep growing for about ${Math.ceil(p.water * WATER_TIME)} more seconds.` : 'It grows only while it has water.',
+                desc: drinking ? `It is drinking, and will keep growing for about ${Math.ceil(p.water * WATER_TIME)} more seconds. If you leave, it goes on sipping for up to half an hour.` : 'It grows only while it has water. Water it before you leave, too: it will go on growing while you are away.',
                 cta: s.can > 0 ? 'Click to water it →' : 'Your can is empty: fill it at the pool',
                 accent: K.accent,
             };
