@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Lucky Tilt** (game-197) v1.2.0: cascades that grow, and machines that take as long as they should.
+  - **Cascades**: tokens that drop into a running chain now and then [line up where they land](game-197/js/sim/board.js), so far fewer swaps fizzle after one match.
+  - **Balance**: missions are tuned by [how many swaps a game takes](game-197/dev/bal.mjs), from about 15 on the first machine to the mid twenties on the last. Moon Mice no longer ends in seven. Ball runs stop paying for the next ball, magnets need a match and a rest, and bumpers clear their neighbours on every third ball hit.
+  - **On the table**: Silver Storm comes in four beats, one word at a time during a ball run, the scoreboard is never cut in half, and the toys' mouths no longer tear.
+  - **Fixed**: the flipper buttons on phones did nothing. The panel they are drawn on [took the touches](game-197/style.css); only taps on the table itself flipped.
+  - **Fixed**: on machines with banks, holes or letters the ball stopped for up to a second at a time during a run and the flippers went away. Nothing holds up a ball that is out any more.
+  - **Encore**: clear the last mission early and you can play on for score with every shot lit. A toy's show lights the cells it will touch before you commit, and the run card says what the ball can do for the mission.
+  - **Around it**: the three multipliers have names (ball power, playfield, end bonus), the toy's meal and the plunger are drawn beside the table, the machine card has two short halves, and losing shows how near you were.
+
 - **Island Walker** (game-036) v2.0.0: rebuilt around the walk itself, after a review that played it hard.
   - **Engine**: the painter's sort is gone. [raster.js](game-036/js/engine/raster.js) scan-converts into a depth buffer, then colours each pixel once, in [worker threads](game-036/js/engine/renderer.js) with adaptive resolution. Still plain JavaScript: no WebGL, no libraries. Open land views went from about 20–30 to 50–57 pictures a second on the same machine.
   - **The island**: [trails](game-036/js/world/land.js) join every place, buildings stand on level ground, streams cut their beds, and the hills have shelves to stroll on. A library and a museum you can walk into and look out of, a lighthouse with a stair to the gallery, a crystal cave, standing stones, a wreck, a pier, a camp.

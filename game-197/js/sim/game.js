@@ -12,7 +12,7 @@ export function newGame(id, seed = 1, { mod = null, day = null, coin = 0 } = {})
         mi: 0, prog: [], tilt: 0, tiltT: 0, phase: 'idle', balls: [], flip: null, run: null, shots: 0, peak: 0, bestRun: 0, bestShots: 0, matched: false, auto: false, turns: 0, events: [],
     };
     for (let i = 0; i < N; i++) {
-        if (isGad(G.map[i])) G.gads.push({ i, k: G.map[i], n: 0 });
+        if (isGad(G.map[i])) G.gads.push({ i, k: G.map[i], n: G.map[i] === 'M' ? m.coil || 0 : 0 });
         if (m.lamps?.[ry(i)][cx(i)] === 'o' && open(G, i)) G.lamps[i] = 0;
     }
     m.letters?.forEach(([c, r], n) => G.letters.push({ i: ix(c, r), ch: m.word[n], on: 0 }));
@@ -52,6 +52,12 @@ export function aimFor(G) {
     if (m.mode === 'plough') { let b = H - 1, k = -1; for (let r = 1; r < H; r++) { let q = 0; for (let c = 0; c < W; c++) for (const y of [r, r - 1]) if (G.cells[ix(c, y)]) q += G.cells[ix(c, y)].ice ? 3 : 1; if (q >= k) { k = q; b = r; } } return at((t, i) => ry(i) === b); }
     if (m.mode === 'fire') { const e = G.cells.findIndex((t) => t?.k === 'egg'); if (e >= 0) return at((t, i) => cx(i) === cx(e)); } return at((t, i) => Math.abs(cx(i) - 3) < 2 && ry(i) > 2 && ry(i) < H - 1);
 }
+/** The cells a show pointed at i will touch, as far as that can be known: the view lights them while the player chooses. */
+export function footprint(G, i) {
+    const t = G.cells[i], was = G.toy.aim; if (i < 0 || !t) return []; const all = (f) => { const o = []; for (let j = 0; j < N; j++) if (G.cells[j] && f(j)) o.push(j); return o; }, k = rule(G).mode;
+    if (k === 'eat' || k === 'party') return t.k ? [] : all((j) => !G.cells[j].k && G.cells[j].c === t.c); if (k === 'plough') { const b = Math.max(1, ry(i)); return all((j) => ry(j) === b || ry(j) === b - 1); } if (k === 'fire') { const y = Math.min(H - 2, ry(i)); return all((j) => ry(j) === y || ry(j) === y + 1 || cx(j) === cx(i)); }
+    G.toy.aim = i; const o = near(G, { lay: 3, drum: 9 }[k] || 1); G.toy.aim = was; return o;
+}
 /** The player's cue: the toy does its turn, pointed at a token. It costs nothing. */
 function perform(G, i) { G.toy.ready = false; G.toy.fed = 0; G.toy.aim = i; G.pending.push(rule(G).mode); const s = G.streak; resolve(G); G.streak = Math.max(s, G.streak); G.toy.aim = -1; settle(G, false); }
 
@@ -81,7 +87,8 @@ function missions(G) {
         any = true; const quick = add(G, hurry(G) * G.pfx), pts = add(G, SCORE.mission * (G.mi + 1) * G.pfx) + quick; emit(G, 'mission', { n: G.mi, name: M.name, pts, quick }); G.miT = 0; G.mi++; M = m.missions[G.mi]; G.prog = M ? M.goals.map((g) => (g.k === 'lamps' ? Object.values(G.lamps).filter(Boolean).length : 0)) : [];
         if (M) { G.swaps += 2; charge(G, 25); emit(G, 'next', { n: G.mi, name: M.name }); }
     }
-    if (any && G.mi >= m.missions.length) { lastCall(G); return true; }
+    // with balls or swaps to spare the player chooses: last call now, or play on for score with every shot lit
+    if (any && G.mi >= m.missions.length) { if (G.ball < BALLS || G.swaps > 3) { G.encore = 'ask'; emit(G, 'encore', {}); return false; } lastCall(G); return true; }
     return false;
 }
 /** Every mission done: each swap left over turns a token into something loud, and they all go off. */
@@ -97,7 +104,7 @@ function settle(G, turn) {
     if (turn) {
         const m = rule(G); G.turns++; G.miT = (G.miT || 0) + 1; if (G.pfxT > 0 && --G.pfxT === 0) { G.pfx = 1; emit(G, 'pfx'); }
         if (++G.tiltT >= 5) { G.tiltT = 0; G.tilt = Math.max(0, G.tilt - 1); }
-        for (const t of G.tables) t.cd = Math.max(0, t.cd - 1);
+        for (const t of G.tables) t.cd = Math.max(0, t.cd - 1); for (const g of G.gads) if (g.cd) g.cd--;
         for (const k of G.reset.splice(0)) { for (const g of G.gads) if (g.k === k) g.n = 0; emit(G, 'reset', { k }); }
         if (m.ice && G.turns % 2 === 0) { const f = G.cells.filter((t) => t?.ice).length; if (f < 9) for (const i of choose(G, 1, (j) => ry(j) > 2)) { G.cells[i].ice = 1; emit(G, 'freeze', { i }); } }
         if (m.silver && G.turns % m.silver === 0) morph(G, choose(G, 1).map((i) => [i, 'silver']), 'rain');
@@ -114,6 +121,7 @@ function settle(G, turn) {
 function ballOver(G) {
     const pts = add(G, G.bonus * G.bonusX), m = rule(G), again = G.extra > 0; if (again) G.extra--; else G.ball++;
     emit(G, 'ballend', { bonus: G.bonus, x: G.bonusX, pts, again, last: G.ball > BALLS }); G.bonus = 0; G.bonusX = 1; G.pfx = 1; G.pfxT = 0; G.streak = 0; G.tilt = 0;
+    if (G.ball > BALLS && G.encore) { G.ball = BALLS; lastCall(G); return; }
     if (G.ball > BALLS) { G.phase = 'lost'; emit(G, 'lost', {}); return; }
     G.swaps = m.swaps + (G.coin || 0); emit(G, 'ballup', { ball: G.ball, again });
 }
@@ -122,7 +130,7 @@ function ballOver(G) {
 const no = (why) => ({ ok: false, why });
 export function act(G, c) {
     if (c.t === 'match') return theMatch(G);
-    if (G.phase !== 'idle') return no('');
+    if (G.phase !== 'idle') return no(''); if (G.encore === 'ask' && c.t !== 'lastcall') G.encore = 'on';
     if (c.t === 'swap') {
         const a = c.a, b = jump(G, a, c.b), A = G.cells[a], B = G.cells[b]; if (G.swaps <= 0) return no('Pull the plunger!');
         if (!A || !B || (b === c.b && Math.abs(cx(a) - cx(b)) + Math.abs(ry(a) - ry(b)) !== 1)) return no('');
@@ -134,6 +142,7 @@ export function act(G, c) {
         if (two) { G.chain = 0; G.combo = 0; G.called = 0; together(G, a, b); fall(G); resolve(G, true); } else resolve(G);
         settle(G, true); return { ok: true };
     }
+    if (c.t === 'lastcall') { if (!G.encore) return no(''); lastCall(G); return { ok: true }; } if (c.t === 'encore') { if (!G.encore) return no(''); G.encore = 'on'; boost(G, 1, 6); return { ok: true }; }
     if (c.t === 'show') { if (!G.toy.ready) return no(`${rule(G).toy.name} is still hungry.`); perform(G, c.i >= 0 && G.cells[c.i] ? c.i : aimFor(G)); return { ok: true }; }
     if (c.t === 'fire') {
         const t = G.cells[c.a]; if (G.swaps <= 0) return no('Pull the plunger!'); if (!t?.sp || t.ice || t.sp === 'silver') return no('');
@@ -146,8 +155,9 @@ export function act(G, c) {
     }
     if (c.t === 'magnet') {
         const g = gadget(G, c.i); if (g?.k !== 'M') return no(''); if (g.n < 4) return no(`Match beside it ${4 - g.n} more time${g.n < 3 ? 's' : ''}.`);
-        g.n = 0; const L = around(c.i, true).filter((i) => { const t = G.cells[i]; return t && !t.k && t.sp !== 'silver'; }), n = {}; for (const i of L) n[G.cells[i].c] = (n[G.cells[i].c] || 0) + 1; const col = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
-        note(G, 'magnet'); emit(G, 'magnet', { i: c.i, c: col }); morph(G, L.map((i) => [i, undefined, col]), 'magnet'); G.focus = L; const s = G.streak; resolve(G); G.streak = Math.max(s, G.streak); settle(G, false); return { ok: true };
+        if (g.cd) return no(`The coil is hot. Ready in ${g.cd} swap${g.cd > 1 ? 's' : ''}.`);
+        g.n = 0; g.cd = 3; const L = around(c.i, true).filter((i) => { const t = G.cells[i]; return t && !t.k && t.sp !== 'silver'; }), n = {}; for (const i of L) n[G.cells[i].c] = (n[G.cells[i].c] || 0) + 1; const col = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+        note(G, 'magnet'); emit(G, 'magnet', { i: c.i, c: col }); morph(G, L.map((i) => [i, undefined, col]), 'magnet'); G.focus = L; const s = G.streak; G.pulled = true; resolve(G); G.pulled = false; G.streak = Math.max(s, G.streak); settle(G, false); return { ok: true };
     }
     if (c.t === 'nudge') {
         G.tilt++; G.tiltT = 0; if (G.tilt >= 3) { G.tilt = 0; G.swaps = Math.max(0, G.swaps - 3); G.pfx = 1; G.pfxT = 0; G.streak = 0; emit(G, 'tilt', {}); settle(G, false); return { ok: true }; }
