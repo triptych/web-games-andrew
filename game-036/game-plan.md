@@ -2,7 +2,7 @@
 
 **Genre:** First-person walking simulator
 **Engine:** None: a software 3D rasterizer written for this game (vanilla HTML, CSS and JS modules, no WebGL)
-**Status:** v2.0.0
+**Status:** v2.0.1
 
 ## Concept
 
@@ -74,7 +74,7 @@ birds and drips on top, footsteps by surface, and slow music that rests for long
 ## Saving
 
 [save.js](js/game/save.js) keeps only what the walker did: seed, position, hour, pack, what is on the shelves, the map so
-far. Everything else is rebuilt from the seed. Saves from v1 keep what was found and shelved, but the same seed now grows a
+far. Everything else is rebuilt from the seed. Saves from before v2.0.1 keep what was found and shelved, but the same seed now grows a
 different island, so the walk begins again from its start and the map is blank.
 
 ## Testing

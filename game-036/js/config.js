@@ -1,7 +1,7 @@
 // ============================================================
 // Island Walker — configuration
 // ============================================================
-export const VERSION = '2.0.0';
+export const VERSION = '2.0.1';
 
 export const ISLAND_RADIUS = 260;
 export const FOV = 62 * Math.PI / 180;      // vertical
