@@ -2559,6 +2559,7 @@ async function boot() {
         if ((sky.midnight || fireworksPending) && !below && !diving) {
             fireworksPending = false;
             fireworks.start();
+            if (entered && !intro) ui.hint(sky.midnight ? 'Midnight · look up' : 'Fireworks · look up', 5000);
         }
         if (below && roomKind === 'hut') {
             hut.update(dt, t, !!trip);

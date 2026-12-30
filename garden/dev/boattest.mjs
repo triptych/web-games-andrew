@@ -1,17 +1,20 @@
 /**
- * boattest.mjs — the flying rowboat, in real Chromium.
+ * boattest.mjs — the flying rowboat and the midnight fireworks, in real Chromium.
  *
  * Boat: moored clear of the dock with its rope to the bollard; a click walks you
  * over and boards; the circuit clears every tree, tower and mast by a good margin,
  * keeps near the coast and never jerks; a drag looks about without ending the
  * ride; a tap (and Esc, and a tap in the cut scene) does what it says, from any
  * part of the circuit; travelling by the map while aloft gets you there; you are
- * always left on the dock with the walking back. Desktop, then a phone (390×844, touch).
+ * always left on the dock with the walking back. Fireworks: ?fireworks starts a
+ * show at once, every shell bursts, no more points are uploaded than were written,
+ * the show ends, and with reduced motion nothing strobes. Desktop, then a phone
+ * (390×844, touch).
  *
  *   python3 -m http.server 8077            # from the REPO ROOT
  *   node garden/dev/boattest.mjs
  *
- * Env: BASE, THREE_PKG, PW_CHROMIUM_PATH (see browsertest.mjs), ONLY=boat|phone.
+ * Env: BASE, THREE_PKG, PW_CHROMIUM_PATH (see browsertest.mjs), ONLY=boat|fireworks|phone.
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -251,6 +254,72 @@ async function boat() {
     await browser.close();
 }
 
+async function fireworks() {
+    for (const calm of [false, true]) {
+        console.log(calm ? 'the fireworks, reduced motion' : 'the fireworks');
+        const { page } = await open({ width: 1000, height: 640 }, '&fireworks', calm ? { reducedMotion: 'reduce' } : {});
+        check(await page.evaluate(() => /look up/.test(document.getElementById('hint').textContent) || window.__garden.fireworks.time > 1), '?fireworks starts the show');
+        const r = await page.evaluate(() => {
+            const F = window.__garden.fireworks;
+            F.stop();
+            F.start();
+            const out = { shells: F.queue.length, booms: 0, launches: 0, types: new Set(), strobes: 0, t: 0 };
+            const mock = (n) => { const f = F.audio[n]; F.audio[n] = () => out[n === 'fireworkBoom' ? 'booms' : 'launches']++; return () => (F.audio[n] = f); };
+            const undo = [mock('fireworkBoom'), mock('fireworkLaunch')];
+            const emit = F.emit;
+            F.emit = function (x, y, z, o = {}) {
+                const i = this.cursor;
+                emit.call(this, x, y, z, o);
+                if (this.geo.attributes.aKind.array[i] === 2) out.strobes++;
+            };
+            const burst = F._burst;
+            F._burst = function (s) { out.types.add(s.type); out.sideways = Math.abs(this.side.y); burst.call(this, s); };
+            const step = F.update;
+            for (; out.t < 90 && F.active; out.t += 1 / 30) step.call(F, 1 / 30, 600);
+            delete F.emit;
+            delete F._burst;
+            undo.forEach((f) => f());
+            // what one ordinary frame sends to the GPU
+            const a = F.geo.attributes.position;
+            a.clearUpdateRanges();
+            F.emit(0, 50, 0, {});
+            F.emit(0, 50, 0, {});
+            step.call(F, 1e-3, 600);
+            out.sent = a.updateRanges.reduce((n, q) => n + q.count, 0) / 3;
+            return { ...out, types: [...out.types], glow: F.glow };
+        });
+        check(r.booms === r.shells && r.launches === r.shells && r.shells > 25, `every one of ${r.shells} shells goes up and bursts`);
+        check(r.t > 25 && r.t < 50 && r.types.length >= 5 && r.types.includes('willow'), `the show runs ${r.t.toFixed(0)} s, with ${r.types.length} kinds of shell`);
+        check(r.sent === 2, 'only the points that changed are sent to the GPU');
+        check(calm ? r.strobes === 0 : r.strobes > 0, calm ? 'nothing strobes' : 'the silver ones glitter');
+        if (!calm) {
+            // a heart, a star and a willow over the island, from the dock
+            await page.evaluate(() => {
+                const g = window.__garden, F = g.fireworks;
+                g.sky.setTime(0.97);
+                g.controls.teleport(g.layout.spawn.x, g.layout.spawn.z, 0);
+                g.controls.pitch = 0.25;
+                window.step = F.update.bind(F);
+                F.update = () => window.step(1e-4, 600);
+            });
+            await frames(page, 4);
+            await page.evaluate(() => {
+                const F = window.__garden.fireworks;
+                F.start();
+                F.stop();
+                [['heart', -45], ['star', 5], ['willow', 50]].forEach(([type, lat]) => {
+                    F._launch({ finale: false, lat });
+                    Object.assign(F.rockets.at(-1), { type, rise: 2 });
+                });
+                for (let i = 0; i < 88; i++) window.step(1 / 30, 600);
+            });
+            await frames(page, 2);
+            await shot(page, 'boat3-fireworks');
+        }
+        await browser.close();
+    }
+}
+
 async function phone() {
     console.log('phone 390x844, touch');
     const { page } = await open({ width: 390, height: 844 }, '', { hasTouch: true, isMobile: true });
@@ -268,6 +337,7 @@ async function phone() {
 try {
     const only = process.env.ONLY;
     if (!only || only === 'boat') await boat();
+    if (!only || only === 'fireworks') await fireworks();
     if (!only || only === 'phone') await phone();
     if (errors.length) throw new Error('errors:\n' + errors.join('\n'));
     console.log('PASS');
