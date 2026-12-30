@@ -18,3 +18,14 @@ filtered by the branch) and check `merged`.
 
 This happened once: a fix for game-127 was pushed to its branch a few minutes after PR #304 was merged, so it never
 reached `main` and had to be moved to a new PR.
+
+## Commits: atomic, and never breaking
+
+- **One complete change per commit**, with its test where it has one. Don't mix unrelated changes, and don't commit
+  work in progress or checkpoints: leave unfinished work uncommitted.
+- **Never commit a breaking change.** At every commit the game loads and its tests pass. Run them before committing.
+- **Test the combined result before pushing.** When several branches or agents are merged, passing separately is not
+  enough: merge them in a separate worktree, run the tests of everything they touch there, and only then push.
+- If a test already failed before your change, say so and show that it fails the same way without it.
+- **Keep a PR in draft until all of this holds.** The owner merges quickly, so a PR marked ready must be safe to merge.
+- These rules apply to subagents too: put them in their instructions.
