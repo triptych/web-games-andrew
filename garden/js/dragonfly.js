@@ -198,6 +198,7 @@ export class Dragonfly {
         this.wiggle = 0;
         this.perched = false;
         this.night = 0;
+        this.calm = false;     // reduced motion: long hovers, wings barely blurred, no tricks of its own accord
         this.scaleK = 1;
         this.extraRoll = 0;    // a trick's own turn on top of the banking
         this.extraPitch = 0;
@@ -323,10 +324,10 @@ export class Dragonfly {
     /** Wings, tail, glow and the happy wiggle. */
     animate(dt, t, speed = 0) {
         // the wings beat far too fast to see, so they are drawn at a slow, readable beat with a wide sweep
-        this.flap += dt * (this.perched ? 0 : 34 + speed * 2);
+        this.flap += dt * (this.perched ? 0 : this.calm ? 9 : 34 + speed * 2);
         for (const w of this.wings) {
             const ph = this.flap + (w.hind ? 0 : 1.6);
-            const sweep = this.perched ? -0.08 : Math.sin(ph) * 0.55 + 0.1;
+            const sweep = this.perched ? -0.08 : Math.sin(ph) * (this.calm ? 0.2 : 0.55) + 0.1;
             w.pivot.rotation.z = w.side * sweep;
             w.pivot.rotation.x = this.perched ? 0 : Math.cos(ph) * 0.15;
         }
@@ -350,7 +351,7 @@ export class Dragonfly {
     beside(camera, dt, t, rand, out) {
         this.nextDart -= dt;
         if (this.nextDart <= 0) {
-            this.nextDart = 1.8 + rand() * 3.5;
+            this.nextDart = (this.calm ? 9 : 1.8) + rand() * 3.5;
             // most darts stay on the right of your view, sometimes it nips across to the left
             const side = rand() < 0.22 ? -1 : 1;
             this.offset.set(side * (0.45 + rand() * 0.6), -0.38 + rand() * 0.42, 1.25 + rand() * 0.95);

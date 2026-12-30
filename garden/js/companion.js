@@ -84,6 +84,7 @@ export class Companion {
         mem.moodAt = now;
         this.mem = mem;
         this.earned = new Set(T.earned(mem));   // special things to wear it already has
+        this.still = matchMedia('(prefers-reduced-motion: reduce)');
         this.save();
 
         this.df = new Dragonfly();
@@ -117,6 +118,8 @@ export class Companion {
         this.said = new Set();       // remarks made once a visit (nightfall, the weather...)
         this.clock = 0;
         this.aim = new THREE.Vector3();
+        this.camWas = new THREE.Vector3();
+        this.camScene = null;
         this.fox = o.fox || null;
         this.foxSeen = null;
         this.info = null;
@@ -582,7 +585,7 @@ export class Companion {
         this.greeted = true;
         this._discover(T.PLACE_BY_ID.dock, false);
         this.save();
-        this.df.startTrick('loop');
+        if (!this.still.matches) this.df.startTrick('loop');
         const touch = matchMedia('(pointer: coarse)').matches;
         this.say(`${m.name}! What a lovely name. I’ll stay close and show you things as we find them. ${touch ? 'Tap me, or my picture in the corner,' : 'Click me, or my picture in the corner (or press K),'} for hints, news, snacks and a lift anywhere we’ve been.`, [
             { label: 'What’s new?', fn: () => this.talk('news') },
@@ -595,7 +598,7 @@ export class Companion {
         const sinceNews = this.news.find((n) => n.kind === 'since');
         const text = T.greeting(this.name, this.mem, Date.now(), { night: this.info?.night ?? 0, weather: this.info?.weather, news: sinceNews?.text });
         const acts = sinceNews?.game ? this._gameActs(sinceNews.game) : [{ label: 'What’s new?', fn: () => this.talk('news') }];
-        this.df.startTrick('loop');
+        if (!this.still.matches) this.df.startTrick('loop');
         if (this.mem.chat !== 'hush' || sinceNews) this.say(text, acts, { chirp: 'happy' });
     }
 
@@ -670,7 +673,7 @@ export class Companion {
             here = p?.id || null;
             if (p && !m.places[p.id]) {
                 this._discover(p);
-                this.df.startTrick('zip');
+                if (!this.still.matches) this.df.startTrick('zip');
             }
         } else {
             const sp = this._spokeAt(info.zone);
@@ -828,7 +831,7 @@ export class Companion {
             this.say(T.CHATTER.cantTravel, [], { log: false, chirp: 'sad' });
             return false;
         }
-        this.df.startTrick('zip');
+        if (!this.still.matches) this.df.startTrick('zip');
         const label = dest.game ? dest.game.title : dest.spoke ? dest.spoke.genre.name : dest.place.name;
         const hi = summoned ? 'You called me from your Pocket Garden! ' : '';
         this.say(`${hi}${pick(T.CHATTER.travel, this.rand)} To ${label}!`, [], { log: false, chirp: 'happy', ms: summoned ? 5000 : 3500 });
@@ -851,6 +854,14 @@ export class Companion {
         if (this.active) this.activeFor += dt;
         if (this.active && !wasActive) this.activeFor = 0;
         df.night = info.night;
+        df.calm = this.still.matches;
+        // on anything fast (the cart, the winged boat, the galleon) it is carried along with you: on its own wings
+        // it would be left behind, and pop back beside you every second
+        const moved = tmpA.copy(cam.position).sub(this.camWas);
+        const far = moved.length(), quick = far / Math.max(dt, 1e-3);
+        if (this.camScene === info.scene && quick > 9 && far < 6 && this.mode === 'follow') df.pos.addScaledVector(moved, Math.min(1, (quick - 9) / 4));
+        this.camWas.copy(cam.position);
+        this.camScene = info.scene;
 
         // memory: time together, mood that fades, saved now and then
         if (this.active && m.met) {
