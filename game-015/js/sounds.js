@@ -7,19 +7,37 @@ let masterGain = null;
 let _enabled   = true;
 
 export function initAudio() {
-    if (audioCtx) return;
-    audioCtx   = new (window.AudioContext || window.webkitAudioContext)();
-    masterGain = audioCtx.createGain();
-    masterGain.gain.value = 0.2;
-    masterGain.connect(audioCtx.destination);
+    if (!audioCtx) {
+        try {
+            audioCtx   = new (window.AudioContext || window.webkitAudioContext)();
+            masterGain = audioCtx.createGain();
+            masterGain.gain.value = 0.2;
+            masterGain.connect(audioCtx.destination);
+        } catch {
+            audioCtx   = null;
+            masterGain = null;
+            return;
+        }
+    }
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+    }
 }
 
 export function setSoundEnabled(val) { _enabled = val; }
 export function isSoundEnabled()     { return _enabled; }
 export function toggleSound()        { _enabled = !_enabled; return _enabled; }
 
+function _ensureReady() {
+    if (!_enabled || !audioCtx) return false;
+    if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+    }
+    return true;
+}
+
 function _osc(type, freq, duration, vol = 0.3, startDelay = 0) {
-    if (!_enabled || !audioCtx) return;
+    if (!_ensureReady()) return;
     const osc  = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     const t    = audioCtx.currentTime + startDelay;
@@ -34,7 +52,7 @@ function _osc(type, freq, duration, vol = 0.3, startDelay = 0) {
 }
 
 function _sweep(type, freqStart, freqEnd, duration, vol = 0.3, startDelay = 0) {
-    if (!_enabled || !audioCtx) return;
+    if (!_ensureReady()) return;
     const osc  = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     const t    = audioCtx.currentTime + startDelay;

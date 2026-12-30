@@ -1,717 +1,606 @@
-/**
- * ui.js — All HUD, stat bars, action buttons, and overlays for Tamagoji.
- * Call initUI(k) once per scene.
- */
+// ============================================================
+// Tamagoji v2.0.0 — Pure DOM UI Controller (zero Kaplay)
+// ============================================================
 
-import { state }  from './state.js';
+import { state } from './state.js';
 import { events } from './events.js';
+import { SPECIES, FOODS, PLAY_ACTIONS, EGG_PRICE } from './config.js';
 import {
-    GAME_WIDTH, GAME_HEIGHT, COLORS,
-    STAT_BAR_START_Y, ACTION_BAR_Y, ACTION_BTN_SIZE,
-    FOOD_TYPES, INTERACTION_TYPES, PET_SPECIES,
-} from './config.js';
-import { emoji } from './emoji.js';
-
-let k;
-
-// Persistent label/entity references for live updates
-let _goldLabel;
-let _moodLabel;
-let _stageLabel;
-let _statBars = {};    // { hunger, happy, energy, health } → { bg, fill, label }
-let _petLabel;
-let _reactionLabel;
-let _actionButtons = [];
-let _menuOverlay   = null;
+    playUiClick,
+    playFeed,
+    playHappy,
+    playHatch,
+    playStageUp,
+    playSad,
+    playDeath,
+    playEggGet,
+    playSleep,
+    playBath,
+    toggleSound,
+    isSoundEnabled,
+} from './sounds.js';
 
 const STAT_DEFS = [
-    { key: 'hunger', emoji: '🍔', colorKey: 'hunger' },
-    { key: 'happy',  emoji: '😊', colorKey: 'happy'  },
-    { key: 'energy', emoji: '⚡', colorKey: 'energy' },
-    { key: 'health', emoji: '❤️', colorKey: 'health' },
+    { key: 'hunger', label: 'Hunger',    emoji: '🍔' },
+    { key: 'happy',  label: 'Happiness', emoji: '😊' },
+    { key: 'energy', label: 'Energy',    emoji: '⚡' },
+    { key: 'health', label: 'Health',    emoji: '❤️' },
 ];
 
-const BAR_W      = GAME_WIDTH - 80;
-const BAR_H      = 16;
-const BAR_LEFT_X = 40;
-const BAR_SPACING = 36;
+const MOOD_LABELS = {
+    happy:   'Happy',
+    content: 'Content',
+    hungry:  'Hungry',
+    tired:   'Tired',
+    sad:     'Sad',
+    sick:    'Sick',
+};
 
-export function initUI(kaplay) {
-    k = kaplay;
-    _buildBackground();
-    _buildPetDisplay();
-    _buildStatBars();
-    _buildActionBar();
-    _buildTopHUD();
-    _subscribeEvents();
+const STAGE_LABELS = {
+    egg:   'Egg',
+    baby:  'Baby',
+    child: 'Child',
+    teen:  'Teen',
+    adult: 'Adult',
+};
+
+let _selectedSpeciesIdx = 0;
+let _lastFocusedEl = null;
+let _toastTimer = null;
+let _statRefs = {};
+let _els = {};
+let _initialized = false;
+
+function _$(id) {
+    return document.getElementById(id);
 }
 
-// ---- Background ----
-
-function _buildBackground() {
-    k.add([
-        k.pos(0, 0),
-        k.rect(GAME_WIDTH, GAME_HEIGHT),
-        k.color(...COLORS.bg),
-        k.z(0),
-    ]);
-
-    // Top gradient band
-    k.add([
-        k.pos(0, 0),
-        k.rect(GAME_WIDTH, 80),
-        k.color(...COLORS.bgCard),
-        k.z(1),
-    ]);
-
-    // Bottom card
-    k.add([
-        k.pos(0, 410),
-        k.rect(GAME_WIDTH, GAME_HEIGHT - 410),
-        k.color(...COLORS.bgCard),
-        k.z(1),
-    ]);
-
-    // Separator line
-    k.add([
-        k.pos(0, 410),
-        k.rect(GAME_WIDTH, 2),
-        k.color(...COLORS.accent),
-        k.z(2),
-    ]);
+export function getSelectedSpeciesIdx() {
+    return _selectedSpeciesIdx;
 }
 
-// ---- Top HUD ----
+export function initUI() {
+    if (_initialized) return;
+    _initialized = true;
 
-function _buildTopHUD() {
-    // Title
-    k.add([
-        k.pos(GAME_WIDTH / 2, 22),
-        k.text('TAMAGOJI', { size: 22 }),
-        k.color(...COLORS.accent),
-        k.anchor('center'),
-        k.z(10),
-    ]);
-
-    // Gold
-    _goldLabel = k.add([
-        k.pos(GAME_WIDTH - 16, 16),
-        k.text(`🪙 ${state.gold}`, { size: 14 }),
-        k.color(...COLORS.gold),
-        k.anchor('topright'),
-        k.z(10),
-    ]);
-
-    // Stage label
-    _stageLabel = k.add([
-        k.pos(16, 16),
-        k.text(_stageText(), { size: 12 }),
-        k.color(...COLORS.textDim),
-        k.anchor('topleft'),
-        k.z(10),
-    ]);
-
-    // Mood label
-    _moodLabel = k.add([
-        k.pos(GAME_WIDTH / 2, 52),
-        k.text(_moodText(), { size: 14 }),
-        k.color(...COLORS.text),
-        k.anchor('center'),
-        k.z(10),
-    ]);
-}
-
-function _stageText() {
-    const s = state.stage;
-    const map = { none: '', egg: 'EGG', baby: 'BABY', child: 'CHILD', teen: 'TEEN', adult: 'ADULT' };
-    return `${state.petName}  ·  ${map[s] || s.toUpperCase()}`;
-}
-
-function _moodText() {
-    const moodMap = {
-        happy:   '😄 Happy!',
-        content: '😊 Content',
-        sad:     '😢 Sad...',
-        hungry:  '😩 Hungry!',
-        tired:   '😴 Tired...',
-        sick:    '🤒 Sick!',
+    _els = {
+        splash:         _$('screen-splash'),
+        speciesGrid:    _$('species-grid'),
+        speciesPreview: _$('species-preview'),
+        game:           _$('screen-game'),
+        hudName:        _$('hud-name'),
+        hudStage:       _$('hud-stage'),
+        goldVal:        _$('gold-val'),
+        btnMute:        _$('btn-mute'),
+        petMood:        _$('pet-mood'),
+        petSprite:      _$('pet-sprite'),
+        petReaction:    _$('pet-reaction'),
+        toast:          _$('toast'),
+        statsPanel:     _$('stats-panel'),
+        actionBar:      _$('action-bar'),
+        gameover:       _$('screen-gameover'),
+        gameoverMsg:    _$('gameover-msg'),
+        drawerBackdrop: _$('drawer-backdrop'),
+        drawer:         _$('drawer'),
+        drawerTitle:    _$('drawer-title'),
+        drawerClose:    _$('drawer-close'),
+        drawerBody:     _$('drawer-body'),
     };
-    return moodMap[state.mood] || '😊 Content';
+
+    _renderSpeciesGrid();
+    _renderStatsPanel();
+    _bindActionBar();
+    _bindDrawerClose();
+    _bindStateEvents();
+    syncMuteButton();
 }
 
-// ---- Pet display ----
+// ---- Splash Screen ----
 
-function _buildPetDisplay() {
-    // Pet area background circle
-    k.add([
-        k.pos(GAME_WIDTH / 2, 240),
-        k.circle(130),
-        k.color(...COLORS.bgCard),
-        k.anchor('center'),
-        k.z(2),
-    ]);
+function _renderSpeciesGrid() {
+    const grid = _els.speciesGrid;
+    if (!grid) return;
+    grid.innerHTML = '';
 
-    // Pet emoji label (very large)
-    _petLabel = k.add([
-        k.pos(GAME_WIDTH / 2, 240),
-        emoji(k, state.petEmoji, { size: 96 }),
-        k.anchor('center'),
-        k.z(5),
-    ]);
+    SPECIES.forEach((sp, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'species-card';
+        btn.setAttribute('role', 'radio');
+        btn.setAttribute('aria-checked', String(idx === _selectedSpeciesIdx));
+        btn.dataset.speciesIdx = String(idx);
+        btn.style.setProperty('--species-tint', sp.tint);
 
-    // Reaction floating emoji
-    _reactionLabel = k.add([
-        k.pos(GAME_WIDTH / 2 + 80, 185),
-        emoji(k, '', { size: 36 }),
-        k.anchor('center'),
-        k.opacity(1),
-        k.z(6),
-    ]);
+        const egg = document.createElement('span');
+        egg.className = 'species-egg';
+        egg.textContent = sp.egg;
 
-    // Idle bounce animation
-    let t = 0;
-    _petLabel.onUpdate(() => {
-        t += k.dt();
-        _petLabel.pos = k.vec2(GAME_WIDTH / 2, 240 + Math.sin(t * 2) * 6);
-        _petLabel.text = state.petEmoji;
+        const name = document.createElement('span');
+        name.className = 'species-name';
+        name.textContent = sp.name;
 
-        // Reaction bubble
-        if (state.reactionEmoji) {
-            _reactionLabel.text    = state.reactionEmoji;
-            _reactionLabel.opacity = Math.min(1, state.reactionTimer);
+        btn.append(egg, name);
+        btn.addEventListener('click', () => {
+            _selectedSpeciesIdx = idx;
+            playUiClick();
+            _updateSpeciesSelection();
+        });
+        grid.appendChild(btn);
+    });
+
+    _updateSpeciesSelection();
+}
+
+function _updateSpeciesSelection() {
+    if (_els.speciesGrid) {
+        const cards = _els.speciesGrid.querySelectorAll('[role="radio"]');
+        cards.forEach((card, idx) => {
+            const selected = idx === _selectedSpeciesIdx;
+            card.setAttribute('aria-checked', String(selected));
+            card.classList.toggle('is-selected', selected);
+        });
+    }
+
+    const preview = _els.speciesPreview;
+    if (preview) {
+        const sp = SPECIES[_selectedSpeciesIdx] || SPECIES[0];
+        preview.textContent = `${sp.egg} ${sp.name} — ${sp.baby} ${sp.child} ${sp.teen} ${sp.adult}`;
+        preview.style.setProperty('--species-tint', sp.tint);
+    }
+}
+
+export function showSplash() {
+    closeDrawer();
+    if (_els.splash) _els.splash.hidden = false;
+    if (_els.game) _els.game.hidden = true;
+    if (_els.gameover) _els.gameover.hidden = true;
+    _updateSpeciesSelection();
+}
+
+export function showGame() {
+    if (_els.splash) _els.splash.hidden = true;
+    if (_els.game) _els.game.hidden = false;
+    if (_els.gameover) _els.gameover.hidden = true;
+    renderPet(state.snapshot());
+}
+
+export function showGameOver(snap = state.snapshot()) {
+    closeDrawer();
+    if (_els.gameoverMsg) {
+        _els.gameoverMsg.textContent = `${snap.name} has passed away.`;
+    }
+    if (_els.gameover) _els.gameover.hidden = false;
+}
+
+// ---- Stats Panel ----
+
+function _renderStatsPanel() {
+    const panel = _els.statsPanel;
+    if (!panel) return;
+    panel.innerHTML = '';
+    _statRefs = {};
+
+    STAT_DEFS.forEach((def) => {
+        const row = document.createElement('div');
+        row.className = 'stat-row';
+
+        const label = document.createElement('span');
+        label.className = 'stat-label';
+        label.textContent = `${def.emoji} ${def.label}`;
+
+        const bar = document.createElement('div');
+        bar.className = `stat-bar stat-${def.key}`;
+        bar.setAttribute('role', 'progressbar');
+        bar.setAttribute('aria-label', def.label);
+        bar.setAttribute('aria-valuemin', '0');
+        bar.setAttribute('aria-valuemax', '100');
+        bar.setAttribute('aria-valuenow', '0');
+
+        const fill = document.createElement('div');
+        fill.className = 'stat-fill';
+        bar.appendChild(fill);
+
+        const val = document.createElement('span');
+        val.className = 'stat-value';
+        val.textContent = '0%';
+
+        row.append(label, bar, val);
+        panel.appendChild(row);
+        _statRefs[def.key] = { bar, fill, val };
+    });
+}
+
+// ---- Live HUD / Pet Updates ----
+
+export function renderPet(snap) {
+    if (!snap) return;
+
+    if (_els.hudName) _els.hudName.textContent = snap.name;
+    if (_els.hudStage) _els.hudStage.textContent = STAGE_LABELS[snap.stage] || snap.stage;
+    if (_els.goldVal) _els.goldVal.textContent = String(snap.gold);
+
+    if (_els.petSprite) {
+        _els.petSprite.textContent = snap.emoji;
+        _els.petSprite.dataset.stage = snap.stage;
+        _els.petSprite.dataset.mood = snap.mood;
+        _els.petSprite.setAttribute('aria-label', `${snap.name} (${STAGE_LABELS[snap.stage] || snap.stage})`);
+    }
+
+    if (_els.petMood) {
+        _els.petMood.textContent = snap.stage === 'egg'
+            ? 'Warming up...'
+            : (MOOD_LABELS[snap.mood] || snap.mood);
+        _els.petMood.dataset.mood = snap.mood;
+    }
+
+    if (_els.petReaction) {
+        if (snap.reactionEmoji) {
+            _els.petReaction.textContent = snap.reactionEmoji;
+            _els.petReaction.classList.add('is-active');
         } else {
-            _reactionLabel.text    = '';
-            _reactionLabel.opacity = 0;
+            _els.petReaction.textContent = '';
+            _els.petReaction.classList.remove('is-active');
+        }
+    }
+
+    STAT_DEFS.forEach((def) => {
+        const ref = _statRefs[def.key];
+        if (!ref) return;
+        const pct = Math.max(0, Math.min(100, Math.round(snap[def.key] ?? 0)));
+        ref.bar.setAttribute('aria-valuenow', String(pct));
+        ref.fill.style.width = `${pct}%`;
+        ref.bar.classList.toggle('is-low', pct < 25);
+        ref.val.textContent = `${pct}%`;
+    });
+}
+
+export function showToast(msg, durationMs = 2400) {
+    const el = _els.toast;
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('is-visible');
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => {
+        el.classList.remove('is-visible');
+    }, durationMs);
+}
+
+export function syncMuteButton() {
+    const btn = _els.btnMute;
+    if (!btn) return;
+    const enabled = isSoundEnabled();
+    btn.setAttribute('aria-pressed', String(!enabled));
+    btn.textContent = enabled ? '🔊' : '🔇';
+}
+
+// ---- Action Bar & Drawer Modal ----
+
+function _bindActionBar() {
+    if (!_els.actionBar) return;
+    _els.actionBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        playUiClick();
+        const action = btn.dataset.action;
+        openDrawer(action, btn);
+    });
+}
+
+function _bindDrawerClose() {
+    if (_els.drawerClose) {
+        _els.drawerClose.addEventListener('click', () => {
+            playUiClick();
+            closeDrawer();
+        });
+    }
+    if (_els.drawerBackdrop) {
+        _els.drawerBackdrop.addEventListener('click', () => {
+            closeDrawer();
+        });
+    }
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && _els.drawer && !_els.drawer.hidden) {
+            closeDrawer();
         }
     });
 }
 
-// ---- Stat bars ----
+export function openDrawer(kind, triggerEl = null) {
+    if (!_els.drawer || !_els.drawerBackdrop || !_els.drawerBody || !_els.drawerTitle) return;
+    _lastFocusedEl = triggerEl || document.activeElement;
+    _els.drawerBody.innerHTML = '';
+    _els.drawer.dataset.kind = kind;
 
-function _buildStatBars() {
-    const stats = state.getStats();
-
-    STAT_DEFS.forEach((def, i) => {
-        const y = STAT_BAR_START_Y + i * BAR_SPACING;
-        const barColor = COLORS.bar[def.colorKey];
-
-        // Emoji icon
-        k.add([
-            k.pos(BAR_LEFT_X - 24, y + BAR_H / 2),
-            emoji(k, def.emoji, { size: 16 }),
-            k.anchor('left'),
-            k.z(10),
-        ]);
-
-        // Bar background
-        const bg = k.add([
-            k.pos(BAR_LEFT_X, y),
-            k.rect(BAR_W, BAR_H),
-            k.color(40, 35, 60),
-            k.anchor('topleft'),
-            k.z(10),
-        ]);
-
-        // Bar fill
-        const fill = k.add([
-            k.pos(BAR_LEFT_X, y),
-            k.rect(BAR_W * (stats[def.key] / 100), BAR_H),
-            k.color(...barColor),
-            k.anchor('topleft'),
-            k.z(11),
-        ]);
-
-        // Value label
-        const label = k.add([
-            k.pos(BAR_LEFT_X + BAR_W + 6, y + BAR_H / 2),
-            k.text(`${Math.round(stats[def.key])}`, { size: 11 }),
-            k.color(...COLORS.textDim),
-            k.anchor('left'),
-            k.z(12),
-        ]);
-
-        _statBars[def.key] = { bg, fill, label, barColor };
-    });
-}
-
-function _refreshStatBars() {
-    const stats = state.getStats();
-    STAT_DEFS.forEach(def => {
-        const bar = _statBars[def.key];
-        if (!bar) return;
-        const pct = Math.max(0, Math.min(1, stats[def.key] / 100));
-        bar.fill.pos = k.vec2(BAR_LEFT_X, bar.fill.pos.y);
-        // Rebuild width by destroying and recreating is complex — use scale instead
-        bar.fill.width = Math.max(2, BAR_W * pct);
-        bar.label.text = `${Math.round(stats[def.key])}`;
-
-        // Color shift when low
-        if (pct < 0.25) {
-            bar.fill.color = k.rgb(...COLORS.danger);
-        } else if (pct < 0.5) {
-            bar.fill.color = k.rgb(...COLORS.warning);
-        } else {
-            bar.fill.color = k.rgb(...bar.barColor);
-        }
-    });
-}
-
-// ---- Action bar ----
-
-const ACTION_DEFS = [
-    { id: 'feed',     emoji: '🍔', label: 'Feed'   },
-    { id: 'interact', emoji: '🎮', label: 'Play'   },
-    { id: 'eggs',     emoji: '🥚', label: 'Eggs'   },
-    { id: 'shop',     emoji: '🛒', label: 'Shop'   },
-    { id: 'config',   emoji: '⚙️', label: 'Config' },
-];
-
-function _buildActionBar() {
-    const count  = ACTION_DEFS.length;
-    const totalW = count * (ACTION_BTN_SIZE + 12) - 12;
-    const startX = (GAME_WIDTH - totalW) / 2;
-
-    ACTION_DEFS.forEach((def, i) => {
-        const cx = startX + i * (ACTION_BTN_SIZE + 12) + ACTION_BTN_SIZE / 2;
-        const cy = ACTION_BAR_Y;
-
-        // Button bg
-        const btn = k.add([
-            k.pos(cx, cy),
-            k.circle(ACTION_BTN_SIZE / 2),
-            k.color(...COLORS.bgCard),
-            k.anchor('center'),
-            k.outline(2, k.rgb(...COLORS.accent)),
-            k.z(20),
-            k.area(),
-            'action-btn',
-        ]);
-
-        // Button emoji
-        const icon = k.add([
-            k.pos(cx, cy - 8),
-            emoji(k, def.emoji, { size: 28 }),
-            k.anchor('center'),
-            k.z(21),
-        ]);
-
-        // Button label
-        k.add([
-            k.pos(cx, cy + 22),
-            k.text(def.label, { size: 10 }),
-            k.color(...COLORS.textDim),
-            k.anchor('center'),
-            k.z(21),
-        ]);
-
-        btn.onClick(() => {
-            _onActionButton(def.id);
-        });
-
-        _actionButtons.push({ btn, icon, def });
-    });
-}
-
-function _onActionButton(id) {
-    if (state.uiMode === id) {
-        state.uiMode = 'main';
-    } else {
-        state.uiMode = id;
+    switch (kind) {
+        case 'feed':
+            _els.drawerTitle.textContent = 'Feed';
+            _renderFeedDrawer();
+            break;
+        case 'play':
+            _els.drawerTitle.textContent = 'Play & Care';
+            _renderPlayDrawer();
+            break;
+        case 'eggs':
+            _els.drawerTitle.textContent = 'Reserve Eggs';
+            _renderEggsDrawer();
+            break;
+        case 'shop':
+            _els.drawerTitle.textContent = 'Shop';
+            _renderShopDrawer();
+            break;
+        case 'config':
+            _els.drawerTitle.textContent = 'Config';
+            _renderConfigDrawer();
+            break;
+        default:
+            return;
     }
+
+    _els.drawerBackdrop.hidden = false;
+    _els.drawer.hidden = false;
+    if (_els.drawerClose) _els.drawerClose.focus();
 }
 
-// ---- Menu overlay (feed / interact / eggs / shop) ----
-
-function _clearMenuOverlay() {
-    if (_menuOverlay) {
-        k.destroyAll('menu-overlay');
-        _menuOverlay = null;
+export function closeDrawer() {
+    if (_els.drawer) _els.drawer.hidden = true;
+    if (_els.drawerBackdrop) _els.drawerBackdrop.hidden = true;
+    if (_lastFocusedEl && typeof _lastFocusedEl.focus === 'function') {
+        try { _lastFocusedEl.focus(); } catch (_) {}
     }
+    _lastFocusedEl = null;
 }
 
-function _showFeedMenu() {
-    _clearMenuOverlay();
-    _menuOverlay = true;
+function _renderFeedDrawer() {
+    const grid = document.createElement('div');
+    grid.className = 'drawer-grid';
+    const gold = state.gold;
 
-    const menuY = 540;
-    const items = FOOD_TYPES;
-    const cols  = 4;
-    const cellW = GAME_WIDTH / cols;
+    FOODS.forEach((food) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'drawer-item';
+        const cantAfford = gold < food.cost;
+        if (cantAfford) btn.classList.add('is-disabled');
+        btn.setAttribute('aria-disabled', String(cantAfford));
 
-    items.forEach((food, i) => {
-        const col = i % cols;
-        const cx  = cellW * col + cellW / 2;
-        const cy  = menuY;
+        const icon = document.createElement('span');
+        icon.className = 'drawer-item-icon';
+        icon.textContent = food.emoji;
 
-        const btn = k.add([
-            k.pos(cx, cy),
-            k.circle(28),
-            k.color(...COLORS.bg),
-            k.anchor('center'),
-            k.outline(2, k.rgb(...COLORS.accentAlt)),
-            k.area(),
-            k.z(30),
-            'menu-overlay',
-        ]);
+        const name = document.createElement('span');
+        name.className = 'drawer-item-name';
+        name.textContent = food.name;
 
-        k.add([
-            k.pos(cx, cy),
-            emoji(k, food.emoji, { size: 24 }),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
+        const meta = document.createElement('span');
+        meta.className = 'drawer-item-meta';
+        meta.textContent = food.cost > 0 ? `🪙 ${food.cost}` : 'Free';
 
-        k.add([
-            k.pos(cx, cy + 32),
-            k.text(food.name, { size: 9 }),
-            k.color(...COLORS.textDim),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
-
-        btn.onClick(() => {
-            state.feed(food);
-            state.uiMode = 'main';
+        btn.append(icon, name, meta);
+        btn.addEventListener('click', () => {
+            if (state.gold < food.cost) {
+                playSad();
+                showToast(`Not enough gold for ${food.name} (${food.cost}g needed).`);
+                return;
+            }
+            const res = state.feed(food.id);
+            showToast(res.msg);
+            if (res.ok) {
+                playFeed();
+                closeDrawer();
+            } else {
+                playSad();
+            }
         });
+        grid.appendChild(btn);
     });
+
+    _els.drawerBody.appendChild(grid);
 }
 
-function _showInteractMenu() {
-    _clearMenuOverlay();
-    _menuOverlay = true;
+function _renderPlayDrawer() {
+    const grid = document.createElement('div');
+    grid.className = 'drawer-grid';
 
-    const menuY = 540;
-    const items = INTERACTION_TYPES;
-    const cols  = 4;
-    const cellW = GAME_WIDTH / cols;
+    PLAY_ACTIONS.forEach((act) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'drawer-item';
 
-    items.forEach((action, i) => {
-        const col = i % cols;
-        const cx  = cellW * col + cellW / 2;
-        const cy  = menuY;
+        const icon = document.createElement('span');
+        icon.className = 'drawer-item-icon';
+        icon.textContent = act.emoji;
 
-        const btn = k.add([
-            k.pos(cx, cy),
-            k.circle(28),
-            k.color(...COLORS.bg),
-            k.anchor('center'),
-            k.outline(2, k.rgb(...COLORS.success)),
-            k.area(),
-            k.z(30),
-            'menu-overlay',
-        ]);
+        const name = document.createElement('span');
+        name.className = 'drawer-item-name';
+        name.textContent = act.name;
 
-        k.add([
-            k.pos(cx, cy),
-            emoji(k, action.emoji, { size: 24 }),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
-
-        k.add([
-            k.pos(cx, cy + 32),
-            k.text(action.name, { size: 9 }),
-            k.color(...COLORS.textDim),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
-
-        btn.onClick(() => {
-            state.interact(action);
-            state.uiMode = 'main';
+        btn.append(icon, name);
+        btn.addEventListener('click', () => {
+            const res = state.interact(act.id);
+            showToast(res.msg);
+            if (res.ok) {
+                if (act.id === 'sleep') playSleep();
+                else if (act.id === 'bath') playBath();
+                else playHappy();
+                closeDrawer();
+            } else {
+                playSad();
+            }
         });
+        grid.appendChild(btn);
     });
+
+    _els.drawerBody.appendChild(grid);
 }
 
-function _showEggsMenu() {
-    _clearMenuOverlay();
-    _menuOverlay = true;
-
-    const menuY = 530;
-    const eggs  = state.eggs;
-
+function _renderEggsDrawer() {
+    const eggs = state.reserveEggs;
     if (eggs.length === 0) {
-        k.add([
-            k.pos(GAME_WIDTH / 2, menuY),
-            k.text('No eggs in reserve.\nBuy one from the Shop!', { size: 13 }),
-            k.color(...COLORS.textDim),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
+        const empty = document.createElement('p');
+        empty.className = 'drawer-empty';
+        empty.textContent = 'No reserve eggs yet. Buy one from the Shop!';
+        _els.drawerBody.appendChild(empty);
         return;
     }
 
-    eggs.forEach((egg, i) => {
-        const cx = 60 + i * 90;
-        const cy = menuY;
+    const grid = document.createElement('div');
+    grid.className = 'drawer-grid eggs-grid';
 
-        const species = PET_SPECIES[egg.speciesIdx];
+    eggs.forEach((speciesIdx, i) => {
+        const sp = SPECIES[speciesIdx] || SPECIES[0];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'drawer-item';
 
-        const btn = k.add([
-            k.pos(cx, cy),
-            k.circle(30),
-            k.color(...COLORS.bg),
-            k.anchor('center'),
-            k.outline(2, k.rgb(...COLORS.gold)),
-            k.area(),
-            k.z(30),
-            'menu-overlay',
-        ]);
+        const icon = document.createElement('span');
+        icon.className = 'drawer-item-icon';
+        icon.textContent = sp.egg;
 
-        k.add([
-            k.pos(cx, cy),
-            emoji(k, species.egg, { size: 28 }),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
+        const name = document.createElement('span');
+        name.className = 'drawer-item-name';
+        name.textContent = sp.name;
 
-        k.add([
-            k.pos(cx, cy + 36),
-            k.text(species.name, { size: 9 }),
-            k.color(...COLORS.textDim),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
+        const meta = document.createElement('span');
+        meta.className = 'drawer-item-meta';
+        meta.textContent = 'Hatch';
 
-        btn.onClick(() => {
-            // Hatch this egg as the active pet
-            const idx = state.eggs.indexOf(egg);
-            if (idx >= 0) state.eggs.splice(idx, 1);
-            state.startNewEgg(egg.speciesIdx);
-            state.uiMode = 'main';
+        btn.append(icon, name, meta);
+        btn.addEventListener('click', () => {
+            const res = state.hatchReserve(i);
+            showToast(res.msg);
+            if (res.ok) {
+                playHatch();
+                closeDrawer();
+            }
         });
+        grid.appendChild(btn);
     });
+
+    _els.drawerBody.appendChild(grid);
 }
 
-function _showShopMenu() {
-    _clearMenuOverlay();
-    _menuOverlay = true;
+function _renderShopDrawer() {
+    const wrap = document.createElement('div');
+    wrap.className = 'shop-panel';
 
-    const menuY  = 510;
-    const EGG_COST = 30;
+    const balance = document.createElement('p');
+    balance.className = 'shop-balance';
+    balance.textContent = `Balance: 🪙 ${state.gold}`;
+    wrap.appendChild(balance);
 
-    k.add([
-        k.pos(GAME_WIDTH / 2, menuY - 30),
-        k.text('Egg Shop', { size: 16 }),
-        k.color(...COLORS.gold),
-        k.anchor('center'),
-        k.z(31),
-        'menu-overlay',
-    ]);
+    const grid = document.createElement('div');
+    grid.className = 'drawer-grid';
+    const cantAfford = state.gold < EGG_PRICE;
 
-    PET_SPECIES.forEach((species, i) => {
-        const col = i % 3;
-        const row = Math.floor(i / 3);
-        const cx  = 80 + col * 130;
-        const cy  = menuY + row * 90;
+    SPECIES.forEach((sp, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'drawer-item shop-item';
+        if (cantAfford) btn.classList.add('is-disabled');
+        btn.setAttribute('aria-disabled', String(cantAfford));
 
-        const btn = k.add([
-            k.pos(cx, cy),
-            k.circle(32),
-            k.color(...COLORS.bg),
-            k.anchor('center'),
-            k.outline(2, k.rgb(...species.color)),
-            k.area(),
-            k.z(30),
-            'menu-overlay',
-        ]);
+        const icon = document.createElement('span');
+        icon.className = 'drawer-item-icon';
+        icon.textContent = sp.egg;
 
-        k.add([
-            k.pos(cx, cy),
-            emoji(k, species.egg, { size: 26 }),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
+        const name = document.createElement('span');
+        name.className = 'drawer-item-name';
+        name.textContent = `${sp.name} Egg`;
 
-        k.add([
-            k.pos(cx, cy + 38),
-            k.text(species.name, { size: 9 }),
-            k.color(...COLORS.textDim),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
+        const price = document.createElement('span');
+        price.className = 'drawer-item-meta';
+        price.textContent = `🪙 ${EGG_PRICE}`;
 
-        k.add([
-            k.pos(cx, cy + 50),
-            k.text(`🪙${EGG_COST}`, { size: 10 }),
-            k.color(...COLORS.gold),
-            k.anchor('center'),
-            k.z(31),
-            'menu-overlay',
-        ]);
-
-        btn.onClick(() => {
-            if (state.gold < EGG_COST) return;
-            state.addGold(-EGG_COST);
-            state.addEgg(i);
-            state.uiMode = 'main';
+        btn.append(icon, name, price);
+        btn.addEventListener('click', () => {
+            if (state.gold < EGG_PRICE) {
+                playSad();
+                showToast(`Need ${EGG_PRICE}g to buy a ${sp.name} egg!`);
+                return;
+            }
+            const res = state.buyEgg(idx);
+            showToast(res.msg);
+            if (res.ok) {
+                playEggGet();
+                _els.drawerBody.innerHTML = '';
+                _renderShopDrawer();
+            } else {
+                playSad();
+            }
         });
+        grid.appendChild(btn);
     });
+
+    wrap.appendChild(grid);
+    _els.drawerBody.appendChild(wrap);
 }
 
-function _showConfigMenu() {
-    _clearMenuOverlay();
-    _menuOverlay = true;
+function _renderConfigDrawer() {
+    const list = document.createElement('div');
+    list.className = 'config-list';
 
-    const menuY = 490;
-    const CX    = GAME_WIDTH / 2;
-
-    // Panel background
-    k.add([
-        k.pos(0, menuY - 30),
-        k.rect(GAME_WIDTH, GAME_HEIGHT - (menuY - 30)),
-        k.color(...COLORS.bgCard),
-        k.anchor('topleft'),
-        k.z(29),
-        'menu-overlay',
-    ]);
-
-    k.add([
-        k.pos(CX, menuY - 10),
-        k.text('⚙️ Config', { size: 16 }),
-        k.color(...COLORS.accent),
-        k.anchor('center'),
-        k.z(31),
-        'menu-overlay',
-    ]);
-
-    // Auto-save notice
-    k.add([
-        k.pos(CX, menuY + 30),
-        k.text('Auto-save: every 10 seconds', { size: 11 }),
-        k.color(...COLORS.textDim),
-        k.anchor('center'),
-        k.z(31),
-        'menu-overlay',
-    ]);
-
-    // Reset button
-    const resetBtn = k.add([
-        k.pos(CX, menuY + 90),
-        k.rect(220, 44),
-        k.color(...COLORS.danger),
-        k.anchor('center'),
-        k.area(),
-        k.z(30),
-        'menu-overlay',
-    ]);
-
-    k.add([
-        k.pos(CX, menuY + 90),
-        k.text('Reset Pet', { size: 15 }),
-        k.color(...COLORS.text),
-        k.anchor('center'),
-        k.z(31),
-        'menu-overlay',
-    ]);
-
-    // Confirmation state
-    let confirmed = false;
-    const confirmLabel = k.add([
-        k.pos(CX, menuY + 130),
-        k.text('', { size: 10 }),
-        k.color(...COLORS.warning),
-        k.anchor('center'),
-        k.z(31),
-        'menu-overlay',
-    ]);
-
-    resetBtn.onClick(() => {
-        if (!confirmed) {
-            confirmed = true;
-            confirmLabel.text = 'Tap again to confirm reset';
-        } else {
-            events.emit('resetRequested');
-        }
+    const muteBtn = document.createElement('button');
+    muteBtn.type = 'button';
+    muteBtn.className = 'drawer-item config-btn';
+    const updateMuteLabel = () => {
+        const on = isSoundEnabled();
+        muteBtn.textContent = on ? '🔊 Sound: On (Mute)' : '🔇 Sound: Off (Unmute)';
+        muteBtn.setAttribute('aria-pressed', String(!on));
+    };
+    updateMuteLabel();
+    muteBtn.addEventListener('click', () => {
+        toggleSound();
+        syncMuteButton();
+        updateMuteLabel();
+        showToast(isSoundEnabled() ? 'Sound enabled' : 'Sound muted');
     });
-}
 
-// ---- Game over overlay ----
-
-export function showGameOver() {
-    const CX = GAME_WIDTH  / 2;
-    const CY = GAME_HEIGHT / 2;
-
-    k.add([
-        k.pos(0, 0),
-        k.rect(GAME_WIDTH, GAME_HEIGHT),
-        k.color(0, 0, 0),
-        k.opacity(0.75),
-        k.z(200),
-    ]);
-
-    k.add([
-        k.pos(CX, CY - 80),
-        emoji(k, '💔', { size: 80 }),
-        k.anchor('center'),
-        k.z(201),
-    ]);
-
-    k.add([
-        k.pos(CX, CY + 20),
-        k.text(`${state.petName} has passed away...`, { size: 18 }),
-        k.color(...COLORS.danger),
-        k.anchor('center'),
-        k.z(201),
-    ]);
-
-    k.add([
-        k.pos(CX, CY + 60),
-        k.text('Tap or press R to get a new egg', { size: 13 }),
-        k.color(...COLORS.textDim),
-        k.anchor('center'),
-        k.z(201),
-    ]);
-}
-
-// ---- Hatch overlay ----
-
-export function showHatchAnimation(species) {
-    const CX = GAME_WIDTH / 2;
-
-    const banner = k.add([
-        k.pos(CX, 200),
-        k.text(`A ${species.name} hatched!`, { size: 22 }),
-        k.color(...species.color),
-        k.anchor('center'),
-        k.opacity(1),
-        k.z(50),
-    ]);
-
-    let t = 0;
-    banner.onUpdate(() => {
-        t += k.dt();
-        banner.opacity = Math.max(0, 1 - (t - 1.5) / 1);
-        if (t > 2.5) k.destroy(banner);
+    const resetBtn = document.createElement('button');
+    resetBtn.type = 'button';
+    resetBtn.className = 'drawer-item config-btn btn-danger';
+    resetBtn.textContent = '🗑️ Reset Save';
+    resetBtn.addEventListener('click', () => {
+        state.clearSave();
+        state.reset();
+        closeDrawer();
+        showSplash();
+        showToast('Save reset.');
     });
+
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button';
+    closeBtn.className = 'drawer-item config-btn';
+    closeBtn.textContent = 'Close';
+    closeBtn.addEventListener('click', () => {
+        playUiClick();
+        closeDrawer();
+    });
+
+    list.append(muteBtn, resetBtn, closeBtn);
+    _els.drawerBody.appendChild(list);
 }
 
 // ---- Events ----
 
-function _subscribeEvents() {
-    const offs = [
-        events.on('petStatsChanged', () => _refreshStatBars()),
-        events.on('goldChanged', (v) => { _goldLabel.text = `🪙 ${v}`; }),
-        events.on('moodChanged', () => { _moodLabel.text = _moodText(); }),
-        events.on('petStageChanged', () => { _stageLabel.text = _stageText(); }),
-        events.on('uiModeChanged', (mode) => {
-            _clearMenuOverlay();
-            if (mode === 'feed')     _showFeedMenu();
-            if (mode === 'interact') _showInteractMenu();
-            if (mode === 'eggs')     _showEggsMenu();
-            if (mode === 'shop')     _showShopMenu();
-            if (mode === 'config')   _showConfigMenu();
-        }),
-    ];
+function _bindStateEvents() {
+    events.on('petChanged', (snap) => {
+        renderPet(snap);
+    });
 
-    k.onSceneLeave(() => offs.forEach(off => off()));
+    events.on('petHatched', (species) => {
+        playHatch();
+        showToast(`${species.name} hatched!`);
+    });
+
+    events.on('petStageChanged', (stage) => {
+        if (stage !== 'egg' && stage !== 'baby') {
+            playStageUp();
+            showToast(`Your pet grew into a ${STAGE_LABELS[stage] || stage}!`);
+        }
+    });
+
+    events.on('petDied', (snap) => {
+        playDeath();
+        showGameOver(snap);
+    });
 }
