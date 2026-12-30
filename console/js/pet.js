@@ -46,7 +46,7 @@ let fallback = null;
 export function currentMem() {
     const m = readMem() || fallback;
     if (!m) return null;
-    for (const k of ['fed', 'places', 'games']) if (typeof m[k] !== 'object' || !m[k]) m[k] = {};
+    for (const k of ['fed', 'places', 'games']) if (typeof m[k] !== 'object' || !m[k] || Array.isArray(m[k])) m[k] = {};   // (names set on a list are lost when it is saved)
     m.look ||= {};
     if (!Number.isFinite(m.full)) m.full = 0.6;
     if (!Number.isFinite(m.joy)) m.joy = 0.6;

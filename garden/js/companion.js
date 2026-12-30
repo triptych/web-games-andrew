@@ -38,6 +38,20 @@ function freshMemory() {
     };
 }
 
+/** A stored memory made whole: anything missing or damaged (NaN is stored as null) gets its fresh value. */
+function mend(v) {
+    const fresh = freshMemory(), m = Object.assign({}, fresh, v && typeof v === 'object' ? v : {});
+    for (const [k, d] of Object.entries(fresh)) {
+        if (typeof d === 'number' && !Number.isFinite(m[k])) m[k] = d;
+        else if (Array.isArray(d) && !Array.isArray(m[k])) m[k] = d;
+        else if (d && typeof d === 'object' && !Array.isArray(d) && (!m[k] || typeof m[k] !== 'object' || Array.isArray(m[k]))) m[k] = d;
+    }
+    m.look = Object.assign({}, fresh.look, m.look);
+    m.full = Math.max(0, Math.min(1, m.full));
+    m.joy = Math.max(0, Math.min(1, m.joy));
+    return m;
+}
+
 export class Companion {
     /**
      * @param {object} o  scene (the garden's), world, games, ui (the garden's UI), audio, canvas, camera,
@@ -58,9 +72,7 @@ export class Companion {
         this.news = T.buildNews(this.games, null, Date.now());
 
         const now = Date.now();
-        const mem = Object.assign(freshMemory(), store.get(KEY, {}) || {});
-        mem.look = Object.assign(freshMemory().look, mem.look);
-        for (const k of ['fed', 'places', 'games']) if (typeof mem[k] !== 'object' || !mem[k]) mem[k] = {};
+        const mem = mend(store.get(KEY, null));
         if (!mem.lastSeen || now - mem.lastSeen > NEW_VISIT) {
             mem.prevSeen = mem.lastSeen;
             mem.visits++;
@@ -129,24 +141,43 @@ export class Companion {
             document.body.classList.toggle('df-hover', e.target === this.canvas && this.active && !!this.hit(e.clientX, e.clientY));
         });
         addEventListener('pagehide', () => this.save());
-        // the Pocket Garden handheld (console/) feeds it, pets it and plays with it too: when it does so in
-        // another tab, take its word for how full and happy it is now
+        // the Pocket Garden handheld (console/) feeds it, pets it and plays with it too, and the garden may be open
+        // in two tabs: take on what happened there, or the next save here would undo it
         addEventListener('storage', (e) => {
             if (e.key !== 'garden.' + KEY || !e.newValue) return;
-            let v;
             try {
-                v = JSON.parse(e.newValue);
+                this._adopt(JSON.parse(e.newValue));
             } catch {
-                return;
+                /* not a memory */
             }
-            if (!v || typeof v !== 'object' || !this.mem.met) return;
-            const m = this.mem;
-            for (const k of ['full', 'joy']) if (Number.isFinite(v[k])) m[k] = Math.max(0, Math.min(1, v[k]));
-            for (const k of ['plays', 'petted']) if (Number.isFinite(v[k])) m[k] = Math.max(m[k] || 0, v[k]);
-            if (v.fed && typeof v.fed === 'object') for (const [id, n] of Object.entries(v.fed)) if (Number.isFinite(n)) m.fed[id] = Math.max(m.fed[id] || 0, n);
-            this._mood();
-            this.view.render();
         });
+        // back from the Pocket Garden by the Back button: the page may be the very one you left, as it was then
+        addEventListener('pageshow', (e) => {
+            if (!e.persisted) return;
+            this._adopt(store.get(KEY, null));
+            this.save();
+        });
+    }
+
+    /** Take on a memory kept by another page: its mood as it is now, and everything either of us has found or counted. */
+    _adopt(v) {
+        if (!v || typeof v !== 'object') return;
+        const m = this.mem;
+        if (!v.met) return;
+        if (!m.met) {
+            // met in another tab: it is the same dragonfly
+            if (this.view.meeting) this.view.meetLater?.();
+            Object.assign(m, mend(v));
+            this.view.setName(this.name);
+            this._applyLook();
+            return;
+        }
+        for (const k of ['full', 'joy']) if (Number.isFinite(v[k])) m[k] = Math.max(0, Math.min(1, v[k]));
+        for (const k of ['plays', 'petted', 'catchBest', 'together', 'visits', 'foxes']) if (Number.isFinite(v[k])) m[k] = Math.max(m[k] || 0, v[k]);
+        for (const k of ['fed', 'games']) for (const [id, n] of Object.entries(v[k] || {})) if (Number.isFinite(n)) m[k][id] = Math.max(m[k][id] || 0, n);
+        for (const [id, t] of Object.entries(v.places || {})) if (Number.isFinite(t)) m.places[id] = Math.min(m.places[id] ?? Infinity, t);
+        this._mood();
+        this.view.render();
     }
 
     // ------------------------------------------------------------ memory

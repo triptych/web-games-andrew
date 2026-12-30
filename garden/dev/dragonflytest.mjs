@@ -110,7 +110,7 @@ async function open({ viewport = { width: 960, height: 600 }, touch = false, url
     const page = await ctx.newPage();
     page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text()));
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + e.stack));
-    await page.goto(`${BASE}/index.html?debug&enter&bigdt&pr=0.4&t=0.4&w=clear&fox=0${url}`);
+    await page.goto(`${BASE}/index.html?debug&enter&bigdt&pr=0.4&t=0.4&w=clear${/fox=/.test(url) ? '' : '&fox=0'}${url}`);
     const G = (expr) => page.evaluate(`(() => { const g = window.__garden, c = g?.companion; return ${expr}; })()`);
     const until = (expr, timeout = 300000) => page.waitForFunction(`(() => { const g = window.__garden, c = g?.companion; return ${expr}; })()`, null, { timeout, polling: 100 }).catch(async (e) => {
         const st = await page.evaluate(() => { const c = window.__garden?.companion; return c && JSON.stringify({ mode: c.mode, active: c.active, activeFor: c.activeFor, met: c.met, here: c.here }); }).catch(() => '');
@@ -293,6 +293,24 @@ try {
     await G('c.travel("place:dock")');
     await until('!g.below', 20000);
 
+    // another tab
+    await page.evaluate(() => {
+        const v = JSON.parse(localStorage.getItem('garden.companion'));
+        v.places = { 'path:elsewhere': 5 };
+        v.games = { 'game-001': 9 };
+        dispatchEvent(new StorageEvent('storage', { key: 'garden.companion', newValue: JSON.stringify(v) }));
+    });
+    check(await G("c.mem.places['path:elsewhere'] === 5 && c.mem.games['game-001'] >= 9 && !!c.mem.places.dock"), 'what you found in another tab is added to what you found here');
+    await page.evaluate(() => {
+        const v = JSON.parse(localStorage.getItem('garden.companion'));
+        localStorage.setItem('garden.companion', JSON.stringify({ ...v, full: 0.77, fed: { ...v.fed, dew: 31 } }));
+        dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    check(await G("Math.abs(c.mem.full - 0.77) < 0.02 && c.mem.fed.dew === 31 && JSON.parse(localStorage.getItem('garden.companion')).fed.dew === 31"), 'back by the Back button from the Pocket Garden, its snack there is kept');
+    await until('c.info.canTravel', 30000);
+    await G("(delete c.mem.places['path:elsewhere'], c.mem.chat = 'chatty', c.travel('place:dock'))");
+    await until("c.here === 'dock' && c.info.canTravel", 30000);
+
     // -------------------------------------------------------------- care, looks, play
     console.log('care');
     await G(`(c.mem.full = 0.3, c.view.openPanel("care"))`);
@@ -365,6 +383,14 @@ try {
     check(await G('c.mem.full > 0.96 && c.mem.fed.honey === 7'), 'a snack given in the Pocket Garden in another tab reaches it on the island at once');
     await shot('9-pocket-garden');
     check(errors.length === 0, 'no errors when sent from the Pocket Garden');
+    await ctx.close();
+
+    // -------------------------------------------------------------- a damaged memory, and the fox
+    console.log('mended, and the fox');
+    ({ ctx, page, G, until, frames, shot } = await open({ storage: { 'garden.companion': '{"met":true,"name":"Pip","full":null,"joy":"x","places":[],"fed":null,"look":{"body":"nope"},"visits":null,"lastSeen":1}' }, url: '&fox=1' }));
+    check(await G('c.met && c.mem.full >= 0 && c.mem.joy >= 0 && c.mem.visits === 1 && !Array.isArray(c.mem.places) && !!c.df.bodyMat && !/NaN/.test(document.getElementById("df-panel-mood").textContent)'), 'a damaged memory is mended');
+    await until("c.mode === 'follow' && c.greeted", 60000);
+    check(errors.length === 0, 'no errors with a damaged memory or the fox');
     await ctx.close();
 
     // -------------------------------------------------------------- left out
