@@ -16,13 +16,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Batch, xf } from './materials.js';
 import { buildFireplace } from './fireplace.js';
 import { signMesh, signTexture } from './architecture.js';
-import { glowSprite } from './textures.js';
+import { glowSprite, canvas, toTexture } from './textures.js';
 import { HutTV } from './hut-tv.js';
 import { HutConsole } from './hut-console.js';
 import { Loft, STAIR, HOLE, onStair, stairHeight } from './hut-loft.js';
 import { stainedGlass } from './stained-glass.js';
 import { PLAZA_R, PATH_HALF } from './layout.js';
-import { rng, TAU, esc } from './util.js';
+import { rng, TAU, damp, lerp, esc } from './util.js';
 
 // ------------------------------------------------------------- the outside
 
@@ -263,6 +263,36 @@ void main() {
     gl_FragColor = vec4(vec3(0.72, 0.66, 1.0) * rim * 0.5 + shine * 0.45, 1.0);
 }`;
 
+/** What you see out of the windows: sky, far hills and a row of firs. The colour comes from the hour. */
+function viewTexture() {
+    const c = canvas(128), x = c.getContext('2d'), r = rng('hut-view');
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#c4d8ee');
+    g.addColorStop(0.7, '#ffffff');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#a9bfb6';
+    x.beginPath();
+    x.moveTo(0, 128);
+    for (let i = 0; i <= 128; i += 4) x.lineTo(i, 86 - Math.sin(i * 0.045 + 0.6) * 9 - Math.sin(i * 0.11) * 3);
+    x.lineTo(128, 128);
+    x.fill();
+    for (let i = 0; i < 13; i++) {
+        const cx = i * 10.5 + r() * 6, h = 24 + r() * 26;
+        x.fillStyle = i % 2 ? '#5f8468' : '#4d7258';
+        for (let k = 0; k < 3; k++) {
+            x.beginPath();
+            x.moveTo(cx, 116 - h + k * h * 0.2);
+            x.lineTo(cx - 4 - k * 2.4, 116 - h + (k + 1.6) * h * 0.24);
+            x.lineTo(cx + 4 + k * 2.4, 116 - h + (k + 1.6) * h * 0.24);
+            x.fill();
+        }
+    }
+    x.fillStyle = '#7ea06c';
+    x.fillRect(0, 110, 128, 18);
+    return toTexture(c);
+}
+
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const LOFT_THINGS = new Set(['bed', 'computer', 'flute', 'cat', 'window']);
 
@@ -288,7 +318,7 @@ export class Hut {
         this.mats.rug = new THREE.MeshStandardMaterial({ color: 0x5a2f4a, roughness: 1 });
         this.mats.rugEdge = new THREE.MeshStandardMaterial({ color: 0xc89a5a, roughness: 1 });
         this.mats.paper = new THREE.MeshStandardMaterial({ color: 0xe9dfc6, roughness: 0.9 });
-        this.mats.window = new THREE.MeshStandardMaterial({ color: 0x0b1020, emissive: 0x8fb4ff, emissiveIntensity: 0.9, roughness: 0.3 });
+        this.mats.window = new THREE.MeshBasicMaterial({ map: viewTexture() });   // tinted by the hour: see _daylight
         this.mats.lamp = new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc070, emissiveIntensity: 2.2, roughness: 0.4 });
 
         const batch = new Batch();
@@ -712,12 +742,11 @@ export class Hut {
         lamp.position.set(0, CEIL - 0.6, -0.4);
         this.scene.add(lamp);
         this.lamp = lamp;
-        this.moons = [[-(R_X - 0.7), 0.3], [-1.9, R_Z - 0.7]].map(([x, z]) => {
-            const m = new THREE.PointLight(0x9bb8ff, 2.5, 5, 2);
-            m.position.set(x, 1.6, z);
-            this.scene.add(m);
-            return m;
-        });
+        // (one light does for both windows, in the corner between them)
+        this.dayLight = new THREE.PointLight(0x9bb8ff, 2.5, 6, 1.6);
+        this.dayLight.position.set(-1.9, 1.9, 1.7);
+        this.scene.add(this.dayLight);
+        this.skyTints = { night: new THREE.Color(0x3c5288), day: new THREE.Color(0xeaf4ff), dusk: new THREE.Color(0xffa870), moon: new THREE.Color(0x8aa8f0), sun: new THREE.Color(0xfff0d8) };
         this.ambient = new THREE.AmbientLight(0x5a4a40, 0.5);
         this.scene.add(this.ambient);
     }
@@ -1026,6 +1055,14 @@ export class Hut {
         el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
 
+    /** The view and the light at the windows follow the garden's sky. */
+    _daylight(day, night, down) {
+        const s = this.skyTints, dusk = Math.max(0, 1 - Math.abs(day - 0.45) / 0.4) * (1 - night * 0.7);
+        this.mats.window.color.copy(s.night).lerp(s.day, day).lerp(s.dusk, dusk * 0.55);
+        this.dayLight.color.copy(s.moon).lerp(s.sun, day).lerp(s.dusk, dusk * 0.5);
+        this.dayLight.intensity = lerp(2, 4.5, day) * down;
+    }
+
     /** Which floor you are on: changes only on the stair, past its halfway step. */
     _level() {
         const p = this.env.controls?.pos;
@@ -1046,10 +1083,10 @@ export class Hut {
         this.loft.update(dt, t, { night: sky?.night ?? 0.5, day: sky?.day ?? 0.5, up: this.up });
         // the room's own lights step back while you are upstairs, so they don't light the loft from below
         const down = 1 - this.up * 0.75;
-        for (const m of this.moons) m.intensity = 2.5 * down;
+        this._daylight(sky?.day ?? 0.5, sky?.night ?? 0.5, down);
         this.tv?.update(dt, t, this.env.camera, away);
         this.handheld.update(dt, t, away);
-        this.book.position.y = THREE.MathUtils.damp(this.book.position.y, DESK.h + 0.035 + (this.bookHovered ? 0.03 : 0), 10, dt);
+        this.book.position.y = damp(this.book.position.y, DESK.h + 0.035 + (this.bookHovered ? 0.03 : 0), 10, dt);
         this.time = t;
         this.hover += ((this.hoverTarget || 0) - this.hover) * Math.min(1, dt * 8);
         this.orbUniforms.uTime.value = t;

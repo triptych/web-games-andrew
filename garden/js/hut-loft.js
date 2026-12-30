@@ -828,8 +828,17 @@ export class Loft {
         // a little wall clock and a pinned-up map on the front gable
         b.add('darkWood', new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20), xf(0.6, F + 1.65, R_Z - 0.08, 0, 1, 1, 1, Math.PI / 2, 0));
         b.add('paper', new THREE.CylinderGeometry(0.135, 0.135, 0.045, 20), xf(0.6, F + 1.65, R_Z - 0.085, 0, 1, 1, 1, Math.PI / 2, 0));
-        this._box(b, 'iron', 0.01, 0.1, 0.005, 0.6, F + 1.69, R_Z - 0.115);
-        this._box(b, 'iron', 0.07, 0.01, 0.005, 0.63, F + 1.65, R_Z - 0.115);
+        for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * TAU, long = k % 3 ? 0.014 : 0.026;
+            b.add('iron', new THREE.BoxGeometry(0.006, long, 0.004), xf(0.6 + Math.sin(a) * 0.115, F + 1.65 + Math.cos(a) * 0.115, R_Z - 0.108, 0, 1, 1, 1, 0, -a));
+        }
+        // its hands keep the garden's own time
+        this.hands = [[0.012, 0.066], [0.008, 0.098]].map(([w, len], i) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.004).translate(0, len / 2 - 0.012, 0), this.mats.iron);
+            m.position.set(0.6, F + 1.65, R_Z - 0.112 - i * 0.005);
+            this.scene.add(m);
+            return m;
+        });
     }
 
     _lights() {
@@ -1302,6 +1311,10 @@ export class Loft {
         col.needsUpdate = true;
         this.lightsOn = lit / this.bulbs.length;
         this.twinkleLight.intensity = this.lightsOn * 4.2 * (0.3 + 0.7 * up);
+        // the wall clock
+        const day12 = (this.env.sky?.time ?? 0) * 2 * TAU;
+        this.hands[0].rotation.z = day12;
+        this.hands[1].rotation.z = day12 * 12;
         // the lamp, the candle and the lantern by the bookcase
         const fl = 0.85 + 0.15 * Math.sin(t * 13.1) * Math.sin(t * 7.3 + 1);
         this.candleLight.intensity = (0.4 + night * 1.3) * fl * (0.3 + 0.7 * up);
