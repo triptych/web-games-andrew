@@ -1,7 +1,5 @@
 /**
- * mapGen.js — Map graph generation (no Kaplay dependency, no circular imports).
- *
- * Imported by both state.js (to generate on reset) and mapPanel.js (re-exported for convenience).
+ * mapGen.js — Map graph generation (no circular imports).
  */
 
 import { MAP_CONFIG, ENCOUNTERS } from './config.js';
@@ -14,7 +12,7 @@ const BOSS_ENEMY_KEYS = new Set(['dragon', 'lichKing']);
  * Returns { nodes: Node[], edges: [string, string][] }
  *
  * Node shape:
- *   { id, col, row, type, encounterIdx, region, label, visited, available }
+ *   { id, col, row, type, encounterIdx, region, label, visited }
  */
 export function generateMapGraph(random = Math.random) {
     const { NODES_PER_COL, NODE_TYPES_PER_COL } = MAP_CONFIG;
@@ -72,7 +70,6 @@ export function generateMapGraph(random = Math.random) {
                 region:       null,
                 label:        _nodeLabel(type),
                 visited:      col === 0,   // village pre-visited
-                available:    col === 0,
             };
 
             if (type === 'battle' && pool) {
