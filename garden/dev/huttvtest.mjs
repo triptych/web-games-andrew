@@ -112,6 +112,13 @@ check(await G("g.trip?.phase === 'in'"), 'dragging to look round inside the sphe
 await page.mouse.click(200, 300);
 await until('!g.trip', 60000);
 check(await G('g.controls.enabled'), 'and a click puts you back at the desk');
+// by the keys alone: what you face says what it is, and Enter uses it
+await G(`g.controls.teleport(${tv.x}, ${tv.z + 1.6}, 0)`);
+await page.keyboard.press('q');
+await until("g.hut.facing()?.type === 'tv' && document.getElementById('hut-label')?.textContent.includes('Enter')", 20000);
+const dial = await G('g.hut.tv.index');
+await page.keyboard.press('Enter');
+check(await G('g.hut.tv.index') === (dial + 1) % tv.n, 'facing the set, a tag names it and Enter turns the dial');
 check(errors.length === 0, 'every channel draws without errors' + (errors.length ? ':\n' + errors.join('\n') : ''));
 await browser.close();
 console.log('huttvtest: all good');

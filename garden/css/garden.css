@@ -1771,6 +1771,26 @@ body:has(#helm-hud:not([hidden])) .hint { bottom: auto; top: calc(64px + var(--s
 
 /* ------------------------------------------------------------------ the Hut's loft */
 
+/* what the thing under the pointer is, and what it does */
+.hut-label {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 8;
+    display: grid;
+    gap: 1px;
+    max-width: 240px;
+    padding: 6px 12px 7px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 220, 160, 0.35);
+    background: rgba(30, 19, 12, 0.88);
+    color: #f6e7c8;
+    pointer-events: none;
+}
+.hut-label[hidden] { display: none; }
+.hut-label b { font: 600 0.95rem var(--display); color: #ffd99a; }
+.hut-label span { font: 500 0.85rem var(--sans); color: #ead7b4; }
+
 /* the wooden flute: a songbook panel at the foot of the screen, the loft still showing above */
 .flute-overlay {
     position: fixed;

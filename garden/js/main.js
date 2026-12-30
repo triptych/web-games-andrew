@@ -1622,7 +1622,7 @@ async function boot() {
                 zoneKey = 'hut';
                 if (!hutHintShown) {
                     hutHintShown = true;
-                    setTimeout(() => ui.hint('Click the glowing sphere on the desk · a stair by the door climbs to the loft · walk back into the door to leave', 9000), 1200);
+                    setTimeout(() => roomKind === 'hut' && ui.hint(`${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the glowing sphere on the desk · a stair by the door climbs to the loft · walk back into the door to leave`, 9000), 1200);
                 }
             } else if (down) {
                 ensureWorks();
@@ -2561,7 +2561,7 @@ async function boot() {
             // the pointer shows a hand over the sphere and the door
             if (entered && !intro && !trip && !hut.busy && mouse && !ui.blocking && !controls.look?.moved) {
                 const h = pickBelow(mouse.x, mouse.y);
-                hut.setHover(h?.type);
+                hut.setHover(h?.type, mouse);
                 document.body.classList.toggle('can-hover-pick', !!h && h.type !== 'ground');
             } else {
                 hut.setHover(null);
@@ -2569,7 +2569,7 @@ async function boot() {
             }
             if (!orbHintShown && entered && !trip && !hut.level && Math.hypot(controls.pos.x - hut.orbPos.x, controls.pos.z - hut.orbPos.z) < 2.2) {
                 orbHintShown = true;
-                ui.hint('Click the teal book to open Navigator · On the desk: a glass sphere, a train ticket, old papers and a Pocket Garden handheld · Click the old television to change the channel', 8000);
+                ui.hint(`${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything on the desk: old papers, a Pocket Garden handheld, the glass sphere, a train ticket, the teal Navigator book · or the old television, to change the channel`, 8000);
             }
         } else if (below && roomKind === 'tower') {
             if (scoping) scopeUpdate(dt, t);

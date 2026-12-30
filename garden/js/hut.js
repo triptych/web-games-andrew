@@ -22,7 +22,7 @@ import { HutConsole } from './hut-console.js';
 import { Loft, STAIR, HOLE, onStair, stairHeight } from './hut-loft.js';
 import { stainedGlass } from './stained-glass.js';
 import { PLAZA_R, PATH_HALF } from './layout.js';
-import { rng, TAU } from './util.js';
+import { rng, TAU, esc } from './util.js';
 
 // ------------------------------------------------------------- the outside
 
@@ -353,6 +353,7 @@ export class Hut {
                 }
             } else stainedGlass().next();
         };
+        this._input();
     }
 
     // ------------------------------------------------------------ coming and going
@@ -377,6 +378,79 @@ export class Hut {
         audio?.click();
         this.loft.activate(h.type);
         return true;
+    }
+
+    /** What a thing is, and what clicking it does: [name, what happens]. */
+    _name(type) {
+        const L = this.loft, time = this.env.sky?.time ?? 0.5;
+        switch (type) {
+            case 'orb': return ['The glass sphere', 'fall into the galaxy inside'];
+            case 'ticket': return ['A train ticket', 'ride the Violet Line'];
+            case 'navigator': return ['Navigator', 'explore how every game is made'];
+            case 'papers': return ['Old papers', 'read the maintenance log'];
+            case 'console': return ['Pocket Garden', 'every game on a handheld'];
+            case 'tv': return [`Channel ${this.tv.index + 2} · ${this.tv.channel.name}`, 'next channel ▶'];
+            case 'door': return ['The door', 'back out to the garden'];
+            case 'stairs': return ['The stair', this.level ? 'down to the room' : 'up to the loft'];
+            case 'bed': return ['The bed', time > 0.7 || time < 0.21 ? 'sleep until morning' : 'nap until the stars come out'];
+            case 'computer': return ['The old computer', 'survey the island'];
+            case 'flute': return ['The wooden flute', `play it · ${L.known()} of ${L.songs} songs known`];
+            case 'cat': return ['The cat', 'say hello'];
+            case 'window': return [L.glass.name, 'the window today'];
+            default: return null;
+        }
+    }
+
+    /** The keyboard can use the room too: Enter takes whatever you are facing. */
+    _input() {
+        addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse') this.keyed = false;
+        });
+        addEventListener('keydown', (e) => {
+            if (!this.active || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this._free() || e.target.closest?.('input, textarea, select, button, a')) return;
+            if (e.key !== 'Enter') {
+                if (/^(arrow|[wasdqe]$)/i.test(e.key)) this.keyed = true;
+                return;
+            }
+            const type = this.facing()?.type;
+            if (!type) return;
+            e.preventDefault();
+            this.forced = { type, t: 0 };
+            this.env.controls.onTap?.(innerWidth / 2, innerHeight / 2, 'mouse');
+            this.forced = null;
+        });
+    }
+
+    _free() {
+        return !this.busy && this.env.controls?.enabled && !this.env.ui?.blocking && !this.away;
+    }
+
+    /** The thing nearest the middle of your view, within a step or two. */
+    facing() {
+        const c = this.env.controls, p = c.pos;
+        const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
+        let best = null, score = 0.62;
+        for (const m of this._targets()) {
+            this._v ??= new THREE.Vector3();
+            const at = m.getWorldPosition(this._v), dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1e-3;
+            if (d > 3) continue;
+            const off = Math.acos(Math.min(1, (dx * fx + dz * fz) / d)) + d * 0.08;
+            if (off < score) {
+                score = off;
+                best = { type: this._kind(m), x: at.x, y: at.y, z: at.z };
+            }
+        }
+        return best;
+    }
+
+    /** Everything to click on the floor you are on. */
+    _targets() {
+        return this.level ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
+    }
+
+    _kind(mesh) {
+        const k = mesh.userData.kind;
+        return k === 'hutExit' ? 'door' : k;
     }
 
     /** Can you stand at (x, z) on the floor you are on? The stair belongs to both. */
@@ -409,10 +483,13 @@ export class Hut {
 
     /** What the ray points at: something to click, a door, or the floor. */
     pick(ray) {
+        if (this.forced) return this.forced;   // the keyboard chose it: see _input
         const L = this.level;
-        const list = L ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
-        const hit = ray.intersectObjects(list, false)[0];
-        if (hit && hit.distance < 40) return { type: { orb: 'orb', ticket: 'ticket', navigator: 'navigator', tv: 'tv', papers: 'papers', console: 'console', stairs: 'stairs', bed: 'bed', computer: 'computer', flute: 'flute', cat: 'cat', window: 'window' }[hit.object.userData.kind] ?? 'door', t: hit.distance };
+        const hit = ray.intersectObjects(this._targets(), false)[0];
+        if (hit && hit.distance < 40) {
+            const type = this._kind(hit.object);
+            return { type, t: hit.distance };
+        }
         const o = ray.ray.origin, d = ray.ray.direction;
         if (d.y >= -1e-4) return null;
         const y = L ? F2 : 0;
@@ -837,8 +914,25 @@ export class Hut {
         return this._door;
     }
 
-    /** `type` is what the pointer is over (see pick), or null. */
-    setHover(type = null) {
+    /** `type` is what the pointer is over (see pick), or null, and `at` where the pointer is on the screen. */
+    setHover(type = null, at = null) {
+        let key = false;
+        if (this.active && this.keyed && this._free()) {
+            // walking with the keys: what you face is what you would use
+            const f = this.facing();
+            type = f?.type ?? null;
+            if (f) {
+                const v = this._v.set(f.x, f.y, f.z).project(this.env.camera);
+                at = { x: Math.max(120, Math.min(innerWidth - 120, (v.x * 0.5 + 0.5) * innerWidth)), y: Math.max(90, Math.min(innerHeight - 150, (-v.y * 0.5 + 0.5) * innerHeight)) };
+                key = true;
+            }
+        }
+        if (at && type === 'tv') {
+            // above the set, so the tag never covers the picture
+            const v = (this._v ??= new THREE.Vector3()).copy(this.tv.screenWorld).setY(1.12).project(this.env.camera);
+            at = { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, above: true };
+        }
+        this._label(at && this._name(type), at, key);
         this.hoverTarget = type === 'orb' ? 1 : 0;
         this.handheld.setHover(type === 'console');
         this.bookHovered = type === 'navigator';
@@ -846,6 +940,28 @@ export class Hut {
         this.papersTarget = type === 'papers' ? 1 : 0;
         this.tv?.setHover(type === 'tv');
         this.loft.setHover(type);
+    }
+
+    /** A little tag by the pointer (or by what you are facing): what this is and what it does. */
+    _label(name, at, key) {
+        let el = this.labelEl;
+        if (!name) {
+            if (el) el.hidden = true;
+            return;
+        }
+        if (!el) {
+            el = this.labelEl = Object.assign(document.createElement('div'), { id: 'hut-label', className: 'hut-label' });
+            el.setAttribute('role', 'status');
+            document.body.appendChild(el);
+        }
+        const text = name.join('|') + key;
+        if (el.dataset.text !== text) {
+            el.dataset.text = text;
+            el.innerHTML = `<b>${esc(name[0])}</b><span>${key ? '<kbd>Enter</kbd> ' : ''}${esc(name[1])}</span>`;
+        }
+        el.hidden = false;
+        const w = el.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, key || at.above ? at.x - w / 2 : at.x + 18)), y = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, at.y + (at.above ? -el.offsetHeight - 8 : key ? 60 : 16)));
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
     }
 
     /** Which floor you are on: changes only on the stair, past its halfway step. */
@@ -862,6 +978,7 @@ export class Hut {
 
     /** `away` is true while the room isn't on screen (falling through the sphere). */
     update(dt, t, away = false) {
+        this.away = away;
         this._level();
         const sky = this.env.sky?.state;
         this.loft.update(dt, t, { night: sky?.night ?? 0.5, day: sky?.day ?? 0.5, up: this.up });
