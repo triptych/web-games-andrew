@@ -90,10 +90,12 @@ export class Renderer {
         if (now < (this.hold || 0)) return;
         // Time allowed for a frame, by how sharp the picture already is. A small one may run long before it
         // gives up more detail; a large one must keep pace. The menu's choice shifts the whole scale.
-        const tall = this.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1.5), allow = (n) => { if (this.still) return this.seated && this.taste < 2 ? 24 : this.taste ? 34 : 24; /* seated, the sea and sky are the show: keep them moving */ const r = tall * STEPS[n]; return (r > 560 ? 17.3 : r > 470 ? 18.5 : r > 390 ? 22 : 27) * [0.82, 1, 1.6][this.taste]; };
+        const tall = this.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1.5), allow = (n) => { if (this.still) return this.seated && this.taste < 2 ? 24 : this.taste === 2 ? 34 : this.canvas.clientHeight > 800 ? 23 : this.taste ? 32 : 24; /* seated, the sea and sky are the show: keep them moving */ const r = tall * STEPS[n]; return (r > 560 ? 17.3 : r > 470 ? 18.5 : r > 390 ? 22 : 27) * [0.82, 1, 1.6][this.taste]; };
         // Come to rest: go straight to the largest size the measured time allows, in one change.
-        if (this.still && !this.settled) { this.settled = true; let n = STEPS.length - 1; while (n > this.step && (this.cost * (0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2) > allow(n) * 0.95 || STEPS[n] > this.maxScale + 0.01)) n--; if (n > this.step) { this.cost *= 0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2; this.step = n; this.scale = STEPS[n]; this.hold = now + 900; return; } }
+        if (this.still && !this.settled) { this.settled = true; this.fixed = false; let n = STEPS.length - 1; while (n > this.step && (this.cost * (0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2) > allow(n) * 0.82 || STEPS[n] > this.maxScale + 0.01)) n--; if (n > this.step) { this.cost *= 0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2; this.step = n; this.scale = STEPS[n]; this.hold = now + 900; return; } }
         if (!this.still) { this.settled = false; this.usual = (this.usual ?? this.step) + (this.step - (this.usual ?? this.step)) * 0.002; }      // the size of the last half minute or so
+        // At rest the picture may think again once, and after that only if it is badly wrong.
+        if (this.still && this.fixed && this.cost < allow(this.step) * 1.5) return;
         let to = this.step;
         if (this.cost > allow(to)) {
             to--;
@@ -107,7 +109,7 @@ export class Renderer {
         }
         while (to > 0 && STEPS[to] > this.maxScale + 0.01) to--;
         to = Math.max(0, Math.min(STEPS.length - 1, to));
-        if (to !== this.step) { this.cost *= to < this.step ? 0.75 : 1.3; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + (this.still ? 450 : 1200); this.detail = to < 1 ? 0.75 : 1; }
+        if (to !== this.step) { this.fixed = this.still; this.cost *= to < this.step ? 0.75 : 1.3; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + (this.still ? 450 : 1200); this.detail = to < 1 ? 0.75 : 1; }
     }
 
     /** Copy a finished frame to the canvas. Returns what it was drawn from, or null. */
