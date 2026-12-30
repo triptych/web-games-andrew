@@ -354,7 +354,8 @@ export class Loft {
         const rise = F / S.n, w = S.x1 - S.x0, cx = (S.x0 + S.x1) / 2;
         const nMain = S.n - S.landing, tread = (S.zL - S.zTop) / nMain, hl = rise * S.landing;
         const step = (top, sx, sz, x, z) => {
-            this._box(b, 'darkWood', sx, top, sz, x, top / 2, z);
+            // (the carcass stops short of the tread's top, or the two would flicker through each other)
+            this._box(b, 'darkWood', sx, top - 0.02, sz, x, top / 2 - 0.01, z);
             this._box(b, 'wood', sx + 0.03, 0.035, sz + 0.03, x, top - 0.0175, z);
         };
         // two steps up from the room, toward the wall, and the landing in the corner

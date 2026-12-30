@@ -468,10 +468,9 @@ export class Hut {
         this._box(b, 'plaster', R_X - 0.6, CEIL, 0.12, -(R_X + 0.6) / 2, CEIL / 2, R_Z);
         this._box(b, 'plaster', R_X - 0.6, CEIL, 0.12, (R_X + 0.6) / 2, CEIL / 2, R_Z);
         this._box(b, 'plaster', 1.2, CEIL - 2.1, 0.12, 0, 2.1 + (CEIL - 2.1) / 2, R_Z);
-        this._box(b, 'darkWood', 1.0, 2.05, 0.1, 0, 1.025, R_Z + 0.02);
-        this._box(b, 'darkWood', 0.1, 2.2, 0.2, -0.65, 1.1, R_Z);
-        this._box(b, 'darkWood', 0.1, 2.2, 0.2, 0.65, 1.1, R_Z);
-        this._box(b, 'darkWood', 1.4, 0.12, 0.2, 0, 2.18, R_Z);
+        this._box(b, 'darkWood', 1.22, 2.13, 0.1, 0, 1.065, R_Z + 0.02);
+        for (const sx of [-1, 1]) this._box(b, 'darkWood', 0.14, 2.24, 0.2, sx * 0.65, 1.12, R_Z);
+        this._box(b, 'darkWood', 1.44, 0.17, 0.21, 0, 2.165, R_Z);
         this._box(b, 'brass', 0.06, 0.06, 0.1, 0.38, 1.0, R_Z - 0.08);
         // the ceiling, which is the loft's floor, with a hole for the stair
         const hw = R_X - HOLE.x0;
