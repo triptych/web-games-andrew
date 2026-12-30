@@ -1,15 +1,20 @@
 // The little rowboat moored beside the dock: the one we arrived in. Climb back
-// in and it sprouts wings, lifts off and drifts once around the island in a slow
-// pan, then settles back at the dock and lets you step out again.
+// in and it sprouts wings, lifts off and follows the coast once around the island,
+// then settles back at the dock and lets you step out again. Drag to look about on
+// the way; a tap (or Esc) turns it for home, straight over the garden.
 
 import * as THREE from 'three';
-import { smoothstep, lerp, angleDiff, TAU } from './util.js';
+import { smoothstep, lerp, clamp, damp, angleDiff, TAU } from './util.js';
 import { EYE } from './controls.js';
 
 // the cut scene: the camera steps out to watch the boat transform (SHOW seconds, the change itself taking MORPH), then drops back into the seat
-const SHOW = 8, SHOW_IN = 1.2, MORPH = 3.6, BOARD = 1.8, FLIGHT = 168, UNMORPH = 2.6, LEAVE = 1.6;
+const SHOW = 8, SHOW_IN = 1.2, MORPH = 3.6, BOARD = 1.8, UNMORPH = 2.6, LEAVE = 1.6;
 const LIFT = 1.4;       // how far it rises on its own before it takes off
 const CRUISE = 26;      // height of the circuit above the sea
+const SPEED = 9;        // metres a second round the circuit
+const OFFING = 16;      // how far off the coast the circuit keeps
+const HOME_Y = 46;      // the way home over the garden, clear of its towers
+const HOME_SPEED = 19;
 const SEAT = new THREE.Vector3(0, 0.95, 0.5);
 
 const wrap = (a) => ((a % TAU) + TAU) % TAU;
@@ -101,20 +106,23 @@ export class Boat {
         this.world = world;
         this.camera = camera;
         this.controls = controls;
-        const { dock, islandR } = world.layout;
+        const { dock } = world.layout;
         this.home = { x: 2.9, z: dock.end - 5.2 };
         this.stand = { x: 0.9, z: this.home.z };
         this.bollard = { x: 1.5, y: dock.y + 0.3, z: dock.end - 1.2 };
-        this.radius = islandR + 22;
         this.phase = 'idle';
         this.t = 0;          // time in the current phase
         this.u = 0;          // flight progress 0..1
-        this.rush = 1;       // flight speed-up when the rider asks to land
+        this.home2 = null;   // the short way home, once the rider has asked for it
+        this.look = { yaw: 0, pitch: 0, t: 99 };  // where the rider has dragged the view, and how long ago
+        this.inward = 0;     // 0 looking over the bow .. 1 looking at the island
         this.k = 0;          // transformation 0 (rowboat) .. 1 (flying boat)
         this.flap = 0;
+        this._course = this._yaw = this._bank = 0;
         this._bob = this._bobP = this._bobR = 0;
         this.onDone = null;
         this.onPhase = null;
+        this.onSight = null; // passing a landmark
         this.from = null;    // camera pose at the start of a blend
         this.pose = { pos: new THREE.Vector3(), yaw: 0, pitch: 0, roll: 0 };
 
@@ -123,7 +131,7 @@ export class Boat {
         hullMat.side = THREE.DoubleSide;
         hullMat.color.set(0xb98a62);
         const paint = new THREE.MeshStandardMaterial({ color: 0x3f7f86, roughness: 0.6 });
-        const feather = new THREE.MeshStandardMaterial({ color: 0xf6efdc, roughness: 0.55, emissive: 0x7fffe0, emissiveIntensity: 0 });
+        const feather = new THREE.MeshStandardMaterial({ color: 0xd8cfba, roughness: 0.75, emissive: 0x7fffe0, emissiveIntensity: 0 });
         this.featherMat = feather;
         this.haloMat = new THREE.MeshBasicMaterial({ color: 0x8ff6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
         const lampMat = new THREE.MeshBasicMaterial({ color: 0xffd890 });
@@ -157,10 +165,10 @@ export class Boat {
             lock.position.set(s * 0.76, 0.42, 0.15);
         }
         // a bow lantern
-        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampMat);
-        const bowPost = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.5, 5), m.iron);
-        bowPost.position.set(0, 0.85, 1.72);
-        lantern.position.set(0, 1.14, 1.72);
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), lampMat);
+        const bowPost = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.2, 6), m.brass);
+        bowPost.position.set(0, 0.7, 1.72);     // (low, so it isn't in the way of the view from the seat)
+        lantern.position.set(0, 0.85, 1.72);
         g.add(bowPost, lantern);
 
         // wings stay folded away until the transformation
@@ -188,6 +196,7 @@ export class Boat {
         this.rope = rope;
 
         scene.add(g);
+        this._circuit();
         this.group.position.set(this.home.x, 0, this.home.z);
         this._pose(0);
         this._place(0, 0, 0, 0, 0);
@@ -211,13 +220,62 @@ export class Boat {
         c.vel.set(0, 0);
         c.keys.clear();
         this.from = { pos: this.camera.position.clone(), yaw: c.yaw, pitch: c.pitch };
-        this._sparked = false;
+        this._sparked = this.hurry = false;
         this._go('show');
     }
 
-    /** Ask for an early landing: the circuit speeds up until the dock is reached. */
+    /** A tap or Esc: hurry the cut scene along, or turn for home by the short way over the garden. */
     skip() {
-        if (this.phase === 'flight') this.skipping = true;
+        if (this.phase === 'show') this.hurry = true;
+        if (this.phase !== 'flight' || this.home2 || this.u > 0.93) return;
+        const p = this.path.getPointAt(this.u), v = this.path.getTangentAt(this.u), h = this.home;
+        const far = Math.hypot(p.x - h.x, p.z - h.z);
+        const up = Math.min(HOME_Y, 10 + far);
+        const curve = new THREE.CubicBezierCurve3(p, p.clone().addScaledVector(v, Math.min(30, far * 0.4)).setY(up), new THREE.Vector3(h.x, up * 1.25, h.z + Math.min(14, far * 0.2)), new THREE.Vector3(h.x, LIFT, h.z));
+        const len = curve.getLength(), T = clamp(len / HOME_SPEED, 5, 16);
+        this.home2 = { curve, T, t: 0, s: 0, m: Math.min(2.5, (this._speed(this.u) * T) / len) };
+        this.onPhase?.('homeward');
+    }
+
+    /** Drop everything (the rider has travelled away by the map): a plain rowboat at the dock again. */
+    abort() {
+        if (!this.busy) return;
+        this.phase = 'idle';
+        this.k = this.flap = this._yaw = 0;
+        this.home2 = null;
+        this.controls.enabled = true;
+    }
+
+    /** The rider's input. A drag looks about, a tap or Esc lands. Listens first, so the Esc that closes a panel doesn't. */
+    bind(canvas, ui) {
+        let d = null;
+        canvas.addEventListener('pointerdown', (e) => {
+            if (this.busy && !d) d = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false, phase: this.phase };
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!d || e.pointerId !== d.id) return;
+            if (Math.hypot(e.clientX - d.sx, e.clientY - d.sy) > 7) d.moved = true;
+            if (d.moved && this.phase === 'flight') {
+                const s = this.controls.sensitivity * (e.pointerType === 'touch' ? 1.25 : 1);
+                this.look.yaw = clamp(this.look.yaw - (e.clientX - d.x) * s, -2.8, 2.8);
+                this.look.pitch = clamp(this.look.pitch - (e.clientY - d.y) * s, -0.8, 0.9);
+                this.look.t = 0;
+            }
+            d.x = e.clientX;
+            d.y = e.clientY;
+        });
+        const end = (e) => {
+            if (!d || e.pointerId !== d.id) return;
+            // (a press that began before the boat was flying isn't a request to land)
+            const tap = e.type === 'pointerup' && !d.moved && d.phase === this.phase;
+            d = null;
+            if (tap && !ui.blocking) this.skip();
+        };
+        canvas.addEventListener('pointerup', end);
+        canvas.addEventListener('pointercancel', end);
+        addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && this.busy && !e.repeat && !ui.open && !ui.cardGame) this.skip();
+        }, true);
     }
 
     _go(phase) {
@@ -228,15 +286,67 @@ export class Boat {
 
     // ------------------------------------------------------------- flight path
 
-    /** Where the boat is at flight progress u: out to the circuit, once round, home again. */
-    _path(u, out) {
-        const h = this.home;
-        const r0 = Math.hypot(h.x, h.z), a0 = Math.atan2(h.x, h.z);
-        const a = smoothstep(0, 0.12, u) * (1 - smoothstep(0.88, 1, u));
-        const r = lerp(r0, this.radius, a);
-        const th = a0 + TAU * smoothstep(0.04, 0.96, u);
-        out.set(Math.sin(th) * r, LIFT + CRUISE * a, Math.cos(th) * r);
-        return out;
+    /**
+     * The way round: out from the dock, then along the coast a little way off it
+     * (out round the headlands and in across the bays, never cutting a corner), and home.
+     */
+    _circuit() {
+        const { world, home } = this, L = world.layout, N = 72;
+        const shore = [];
+        for (let i = 0; i < N; i++) {
+            const a = (i / N) * TAU, sx = Math.sin(a), sz = Math.cos(a);
+            let r = 300;
+            while (r > 60 && world.island.heightAt(sx * r, sz * r) < 0) r -= 2;
+            shore.push(r);
+        }
+        // the piers, the galleon at her berth and the clock tower's islet stand further out
+        for (const [x, z, r] of [[L.pier.bx, L.pier.bz, 2], [L.wharf.bx, L.wharf.bz, 4], [L.wharf.berth.x, L.wharf.berth.z, 14], [L.islet.x, L.islet.z, L.islet.r]]) {
+            const i = Math.round((Math.atan2(x, z) / TAU) * N + N) % N;
+            shore[i] = Math.max(shore[i], Math.hypot(x, z) + r);
+        }
+        const over = (list, w, f) => list.map((_, i) => f(Array.from({ length: 2 * w + 1 }, (_, k) => list[(i + k - w + N) % N])));
+        const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+        let r = over(shore, 4, (a) => Math.max(...a) + OFFING);
+        r = over(over(r, 2, mean), 2, mean);
+        const pts = [[home.x, LIFT, home.z], [home.x, LIFT + 1.5, home.z + 12], [home.x + 1, 11, home.z + 32]].map((p) => new THREE.Vector3(...p));
+        for (let i = 1; i < N - 1; i += 2) {
+            const a = (i / N) * TAU;
+            pts.push(new THREE.Vector3(Math.sin(a) * r[i], LIFT + CRUISE + 2 * Math.sin(a * 5), Math.cos(a) * r[i]));
+        }
+        for (const p of [[home.x - 2, 12, home.z + 34], [home.x, LIFT + 2.5, home.z + 12], [home.x, LIFT, home.z]]) pts.push(new THREE.Vector3(...p));
+        this.path = new THREE.CatmullRomCurve3(pts);
+        this.path.arcLengthDivisions = 800;
+        this.length = this.path.getLength();
+        // the landmarks along the way, by how far round the circuit you pass them
+        this.sights = [];
+        const p = new THREE.Vector3();
+        for (const l of world.landmarks) {
+            let best = null;
+            for (let u = 0.06; u < 0.92; u += 0.005) {
+                this.path.getPointAt(u, p);
+                const d = Math.hypot(p.x - l.x, p.z - l.z);
+                if (!best || d < best.d) best = { u, d, name: l.name };
+            }
+            if (best.d < 75) this.sights.push(best);
+        }
+        this.sights.sort((a, b) => a.u - b.u);
+    }
+
+    /** Metres a second at u: gently away from the dock, gently back in. */
+    _speed(u) {
+        return SPEED * lerp(0.25, 1, smoothstep(0, 0.05, u)) * lerp(1, 0.25, smoothstep(0.95, 1, u));
+    }
+
+    /** Where the boat is `ds` metres on from where it is now. */
+    _along(ds, out) {
+        const h = this.home2;
+        if (!h) return this.path.getPointAt(clamp(this.u + ds / this.length, 0, 1), out);
+        return h.curve.getPointAt(clamp(h.s + ds / h.curve.getLength(), 0, 1), out);
+    }
+
+    /** Bring the bow round towards `to`, easing in and never faster than `rate` radians a second. */
+    _turn(to, rate, dt) {
+        this._yaw += clamp(angleDiff(this._yaw, to) * (1 - Math.exp(-dt * 1.8)), -rate * dt, rate * dt);
     }
 
     _pose(dt) {
@@ -244,19 +354,27 @@ export class Boat {
         const pose = this.pose;
         const p = this._p ??= new THREE.Vector3();
         if (this.phase === 'flight') {
-            const e = 0.004;
-            const a = this._path(Math.max(0, this.u - e), new THREE.Vector3()), b = this._path(Math.min(1, this.u + e), new THREE.Vector3());
-            const u = this.u;
-            const w = smoothstep(0.02, 0.1, u) * (1 - smoothstep(0.9, 0.98, u));
-            const tan = Math.atan2(b.x - a.x, b.z - a.z);
-            const yaw = mixAngle(0, tan, w);
+            const [a, b, c, d] = (this._pts ??= [0, 1, 2, 3].map(() => new THREE.Vector3()));
+            this._along(-3, a);
+            this._along(3, b);
+            const h = this.home2, u = h ? h.s : this.u;
+            // level with the dock at both ends, the bow along the way between them
+            const w = h ? 1 - smoothstep(0.55, 0.93, u) : smoothstep(0.02, 0.07, u) * (1 - smoothstep(0.92, 0.985, u));
+            const level = h ? u > 0.5 : u < 0.03 || u > 0.95;
+            const dx = b.x - a.x, dz = b.z - a.z;
+            if (Math.hypot(dx, dz) > 0.8) this._course = Math.atan2(dx, dz);
+            this._turn(level ? 0 : this._course, h ? 1.4 : 0.8, dt);
             // lean into the turn
-            const c = this._path(Math.max(0, u - 0.03), new THREE.Vector3()), d = this._path(Math.min(1, u + 0.03), new THREE.Vector3());
+            this._along(-9, c);
+            this._along(9, d);
             const bend = angleDiff(Math.atan2(b.x - c.x, b.z - c.z), Math.atan2(d.x - b.x, d.z - b.z));
-            this._place(this._path(u, p).x, p.y, p.z, yaw, THREE.MathUtils.clamp(-bend * 6, -0.2, 0.2) * w, 0.04 * w * Math.sin(this.t * 0.7));
+            this._bank = damp(this._bank, clamp(-bend * 1.2, -0.2, 0.2), 1.5, dt);
+            this._along(0, p);
+            this._place(p.x, p.y, p.z, this._yaw, this._bank * w, 0.04 * w * Math.sin(this.t * 0.7));
         } else {
             const lift = LIFT * smoothstep(0.45, 1, this.k);
-            this._place(this.home.x, lift, this.home.z, 0, 0);
+            this._turn(0, 1.4, dt);   // the last of the swing round
+            this._place(this.home.x, lift, this.home.z, this._yaw, 0);
         }
         g.updateMatrixWorld(true);
         pose.pos.copy(SEAT);
@@ -292,7 +410,10 @@ export class Boat {
         const fly = this.phase === 'flight' ? 1 : 0;
         this.flap = lerp(this.flap, fly, 1 - Math.exp(-dt * 1.2));
         this._advance(dt);
-        this._transform(t);
+        const beat = Math.floor((t * 1.7) / TAU + 0.25);
+        if (this.flap > 0.3 && beat !== this._beat) this.onPhase?.('wingbeat');
+        this._beat = beat;
+        this._transform(t, dt);
         this._pose(dt);
         this._rope();
         if (this.busy) this._camera(dt);
@@ -318,7 +439,7 @@ export class Boat {
     }
 
     _advance(dt) {
-        this.t += dt;
+        this.t += dt * (this.phase === 'show' && this.hurry ? 4 : 1);
         const ph = this.phase;
         if (ph === 'show') {
             const m = (this.t - SHOW_IN) / MORPH;
@@ -336,18 +457,35 @@ export class Boat {
         } else if (ph === 'board') {
             if (this.t >= BOARD) {
                 this.u = 0;
-                this.rush = 1;
-                this.skipping = false;
+                this.home2 = null;
+                this._course = this._yaw = this._bank = this.inward = 0;
+                this.look = { yaw: 0, pitch: 0, t: 99 };
+                this._seen = 0;
                 this._go('flight');
             }
         } else if (ph === 'flight') {
-            this.rush = lerp(this.rush, this.skipping ? 6 : 1, 1 - Math.exp(-dt * 1.5));
-            this.u = Math.min(1, this.u + (dt * this.rush) / FLIGHT);
-            if (this.u >= 1) this._go('unmorph');
+            const h = this.home2;
+            if (h) {
+                // off at the speed it was flying, and easing to a stop over the mooring
+                h.t = Math.min(h.T, h.t + dt);
+                const x = h.t / h.T;
+                h.s = h.m * x * (1 - x) * (1 - x) + x * x * (3 - 2 * x);
+                if (x >= 1) this._go('unmorph');
+            } else {
+                this.u = Math.min(1, this.u + (dt * this._speed(this.u)) / this.length);
+                const next = this.sights[this._seen];
+                if (next && this.u >= next.u - 0.035) {   // (it comes into view a little before you draw level)
+                    this._seen++;
+                    this.onSight?.(next.name);
+                }
+                if (this.u >= 1) this._go('unmorph');
+            }
         } else if (ph === 'unmorph') {
             this.k = 1 - smoothstep(0, 1, this.t / UNMORPH);
             if (this.t >= UNMORPH) {
                 this.k = 0;
+                this.home2 = null;
+                this._yaw = 0;
                 this._go('leave');
             }
         } else if (ph === 'leave' && this.t >= LEAVE) {
@@ -360,7 +498,7 @@ export class Boat {
         }
     }
 
-    _transform(t) {
+    _transform(t, dt) {
         const k = this.k;
         const open = smoothstep(0.1, 0.75, k);
         const beat = Math.sin(t * 1.7) * 0.16 * this.flap;
@@ -372,8 +510,10 @@ export class Boat {
             pivot.rotation.z = lerp(-1.5, 0.22, open) + beat;
             w.rotation.y = lerp(0.5, 0, open);
         }
-        this.featherMat.emissiveIntensity = k * 0.35;
-        this.haloMat.opacity = k * 0.5 * (0.8 + 0.2 * Math.sin(t * 3));
+        // the glow is for the cut scene: from the seat it only washes out the wings and draws a band over the sea
+        this._show = damp(this._show ?? 1, this.phase === 'flight' ? 0.12 : 1, 1.5, dt);
+        this.featherMat.emissiveIntensity = k * 0.35 * this._show;
+        this.haloMat.opacity = k * 0.5 * (this._show - 0.12) * (0.8 + 0.2 * Math.sin(t * 3));
         this.halo.scale.setScalar(1 + 0.04 * Math.sin(t * 3));
     }
 
@@ -385,14 +525,25 @@ export class Boat {
         const bowYaw = g.rotation.y + Math.PI;
         let yaw = bowYaw, pitch = -0.1;
         if (this.phase === 'flight' || this.phase === 'unmorph') {
-            // turn to face the island across the water, then back to the bow for landing
+            // turn to face the island across the water (and a little ahead), then back to the bow for landing
             const u = this.phase === 'flight' ? this.u : 1;
-            const c = smoothstep(0.05, 0.2, u) * (1 - smoothstep(0.85, 0.97, u));
+            const want = this.home2 ? 0 : smoothstep(0.04, 0.12, u) * (1 - smoothstep(0.88, 0.96, u));
+            this.inward = damp(this.inward, want, this.home2 ? 1.2 : 4, dt);
             const dx = -seat.x, dz = -seat.z;
-            const toCentre = Math.atan2(-dx, -dz);
-            yaw = mixAngle(bowYaw, toCentre, c);
-            const dist = Math.hypot(dx, dz);
-            pitch = lerp(-0.1, Math.atan2(5 - seat.y, dist), c);
+            const inYaw = mixAngle(Math.atan2(-dx, -dz), bowYaw, 0.22);
+            yaw = mixAngle(bowYaw, inYaw, this.inward);
+            // on the way home over the garden, look down at it
+            const down = this.home2 && this.phase === 'flight' ? 0.35 * Math.sin(Math.PI * this.home2.s) : 0;
+            pitch = lerp(-0.1 - down, Math.atan2(5 - seat.y, Math.hypot(dx, dz)), this.inward);
+            // wherever the rider has dragged the view, for a few seconds, and then back
+            const l = this.look;
+            l.t += dt;
+            if (l.t > 4 || this.phase !== 'flight') {
+                l.yaw = damp(l.yaw, 0, 1.5, dt);
+                l.pitch = damp(l.pitch, 0, 1.5, dt);
+            }
+            yaw += l.yaw;
+            pitch = clamp(pitch + l.pitch, -1.2, 1);
         }
         let k = 1, from = null, toPos = seat, toYaw = yaw, toPitch = pitch;
         if (this.phase === 'show') {
