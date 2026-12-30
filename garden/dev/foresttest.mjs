@@ -478,9 +478,22 @@ if (!ONLY || ONLY === 'doings') {
     check(await G(`g.controls.gravity === 1 && ${D}.later.length === 0 && ${D}.parts.length === 0`), 'leaving from the fairy ring gives you your weight back');
     // in and out again: everything the wood made is given back
     const live = () => G('g.renderer.info.memory.geometries');
+    // The renderer uploads a shape the first time it is drawn, so whatever part of the garden drifts into view
+    // between visits adds to the count and looks like a leak. Draw all of the garden once, then count.
+    await page.evaluate(() => {
+        const g = window.__garden, held = [];
+        g.scene.traverse((o) => {
+            if (!o.geometry) return;
+            held.push([o, o.frustumCulled, o.layers.mask]);
+            o.frustumCulled = false;
+            o.layers.enable(0);
+        });
+        g.renderer.render(g.scene, g.camera);
+        for (const [o, culled, mask] of held) o.frustumCulled = culled, (o.layers.mask = mask);
+    });
     await frames(4);
     const mem = [await live()];
-    for (let k = 0; k < 2; k++) {
+    for (let k = 0; k < 3; k++) {
         await G('g.throughDoor(true, "forest")');
         await until(inForest, 60000);
         await frames(6);
@@ -491,7 +504,7 @@ if (!ONLY || ONLY === 'doings') {
         await frames(4);
         mem.push(await live());
     }
-    check(mem[2] <= mem[0] + 2, `visits leave no geometry behind (${mem.join(' → ')})`);
+    check(mem.every((n) => n <= mem[0]), `visits leave no geometry behind (${mem.join(' → ')})`);
     check(errors.length === 0, 'no errors: ' + errors.join(' | '));
     await ctx.close();
 }
