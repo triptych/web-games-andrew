@@ -9,7 +9,7 @@
  * search + star a game + Find statue → starred list (F) → unstar → map → night. Phones (390×844 portrait, 844×390
  * landscape, touch only): enter by tap, joystick walk, tap a statue for its
  * card, HUD buttons ≥ 44 px. Fox (?fox=1): the Worldroot fox comes in, stops to
- * look, runs off and is gone; ?fox=0 builds nothing; the visit odds are one in
+ * look, runs off (round anything in its way) and is gone; ?fox=0 builds nothing; the visit odds are one in
  * five. Fishing pier: it stands opposite the dock; the arrival hint, click the
  * rod, the float dips, strike with Space, reel a fish in with Space, its card,
  * the rod goes back; C and Esc; the Moonfin only at night. Screenshots → garden/dev/shots/.
@@ -364,6 +364,20 @@ async function fox() {
     }
     check(seen.join(' → ') === 'coming → looking → fleeing → gone', `the fox comes, looks, runs and is gone (${seen.join(' → ')})`);
     check(await page.evaluate(() => !window.__garden.fox.fox.visible), 'and it is no longer drawn');
+    // bolting with a trunk in the way (stepped at a fixed rate, against one made-up obstacle)
+    const run = await page.evaluate(() => {
+        const f = window.__garden.fox, p = f.fox.position;
+        f._open = (x, z) => Math.hypot(x, z - 26) > 1.2;
+        p.set(0, 0, 30);
+        let nearest = Infinity;
+        for (let i = 0; i < 90; i++) {
+            f._dodge(0, 0, 7.5, 1 / 30);
+            nearest = Math.min(nearest, Math.hypot(p.x, p.z - 26));
+        }
+        delete f._open;
+        return { nearest, z: p.z };
+    });
+    check(run.nearest > 1.1 && run.z < 14, `it runs round what is in its way (no nearer than ${run.nearest.toFixed(2)} m, and past it)`);
     // the odds: built only when the roll is under 0.2 (a stub scene, so nothing is added to the real one)
     const odds = await page.evaluate(() => {
         const g = window.__garden, F = g.fox.constructor, stub = { add() {} };
