@@ -4,7 +4,7 @@
  *   node game-198/dev/simtest.mjs            ONLY=purity,story,rules,minigames,saves,routes   SEEDS=n   VERBOSE=1
  *
  * purity: js/sim, rng and config never touch the DOM, storage, Math.random or the clock.
- * story: every script lints; every speaker, look, backdrop, picture, tune and sound exists; every lecture teaches the
+ * story: every script lints; every speaker, look, backdrop, picture, tune, sound and voice exists; every lecture teaches the
  *   answer its exam question asks for; all of it is reachable.
  * rules: seats, evenings, energy, rent, presents, dates, the exam's marks and grades, the resit, choosing, jobs.
  * minigames: glyphs, pours, notes and wards are fair, over many seeds; wards are always solvable.
@@ -53,8 +53,8 @@ if (want('purity')) {
 
 if (want('story')) {
     section('story');
-    const cast = new Set(Object.keys(CAST)), audio = read('js/audio.js');
-    const tunes = new Set([...audio.matchAll(/^ {4}(\w+): \{ bpm/gm)].map((m) => m[1])), sounds = new Set([...audio.matchAll(/case '(\w+)'/g)].map((m) => m[1]));
+    const cast = new Set(Object.keys(CAST)), synth = read('js/synth.js');
+    const tunes = new Set([...synth.matchAll(/^ {4}(\w+): \{ bpm/gm)].map((m) => m[1])), sounds = new Set([...synth.matchAll(/case '(\w+)'/g)].map((m) => m[1]));
     const bgs = new Set(), cgs = new Set(); let lines = 0, words = 0;
     for (const [id, S] of Object.entries(Gm.STORY)) {
         const L = S.lines, labels = L.filter((l) => typeof l === 'string' && l.startsWith('@label '));
@@ -76,6 +76,16 @@ if (want('story')) {
     for (const w of [1280, 2560]) { for (const b of bgs) ok(fs.existsSync(path.join(ROOT, `art/bg/${b}-${w}.webp`)), `backdrop ${b} ${w}`); for (const c of [...cgs, ...ENDING_LIST.map((e) => e.cg).filter(Boolean)]) ok(fs.existsSync(path.join(ROOT, `art/cg/${c}-${w}.webp`)), `picture ${c} ${w}`); }
     for (const [who, list] of Object.entries(EXPRS)) for (const e of list) ok(fs.existsSync(path.join(ROOT, `art/por/${who}-${e}.webp`)), `portrait ${who} ${e}`);
     for (const g of GIRLS) for (const e of ['neutral', 'happy', 'shy']) ok(fs.existsSync(path.join(ROOT, `art/por/face-${g}-${e}.webp`)), `face ${g} ${e}`);
+    // every tune and effect has a recording and a code-made stand-in; everything anybody says out loud has a clip
+    const { MUSIC, SFX } = await import('../js/audio.js'), { VOICED } = await import('../js/voices.js'), { voiceKey } = await import('../js/voice-key.js');
+    for (const m of MUSIC) { ok(fs.existsSync(path.join(ROOT, `audio/music/${m}.mp3`)), `music ${m} is recorded`); ok(tunes.has(m), `music ${m} has a stand-in`); }
+    for (const s of SFX) ok(fs.existsSync(path.join(ROOT, `audio/sfx/${s}.mp3`)), `effect ${s} is recorded`);
+    ok([...tunes].every((t) => MUSIC.includes(t)), 'no tune is missing from the recordings');
+    const spoken = new Set();
+    for (const [id, S] of Object.entries(Gm.STORY)) for (const raw of S.lines) { const l = Sc.parseLine(raw); if (l.kind !== 'say' || l.who === 'n' || l.who === 'you') continue; if (!/[a-z]/i.test(l.text)) continue; const k = voiceKey(l.who, l.text); spoken.add(k); ok(VOICED.has(k), `${id}: ${l.who} has a recording of "${l.text.slice(0, 50)}"`); }
+    const files = fs.readdirSync(path.join(ROOT, 'audio/vo')).map((f) => f.replace('.mp3', ''));
+    ok(files.length === VOICED.size && files.every((f) => VOICED.has(f) && spoken.has(f)), `no clip is missing or left over (${files.length} files, ${VOICED.size} listed, ${spoken.size} spoken)`);
+    ok(files.every((f) => fs.statSync(path.join(ROOT, `audio/vo/${f}.mp3`)).size > 2500), 'no clip is empty');
     // the exam only asks what was taught
     const key = { 1: /\*ask\*.*\*pay\*.*\*thank\*/i, 2: /never stir against the clock after midnight/i, 3: /without consent is a crime/i, 4: /always leave a door/i, 5: /one clean line\* through it, and you beg its pardon/i, 6: /paid for in \*warmth\*/i, 7: /three in the morning/i, 8: /never enchant is a \*heart\*/i };
     for (const T of THEORY) ok(key[T.week].test(Gm.STORY['wk' + T.week].lines.filter((l) => typeof l === 'string').join('\n')), `week ${T.week} teaches "${T.a[0]}"`);

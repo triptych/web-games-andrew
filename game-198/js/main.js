@@ -45,7 +45,7 @@ const cloud = setupCloudSave({ game: 'game-198', keys: SAVE_KEY, version: VERSIO
 function toTitle() {
     ui.closeAll(); mode = 'title'; G = null;
     for (const id of ['hud', 'panel', 'dlg', 'task']) $(id).hidden = true;
-    vn.clear(); vn.setBg('title'); document.body.dataset.phase = 'title';
+    audio.stopVoice(); audio.endPour(); vn.clear(); vn.setBg('title'); document.body.dataset.phase = 'title';
     $('btn-continue').hidden = latestSlot() < 0;
     ui.openScreen('title'); audio.setDuck(1); audio.play('title');
 }
@@ -88,7 +88,7 @@ function startGame(g) {
     G = g; G.assist = settings.assist;
     ui.closeAll(); document.activeElement?.blur?.(); ui.html = '';
     mode = 'game'; acc = 0; swallow = 0.2;
-    vn.clear(); vn.name = G.name; vn.log.length = 0; vn.auto = vn.skipping = false; vnButtons();
+    audio.stopVoice(); vn.clear(); vn.name = G.name; vn.log.length = 0; vn.auto = vn.skipping = false; vnButtons();
     VN.warm(); preload(['class', 'bedsit', 'gate', 'market'].map((b) => ART.bg(b)));
     if (G.mg) { mini.begin(G); ui.taskText(G); }
     refresh(); autosave();
@@ -146,7 +146,7 @@ function drain() {
             case 'taskdone': audio.sfx(e.score >= 0.65 ? 'win' : e.score >= 0.35 ? 'ok' : 'fail'); break;
             case 'dot': audio.sfx('dot', e.n - 1); break;
             case 'note': audio.sfx('note', e); break;
-            case 'poured': audio.sfx('poured', e.mark); break;
+            case 'poured': audio.endPour(); audio.sfx('poured', e.mark); break;
             case 'pour': audio.sfx('pour'); break;
             case 'turn': audio.sfx('turn', e.lit); break;
             case 'over': finish(e.ending); break;
@@ -220,11 +220,12 @@ function frame(now) {
         mini.draw(dt);
         if (G.mg.held && (trickle -= dt) < 0) { trickle = 0.07; audio.sfx('trickle', G.mg.fill); }
     }
+    if (!playing() || !G.mg.held) audio.endPour();
     if (ui.anyScreen()) return;
     if (G.scene) { vn.tick(dt); if (vn.skipping && !G.scene.cur?.choice) { vn.finish(); send({ t: 'next' }); } }
     saveT += dt; if (saveT > 30) { saveT = 0; autosave(); cloud.autosave(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { autosave(); if (playing()) openMenu(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { autosave(); audio.stopVoice(); if (playing()) openMenu(); } });
 window.addEventListener('pagehide', autosave);
 requestAnimationFrame((t) => { last = t; frame(t); });
 img('art/ic/icons.webp');

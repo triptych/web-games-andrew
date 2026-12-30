@@ -1,6 +1,6 @@
 // Night School for Magic: tuning and constants. Shared by the sim, the UI and the tests.
 
-export const VERSION = '1.0.0';
+export const VERSION = '1.1.0';
 export const SAVE_KEY = 'night-school-for-magic.v1';
 export const SLOTS = 3;                    // manual save slots; slot 0 is the autosave
 

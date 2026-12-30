@@ -1,148 +1,131 @@
-// Sound, all made in Web Audio: no files. A look-ahead sequencer plays seven small pieces (pad, bass, a plucked
-// arpeggio and a bell melody written from the seed of the piece); effects answer the simulation's events.
+// Sound. The music, the effects and the voices were made with ElevenLabs (audio/, see dev/audio/README.md). Music plays
+// through pairs of <audio> elements that crossfade over their own loop, routed into a gain node, so ../lib/page-audio.js
+// still silences a hidden tab; effects are decoded buffers; a voice is one <audio> element. Anything that fails to load
+// falls back to js/synth.js, which plays the same tunes and noises in code.
 
-const hz = (m) => 440 * 2 ** ((m - 69) / 12);
-// prog: chord roots as [midi, 'M' | 'm' | '7']; mood sets how full the arrangement is
-const PIECES = {
-    title: { bpm: 76, prog: [[57, 'm'], [53, 'M'], [60, 'M'], [55, 'M'], [57, 'm'], [53, 'M'], [50, 'm'], [52, '7']], arp: 1, bell: 0.6, seed: 5 },
-    day: { bpm: 92, prog: [[60, 'M'], [57, 'm'], [62, 'm'], [55, '7']], arp: 0.8, bell: 0.3, seed: 11 },
-    class: { bpm: 100, prog: [[55, 'M'], [52, 'm'], [60, 'M'], [50, '7'], [55, 'M'], [59, 'm'], [60, 'M'], [62, '7']], arp: 1, bell: 0.45, seed: 23 },
-    night: { bpm: 84, prog: [[62, 'm'], [58, 'M'], [53, 'M'], [60, 'M']], arp: 0.8, bell: 0.4, seed: 31 },
-    tender: { bpm: 62, prog: [[53, 'M'], [52, 'm'], [50, 'm'], [60, 'M'], [58, 'M'], [57, 'm'], [55, 'm'], [60, '7']], arp: 0.7, bell: 0.7, seed: 47 },
-    tense: { bpm: 72, prog: [[50, 'm'], [50, 'm'], [58, 'M'], [57, '7']], arp: 0.5, bell: 0.12, seed: 53 },
-    bright: { bpm: 108, prog: [[60, 'M'], [65, 'M'], [57, 'm'], [67, 'M'], [65, 'M'], [64, 'm'], [62, 'm'], [67, '7']], arp: 1, bell: 0.6, seed: 61 },
-};
-const CH = { M: [0, 4, 7, 12, 16], m: [0, 3, 7, 12, 15], 7: [0, 4, 7, 10, 16] };
-const LANE = [60, 64, 67, 72];
+import { Synth } from './synth.js';
+import { VOICED } from './voices.js';
+import { voiceKey } from './voice-key.js';
+
+export const MUSIC = ['title', 'day', 'class', 'night', 'tender', 'tense', 'bright'];
+export const SFX = ['page', 'click', 'open', 'close', 'knock', 'door', 'window', 'crash', 'bell', 'coin', 'heart', 'gift', 'win', 'ok', 'fail',
+    'slip', 'pour', 'turn', 'candle', 'lute', 'glass', 'drum'];
+const LEVEL = { page: 0.4, click: 0.35, open: 0.4, close: 0.3, knock: 0.7, door: 0.55, window: 0.7, crash: 0.7, bell: 0.55, coin: 0.4, heart: 0.5, gift: 0.5, win: 0.5, ok: 0.45, fail: 0.5, slip: 0.45, turn: 0.45, candle: 0.6 };
+const LUTE = 60, GLASS = 96;               // the recorded notes, as midi numbers
+const LANE = [60, 64, 67, 72], RUNE = [84, 86, 88, 91, 93, 96, 98, 100];
+const XFADE = 2.6;                                       // seconds a tune overlaps its own beginning
+const rate = (want, have) => 2 ** ((want - have) / 12);
 
 export class Audio {
-    constructor() { this.ctx = null; this.vol = { sfx: 0.8, music: 0.6 }; this.want = null; this.piece = null; this.played = {}; this.duck = 1; }
-
+    constructor() {
+        this.ctx = null; this.vol = { sfx: 0.8, music: 0.6, voice: 0.9 };
+        this.want = null; this.track = null; this.duck = 1; this.talk = 1;
+        this.buf = {}; this.dead = new Set(); this.played = {}; this.synth = null;
+        this.voice = null; this.key = null; this.stream = null;
+    }
     init() {
         if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
-        const c = this.ctx = new AC(), comp = c.createDynamicsCompressor();
-        comp.threshold.value = -16; comp.ratio.value = 3; comp.connect(c.destination);
-        this.sfxBus = c.createGain(); this.sfxBus.connect(comp);
-        this.musicBus = c.createGain(); this.musicBus.connect(comp);
-        // a small room: decaying noise as the impulse
-        const len = c.sampleRate * 2.2, ir = c.createBuffer(2, len, c.sampleRate);
-        for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 3; }
-        const rev = c.createConvolver(), wet = c.createGain(); rev.buffer = ir; wet.gain.value = 0.32;
-        this.send = c.createGain(); this.send.connect(rev); rev.connect(wet); wet.connect(this.musicBus);
-       this.fxSend = this.send;
-        this.setVolumes(this.vol);
-        setInterval(() => this._schedule(), 60);
+        const c = this.ctx = new AC(), comp = c.createDynamicsCompressor(), bus = () => { const g = c.createGain(); g.connect(comp); return g; };
+        comp.threshold.value = -14; comp.ratio.value = 3; comp.connect(c.destination);
+        this.sfxBus = bus(); this.musicBus = bus(); this.voiceBus = bus();
+        this.synth = new Synth(c, this.sfxBus, this.musicBus);
+        this.voice = new window.Audio(); this.voice.preload = 'auto';
+        try { c.createMediaElementSource(this.voice).connect(this.voiceBus); } catch { /* plays at the element's own volume */ }
+        for (const ev of ['ended', 'error']) this.voice.addEventListener(ev, () => this._quiet());
+        for (const n of SFX) this._load(n);
+        this.setVolumes();
+        setInterval(() => this._loop(), 200);
         if (this.want) { const w = this.want; this.want = null; this.play(w); }
     }
     get ok() { return !!this.ctx && this.ctx.state === 'running'; }
-    get playing() { return this.ok && this.piece ? this.want : null; }
+    get playing() { return this.ok && this.track ? this.want : null; }
+    get speaking() { return !!this.key; }
+    /** True once the recordings are really in use (for the tests). */
+    get recorded() { return !!this.track?.els?.some((e) => !e.paused && e.currentTime > 0) && Object.keys(this.buf).length === SFX.length; }
 
-    setVolumes({ sfx = this.vol.sfx, music = this.vol.music } = {}) {
-        this.vol = { sfx, music };
+    setVolumes({ sfx = this.vol.sfx, music = this.vol.music, voice = this.vol.voice } = {}) {
+        this.vol = { sfx, music, voice };
         if (!this.ctx) return;
         const t = this.ctx.currentTime;
-        this.sfxBus.gain.setTargetAtTime(sfx * 0.9, t, 0.02);
-        this.musicBus.gain.setTargetAtTime(music * 0.55 * this.duck, t, 0.15);
+        this.sfxBus.gain.setTargetAtTime(sfx, t, 0.02);
+        this.musicBus.gain.setTargetAtTime(music * 0.62 * this.duck * this.talk, t, 0.18);
+        this.voiceBus.gain.setTargetAtTime(voice * 1.25, t, 0.02);
     }
     /** Turn the music down while a tune of the player's own is being played. */
     setDuck(d) { if (this.duck !== d) { this.duck = d; this.setVolumes(); } }
 
+    // ------------------------------------------------------------ music
+    _el(name, tr) {
+        const el = new window.Audio(`audio/music/${name}.mp3`), g = this.ctx.createGain();
+        g.gain.value = 0; el.preload = 'auto'; el.gain_ = g;
+        try { this.ctx.createMediaElementSource(el).connect(g); } catch { /* */ }
+        g.connect(this.musicBus);
+        el.addEventListener('error', () => { this.dead.add(name); if (this.track === tr && this.want === name) { this.track = { els: [] }; this.synth.play(name); } }, { once: true });
+        return el;
+    }
+    _fade(el, to, secs) { const g = el.gain_.gain, t = this.ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(to, t + secs); }
     play(name) {
         if (this.want === name) return;
         this.want = name;
         if (!this.ctx) return;
-        const P = PIECES[name];
-        this.piece = P ? { ...P, step: 0, next: this.ctx.currentTime + (this.piece ? 0.7 : 0.15), tune: melody(P) } : null;
+        const old = this.track;
+        if (old) for (const el of old.els) { this._fade(el, 0, 1.1); setTimeout(() => { el.pause(); el.removeAttribute('src'); el.gain_.disconnect(); }, 1300); }
+        this.synth.play(null); this.track = null;
+        if (!MUSIC.includes(name)) return;
+        if (this.dead.has(name)) { this.track = { els: [] }; this.synth.play(name); return; }
+        const tr = this.track = { els: [], i: 0 };
+        tr.els.push(this._el(name, tr), this._el(name, tr));
+        this._fade(tr.els[0], 1, 0.9);
+        tr.els[0].play().catch(() => { /* waits for a gesture, or the error handler takes over */ });
+    }
+    /** Near the end of the tune, start it again underneath itself. */
+    _loop() {
+        const tr = this.track, el = tr?.els?.[tr.i];
+        if (!el || !this.ok) return;
+        if (el.paused && !el.ended && !document.hidden) { el.play().catch(() => {}); return; }
+        if (!(el.duration > 0) || el.currentTime < el.duration - XFADE) return;
+        const next = tr.els[tr.i = 1 - tr.i];
+        next.currentTime = 0; next.play().catch(() => {});
+        this._fade(next, 1, XFADE * 0.8); this._fade(el, 0, XFADE);
     }
 
-    _schedule() {
-        const c = this.ctx, P = this.piece;
-        if (!c || c.state !== 'running' || !P) return;
-        if (P.next < c.currentTime - 1) P.next = c.currentTime + 0.1;          // back from a hidden tab
-        const s8 = 60 / P.bpm / 2;
-        while (P.next < c.currentTime + 0.25) {
-            const bar = Math.floor(P.step / 8), k = P.step % 8, [root, q] = P.prog[bar % P.prog.length], ch = CH[q], t = P.next;
-            if (k === 0) {
-                for (const i of [0, 1, 2]) this._pad(hz(root + ch[i]), t, s8 * 8.4, 0.028);
-                this._pluck(hz(root - 12), t, 1.4, 0.13, 420);
-            }
-            if (k === 4 && P.arp > 0.7) this._pluck(hz(root - 5), t, 0.9, 0.07, 420);
-            if (hash(P.seed, P.step) < P.arp) this._pluck(hz(root + 12 + ch[[0, 2, 1, 3, 2, 4, 3, 1][k]]), t + (k % 2 ? s8 * 0.06 : 0), 0.7, 0.045, 2200);
-            const n = P.tune[P.step % P.tune.length];
-            if (n !== null) this._bell(hz(root + 12 + n), t, 1.6, 0.05);
-            P.step++; P.next += s8;
-        }
+    // ------------------------------------------------------------ voices
+    /** Speak a line if it was recorded. Returns true if it will be heard. */
+    say(who, text) {
+        this.stopVoice();
+        const k = voiceKey(who, text);
+        if (!this.ctx || !VOICED.has(k) || this.vol.voice <= 0) return false;
+        this.key = k; this.played.voice = (this.played.voice || 0) + 1;
+        this.voice.src = `audio/vo/${k}.mp3`;
+        this.voice.play().catch(() => { if (this.key === k) this._quiet(); });
+        this.talk = 0.55; this.setVolumes();                 // the music leans back while somebody talks
+        return true;
     }
-
-    // ------------------------------------------------------------ instruments
-    _env(t, a, d, v) { const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); return g; }
-    _osc(type, f, t, d, out, det = 0) { const o = this.ctx.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = det; o.connect(out); o.start(t); o.stop(t + d + 0.05); return o; }
-    _pad(f, t, d, v) {
-        const g = this._env(t, d * 0.35, d, v), lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 900;
-        this._osc('sawtooth', f, t, d, lp, -7); this._osc('sawtooth', f, t, d, lp, 7); lp.connect(g); g.connect(this.musicBus); g.connect(this.send);
-    }
-    _pluck(f, t, d, v, cut, bus = this.musicBus) {
-        const g = this._env(t, 0.006, d, v), lp = this.ctx.createBiquadFilter(); lp.type = 'lowpass';
-        lp.frequency.setValueAtTime(cut * 2, t); lp.frequency.exponentialRampToValueAtTime(cut * 0.5, t + d);
-        this._osc('triangle', f, t, d, lp); this._osc('sawtooth', f, t, d * 0.5, lp, 4); lp.connect(g); g.connect(bus); g.connect(this.send);
-    }
-    _bell(f, t, d, v, bus = this.musicBus) {
-        const g = this._env(t, 0.008, d, v); this._osc('sine', f, t, d, g); g.connect(bus); g.connect(bus === this.musicBus ? this.send : this.fxSend);
-        const h = this._env(t, 0.004, d * 0.35, v * 0.35); this._osc('sine', f * 2.76, t, d * 0.4, h); h.connect(bus);
-    }
-    _tone(type, f, to, d, v, delay = 0) {
-        const t = this.ctx.currentTime + delay, g = this._env(t, 0.01, d, v), o = this._osc(type, f, t, d, g);
-        o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t + d); g.connect(this.sfxBus);
-    }
-    _noise(d, v, freq, type = 'bandpass', delay = 0) {
-        const c = this.ctx, n = Math.floor(c.sampleRate * d), b = c.createBuffer(1, n, c.sampleRate), a = b.getChannelData(0);
-        for (let i = 0; i < n; i++) a[i] = Math.random() * 2 - 1;
-        const s = c.createBufferSource(), f = c.createBiquadFilter(), t = c.currentTime + delay, g = this._env(t, 0.008, d, v);
-        s.buffer = b; f.type = type; f.frequency.value = freq; s.connect(f); f.connect(g); g.connect(this.sfxBus); s.start(t);
-    }
+    stopVoice() { if (this.key) { this.voice.pause(); this._quiet(); } }
+    _quiet() { this.key = null; if (this.talk !== 1) { this.talk = 1; this.setVolumes(); } }
 
     // ------------------------------------------------------------ effects
+    async _load(n) { try { const r = await fetch(`audio/sfx/${n}.mp3`); if (r.ok) this.buf[n] = await this.ctx.decodeAudioData(await r.arrayBuffer()); } catch { /* the synth stands in */ } }
+    _hit(n, vol, speed = 1, loop = false) {
+        const s = this.ctx.createBufferSource(), g = this.ctx.createGain();
+        s.buffer = this.buf[n]; s.playbackRate.value = speed; s.loop = loop; if (loop) { s.loopStart = 0.3; s.loopEnd = 2.6; } g.gain.value = vol; s.connect(g); g.connect(this.sfxBus); s.start();
+        return { s, g };
+    }
     sfx(name, x = 0) {
         this.played[name] = (this.played[name] || 0) + 1;
         if (!this.ok) return;
-        const now = this.ctx.currentTime, bell = (m, dt = 0, v = 0.14, d = 0.9) => this._bell(hz(m), now + dt, d, v, this.sfxBus);
-        switch (name) {
-            case 'page': this._noise(0.07, 0.05, 2600); break;
-            case 'click': this._tone('triangle', 660, 620, 0.05, 0.1); break;
-            case 'open': this._tone('triangle', 440, 660, 0.09, 0.1); break;
-            case 'close': this._tone('triangle', 660, 440, 0.09, 0.1); break;
-            case 'knock': for (const d of [0, 0.16, 0.32]) this._tone('sine', 150, 70, 0.09, 0.35, d); break;
-            case 'door': this._noise(0.25, 0.12, 300, 'lowpass'); this._tone('sine', 110, 60, 0.18, 0.2, 0.12); break;
-            case 'window': this._noise(0.3, 0.08, 1500); this._tone('sine', 180, 60, 0.16, 0.3, 0.26); this._tone('square', 900, 700, 0.03, 0.05, 0.34); break;
-            case 'crash': this._noise(0.7, 0.25, 900, 'lowpass'); for (const d of [0.1, 0.22, 0.31]) bell(88 + d * 20, d, 0.05, 0.4); break;
-            case 'bell': bell(67, 0, 0.2, 2); bell(60, 0.4, 0.2, 2.4); break;
-            case 'coin': bell(88, 0, 0.09, 0.3); bell(93, 0.06, 0.09, 0.5); break;
-            case 'heart': [72, 76, 79, 84].forEach((m, i) => bell(m, i * 0.09, 0.12)); break;
-            case 'gift': [79, 83, 86].forEach((m, i) => bell(m, i * 0.07, 0.1, 0.6)); break;
-            case 'win': [67, 72, 76, 79].forEach((m, i) => bell(m, i * 0.1, 0.13)); break;
-            case 'ok': bell(72, 0, 0.12); bell(76, 0.1, 0.12); break;
-            case 'fail': this._tone('triangle', 330, 160, 0.5, 0.18); break;
-            case 'dot': bell(67 + [0, 2, 4, 7, 9, 12, 14, 16][Math.min(7, x)], 0, 0.13, 0.7); break;
-            case 'slip': this._tone('sawtooth', 160, 110, 0.18, 0.12); break;
-            case 'pour': this._noise(0.12, 0.06, 1800); break;
-            case 'trickle': this._noise(0.09, 0.03, 900 + x * 1800); break;
-            case 'poured': if (x > 0.6) { bell(76, 0, 0.12); if (x > 0.9) bell(83, 0.08, 0.12); } else this._tone('sine', 220, 90, 0.3, 0.2); break;
-            case 'note': { this._pluck(hz(LANE[x.lane] + (x.q === 2 ? 12 : 0)), now, 0.9, x.q === 2 ? 0.3 : 0.22, 2600, this.sfxBus); break; }
-            case 'pluck': this._pluck(hz(LANE[x] - 13), now, 0.2, 0.1, 500, this.sfxBus); break;
-            case 'beat': this._tone('sine', x % 4 === 0 ? 120 : 90, 45, 0.12, 0.16); if (x % 2) this._noise(0.04, 0.03, 6000, 'highpass'); break;
-            case 'turn': this._tone('triangle', 300, 340, 0.05, 0.12); if (x > 0) bell(79, 0.02, 0.12, 0.8); break;
-            default: break;
-        }
+        const B = this.buf;
+        if (name in LEVEL && B[name]) { if (name === 'turn' && x > 0 && B.candle) this._hit('candle', LEVEL.candle); this._hit(name, LEVEL[name], name === 'page' ? 0.94 + Math.random() * 0.14 : 1); return; }
+        if (name === 'dot' && B.glass) { this._hit('glass', 0.55, rate(RUNE[Math.min(7, x)], GLASS)); return; }
+        if (name === 'note' && B.lute) { this._hit('lute', x.q === 2 ? 0.75 : 0.5, rate(LANE[x.lane], LUTE)); if (x.q === 2 && B.glass) this._hit('glass', 0.16, rate(LANE[x.lane] + 36, GLASS)); return; }
+        if (name === 'pluck' && B.lute) { this._hit('lute', 0.16, rate(LANE[x] - 13, LUTE)); return; }
+        if (name === 'beat' && B.drum) { this._hit('drum', x % 4 === 0 ? 0.5 : 0.26, x % 4 === 0 ? 0.95 : 1.12); return; }
+        if (name === 'pour' && B.pour) { this.endPour(); this.stream = this._hit('pour', 0.55, 1, true); return; }
+        if (name === 'trickle' && this.stream) { this.stream.s.playbackRate.value = 0.85 + x * 0.5; return; }         // it rises as the glass fills
+        if (name === 'poured' && B.glass) { if (x > 0.6) { this._hit('glass', 0.5, rate(88, GLASS)); if (x > 0.9) setTimeout(() => this._hit('glass', 0.5, rate(95, GLASS)), 90); } else this._hit('fail', 0.35, 1.2); return; }
+        this.synth.sfx(name, x);
     }
-}
-
-const hash = (a, b) => { let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 7, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
-/** A 32-step tune in chord tones, the second half answering the first. */
-function melody(P) {
-    const half = Array.from({ length: 16 }, (_, i) => (hash(P.seed, i * 3) < P.bell * (i % 2 ? 0.45 : 1) ? [0, 2, 4, 7, 9, 12][Math.floor(hash(P.seed + 9, i) * 6)] : null));
-    for (const i of [3, 11]) if (P.bell < 0.7) half[i] = null;
-    const pc = (n) => (n === null ? null : [0, 7, 12].reduce((a, b) => (Math.abs(b - n) < Math.abs(a - n) ? b : a)));
-    return [...half.map((n, i) => (i % 8 === 0 ? pc(n) : n)), ...half.map((n, i) => (i > 11 ? pc(n) : n))];
+    endPour() { if (!this.stream) return; const { s, g } = this.stream, t = this.ctx.currentTime; this.stream = null; g.gain.setTargetAtTime(0, t, 0.03); s.stop(t + 0.2); }
 }

@@ -89,7 +89,7 @@ export class VN {
     render(G) {
         const S = G?.scene, dlg = $('dlg');
         dlg.hidden = !S;
-        if (!S) { this.key = null; return; }
+        if (!S) { if (this.key) this.audio.stopVoice(); this.key = null; return; }
         const st = S.stage, cur = S.cur;
         if (st.bg) this.setBg(st.bg);
         this.setCg(st.cg);
@@ -112,6 +112,7 @@ export class VN {
         }
         box.innerHTML = '';
         this.line(cur);
+        if (!this.skipping) this.audio.say(cur.who, cur.text); else this.audio.stopVoice();
         if (this.skipping || this.settings.speed >= 50) this.finish();
     }
     line(cur) {
@@ -147,6 +148,7 @@ export class VN {
             return;
         }
         if (this.auto && !$('dlg-choices').children.length) {
+            if (this.audio.speaking) { this.wait = Math.max(0, 0.2 + Math.min(4.5, this.len / 32)); return; }        // let her finish; then a short breath
             this.wait += dt * this.fast;
             if (this.wait >= 1 + Math.min(4.5, this.len / 32)) { this.wait = 0; this.onAdvance?.(); }
         }

@@ -6,11 +6,13 @@
  *   market, Settings (Escape with a slider focused), Save & Quit then Continue, slots, the exam to an ending and album.
  * phones (touch only, real CDP touches) at 390x844 and 844x390: the menus, the story, a panel, all four mini-games.
  * dialogs: every sheet at 390x664, 844x390 and 1280x640 with 2000 px of filler keeps its buttons on screen.
+ * sound: the recordings load and play, a line is spoken and stopped, Auto waits for the voice, the music loops.
+ * nosound: every recording blocked; the code-made sound takes over.
  * nostorage: localStorage throws; the game boots, plays, and says it could not save.
  * Every section fails on any console error, page error or failed request. The sections run side by side, three at a time.
  *
  *   python3 -m http.server 8198          # from the repo root
- *   node game-198/dev/browsertest.mjs    ONLY=desktop,games,exam,phone-portrait,phone-landscape,dialogs,nostorage   BASE=...
+ *   node game-198/dev/browsertest.mjs    ONLY=desktop,games,exam,phone-portrait,phone-landscape,dialogs,sound,nosound,nostorage   BASE=...
  */
 import { chromium } from 'playwright';
 import fs from 'node:fs';
@@ -29,9 +31,9 @@ class T {
         this.ctx = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce' });
         if (nostorage) await this.ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
         const p = this.p = await this.ctx.newPage();
-        p.on('console', (m) => { if (m.type() === 'error') this.errors.push('console: ' + m.text()); });
+        p.on('console', (m) => { if (m.type() === 'error' && !(this.quiet && /ERR_FAILED/.test(m.text()))) this.errors.push('console: ' + m.text()); });
         p.on('pageerror', (e) => this.errors.push('pageerror: ' + e.message));
-        p.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') this.errors.push(`failed: ${r.url()} ${r.failure()?.errorText}`); });
+        p.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED' && !this.quiet) this.errors.push(`failed: ${r.url()} ${r.failure()?.errorText}`); });
         p.on('response', (r) => { if (r.status() >= 400) this.errors.push(`${r.status()} ${r.url()}`); });
         await p.goto(`${BASE}/game-198/index.html?debug=1${q}`);
         await p.waitForFunction(() => window.__ns?.mode === 'title');
@@ -154,6 +156,27 @@ const SECTIONS = {
             const over = await t.q(() => { const c = document.querySelector('#panel .card').getBoundingClientRect(); return c.bottom <= innerHeight && c.top >= 40 && c.right <= innerWidth && document.documentElement.scrollWidth <= innerWidth; }); t.ok(over, `${w}×${h}: the evening card fits`);
         }
     },
+    async sound(t) {
+        const p = await t.open({ width: 1280, height: 760 });
+        await p.mouse.click(1000, 300); await t.until(() => __ns.audio.recorded && __ns.audio.playing === 'title', 'a first click starts the recorded title music, and every effect decodes');
+        await t.q(() => { __ns.start(3); __ns.until((g) => g.scene?.id === 'wk1' && g.scene.cur?.who === 'mari'); }); await t.until(() => __ns.audio.speaking && __ns.audio.voice.currentTime > 0.1 && __ns.audio.key.startsWith('mari-'), 'Mari speaks her line');
+        const said = await t.q(() => __ns.audio.played.voice); await p.waitForTimeout(300); await p.keyboard.press('Enter'); await p.keyboard.press('Enter'); await t.until((n) => __ns.G.scene.cur.who !== 'mari' && !__ns.audio.key?.startsWith('mari-'), 'going on stops her', said);
+        await t.q(() => { __ns.until((g) => g.scene?.cur?.who === 'n'); }); await t.until(() => !__ns.audio.speaking, 'the narration is not spoken');
+        // auto waits for the voice, then goes on by itself
+        await t.q(() => { __ns.start(3); __ns.until((g) => g.scene?.id === 'wk1' && g.scene.cur?.who === 'tam'); }); const pc = await t.q(() => __ns.G.scene.pc), t0 = Date.now(); await t.click('[data-vn="auto"]'); await t.until((n) => __ns.G.scene?.pc !== n, 'Auto goes on when she has finished', pc, 20000); t.ok(Date.now() - t0 > 2500, `and not before (${((Date.now() - t0) / 1000).toFixed(1)} s)`); await t.click('[data-vn="auto"]');
+        // the loop, twice round: played fast, because the plain test server cannot seek
+        for (const round of ['once', 'twice']) { const i = await t.q(() => { const T = __ns.audio.track; T.els[T.i].playbackRate = 12; return T.i; }); await t.until((i) => { const T = __ns.audio.track; return T.i !== i && !T.els[T.i].paused && T.els[T.i].currentTime > 0.3 && T.els[T.i].currentTime < 40; }, `the music comes round again (${round})`, i, 20000); }
+        // the voice slider at nothing means nobody speaks
+        await t.q(() => { const e = document.getElementById('set-voice'); e.value = 0; e.dispatchEvent(new Event('change')); __ns.start(4); __ns.until((g) => g.scene?.id === 'wk1' && g.scene.cur?.who === 'isolde'); }); t.ok(await t.q(() => !__ns.audio.speaking), 'voices can be turned off');
+        // pouring is one sound held, and it ends with the pour
+        await begin(t, 'brew'); await t.q(() => __ns.send({ t: 'start' })); await p.waitForTimeout(100); await p.keyboard.down('Space'); await t.until(() => !!__ns.audio.stream, 'pouring sounds while Space is held'); await p.keyboard.up('Space'); await t.until(() => !__ns.audio.stream, 'and stops');
+    },
+    async nosound(t) {
+        // every recording blocked: the code-made music and effects take over
+        t.quiet = true; const p = await t.open({ width: 1280, height: 760 }); await p.route('**/audio/**', (r) => r.abort());
+        await p.mouse.click(1000, 300); await t.until(() => !!__ns.audio.synth?.piece && __ns.audio.playing === 'title', 'with no recordings the synth plays the title');
+        await t.q(() => { __ns.start(3); __ns.until((g) => g.scene?.id === 'wk1' && g.scene.cur?.who === 'mari'); __ns.audio.sfx('win'); __ns.audio.sfx('note', { lane: 1, q: 2 }); }); await t.until(() => __ns.audio.synth.piece && __ns.audio.dead.has(__ns.audio.want) && __ns.audio.want !== 'title' && !__ns.audio.speaking, 'and the game goes on, unvoiced');
+    },
     async nostorage(t) {
         const p = await t.open({ width: 1280, height: 760 }, { nostorage: true });
         await t.click('#title-menu [data-act="new"]'); await t.click('#ng-go'); await t.until(() => __ns.G?.scene?.id === 'prologue', 'enrols with storage blocked');
@@ -188,7 +211,7 @@ async function phone(t, w, h) {
 }
 
 // the longest first, so that no lane is left with a long one at the end
-const ORDER = ['games', 'phone-portrait', 'phone-landscape', 'desktop'];
+const ORDER = ['games', 'phone-portrait', 'phone-landscape', 'desktop', 'sound'];
 const jobs = Object.entries(SECTIONS).sort(([a], [b]) => (ORDER.indexOf(a) + 1 || 9) - (ORDER.indexOf(b) + 1 || 9)).filter(([n]) => !ONLY.length || ONLY.includes(n));
 await Promise.all([0, 1, 2].map(async () => {
     while (jobs.length) {

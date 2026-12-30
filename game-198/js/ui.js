@@ -37,10 +37,10 @@ export class UI {
             if (b.dataset.open) { if (b.dataset.open === 'market') this.openMarket(this.G); else this.openScreen(b.dataset.open); return; }
             send(JSON.parse(b.dataset.cmd));
         });
-        const S = settings, f = { sfx: $('set-sfx'), music: $('set-music'), speed: $('set-speed'), assist: $('set-assist'), calm: $('set-calm') };
-        for (const k of ['sfx', 'music', 'speed', 'assist']) f[k].value = S[k];
+        const S = settings, f = { sfx: $('set-sfx'), music: $('set-music'), voice: $('set-voice'), speed: $('set-speed'), assist: $('set-assist'), calm: $('set-calm') };
+        for (const k of ['sfx', 'music', 'voice', 'speed', 'assist']) f[k].value = S[k];
         f.calm.checked = S.calm;
-        const changed = () => { Object.assign(S, { sfx: +f.sfx.value, music: +f.music.value, speed: +f.speed.value, assist: +f.assist.value, calm: f.calm.checked }); onSettings(S); };
+        const changed = () => { Object.assign(S, { sfx: +f.sfx.value, music: +f.music.value, voice: +f.voice.value, speed: +f.speed.value, assist: +f.assist.value, calm: f.calm.checked }); onSettings(S); };
         for (const el of Object.values(f)) { el.addEventListener('change', changed); if (el.type === 'range') el.addEventListener('input', changed); }
     }
 

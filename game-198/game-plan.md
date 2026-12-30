@@ -2,7 +2,7 @@
 
 **Genre:** romantic visual novel and dating sim with four mini-games
 **Engine:** vanilla HTML, CSS and JavaScript: a DOM stage and panels, mini-games in Canvas 2D. Sim/view split.
-**Media:** every picture painted with fal ([dev/art/README.md](dev/art/README.md)); music and effects made in code
+**Media:** every picture painted with fal ([dev/art/README.md](dev/art/README.md)); music, effects and voices made with ElevenLabs ([dev/audio/README.md](dev/audio/README.md))
 **Status:** v1.0.0
 
 ## Concept
@@ -79,6 +79,7 @@ tune); the charms game turns it off and lets you play the tune. *Less motion* fo
 | `js/sim/bot.js` | The auto-player: routes, how good its hands are, idling |
 | `js/view/vn.js`, `mini.js` | The painted stage and dialogue box; the mini-game canvas and its input |
 | `js/ui.js` | HUD, planner panels, notebook, market, album, saves |
+| `js/synth.js`, `voices.js`, `voice-key.js` | The code-made stand-in for any recording that fails to load; which lines are recorded, and the name of a line's clip |
 | `js/audio.js`, `assets.js`, `save.js`, `config.js` | Sound, pictures, guarded storage, every number |
 
 To add a scene, write it in `js/sim/data/` (the format is at the top of `script.js`) and run the sim test.
@@ -96,9 +97,14 @@ From `simtest.mjs` (`routes`), marks by how good the hands are (0.9 / 0.6 / 0.25
 ## Open questions
 
 - A human pass: the bot is not a person, and only Chromium in a container has run it.
-- Voices, and a second outfit for each girl on date four.
+- The narration is not voiced.
+- A second outfit for each girl on date four.
 
 ## Changelog
+
+### v1.1.0 (2026-12-30)
+- Everybody you meet has a voice, with a slider of its own. Auto waits until she has finished.
+- Recorded music and effects. The code-made ones play if a recording fails to load.
 
 ### v1.0.0 (2026-12-30)
 - First release: eight weeks, four girls, sixteen dates, four mini-games, the exam and a resit, seven endings, cloud save.
