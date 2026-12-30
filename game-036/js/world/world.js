@@ -26,6 +26,7 @@ export class World {
         this.statics = [];     // { mesh, x, y, z, rot }
         this.sites = {};       // named places: { x, y, z, rot, ... }
         this.walls = [];       // world-space collision segments
+        this.furniture = [];   // tables and cases indoors, in their building's own axes
         this.benches = [];
         this.occluders = [];   // footprints that cast shadows
         const land = this.land = new Land(seed, this.heightmap, this.regionMap);
@@ -61,11 +62,20 @@ export class World {
         return this.sites[name] = s;
     }
 
+    /** A walk saved where a table has since been put begins again just inside that building's door. */
+    freeOf(x, z, y) {
+        for (const f of this.furniture) {
+            const [u, v] = f.site.local(x, z);
+            if (Math.abs(y - f.site.y) < 3 && Math.abs(u - f.x) < f.hw + 0.45 && Math.abs(v - f.z) < f.hd + 0.45) return f.site.at(0, f.site === this.sites.museum ? 4.6 : 3.2);
+        }
+        return [x, z];
+    }
+
     _build(site, b, sink = 0) {
         const mesh = b.mesh || b;
         this.statics.push({ mesh: compileMesh(mesh), x: site.x, y: site.y - sink, z: site.z, rot: site.rot });
         for (const w of b.walls || []) this.walls.push([...site.at(w[0], w[1]), ...site.at(w[2], w[3])]);
-        for (const [x, z, hw, hd] of b.solids || []) { const q = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, c]) => site.at(x + a, z + c)); for (let i = 0; i < 4; i++) this.walls.push([...q[i], ...q[(i + 1) % 4]]); }
+        for (const [x, z, hw, hd] of b.solids || []) { this.furniture.push({ site, x, z, hw, hd }); const q = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, c]) => site.at(x + a, z + c)); for (let i = 0; i < 4; i++) this.walls.push([...q[i], ...q[(i + 1) % 4]]); }
         return b;
     }
 
@@ -208,7 +218,7 @@ export class World {
         this._crossings();
         this._curios();
         // Nothing tall between a door and whoever is walking up to it.
-        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 24; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3.2, true); }
+        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 31; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3 + d * 0.13, true); }
         { const [x, z] = this.sites.cemetery.at(-2.1, 0.3); this._clear(x, z, 0.8); put('grave1', x, z, this.sites.cemetery.rot, 0.55, 0.05, 0.3); }
         this._notes();
     }
@@ -250,12 +260,15 @@ export class World {
 
     /** Flat stones where a trail meets a stream. */
     _crossings() {
-        const { land, rng } = this; this.steps = [];
+        const { land, rng } = this, laid = []; this.steps = [];
         for (const t of this.trails) for (let i = 0; i < t.length - 1; i++) for (let u = 0; u < 1; u += 0.2) {
             const x = t[i].x + (t[i + 1].x - t[i].x) * u, z = t[i].z + (t[i + 1].z - t[i].z) * u; let near = null, d = 1.6;
             for (const s of this.streams) for (const p of s) { const q = Math.hypot(p.x - x, p.z - z); if (q < p.w + 0.35 && q < d + p.w) { near = p; d = q - p.w; } }
             if (!near || this.steps.some((o) => Math.hypot(o.x - x, o.z - z) < 1.05)) continue;
-            const y = Math.max(near.y - 0.1, -0.05) + 0.1; this.steps.push({ x, z, y }); land.props.push(this._pid('slab' + (1 + (this.steps.length % 3))), x + (rng() - 0.5) * 0.12, y, z + (rng() - 0.5) * 0.12, rng() * 6, 0.95 + rng() * 0.2);
+            const y = Math.max(near.y - 0.1, -0.05) + 0.1; this.steps.push({ x, z, y });
+            const px = x + (rng() - 0.5) * 0.12, pz = z + (rng() - 0.5) * 0.12, turn = rng() * 6, size = 0.95 + rng() * 0.2;
+            // Drawn a stride apart, however many trails share the ford.
+            if (!laid.some((o) => Math.hypot(o[0] - px, o[1] - pz) < 1.5)) { laid.push([px, pz]); land.props.push(this._pid('slab' + (1 + (this.steps.length % 3))), px, y, pz, turn, size); }
             this._clearRocks(x, z, 1.7);
         }
     }
