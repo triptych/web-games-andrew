@@ -190,7 +190,7 @@ await shot('8-lights-dance');
 
 // ------------------------------------------------------------------ sleep
 const t0 = await G('g.sky.time');
-await stand(-0.6, -0.8, -2.3, 3.6, -1.9);
+await stand(-0.6, -0.8, -2.5, 3.6, -1.0);   // straight at the spot clicked: on a phone it was off the side of the screen
 await frames(4);
 await click(await project(-2.5, 3.6, -1.0));
 await until('g.hut.busy', 5000);
@@ -204,7 +204,7 @@ check(await G('g.hut.loft.lightsOn > 0.4'), 'at night the twinkle lights are on'
 await stand(0.8, 1.4, -0.4, 5.3, -1.6);
 await frames(20);
 await shot('9-loft-night');
-await stand(-0.6, -0.8, -2.3, 3.6, -1.9);
+await stand(-0.6, -0.8, -2.5, 3.6, -1.0);   // straight at the spot clicked: on a phone it was off the side of the screen
 await frames(4);
 await click(await project(-2.5, 3.6, -1.0));
 await until('g.hut.busy', 5000);
