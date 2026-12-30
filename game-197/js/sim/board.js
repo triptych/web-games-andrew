@@ -91,11 +91,11 @@ export function strike(G, g, by = 'match') {
     const m = mult(G);
     if (g.k === 'B') {
         g.n++; const pop = g.n % 3 === 0; add(G, SCORE.bumper * m); note(G, 'bumper'); emit(G, 'bumper', { i: g.i, pop, by });
-        return pop && by !== 'ball' ? around(g.i, true) : [];
+        if (pop && by === 'ball') return G.run && (G.run.pops = (G.run.pops || 0) + 1) <= 3 ? around(g.i) : []; return pop ? around(g.i, true) : [];
     }
     if (g.k === 'D' || g.k === 'E') {
         if (g.n) return []; g.n = 1; add(G, 5000 * m); emit(G, 'target', { i: g.i, by });
-        if (G.gads.every((x) => x.k !== g.k || x.n)) { G.bonusX = Math.min(8, G.bonusX + 1); const pts = add(G, SCORE.bank * m); note(G, 'bank'); emit(G, 'bank', { k: g.k, cells: G.gads.filter((x) => x.k === g.k).map((x) => x.i), pts }); charge(G, 30); G.reset.push(g.k); morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'bank'); }
+        if (G.gads.every((x) => x.k !== g.k || x.n)) { G.bonusX = Math.min(8, G.bonusX + 1); const pts = add(G, SCORE.bank * m); note(G, 'bank'); emit(G, 'bank', { k: g.k, cells: G.gads.filter((x) => x.k === g.k).map((x) => x.i), pts }); charge(G, G.phase === 'ball' ? 6 : 30); note(G, 'bridge'); G.reset.push(g.k); morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'bank'); }
         return [];
     }
     if (g.k === 'H') {
@@ -103,10 +103,11 @@ export function strike(G, g, by = 'match') {
         g.n = 0; const pts = add(G, SCORE.saucer * m), a = G.rng.pick(['swaps', 'pfx', 'charge', 'specials', 'cash']); note(G, 'saucer');
         if (a === 'swaps') G.swaps += 2; else if (a === 'cash') add(G, 100000 * G.pfx);
         emit(G, 'kickout', { i: g.i, award: a, pts, by });
-        if (a === 'pfx') boost(G, 1, 4); else if (a === 'charge') charge(G, 50); else if (a === 'specials') for (let k = 0; k < 2; k++) morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'kickout');
+        if (a === 'pfx') boost(G, 1, 4); else if (a === 'charge') charge(G, G.phase === 'ball' ? 10 : 50); else if (a === 'specials') for (let k = 0; k < 2; k++) morph(G, beside(G).map((i) => [i, G.rng.pick(['h', 'v', 'bump'])]), 'kickout');
         return [];
     }
-    if (g.k === 'M') { if (g.n < 4) { g.n++; add(G, 1000 * m); emit(G, 'coil', { i: g.i, n: g.n, by }); } return []; }
+    if (g.k === 'M') { if (g.n < (by === 'ball' ? 3 : 4)) { // the last turn of the coil has to come from a match
+            g.n++; add(G, 1000 * m); emit(G, 'coil', { i: g.i, n: g.n, by }); } return []; }
     if (g.k === 'S' && by === 'ball') spin(G, g, 6);
     return [];
 }
@@ -164,7 +165,7 @@ export function wave(G, seeds, { groups = [], by = 'match', extra = [] } = {}) {
         if (t.ice) { t.ice--; cracked.push({ i, d, left: t.ice }); add(G, SCORE.ice * m); note(G, 'ice'); continue; }
         G.cells[i] = null; gone.push({ i, id: t.id, c: t.c, sp: t.sp, k: t.k, d });
         if (t.k === 'boo') { add(G, SCORE.boo * m); note(G, 'boo'); }
-        else { if (!inGroup.has(i)) add(G, SCORE.token * m); note(G, 'color', 1, t.c); if (played) { if (t.c === M.feed && !G.toy.ready) G.toy.fed++; charge(G, CHARGE.token); } G.bonus += 100; }
+        else { if (!inGroup.has(i)) add(G, SCORE.token * m); note(G, 'color', 1, t.c); if (played) { if (t.c === M.feed && !G.toy.ready && !G.pulled) G.toy.fed++; charge(G, CHARGE.token); } G.bonus += 100; }
         if (G.lamps[i] === 0) { G.lamps[i] = 1; lamps.push(i); note(G, 'lamps'); add(G, 2000 * m); }
         const L = G.letters.find((l) => l.i === i && !l.on); if (L) { L.on = 1; letters.push(L.ch); }
         if (t.sp) {
@@ -223,6 +224,14 @@ export function together(G, a, b) {
 
 // ------------------------------------------------------------------ falling
 /** Let everything drop (or rise), and fill the holes. Returns true if anything moved. */
+/**
+ * Tokens that drop into a chain are kind: now and then one takes a colour that lines up where it lands, so chains grow instead of fizzling out.
+ * It helps for the first four steps of a swap, more on a streak, and never during a ball run or a toy's show.
+ */
+function kind(G, i, m) {
+    if (G.phase !== 'idle' || G.auto || G.chain < 1 || G.chain > 4 || G.rng() > Math.min(0.62, (m.luck ?? 0.3) + 0.03 * G.streak)) return null;
+    const was = G.cells[i], at = Math.floor(G.rng() * m.colors.length); let got = null; for (let k = 0; k < m.colors.length && got === null; k++) { const c = m.colors[(at + k) % m.colors.length]; G.cells[i] = { c }; if (hot(G, i)) got = c; } G.cells[i] = was; return got;
+}
 export function fall(G) {
     const m = rule(G), up = !!m.up, moved = [], spins = new Map(); let boos = G.cells.filter((t) => t?.k === 'boo').length, eggs = G.cells.filter((t) => t?.k === 'egg').length;
     for (let c = 0; c < W; c++) {
@@ -232,7 +241,7 @@ export function fall(G) {
         for (const i of have) { const j = slots[n++]; if (i !== j) { const t = G.cells[i]; G.cells[i] = null; G.cells[j] = t; put(t, j, ry(i)); } }
         for (let b = 1; n < slots.length; b++, n++) {
             const i = slots[n]; let t;
-            if (m.boos && boos < m.boos && G.rng() < 0.16) { t = fresh(G, -1, { k: 'boo' }); boos++; } else if (m.eggs && eggs < m.eggs && G.rng() < 0.12) { t = fresh(G, -1, { k: 'egg' }); eggs++; } else t = fresh(G);
+            if (m.boos && boos < m.boos && G.rng() < 0.16) { t = fresh(G, -1, { k: 'boo' }); boos++; } else if (m.eggs && eggs < m.eggs && G.rng() < 0.12) { t = fresh(G, -1, { k: 'egg' }); eggs++; } else t = fresh(G, kind(G, i, m));
             G.cells[i] = t; put(t, i, up ? H - 1 + b : -b, true);
         }
     }

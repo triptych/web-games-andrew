@@ -97,7 +97,7 @@ function settle(G, turn) {
     if (turn) {
         const m = rule(G); G.turns++; G.miT = (G.miT || 0) + 1; if (G.pfxT > 0 && --G.pfxT === 0) { G.pfx = 1; emit(G, 'pfx'); }
         if (++G.tiltT >= 5) { G.tiltT = 0; G.tilt = Math.max(0, G.tilt - 1); }
-        for (const t of G.tables) t.cd = Math.max(0, t.cd - 1);
+        for (const t of G.tables) t.cd = Math.max(0, t.cd - 1); for (const g of G.gads) if (g.cd) g.cd--;
         for (const k of G.reset.splice(0)) { for (const g of G.gads) if (g.k === k) g.n = 0; emit(G, 'reset', { k }); }
         if (m.ice && G.turns % 2 === 0) { const f = G.cells.filter((t) => t?.ice).length; if (f < 9) for (const i of choose(G, 1, (j) => ry(j) > 2)) { G.cells[i].ice = 1; emit(G, 'freeze', { i }); } }
         if (m.silver && G.turns % m.silver === 0) morph(G, choose(G, 1).map((i) => [i, 'silver']), 'rain');
@@ -146,8 +146,9 @@ export function act(G, c) {
     }
     if (c.t === 'magnet') {
         const g = gadget(G, c.i); if (g?.k !== 'M') return no(''); if (g.n < 4) return no(`Match beside it ${4 - g.n} more time${g.n < 3 ? 's' : ''}.`);
-        g.n = 0; const L = around(c.i, true).filter((i) => { const t = G.cells[i]; return t && !t.k && t.sp !== 'silver'; }), n = {}; for (const i of L) n[G.cells[i].c] = (n[G.cells[i].c] || 0) + 1; const col = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
-        note(G, 'magnet'); emit(G, 'magnet', { i: c.i, c: col }); morph(G, L.map((i) => [i, undefined, col]), 'magnet'); G.focus = L; const s = G.streak; resolve(G); G.streak = Math.max(s, G.streak); settle(G, false); return { ok: true };
+        if (g.cd) return no(`The coil is hot. Ready in ${g.cd} swap${g.cd > 1 ? 's' : ''}.`);
+        g.n = 0; g.cd = 3; const L = around(c.i, true).filter((i) => { const t = G.cells[i]; return t && !t.k && t.sp !== 'silver'; }), n = {}; for (const i of L) n[G.cells[i].c] = (n[G.cells[i].c] || 0) + 1; const col = +Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+        note(G, 'magnet'); emit(G, 'magnet', { i: c.i, c: col }); morph(G, L.map((i) => [i, undefined, col]), 'magnet'); G.focus = L; const s = G.streak; G.pulled = true; resolve(G); G.pulled = false; G.streak = Math.max(s, G.streak); settle(G, false); return { ok: true };
     }
     if (c.t === 'nudge') {
         G.tilt++; G.tiltT = 0; if (G.tilt >= 3) { G.tilt = 0; G.swaps = Math.max(0, G.swaps - 3); G.pfx = 1; G.pfxT = 0; G.streak = 0; emit(G, 'tilt', {}); settle(G, false); return { ok: true }; }

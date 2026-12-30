@@ -84,7 +84,7 @@ const brave = (G) => 1 + 2.6 * (1 - help(G));
 function shot(G, k) {
     const R = G.run, lit = R.party > 0 || R.lit.includes(k); if (!lit) { add(G, SHOTS.dim * px(G)); emit(G, 'shot', { k, lit, n: G.shots }); return; }
     // the one just made goes out and the dark one comes on, so there is always more than one thing to aim at
-    R.shots++; R.drop = R.drop || 0.35; // after the first Wizard of a game an insert takes two shots to fill, then three
+    note(G, 'shots'); R.shots++; R.drop = R.drop || 0.35; // after the first Wizard of a game an insert takes two shots to fill, then three
     G.sub = (G.sub || 0) + 1; const step = 1 + Math.min(2, G.wizards || 0), filled = G.sub >= step; if (filled) { G.sub = 0; G.shots = G.shots % 9 + 1; } R.quick = R.quickT > 0 ? R.quick + 1 : 1; R.quickT = SHOTS.quick; const sweet = R.sweet > 0 ? 2 : 1, pts = add(G, SHOTS.value * brave(G) * (1.4 + G.shots / 3) * Math.min(4, R.quick) * sweet * (R.party > 0 && k !== R.last ? 2 : 1) * px(G)), J = filled ? SHOTS[G.shots] : null, all = shotsOf(G); if (R.party > 0) R.lit = all.join(''); else if (all.length > 2) R.lit = all.filter((x) => x !== k).join(''); emit(G, 'shot', { k, lit, n: G.shots, pts, next: R.lit, quick: R.quick, sweet }); R.sweet = 0; R.last = k; if (R.party > 0) R.partied = (R.partied || 0) + 1;
     if (J) { const p = add(G, SHOTS.jackpot * brave(G) * J[2] * sweet * px(G)); emit(G, 'call', { name: J[0], say: J[1], tier: J[2], pts: p, combo: G.shots, run: true, shot: true }); note(G, 'jackpot'); if (G.shots === 9) { G.wizards = (G.wizards || 0) + 1; R.party = 15; R.lit = all.join(''); emit(G, 'party', {}); } }
 }

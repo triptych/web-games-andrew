@@ -30,7 +30,7 @@ export function think(G, skill = 1, rnd = Math.sin) {
     if (G.charge >= CHARGE.full && (G.swaps <= 0 || G.charge >= CHARGE.max * (skill < 0.8 ? 1 : 0.75))) { let p = 0.5, d = 9; for (let k = 0; k <= 40; k++) { const e = Math.abs(entryX(k / 40) - G.skill - 0.5); if (e < d) { d = e; p = k / 40; } } return { t: 'plunge', power: roll < skill ? p : roll }; }
     if (G.toy.ready && G.phase === 'idle') return { t: 'show', i: roll < skill ? aimFor(G) : -1 };
     if (roll < skill) {
-        for (const g of G.gads) if (g.k === 'M' && g.n >= 4) return { t: 'magnet', i: g.i };
+        for (const g of G.gads) if (g.k === 'M' && g.n >= 4 && !g.cd) return { t: 'magnet', i: g.i };
         const want = rule(G).missions[G.mi]?.goals.some((g, i) => g.k === 'turn' && G.prog[i] < g.n); for (let n = 0; n < G.tables.length; n++) if (!G.tables[n].cd && (want || turnPays(G, n))) return { t: 'turn', n };
     }
     const L = moves(G); if (!L.length || G.swaps <= 0) return null;

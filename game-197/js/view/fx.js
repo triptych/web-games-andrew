@@ -44,8 +44,9 @@ export class FX {
     count(x, y, text, color, big) { const o = this.counter; if (o && this.live.includes(o)) { o.e.textContent = text; o.e.style.color = color; o.e.style.fontSize = `${Math.round(15 * big)}px`; o.t = 0; o.life = 1.1; return; } this.counter = this.pop(x, y, text, color, big); }
     /** Score text that floats up from the board. */
     pop(x, y, text, color = '#fff', big = 1) {
+        if (this.run) { const word = /[A-Za-z]{3}/.test(text), same = this.live.filter((o) => o.word === word); if (same.length >= (word ? 1 : 3)) same[0].t = Math.max(same[0].t, same[0].life - 0.08); big = Math.min(big, 1.5); }
         let e = this.pops.pop(); if (!e) { if (this.live.length > 15) return; e = document.createElement('b'); this.layer.append(e); } let [px, py] = this.stage.toScreen(x, y, 0.6); for (let k = 0; k < 3; k++) if (this.live.some((o) => o.t < 0.5 && Math.abs(o.x - px) < 46 && Math.abs(o.y - py) < 19)) py -= 22;
-        e.textContent = text; e.style.color = color; e.style.fontSize = `${Math.round(15 * big)}px`; e.style.display = ''; const o = { e, x: Math.max(34, Math.min(this.stage.w - 34, px)), y: py, t: 0, life: 0.8 + big * 0.15, rot: (Math.random() - 0.5) * 8 }; this.live.push(o); return o;
+        e.textContent = text; e.style.color = color; e.style.fontSize = `${Math.round(15 * big)}px`; e.style.display = ''; { const roof = this.stage.toScreen(0, 6.3, 1)[1] + 14; if (py < roof) py = roof; } const o = { e, word: /[A-Za-z]{3}/.test(text), x: Math.max(34, Math.min(this.stage.w - 34, px)), y: py, t: 0, life: (0.8 + big * 0.15) * (this.run ? 0.6 : 1), rot: (Math.random() - 0.5) * 8 }; this.live.push(o); return o;
     }
     update(dt) {
         const { pos, col, size } = this; let n = 0;

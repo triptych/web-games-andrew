@@ -59,6 +59,8 @@ export class Table {
         this.segT = new THREE.CanvasTexture(this.board.canvas); this.segT.colorSpace = THREE.SRGBColorSpace; this.segT.anisotropy = 8; this.segM = new THREE.MeshBasicMaterial({ map: this.segT, toneMapped: false }); this.seg = put(B, planeG(), this.segM, [0, 1.09, 0.08], [8.3, 1.62, 1]);
         this.frame = put(B, slab((() => { const s = box(8.75, 1.86, 0.16); s.holes.push(box(8.3, 1.6, 0.06)); return s; })(), 0.08, 0.03), chrome(), [0, 1.09, 0.05]); this.bulbN = 46; this.bulbs = new THREE.InstancedMesh(sphereG(), new THREE.MeshBasicMaterial({ toneMapped: false }), this.bulbN); B.add(this.bulbs); this.setGlass(3.1);
     }
+    /** The top and bottom of the scoreboard with its frame, in the world. */
+    edges() { const v = (y) => this.seg.localToWorld(new THREE.Vector3(0, y, 0)); this.seg.updateWorldMatrix(true, false); return [v(0.6), v(-0.6)]; }
     /** The backglass is taller on a phone, where there is height to spare. */
     setGlass(h) {
         this.gh = h; this.glass.visible = h > 0.6; this.glass.scale.y = h; this.pick(); this.glass.position.y = 2.06 + h / 2; const full = 2.06 + h + 0.24, w = 8.86; this.top = full; this.boxBody.scale.y = full / 5; this.boxBody.position.y = full / 2 - 0.05; this.crop();
