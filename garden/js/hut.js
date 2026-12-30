@@ -293,6 +293,40 @@ function viewTexture() {
     return toTexture(c);
 }
 
+/** The rug before the hearth: rings of plum and gold with a ring of stars. */
+function rugTexture() {
+    const n = 512, c = canvas(n), x = c.getContext('2d'), m = n / 2;
+    const ring = (rad, col) => {
+        x.fillStyle = col;
+        x.beginPath();
+        x.arc(m, m, rad * m, 0, TAU);
+        x.fill();
+    };
+    for (const [rad, col] of [[1, '#c89a5a'], [0.93, '#5e2f52'], [0.7, '#b98848'], [0.67, '#7a3d5e'], [0.36, '#c89a5a'], [0.33, '#4a2a52']]) ring(rad, col);
+    const star = (cx, cy, ro, col) => {
+        x.fillStyle = col;
+        x.beginPath();
+        for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * TAU - Math.PI / 2, rr = i % 2 ? ro * 0.42 : ro;
+            x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+        }
+        x.fill();
+    };
+    for (let k = 0; k < 12; k++) star(m + Math.cos((k / 12) * TAU) * m * 0.815, m + Math.sin((k / 12) * TAU) * m * 0.815, k % 2 ? 22 : 30, k % 2 ? '#e8cf9a' : '#d9a85a');
+    for (let k = 0; k < 8; k++) star(m + Math.cos((k / 8) * TAU + 0.4) * m * 0.51, m + Math.sin((k / 8) * TAU + 0.4) * m * 0.51, 18, '#e8cf9a');
+    star(m, m, 66, '#d9a85a');
+    star(m, m, 34, '#7a3d5e');
+    // the weave
+    x.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+    x.lineWidth = 1;
+    for (let k = 6; k < m; k += 5) {
+        x.beginPath();
+        x.arc(m, m, k, 0, TAU);
+        x.stroke();
+    }
+    return toTexture(c);
+}
+
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const LOFT_THINGS = new Set(['bed', 'computer', 'flute', 'cat', 'window']);
 
@@ -315,7 +349,7 @@ export class Hut {
         this.up = 0;            // 0 .. 1 as you climb
         this.mats = { ...env.mats };
         this.mats.plaster = new THREE.MeshStandardMaterial({ color: 0xd9c9ae, roughness: 0.95 });
-        this.mats.rug = new THREE.MeshStandardMaterial({ color: 0x5a2f4a, roughness: 1 });
+        this.mats.rug = new THREE.MeshStandardMaterial({ map: rugTexture(), roughness: 1 });
         this.mats.rugEdge = new THREE.MeshStandardMaterial({ color: 0xc89a5a, roughness: 1 });
         this.mats.paper = new THREE.MeshStandardMaterial({ color: 0xe9dfc6, roughness: 0.9 });
         this.mats.window = new THREE.MeshBasicMaterial({ map: viewTexture() });   // tinted by the hour: see _daylight
@@ -690,6 +724,12 @@ export class Hut {
         // (the papers are their own mesh: see _papers)
         b.add('brass', new THREE.CylinderGeometry(0.05, 0.06, 0.03, 12), xf(dk.x + 0.65, dk.h + 0.055, dk.z - 0.05));
         b.add('paper', new THREE.CylinderGeometry(0.025, 0.025, 0.14, 10), xf(dk.x + 0.65, dk.h + 0.14, dk.z - 0.05));
+        this.candle = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6).scale(1, 2.1, 1), new THREE.MeshBasicMaterial({ color: 0xffc86a }));
+        this.candle.position.set(dk.x + 0.65, dk.h + 0.232, dk.z - 0.05);
+        const cg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0xffb060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.4 }));
+        cg.scale.set(0.22, 0.22, 1);
+        this.candle.add(cg);
+        this.scene.add(this.candle);
         // a stool at the desk
         b.add('wood', new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), xf(0.25, 0.5, -1.35));
         for (let k = 0; k < 3; k++) {
@@ -697,8 +737,8 @@ export class Hut {
             b.add('darkWood', new THREE.CylinderGeometry(0.025, 0.03, 0.5, 6), xf(0.25 + Math.cos(a) * 0.14, 0.25, -1.35 + Math.sin(a) * 0.14));
         }
         // a rug
-        b.add('rugEdge', new THREE.CylinderGeometry(1.3, 1.3, 0.015, 40), xf(0, 0.008, -0.2, 0, 1, 1, 0.75));
-        b.add('rug', new THREE.CylinderGeometry(1.15, 1.15, 0.02, 40), xf(0, 0.012, -0.2, 0, 1, 1, 0.75));
+        b.add('rugEdge', new THREE.CylinderGeometry(1.32, 1.32, 0.012, 48, 1, true), xf(0, 0.007, -0.2, 0, 1, 1, 0.75));
+        b.add('rug', new THREE.CircleGeometry(1.32, 48).rotateX(-Math.PI / 2), xf(0, 0.013, -0.2, 0, 1, 1, 0.75));
         // bookshelf on the right-hand wall, back toward the corner and clear of the window
         const sx = R_X - 0.3, sz = -1.8;
         this._box(b, 'darkWood', 0.4, 2.1, 0.06, sx, 1.05, sz - 0.9);
@@ -719,15 +759,32 @@ export class Hut {
             }
         }
         this._collide(sx, sz, 0.4, 1.9);
+        // an armchair drawn up to the fire, with a cushion and a throw over one arm
+        const ax = -2.35, az = 0.75, ay = 0.35, up = (lx, ly, lz, rx = 0) => xf(ax + lx * Math.cos(ay) + lz * Math.sin(ay), ly, az - lx * Math.sin(ay) + lz * Math.cos(ay), ay, 1, 1, 1, rx, 0);
+        this.mats.chair = new THREE.MeshStandardMaterial({ color: 0x3f6b58, roughness: 0.95 });
+        const part = (key, w, h, d, ...at) => b.add(key, new THREE.BoxGeometry(w, h, d), up(...at));
+        part('chair', 0.78, 0.22, 0.7, 0, 0.24, 0);
+        part('chair', 0.52, 0.13, 0.56, 0, 0.41, -0.05);
+        part('chair', 0.78, 0.72, 0.16, 0, 0.68, 0.32, 0.14);
+        b.add('chair', new THREE.CylinderGeometry(0.09, 0.09, 0.78, 14).rotateZ(Math.PI / 2), up(0, 1.03, 0.37));
+        for (const sx of [-1, 1]) {
+            part('chair', 0.14, 0.32, 0.66, sx * 0.32, 0.46, -0.02);
+            b.add('chair', new THREE.CylinderGeometry(0.085, 0.085, 0.68, 14).rotateX(Math.PI / 2), up(sx * 0.32, 0.62, -0.02));
+            for (const sz of [-1, 1]) b.add('darkWood', new THREE.CylinderGeometry(0.03, 0.02, 0.14, 8), up(sx * 0.32, 0.07, sz * 0.27));
+        }
+        b.add('mustard', new THREE.SphereGeometry(0.5, 14, 10), up(-0.04, 0.6, 0.17, 0.2).multiply(new THREE.Matrix4().makeScale(0.4, 0.36, 0.14)));
+        part('knit', 0.2, 0.012, 0.34, 0.32, 0.711, -0.02);
+        for (const sx of [-1, 1]) part('knit', 0.012, 0.2, 0.34, 0.32 + sx * 0.094, 0.615, -0.02);
+        this.colliders.push({ x: ax, z: az, r: 0.45 });
         // a potted plant and a trunk by the door
         b.add('bronze', new THREE.CylinderGeometry(0.16, 0.12, 0.28, 12), xf(-R_X + 0.4, 0.14, R_Z - 0.45));
         this._box(b, 'darkWood', 0.9, 0.45, 0.5, -1.9, 0.225, R_Z - 0.4);
         this._box(b, 'iron', 0.92, 0.05, 0.52, -1.9, 0.3, R_Z - 0.4);
         this._collide(-1.9, R_Z - 0.4, 0.9, 0.5);
-        const leafGeo = new THREE.SphereGeometry(0.12, 8, 6).scale(0.5, 1.3, 0.3);
-        for (let k = 0; k < 9; k++) {
-            const a = (k / 9) * TAU;
-            b.add('hedge', leafGeo, xf(-R_X + 0.4 + Math.cos(a) * 0.1, 0.55, R_Z - 0.45 + Math.sin(a) * 0.1, -a, 1, 1.2, 1, 0.5, 0));
+        const leafGeo = new THREE.SphereGeometry(0.15, 8, 6).scale(0.3, 1.5, 0.16);
+        for (let k = 0; k < 16; k++) {
+            const a = (k / 8) * TAU + (k > 7 ? 0.4 : 0), tall = k > 7 ? 1.15 : 0.95, out = k > 7 ? 0.07 : 0.14;
+            b.add('hedge', leafGeo, xf(-R_X + 0.4 + Math.sin(a) * out, 0.3 + tall * 0.24, R_Z - 0.45 + Math.cos(a) * out, a, 1, tall, 1, k > 7 ? 0.25 : 0.7, 0));
         }
     }
 
@@ -1105,6 +1162,7 @@ export class Hut {
         this.halo.scale.set(s, s, 1);
         this.orbLight.intensity = 1.4 + Math.sin(t * 1.7) * 0.3 + this.hover * 1.2;
         this.fireplace.update(dt, calm.matches ? t * 0.35 : t);
+        this.candle.scale.y = 0.95 + 0.12 * Math.sin(t * 9.1) * Math.sin(t * 5.3);
         // the fire's voice: a low breath, and a crack now and then, softer from across the room and upstairs
         const p = this.env.controls?.pos, f = this.fireHit.position;
         const near = away || !p ? 0 : (1 / (1 + Math.hypot(p.x - f.x, p.z - f.z) * 0.45)) * (1 - this.up * 0.75);

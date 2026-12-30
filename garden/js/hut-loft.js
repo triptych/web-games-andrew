@@ -332,6 +332,7 @@ export class Loft {
         m.sage = std({ color: 0x8aa585, roughness: 0.95 });
         m.terracotta = std({ color: 0xb8673e, roughness: 0.9 });
         m.fur = std({ color: 0xd98a3e, roughness: 1 });
+        m.stripe = std({ color: 0xa85a22, roughness: 1 });
         m.furLight = std({ color: 0xf2d2a4, roughness: 1 });
         m.wax = std({ color: 0xfff0d0, roughness: 0.6, emissive: 0xffc070, emissiveIntensity: 0.3 });
         m.flame = new THREE.MeshBasicMaterial({ color: 0xffc86a });
@@ -609,11 +610,19 @@ export class Loft {
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), this.mats.fur);
         head.position.set(0.13, 0.07, 0.1);
         head.scale.set(1, 0.85, 1);
-        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), this.mats.furLight);
-        chest.position.set(0.12, 0.03, 0.14);
+        // the face looks out along (0.79, 0, 0.61): a pale muzzle, two closed eyes and the ears either side
+        const face = (out, side, y) => new THREE.Vector3(0.13 + 0.79 * out - 0.61 * side, y, 0.1 + 0.61 * out + 0.79 * side);
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), this.mats.furLight);
+        chest.position.copy(face(0.052, 0, 0.052));
+        for (const s of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0028, 4, 8, Math.PI), new THREE.MeshBasicMaterial({ color: 0x2a1408 }));
+            eye.position.copy(face(0.066, s * 0.03, 0.082));
+            eye.rotation.set(0, 0.915, Math.PI);
+            cat.add(eye);
+        }
         const ears = [-1, 1].map((s) => {
             const e = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.06, 4), this.mats.fur);
-            e.position.set(0.13 + s * 0.035, 0.135, 0.09);
+            e.position.copy(face(-0.005, s * 0.042, 0.135));
             e.rotation.z = -s * 0.25;
             return e;
         });
@@ -623,11 +632,11 @@ export class Loft {
         tail.position.y = 0.025;
         // stripes
         for (let k = -2; k <= 2; k++) {
-            const s = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.012, 4, 12, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xa85a22, roughness: 1 }));
-            s.scale.set(1.25, 0.62, 1);
-            s.position.y = 0.06;
-            s.rotation.set(0, k * 0.35, Math.PI / 4);
-            cat.add(s);
+            // a hoop over the back, just proud of the fur (it breathes with the body)
+            const at = k * 0.048, hoop = new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(0.15 ** 2 - at * at) - 0.004, 0.009, 5, 18, Math.PI), this.mats.stripe);
+            hoop.position.x = at;
+            hoop.rotation.y = Math.PI / 2;
+            body.add(hoop);
         }
         cat.add(body, head, chest, ...ears, tail);
         this.cat = { g: cat, body, head, ears, tail };
@@ -819,10 +828,10 @@ export class Loft {
         this.collide1(-2.55, 2.25, 0.6, 0.6);
         // a fern in the front corner by the stair rail
         b.add('terracotta', new THREE.CylinderGeometry(0.2, 0.15, 0.32, 14), xf(1.75, F + 0.16, 2.55));
-        const leaf = new THREE.SphereGeometry(0.16, 8, 6).scale(0.35, 1.5, 0.18);
-        for (let k = 0; k < 11; k++) {
-            const a = (k / 11) * TAU;
-            b.add('hedge', leaf, xf(1.75 + Math.cos(a) * 0.12, F + 0.55, 2.55 + Math.sin(a) * 0.12, -a, 1, 1, 1, 0.75, 0));
+        const leaf = new THREE.SphereGeometry(0.17, 8, 6).scale(0.28, 1.5, 0.15);
+        for (let k = 0; k < 18; k++) {
+            const inner = k > 9, a = (k / (inner ? 8 : 10)) * TAU, out = inner ? 0.07 : 0.16;
+            b.add('hedge', leaf, xf(1.75 + Math.sin(a) * out, F + (inner ? 0.58 : 0.5), 2.55 + Math.cos(a) * out, a, 1, inner ? 1.1 : 0.95, 1, inner ? 0.25 : 0.8, 0));
         }
         this.collide1(1.75, 2.55, 0.45, 0.45);
         // a little wall clock and a pinned-up map on the front gable
