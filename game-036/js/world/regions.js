@@ -55,11 +55,17 @@ export class RegionMap {
         const heart = rng() < 0.5 ? ['forest', 'meadow', 'forest', 'meadow', 'forest'] : ['meadow', 'forest', 'forest', 'meadow', 'forest'], b2 = rng() * Math.PI * 2;
         heart.forEach((type, i) => plan.push({ type, angle: b2 + i / 5 * Math.PI * 2, dist: 0.28 + rng() * 0.2 }));
 
+        // Every one of these becomes a place with a footprint of its own, so none may crowd another. If a
+        // spot is taken, look along the coast and up the hill for the nearest that is free.
+        const APART = 58, room = (q) => this.points.reduce((m, o) => Math.min(m, Math.hypot(o.x - q.x, o.z - q.z)), 1e9);
         for (const p of plan) {
-            const jAngle = p.angle + (rng() - 0.5) * 0.3;
-            const jDist = p.dist + (rng() - 0.5) * 0.12;
-            const placed = this._placeOnLand(jAngle, jDist, p.type, islandRadius);
-            this.points.push({ x: placed.x, z: placed.z, type: p.type });
+            const a0 = p.angle + (rng() - 0.5) * 0.3, d0 = p.dist + (rng() - 0.5) * 0.12; let best = null, bs = -1e9;
+            for (let i = 0; i < 60; i++) {
+                const swing = (i >> 1) * 0.105 * (i & 1 ? 1 : -1), q = this._placeOnLand(a0 + swing, FAR[p.type] ? d0 : 0.18 + ((i * 0.37 + d0) % 1) * 0.42, p.type, islandRadius), free = room(q);
+                if (free >= APART) { best = q; break; }
+                if (free - Math.abs(swing) * 6 > bs) { bs = free - Math.abs(swing) * 6; best = q; }
+            }
+            this.points.push({ x: best.x, z: best.z, type: p.type });
         }
         // A few extra forest/meadow filler seeds near center for variety
         for (let i = 0; i < 6; i++) {

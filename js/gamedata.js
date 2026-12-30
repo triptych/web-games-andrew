@@ -546,7 +546,7 @@ const games = [
         description: "A first-person walking simulator with nothing you have to do, on an island nobody has walked before: every reload raises a new one. Trails wander between a lit library, a museum with a whale in it, a lighthouse you can climb, a crystal cave, ruins, a garden, a wreck and someone's camp. The sun crosses the sky, dusk comes, the lamps and the campfire light up, and the lighthouse turns. Sit on a bench and let the hours pass. Deer look up, gulls ride the wind, dolphins go by. If you find a book or a keepsake somebody left behind, you can carry it home. No enemies, no failing. All of it is drawn by a 3D engine built from scratch in plain JavaScript \u2014 no three.js, no WebGL \u2014 one pixel at a time, across several worker threads. Mouse and keyboard or touch.",
         icon: '🏝️',
         folder: 'game-036',
-        version: '2.0.0',
+        version: '2.0.1',
         cssClass: 'island-walker',
         genre: 'story',
         tags: [

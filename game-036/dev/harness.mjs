@@ -29,9 +29,9 @@ export async function openPage(browser, { seed = 'tour', width = 1280, height = 
     page.errors = [];
     page.on('console', (m) => { if (m.type() === 'error') page.errors.push(m.text()); });
     page.on('pageerror', (e) => page.errors.push(e.message));
-    await page.goto(`${BASE}/game-036/?debug=1&seed=${encodeURIComponent(seed)}${query}`);
-    // A page that has already thrown will never be ready: say so now instead of timing out.
+    // A page that has thrown will never be ready: say so now instead of timing out. Listen before it loads.
     const died = new Promise((_, no) => page.on('pageerror', (e) => no(new Error(`page crashed: ${e.message}`)))); died.catch(() => {});
+    await page.goto(`${BASE}/game-036/?debug=1&seed=${encodeURIComponent(seed)}${query}`);
     await Promise.race([died, page.waitForFunction(() => window.__debugRenderer?.stats.frames > 2 && !document.getElementById('start-btn').disabled, null, { timeout: 30000 })]);
     if (start) {
         await page.click('#start-btn');

@@ -41,7 +41,7 @@ const AUTOSAVE_INTERVAL = 20; // seconds
 
 // Raised whenever the same seed starts to grow a different island. A save from an older layout keeps
 // what was found, but its position and map belong to ground that no longer exists.
-const LAYOUT = 2;
+const LAYOUT = 3;
 
 /**
  * RLE as a flat array of run lengths, starting from CELL_UNKNOWN and

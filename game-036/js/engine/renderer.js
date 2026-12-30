@@ -88,22 +88,26 @@ export class Renderer {
         // Standing still buys a sharper picture. The size for walking is kept and comes straight back.
         if (this.still !== this.wasStill) { this.wasStill = this.still; if (this.still) this.pace = this.step; else if (this.pace !== undefined && this.step > this.pace) { this.cost *= (STEPS[this.pace] / STEPS[this.step]) ** 2; this.step = this.pace; this.scale = STEPS[this.pace]; this.hold = now + 600; this.easy = 0; return; } }
         if (now < (this.hold || 0)) return;
-        // Frame time allowed at each step, for the taste chosen in the menu: 0 smoother, 1 balanced, 2 sharper.
-        const allow = (n) => this.still ? (this.taste ? 34 : 24) : ([[19, 17, 16.5], [30, 24, 21], [40, 36, 32]][this.taste])[n < 2 ? 0 : n < 3 ? 1 : 2];
+        // Time allowed for a frame, by how sharp the picture already is. A small one may run long before it
+        // gives up more detail; a large one must keep pace. The menu's choice shifts the whole scale.
+        const tall = this.canvas.clientHeight * Math.min(window.devicePixelRatio || 1, 1.5), allow = (n) => { if (this.still) return this.seated && this.taste < 2 ? 24 : this.taste ? 34 : 24; /* seated, the sea and sky are the show: keep them moving */ const r = tall * STEPS[n]; return (r > 560 ? 17.3 : r > 470 ? 18.5 : r > 390 ? 22 : 27) * [0.82, 1, 1.6][this.taste]; };
+        // Come to rest: go straight to the largest size the measured time allows, in one change.
+        if (this.still && !this.settled) { this.settled = true; let n = STEPS.length - 1; while (n > this.step && (this.cost * (0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2) > allow(n) * 0.95 || STEPS[n] > this.maxScale + 0.01)) n--; if (n > this.step) { this.cost *= 0.3 + 0.7 * (STEPS[n] / STEPS[this.step]) ** 2; this.step = n; this.scale = STEPS[n]; this.hold = now + 900; return; } }
+        if (!this.still) { this.settled = false; this.usual = (this.usual ?? this.step) + (this.step - (this.usual ?? this.step)) * 0.002; }      // the size of the last half minute or so
         let to = this.step;
         if (this.cost > allow(to)) {
             to--;
             // Fell straight back: that size is too much for this place. Leave it be for a while.
             if (!this.still && now - (this.rose || -1e9) < 9000) this.wait = Math.min(60000, (this.wait || 12000) * 2);
-            this.calm = now + (this.still ? 5000 : this.wait || 6000);
-        } else if (to < STEPS.length - 1 && now > (this.calm || 0)) {
+            this.calm = now + (this.still ? 5000 : to < 2 ? 2500 : this.wait || 6000);
+        } else if (to < STEPS.length - 1 && now > (this.calm || 0) && (this.still || to + 1 <= this.usual + 1.2)) {
             // Judge the next size by its own limit, and by what it would cost (part of a frame does not scale).
             const grow = 0.3 + 0.7 * (STEPS[to + 1] / STEPS[to]) ** 2;
             if (this.cost * grow < allow(to + 1) * 0.92) { if (!this.easy) this.easy = now; if (now - this.easy > (this.still ? 500 : 2500)) { to++; this.rose = now; } } else this.easy = 0;
         }
         while (to > 0 && STEPS[to] > this.maxScale + 0.01) to--;
         to = Math.max(0, Math.min(STEPS.length - 1, to));
-        if (to !== this.step) { this.cost *= to < this.step ? 0.75 : 1.3; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + 1200; this.detail = to < 1 ? 0.75 : 1; }
+        if (to !== this.step) { this.cost *= to < this.step ? 0.75 : 1.3; this.step = to; this.scale = STEPS[to]; this.easy = 0; this.hold = now + (this.still ? 450 : 1200); this.detail = to < 1 ? 0.75 : 1; }
     }
 
     /** Copy a finished frame to the canvas. Returns what it was drawn from, or null. */
