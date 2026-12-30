@@ -173,3 +173,5 @@ body.landscape #sheet.side { background: linear-gradient(90deg, rgba(12, 5, 22, 
 #m-goals > p { margin: 0 0 6px; font-weight: 700; } #m-goals .btn { padding: 6px 14px; min-height: 40px; pointer-events: auto; }
 @media (min-width: 1101px) { body.landscape.wide.running #sideboard { left: auto; right: calc(12px + var(--safe-r)); top: calc(168px + var(--safe-t) + min(330px, 25vw) * .5875); width: min(330px, 25vw); } body.landscape.wide.running:has(.errand) #sideboard { top: calc(200px + var(--safe-t) + min(330px, 25vw) * .5875); } }
 #s-shoot .errand i { border: 0; border-radius: 0; box-shadow: none; background-color: transparent; background-image: url(art/goals.webp); background-size: 400% 400%; }
+/* The dark panel under the phone controls belongs to #hud, and took every touch on the flipper buttons. Only real controls may be touched; the rest falls through to the table, which flips by side. */
+#hud { pointer-events: none; } #hud button, #mission { pointer-events: auto; }
