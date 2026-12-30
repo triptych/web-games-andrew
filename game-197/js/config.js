@@ -1,5 +1,5 @@
 // LUCKY TILT: numbers shared by the sim, the view and the tests.
-export const VERSION = '1.3.0';
+export const VERSION = '1.3.1';
 export const SAVE_KEY = 'lucky-tilt.v1';
 
 export const STEP = 1 / 240;            // the ball's fixed step (s)
