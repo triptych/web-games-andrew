@@ -2209,16 +2209,18 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .df-sub { margin: 2px 0 0; color: var(--ink-dim); font-size: 0.98rem; }
 .df-tabs { flex: none; display: flex; gap: 4px; padding: 4px 10px 0; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .df-tab {
-    flex: none;
-    min-height: 40px;
-    padding: 0 10px;
+    flex: 1 1 0;      /* all five in view, icon over word */
+    min-height: 48px;
+    padding: 0 2px;
     border: 0;
     border-bottom: 2px solid transparent;
     background: none;
     color: var(--ink-dim);
-    font: 600 0.9rem var(--sans);
+    font: 600 0.78rem/1.35 var(--sans);
     cursor: pointer;
 }
+.df-tab span { display: block; font-size: 1.05rem; }
+.df-catch .df-bubble { pointer-events: none; }
 .df-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--df-a); }
 .df-tab:focus-visible { outline: 2px solid var(--cyan); outline-offset: -2px; }
 .df-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 14px 16px; overscroll-behavior: contain; }
@@ -2235,6 +2237,10 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .df-line p { margin: 0; line-height: 1.35; }
 .df-asks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .df-asks .chip { min-height: 40px; }
+/* on a short screen the talk scrolls and the questions stay in view */
+.df-body:has(> .df-log) { display: flex; flex-direction: column; overflow: hidden; }
+.df-body > .df-log { flex: 0 1 auto; min-height: 60px; }
+.df-body > .df-asks { flex: none; }
 
 .df-places { display: grid; gap: 6px; }
 .df-place {
@@ -2322,6 +2328,11 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .df-stat strong { display: block; font: 600 1.35rem var(--display); color: #fff4dc; }
 .df-stat span { font: 500 0.75rem var(--sans); color: var(--ink-dim); }
 .df-list { margin: 0; padding-left: 1.2em; line-height: 1.55; }
+.df-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.df-goals li { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 3px 4px; align-items: baseline; }
+.df-goals small { color: var(--ink-dim); font: 500 0.78rem var(--sans); }
+.df-goals i { grid-column: 2 / -1; height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--df-a), var(--df-a)) 0 / calc(var(--k) * 100%) 100% no-repeat, rgba(255, 255, 255, 0.1); }
+.df-goals .done { color: var(--ink-dim); }
 .df-list small { color: var(--ink-dim); font: 500 0.78rem var(--sans); margin-left: 4px; }
 
 .df-meet {

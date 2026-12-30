@@ -34,8 +34,22 @@ function freshMemory() {
         visits: 0, firstVisit: 0, prevSeen: 0, lastSeen: 0, metAt: 0, together: 0,
         full: 0.6, joy: 0.6, moodAt: 0,
         fed: {}, plays: 0, catchBest: 0, petted: 0,
-        places: {}, games: {}, chat: 'chatty', hintIdx: 0, newsIdx: 0, secretIdx: 0,
+        places: {}, games: {}, chat: 'chatty', hinted: [], newsIdx: 0, secretIdx: 0, foxes: 0,
     };
+}
+
+/** A stored memory made whole: anything missing or damaged (NaN is stored as null) gets its fresh value. */
+function mend(v) {
+    const fresh = freshMemory(), m = Object.assign({}, fresh, v && typeof v === 'object' ? v : {});
+    for (const [k, d] of Object.entries(fresh)) {
+        if (typeof d === 'number' && !Number.isFinite(m[k])) m[k] = d;
+        else if (Array.isArray(d) && !Array.isArray(m[k])) m[k] = d;
+        else if (d && typeof d === 'object' && !Array.isArray(d) && (!m[k] || typeof m[k] !== 'object' || Array.isArray(m[k]))) m[k] = d;
+    }
+    m.look = Object.assign({}, fresh.look, m.look);
+    m.full = Math.max(0, Math.min(1, m.full));
+    m.joy = Math.max(0, Math.min(1, m.joy));
+    return m;
 }
 
 export class Companion {
@@ -58,9 +72,7 @@ export class Companion {
         this.news = T.buildNews(this.games, null, Date.now());
 
         const now = Date.now();
-        const mem = Object.assign(freshMemory(), store.get(KEY, {}) || {});
-        mem.look = Object.assign(freshMemory().look, mem.look);
-        for (const k of ['fed', 'places', 'games']) if (typeof mem[k] !== 'object' || !mem[k]) mem[k] = {};
+        const mem = mend(store.get(KEY, null));
         if (!mem.lastSeen || now - mem.lastSeen > NEW_VISIT) {
             mem.prevSeen = mem.lastSeen;
             mem.visits++;
@@ -71,6 +83,8 @@ export class Companion {
         if (mem.moodAt) Object.assign(mem, T.decay(mem.full, mem.joy, Math.max(0, now - mem.moodAt) / 36e5));
         mem.moodAt = now;
         this.mem = mem;
+        this.earned = new Set(T.earned(mem));   // special things to wear it already has
+        this.still = matchMedia('(prefers-reduced-motion: reduce)');
         this.save();
 
         this.df = new Dragonfly();
@@ -104,6 +118,10 @@ export class Companion {
         this.said = new Set();       // remarks made once a visit (nightfall, the weather...)
         this.clock = 0;
         this.aim = new THREE.Vector3();
+        this.camWas = new THREE.Vector3();
+        this.camScene = null;
+        this.fox = o.fox || null;
+        this.foxSeen = null;
         this.info = null;
         this.waitHint = false;
 
@@ -119,34 +137,58 @@ export class Companion {
         // click (or tap) the dragonfly itself: before the garden's own controls see it
         addEventListener('pointerdown', (e) => {
             if (e.target !== this.canvas || e.button > 0 || !this.active) return;
-            if (!this.hit(e.clientX, e.clientY)) return;
+            const on = this.hit(e.clientX, e.clientY);
+            // in Catch me! a miss is only a miss: it mustn't walk you off or open a statue's card
+            if (!on && this.mode !== 'catch') return;
             e.stopImmediatePropagation();
             e.preventDefault();
-            this.tapped();
+            if (on) this.tapped();
+            else this._missed();
         }, { capture: true });
         addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'mouse') return;
-            document.body.classList.toggle('df-hover', e.target === this.canvas && this.active && !!this.hit(e.clientX, e.clientY));
+            this.hovering = e.target === this.canvas && this.active && !!this.hit(e.clientX, e.clientY);
+            document.body.classList.toggle('df-hover', this.hovering);
         });
         addEventListener('pagehide', () => this.save());
-        // the Pocket Garden handheld (console/) feeds it, pets it and plays with it too: when it does so in
-        // another tab, take its word for how full and happy it is now
+        // the Pocket Garden handheld (console/) feeds it, pets it and plays with it too, and the garden may be open
+        // in two tabs: take on what happened there, or the next save here would undo it
         addEventListener('storage', (e) => {
             if (e.key !== 'garden.' + KEY || !e.newValue) return;
-            let v;
             try {
-                v = JSON.parse(e.newValue);
+                this._adopt(JSON.parse(e.newValue));
             } catch {
-                return;
+                /* not a memory */
             }
-            if (!v || typeof v !== 'object' || !this.mem.met) return;
-            const m = this.mem;
-            for (const k of ['full', 'joy']) if (Number.isFinite(v[k])) m[k] = Math.max(0, Math.min(1, v[k]));
-            for (const k of ['plays', 'petted']) if (Number.isFinite(v[k])) m[k] = Math.max(m[k] || 0, v[k]);
-            if (v.fed && typeof v.fed === 'object') for (const [id, n] of Object.entries(v.fed)) if (Number.isFinite(n)) m.fed[id] = Math.max(m.fed[id] || 0, n);
-            this._mood();
-            this.view.render();
         });
+        // back from the Pocket Garden by the Back button: the page may be the very one you left, as it was then
+        addEventListener('pageshow', (e) => {
+            if (!e.persisted) return;
+            this._adopt(store.get(KEY, null));
+            this.save();
+        });
+    }
+
+    /** Take on a memory kept by another page: its mood as it is now, and everything either of us has found or counted. */
+    _adopt(v) {
+        if (!v || typeof v !== 'object') return;
+        const m = this.mem;
+        if (!v.met) return;
+        if (!m.met) {
+            // met in another tab: it is the same dragonfly
+            if (this.view.meeting) this.view.meetLater?.();
+            Object.assign(m, mend(v));
+            this.view.setName(this.name);
+            this.earned = new Set(T.earned(m));
+            this._applyLook();
+            return;
+        }
+        for (const k of ['full', 'joy']) if (Number.isFinite(v[k])) m[k] = Math.max(0, Math.min(1, v[k]));
+        for (const k of ['plays', 'petted', 'catchBest', 'together', 'visits', 'foxes']) if (Number.isFinite(v[k])) m[k] = Math.max(m[k] || 0, v[k]);
+        for (const k of ['fed', 'games']) for (const [id, n] of Object.entries(v[k] || {})) if (Number.isFinite(n)) m[k][id] = Math.max(m[k][id] || 0, n);
+        for (const [id, t] of Object.entries(v.places || {})) if (Number.isFinite(t)) m.places[id] = Math.min(m.places[id] ?? Infinity, t);
+        this._mood();
+        this.view.render();
     }
 
     // ------------------------------------------------------------ memory
@@ -178,7 +220,12 @@ export class Companion {
     }
 
     placesFound() {
-        return { n: Object.keys(this.mem.places).length, of: T.PLACES.length + this.world.layout.spokes.length };
+        return { n: Object.keys(this.mem.places).filter((id) => T.PLACE_BY_ID[id] || id.startsWith('path:')).length, of: T.PLACES.length + this.world.layout.spokes.length };
+    }
+
+    /** How far you have got with everything there is to do at the places you have found. */
+    progress() {
+        return T.progress(this.mem.places, (k) => store.get(k, null), this.games.length);
     }
 
     _looks() {
@@ -258,13 +305,15 @@ export class Companion {
     _answer(kind) {
         const m = this.mem;
         if (kind === 'hint') {
-            const open = T.PLACES.filter((p) => p.hint && !m.places[p.id]);
-            if (!open.length) return [`You’ve found every place I know! Here’s a secret instead: ${this._secret()}`, []];
-            const p = open[m.hintIdx++ % open.length];
+            const h = this._nextHint();
+            if (!h) return [`You’ve found every place I know, and done everything in them! Here’s a secret instead: ${this._secret()}`, []];
+            m.hinted = [...m.hinted.filter((x) => x !== h.key), h.key].slice(-60);
             this.save();
-            const acts = [];
-            if (p.area === 'island' && this.info?.place === 'garden' && !this.info?.room) acts.push({ label: 'Lead the way', primary: true, fn: () => this._lead(p) });
-            return [p.hint, acts];
+            const acts = [], to = T.PLACE_BY_ID[h.door];
+            const outside = this.info?.place === 'garden' && !this.info?.room;
+            if (h.thing && h.place.id !== this.here) acts.push({ label: 'Take me there', primary: true, fn: () => this.travel('place:' + h.place.id) });
+            else if (!h.thing && to && outside && this.here !== to.id) acts.push({ label: 'Lead the way', primary: true, fn: () => this._lead(to) });
+            return [h.text, acts];
         }
         if (kind === 'news') {
             const n = this.news[m.newsIdx++ % this.news.length];
@@ -289,6 +338,29 @@ export class Companion {
         return [this._secret(), []];
     }
 
+    /**
+     * The next thing worth a hint: first what there is to do right here, then places you haven't found
+     * and things unfinished at places you have, turn about; never one it gave lately if there is another.
+     */
+    _nextHint() {
+        const m = this.mem, get = (k) => store.get(k, null);
+        const things = this.progress().filter((x) => !x.done).map((x) => ({
+            key: 'do:' + x.thing.id, thing: x.thing, place: T.PLACE_BY_ID[x.thing.place], text: x.thing.todo(x.n, x.of, get),
+        }));
+        const places = T.PLACES.filter((p) => p.hint && !m.places[p.id]).map((p) => ({ key: p.id, place: p, door: p.via || p.id, text: p.hint }));
+        const last = (h) => m.hinted.indexOf(h.key);        // -1: not given yet
+        const here = things.filter((h) => h.place.id === this.here);
+        const fresh = here.find((h) => last(h) < 0 || !this.said.has('hint:' + h.key));
+        if (fresh) {
+            this.said.add('hint:' + fresh.key);
+            return fresh;
+        }
+        const pool = [], rest = things.filter((h) => !here.includes(h));
+        for (let i = 0; i < Math.max(places.length, rest.length); i++) pool.push(...[places[i], rest[i]].filter(Boolean));
+        if (!pool.length) pool.push(...here);
+        return pool.reduce((a, b) => (!a || last(b) < last(a) ? b : a), null);
+    }
+
     _secret() {
         const s = T.SECRETS[this.mem.secretIdx++ % T.SECRETS.length];
         this.save();
@@ -300,6 +372,7 @@ export class Companion {
         if (!i) return 'Somewhere lovely.';
         const room = i.room || (i.place !== 'garden' ? i.place : null);
         if (room) {
+            if (i.planet) return `${i.planet}! Nobody has ever stood here before us. Walk back to the beacon when you want to go home to the Comet.`;
             const p = T.placeForRoom(room);
             return p ? `${p.name}. ${p.about}` : 'Somewhere strange. I’m not sure I’ve been here before!';
         }
@@ -308,7 +381,7 @@ export class Companion {
             const g = sp.genre;
             return `${g.emoji} ${g.name}, the path for ${g.short.toLowerCase()}. ${sp.games.length} game${sp.games.length === 1 ? '' : 's'} along it, newest nearest the Hub, and a pavilion at the end.`;
         }
-        const p = T.placeForZone(i.zone);
+        const p = T.placeForZone(this._zone(i));
         if (p) return `${p.name}. ${p.about}`;
         // out in the wilds: the nearest landmark
         let best = null, bd = Infinity;
@@ -323,6 +396,12 @@ export class Companion {
         const acts = [{ label: 'Show me', primary: true, fn: () => this.hooks.walkToGame(g) }];
         acts.push({ label: 'Play', fn: () => this.hooks.openGame(g) });
         return acts;
+    }
+
+    /** The garden's area key, and the Ring Walk's where the garden just says you are out in the wilds. */
+    _zone(i) {
+        const ring = this.world.layout.ring;
+        return i.zone === 'wilds' && ring && projectOnPath(ring.pts, i.pos.x, i.pos.z).d < 3 ? 'ring' : i.zone;
     }
 
     _lead(p) {
@@ -408,8 +487,11 @@ export class Companion {
 
     _startCatch() {
         this.mode = 'catch';
-        this.catch = { t: 20, caught: 0, next: 0, off: new THREE.Vector3(0.4, 0, 2.4) };
+        this.df.trick = null;
+        this.df.extraRoll = this.df.extraPitch = 0;
+        this.catch = { t: 20, caught: 0, miss: 0, next: 0, off: new THREE.Vector3(0.4, 0, 2.4) };
         this.view.closePanel();
+        document.body.classList.add('df-catch');   // (the score mustn't get in the way of a tap)
         this.say(T.PLAYS.find((p) => p.id === 'catch').line, [], { ms: 0, chirp: 'happy' });
     }
 
@@ -420,9 +502,18 @@ export class Companion {
         this.mem.joy = Math.min(1, this.mem.joy + 0.05 + n * 0.02);
         this.catch = null;
         this.mode = 'follow';
+        document.body.classList.remove('df-catch');
         this.save();
         this._mood();
         this.say(n === 0 ? 'Too quick for you! Want another go?' : `You caught me ${n} time${n === 1 ? '' : 's'}!${best ? ' That’s your best ever!' : ''}`, [{ label: 'Again!', primary: true, fn: () => this.play('catch') }], { chirp: 'happy' });
+    }
+
+    /** A click in Catch me! that wasn't on it: it dodges on, with a giggle now and then. */
+    _missed() {
+        const c = this.catch;
+        c.miss++;
+        c.next = Math.min(c.next, 0.35);
+        if (c.miss % 3 === 1) this.chirp('talk');
     }
 
     /** Clicked or tapped. */
@@ -510,7 +601,7 @@ export class Companion {
         this.greeted = true;
         this._discover(T.PLACE_BY_ID.dock, false);
         this.save();
-        this.df.startTrick('loop');
+        if (!this.still.matches) this.df.startTrick('loop');
         const touch = matchMedia('(pointer: coarse)').matches;
         this.say(`${m.name}! What a lovely name. I’ll stay close and show you things as we find them. ${touch ? 'Tap me, or my picture in the corner,' : 'Click me, or my picture in the corner (or press K),'} for hints, news, snacks and a lift anywhere we’ve been.`, [
             { label: 'What’s new?', fn: () => this.talk('news') },
@@ -523,7 +614,7 @@ export class Companion {
         const sinceNews = this.news.find((n) => n.kind === 'since');
         const text = T.greeting(this.name, this.mem, Date.now(), { night: this.info?.night ?? 0, weather: this.info?.weather, news: sinceNews?.text });
         const acts = sinceNews?.game ? this._gameActs(sinceNews.game) : [{ label: 'What’s new?', fn: () => this.talk('news') }];
-        this.df.startTrick('loop');
+        if (!this.still.matches) this.df.startTrick('loop');
         if (this.mem.chat !== 'hush' || sinceNews) this.say(text, acts, { chirp: 'happy' });
     }
 
@@ -540,13 +631,38 @@ export class Companion {
         this.mem.joy = Math.min(1, this.mem.joy + 0.03);
         this.save();
         if (speak) {
-            const n = Object.keys(this.mem.places).length;
-            const acc = T.ACCESSORIES.find((a) => a.id === 'crown');
-            const crown = n === 8 && acc ? ' Oh, and I’ve made myself a flower crown to celebrate. Look in my Look tab!' : '';
-            this._auto(`${p.icon} ${p.about}${crown}`, [], 'found');
+            this._auto(`${p.icon} ${p.about}`, [], 'found');
         }
         if (this.view.panelOpen) this.view.render();
         return true;
+    }
+
+    /** Something new to wear, earned by finding places, visiting games or coming back: it says so, once. */
+    _earn() {
+        for (const id of T.earned(this.mem)) {
+            if (this.earned.has(id)) continue;
+            this.earned.add(id);
+            const a = T.ACCESSORIES.find((x) => x.id === id);
+            this._auto(`${a.icon} ${T.EARNED[id] || `I’ve earned something new to wear: ${a.name}!`}`, [{ label: 'Put it on', primary: true, fn: () => this.restyle(null, null, id) }], 'found');
+            if (this.view.panelOpen) this.view.render();
+            return;
+        }
+    }
+
+    /** The fox spirit has come by (fox.js): point it out, and say where it went. */
+    _foxWatch(info) {
+        const f = this.fox;
+        if (!f?.fox || info.room || info.place !== 'garden') return;
+        const s = f.state;
+        if ((s === 'coming' || s === 'looking') && !this.foxSeen) {
+            this.foxSeen = 'here';
+            this.mem.foxes++;
+            this.save();
+            this._auto(`\u{1F98A} ${pick(T.CHATTER.fox, this.rand)}`, [], 'found');
+        } else if (s === 'gone' && this.foxSeen === 'here') {
+            this.foxSeen = 'gone';
+            this._auto(pick(f.wentHome ? T.CHATTER.foxHome : T.CHATTER.foxGone, this.rand), f.wentHome ? [{ label: 'After it!', primary: true, fn: () => this._lead(T.PLACE_BY_ID.tree) }] : [], 'found');
+        }
     }
 
     /** Fly ahead to a new landmark and point it out. */
@@ -561,9 +677,7 @@ export class Companion {
         this.lastScout = this.clock;
         this.mem.places[p.id] = Date.now();
         this.save();
-        const n = Object.keys(this.mem.places).length;
-        const crown = n === 8 ? ' And I’ve made myself a flower crown to celebrate. See my Look tab!' : '';
-        this._auto(`Ooh, over here! ${p.icon} ${p.about}${crown}`, [], 'found');
+        this._auto(`Ooh, over here! ${p.icon} ${p.about}`, [], 'found');
     }
 
     _survey(info) {
@@ -575,7 +689,7 @@ export class Companion {
             here = p?.id || null;
             if (p && !m.places[p.id]) {
                 this._discover(p);
-                this.df.startTrick('zip');
+                if (!this.still.matches) this.df.startTrick('zip');
             }
         } else {
             const sp = this._spokeAt(info.zone);
@@ -583,7 +697,7 @@ export class Companion {
                 here = 'path:' + sp.genre.id;
                 if (!m.places[here]) this._discoverPath(sp, info);
             } else {
-                const p = T.placeForZone(info.zone);
+                const p = T.placeForZone(this._zone(info));
                 if (p) {
                     here = p.id;
                     this._discover(p);
@@ -593,6 +707,8 @@ export class Companion {
             this._statues(info);
         }
         this.here = here;
+        this._foxWatch(info);
+        this._earn();
     }
 
     _discoverPath(sp, info) {
@@ -664,8 +780,10 @@ export class Companion {
         if (this.chatter > 0) return;
         this.chatter = 140 + this.rand() * 100;
         const m = this.mem;
+        if (m.chat === 'hush') return;
         if (m.full < 0.2) return this._auto(pick(T.CHATTER.hungry, this.rand), [{ label: 'Give a snack', primary: true, fn: () => this.view.openPanel('care') }], 'quiet');
         if (m.joy < 0.32) return this._auto(pick(T.CHATTER.bored, this.rand), [{ label: 'Play', primary: true, fn: () => this.view.openPanel('care') }]);
+        if (m.chat !== 'chatty' || this.view.talking || this.view.panelOpen) return;   // (don't use up a hint nobody hears)
         const r = this.rand();
         const kind = r < 0.35 ? 'hint' : r < 0.6 ? 'news' : r < 0.85 ? 'game' : 'secret';
         const [text, acts] = this._answer(kind);
@@ -729,7 +847,7 @@ export class Companion {
             this.say(T.CHATTER.cantTravel, [], { log: false, chirp: 'sad' });
             return false;
         }
-        this.df.startTrick('zip');
+        if (!this.still.matches) this.df.startTrick('zip');
         const label = dest.game ? dest.game.title : dest.spoke ? dest.spoke.genre.name : dest.place.name;
         const hi = summoned ? 'You called me from your Pocket Garden! ' : '';
         this.say(`${hi}${pick(T.CHATTER.travel, this.rand)} To ${label}!`, [], { log: false, chirp: 'happy', ms: summoned ? 5000 : 3500 });
@@ -752,6 +870,14 @@ export class Companion {
         if (this.active) this.activeFor += dt;
         if (this.active && !wasActive) this.activeFor = 0;
         df.night = info.night;
+        df.calm = this.still.matches;
+        // on anything fast (the cart, the winged boat, the galleon) it is carried along with you: on its own wings
+        // it would be left behind, and pop back beside you every second
+        const moved = tmpA.copy(cam.position).sub(this.camWas);
+        const far = moved.length(), quick = far / Math.max(dt, 1e-3);
+        if (this.camScene === info.scene && quick > 9 && far < 6 && this.mode === 'follow') df.pos.addScaledVector(moved, Math.min(1, (quick - 9) / 4));
+        this.camWas.copy(cam.position);
+        this.camScene = info.scene;
 
         // memory: time together, mood that fades, saved now and then
         if (this.active && m.met) {
@@ -771,6 +897,7 @@ export class Companion {
             this._mood();
         }
         this.view.showHud(m.met && this.active && !info.hudHidden && this.mode !== 'meeting');
+        if (this.hovering && !this.active) document.body.classList.toggle('df-hover', (this.hovering = false));
 
         // which scene it flies in: before it has joined you it keeps to the dock
         const following = m.met && this.mode !== 'perch';

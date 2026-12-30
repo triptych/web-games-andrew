@@ -20,6 +20,13 @@
  * and a snack given there in another tab reaches it at once. On the title
  * screen, while the island loads, a dragonfly in your dragonfly's colours
  * loops the card, in front of it and behind it, trailing sparkles.
+ * It flies you into every hidden place, one straight after another, and out of each;
+ * a second flight begun during the first is refused. Its hints begin with what there
+ * is to do where you stand and count what the places have saved; the totals it quotes
+ * are checked against the places' own lists. A miss in Catch me! doesn't walk you off.
+ * Esc closes its panel and nothing else, K does nothing under the library. A damaged
+ * memory is mended, and what another tab did (or a page kept by the Back button) is
+ * merged, not undone. It points out the fox when it comes by.
  * ?dragonfly=0 builds nothing. A phone
  * (touch only): the HUD button is at least 44 px and clear of the top bar,
  * and the panel fits the screen. No console errors throughout.
@@ -77,6 +84,19 @@ console.log('talk');
     check(T.ACCESSORIES.find((a) => a.id === 'lantern').unlock({ ...mem, visits: 3 }), 'the lantern unlocks on the third visit');
     const d = T.decay(0.8, 0.9, 6);
     check(d.full === 0 && d.joy > 0.5, 'six hours away empties its tummy, and it is still fond of you');
+    // the totals its hints quote are the places' own (their modules need a browser, so their lists are counted from the source)
+    const src = (f) => fs.readFileSync(path.join(HERE, '../js', f), 'utf8');
+    const list = (f, start, item) => { const t = src(f), i = t.indexOf(start); if (i < 0) throw new Error(`${start} is not in ${f}`); return (t.slice(i, t.indexOf('\n];', i)).match(item) || []).length; };
+    const id = /\bid: '/g;
+    check(T.TOTALS.fish === list('fish.js', 'export const SPECIES', id) && T.TOTALS.stars === list('scope.js', 'const KINDS', id) && T.TOTALS.fortunes === list('arcade-fortune.js', 'export const FORTUNES', /^    ['"`]/gm)
+        && T.TOTALS.seaKinds === list('sea-life.js', 'export const SEA_LIFE', id) && T.TOTALS.seaFinds === list('sea-wonders.js', 'export const WONDERS', id) && src('ship-voyage.js').includes(`HOLD = ${T.TOTALS.chests};`), 'the totals its hints quote match the pier, the telescope, the arcade, the sea and the galleon');
+    check(T.PLACES.every((p) => p.area !== 'hidden' || T.PLACE_BY_ID[p.via]?.area === 'island'), 'every hidden place knows which door on the island leads to it');
+    const everywhere = Object.fromEntries(T.PLACES.map((p) => [p.id, 1]));
+    const saves = { fishLog: { a: 1, b: 1 }, gearfallCogs: ['house', 'crater'], shipHaul: 40, carousel: { ridden: ['dragon'], brass: 3 }, seaLog: { x: 2 }, rocketLog: { kinds: ['ice'] } };
+    const prog = Object.fromEntries(T.progress(everywhere, (k) => saves[k] ?? null, 100).map((x) => [x.thing.id, x]));
+    check(prog.fish.n === 2 && prog.cogs.n === 2 && prog.cogs.of === 4 && prog.chests.done && prog.brass.done && prog.worlds.n === 1 && !prog.giant.done, 'it reads how far you have got from the places’ own saves');
+    check(Object.values(prog).every((x) => { const t = x.thing.todo(x.n, x.of, (k) => saves[k] ?? null); return t.length > 20 && !/undefined|null|NaN/.test(t); }) && T.progress(everywhere, () => 'junk', 100).every((x) => x.n === null || Number.isFinite(x.n)), 'every thing to do has its hint, and a damaged save does no harm');
+    check(T.progress({ dock: 1 }, () => null, 100).length === 0, 'and nothing is given away about places you have not found');
     check(T.moodOf(0.1, 0.9).word === 'Hungry' && T.moodOf(0.6, 0.9).word === 'Overjoyed', 'moods');
 }
 
@@ -110,7 +130,7 @@ async function open({ viewport = { width: 960, height: 600 }, touch = false, url
     const page = await ctx.newPage();
     page.on('console', (m) => m.type() === 'error' && errors.push('console: ' + m.text()));
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message + '\n' + e.stack));
-    await page.goto(`${BASE}/index.html?debug&enter&bigdt&pr=0.4&t=0.4&w=clear&fox=0${url}`);
+    await page.goto(`${BASE}/index.html?debug&enter&bigdt&pr=0.4&t=0.4&w=clear${/fox=/.test(url) ? '' : '&fox=0'}${url}`);
     const G = (expr) => page.evaluate(`(() => { const g = window.__garden, c = g?.companion; return ${expr}; })()`);
     const until = (expr, timeout = 300000) => page.waitForFunction(`(() => { const g = window.__garden, c = g?.companion; return ${expr}; })()`, null, { timeout, polling: 100 }).catch(async (e) => {
         const st = await page.evaluate(() => { const c = window.__garden?.companion; return c && JSON.stringify({ mode: c.mode, active: c.active, activeFor: c.activeFor, met: c.met, here: c.here }); }).catch(() => '');
@@ -223,6 +243,11 @@ try {
     await until(`!!c.mem.places['path:${path0.id}']`, 30000);
     await until(`c.log.some((l) => l.text.includes(${JSON.stringify(path0.name)}))`, 30000);
     check(true, `it tells you about ${path0.name}`);
+    // the eighth find is a path as often as not: the flower crown must be announced all the same
+    await G(`(() => { const P = c.mem.places; c.kept = { ...P }; for (const k of Object.keys(P)) delete P[k]; for (let i = 0; i < 7; i++) P['path:x' + i] = 1; c.earned.delete('crown'); c.view.hush(); c.queue.length = 0; })()`);
+    await until("c.log.some((l) => /flower crown/.test(l.text) && l.actions.some((a) => a.label === 'Put it on'))", 60000);
+    check(true, 'the eighth find earns the flower crown, path or place, and it offers to put it on');
+    await G(`(() => { c.mem.places = c.kept; c.view.hush(); c.queue.length = 0; })()`);
     // a statue
     const st = await G('(() => { const s = g.statues[3]; return { x: s.pathX + (s.x - s.pathX) * 0.45, z: s.pathZ + (s.z - s.pathZ) * 0.45, id: s.game.id }; })()');
     await G(`g.controls.teleport(${st.x}, ${st.z}, 0)`);
@@ -247,6 +272,7 @@ try {
     check(await G("c.log.length >= 2 && document.querySelectorAll('#df-log .df-line').length >= 2"), 'asking for news answers in the panel');
     await page.btn('[data-talk="hint"]');
     check(await G("c.log.at(-1).text.length > 20"), 'and it gives a hint');
+    check(await G("(() => { const p = document.getElementById('df-panel').getBoundingClientRect(); return [...document.querySelectorAll('.df-asks .chip, .df-tab')].every((b) => { const r = b.getBoundingClientRect(); return r.bottom <= p.bottom && r.right <= p.right; }); })()"), 'with every tab and question still in view');
     await page.btn('[data-tab="travel"]');
     const listed = await G("[...document.querySelectorAll('[data-go]')].map((b) => b.dataset.go)");
     check(listed.includes('place:dock') && listed.includes('place:hub') && listed.includes(`game:${st.id}`) && !listed.includes('place:hut'), `Travel lists only where you have been (${listed.length} places)`);
@@ -293,6 +319,59 @@ try {
     await G('c.travel("place:dock")');
     await until('!g.below', 20000);
 
+    // every hidden place, one straight after another, then home from the last
+    await until('c.info.canTravel', 30000);
+    await G(`(() => { c.mem.chat = 'hush'; for (const id of ${JSON.stringify(T.PLACES.map((p) => p.id))}) c.mem.places[id] ??= 1; })()`);
+    for (const p of T.PLACES.filter((x) => x.room)) {
+        await G(`c.travel("place:${p.id}")`);
+        await until(`${p.room === 'cove' ? "g.place === 'cove'" : `g.roomKind === '${p.room}'`} && c.info.canTravel && c.here === '${p.id}'`, 90000);
+        if (!(await G('c.df.group.parent === c.info.scene && c.df.group.visible && c.df.pos.distanceTo(g.camera.position) < 16'))) check(false, `it is with you in ${p.name}`);
+    }
+    check(true, 'it flies you into every hidden place, one after another, and is with you in each');
+    check(await G('c.travel("place:ring") && !c.travel("place:hut") && !g.companionTravel({ place: { room: "hut" } })'), 'a second flight begun during the first is refused');
+    await until("g.place === 'garden' && !g.below && c.here === 'ring'", 30000);
+    check(true, 'and it flies you home, to the Ring Walk');
+
+    // -------------------------------------------------------------- hints
+    console.log('hints');
+    await page.evaluate(() => localStorage.setItem('garden.fishLog', JSON.stringify({ cod: { n: 1 }, eel: { n: 2 } })));
+    await until('c.info.canTravel', 30000);
+    await G('c.travel("place:pier")');
+    await until("c.here === 'pier'", 30000);
+    check(await G('(c.talk("hint"), /2 of 9 kinds of fish/.test(c.log.at(-1).text) && !c.log.at(-1).actions.length)'), 'on the pier, its hint is about the fish, and how many you have caught');
+    check(await G('(() => { const seen = new Set(); for (let i = 0; i < 14; i++) { c.talk("hint"); seen.add(c.log.at(-1).text); } return seen.size; })()') === 14, 'and fourteen more hints are all different');
+    check(await G(`(() => { delete c.mem.places.city; for (let i = 0; i < 40; i++) { const [t, a] = c._answer('hint'); if (/trap door/.test(t)) return a[0]?.label; } })()`) === 'Lead the way', 'for a hidden place not found yet it offers to lead you to the door');
+    await G('c.view.openPanel("memories")');
+    check(await G("/Kinds of fish\\s*2 of 9/.test(document.getElementById('df-body').textContent)"), 'Memories shows what there is still to finish');
+    // Esc closes the panel only; K waits its turn under the library
+    await page.evaluate(() => { window.__esc = 0; addEventListener('keydown', (e) => e.key === 'Escape' && window.__esc++); });
+    await page.keyboard.press('Escape');
+    check(await G('!c.view.panelOpen && window.__esc === 0'), 'Esc closes its panel, and nothing else hears it');
+    await G('g.ui.show("library")');
+    await until('c.info.blocked', 20000);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('k');
+    check(await G('!c.view.panelOpen'), 'K does nothing while the library is open');
+    await G('g.ui.closeAll()');
+    await until('!c.info.blocked', 20000);
+    // another tab
+    await page.evaluate(() => {
+        const v = JSON.parse(localStorage.getItem('garden.companion'));
+        v.places = { 'path:elsewhere': 5 };
+        v.games = { 'game-001': 9 };
+        dispatchEvent(new StorageEvent('storage', { key: 'garden.companion', newValue: JSON.stringify(v) }));
+    });
+    check(await G("c.mem.places['path:elsewhere'] === 5 && c.mem.games['game-001'] >= 9 && !!c.mem.places.dock"), 'what you found in another tab is added to what you found here');
+    await page.evaluate(() => {
+        const v = JSON.parse(localStorage.getItem('garden.companion'));
+        localStorage.setItem('garden.companion', JSON.stringify({ ...v, full: 0.77, fed: { ...v.fed, dew: 31 } }));
+        dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    });
+    check(await G("Math.abs(c.mem.full - 0.77) < 0.02 && c.mem.fed.dew === 31 && JSON.parse(localStorage.getItem('garden.companion')).fed.dew === 31"), 'back by the Back button from the Pocket Garden, its snack there is kept');
+    await until('c.info.canTravel', 30000);
+    await G("(delete c.mem.places['path:elsewhere'], c.mem.chat = 'chatty', c.travel('place:dock'))");
+    await until("c.here === 'dock' && c.info.canTravel", 30000);
+
     // -------------------------------------------------------------- care, looks, play
     console.log('care');
     await G(`(c.mem.full = 0.3, c.view.openPanel("care"))`);
@@ -318,6 +397,12 @@ try {
     await page.btn('[data-play="catch"]');
     check(await G("c.mode === 'catch' && !c.view.panelOpen"), 'Catch me! starts');
     await G('c.catch.t = 1e4');   // plenty of time, whatever the frame rate
+    // a miss: well away from it, on the open ground
+    await frames(2);
+    const spot = await G('(() => { const s = c.df.screen(g.camera, innerWidth, innerHeight); return { x: s && s.x < innerWidth / 2 ? innerWidth * 0.85 : innerWidth * 0.15, y: innerHeight * 0.6 }; })()');
+    await page.mouse.click(spot.x, spot.y);
+    await frames(2);
+    check(await G("c.catch.miss === 1 && !g.controls.route && !g.ui.cardGame"), 'a miss is only a miss: it does not walk you off or open a card');
     let caught = 0;
     for (let i = 0; i < 40 && caught < 2; i++) {
         await frames(2);
@@ -367,6 +452,20 @@ try {
     check(errors.length === 0, 'no errors when sent from the Pocket Garden');
     await ctx.close();
 
+    // -------------------------------------------------------------- a damaged memory, and the fox
+    console.log('mended, and the fox');
+    ({ ctx, page, G, until, frames, shot } = await open({ storage: { 'garden.companion': '{"met":true,"name":"Pip","full":null,"joy":"x","places":[],"fed":null,"look":{"body":"nope"},"visits":null,"lastSeen":1}' }, url: '&fox=1' }));
+    check(await G('c.met && c.mem.full >= 0 && c.mem.joy >= 0 && c.mem.visits === 1 && !Array.isArray(c.mem.places) && !!c.df.bodyMat && !/NaN/.test(document.getElementById("df-panel-mood").textContent)'), 'a damaged memory is mended');
+    await until("c.mode === 'follow' && c.greeted", 60000);
+    await G('(g.controls.teleport(0, 30, 0), g.fox.wait = 0.3, c.view.hush())');
+    await until("c.log.some((l) => /fox/i.test(l.text)) && c.mem.foxes === 1", 120000);
+    check(true, 'when the fox comes by, the dragonfly points it out');
+    await until("g.fox.state === 'gone'", 120000);
+    await until("c.log.filter((l) => /Springwood|Great Tree/.test(l.text)).length >= 1 && c.foxSeen === 'gone'", 60000);
+    check(true, 'and says where it went');
+    check(errors.length === 0, 'no errors with a damaged memory or the fox');
+    await ctx.close();
+
     // -------------------------------------------------------------- left out
     ({ ctx, page, G } = await open({ url: '&dragonfly=0' }));
     check(await G('!c && !g.scene.getObjectByName("dragonfly") && document.getElementById("df-hud").hidden'), '?dragonfly=0 builds nothing');
@@ -384,9 +483,13 @@ try {
     check(await G('c.view.panelOpen'), 'tapping it opens the panel');
     const pb = await page.locator('#df-panel').boundingBox();
     check(pb.x >= 0 && pb.x + pb.width <= 390 && pb.y >= 0 && pb.y + pb.height <= 844, 'the panel fits the phone');
+    check(await G("(() => { const b = document.getElementById('df-tabs').getBoundingClientRect(); return [...document.querySelectorAll('.df-tab')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right + 1 && r.height >= 44; }); })()"), 'all five tabs are in view');
     for (const tab of ['travel', 'care', 'look', 'memories']) await page.btn(`[data-tab="${tab}"]`);
     check(await G("c.view.tab === 'memories' && /visits/.test(document.getElementById('df-body').textContent)"), 'every tab opens; Memories counts your visits');
     await shot('8-phone');
+    await G("(c.view.closePanel(), c.view.hush(), g.ui.hint('A long hint from the garden that takes up three or four lines at the foot of a phone, beside the portrait, and must stay readable', 60000), c.say('And something the dragonfly says at the same time.', [], { ms: 0 }))");
+    await frames(3);
+    check(await G("document.getElementById('df-bubble').getBoundingClientRect().bottom <= document.getElementById('hint').getBoundingClientRect().top"), 'its bubble keeps clear of the garden’s hints');
     check(errors.length === 0, 'no errors on a phone');
     await ctx.close();
     console.log('\nall dragonfly checks passed');
