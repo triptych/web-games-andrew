@@ -80,14 +80,20 @@ export class DragonflyUI {
         $('df-bubble').addEventListener('click', (e) => {
             if (!e.target.closest('button')) this.hush();
         });
+        // Esc closes the panel and does nothing else (it also ends rides and leaves rooms), so it listens first
         addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (!this.meetEl.hidden) return this.meetLater?.();
-                if (!this.panel.hidden) this.closePanel();
-                return;
+            if (e.key !== 'Escape' || this.c.info?.blocked || (this.meetEl.hidden && this.panel.hidden)) return;
+            e.stopImmediatePropagation();
+            if (!this.meetEl.hidden) this.meetLater?.();
+            else {
+                const inside = this.panel.contains(document.activeElement);
+                this.closePanel();
+                if (inside) $('df-face').focus();
             }
+        }, true);
+        addEventListener('keydown', (e) => {
             if (e.target.closest?.('input, textarea, select')) return;
-            if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey && this.c.met && this.c.active) this.togglePanel();
+            if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !this.hud.hidden && !this.c.info?.blocked) this.togglePanel();
         });
     }
 
@@ -382,6 +388,7 @@ export class DragonflyUI {
 
     /** The catch game's score in the bubble. */
     score(caught, left) {
+        $('df-bubble').hidden = false;
         $('df-say').textContent = `Caught me ${caught} time${caught === 1 ? '' : 's'}! ${Math.ceil(left)}s left…`;
     }
 }

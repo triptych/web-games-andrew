@@ -20,6 +20,13 @@
  * and a snack given there in another tab reaches it at once. On the title
  * screen, while the island loads, a dragonfly in your dragonfly's colours
  * loops the card, in front of it and behind it, trailing sparkles.
+ * It flies you into every hidden place, one straight after another, and out of each;
+ * a second flight begun during the first is refused. Its hints begin with what there
+ * is to do where you stand and count what the places have saved; the totals it quotes
+ * are checked against the places' own lists. A miss in Catch me! doesn't walk you off.
+ * Esc closes its panel and nothing else, K does nothing under the library. A damaged
+ * memory is mended, and what another tab did (or a page kept by the Back button) is
+ * merged, not undone. It points out the fox when it comes by.
  * ?dragonfly=0 builds nothing. A phone
  * (touch only): the HUD button is at least 44 px and clear of the top bar,
  * and the panel fits the screen. No console errors throughout.
@@ -336,6 +343,17 @@ try {
     check(await G(`(() => { delete c.mem.places.city; for (let i = 0; i < 40; i++) { const [t, a] = c._answer('hint'); if (/trap door/.test(t)) return a[0]?.label; } })()`) === 'Lead the way', 'for a hidden place not found yet it offers to lead you to the door');
     await G('c.view.openPanel("memories")');
     check(await G("/Kinds of fish\\s*2 of 9/.test(document.getElementById('df-body').textContent)"), 'Memories shows what there is still to finish');
+    // Esc closes the panel only; K waits its turn under the library
+    await page.evaluate(() => { window.__esc = 0; addEventListener('keydown', (e) => e.key === 'Escape' && window.__esc++); });
+    await page.keyboard.press('Escape');
+    check(await G('!c.view.panelOpen && window.__esc === 0'), 'Esc closes its panel, and nothing else hears it');
+    await G('g.ui.show("library")');
+    await until('c.info.blocked', 20000);
+    await page.evaluate(() => document.activeElement?.blur());
+    await page.keyboard.press('k');
+    check(await G('!c.view.panelOpen'), 'K does nothing while the library is open');
+    await G('g.ui.closeAll()');
+    await until('!c.info.blocked', 20000);
     // another tab
     await page.evaluate(() => {
         const v = JSON.parse(localStorage.getItem('garden.companion'));
@@ -379,6 +397,12 @@ try {
     await page.btn('[data-play="catch"]');
     check(await G("c.mode === 'catch' && !c.view.panelOpen"), 'Catch me! starts');
     await G('c.catch.t = 1e4');   // plenty of time, whatever the frame rate
+    // a miss: well away from it, on the open ground
+    await frames(2);
+    const spot = await G('(() => { const s = c.df.screen(g.camera, innerWidth, innerHeight); return { x: s && s.x < innerWidth / 2 ? innerWidth * 0.85 : innerWidth * 0.15, y: innerHeight * 0.6 }; })()');
+    await page.mouse.click(spot.x, spot.y);
+    await frames(2);
+    check(await G("c.catch.miss === 1 && !g.controls.route && !g.ui.cardGame"), 'a miss is only a miss: it does not walk you off or open a card');
     let caught = 0;
     for (let i = 0; i < 40 && caught < 2; i++) {
         await frames(2);

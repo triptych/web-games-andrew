@@ -137,14 +137,18 @@ export class Companion {
         // click (or tap) the dragonfly itself: before the garden's own controls see it
         addEventListener('pointerdown', (e) => {
             if (e.target !== this.canvas || e.button > 0 || !this.active) return;
-            if (!this.hit(e.clientX, e.clientY)) return;
+            const on = this.hit(e.clientX, e.clientY);
+            // in Catch me! a miss is only a miss: it mustn't walk you off or open a statue's card
+            if (!on && this.mode !== 'catch') return;
             e.stopImmediatePropagation();
             e.preventDefault();
-            this.tapped();
+            if (on) this.tapped();
+            else this._missed();
         }, { capture: true });
         addEventListener('pointermove', (e) => {
             if (e.pointerType !== 'mouse') return;
-            document.body.classList.toggle('df-hover', e.target === this.canvas && this.active && !!this.hit(e.clientX, e.clientY));
+            this.hovering = e.target === this.canvas && this.active && !!this.hit(e.clientX, e.clientY);
+            document.body.classList.toggle('df-hover', this.hovering);
         });
         addEventListener('pagehide', () => this.save());
         // the Pocket Garden handheld (console/) feeds it, pets it and plays with it too, and the garden may be open
@@ -483,8 +487,11 @@ export class Companion {
 
     _startCatch() {
         this.mode = 'catch';
-        this.catch = { t: 20, caught: 0, next: 0, off: new THREE.Vector3(0.4, 0, 2.4) };
+        this.df.trick = null;
+        this.df.extraRoll = this.df.extraPitch = 0;
+        this.catch = { t: 20, caught: 0, miss: 0, next: 0, off: new THREE.Vector3(0.4, 0, 2.4) };
         this.view.closePanel();
+        document.body.classList.add('df-catch');   // (the score mustn't get in the way of a tap)
         this.say(T.PLAYS.find((p) => p.id === 'catch').line, [], { ms: 0, chirp: 'happy' });
     }
 
@@ -495,9 +502,18 @@ export class Companion {
         this.mem.joy = Math.min(1, this.mem.joy + 0.05 + n * 0.02);
         this.catch = null;
         this.mode = 'follow';
+        document.body.classList.remove('df-catch');
         this.save();
         this._mood();
         this.say(n === 0 ? 'Too quick for you! Want another go?' : `You caught me ${n} time${n === 1 ? '' : 's'}!${best ? ' That’s your best ever!' : ''}`, [{ label: 'Again!', primary: true, fn: () => this.play('catch') }], { chirp: 'happy' });
+    }
+
+    /** A click in Catch me! that wasn't on it: it dodges on, with a giggle now and then. */
+    _missed() {
+        const c = this.catch;
+        c.miss++;
+        c.next = Math.min(c.next, 0.35);
+        if (c.miss % 3 === 1) this.chirp('talk');
     }
 
     /** Clicked or tapped. */
@@ -881,6 +897,7 @@ export class Companion {
             this._mood();
         }
         this.view.showHud(m.met && this.active && !info.hudHidden && this.mode !== 'meeting');
+        if (this.hovering && !this.active) document.body.classList.toggle('df-hover', (this.hovering = false));
 
         // which scene it flies in: before it has joined you it keeps to the dock
         const following = m.met && this.mode !== 'perch';
