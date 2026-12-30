@@ -176,6 +176,92 @@ for (let f = 0; f < 5; f++) {
     check(!far.lost.length, `floor ${f + 1}: all ${far.n} things to touch can be walked up to${far.lost.length ? ' NOT: ' + far.lost.join(' | ') : ''}`);
 }
 let r = await E(() => {
+    T.floor(0);
+    T.in('prism', 0, 3);
+    // (the round of clicks above has shut the lamp)
+    if (T.hits(/click to open it/).length) T.tap(/click to open it/);
+    let n = 0;
+    for (; n < 30 && !/in flower/.test(T.said()); n++) (T.tap(/^The prism/), T.step(1.2));
+    return n;
+});
+check(r <= 16, `turning the prism wakes every flower (${r} turns)`);
+r = await E(() => {
+    const rm = T.in('clocks', 0, 2.8), TAU = Math.PI * 2, hour = (c) => (((-c.hh.rotation.z % TAU) + TAU) % TAU);
+    const before = rm.api.clocks.map(hour);
+    T.tap(/^The grandfather/);
+    T.step(6.5);
+    const agree = rm.api.clocks.map(hour).every((h) => Math.min(h, TAU - h) < 0.02);
+    T.step(8);
+    return { spread: Math.max(...before) - Math.min(...before), agree, after: rm.api.clocks.some((c) => Math.min(hour(c), TAU - hour(c)) > 0.3) };
+});
+check(r.spread > 1 && r.agree && r.after, 'the clocks disagree, all point to twelve, and disagree again');
+r = await E(() => {
+    T.floor(1);
+    const rm = T.in('alchemy', 0.8, 1.4);
+    T.step(15);   // whatever was in the air from the round of clicks lands first
+    for (const n of [/^Dragon/, /^Moon/, /^Ink/]) T.tap(n);
+    T.step(12);
+    const first = T.said();
+    const flask = T.hits(/^Fern/)[0].userData.hit;
+    for (let k = 0; k < 90; k++) (flask.onClick({}), T.step(4));
+    return { first, n: rm.api.brewed.length };
+});
+check(/Midnight Dragon/.test(r.first) && r.n === 14, `three quick clicks make one brew, and the shelf keeps the last 14 (${r.first})`);
+r = await E(() => {
+    const rm = T.in('aviary', 0, 3.5);
+    T.step(30);
+    let hit = 0;
+    const V = __garden.camera.position.clone();
+    for (let k = 0; k < 8; k++) {
+        const b = rm.api.birds[k * 4], p = rm.ctx.toFloor(b.p.x, b.p.z), h = T.tapAt(V.clone().set(p.x, b.p.y + 14, p.z));
+        if (/crane/.test(T.label(h?.mesh?.userData.hit ?? {}))) hit++;
+        T.step(3);
+    }
+    T.tap(/fold a crane/);
+    T.step(4);
+    return { hit, said: T.said() };
+});
+check(r.hit === 8 && /Your crane|lopsided|getting quick/.test(r.said), `cranes can be caught wherever they have flown (${r.hit} of 8), and folded`);
+r = await E(() => {
+    T.floor(4);
+    const rm = T.in('comet', 0.5, 3), home = rm.api.toy.position.clone();
+    T.tap(/moonbeam/);
+    T.step(1);
+    T.hits(/^Pip, the/)[0].userData.hit.onClick({});
+    T.step(6);
+    const ball = rm.api.toy.position.distanceTo(home);
+    T.in('aurora', 0, 0);
+    for (const k of ['Emerald', 'Rose', 'Gold', 'Ice']) (T.tap(new RegExp(`^The ${k} key`)), T.step(0.6));
+    return { ball, said: T.said() };
+});
+check(r.ball < 0.1 && /every colour/.test(r.said), 'a ball Pip is called away from rolls home; all four organ keys light the sky');
+r = await E(() => {
+    T.floor(2);
+    T.in('maps', 0, 2.5);
+    // every globe's skin is lit paint, not the near-black that linear colours leave in a canvas
+    const dark = T.hits(/^A globe/).map((m) => {
+        const c = m.material.map.image, d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let n = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i] + d[i + 1] + d[i + 2] < 100) n++;
+        return n / (d.length / 4);
+    });
+    T.floor(3);
+    T.in('harp', 0, 3.6);
+    const strings = T.hits(/^A string of light/);
+    for (let i = 8; i >= 0; i--) (strings[i].userData.hit.onClick({}), T.step(0.3));
+    T.in('teaparty', 0, 2.6);
+    T.step(12);
+    const cup = T.hits(/^Your cup/)[0].userData.hit, before = T.label(cup);
+    T.tap(/^The teapot/);
+    T.step(12);
+    const full = T.label(cup);
+    T.tap(/^Your cup/);
+    T.step(2);
+    return { dark: Math.max(...dark), before, full, after: T.label(cup) };
+});
+check(r.dark < 0.02, `the globes are painted in colours you can see (${(r.dark * 100).toFixed(1)}% near black)`);
+check(/take a sip/.test(r.full) && /empty/.test(r.after), `there is a cup for you, poured, and drunk (${r.before} / ${r.full} / ${r.after})`);
+r = await E(() => {
     // the far end of the tube, seen from the other side of the hall
     T.floor(4);
     const g = __garden, t = g.tower, st = t.scopeStand;

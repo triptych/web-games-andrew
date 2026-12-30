@@ -7,7 +7,7 @@
 
 import * as THREE from 'three';
 import { lathe } from './architecture.js';
-import { TAU, damp, clamp, lerp, smoothstep } from './util.js';
+import { TAU, damp, clamp, lerp, smoothstep, store } from './util.js';
 import { glow, motes, colorMotes, emissiveMat, plaqueMesh, RAINBOW, ease } from './tower-kit.js';
 import { PENTA } from './tower-audio.js';
 
@@ -68,7 +68,8 @@ export function buildAlchemy(ctx) {
     const r = ctx.rng;
     const C = new V3(-0.9, 0, -1.0);   // the cauldron
     // the cauldron on its legs, over a fire
-    ctx.geo('iron', lathe([[0, 0.25], [0.45, 0.28], [0.75, 0.5], [0.85, 0.8], [0.8, 1.05], [0.86, 1.1], [0.78, 1.12], [0.72, 1.02], [0, 1.0]], 32), C.x, 0, C.z);
+    ctx.mat('pot', new THREE.MeshStandardMaterial({ color: 0x4a4c5a, roughness: 0.45, metalness: 0.55, emissive: 0x0c0a12 }));
+    ctx.geo('pot', lathe([[0, 0.25], [0.45, 0.28], [0.75, 0.5], [0.85, 0.8], [0.8, 1.05], [0.86, 1.1], [0.78, 1.12], [0.72, 1.02], [0, 1.0]], 32), C.x, 0, C.z);
     for (let k = 0; k < 3; k++) {
         const a = (k / 3) * TAU + 0.4;
         ctx.geo('iron', new THREE.CylinderGeometry(0.05, 0.07, 0.5, 6), C.x + Math.cos(a) * 0.55, 0.25, C.z + Math.sin(a) * 0.55, 0, 1, 1, 1, Math.sin(a) * 0.3, -Math.cos(a) * 0.3);
@@ -137,9 +138,10 @@ export function buildAlchemy(ctx) {
             range: 4.5,
             stand: { x: 1.6, z: home.z },
             onClick: () => {
-                if (busy || brewing > 0) return;
-                busy = f;
-                f.t = 0;
+                // one flask pours at a time; the rest wait their turn on the table
+                if (queue.length > 2) return;
+                queue.push(f);
+                f.hop = 1;
                 audio.noise(0.08, 1800, 3, 0.06);
             },
         });
@@ -178,10 +180,17 @@ export function buildAlchemy(ctx) {
     ctx.box('paper', 0.66, 0.06, 0.48, -3.6, 1.13, 2.6, 0.4, -0.25);
     ctx.collide(-3.6, 2.6, 0.45);
     ctx.proxy(0.7, 0.4, 0.6, -3.6, 1.2, 2.6, {
-        label: 'Brewing for Beginners & Dragons',
+        label: 'Brewing for Beginners & Dragons · read a page',
         onClick: () => {
             audio.page();
-            ctx.say('“Chapter One: Three ingredients, one cauldron, no refunds. Chapter Two: on the importance of standing well back.”', 6000);
+            // the first page is the rules, then a page for each special brew not made yet
+            const left = Object.keys(SPECIAL).filter((k) => !found[k]);
+            if (page++ === 0) ctx.say('“Chapter One: Three ingredients, one cauldron, no refunds. Four brews are worth writing down; turn the page.”', 6000);
+            else if (!left.length) ctx.say('Every page has been ticked, in your handwriting. The last one says: “Now wash up.”', 5000);
+            else {
+                const k = left[page % left.length], names = k.split(',').map((id) => INGREDIENTS.find((g) => g.id === id).name);
+                ctx.say(`“${SPECIAL[k][0]}: ${new Set(names).size === 1 ? `three measures of ${names[0]}` : `${names[0]}, ${names[1]} and ${names[2]}`}. Stand well back.”`, 6500);
+            }
         },
     });
 
@@ -193,7 +202,8 @@ export function buildAlchemy(ctx) {
     const pourN = 24;
     const pour = motes(pourN, 0xffffff, 0.08, 0.95);
     ctx.add(pour);
-    let busy = null, added = [], brewing = 0, told = false;
+    let busy = null, added = [], brewing = 0, told = false, page = 0, made = 0;
+    const queue = [], found = store.get('towerBrews', {});
     const mixCol = new THREE.Color(0x4a6a3a), targetCol = new THREE.Color(0x4a6a3a);
     const above = new V3(C.x + 0.55, 1.75, C.z);
 
@@ -214,14 +224,19 @@ export function buildAlchemy(ctx) {
         });
         sc.needsUpdate = true;
         // a new bottle on the shelf
-        const spot = shelfSpots[brewed.length % shelfSpots.length];
-        if (brewed.length >= shelfSpots.length) {
-            const old = brewed[brewed.length % shelfSpots.length];
-            ctx.group.remove(old);
+        const slot = made++ % shelfSpots.length;
+        const spot = shelfSpots[slot];
+        if (brewed[slot]) {
+            // the shelf is full: the oldest bottle makes room
+            ctx.group.remove(brewed[slot]);
+            brewed[slot].children.forEach((m, i) => {
+                m.geometry.dispose();
+                if (i === 0) m.material.dispose();
+            });
         }
         const bottle = new THREE.Group();
         const bm = emissiveMat(col, 1.0, { color: col, transparent: true, opacity: 0.85 });
-        const shape = brewed.length % 3;
+        const shape = made % 3;
         const body = new THREE.Mesh(shape === 0 ? new THREE.SphereGeometry(0.11, 14, 10) : shape === 1 ? new THREE.CylinderGeometry(0.08, 0.1, 0.24, 6) : new THREE.ConeGeometry(0.12, 0.26, 12), bm);
         body.position.y = 0.12;
         bottle.add(body);
@@ -235,8 +250,15 @@ export function buildAlchemy(ctx) {
         bottle.scale.setScalar(0.01);
         bottle.userData.grow = 0;
         ctx.add(bottle);
-        brewed.push(bottle);
-        ctx.say(`You brewed the ${name}! Side effects: ${effect}.`, 7000);
+        brewed[slot] = bottle;
+        const key = added.map((a) => a.id).sort().join(',');
+        let note = '';
+        if (SPECIAL[key]) {
+            if (!found[key]) store.set('towerBrews', Object.assign(found, { [key]: 1 }));
+            note = ` That is one for the book: ${Object.keys(found).length} of ${Object.keys(SPECIAL).length} special brews.`;
+            audio.shimmer();
+        }
+        ctx.say(`You brewed ${name.startsWith('The ') || /^(Pure|Total|Spring)/.test(name) ? name : `the ${name}`}! Side effects: ${effect}.${note}`, 7000);
         targetCol.copy(col);
         added = [];
     };
@@ -244,6 +266,7 @@ export function buildAlchemy(ctx) {
     ctx.light(0xffb070, 10, 14, 1.5, ceil - 0.6, 1.0);
 
     return {
+        brewed,
         update(dt, t) {
             liquidU.uTime.value = t;
             flames.forEach((f, i) => {
@@ -251,7 +274,15 @@ export function buildAlchemy(ctx) {
                 f.material.opacity = 0.8 - ((t * 0.9 + i * 0.17) % 1) * 0.6;
                 f.scale.setScalar(0.4 + Math.sin(t * 9 + i) * 0.08);
             });
+            for (const f of flasks) if (f.hop > 0 && f !== busy) {
+                f.hop = Math.max(0, f.hop - dt * 3);
+                f.g.position.y = f.home.y + Math.sin(f.hop * Math.PI) * 0.12;
+            }
             // the flask flying over, pouring and going home
+            if (!busy && queue.length && brewing <= 0) {
+                busy = queue.shift();
+                busy.t = busy.hop = 0;
+            }
             if (busy) {
                 const f = busy;
                 f.t += dt;
@@ -408,14 +439,20 @@ export function buildAviary(ctx) {
         for (const m of [body, wingL, wingR]) m.instanceColor.needsUpdate = true;
     };
     setColors();
-    let swirl = 0, scatter = 0, hue = 0;
-    ctx.hit(body, {
+    let swirl = 0, hue = 0, repaint = 0;
+    // a crane is a small thing to hit on the wing: a wider, unseen target flies with each one
+    const target = new THREE.InstancedMesh(new THREE.SphereGeometry(0.32, 8, 6), new THREE.MeshBasicMaterial({ visible: false }), N);
+    // (three keeps the bounds from the first look, but the flock has moved on since: give it the whole room)
+    target.boundingSphere = new THREE.Sphere(new V3(0, ceil / 2, 0), Math.hypot(W, D, ceil) / 2 + 1);
+    ctx.add(target);
+    ctx.hit(target, {
         label: 'A paper crane · click it',
         range: 12,
         onClick: (h) => {
             const b = birds[h.instanceId];
             if (!b) return;
             b.loop = 1.6;
+            repaint = 3;
             hue = (hue + 0.13) % 1;
             birds.forEach((o, i) => o.target.setHSL((hue + i / N * 0.35) % 1, 0.75, 0.72));
             audio.flutter();
@@ -510,15 +547,57 @@ export function buildAviary(ctx) {
     const tbl = plaqueMesh('Fold your own', 'Paper provided', 0.5);
     tbl.position.set(-3.2, 0.62, 3.06);
     ctx.add(tbl);
+    // fold one: a sheet jumps up, creases itself into a crane and joins the flock
+    let folding = -1, folded = 0, foldI = 0;
+    const FOLD = new V3(-3.2, 0.95, 2.6);
+    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34, 1, 1).rotateX(-Math.PI / 2), paper.clone());
+    sheet.visible = false;
+    ctx.add(sheet);
+    ctx.proxy(1.8, 0.7, 0.9, FOLD.x, 0.95, FOLD.z, {
+        label: 'A stack of paper · fold a crane',
+        onClick: () => {
+            if (folding >= 0) return;
+            folding = 0;
+            sheet.material.color.set(PAPER[folded % PAPER.length]);
+            audio.page();
+            audio.noise(0.12, 3400, 1.2, 0.05, 0.35);
+            audio.noise(0.12, 2800, 1.2, 0.05, 0.7);
+            const say = ['Fold, fold, tuck, and pull. Your crane shakes out its wings, thinks about it, and goes.', 'Another one. This one is a little lopsided, and does not mind.', 'You are getting quick at this. The flock dips its wings to you.'];
+            ctx.say(say[Math.min(folded++, 2)], 4500);
+        },
+    });
+    const foldUpdate = (dt) => {
+        if (folding < 0) return;
+        folding += dt / 1.3;
+        const k = Math.min(1, folding);
+        sheet.visible = true;
+        sheet.position.copy(FOLD).setY(FOLD.y + ease.out(k) * 0.55);
+        sheet.rotation.set(Math.sin(k * 9) * 0.4, k * 9, 0);
+        sheet.scale.set(1 - k * 0.7, 1, 1 - k * 0.45);
+        if (k < 1) return;
+        // the crane is one of the flock's, called to the table and painted to match
+        folding = -1;
+        sheet.visible = false;
+        const b = birds[foldI++ % N];
+        b.p.copy(sheet.position);
+        b.v.set(0.6, 1.6, -0.8);
+        b.col.copy(sheet.material.color);
+        b.target.copy(b.col);
+        b.loop = 1.6;
+        repaint = 1;
+        audio.flutter();
+        audio.bell(PENTA[10], 0, 0.04);
+    };
     ctx.light(0xfff4e0, 14, 18, 0, ceil - 0.5, 0);
 
     const o = new THREE.Object3D(), w = new THREE.Object3D();
     const cen = new V3(), avg = new V3(), sep = new V3(), tmp = new V3(), up = new V3(0, 1, 0);
-    const cam = new V3();
+    const cam = new V3(), dv = new V3(), wm = new THREE.Matrix4();
     return {
+        birds,
         update(dt, t) {
+            foldUpdate(dt);
             swirl = Math.max(0, swirl - dt);
-            scatter = Math.max(0, scatter - dt);
             ctx.camLocal(cam);
             // they only circle you while you are in the aviary
             if (Math.abs(cam.x) > W / 2 - 0.3 || Math.abs(cam.z) > D / 2 - 0.3) swirl = 0;
@@ -538,13 +617,13 @@ export function buildAviary(ctx) {
                     const rr = 1.3 + (i % 3) * 0.35;
                     acc.set(cam.x + Math.cos(a) * rr - b.p.x, cam.y + 0.3 + Math.sin(a * 2 + i) * 0.4 - b.p.y, cam.z + Math.sin(a) * rr - b.p.z).multiplyScalar(2.2);
                 } else {
-                    acc.addScaledVector(cen.clone().sub(b.p), 0.12);
-                    acc.addScaledVector(avg.clone().sub(b.v), 0.4);
+                    acc.addScaledVector(dv.subVectors(cen, b.p), 0.12);
+                    acc.addScaledVector(dv.subVectors(avg, b.v), 0.4);
                     sep.set(0, 0, 0);
                     for (const c of birds) {
                         if (c === b) continue;
                         const d = b.p.distanceTo(c.p);
-                        if (d < 0.6 && d > 1e-4) sep.addScaledVector(b.p.clone().sub(c.p), (0.6 - d) / d);
+                        if (d < 0.6 && d > 1e-4) sep.addScaledVector(dv.subVectors(b.p, c.p), (0.6 - d) / d);
                     }
                     acc.addScaledVector(sep, 3);
                     acc.x += Math.sin(t * 0.7 + b.ph) * 0.6;
@@ -558,7 +637,7 @@ export function buildAviary(ctx) {
                     if (b.p.y < 2.2) acc.y += 3;
                     if (b.p.y > ceil - 0.8) acc.y -= 3;
                     const dh = b.p.distanceTo(cam);
-                    if (dh < 1.2) acc.addScaledVector(b.p.clone().sub(cam).normalize(), 4);
+                    if (dh < 1.2) acc.addScaledVector(dv.subVectors(b.p, cam).normalize(), 4);
                 }
                 b.v.addScaledVector(acc, dt);
                 const sp = b.v.length(), want = swirl > 0 ? 2.6 : 1.7;
@@ -576,16 +655,20 @@ export function buildAviary(ctx) {
                 o.scale.setScalar(0.95);
                 o.updateMatrix();
                 body.setMatrixAt(i, o.matrix);
+                target.setMatrixAt(i, o.matrix);
                 const flap = Math.sin(t * (swirl > 0 ? 14 : 9) + b.ph) * 0.7;
                 for (const [m, s] of [[wingL, 1], [wingR, -1]]) {
                     w.position.set(0, 0, 0);
                     w.rotation.set(0, 0, s * flap);
                     w.updateMatrix();
-                    m.setMatrixAt(i, o.matrix.clone().multiply(w.matrix));
+                    m.setMatrixAt(i, wm.multiplyMatrices(o.matrix, w.matrix));
                 }
             });
-            for (const m of [body, wingL, wingR]) m.instanceMatrix.needsUpdate = true;
-            setColors();
+            for (const m of [body, wingL, wingR, target]) m.instanceMatrix.needsUpdate = true;
+            if (repaint > 0) {
+                repaint -= dt;
+                setColors();
+            }
             for (const l of lanterns) {
                 l.lan.position.y = l.y + Math.sin(t * 0.8 + l.ph) * 0.05;
                 l.lan.rotation.y = t * 0.2 + l.ph;
@@ -643,6 +726,24 @@ export function buildGrotto(ctx) {
     }
     ctx.collide(PX, PZ, 1.4);
     const poolLight = ctx.light(0x4affe0, 6, 6, PX, 0.8, PZ);
+    const ripples = [0, 1, 2].map(() => {
+        const m = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xd8fff8, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        m.position.set(PX, 0.05, PZ);
+        ctx.add(m);
+        return { m, k: 1 };
+    });
+    let rippleI = 0, dips = 0;
+    ctx.hit(pool, {
+        label: 'The glowing pool · trail your fingers in it',
+        range: 4.5,
+        onClick: () => {
+            ripples[rippleI++ % 3].k = 0;
+            audio.bubble();
+            audio.bubble(0.08);
+            audio.bell(PENTA[5 + ((dips * 2) % 8)], 0.05, 0.03);
+            if (dips++ === 0) ctx.say('The pool lights up where you touch it, and one by one the mushrooms lean over to look.', 4500);
+        },
+    });
 
     // the singing mushrooms, in an arc facing the door
     const shrooms = [];
@@ -701,7 +802,7 @@ export function buildGrotto(ctx) {
         cc.needsUpdate = true;
     };
     const played = [];
-    let wave = -1, told = false;
+    let wave = -1, told = false, rings = 0;
     function ring(i) {
         const s = shrooms[i];
         s.bounce = 1;
@@ -710,6 +811,7 @@ export function buildGrotto(ctx) {
         burst(s);
         played.push(i);
         if (played.length > 8) played.shift();
+        if (++rings === 3 && !told) ctx.say('Low on the left, high on the right: eight notes. Ring them in a row and see if the grotto knows the tune.', 5000);
         const tail = played.slice(-5);
         const up = tail.length === 5 && tail.every((v, k) => k === 0 || v === tail[k - 1] + 1);
         const down = tail.length === 5 && tail.every((v, k) => k === 0 || v === tail[k - 1] - 1);
@@ -732,6 +834,12 @@ export function buildGrotto(ctx) {
         update(dt, t) {
             poolU.uTime.value = t;
             poolLight.intensity = 6 + Math.sin(t * 1.3) * 1.5;
+            for (const p of ripples) {
+                p.k = Math.min(1, p.k + dt * 0.8);
+                p.m.scale.setScalar(0.1 + p.k * 1.15);
+                p.m.material.opacity = (1 - p.k) * 0.9;
+                poolLight.intensity += (1 - p.k) * 6;
+            }
             if (wave >= 0) {
                 wave += dt;
                 shrooms.forEach((s, i) => {
