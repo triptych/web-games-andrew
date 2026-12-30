@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Lucky Tilt** (game-197) v1.3.0: a bigger board on phones, and thumbs that can't tilt it by accident.
+  - **Phones**: while you swap, [the board fills the width](game-197/js/view/view.js) and the flippers come back into view with the launch. A full toy's button sits by the thumb.
+  - **Endings**: each ball run ends with its tally on the scoreboard. Winning counts the score up, stamps the stars one by one and shows how far the next one is.
+  - **Cards**: A side, B side and Wizard are a choice at the top, so the missions stay in view. A run shows one figure for what the ball pays.
+  - **Fixed**: taps that went on after the ball drained landed on Nudge and could [tilt the table](game-197/js/main.js). Nudge did nothing while a flipper was held.
+  - **Fixed**: machine cards had no mission numbers on wide screens, and a late frame could run time backwards and hold banners up.
 - **Lucky Tilt** (game-197) v1.2.0: cascades that grow, and machines that take as long as they should.
   - **Cascades**: tokens that drop into a running chain now and then [line up where they land](game-197/js/sim/board.js), so far fewer swaps fizzle after one match.
   - **Balance**: missions are tuned by [how many swaps a game takes](game-197/dev/bal.mjs), from about 15 on the first machine to the mid twenties on the last. Moon Mice no longer ends in seven. Ball runs stop paying for the next ball, magnets need a match and a rest, and bumpers clear their neighbours on every third ball hit.

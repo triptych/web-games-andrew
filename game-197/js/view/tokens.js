@@ -55,7 +55,7 @@ export class Tokens {
             if (t.z < 3) add(this.shadow, local(0.05, -0.08, 0.005 - t.z, 1.12));
             if (t.k === 'boo') { o.rotation.z = bob * 0.12; o.position.y += bob * 0.03; o.updateMatrix(); add(this.ghost, o.matrix); return; } if (t.k === 'egg') { o.rotation.z = bob * 0.1; o.updateMatrix(); add(this.egg, o.matrix); return; }
             if (t.sp === 'silver') { add(this.steel, local(0, 0, 0.4, 0.38)); this.halo.setColorAt(this.halo.count, c.setHSL((time * 0.25 + t.born) % 1, 1, 0.55)); add(this.halo, local(0, 0, 0.12, 1.75)); return; }
-            const b = this.body[t.c]; b.setColorAt(b.count, c.setScalar((1 + t.glow * 0.55) * this.dim)); add(b, o.matrix);
+            const b = this.body[t.c]; let nd = 1; if (this.near) for (const q of this.near) { const d = Math.hypot(q.x - t.x, q.y - t.y); if (d < 1.3) nd = Math.min(nd, 0.55 + 0.35 * d); } b.setColorAt(b.count, c.setScalar((1 + t.glow * 0.55) * this.dim * nd)); add(b, o.matrix);
             if (t.sp === 'bump' && this.sigs[this.sig]) { const rz = this.sig === 'record' ? -time * 2.2 - t.born : this.sig === 'snowball' ? bob * 0.25 : bob * 0.09; add(this.sigs[this.sig], local(0, 0.02 * bob, this.sig === 'rocket' ? 0.03 + 0.03 * bob : 0, 1 + 0.03 * bob, rz)); this.halo.setColorAt(this.halo.count, c.set(HUES[t.c])); add(this.halo, local(0, 0, 0.01, 1.4)); }
             else if (t.sp === 'bump') { add(this.bumpG, o.matrix); this.bumpC.setColorAt(this.bumpC.count, c.set(HUES[t.c])); add(this.bumpC, local(0, 0, 0.5 + 0.02 * bob, 1 + 0.06 * bob)); }
             else if (t.sp === 'h' || t.sp === 'v') add(this.plate, local(0, 0, 0.28, 1)); // no picture under a lane: the arrow has to read at a glance
