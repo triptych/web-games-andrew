@@ -5,6 +5,7 @@
 // moves is added to the scene and driven by update().
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { xf } from './materials.js';
 import { canvas, toTexture, glowSprite } from './textures.js';
 import { rng, noise2 } from './util.js';
@@ -245,15 +246,17 @@ export function buildFireplace({ batch, scene, mats, x: FX, back, left, ceil }) 
         log.position.set(FX + dx, y, z);
         scene.add(log);
     }
-    const coalGeo = new THREE.DodecahedronGeometry(1, 0);
+    const coalGeo = new THREE.DodecahedronGeometry(1, 0), coals = [];
     for (let k = 0; k < 26; k++) {
         const coal = new THREE.Mesh(coalGeo, coalMat);
         const s = 0.02 + r() * 0.03;
         coal.scale.set(s * (1 + r() * 0.6), s * 0.6, s * (1 + r() * 0.5));
         coal.rotation.set(r() * 3, r() * 3, r() * 3);
         coal.position.set(FX + (r() - 0.5) * (OW - 0.24), y0 + 0.012 + s * 0.3, fz + (r() - 0.5) * (FD - 0.14));
-        scene.add(coal);
+        coal.updateMatrix();
+        coals.push(coalGeo.clone().applyMatrix4(coal.matrix));
     }
+    scene.add(new THREE.Mesh(mergeGeometries(coals), coalMat));
     const bed = new THREE.Mesh(new THREE.BoxGeometry(OW - 0.2, 0.02, FD - 0.12), coalMat);
     bed.position.set(FX, y0 + 0.012, fz);
     scene.add(bed);

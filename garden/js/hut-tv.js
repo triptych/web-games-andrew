@@ -8,6 +8,7 @@
 // The channels themselves are handed in by main.js, which knows those places.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PIXEL_FONT } from './arcade-screens.js';
 import { damp } from './util.js';
 
@@ -178,7 +179,29 @@ export class HutTV {
         hit.userData.kind = 'tv';
         g.add(hit);
         this.pickables = [hit];
+        this._fuse([screen, glass, hit, ...this.knobs]);
         this.side = 1;
+    }
+
+    /** The cabinet and the set never move: one mesh for each material, but for the parts in `keep`. */
+    _fuse(keep) {
+        const by = new Map(), g = this.group;
+        g.updateMatrixWorld(true);
+        const inv = g.matrixWorld.clone().invert();
+        g.traverse((o) => {
+            if (!o.isMesh || keep.includes(o) || keep.includes(o.parent)) return;
+            if (!by.has(o.material)) by.set(o.material, []);
+            by.get(o.material).push(o);
+        });
+        for (const [mat, list] of by) {
+            if (list.length < 2) continue;
+            const geo = mergeGeometries(list.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv)));
+            for (const o of list) {
+                o.removeFromParent();
+                o.geometry.dispose();
+            }
+            g.add(new THREE.Mesh(geo, mat));
+        }
     }
 
     /** Where the pointer is on the set: the left third turns the dial back, the rest turns it on. */

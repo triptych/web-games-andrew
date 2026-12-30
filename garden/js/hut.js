@@ -747,13 +747,13 @@ export class Hut {
         this._box(b, 'darkWood', 0.04, 2.1, 1.8, sx + 0.18, 1.05, sz);
         const r = rng('hut-books');
         const palette = [0x7a2a2a, 0x2a4a6a, 0x2f5a46, 0x8a6a2a, 0x4a2a5a, 0x6a4a3a];
+        palette.forEach((color, i) => (this.mats['book' + i] = new THREE.MeshStandardMaterial({ color, roughness: 0.8 })));
         for (let k = 0; k < 4; k++) {
             let z = sz - 0.82;
             while (z < sz + 0.8) {
                 const w = 0.05 + r() * 0.06, hh = 0.28 + r() * 0.14;
-                const book = new THREE.Mesh(new THREE.BoxGeometry(0.26, hh, w), new THREE.MeshStandardMaterial({ color: palette[Math.floor(r() * palette.length)], roughness: 0.8 }));
-                book.position.set(sx - 0.02, 0.17 + k * 0.48 + hh / 2, z + w / 2);
-                this.scene.add(book);
+                const deep = 0.24 + (hh * 97 % 1) * 0.05;   // not every spine lines up
+                this._box(b, 'book' + Math.floor(r() * palette.length), deep, hh, w, sx + 0.11 - deep / 2, 0.17 + k * 0.48 + hh / 2, z + w / 2);
                 z += w + 0.008;
                 if (r() < 0.07) z += 0.2;
             }
