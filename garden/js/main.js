@@ -923,7 +923,7 @@ async function boot() {
             ui.zone('Cinderpeak Cove', ok ? 'A cart waits at the mine' : 'The mine is closed today', '#ff9a4a');
             if (!coveHintShown) {
                 coveHintShown = true;
-                setTimeout(() => ui.hint('Climb into the cart by the mine entrance · the dais you arrived on leads home · turn around to see the sea', 11000), 1800);
+                soon(() => ui.hint('Climb into the cart by the mine entrance · the dais you arrived on leads home · turn around to see the sea', 11000), 1800);
             }
             setTimeout(() => {
                 ui.flash(false);
@@ -1468,7 +1468,17 @@ async function boot() {
 
     // ------------------------------------------------------------ the Works
 
+    /**
+     * Say something about where you are, in a moment. If you have gone somewhere else by then it is not
+     * said: hints and banners used to follow people out of the door and turn up in the next place.
+     */
+    function soon(say, ms) {
+        const room = roomKind, where = place;
+        setTimeout(() => roomKind === room && place === where && !transit && say(), ms);
+    }
+
     function setBelow(on, kind = 'works') {
+        if ((on ? kind : null) !== roomKind) ui.hintOver();
         if (roomKind === 'subway' && (!on || kind !== 'subway')) subway.leave();
         if (roomKind === 'tower' && (!on || kind !== 'tower')) {
             if (scoping) endScope();
@@ -1525,7 +1535,7 @@ async function boot() {
                     zoneKey = 'tower';
                     if (!towerHintShown) {
                         towerHintShown = true;
-                        setTimeout(() => ui.hint('Five floors of rooms · touch anything that glows · the lift of light on each floor goes up and down · the door behind you leads out', 10000), 1400);
+                        soon(() => ui.hint('Five floors of rooms · touch anything that glows · the lift of light on each floor goes up and down · the door behind you leads out', 10000), 1400);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1542,7 +1552,7 @@ async function boot() {
                     zoneKey = 'arcade';
                     if (!arcadeHintShown) {
                         arcadeHintShown = true;
-                        setTimeout(() => ui.hint('Every cabinet is a game from the garden · fortunes and plush by the door · bowling to your left, the disco to your right', 12000), 1400);
+                        soon(() => ui.hint('Every cabinet is a game from the garden · fortunes and plush by the door · bowling to your left, the disco to your right', 12000), 1400);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1580,7 +1590,7 @@ async function boot() {
                     if (!cityHintShown) {
                         cityHintShown = true;
                         const touch = matchMedia('(pointer: coarse)').matches;
-                        setTimeout(() => ui.hint(`Down the ladder, a long hall runs on under the ground · ${touch ? 'tap anywhere to walk there' : 'walk anywhere'} · there is a door at the far end · the ladder behind you, or Climb home, leads back`, 11000), 1600);
+                        soon(() => ui.hint(`Down the ladder, a long hall runs on under the ground · ${touch ? 'tap anywhere to walk there' : 'walk anywhere'} · there is a door at the far end · the ladder behind you, or Climb home, leads back`, 11000), 1600);
                     }
                 } catch (e) {
                     console.error(e);
@@ -2489,7 +2499,7 @@ async function boot() {
                     hintShown = true;
                     const touch = matchMedia('(pointer: coarse)').matches;
                     ui.hint(touch ? 'Slide in the lower-left to walk · drag to look · tap a statue' : 'WASD to walk · drag to look · click the ground to go there · hover a statue', 9000);
-                    setTimeout(() => ui.zone('The Dock', 'Follow the path up to the hub'), 600);
+                    soon(() => zoneKey === 'dock' && ui.zone('The Dock', 'Follow the path up to the hub'), 600);
                     zoneKey = 'dock';
                 }
             }

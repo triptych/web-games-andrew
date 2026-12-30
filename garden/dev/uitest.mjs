@@ -54,6 +54,16 @@ try {
         return [a, b];
     });
     check(/Growing/.test(card[0]) && /Ready to pick/.test(card[1]), 'it keeps up with a thing whose title stays the same');
+
+    console.log('hints');
+    await G("g.throughDoor(true, 'tower')");
+    await until("g.roomKind === 'tower' && g.controls.enabled");
+    await G("g.ui.hint('About the tower', 60000)");
+    await G('g.throughDoor(false)');
+    await until('!g.below');
+    check(await G("document.getElementById('hint').classList.contains('faded') || !/About the tower/.test(document.getElementById('hint').textContent)"), 'a hint about a room goes when you leave it');
+    await page.waitForTimeout(2200);
+    check(await G("!/Five floors/.test(document.getElementById('hint').textContent) || document.getElementById('hint').classList.contains('faded')"), 'and one still to come is not said after you have gone');
     // (more above this line)
     check(errors.length === 0, 'no console or page errors');
 } finally {

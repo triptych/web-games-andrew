@@ -373,6 +373,12 @@ export class UI {
         this.hintTimer = setTimeout(() => h.classList.add('faded'), ms);
     }
 
+    /** Take the hint down at once: it was about a place you have left. */
+    hintOver() {
+        clearTimeout(this.hintTimer);
+        $('hint').classList.add('faded');
+    }
+
     clock(text, night) {
         $('clock').textContent = text;
         $('clock-icon').textContent = night > 0.5 ? '\u{1F319}' : '☀️';
