@@ -372,6 +372,18 @@ if (!ONLY || ONLY === 'desktop') {
     await until('g.grotto.state === "climb"', 60000);
     await until('!g.below', 300000);
     check(true, 'the Climb the rope button takes you home too');
+
+    // ---- with reduced motion: no plunge, no climb, straight there and back
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await until('!g.below && g.controls.enabled', 60000);
+    await frames(5);
+    await G('g.throughDoor(true, "well")');
+    await until(inWell, 60000);
+    check(await G('g.grotto.state === "free" && g.camera.position.y < 2.5'), 'with reduced motion you are simply at the foot of the rope');
+    await frames(8);
+    await page.click('#well-home');
+    await until('!g.below', 120000);
+    check(true, 'and simply back at the top');
     check(errors.length === 0, 'no errors: ' + errors.join(' | '));
     await ctx.close();
 }

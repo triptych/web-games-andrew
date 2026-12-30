@@ -31,6 +31,7 @@ const SLIDE_T = 4.4, CLIMB_T = 3.8;
 const SOAK = 30 * 60;               // how long a bed with a full watering keeps sipping while you are away...
 const SIP = 1 / 12;                 // ...and how fast it grows then, once the quick first drink is gone
 const GAP = 5;                      // a frame this late (seconds) means the tab was asleep: the beds sipped meanwhile
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const num = (v, d = 0) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
 /** What can be grown: how long it takes (seconds of being watered), what it yields, and how far back picking sets it. */
@@ -706,7 +707,9 @@ export class Grotto {
         document.body.classList.add('in-well');
         this._hud();
         this.sound?.start();
-        this.sound?.slide(SLIDE_T);
+        if (calm.matches) this.sT = SLIDE_T;    // (no plunge down the shaft: straight to the landing)
+        else this.sound?.slide(SLIDE_T);
+        this.uni.uSway.value = calm.matches ? 0 : 1;
         this._slideCamera(0);
     }
 
@@ -786,8 +789,9 @@ export class Grotto {
         c.enabled = false;
         c.route = null;
         this.climbFrom = { y: this.camera.position.y, x: this.camera.position.x, z: this.camera.position.z, pitch: c.pitch, yaw: c.yaw };
-        this.exited = false;
-        this.sound?.slide(CLIMB_T);
+        this.exitT = 0;
+        if (calm.matches) this.cT = CLIMB_T;
+        else this.sound?.slide(CLIMB_T);
     }
 
     _climbCamera(dt) {
@@ -803,8 +807,9 @@ export class Grotto {
         cam.position.set(x, y, z);
         let dyaw = ((0 - f.yaw + Math.PI * 3) % TAU) - Math.PI;
         cam.rotation.set(lerp(f.pitch, 1.1, smoothstep(0.05, 0.6, k)), f.yaw + dyaw * a, 0, 'YXZ');
-        if (k > 0.9 && !this.exited) {
-            this.exited = true;
+        // (asked again if nothing came of it, so a door that was busy just then can't leave you hanging here)
+        if (k > 0.9 && this.clock >= this.exitT) {
+            this.exitT = this.clock + 2;
             this.onExit?.();
         }
     }
