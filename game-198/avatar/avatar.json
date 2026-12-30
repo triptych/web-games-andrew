@@ -1,0 +1,148 @@
+{
+ "id": "game-198",
+ "name": "Odette",
+ "role": "Vampire, back row, brings her own cup",
+ "emoji": "🦇",
+ "color": "#ff7f9c",
+ "bio": "Two hundred and twelve, and twenty-seven. Mends lace by post. Night school is the only sort she can get to.",
+ "portrait": {
+  "subject": "Odette, a gentle adult vampire lady with very pale skin, long wavy wine-red hair half pinned up with a black velvet ribbon, soft crimson eyes, tiny fangs in a sweet smile, a high-necked black Victorian dress with a cameo brooch and a lumpy hand-knitted grey shawl",
+  "background": "a moonlit glasshouse of white roses, deep indigo and silver"
+ },
+ "sprite": {
+  "art": "fal",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Odette, a gentle adult vampire lady with very pale skin, long wavy wine-red hair with a black velvet ribbon, soft crimson eyes, a long high-necked black Victorian dress with white lace cuffs, a grey knitted shawl"
+ },
+ "request": "Good evening. Tamsin has given me a telephone and shown me which end is up. I am told that one asks before one comes in. May I?",
+ "hello": [
+  "You said yes! How very kind, {you}. I have been standing outside this message for some time.",
+  "Good evening, {you}. I shall sign my name each time so that you know that it is me. Yours, Odette."
+ ],
+ "about": "I go to {game}, on Mondays, eight till late. There are five of us: a baker, a duchess who isn't one, a musician, you, and I. I am hoping to be certified. I should so like to see a sunrise again.",
+ "how": "Tap or press Space to go on, and 1 to 3 to answer. Runes: draw the glyph back. Brewing: hold to pour, let go on the line. Charms: D F J K, or tap the strings. Wards: tap a tile to turn it. Escape for a rest.",
+ "tips": [
+  "Sit beside whoever is best at Monday's subject, {you}. You learn more, and she is always pleased.",
+  "On Fridays choose the lesson you need as well as the company you like. A study date is worth more than two evenings alone.",
+  "Everything on the theory paper is said in the lectures. Your notebook keeps it. Press N.",
+  "Do not study with no energy left. Half of it falls straight out again. Have an early night.",
+  "Two full hearts with any of us before the exam, and she will send you a little luck for her own paper.",
+  "In a ward, begin at the moon and work outward. A candle has only one way in, so its tile is the easiest to be sure of.",
+  "If you should like the five of us to stay together afterwards, see everybody, and do try for a merit."
+ ],
+ "chat": [
+  "I have finished a sock. It is four feet long. I am calling it a scarf until somebody notices the heel.",
+  "Marigold gave me a bun. I cannot eat it, of course. I have put it on the mantelpiece, where I can be proud of it.",
+  "Isolde has corrected my minutes. In the margin of page nine she has written 'charming'. I shall have it framed.",
+  "Tamsin came in by the window again. I came in by the window also. We met in the middle.",
+  "I had a dreadful day. I slept beautifully through all of it.",
+  "The Professor fell asleep in his own lecture. We finished it for him, and he gave us all full marks."
+ ],
+ "nudge": [
+  "There is a chair by the radiator, {you}. I don't feel the cold, so I have been keeping it for you.",
+  "It is quite dark out. That is to say, it is a lovely evening. Will you come to class?"
+ ],
+ "idle": [
+  "It has been {ago}. I once waited sixty years for a letter, so please don't feel hurried. But do come.",
+  "{ago}, {you}! Your bench has been very quiet. I have dusted the cauldron."
+ ],
+ "progress": [
+  "Week {week} already, {you}. I have so little practice at things going quickly.",
+  "I hear that you are in week {week}. Oddlot says that you are coming on. He said it in his sleep, but he meant it.",
+  "You have {coins} coins in your tin. Mrs Grubb has a way of hearing that sort of thing."
+ ],
+ "questions": [
+  {
+   "q": "I should like to try one modern thing this week. What do you advise?",
+   "a": [
+    [
+     "Toast",
+     "It JUMPED, {you}. I threw a shawl over it. We have made it up since, and it is a very cheerful machine."
+    ],
+    [
+     "A zip",
+     "I have been up and down it forty times. I was late for class. I regret nothing."
+    ],
+    [
+     "A bicycle",
+     "I was magnificent for eleven yards. The rose bed says hello."
+    ]
+   ]
+  },
+  {
+   "q": "There are two cups on my table and I can't decide who the second one is for. Would you mind if it were you?",
+   "scene": true,
+   "a": [
+    [
+     "I'd be honoured",
+     "Oh! Then I shall put your name on the bottom, very small. Only the tea will know."
+    ],
+    [
+     "Shall I bring biscuits?",
+     "Please do. I can't eat them, but I do so like to be asked."
+    ],
+    [
+     "Put it by the window",
+     "So that you can see who's coming? How clever. I shall sit up."
+    ]
+   ]
+  }
+ ],
+ "update": "There is a new timetable at the college. It is version {version}. Isolde drew the lines, so they are very straight.",
+ "bye": [
+  "Good night, {you}. Or good morning, if you're one of those.",
+  "I must go in, the sky is getting ideas. Yours, Odette."
+ ],
+ "save": {
+  "keys": [
+   "night-school-for-magic.v1*"
+  ],
+  "stats": {
+   "week": [
+    "data.week"
+   ],
+   "coins": [
+    "data.coins"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "The Night Shift",
+   "motif": "🌙",
+   "note": "There are only five of these, {you}. Well. Six, now.",
+   "paint": "a gold crescent moon cradling a glowing oil lamp, a tiny bat asleep hanging from the tip of the moon, on a midnight indigo shield",
+   "art": "fal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Right way up",
+   "motif": "🧶",
+   "note": "Tamsin says that I am holding it upside down. I am not. *I* am upside down.",
+   "paint": "she hangs happily upside down from a glasshouse beam so her hair falls downwards, holding up an enormous misshapen knitted scarf, white roses and candles behind",
+   "art": "fal"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Five lit windows",
+   "motif": "🏫",
+   "note": "One for each of us. The dark one at the end is the Professor, resting his eyes.",
+   "paint": "a small ivy-covered brick college at midnight with a crooked clock tower under a huge moon, five warm lit windows, a glasshouse of white roses beside it and gas lamps along a cobbled street",
+   "art": "fal"
+  }
+ ],
+ "art": "fal"
+}

@@ -75,3 +75,6 @@ game-183/dev/raw/
 
 # BULKHEAD: raw fal pictures (~100 MB) stay out of git; see game-191/dev/art/README.md
 game-191/dev/art/raw/
+
+# Night School for Magic: raw fal pictures stay out of git; see game-198/dev/art/README.md
+game-198/dev/art/raw/
