@@ -8,7 +8,8 @@
 // watered before you left goes on growing, slowly, for half an hour while you are away.
 //
 // Its own scene, drawn by the garden's composer, walked with the garden's
-// controls. The cave itself is grotto-cave.js; the plants are grotto-flora.js.
+// controls. The cave itself is grotto-cave.js; the plants are grotto-flora.js;
+// the can in your hand and the marks at the beds are grotto-hand.js.
 
 import * as THREE from 'three';
 import { NavGrid } from './nav.js';
@@ -17,6 +18,7 @@ import { C, floraMaterial, floraUniforms, waterMaterial, waterfallMaterial, spar
 import * as F from './grotto-flora.js';
 import { Acc, mat } from './forest-kit.js';
 import { GrottoAudio } from './grotto-audio.js';
+import { WateringCan, BedMarks } from './grotto-hand.js';
 import { ropeMaterial } from './well.js';
 import { glowSprite } from './textures.js';
 import { rng, clamp, damp, lerp, smoothstep, store, TAU } from './util.js';
@@ -82,6 +84,8 @@ const TIER = {
 const SAVE_KEY = 'wellGarden';
 const DRY_SOIL = C('#4a3a2e'), WET_SOIL = C('#1a120e');
 
+const POOL_FOCUS = { type: 'pool' }, ROPE_FOCUS = { type: 'rope' };
+
 export class Grotto {
     /** @param {object} env { renderer, audio (AudioEngine), ui, quality } */
     constructor(env) {
@@ -123,6 +127,9 @@ export class Grotto {
         this._plots();
         this._particles();
         this._ring();
+        this.can = new WateringCan(this.scene);
+        this.marks = new BedMarks(this.scene, this.plots.length);
+        this.plots.forEach((p, i) => this.marks.tint(i, C(p.K.accent)));
         this._dom();
 
         const self = this;
@@ -136,6 +143,13 @@ export class Grotto {
             onArrive: (r) => r?.then?.(),
         };
         this.world.nav = new NavGrid(this.world, 22);
+        // Enter tends whatever is in front of you
+        addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this.inside || this.state !== 'free' || !this.controls.enabled) return;
+            const ui = env.ui;
+            if (ui?.open || ui?.cardGame || e.target.closest?.('button, a, input, textarea, select, summary, [contenteditable]')) return;
+            if (this.useFocus()) e.preventDefault();
+        });
         // (saved as the tab is hidden, not as it closes: a hidden tab's clock has stopped, and the time since counts as away)
         document.addEventListener('visibilitychange', () => {
             if (document.hidden && this.inside) this._store();
@@ -722,6 +736,11 @@ export class Grotto {
         if (this.dom.root) this.dom.root.hidden = true;
         document.body.classList.remove('in-well');
         this.sound?.stop();
+        this.can.group.visible = false;
+        this.can.up = 0;
+        this.can.pourT = this.can.dipT = 0;
+        this.pouring = null;
+        clearTimeout(this.sayTimer);
         if (this.controls) this.controls.enabled = true;
         for (const el of document.querySelectorAll('.well-pop')) el.remove();
         this.hover = null;
@@ -763,14 +782,19 @@ export class Grotto {
         this._found('landing', true);
         if (!this.save.log.intro) {
             this.save.log.intro = 1;
-            setTimeout(() => this.inside && this.env.ui?.hint(`Fill your can at the pool, water what is thirsty, and pick what is ready · ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} anything that glows · the rope behind you leads home`, 12000), 1800);
+            const touch = matchMedia('(pointer: coarse)').matches;
+            this._say(`Water the beds with a drop over them, pick the ones that sparkle, and fill your can at the pool · ${touch ? 'tap' : 'click'} anything that glows${touch ? '' : ', or press Enter beside it'}`, 13000, 1800);
         } else if (this.awayRipe > 0) {
-            setTimeout(() => this.inside && this._welcome(this.awayRipe), 1500);
+            this._say(`While you were away, ${this.awayRipe === 1 ? 'a bed' : `${this.awayRipe} beds`} came ready to pick`, 6000, 1500);
         }
     }
 
-    _welcome(n) {
-        this.env.ui?.hint(`While you were away, ${n === 1 ? 'a bed' : `${n} beds`} came ready to pick`, 6000);
+    /** A hint, now or in a while, if you are still here by then. */
+    _say(text, ms, wait = 0) {
+        clearTimeout(this.sayTimer);
+        if (matchMedia('(pointer: coarse)').matches) text = text.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+        if (!wait) return this.env.ui?.hint(text, ms);
+        this.sayTimer = setTimeout(() => this.inside && this.state === 'free' && this.env.ui?.hint(text, ms), wait);
     }
 
     /** Up the rope: walk to it first if you are away, then rise to the light. */
@@ -883,7 +907,12 @@ export class Grotto {
             this._spark(p.x, 0.5, p.z, Math.cos(a) * v, 0.8 + Math.random() * 1.2, Math.sin(a) * v, p.K.accent, 7, 1.2, -1.5);
         }
         this.sound?.drink();
-        if (Math.hypot(this.controls.pos.x - p.x, this.controls.pos.z - p.z) < 10) this.env.ui?.hint(`A ${p.K.name} is ready to pick`, 3500);
+        // (said the first few times; after that the chime and the sparkle over the bed are enough)
+        const log = this.save.log;
+        if ((log.ripeHints ?? 0) < 3 && Math.hypot(this.controls.pos.x - p.x, this.controls.pos.z - p.z) < 10) {
+            log.ripeHints = (log.ripeHints ?? 0) + 1;
+            this.env.ui?.hint(`${p.K.plural} are ready to pick`, 3500);
+        }
         this._store();
     }
 
@@ -895,6 +924,7 @@ export class Grotto {
             return;
         }
         s.can = CAN_MAX;
+        this.can.dip();
         this.sound?.fill();
         const c = this.controls.pos;
         const a = Math.atan2(c.x - POOL.x, c.z - POOL.z);
@@ -909,28 +939,49 @@ export class Grotto {
     waterPlot(p) {
         const s = this.save;
         if (p.ripe) return this.harvest(p);
-        if (s.can <= 0) {
-            this.env.ui?.hint('Your can is empty · fill it at the pool', 3200);
-            return;
-        }
+        if (!this._canWater(p)) return;
         s.can--;
         p.water = 1;
         p.perk = 1;
         this.sound?.pour();
-        // a spray from where the can is held, in an arc down on to the plant
-        const c = this.controls.pos;
-        const fx = c.x + Math.sin(this.controls.yaw + 0.4) * -0.5, fz = c.z + Math.cos(this.controls.yaw + 0.4) * -0.5;
-        for (let i = 0; i < 24; i++) {
-            const T = 0.38 + Math.random() * 0.16;
-            const tx = p.x + (Math.random() - 0.5) * p.R * 0.9, tz = p.z + (Math.random() - 0.5) * p.R * 0.9, ty = 0.2;
-            const sy = 1.1 + Math.random() * 0.2;
-            const vx = (tx - fx) / T, vz = (tz - fz) / T, vy = (ty - sy + 0.5 * 9 * T * T) / T;
-            this._spark(fx, sy, fz, vx, vy, vz, '#aef0ff', 5, T + 0.05, -9);
-        }
-        for (let i = 0; i < 6; i++) setTimeout(() => this.inside && this._spark(p.x + (Math.random() - 0.5), 0.15, p.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.4, 0.5, (Math.random() - 0.5) * 0.4, '#8affc8', 5, 0.7, -1), 420 + i * 40);
-        setTimeout(() => this.inside && this.sound?.drink(), 480);
+        // the can tips over the bed, and the water falls from its rose (see _pourStream)
+        this.can.pour();
+        this.pouring = p;
+        for (let i = 0; i < 6; i++) setTimeout(() => this.inside && this._spark(p.x + (Math.random() - 0.5), 0.15, p.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.4, 0.5, (Math.random() - 0.5) * 0.4, '#8affc8', 5, 0.7, -1), 620 + i * 40);
+        setTimeout(() => this.inside && this.sound?.drink(), 680);
         this._hud();
         this._store();
+    }
+
+    /** Would water do this bed any good, and have you any? Says so if not. */
+    _canWater(p) {
+        if (this.save.can <= 0) {
+            this.env.ui?.hint('Your can is empty · fill it at the pool', 3200);
+            return false;
+        }
+        if (p.water > 0.66) {
+            this.env.ui?.hint(`It has plenty to drink for now · ${Math.floor(p.g * 100)}% grown`, 2200);
+            return false;
+        }
+        return true;
+    }
+
+    /** The water itself, while the can is tipped: drops from the rose, in arcs down on to the bed. */
+    _pourStream(dt, tilt) {
+        const p = this.pouring;
+        if (!p) return;
+        if (this.can.pourT <= 0) {
+            this.pouring = null;
+            return;
+        }
+        if (tilt < 0.7) return;
+        const from = this.can.tip;
+        this.pourN = (this.pourN ?? 0) + Math.min(dt, 0.1) * 60;
+        for (; this.pourN >= 1; this.pourN--) {
+            const T = 0.34 + Math.random() * 0.14, G = 9;
+            const tx = p.x + (Math.random() - 0.5) * p.R * 1.1, tz = p.z + (Math.random() - 0.5) * p.R * 1.1;
+            this._spark(from.x, from.y, from.z, (tx - from.x) / T, (0.2 - from.y + 0.5 * G * T * T) / T, (tz - from.z) / T, '#aef0ff', 5, T + 0.04, -G);
+        }
     }
 
     /** Pick what is ready. */
@@ -953,7 +1004,7 @@ export class Grotto {
         this._pop(p.x, y + 0.3, p.z, `+${n} ${n === 1 ? K.name : K.plural} ${K.icon}`, K.accent);
         if (!s.log['got-' + p.kind]) {
             s.log['got-' + p.kind] = 1;
-            this.env.ui?.hint(`Your first ${K.name}! ${K.blurb}`, 7000);
+            this._say(`Your first ${K.name}! ${K.blurb}`, 7000);
             this.env.audio?.sparkle();
         }
         this._hud();
@@ -970,7 +1021,7 @@ export class Grotto {
         this.save.log[id] = 1;
         if (!quiet) this.env.ui?.zone(pl.name, pl.sub, pl.accent);
         if (first && id !== 'landing') {
-            this.env.ui?.hint(`Found: ${pl.name}. ${pl.note}`, 7000);
+            this._say(`Found: ${pl.name}. ${pl.note}`, 7000);
             this.env.audio?.sparkle();
         }
     }
@@ -990,7 +1041,7 @@ export class Grotto {
         this.lastNow = now;
         if (gap > GAP) {
             const n = this._pass(gap);
-            if (n) this._welcome(n);
+            if (n) this._say(`While you were away, ${n === 1 ? 'a bed' : `${n} beds`} came ready to pick`, 6000, 600);
         }
         dt = Math.min(dt, 0.1);
         this.clock += dt;
@@ -1048,20 +1099,23 @@ export class Grotto {
         const dripped = this.sound?.update(Math.max(water, 0.5 * (1 - smoothstep(1, 7, Math.hypot(p.x - this.fallAt.x, p.z - this.fallAt.z)))), ripe);
         if (dripped) this.water.userData.ripple(POOL.x + (Math.random() - 0.5) * POOL.r, POOL.z + (Math.random() - 0.5) * POOL.r, clock, 0.5);
 
-        // hover ring
-        const h = this.hover;
-        if (h?.type === 'plot' && this.state === 'free') {
-            const pl = h.plot;
-            this.ringMesh.visible = true;
-            this.ringMesh.position.set(pl.x, 0.07, pl.z);
-            this.ringMesh.scale.setScalar(pl.R + 0.25 + Math.sin(clock * 4) * 0.03);
-            this.ringMat.color.set(pl.K.accent);
-        } else if (h?.type === 'pool' && this.state === 'free') {
-            this.ringMesh.visible = true;
-            this.ringMesh.position.set(POOL.x, 0.05, POOL.z);
-            this.ringMesh.scale.setScalar(POOL.r + 0.5);
-            this.ringMat.color.set('#6dffe0');
-        } else this.ringMesh.visible = false;
+        // the ring: round what the pointer is over, or else what is in front of you within reach
+        const free = this.state === 'free';
+        this.focus = free ? this._focus() : null;
+        const over = this.hover && this.hover.type !== 'ground' ? this.hover : this.focus;
+        const at = !free || !over ? null
+            : over.type === 'plot' ? [over.plot.x, over.plot.z, over.plot.R + 0.25, over.plot.K.accent]
+                : over.type === 'pool' ? [POOL.x, POOL.z, POOL.r + 0.5, '#6dffe0'] : null;
+        this.ringMesh.visible = !!at;
+        if (at) {
+            this.ringMesh.position.set(at[0], 0.07, at[1]);
+            this.ringMesh.scale.setScalar(at[2] + Math.sin(clock * 4) * 0.03);
+            this.ringMat.color.set(at[3]);
+        }
+        this._marks(camera.position, free);
+        const walk = free ? clamp(this.controls.speed / 4, 0, 1) : 0;
+        const tilt = this.can.update(dt, camera, free, this.save.can / CAN_MAX, this.controls.bob, calm.matches ? 0 : walk);
+        this._pourStream(dt, tilt ?? 0);
 
         if (this.state === 'free') {
             this.fwd.set(-Math.sin(this.controls.yaw), 0, -Math.cos(this.controls.yaw));
@@ -1071,9 +1125,11 @@ export class Grotto {
                 this.dashTimer = 0.5;
                 this._hud();
                 const near = Math.hypot(this.controls.pos.x - LAND.x, this.controls.pos.z - LAND.z);
-                if (near < 3 && !this.save.log.ropeHint) {
+                // (on the way back to it: as you land there is enough to read)
+                if (near > 6) this.wandered = true;
+                if (near < 3 && this.wandered && !this.save.log.ropeHint) {
                     this.save.log.ropeHint = 1;
-                    this.env.ui?.hint('The rope hangs where you landed · click it, or press Climb the rope, when you are ready to go up', 7000);
+                    this._say('The rope hangs where you landed · click it, or press Climb the rope, when you are ready to go up', 7000);
                 }
             }
             this.saveTimer = (this.saveTimer ?? 0) + dt;
@@ -1082,6 +1138,42 @@ export class Grotto {
                 this._store();
             }
         }
+    }
+
+    /** The marks at the beds: they face you from each bed's near side, and fade in as you come close. */
+    _marks(cam, free) {
+        const M = this.marks;
+        const near = (x, z) => (free ? 1 - smoothstep(7.5, 11, Math.hypot(cam.x - x, cam.z - z)) : 0);
+        const place = (i, x, z, r, y, g, w, ready, solid) => {
+            const d = Math.hypot(cam.x - x, cam.z - z) || 1;
+            M.set(i, x + ((cam.x - x) / d) * r, y, z + ((cam.z - z) / d) * r, g, w, ready, solid);
+        };
+        for (const p of this.plots) place(p.i, p.x, p.z, p.R + 0.12, 0.5, p.g, p.water, p.ripe, near(p.x, p.z));
+        M.flush(calm.matches ? 0 : this.clock);
+    }
+
+    /** What you could tend from where you stand: the nearest thing in front of you, as pick() would give it. */
+    _focus() {
+        const c = this.controls.pos, f = this.fwd;
+        let best = null, bd = Infinity;
+        const offer = (x, z, reach, edge, what) => {
+            const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+            if (d > reach || (dx * f.x + dz * f.z) / (d || 1) < 0.55 || d - edge >= bd) return;
+            bd = d - edge;
+            best = what;
+        };
+        for (const p of this.plots) offer(p.x, p.z, REACH + p.R * 0.5, p.R, p.focus ??= { type: 'plot', plot: p });
+        offer(POOL.x, POOL.z, POOL.r + 1.9, POOL.r, POOL_FOCUS);
+        offer(LAND.x, LAND.z, 1.7, 0, ROPE_FOCUS);
+        return best;
+    }
+
+    /** Enter: do what a click on it would. */
+    useFocus() {
+        const h = this._focus();
+        if (!h) return false;
+        this.act(h);
+        return true;
     }
 
     /** Keep the few real lights on whatever glows nearest the camera. */
@@ -1178,9 +1270,16 @@ export class Grotto {
     tap(ray) {
         if (this.state !== 'free') return null;
         const h = this.pick(ray);
-        if (!h) return null;
+        if (h) this.act(h);
+        return h;
+    }
+
+    /** Go and do what there is to do with something pick() found. */
+    act(h) {
         if (h.type === 'plot') {
             const p = h.plot;
+            // no use walking over there with nothing to give it
+            if (!p.ripe && !this._canWater(p)) return;
             this._goThen(p.x, p.z, p.R + 0.75, REACH + p.R * 0.5, () => (p.ripe ? this.harvest(p) : this.waterPlot(p)));
         } else if (h.type === 'pool') {
             this._goThen(POOL.x, POOL.z, POOL.r + 0.9, POOL.r + 1.9, () => this.fillCan());
@@ -1191,11 +1290,21 @@ export class Grotto {
             // clamp to the floor you can walk on
             this.controls.walkTo([{ x: pt.x, z: pt.z }]);
         }
-        return h;
     }
 
     /** The tooltip for what the pointer is over, or null. */
     hoverNote(ray) {
+        const n = this._note(ray);
+        // the panel only redraws a note whose title is new, and two beds share a title (and one bed changes as it grows)
+        const key = n ? `${n.kicker}|${n.desc}|${n.cta}` : '';
+        if (key !== this.noteKey) {
+            this.noteKey = key;
+            if (n && this.env.ui) this.env.ui.ttGame = null;
+        }
+        return n;
+    }
+
+    _note(ray) {
         if (this.state !== 'free') {
             this.hover = null;
             return null;
@@ -1213,8 +1322,8 @@ export class Grotto {
                 icon: K.icon,
                 kicker: drinking ? `Growing · ${pct}%` : `Thirsty · ${pct}%`,
                 title: K.name,
-                desc: drinking ? `It is drinking, and will keep growing for about ${Math.ceil(p.water * WATER_TIME)} more seconds. If you leave, it goes on sipping for up to half an hour.` : 'It grows only while it has water. Water it before you leave, too: it will go on growing while you are away.',
-                cta: s.can > 0 ? 'Click to water it →' : 'Your can is empty: fill it at the pool',
+                desc: drinking ? `It is drinking, and will grow for another ${Math.ceil((p.water * WATER_TIME) / 5) * 5} seconds or so. If you leave, it goes on sipping for up to half an hour.` : 'It grows only while it has water. Water it before you leave, too: it will go on growing while you are away.',
+                cta: p.water > 0.66 ? 'It has plenty to drink' : s.can > 0 ? 'Click to water it →' : 'Your can is empty: fill it at the pool',
                 accent: K.accent,
             };
         }

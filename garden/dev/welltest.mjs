@@ -182,6 +182,8 @@ if (!ONLY || ONLY === 'desktop') {
     check(await G('g.grotto.plots[1].g') > g0, 'the plant grows while it has water');
     check(await G('g.grotto.plots[1].vital') > 0.9, 'and shines the brighter for it');
     await shot('5-watered');
+    await G('g.grotto.waterPlot(g.grotto.plots[1])');
+    check(await G('g.grotto.save.can') === 4, 'a bed with plenty to drink does not take another watering');
 
     // ---- empty can: a hint, and nothing changes; then fill it at the pool
     await G('g.grotto.save.can = 0; g.grotto._hud()');
@@ -230,6 +232,17 @@ if (!ONLY || ONLY === 'desktop') {
     await until('g.grotto.save.bag.lichen >= 2', 60000);
     check(true, 'and a boulder gives moonlichen');
     await shot('9-lichen');
+
+    // ---- the keyboard: Enter tends what is in front of you, and the ring shows what that is
+    await G('(() => { const q = g.grotto.plots[5]; q.g = 0.3; q.water = 0; q.ripe = false; })()');
+    await G(standAt(-1.2, -3.4, 2.4));
+    await page.mouse.move(2, 300);
+    await frames(6);
+    check(await G('g.grotto.focus?.plot?.i === 5'), 'standing at a bed, it is in reach');
+    const fi = 5, c0 = await G('g.grotto.save.can');
+    await page.evaluate(() => document.activeElement?.blur?.());
+    await page.keyboard.press('Enter');
+    check(await G(`g.grotto.plots[${fi}].water`) > 0.9 && await G('g.grotto.save.can') === c0 - 1, 'and Enter waters it');
 
     // ---- the waterfall comes down in front of the rocks, not inside them
     check(await page.evaluate(async () => {
