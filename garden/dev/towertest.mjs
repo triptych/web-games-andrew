@@ -123,6 +123,24 @@ for (let k = 1; k <= 6; k++) {
     await shot(`5-scope-${k}-${kind}`);
     check(await G("!document.getElementById('sky-card').hidden"), `the telescope shows a ${kind}, with its card`);
 }
+{
+const r = await page.evaluate(async () => {
+    const g = __garden, s = g.scope, n0 = JSON.stringify(s.log);
+    s.next();
+    s.close();
+    await new Promise((r) => setTimeout(r, 1300));
+    const kept = JSON.stringify(s.log) === n0;
+    s.open();
+    await new Promise((r) => setTimeout(r, 1500));
+    const open = !s.dom.iris.classList.contains('closed') && !s.dom.card.hidden;
+    const { pickKind } = await import(new URL('garden/js/scope.js', document.baseURI).href);
+    let firsts = 0;
+    for (let k = 0; k < 200; k++) if (pickKind(Math.random, { first: true })) firsts++;
+    return { kept, open, firsts };
+});
+check(r.kept && r.open, 'stepping back while the dial turns logs nothing, and the eyepiece opens again next time');
+check(r.firsts === 200, 'the first look through the telescope always finds something');
+}
 // one of each, for the record
 for (const id of ['blackhole', 'galaxy', 'nebula', 'ringneb', 'pulsar', 'binary', 'ringed', 'lava', 'bluegiant', 'crystal']) {
     await G(`(() => { const s = g.scope; const pk = s.constructor; s.__force = '${id}'; })()`);

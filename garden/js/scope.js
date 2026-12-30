@@ -289,8 +289,12 @@ function temperatureColor(K) {
     return C(stops[stops.length - 1][1]);
 }
 
-function pickKind(r, first) {
-    if (first) return KINDS.find((k) => k.id === ['ringed', 'nebula', 'verdant'][Math.floor(r() * 3)]);
+export function pickKind(r, { first = false } = {}) {
+    if (first) {
+        // (drawn once: rolling inside the find() missed all three about one time in three, and the first look never came)
+        const id = ['ringed', 'nebula', 'verdant'][Math.floor(r() * 3)];
+        return KINDS.find((k) => k.id === id);
+    }
     const total = KINDS.reduce((s, k) => s + k.w, 0);
     let x = r() * total;
     for (const k of KINDS) if ((x -= k.w) <= 0) return k;
@@ -315,6 +319,7 @@ export class Scope {
         this.pitch = 0;
         this.log = store.get('starLog', {});
         this.count = 0;
+        this.timers = [];
         this.seed = Math.floor(Math.random() * 1e9);
         this.lightDir = new V3(-0.9, 0.3, 0.32).normalize();
         this._stars();
@@ -392,6 +397,10 @@ export class Scope {
 
     close() {
         this.active = false;
+        // a dial still turning when you step back is let go: nothing is logged that you did not see
+        this.timers.forEach(clearTimeout);
+        this.timers = [];
+        this.turning = false;
         this.dom.root.hidden = true;
         this.dom.card.hidden = true;
         this.drag.down = null;
@@ -404,14 +413,14 @@ export class Scope {
         this.env.audio?.focus();
         this.dom.iris.classList.add('closed');
         this.dom.card.hidden = true;
-        setTimeout(() => {
+        this.timers = [setTimeout(() => {
             this._build();
             this.dom.iris.classList.remove('closed');
-            setTimeout(() => {
+            this.timers = [setTimeout(() => {
                 this.turning = false;
                 this._card();
-            }, 450);
-        }, immediate ? 120 : 520);
+            }, 450)];
+        }, immediate ? 120 : 520)];
     }
 
     // ------------------------------------------------------------ making things
@@ -433,7 +442,7 @@ export class Scope {
         this._clear();
         const seed = this.seed + this.count * 7919;
         const r = rng(seed);
-        const kind = pickKind(r, this.count === 0 && !Object.keys(this.log).length);
+        const kind = pickKind(r, { first: this.count === 0 && !Object.keys(this.log).length });
         this.count++;
         const d = { kind, r, seed, stats: [], R: 1.6 };
         this.yaw = r() * TAU;
