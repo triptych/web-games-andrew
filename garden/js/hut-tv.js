@@ -2,15 +2,17 @@
 // the desk. It doesn't get the news. It gets the island's secret places, live:
 // the fishing hole, the Moon Fountain, the galaxy in the glass, the Violet Line,
 // and (once you have found them) the Lighthouse Arcade and the Works. Click the
-// set to turn the dial. Each channel is a scene the garden already has, drawn
+// set to turn the dial (its left edge turns it back). Each channel is a scene the garden already has, drawn
 // from a camera of the channel's own into a small picture a dozen times a second,
 // and shown through a curved, scan-lined glass that crackles between channels.
 // The channels themselves are handed in by main.js, which knows those places.
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PIXEL_FONT } from './arcade-screens.js';
 import { damp } from './util.js';
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const RT_W = 320, RT_H = 240;
 const SCREEN_W = 0.5, SCREEN_H = 0.375;
 
@@ -139,8 +141,8 @@ export class HutTV {
         screen.position.set(-0.07, H / 2, 0.247);
         set.add(screen);
         this.screen = screen;
-        // a glint of glass over the picture
-        const glass = new THREE.Mesh(geo.clone(), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.06, roughness: 0.05, clearcoat: 1, depthWrite: false }));
+        // a sheen of glass over the picture (unlit: the set's own glow would burn a white spot in it)
+        const glass = new THREE.Mesh(geo.clone(), new THREE.MeshBasicMaterial({ color: 0xdfe8ff, transparent: true, opacity: 0.03, depthWrite: false }));
         glass.position.copy(screen.position).z += 0.004;
         set.add(glass);
         // the control column: two knobs and a speaker grille
@@ -177,14 +179,42 @@ export class HutTV {
         hit.userData.kind = 'tv';
         g.add(hit);
         this.pickables = [hit];
+        this._fuse([screen, glass, hit, ...this.knobs]);
+        this.side = 1;
+    }
+
+    /** The cabinet and the set never move: one mesh for each material, but for the parts in `keep`. */
+    _fuse(keep) {
+        const by = new Map(), g = this.group;
+        g.updateMatrixWorld(true);
+        const inv = g.matrixWorld.clone().invert();
+        g.traverse((o) => {
+            if (!o.isMesh || keep.includes(o) || keep.includes(o.parent)) return;
+            if (!by.has(o.material)) by.set(o.material, []);
+            by.get(o.material).push(o);
+        });
+        for (const [mat, list] of by) {
+            if (list.length < 2) continue;
+            const geo = mergeGeometries(list.map((o) => o.geometry.clone().applyMatrix4(o.matrixWorld).applyMatrix4(inv)));
+            for (const o of list) {
+                o.removeFromParent();
+                o.geometry.dispose();
+            }
+            g.add(new THREE.Mesh(geo, mat));
+        }
+    }
+
+    /** Where the pointer is on the set: the left third turns the dial back, the rest turns it on. */
+    pointAt(world) {
+        this.side = this.group.worldToLocal(world.clone()).x < -0.19 ? -1 : 1;
     }
 
     get channel() {
         return this.channels[this.index];
     }
 
-    /** Turn the dial to the next channel (or the one before, with dir = -1). */
-    next(dir = 1) {
+    /** Turn the dial to the next channel (or the one before, with dir = -1). Clicked on its left edge, it goes back. */
+    next(dir = this.side) {
         const n = this.channels.length;
         this.index = (this.index + dir + n) % n;
         this.static = 1;
@@ -268,7 +298,7 @@ export class HutTV {
         u.uOsdA.value = live ? (this.osdT < 4 ? 1 : Math.max(0.45, 1 - (this.osdT - 4) * 0.5)) : 1;
         u.uHover.value = this.hover;
         u.uGain.value = ch.gain ?? 1;
-        this.glow.intensity = (0.6 + this.signal * 0.6) * (0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.7)) * 1.6;
+        this.glow.intensity = (0.6 + this.signal * 0.6) * (calm.matches ? 0.9 : 0.85 + 0.15 * Math.sin(t * 13) * Math.sin(t * 7.7)) * 1.6;
         if (paused || !live || !this._inView(camera)) return;
         // a dozen pictures a second is plenty for an old set (half that on a lighter setting)
         const fps = this.env.quality?.tier === 'low' ? 6 : 12;

@@ -16,13 +16,13 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Batch, xf } from './materials.js';
 import { buildFireplace } from './fireplace.js';
 import { signMesh, signTexture } from './architecture.js';
-import { glowSprite } from './textures.js';
+import { glowSprite, canvas, toTexture } from './textures.js';
 import { HutTV } from './hut-tv.js';
 import { HutConsole } from './hut-console.js';
 import { Loft, STAIR, HOLE, onStair, stairHeight } from './hut-loft.js';
 import { stainedGlass } from './stained-glass.js';
 import { PLAZA_R, PATH_HALF } from './layout.js';
-import { rng, TAU } from './util.js';
+import { rng, TAU, damp, lerp, esc } from './util.js';
 
 // ------------------------------------------------------------- the outside
 
@@ -235,22 +235,100 @@ float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * 
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * noise(p); p *= 2.1; a *= 0.5; } return s; }
 void main() {
     vec3 p = normalize(vP);
-    // a spiral drawn on the sphere's near face, turning slowly
-    float ang = atan(p.x, p.z) + uTime * 0.25;
-    float rad = length(p.xy) * 2.2;
+    // a little spiral galaxy, always face on to you, turning slowly
+    vec2 q = vN.xy;
+    float rad = length(q) * 2.2;
+    float ang = atan(q.y, q.x) + uTime * 0.25;
     float arm = sin(ang * 2.0 - log(rad + 0.05) * 6.0 + uTime * 0.4);
     float cloud = fbm(p.xy * 3.0 + vec2(uTime * 0.05, 0.0) + arm * 0.4);
     vec3 col = mix(vec3(0.95, 0.25, 0.6), vec3(0.25, 0.4, 1.0), cloud);
     col = mix(col, vec3(0.2, 0.95, 0.9), smoothstep(0.55, 0.9, fbm(p.yz * 4.0 - uTime * 0.04)) * 0.7);
     float glow = pow(max(0.0, 1.0 - rad * 0.9), 2.0);
-    col = mix(col * (0.45 + 0.8 * smoothstep(-0.6, 0.6, arm)), vec3(1.0, 0.85, 0.6), glow * 0.55);
+    col = mix(col * (0.16 + 0.95 * smoothstep(-0.5, 0.8, arm)), vec3(1.0, 0.8, 0.5), glow * 0.7);
     float stars = step(0.992, hash(floor(p.xy * 90.0 + 3.0))) * (0.5 + 0.5 * sin(uTime * 3.0 + hash(floor(p.xy * 90.0)) * 20.0));
     col += stars;
     float fres = pow(clamp(1.0 - abs(dot(normalize(vN), normalize(vView))), 0.0, 1.0), 2.5);
     col += vec3(0.45, 0.35, 1.0) * fres * 0.7;
-    col *= 0.62 + 0.45 * uHover;
+    col *= 0.5 + 0.35 * uHover;
     gl_FragColor = vec4(col, 1.0);
 }`;
+
+/** The glass round it: clear in the middle, bright at the rim, with one soft highlight. */
+const GLASS_FRAG = /* glsl */ `
+varying vec3 vN; varying vec3 vP; varying vec3 vView;
+void main() {
+    vec3 n = normalize(vN), v = normalize(vView);
+    float rim = pow(1.0 - clamp(abs(dot(n, v)), 0.0, 1.0), 3.0);
+    float shine = smoothstep(0.965, 0.995, dot(n, normalize(vec3(-0.45, 0.6, 0.66))));
+    gl_FragColor = vec4(vec3(0.72, 0.66, 1.0) * rim * 0.5 + shine * 0.45, 1.0);
+}`;
+
+/** What you see out of the windows: sky, far hills and a row of firs. The colour comes from the hour. */
+function viewTexture() {
+    const c = canvas(128), x = c.getContext('2d'), r = rng('hut-view');
+    const g = x.createLinearGradient(0, 0, 0, 128);
+    g.addColorStop(0, '#c4d8ee');
+    g.addColorStop(0.7, '#ffffff');
+    x.fillStyle = g;
+    x.fillRect(0, 0, 128, 128);
+    x.fillStyle = '#a9bfb6';
+    x.beginPath();
+    x.moveTo(0, 128);
+    for (let i = 0; i <= 128; i += 4) x.lineTo(i, 86 - Math.sin(i * 0.045 + 0.6) * 9 - Math.sin(i * 0.11) * 3);
+    x.lineTo(128, 128);
+    x.fill();
+    for (let i = 0; i < 13; i++) {
+        const cx = i * 10.5 + r() * 6, h = 24 + r() * 26;
+        x.fillStyle = i % 2 ? '#5f8468' : '#4d7258';
+        for (let k = 0; k < 3; k++) {
+            x.beginPath();
+            x.moveTo(cx, 116 - h + k * h * 0.2);
+            x.lineTo(cx - 4 - k * 2.4, 116 - h + (k + 1.6) * h * 0.24);
+            x.lineTo(cx + 4 + k * 2.4, 116 - h + (k + 1.6) * h * 0.24);
+            x.fill();
+        }
+    }
+    x.fillStyle = '#7ea06c';
+    x.fillRect(0, 110, 128, 18);
+    return toTexture(c);
+}
+
+/** The rug before the hearth: rings of plum and gold with a ring of stars. */
+function rugTexture() {
+    const n = 512, c = canvas(n), x = c.getContext('2d'), m = n / 2;
+    const ring = (rad, col) => {
+        x.fillStyle = col;
+        x.beginPath();
+        x.arc(m, m, rad * m, 0, TAU);
+        x.fill();
+    };
+    for (const [rad, col] of [[1, '#c89a5a'], [0.93, '#5e2f52'], [0.7, '#b98848'], [0.67, '#7a3d5e'], [0.36, '#c89a5a'], [0.33, '#4a2a52']]) ring(rad, col);
+    const star = (cx, cy, ro, col) => {
+        x.fillStyle = col;
+        x.beginPath();
+        for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * TAU - Math.PI / 2, rr = i % 2 ? ro * 0.42 : ro;
+            x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr);
+        }
+        x.fill();
+    };
+    for (let k = 0; k < 12; k++) star(m + Math.cos((k / 12) * TAU) * m * 0.815, m + Math.sin((k / 12) * TAU) * m * 0.815, k % 2 ? 22 : 30, k % 2 ? '#e8cf9a' : '#d9a85a');
+    for (let k = 0; k < 8; k++) star(m + Math.cos((k / 8) * TAU + 0.4) * m * 0.51, m + Math.sin((k / 8) * TAU + 0.4) * m * 0.51, 18, '#e8cf9a');
+    star(m, m, 66, '#d9a85a');
+    star(m, m, 34, '#7a3d5e');
+    // the weave
+    x.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+    x.lineWidth = 1;
+    for (let k = 6; k < m; k += 5) {
+        x.beginPath();
+        x.arc(m, m, k, 0, TAU);
+        x.stroke();
+    }
+    return toTexture(c);
+}
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const LOFT_THINGS = new Set(['bed', 'computer', 'flute', 'cat', 'window']);
 
 export class Hut {
     /** @param {object} env { renderer, ui, mats, camera, quality, tv (channels), onChannel, titles (the game list, for the handheld) } */
@@ -271,12 +349,11 @@ export class Hut {
         this.up = 0;            // 0 .. 1 as you climb
         this.mats = { ...env.mats };
         this.mats.plaster = new THREE.MeshStandardMaterial({ color: 0xd9c9ae, roughness: 0.95 });
-        this.mats.rug = new THREE.MeshStandardMaterial({ color: 0x5a2f4a, roughness: 1 });
+        this.mats.rug = new THREE.MeshStandardMaterial({ map: rugTexture(), roughness: 1 });
         this.mats.rugEdge = new THREE.MeshStandardMaterial({ color: 0xc89a5a, roughness: 1 });
         this.mats.paper = new THREE.MeshStandardMaterial({ color: 0xe9dfc6, roughness: 0.9 });
-        this.mats.window = new THREE.MeshStandardMaterial({ color: 0x0b1020, emissive: 0x8fb4ff, emissiveIntensity: 0.9, roughness: 0.3 });
+        this.mats.window = new THREE.MeshBasicMaterial({ map: viewTexture() });   // tinted by the hour: see _daylight
         this.mats.lamp = new THREE.MeshStandardMaterial({ color: 0x302010, emissive: 0xffc070, emissiveIntensity: 2.2, roughness: 0.4 });
-        this.mats.glassBall = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transmission: 0, transparent: true, opacity: 0.18, roughness: 0.04, metalness: 0, clearcoat: 1, depthWrite: false });
 
         const batch = new Batch();
         this._shell(batch);
@@ -293,7 +370,13 @@ export class Hut {
         this.handheld = new HutConsole({ scene: this.scene, mats: this.mats, renderer: env.renderer, titles: env.titles, x: DESK.x - 0.3, y: DESK.h + 0.035, z: DESK.z + 0.24, yaw: 0.22 });
         if (env.tv?.length) {
             // the television on its cabinet, between the desk and the bookshelf, facing the room
-            this.tv = new HutTV({ renderer: env.renderer, scene: this.scene, camera: env.camera, mats: this.mats, quality: env.quality, channels: env.tv, onChannel: env.onChannel, x: 1.85, z: -R_Z + 0.38, ry: -0.12 });
+            this.tv = new HutTV({ renderer: env.renderer, scene: this.scene, camera: env.camera, mats: this.mats, quality: env.quality, channels: env.tv, onChannel: (...a) => {
+                env.onChannel?.(...a);
+                this._crackle();
+                // the words on the tube are small: say them again where there is no pointer to ask with, or nothing to see
+                const ch = a[0], live = ch.ready();
+                if (!live || matchMedia('(pointer: coarse)').matches) env.ui?.hint(live ? `${ch.name} · ${ch.sub}` : `${ch.name} · no signal yet · ${ch.hint}`, 4500);
+            }, x: 1.85, z: -R_Z + 0.38, ry: -0.12 });
             this._collide(1.85, -R_Z + 0.38, 0.95, 0.5);
         }
         this._grid();
@@ -336,10 +419,161 @@ export class Hut {
                 env.ui?.zone('The Loft', `Under the rafters · ${stainedGlass().name} in the window`, '#ffc27a');
                 if (!this.loftHinted) {
                     this.loftHinted = true;
-                    setTimeout(() => env.ui?.hint('The loft · click the bed to sleep the night away, the old computer to sit down at it, or the flute to play · the twinkle lights come on as it gets dark', 9000), 1400);
+                    const tap = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
+                    setTimeout(() => this.active && this.level && !this.busy && env.ui?.hint(`The loft · ${tap} the bed to sleep the night away, the old computer to sit down at it, or the flute to play · the twinkle lights come on as it gets dark`, 9000), 1400);
                 }
             } else stainedGlass().next();
         };
+        this._input();
+    }
+
+    // ------------------------------------------------------------ coming and going
+
+    /** You are in the hut now, on the ground floor, whichever way you left it last time. */
+    enter() {
+        this.active = true;
+        this.level = this.up = 0;
+    }
+
+    /** You have gone (by the door, the train, or the dragonfly, even half way through a tune or a nap): put everything down. */
+    leave() {
+        this.active = false;
+        this.loft.leave();
+        this.setHover(null);
+        this._roar(0);
+    }
+
+    /** Something in the room was clicked. Returns true if the hut dealt with it itself (the trips are main.js's). */
+    use(h) {
+        const audio = this.env.audio;
+        if (h?.type === 'fire') {
+            this.fireplace.stir();
+            for (let k = 0; k < 9; k++) this._snap(k * 0.05 + Math.random() * 0.06, 0.1);
+            this.env.ui?.hint(this.stirred ? 'Sparks race up the chimney.' : 'You stir the logs with the poker, and the fire wakes up.', 3500);
+            this.stirred = true;
+            return true;
+        }
+        if (!LOFT_THINGS.has(h?.type)) return false;
+        audio?.click();
+        this.loft.activate(h.type);
+        return true;
+    }
+
+    /** What a thing is, and what clicking it does: [name, what happens]. */
+    _name(type) {
+        const L = this.loft, time = this.env.sky?.time ?? 0.5;
+        switch (type) {
+            case 'orb': return ['The glass sphere', 'fall into the galaxy inside'];
+            case 'ticket': return ['A train ticket', 'ride the Violet Line'];
+            case 'navigator': return ['Navigator', 'explore how every game is made'];
+            case 'papers': return ['Old papers', 'read the maintenance log'];
+            case 'console': return ['Pocket Garden', 'every game on a handheld'];
+            case 'tv': return [`Channel ${this.tv.index + 2} · ${this.tv.channel.name}`, this.tv.side < 0 ? '◀ back a channel' : 'next channel ▶'];
+            case 'fire': return ['The fire', 'stir the logs'];
+            case 'door': return ['The door', 'back out to the garden'];
+            case 'stairs': return ['The stair', this.level ? 'down to the room' : 'up to the loft'];
+            case 'bed': return ['The bed', time > 0.7 || time < 0.21 ? 'sleep until morning' : 'nap until the stars come out'];
+            case 'computer': return ['The old computer', 'survey the island'];
+            case 'flute': return ['The wooden flute', `play it · ${L.known()} of ${L.songs} songs known`];
+            case 'cat': return ['The cat', 'say hello'];
+            case 'window': return [L.glass.name, 'the window today'];
+            default: return null;
+        }
+    }
+
+    /** The keyboard can use the room too: Enter takes whatever you are facing. */
+    _input() {
+        addEventListener('pointermove', (e) => {
+            if (e.pointerType === 'mouse') this.keyed = false;
+        });
+        addEventListener('keydown', (e) => {
+            if (!this.active || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this._free() || e.target.closest?.('input, textarea, select, button, a')) return;
+            if (e.key !== 'Enter') {
+                if (/^(arrow|[wasdqe]$)/i.test(e.key)) this.keyed = true;
+                return;
+            }
+            const type = this.facing()?.type;
+            if (!type) return;
+            e.preventDefault();
+            if (type === 'tv') this.tv.side = 1;
+            this.forced = { type, t: 0 };
+            this.env.controls.onTap?.(innerWidth / 2, innerHeight / 2, 'mouse');
+            this.forced = null;
+        });
+    }
+
+    _free() {
+        return !this.busy && this.env.controls?.enabled && !this.env.ui?.blocking && !this.away;
+    }
+
+    /** The thing nearest the middle of your view, within a step or two. */
+    facing() {
+        const c = this.env.controls, p = c.pos;
+        const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
+        let best = null, score = 0.62;
+        for (const m of this._targets()) {
+            this._v ??= new THREE.Vector3();
+            const at = m.getWorldPosition(this._v), dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1e-3;
+            if (d > 3) continue;
+            const off = Math.acos(Math.min(1, (dx * fx + dz * fz) / d)) + d * 0.08;
+            if (off < score) {
+                score = off;
+                best = { type: this._kind(m), x: at.x, y: at.y, z: at.z };
+            }
+        }
+        return best;
+    }
+
+    /** Everything to click on the floor you are on. */
+    _targets() {
+        return this.level ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.fireHit, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
+    }
+
+    _kind(mesh) {
+        const k = mesh.userData.kind;
+        return k === 'hutExit' ? 'door' : k;
+    }
+
+    // ------------------------------------------------------------ sound
+
+    /** A log cracks, `after` seconds from now. */
+    _snap(after = 0, vol = 0.05) {
+        const a = this.env.audio;
+        if (!a?.ctx || a.muted) return;
+        a._noiseBurst(a.ctx.currentTime + after, 0.015 + Math.random() * 0.04, 1200 + Math.random() * 3200, 2.5, vol * (0.5 + Math.random()));
+    }
+
+    /** The television between channels. */
+    _crackle() {
+        const a = this.env.audio;
+        if (!a?.ctx || a.muted) return;
+        const t = a.ctx.currentTime;
+        a._noiseBurst(t, 0.4, 3600, 0.5, 0.05);
+        a._noiseBurst(t + 0.02, 0.06, 300, 3, 0.1);
+    }
+
+    /** The low breath of the fire, at volume `v`. It starts with the first sound and stops when you leave. */
+    _roar(v) {
+        const a = this.env.audio, r = this.roar;
+        if (!a?.ctx) return;
+        const t = a.ctx.currentTime;
+        if (!this.active) {
+            if (!r) return;
+            r.g.gain.setTargetAtTime(0, t, 0.12);
+            r.src.stop(t + 0.8);
+            this.roar = null;
+            return;
+        }
+        if (r) return void r.g.gain.setTargetAtTime(v, t, 0.3);
+        const src = a.ctx.createBufferSource(), lp = a.ctx.createBiquadFilter(), g = a.ctx.createGain();
+        src.buffer = a.noise;
+        src.loop = true;
+        lp.type = 'lowpass';
+        lp.frequency.value = 210;
+        g.gain.value = 0;
+        src.connect(lp).connect(g).connect(a.sfx);
+        src.start();
+        this.roar = { src, g };
     }
 
     /** Can you stand at (x, z) on the floor you are on? The stair belongs to both. */
@@ -372,10 +606,14 @@ export class Hut {
 
     /** What the ray points at: something to click, a door, or the floor. */
     pick(ray) {
+        if (this.forced) return this.forced;   // the keyboard chose it: see _input
         const L = this.level;
-        const list = L ? [...this.loft.pickables, ...this.loft.stairHits] : [this.orbHit, this.ticketHit, this.bookHit, this.papersHit, ...this.handheld.pickables, this.doorMesh, ...(this.tv?.pickables ?? []), ...this.loft.stairHits];
-        const hit = ray.intersectObjects(list, false)[0];
-        if (hit && hit.distance < 40) return { type: { orb: 'orb', ticket: 'ticket', navigator: 'navigator', tv: 'tv', papers: 'papers', console: 'console', stairs: 'stairs', bed: 'bed', computer: 'computer', flute: 'flute', cat: 'cat', window: 'window' }[hit.object.userData.kind] ?? 'door', t: hit.distance };
+        const hit = ray.intersectObjects(this._targets(), false)[0];
+        if (hit && hit.distance < 40) {
+            const type = this._kind(hit.object);
+            if (type === 'tv') this.tv.pointAt(hit.point);
+            return { type, t: hit.distance };
+        }
         const o = ray.ray.origin, d = ray.ray.direction;
         if (d.y >= -1e-4) return null;
         const y = L ? F2 : 0;
@@ -431,10 +669,9 @@ export class Hut {
         this._box(b, 'plaster', R_X - 0.6, CEIL, 0.12, -(R_X + 0.6) / 2, CEIL / 2, R_Z);
         this._box(b, 'plaster', R_X - 0.6, CEIL, 0.12, (R_X + 0.6) / 2, CEIL / 2, R_Z);
         this._box(b, 'plaster', 1.2, CEIL - 2.1, 0.12, 0, 2.1 + (CEIL - 2.1) / 2, R_Z);
-        this._box(b, 'darkWood', 1.0, 2.05, 0.1, 0, 1.025, R_Z + 0.02);
-        this._box(b, 'darkWood', 0.1, 2.2, 0.2, -0.65, 1.1, R_Z);
-        this._box(b, 'darkWood', 0.1, 2.2, 0.2, 0.65, 1.1, R_Z);
-        this._box(b, 'darkWood', 1.4, 0.12, 0.2, 0, 2.18, R_Z);
+        this._box(b, 'darkWood', 1.22, 2.13, 0.1, 0, 1.065, R_Z + 0.02);
+        for (const sx of [-1, 1]) this._box(b, 'darkWood', 0.14, 2.24, 0.2, sx * 0.65, 1.12, R_Z);
+        this._box(b, 'darkWood', 1.44, 0.17, 0.21, 0, 2.165, R_Z);
         this._box(b, 'brass', 0.06, 0.06, 0.1, 0.38, 1.0, R_Z - 0.08);
         // the ceiling, which is the loft's floor, with a hole for the stair
         const hw = R_X - HOLE.x0;
@@ -469,6 +706,8 @@ export class Hut {
         this.fireplace = buildFireplace({ batch: b, scene: this.scene, mats: this.mats, x: -R_X + 0.9, back: -R_Z + 0.06, left: -R_X + 0.06, ceil: CEIL });
         const fc = this.fireplace.collider;
         this._collide(fc.x, fc.z, fc.w, fc.d);
+        this.fireHit = this.fireplace.hit;
+        this.fireHit.userData.kind = 'fire';
     }
 
     _furniture(batch) {
@@ -485,6 +724,12 @@ export class Hut {
         // (the papers are their own mesh: see _papers)
         b.add('brass', new THREE.CylinderGeometry(0.05, 0.06, 0.03, 12), xf(dk.x + 0.65, dk.h + 0.055, dk.z - 0.05));
         b.add('paper', new THREE.CylinderGeometry(0.025, 0.025, 0.14, 10), xf(dk.x + 0.65, dk.h + 0.14, dk.z - 0.05));
+        this.candle = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6).scale(1, 2.1, 1), new THREE.MeshBasicMaterial({ color: 0xffc86a }));
+        this.candle.position.set(dk.x + 0.65, dk.h + 0.232, dk.z - 0.05);
+        const cg = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0xffb060, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.4 }));
+        cg.scale.set(0.22, 0.22, 1);
+        this.candle.add(cg);
+        this.scene.add(this.candle);
         // a stool at the desk
         b.add('wood', new THREE.CylinderGeometry(0.22, 0.22, 0.06, 16), xf(0.25, 0.5, -1.35));
         for (let k = 0; k < 3; k++) {
@@ -492,8 +737,8 @@ export class Hut {
             b.add('darkWood', new THREE.CylinderGeometry(0.025, 0.03, 0.5, 6), xf(0.25 + Math.cos(a) * 0.14, 0.25, -1.35 + Math.sin(a) * 0.14));
         }
         // a rug
-        b.add('rugEdge', new THREE.CylinderGeometry(1.3, 1.3, 0.015, 40), xf(0, 0.008, -0.2, 0, 1, 1, 0.75));
-        b.add('rug', new THREE.CylinderGeometry(1.15, 1.15, 0.02, 40), xf(0, 0.012, -0.2, 0, 1, 1, 0.75));
+        b.add('rugEdge', new THREE.CylinderGeometry(1.32, 1.32, 0.012, 48, 1, true), xf(0, 0.007, -0.2, 0, 1, 1, 0.75));
+        b.add('rug', new THREE.CircleGeometry(1.32, 48).rotateX(-Math.PI / 2), xf(0, 0.013, -0.2, 0, 1, 1, 0.75));
         // bookshelf on the right-hand wall, back toward the corner and clear of the window
         const sx = R_X - 0.3, sz = -1.8;
         this._box(b, 'darkWood', 0.4, 2.1, 0.06, sx, 1.05, sz - 0.9);
@@ -502,27 +747,44 @@ export class Hut {
         this._box(b, 'darkWood', 0.04, 2.1, 1.8, sx + 0.18, 1.05, sz);
         const r = rng('hut-books');
         const palette = [0x7a2a2a, 0x2a4a6a, 0x2f5a46, 0x8a6a2a, 0x4a2a5a, 0x6a4a3a];
+        palette.forEach((color, i) => (this.mats['book' + i] = new THREE.MeshStandardMaterial({ color, roughness: 0.8 })));
         for (let k = 0; k < 4; k++) {
             let z = sz - 0.82;
             while (z < sz + 0.8) {
                 const w = 0.05 + r() * 0.06, hh = 0.28 + r() * 0.14;
-                const book = new THREE.Mesh(new THREE.BoxGeometry(0.26, hh, w), new THREE.MeshStandardMaterial({ color: palette[Math.floor(r() * palette.length)], roughness: 0.8 }));
-                book.position.set(sx - 0.02, 0.17 + k * 0.48 + hh / 2, z + w / 2);
-                this.scene.add(book);
+                const deep = 0.24 + (hh * 97 % 1) * 0.05;   // not every spine lines up
+                this._box(b, 'book' + Math.floor(r() * palette.length), deep, hh, w, sx + 0.11 - deep / 2, 0.17 + k * 0.48 + hh / 2, z + w / 2);
                 z += w + 0.008;
                 if (r() < 0.07) z += 0.2;
             }
         }
         this._collide(sx, sz, 0.4, 1.9);
+        // an armchair drawn up to the fire, with a cushion and a throw over one arm
+        const ax = -2.35, az = 0.75, ay = 0.35, up = (lx, ly, lz, rx = 0) => xf(ax + lx * Math.cos(ay) + lz * Math.sin(ay), ly, az - lx * Math.sin(ay) + lz * Math.cos(ay), ay, 1, 1, 1, rx, 0);
+        this.mats.chair = new THREE.MeshStandardMaterial({ color: 0x3f6b58, roughness: 0.95 });
+        const part = (key, w, h, d, ...at) => b.add(key, new THREE.BoxGeometry(w, h, d), up(...at));
+        part('chair', 0.78, 0.22, 0.7, 0, 0.24, 0);
+        part('chair', 0.52, 0.13, 0.56, 0, 0.41, -0.05);
+        part('chair', 0.78, 0.72, 0.16, 0, 0.68, 0.32, 0.14);
+        b.add('chair', new THREE.CylinderGeometry(0.09, 0.09, 0.78, 14).rotateZ(Math.PI / 2), up(0, 1.03, 0.37));
+        for (const sx of [-1, 1]) {
+            part('chair', 0.14, 0.32, 0.66, sx * 0.32, 0.46, -0.02);
+            b.add('chair', new THREE.CylinderGeometry(0.085, 0.085, 0.68, 14).rotateX(Math.PI / 2), up(sx * 0.32, 0.62, -0.02));
+            for (const sz of [-1, 1]) b.add('darkWood', new THREE.CylinderGeometry(0.03, 0.02, 0.14, 8), up(sx * 0.32, 0.07, sz * 0.27));
+        }
+        b.add('mustard', new THREE.SphereGeometry(0.5, 14, 10), up(-0.04, 0.6, 0.17, 0.2).multiply(new THREE.Matrix4().makeScale(0.4, 0.36, 0.14)));
+        part('knit', 0.2, 0.012, 0.34, 0.32, 0.711, -0.02);
+        for (const sx of [-1, 1]) part('knit', 0.012, 0.2, 0.34, 0.32 + sx * 0.094, 0.615, -0.02);
+        this.colliders.push({ x: ax, z: az, r: 0.45 });
         // a potted plant and a trunk by the door
         b.add('bronze', new THREE.CylinderGeometry(0.16, 0.12, 0.28, 12), xf(-R_X + 0.4, 0.14, R_Z - 0.45));
         this._box(b, 'darkWood', 0.9, 0.45, 0.5, -1.9, 0.225, R_Z - 0.4);
         this._box(b, 'iron', 0.92, 0.05, 0.52, -1.9, 0.3, R_Z - 0.4);
         this._collide(-1.9, R_Z - 0.4, 0.9, 0.5);
-        const leafGeo = new THREE.SphereGeometry(0.12, 8, 6).scale(0.5, 1.3, 0.3);
-        for (let k = 0; k < 9; k++) {
-            const a = (k / 9) * TAU;
-            b.add('hedge', leafGeo, xf(-R_X + 0.4 + Math.cos(a) * 0.1, 0.55, R_Z - 0.45 + Math.sin(a) * 0.1, -a, 1, 1.2, 1, 0.5, 0));
+        const leafGeo = new THREE.SphereGeometry(0.15, 8, 6).scale(0.3, 1.5, 0.16);
+        for (let k = 0; k < 16; k++) {
+            const a = (k / 8) * TAU + (k > 7 ? 0.4 : 0), tall = k > 7 ? 1.15 : 0.95, out = k > 7 ? 0.07 : 0.14;
+            b.add('hedge', leafGeo, xf(-R_X + 0.4 + Math.sin(a) * out, 0.3 + tall * 0.24, R_Z - 0.45 + Math.cos(a) * out, a, 1, tall, 1, k > 7 ? 0.25 : 0.7, 0));
         }
     }
 
@@ -537,12 +799,11 @@ export class Hut {
         lamp.position.set(0, CEIL - 0.6, -0.4);
         this.scene.add(lamp);
         this.lamp = lamp;
-        this.moons = [[-(R_X - 0.7), 0.3], [-1.9, R_Z - 0.7]].map(([x, z]) => {
-            const m = new THREE.PointLight(0x9bb8ff, 2.5, 5, 2);
-            m.position.set(x, 1.6, z);
-            this.scene.add(m);
-            return m;
-        });
+        // (one light does for both windows, in the corner between them)
+        this.dayLight = new THREE.PointLight(0x9bb8ff, 2.5, 6, 1.6);
+        this.dayLight.position.set(-1.9, 1.9, 1.7);
+        this.scene.add(this.dayLight);
+        this.skyTints = { night: new THREE.Color(0x3c5288), day: new THREE.Color(0xeaf4ff), dusk: new THREE.Color(0xffa870), moon: new THREE.Color(0x8aa8f0), sun: new THREE.Color(0xfff0d8) };
         this.ambient = new THREE.AmbientLight(0x5a4a40, 0.5);
         this.scene.add(this.ambient);
     }
@@ -559,18 +820,18 @@ export class Hut {
         core.position.copy(this.orbPos);
         this.orbCore = core;
         // glass shell, and a generous invisible target so it is easy to click
-        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.132, 40, 28), this.mats.glassBall);
+        const shell = new THREE.Mesh(new THREE.SphereGeometry(0.132, 40, 28), new THREE.ShaderMaterial({ vertexShader: ORB_VERT, fragmentShader: GLASS_FRAG, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
         shell.position.copy(this.orbPos);
-        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
+        const hit = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
         hit.position.copy(this.orbPos);
         hit.userData.kind = 'orb';
         this.orbHit = hit;
         const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0xb48cff, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.3 }));
         halo.scale.set(1.0, 1.0, 1);
-        halo.position.copy(this.orbPos);
+        halo.position.copy(this.orbPos).z -= 0.15;   // behind the glass, so it never washes out the galaxy
         this.halo = halo;
-        const light = new THREE.PointLight(0xb48cff, 3.5, 5, 2);
-        light.position.copy(this.orbPos).add(new THREE.Vector3(0, 0.15, 0.15));
+        const light = new THREE.PointLight(0xb48cff, 1.5, 5, 2);
+        light.position.copy(this.orbPos).add(new THREE.Vector3(0, 0.34, 0.3));
         this.orbLight = light;
         this.scene.add(core, shell, hit, halo, light);
     }
@@ -801,8 +1062,25 @@ export class Hut {
         return this._door;
     }
 
-    /** `type` is what the pointer is over (see pick), or null. */
-    setHover(type = null) {
+    /** `type` is what the pointer is over (see pick), or null, and `at` where the pointer is on the screen. */
+    setHover(type = null, at = null) {
+        let key = false;
+        if (this.active && this.keyed && this._free()) {
+            // walking with the keys: what you face is what you would use
+            const f = this.facing();
+            type = f?.type ?? null;
+            if (f) {
+                const v = this._v.set(f.x, f.y, f.z).project(this.env.camera);
+                at = { x: Math.max(120, Math.min(innerWidth - 120, (v.x * 0.5 + 0.5) * innerWidth)), y: Math.max(90, Math.min(innerHeight - 150, (-v.y * 0.5 + 0.5) * innerHeight)) };
+                key = true;
+            }
+        }
+        if (at && type === 'tv') {
+            // above the set, so the tag never covers the picture
+            const v = (this._v ??= new THREE.Vector3()).copy(this.tv.screenWorld).setY(1.12).project(this.env.camera);
+            at = { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, above: true };
+        }
+        this._label(at && this._name(type), at, key);
         this.hoverTarget = type === 'orb' ? 1 : 0;
         this.handheld.setHover(type === 'console');
         this.bookHovered = type === 'navigator';
@@ -810,6 +1088,36 @@ export class Hut {
         this.papersTarget = type === 'papers' ? 1 : 0;
         this.tv?.setHover(type === 'tv');
         this.loft.setHover(type);
+    }
+
+    /** A little tag by the pointer (or by what you are facing): what this is and what it does. */
+    _label(name, at, key) {
+        let el = this.labelEl;
+        if (!name) {
+            if (el) el.hidden = true;
+            return;
+        }
+        if (!el) {
+            el = this.labelEl = Object.assign(document.createElement('div'), { id: 'hut-label', className: 'hut-label' });
+            el.setAttribute('role', 'status');
+            document.body.appendChild(el);
+        }
+        const text = name.join('|') + key;
+        if (el.dataset.text !== text) {
+            el.dataset.text = text;
+            el.innerHTML = `<b>${esc(name[0])}</b><span>${key ? '<kbd>Enter</kbd> ' : ''}${esc(name[1])}</span>`;
+        }
+        el.hidden = false;
+        const w = el.offsetWidth, x = Math.max(8, Math.min(innerWidth - w - 8, key || at.above ? at.x - w / 2 : at.x + 18)), y = Math.max(8, Math.min(innerHeight - el.offsetHeight - 8, at.y + (at.above ? -el.offsetHeight - 8 : key ? 60 : 16)));
+        el.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+    }
+
+    /** The view and the light at the windows follow the garden's sky. */
+    _daylight(day, night, down) {
+        const s = this.skyTints, dusk = Math.max(0, 1 - Math.abs(day - 0.45) / 0.4) * (1 - night * 0.7);
+        this.mats.window.color.copy(s.night).lerp(s.day, day).lerp(s.dusk, dusk * 0.55);
+        this.dayLight.color.copy(s.moon).lerp(s.sun, day).lerp(s.dusk, dusk * 0.5);
+        this.dayLight.intensity = lerp(2, 4.5, day) * down;
     }
 
     /** Which floor you are on: changes only on the stair, past its halfway step. */
@@ -826,15 +1134,16 @@ export class Hut {
 
     /** `away` is true while the room isn't on screen (falling through the sphere). */
     update(dt, t, away = false) {
+        this.away = away;
         this._level();
         const sky = this.env.sky?.state;
         this.loft.update(dt, t, { night: sky?.night ?? 0.5, day: sky?.day ?? 0.5, up: this.up });
         // the room's own lights step back while you are upstairs, so they don't light the loft from below
         const down = 1 - this.up * 0.75;
-        for (const m of this.moons) m.intensity = 2.5 * down;
+        this._daylight(sky?.day ?? 0.5, sky?.night ?? 0.5, down);
         this.tv?.update(dt, t, this.env.camera, away);
         this.handheld.update(dt, t, away);
-        this.book.position.y = THREE.MathUtils.damp(this.book.position.y, DESK.h + 0.035 + (this.bookHovered ? 0.03 : 0), 10, dt);
+        this.book.position.y = damp(this.book.position.y, DESK.h + 0.035 + (this.bookHovered ? 0.03 : 0), 10, dt);
         this.time = t;
         this.hover += ((this.hoverTarget || 0) - this.hover) * Math.min(1, dt * 8);
         this.orbUniforms.uTime.value = t;
@@ -848,11 +1157,21 @@ export class Hut {
         this.papersTop.rotation.z = this.papersHover * 0.05;
         const bob = Math.sin(t * 1.2) * 0.004;
         this.orbCore.position.y = this.orbPos.y + bob;
-        this.halo.material.opacity = 0.26 + 0.08 * Math.sin(t * 1.7) + this.hover * 0.2;
-        const s = 0.9 + this.hover * 0.25 + Math.sin(t * 1.7) * 0.04;
+        this.halo.material.opacity = 0.2 + 0.06 * Math.sin(t * 1.7) + this.hover * 0.2;
+        const s = 0.85 + this.hover * 0.25 + Math.sin(t * 1.7) * 0.04;
         this.halo.scale.set(s, s, 1);
-        this.orbLight.intensity = 3 + Math.sin(t * 1.7) * 0.8 + this.hover * 2;
-        this.fireplace.update(dt, t);
+        this.orbLight.intensity = 1.4 + Math.sin(t * 1.7) * 0.3 + this.hover * 1.2;
+        this.fireplace.update(dt, calm.matches ? t * 0.35 : t);
+        this.candle.scale.y = 0.95 + 0.12 * Math.sin(t * 9.1) * Math.sin(t * 5.3);
+        // the fire's voice: a low breath, and a crack now and then, softer from across the room and upstairs
+        const p = this.env.controls?.pos, f = this.fireHit.position;
+        const near = away || !p ? 0 : (1 / (1 + Math.hypot(p.x - f.x, p.z - f.z) * 0.45)) * (1 - this.up * 0.75);
+        this._roar(near * 0.3);
+        this.snapT = (this.snapT ?? 1) - dt;
+        if (this.snapT <= 0) {
+            this.snapT = 0.12 + Math.random() ** 2 * 1.8;
+            if (near) this._snap(0, near * 0.07);
+        }
         this.lamp.intensity = (9 + Math.sin(t * 2.1) * 0.25) * down;
     }
 }

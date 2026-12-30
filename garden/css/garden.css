@@ -1823,6 +1823,26 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 
 /* ------------------------------------------------------------------ the Hut's loft */
 
+/* what the thing under the pointer is, and what it does */
+.hut-label {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 8;
+    display: grid;
+    gap: 1px;
+    max-width: 240px;
+    padding: 6px 12px 7px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 220, 160, 0.35);
+    background: rgba(30, 19, 12, 0.88);
+    color: #f6e7c8;
+    pointer-events: none;
+}
+.hut-label[hidden] { display: none; }
+.hut-label b { font: 600 0.95rem var(--display); color: #ffd99a; }
+.hut-label span { font: 500 0.85rem var(--sans); color: #ead7b4; }
+
 /* the wooden flute: a songbook panel at the foot of the screen, the loft still showing above */
 .flute-overlay {
     position: fixed;
@@ -1895,6 +1915,9 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .fl-msg { min-height: 1.4em; margin: 6px 2px 8px; font-size: 0.9rem; color: #f0d9b0; text-align: center; }
 .fl-msg kbd, .fl-hole kbd { font: 600 0.75em ui-monospace, monospace; padding: 1px 5px; border-radius: 4px; background: rgba(255, 240, 210, 0.15); border: 1px solid rgba(255, 240, 210, 0.3); }
 .fl-red { color: #ff8a80; }
+.fl-count { margin-left: 6px; font: 500 0.78rem var(--sans); }
+.fl-book li.known b::before { content: "✓ "; color: #3f7a3a; }
+.flute-overlay:focus { outline: none; }
 /* the flute itself: a wooden tube with eight holes */
 .fl-flute {
     position: relative;
@@ -1939,6 +1962,8 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .fl-hole kbd { position: absolute; bottom: -2px; font-size: 0.68rem; color: #3a1e0a; background: rgba(255, 240, 210, 0.55); border-color: rgba(60, 30, 10, 0.3); }
 .fl-hole:hover i, .fl-hole:focus-visible i { box-shadow: 0 0 0 3px var(--c); }
 .fl-hole:focus-visible { outline: none; }
+.fl-hole.next i { box-shadow: 0 0 0 4px var(--c), 0 0 16px 4px var(--c); animation: fl-next 0.9s ease-in-out infinite alternate; }
+@keyframes fl-next { to { box-shadow: 0 0 0 2px var(--c), 0 0 6px 1px var(--c); } }
 .fl-hole.on i { transform: scale(0.88); background: radial-gradient(circle at 50% 40%, var(--c) 30%, #3a1e0a 72%, #b07a46 76%); box-shadow: 0 0 18px 4px var(--c); }
 @media (max-width: 560px) {
     .fl-head h2 { font-size: 0.95rem; }
@@ -2049,10 +2074,11 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .loft-sleep.show .ls-z span:nth-child(3) { animation-delay: 0.8s; font-size: 1.5em; }
 @keyframes ls-z { 0% { opacity: 0; transform: translate(0, 10px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -26px); } }
 .ls-text { margin: 0; font-size: 1.25rem; }
+.ls-skip { margin: 10px 0 0; font: 500 0.85rem var(--sans); opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
     .herc-glass canvas { animation: none; }
     .loft-sleep.show .ls-z span { animation: none; opacity: 1; }
-    .flute-overlay.fl-glow .fl-panel { animation: none; }
+    .flute-overlay.fl-glow .fl-panel, .fl-hole.next i { animation: none; }
 }
 
 /* ------------------------------------------------------------ the dragonfly companion */

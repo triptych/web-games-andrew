@@ -1185,13 +1185,14 @@ async function boot() {
         if (trip.phase === 'fall') {
             trip.t += dt;
             const k = Math.min(1, trip.t / FALL);
-            const e = k * k * (1.4 - 0.4 * k);   // slow start, quick finish
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // then turn to it, and let the flash do the rest
+            const e = calm ? 0 : k * k * (1.4 - 0.4 * k);   // slow start, quick finish
             tmpV.copy(trip.from).lerp(hut.orbPos, e);
             camera.position.copy(tmpV);
             // turn to face the sphere early, then keep it dead ahead
             tmpQ.setFromRotationMatrix(tmpM.lookAt(trip.from, hut.orbPos, camera.up));
             camera.quaternion.copy(trip.fromQ).slerp(tmpQ, smoothstep(0, 0.45, k));
-            camera.fov = baseFov() + smoothstep(0.5, 1, k) * 70;
+            camera.fov = baseFov() + (calm ? 0 : smoothstep(0.5, 1, k) * 70);
             camera.updateProjectionMatrix();
             if (!trip.flashed && k > 0.8) {
                 trip.flashed = true;
@@ -1206,7 +1207,7 @@ async function boot() {
                 trip.phase = 'in';
                 trip.age = 0;
                 setTimeout(() => ui.flash(false), 120);
-                ui.hint('Click or press Esc to return to the hut', 7000);
+                ui.hint(matchMedia('(pointer: coarse)').matches ? 'Drag to look around · tap to return to the hut' : 'Move the pointer to look around · click or press Esc to return to the hut', 7000);
             }
         } else {
             trip.age += dt;
@@ -1217,7 +1218,12 @@ async function boot() {
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && trip) leaveTrip();
     });
-    canvas.addEventListener('pointerup', () => leaveTrip());
+    // a click or a tap comes back out of the sphere; a drag is only you looking round
+    let tripDown = null;
+    canvas.addEventListener('pointerdown', (e) => (tripDown = { x: e.clientX, y: e.clientY }));
+    canvas.addEventListener('pointerup', (e) => {
+        if (!tripDown || Math.hypot(e.clientX - tripDown.x, e.clientY - tripDown.y) < 12) leaveTrip();
+    });
     canvas.addEventListener('pointermove', (e) => {
         look.x = (e.clientX / innerWidth) * 2 - 1;
         look.y = (e.clientY / innerHeight) * 2 - 1;
@@ -1475,6 +1481,8 @@ async function boot() {
         if (roomKind === 'rocket' && (!on || kind !== 'rocket')) rocket.leave();
         if (roomKind === 'foundry' && (!on || kind !== 'foundry')) foundry.leave();
         if (roomKind === 'works') works.leave(); // (a ride in its lift ends here too)
+        if (roomKind === 'hut' && (!on || kind !== 'hut')) hut.leave(); // (so do the flute, the computer and a sleep)
+        if (on && kind === 'hut') hut.enter();
         below = on;
         roomKind = on ? kind : null;
         const room = kind === 'hut' ? hut : kind === 'subway' ? subway : kind === 'mine' ? mine : kind === 'tower' ? tower : kind === 'arcade' ? arcade : kind === 'forest' ? forest : kind === 'city' ? city : kind === 'well' ? grotto : kind === 'rocket' ? rocket : kind === 'foundry' ? foundry : works;
@@ -1615,7 +1623,7 @@ async function boot() {
                 zoneKey = 'hut';
                 if (!hutHintShown) {
                     hutHintShown = true;
-                    setTimeout(() => ui.hint('Click the glowing sphere on the desk · a stair by the door climbs to the loft · walk back into the door to leave', 9000), 1200);
+                    setTimeout(() => roomKind === 'hut' && ui.hint(`${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the glowing sphere on the desk · a stair by the door climbs to the loft · walk back into the door to leave`, 9000), 1200);
                 }
             } else if (down) {
                 ensureWorks();
@@ -2023,11 +2031,7 @@ async function boot() {
         if (below) {
             if (roomKind === 'hut' && hut.busy) return;
             const h = pickBelow(x, y);
-            if (roomKind === 'hut' && ['bed', 'computer', 'flute', 'cat', 'window'].includes(h?.type)) {
-                audio.click();
-                hut.loft.activate(h.type);
-                return;
-            }
+            if (roomKind === 'hut' && hut.use(h)) return;
             if (h?.type === 'stairs') {
                 audio.click();
                 controls.walkTo(hut.stairRoute());
@@ -2248,7 +2252,7 @@ async function boot() {
         if (below && roomKind === 'well') return audio.step(grotto.stepSurface());
         if (below && roomKind === 'rocket') return audio.step(rocket.stepSurface());
         if (below && roomKind === 'foundry') return audio.step(foundry.stepSurface());
-        if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : 'metal');
+        if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : roomKind === 'hut' ? 'wood' : 'metal');
         const p = controls.pos;
         const surface = world.onDeck(p.x, p.z) ? 'wood' : world.paved(p.x, p.z) ? 'stone' : 'grass';
         audio.step(surface);
@@ -2558,7 +2562,7 @@ async function boot() {
             // the pointer shows a hand over the sphere and the door
             if (entered && !intro && !trip && !hut.busy && mouse && !ui.blocking && !controls.look?.moved) {
                 const h = pickBelow(mouse.x, mouse.y);
-                hut.setHover(h?.type);
+                hut.setHover(h?.type, mouse);
                 document.body.classList.toggle('can-hover-pick', !!h && h.type !== 'ground');
             } else {
                 hut.setHover(null);
@@ -2566,7 +2570,7 @@ async function boot() {
             }
             if (!orbHintShown && entered && !trip && !hut.level && Math.hypot(controls.pos.x - hut.orbPos.x, controls.pos.z - hut.orbPos.z) < 2.2) {
                 orbHintShown = true;
-                ui.hint('Click the teal book to open Navigator · On the desk: a glass sphere, a train ticket, old papers and a Pocket Garden handheld · Click the old television to change the channel', 8000);
+                ui.hint(`${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything on the desk: old papers, a Pocket Garden handheld, the glass sphere, a train ticket, the teal Navigator book · or the old television, to change the channel`, 8000);
             }
         } else if (below && roomKind === 'tower') {
             if (scoping) scopeUpdate(dt, t);

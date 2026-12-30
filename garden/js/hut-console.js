@@ -355,8 +355,7 @@ export class HutConsole {
         // a soft mint glow off the screen, brighter when the pointer is on it
         this.glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowSprite(), color: 0x7dffb8, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.05 }));
         this.glow.scale.set(0.16, 0.16, 1);
-        this.light = new THREE.PointLight(0x7dffb8, 0.15, 0.8, 2);
-        holder.add(this.glow, this.light);
+        holder.add(this.glow);
 
         // a generous invisible target round the whole device
         this.hit = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), new THREE.MeshBasicMaterial({ visible: false }));
@@ -375,7 +374,6 @@ export class HutConsole {
         this.holder.worldToLocal(c);
         const n = new THREE.Vector3(0, Math.sin(this.lean), Math.cos(this.lean)).multiplyScalar(0.03);
         this.glow.position.copy(c).add(n);
-        this.light.position.copy(c).add(n.multiplyScalar(3));
         this.hit.position.copy(this.device.position);
     }
 
@@ -484,6 +482,5 @@ export class HutConsole {
         this.screen.material.color.setScalar(0.69 + this.hover * 0.12 + this.press * 0.6);
         this.glow.material.opacity = 0.04 + 0.015 * Math.sin(t * 2.2) + this.hover * 0.1 + this.press * 0.4;
         this.glow.scale.setScalar(0.16 + this.hover * 0.06 + this.press * 0.2);
-        this.light.intensity = 0.15 + this.hover * 0.3 + this.press * 1.5;
     }
 }

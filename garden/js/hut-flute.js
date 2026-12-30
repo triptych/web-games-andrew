@@ -4,7 +4,8 @@
 // every note you play lands as a coloured gem. The songbook has five tunes of
 // the loft's own to listen to and learn, and each one does something when you
 // play it yourself (the twinkle lights dance, the window changes its picture,
-// fireflies come out, the cat purrs, the hours turn). Press Record, play, and
+// fireflies come out, the cat purrs, the hours turn). The book ticks off the ones
+// you know, and when you know all five the loft plays along. Press Record, play, and
 // press it again to keep a tune of your own; your tunes stay in this browser.
 //
 // The flute is synthesised with Web Audio: a triangle and a soft octave sine,
@@ -51,6 +52,12 @@ export const SONGS = [
 
 const freq = (midi) => 440 * Math.pow(2, (midi - 69) / 12);
 
+/** The songs you have played yourself, remembered in this browser. */
+export const knownSongs = () => {
+    const k = store.get('fluteKnown', []);
+    return SONGS.filter((s) => Array.isArray(k) && k.includes(s.id)).map((s) => s.id);
+};
+
 /** The flute's voice. Shares the garden's audio context and its effects bus when there is one. */
 export class FluteSynth {
     constructor(audio) {
@@ -89,7 +96,7 @@ export class FluteSynth {
         const c = this._ctx();
         if (!c) return id;
         this.off(id);
-        const { ctx, out } = c;
+        const { ctx } = c, out = this.bus ?? c.out;
         const t = Math.max(ctx.currentTime, when || 0) + 0.005;
         const f = freq(NOTES[hole].midi);
         const env = ctx.createGain();
@@ -156,14 +163,28 @@ export class FluteSynth {
     playSong(song, vol = 0.7) {
         const c = this._ctx();
         if (!c) return 0;
+        this.stopSong();
         const beat = 60 / song.tempo;
         let t = c.ctx.currentTime + 0.1;
+        // on a fader of its own, so it can be hushed half way
+        const fader = this.songOut = this.bus = c.ctx.createGain();
+        fader.connect(c.out);
         song.notes.forEach(([n, b], i) => {
             const id = this.on(n, 'song' + i, vol, t);
             this.off(id, t + b * beat * 0.92);
             t += b * beat;
         });
+        this.bus = null;
         return t - c.ctx.currentTime;
+    }
+
+    /** Hush a song that is playing itself. */
+    stopSong() {
+        const g = this.songOut;
+        if (!g) return;
+        this.songOut = null;
+        g.gain.setTargetAtTime(0, g.context.currentTime, 0.12);
+        setTimeout(() => g.disconnect(), 900);
     }
 
     /** A soft rising sparkle: you played a song the loft knows. */
@@ -196,9 +217,12 @@ export class FluteUI {
      * @param {object} o
      * @param {FluteSynth} o.synth
      * @param {(song) => void} o.onSong  you played one of the loft's songs yourself
+     * @param {() => void} o.onAll       now you know all of them
      * @param {() => void} o.onClose
      */
-    constructor({ synth, audio, onSong, onClose }) {
+    constructor({ synth, audio, onSong, onAll, onClose }) {
+        this.onAll = onAll;
+        this.known = new Set(knownSongs());
         this.synth = synth;
         this.audio = audio;
         this.onSong = onSong;
@@ -228,6 +252,7 @@ export class FluteUI {
         el.hidden = true;
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', 'The wooden flute');
+        el.tabIndex = -1;
         el.innerHTML = `
             <div class="fl-panel">
                 <header class="fl-head">
@@ -239,7 +264,7 @@ export class FluteUI {
                     </div>
                 </header>
                 <div class="fl-book" hidden>
-                    <h3>Songs of the loft</h3>
+                    <h3>Songs of the loft <small class="fl-count"></small></h3>
                     <ul class="fl-songs"></ul>
                     <h3>Your tunes</h3>
                     <ul class="fl-mine"></ul>
@@ -259,12 +284,19 @@ export class FluteUI {
         this.bookEl = el.querySelector('.fl-book');
         this.holes = [...el.querySelectorAll('.fl-hole')];
         el.querySelector('.fl-songs').innerHTML = SONGS.map((s) => `
-            <li><div><b>${esc(s.name)}</b><small>${esc(s.effect)}</small></div>
+            <li data-song="${s.id}"><div><b>${esc(s.name)}</b><small>${esc(s.effect)}</small></div>
             <span><button class="fl-btn sm" data-listen="${s.id}">▶ Listen</button><button class="fl-btn sm" data-learn="${s.id}">✎ Learn</button></span></li>`).join('');
+        this._renderKnown();
         this._renderMine();
         el.addEventListener('click', (e) => {
             const b = e.target.closest('button');
             if (!b) return;
+            // a hole pressed from the keyboard (Tab to it, then Space or Enter) plays a short note
+            if (b.dataset.n !== undefined && !e.detail) {
+                this._press('tab', +b.dataset.n);
+                this.timers.push(setTimeout(() => this._release('tab'), 260));
+                return;
+            }
             const act = b.dataset.act;
             if (act === 'close') this.close();
             else if (act === 'book') this.toggleBook();
@@ -305,6 +337,12 @@ export class FluteUI {
         });
     }
 
+    /** Tick off the songs you know. */
+    _renderKnown() {
+        for (const li of this.el.querySelectorAll('[data-song]')) li.classList.toggle('known', this.known.has(li.dataset.song));
+        this.el.querySelector('.fl-count').textContent = `${this.known.size} of ${SONGS.length} known`;
+    }
+
     _renderMine() {
         const ul = this.el.querySelector('.fl-mine');
         ul.innerHTML = this.mine.map((s, i) => `
@@ -317,11 +355,17 @@ export class FluteUI {
         if (this.open) return;
         this.open = true;
         this.el.hidden = false;
+        // a narrow screen gets a shorter staff, so the gems stay big enough to read
+        this.canvas.width = this.el.clientWidth < 560 ? 480 : 960;
+        this.canvas.style.aspectRatio = `${this.canvas.width} / 150`;
+        this.el.focus({ preventScroll: true });
         this.mode = 'free';
         this.learn = null;
         this.trail = [];
         this.history = [];
-        this.say('Play with <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> or touch the holes · open the 📖 Songbook to learn a tune');
+        const touch = matchMedia('(pointer: coarse)').matches;
+        this.say(`${touch ? 'Touch the holes to play' : 'Play with <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> <kbd>G</kbd> <kbd>H</kbd> <kbd>J</kbd> <kbd>K</kbd> or click the holes'} · ${this.known.size < SONGS.length ? `the 📖 Songbook has ${this.known.size ? 'more ' : ''}tunes to learn` : 'you know every tune in the 📖 Songbook'}`);
+        this._next();
         // the island's music steps back while you play
         if (this.audio?.ctx && this.audio.music) this.audio.music.gain.setTargetAtTime(0.05, this.audio.ctx.currentTime, 0.3);
         this._loop();
@@ -335,6 +379,7 @@ export class FluteUI {
         this._stopTimers();
         this._releaseAll();
         this.synth.allOff();
+        this.holes.forEach((h) => h.classList.remove('on', 'next'));
         cancelAnimationFrame(this.raf);
         if (this.audio?.ctx && this.audio.music) this.audio.setMusicVolume(this.audio.musicVol);
         this.onCloseCb?.();
@@ -356,6 +401,7 @@ export class FluteUI {
             this._stopTimers();
             this.mode = 'free';
             this.learn = null;
+            this._next();
             this.trail = [];
             this.rec = { t0: 0, notes: [] };
             b.textContent = '■ Stop';
@@ -389,6 +435,7 @@ export class FluteUI {
         if (this.rec) this.toggleRec();
         this.mode = 'listen';
         this.learn = null;
+        this._next();
         this.trail = [];
         const timed = song.notes[0]?.t !== undefined ? song.notes : this._timed(song);
         this.say(`♪ <b>${esc(song.name)}</b>`);
@@ -406,8 +453,10 @@ export class FluteUI {
         }
         const end = timed.at(-1).t + timed.at(-1).d;
         this.timers.push(setTimeout(() => {
+            // one of the loft's: straight on to playing it yourself
+            if (song.effect) return this.startLearn(song, true);
             this.mode = 'free';
-            this.say(song.effect ? `Now you try: press <b>✎ Learn</b> beside <b>${esc(song.name)}</b>` : 'Play on, or open the 📖 Songbook');
+            this.say('Play on, or open the 📖 Songbook');
         }, end + 400));
     }
 
@@ -421,15 +470,16 @@ export class FluteUI {
         });
     }
 
-    startLearn(song) {
+    startLearn(song, heard = false) {
         this._stopTimers();
         this._releaseAll();
         if (this.rec) this.toggleRec();
         this.mode = 'learn';
         this.learn = { song, i: 0, misses: 0 };
-        this.trail = song.notes.map(([n]) => ({ n, ghost: true, born: performance.now() }));
+        this.trail = song.notes.map(([n, b]) => ({ n, b, ghost: true, born: performance.now() }));
         this.toggleBook(false);
-        this.say(`Learning <b>${esc(song.name)}</b> · play the notes on the staff, left to right`);
+        this._next();
+        this.say(`${heard ? 'Now you: ' : 'Learning '}<b>${esc(song.name)}</b> · play the glowing hole, one gem after another · hold the notes with long tails`);
     }
 
     _onKey(e) {
@@ -439,6 +489,7 @@ export class FluteUI {
             e.stopImmediatePropagation();
             return;
         }
+        if (e.ctrlKey || e.metaKey || e.altKey) return e.stopImmediatePropagation();   // the browser's own
         const k = e.key.toLowerCase();
         let n = NOTES.findIndex((x) => x.key === k);
         if (n < 0 && /^[1-8]$/.test(k)) n = +k - 1;
@@ -465,6 +516,8 @@ export class FluteUI {
             this.synth.off('listen');
             this.holes.forEach((h) => h.classList.remove('on'));
             this.mode = 'free';
+            this.trail = [];
+            this.say('Play on, or open the 📖 Songbook');
         }
         const was = this.held.get(id);
         if (was) {
@@ -521,11 +574,23 @@ export class FluteUI {
                 this.mode = 'free';
                 this.learn = null;
                 this.history = [];
-                this._played(L.song, true);
+                this._played(L.song);
+            } else if (L.misses) {
+                L.misses = 0;
+                this.say(`<b>${esc(L.song.name)}</b> · that's it, carry on`);
             }
+            this._next();
         } else {
             g.wrong = performance.now();
+            L.misses++;
+            this.say(`That was ${NOTES[n].name}: the next gem is <b style="color:${NOTES[want].color}">${NOTES[want].name}${want === 7 ? ' (high)' : ''}</b> · <kbd>${NOTES[want].key.toUpperCase()}</kbd>, the glowing hole`);
         }
+    }
+
+    /** Learning: the hole to play next glows. */
+    _next() {
+        const n = this.learn ? this.learn.song.notes[this.learn.i][0] : -1;
+        this.holes.forEach((h, i) => h.classList.toggle('next', i === n));
     }
 
     _played(song) {
@@ -534,8 +599,18 @@ export class FluteUI {
         this.el.classList.remove('fl-glow');
         void this.el.offsetWidth;
         this.el.classList.add('fl-glow');
-        this.say(`✨ You played <b>${esc(song.name)}</b>! · ${esc(song.effect)}`);
+        const fresh = !this.known.has(song.id);
+        this.known.add(song.id);
+        const all = this.known.size === SONGS.length;
+        if (fresh) {
+            store.set('fluteKnown', [...this.known]);
+            this._renderKnown();
+        }
         setTimeout(() => this.onSong?.(song), 350);
+        if (fresh && all) {
+            this.say(`🎶 <b>${esc(song.name)}</b>, and that is all five! · The loft knows you now, and plays along`);
+            setTimeout(() => this.onAll?.(), 700);
+        } else this.say(`✨ You played <b>${esc(song.name)}</b>! · ${esc(song.effect)}${fresh ? ` · ${this.known.size} of ${SONGS.length} known` : ''}`);
     }
 
     _gem(n) {
@@ -597,6 +672,18 @@ export class FluteUI {
                 cy += Math.sin((now - g.wrong) / 18) * 3;
             }
             const col = NOTES[g.n].color;
+            if (g.b > 0.5) {
+                // learning: the tail shows how long to hold it
+                x.strokeStyle = col;
+                x.globalAlpha = g.ghost ? 0.3 : 0.6;
+                x.lineWidth = 5;
+                x.lineCap = 'round';
+                x.beginPath();
+                x.moveTo(cx + 14, cy);
+                x.lineTo(cx + 10 + Math.min(1, g.b / 2) * (step - 26), cy);
+                x.stroke();
+                x.globalAlpha = 1;
+            }
             x.save();
             x.translate(cx, cy);
             x.scale(s, s);

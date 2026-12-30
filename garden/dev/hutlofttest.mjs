@@ -144,6 +144,12 @@ await page.keyboard.press('Tab');
 await page.waitForTimeout(900);
 check(await G('g.hut.loft.terminal.view.sel === 0'), 'Tab picks the first site');
 await shot('6-computer-map');
+// let go of Shift before the + key and it comes up as '=': the zoom must still stop
+await page.keyboard.down('Shift');
+await page.keyboard.down('Equal');
+await page.keyboard.up('Shift');
+await page.keyboard.up('Equal');
+check(await G('g.hut.loft.terminal.keys.size === 0'), 'zooming in with Shift and + stops when you let go');
 await page.keyboard.press('Escape');
 await until("document.getElementById('herc').hidden", 5000);
 check(await G("!g.hut.busy && g.controls.enabled && g.roomKind === 'hut'"), 'Esc gets you up again, still in the loft');
@@ -160,6 +166,9 @@ await page.click('[data-act="book"]');
 await page.click('[data-learn="lanterns"]');
 const waltz = ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k'];
 const notes = [4, 7, 6, 5, 4, 2, 4, 3, 5, 4, 3, 2];
+check(await G("document.querySelectorAll('.fl-hole.next').length === 1 && document.querySelector('.fl-hole.next').dataset.n === '4'"), 'learning, the hole to play first glows');
+await page.keyboard.press('a');
+check(await G("g.hut.loft.fluteUI.learn.i === 0 && document.querySelector('.fl-msg').textContent.includes('the next gem is A')"), 'a wrong note says which one was wanted, and costs nothing');
 for (const n of notes) {
     await page.keyboard.down(waltz[n]);
     await page.waitForTimeout(90);
@@ -169,6 +178,16 @@ for (const n of notes) {
 await page.waitForTimeout(600);
 await frames(2);
 check(await G('g.hut.loft.danceUntil > g.hut.loft.time'), 'playing the Lantern Waltz sets the twinkle lights dancing');
+check(await G("g.hut.loft.known() === 1 && document.querySelector('[data-song=lanterns]').classList.contains('known')"), 'and the songbook ticks it off');
+// the other four, by heart: then all five are known and the loft plays along
+const skyWas = await G('g.sky.time');
+for (const song of [[0, 2, 4, 7, 6, 5, 4, 3, 5, 7], [4, 5, 4, 2, 4, 5, 7, 5, 4], [4, 2, 3, 1, 2, 0, 1, 2, 0], [0, 4, 3, 2, 1, 0, 4, 5, 6, 7]]) for (const n of song) await page.keyboard.press(waltz[n]);
+await page.waitForTimeout(1200);
+await frames(2);
+check(await G("g.hut.loft.known() === 5 && JSON.parse(localStorage.getItem('garden.fluteKnown')).length === 5"), 'all five songs can be played by heart, and are remembered');
+check(await G('g.hut.loft.danceUntil > g.hut.loft.time && g.hut.loft.flyUntil > g.hut.loft.time && g.hut.loft.purrUntil > g.hut.loft.time'), 'and with the fifth the lights, the fireflies and the cat all join in');
+check(await G('g.sky.time > 0.8'), 'Turning Hours brings the night on');
+await G(`g.sky.setTime(${skyWas})`);
 // record a little tune
 await page.keyboard.press('r');
 for (const k of ['a', 'd', 'g', 'k', 'g']) {
@@ -190,7 +209,7 @@ await shot('8-lights-dance');
 
 // ------------------------------------------------------------------ sleep
 const t0 = await G('g.sky.time');
-await stand(-0.6, -0.8, -2.3, 3.6, -1.9);
+await stand(-0.6, -0.8, -2.5, 3.6, -1.0);   // straight at the spot clicked: on a phone it was off the side of the screen
 await frames(4);
 await click(await project(-2.5, 3.6, -1.0));
 await until('g.hut.busy', 5000);
@@ -204,7 +223,7 @@ check(await G('g.hut.loft.lightsOn > 0.4'), 'at night the twinkle lights are on'
 await stand(0.8, 1.4, -0.4, 5.3, -1.6);
 await frames(20);
 await shot('9-loft-night');
-await stand(-0.6, -0.8, -2.3, 3.6, -1.9);
+await stand(-0.6, -0.8, -2.5, 3.6, -1.0);   // straight at the spot clicked: on a phone it was off the side of the screen
 await frames(4);
 await click(await project(-2.5, 3.6, -1.0));
 await until('g.hut.busy', 5000);
@@ -212,15 +231,40 @@ await until('!g.hut.busy', 300000);
 check(Math.abs((await G('g.sky.time')) - 0.292) < 0.02, 'sleeping at night wakes you in the morning');
 check(await G('g.hut.level === 1'), 'and you get up in the loft');
 
+// asleep, the keys are too; Esc wakes you early with the hours gone by
+await stand(-0.6, -0.8, -2.5, 3.6, -1.0);   // straight at the spot clicked: on a phone it was off the side of the screen
+await frames(4);
+await G("g.hut.use({ type: 'bed' })");
+await frames(2);
+await page.keyboard.press('l');
+check(await G('!g.ui.open'), 'the library does not open over your sleep');
+await page.keyboard.press('Escape');
+await until('!g.hut.busy', 120000);
+check(await G('g.controls.enabled && g.sky.time > 0.7'), 'Esc wakes you, and the hours have still gone by');
+// carried off in your sleep (the dragonfly, a link from the library): nothing keeps hold of you
+await G("g.hut.use({ type: 'bed' })");
+await frames(3);
+await G('g.linkToGame(g.statues[0].game)');
+await until('!g.below', 60000);
+await frames(3);
+check(await G("g.controls.enabled && !g.hut.busy && !document.getElementById('loft-sleep').classList.contains('show')"), 'taken out of the hut asleep, you can walk');
+await G('g.throughDoor(true, "hut")');
+await until("g.roomKind === 'hut'", 120000);
+await frames(3);
+check(await G('g.hut.level === 0 && Math.abs(g.controls.pos.y) < 0.01'), 'and coming back in by the door you are on the ground floor, not in the loft');
+
 // ------------------------------------------------------------------ down again
+await G('g.hut.level = 1');
+const count0 = await G('g.hut.loft.glass.count');   // (the Window Rondo above has already turned it once)
+check(count0 === 1, 'the Window Rondo found the window a new picture');
 await G('g.controls.teleport(1.6, -0.9, 0)');
 await G('g.controls.walkTo(g.hut.stairRoute())');
 await until('g.hut.level === 0 && !g.controls.route', 300000);
 check(await G('Math.abs(g.controls.pos.y) < 0.01'), 'walking down puts you back on the ground floor');
 const name1 = await G('g.hut.loft.glass.name');
 const count = await G('g.hut.loft.glass.count');
-check(count === 1, `coming down, the window finds a new picture for next time (${name0} → ${name1})`);
-check(await G("Number(localStorage.getItem('garden.loftWindow')) === 1"), 'and it is remembered');
+check(count === count0 + 1, `coming down, the window finds a new picture for next time (${name0} → ${name1})`);
+check(await G("Number(localStorage.getItem('garden.loftWindow')) === 2"), 'and it is remembered');
 await G('g.controls.walkTo(g.hut.stairRoute())');
 await until('g.hut.level === 1 && !g.controls.route', 300000);
 await stand(1.0, 1.4, 0, 5.2, -3);
