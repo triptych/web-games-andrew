@@ -252,6 +252,8 @@ void main() {
     gl_FragColor = vec4(col, 1.0);
 }`;
 
+const LOFT_THINGS = new Set(['bed', 'computer', 'flute', 'cat', 'window']);
+
 export class Hut {
     /** @param {object} env { renderer, ui, mats, camera, quality, tv (channels), onChannel, titles (the game list, for the handheld) } */
     constructor(env) {
@@ -336,10 +338,35 @@ export class Hut {
                 env.ui?.zone('The Loft', `Under the rafters · ${stainedGlass().name} in the window`, '#ffc27a');
                 if (!this.loftHinted) {
                     this.loftHinted = true;
-                    setTimeout(() => env.ui?.hint('The loft · click the bed to sleep the night away, the old computer to sit down at it, or the flute to play · the twinkle lights come on as it gets dark', 9000), 1400);
+                    const tap = matchMedia('(pointer: coarse)').matches ? 'tap' : 'click';
+                    setTimeout(() => this.active && this.level && !this.busy && env.ui?.hint(`The loft · ${tap} the bed to sleep the night away, the old computer to sit down at it, or the flute to play · the twinkle lights come on as it gets dark`, 9000), 1400);
                 }
             } else stainedGlass().next();
         };
+    }
+
+    // ------------------------------------------------------------ coming and going
+
+    /** You are in the hut now, on the ground floor, whichever way you left it last time. */
+    enter() {
+        this.active = true;
+        this.level = this.up = 0;
+    }
+
+    /** You have gone (by the door, the train, or the dragonfly, even half way through a tune or a nap): put everything down. */
+    leave() {
+        this.active = false;
+        this.loft.leave();
+        this.setHover(null);
+    }
+
+    /** Something in the room was clicked. Returns true if the hut dealt with it itself (the trips are main.js's). */
+    use(h) {
+        const audio = this.env.audio;
+        if (!LOFT_THINGS.has(h?.type)) return false;
+        audio?.click();
+        this.loft.activate(h.type);
+        return true;
     }
 
     /** Can you stand at (x, z) on the floor you are on? The stair belongs to both. */

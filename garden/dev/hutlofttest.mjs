@@ -218,7 +218,30 @@ await until('!g.hut.busy', 300000);
 check(Math.abs((await G('g.sky.time')) - 0.292) < 0.02, 'sleeping at night wakes you in the morning');
 check(await G('g.hut.level === 1'), 'and you get up in the loft');
 
+// asleep, the keys are too; Esc wakes you early with the hours gone by
+await stand(-0.6, -0.8, -2.5, 3.6, -1.0);   // straight at the spot clicked: on a phone it was off the side of the screen
+await frames(4);
+await G("g.hut.use({ type: 'bed' })");
+await frames(2);
+await page.keyboard.press('l');
+check(await G('!g.ui.open'), 'the library does not open over your sleep');
+await page.keyboard.press('Escape');
+await until('!g.hut.busy', 120000);
+check(await G('g.controls.enabled && g.sky.time > 0.7'), 'Esc wakes you, and the hours have still gone by');
+// carried off in your sleep (the dragonfly, a link from the library): nothing keeps hold of you
+await G("g.hut.use({ type: 'bed' })");
+await frames(3);
+await G('g.linkToGame(g.statues[0].game)');
+await until('!g.below', 60000);
+await frames(3);
+check(await G("g.controls.enabled && !g.hut.busy && !document.getElementById('loft-sleep').classList.contains('show')"), 'taken out of the hut asleep, you can walk');
+await G('g.throughDoor(true, "hut")');
+await until("g.roomKind === 'hut'", 120000);
+await frames(3);
+check(await G('g.hut.level === 0 && Math.abs(g.controls.pos.y) < 0.01'), 'and coming back in by the door you are on the ground floor, not in the loft');
+
 // ------------------------------------------------------------------ down again
+await G('g.hut.level = 1');
 await G('g.controls.teleport(1.6, -0.9, 0)');
 await G('g.controls.walkTo(g.hut.stairRoute())');
 await until('g.hut.level === 0 && !g.controls.route', 300000);

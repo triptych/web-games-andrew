@@ -1018,6 +1018,19 @@ export class Loft {
         }
     }
 
+    /** You have left the hut, however it was: nothing up here keeps hold of you. */
+    leave() {
+        this.fluteUI?.close();
+        this.terminal?.close();
+        this._synth?.stopSong();
+        if (this.sleep) {
+            this.sleep = null;
+            this.sleepEl.classList.remove('show');
+            this.sleepEl.style.opacity = '0';
+        }
+        if (this.busy) this._giveControls();
+    }
+
     /** The window has a new picture: the light it lets in changes colour too. */
     _refreshTint() {
         this.shaftUniforms.uColor.value.copy(this.glass.tint);
@@ -1132,8 +1145,20 @@ export class Loft {
             el = document.createElement('div');
             el.id = 'loft-sleep';
             el.className = 'loft-sleep';
-            el.innerHTML = '<p class="ls-z" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></p><p class="ls-text" aria-live="polite"></p>';
+            el.innerHTML = '<p class="ls-z" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></p><p class="ls-text" aria-live="polite"></p><p class="ls-skip"></p>';
             document.body.appendChild(el);
+            el.querySelector('.ls-skip').textContent = matchMedia('(pointer: coarse)').matches ? 'tap to wake' : 'click or press Esc to wake';
+            // no need to sleep it all out
+            el.addEventListener('pointerdown', () => this.wake());
+            addEventListener('keydown', (e) => {
+                if (!this.sleep) return;
+                // asleep, the keyboard is too: nothing opens over your dreams
+                e.stopImmediatePropagation();
+                if (['Escape', ' ', 'Enter'].includes(e.key)) {
+                    e.preventDefault();
+                    this.wake();
+                }
+            }, true);
         }
         this.sleepEl = el;
         el.querySelector('.ls-text').textContent = night ? 'You snuggle under the quilt and drift off…' : 'You curl up for a little nap…';
@@ -1146,6 +1171,13 @@ export class Loft {
         };
         this.synth().playSong(SONGS.find((s) => s.id === 'lullaby'), 0.45);
         env.ui?.tooltip?.(null);
+    }
+
+    /** Woken early: the hours still go by, you just don't wait for them. */
+    wake() {
+        if (!this.sleep || this.sleep.t > 5.6) return;
+        this.sleep.t = 5.6;
+        this.synth().stopSong();
     }
 
     _sleepUpdate(dt) {

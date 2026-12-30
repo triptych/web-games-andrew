@@ -1474,6 +1474,8 @@ async function boot() {
         if (roomKind === 'rocket' && (!on || kind !== 'rocket')) rocket.leave();
         if (roomKind === 'foundry' && (!on || kind !== 'foundry')) foundry.leave();
         if (roomKind === 'works') works.leave(); // (a ride in its lift ends here too)
+        if (roomKind === 'hut' && (!on || kind !== 'hut')) hut.leave(); // (so do the flute, the computer and a sleep)
+        if (on && kind === 'hut') hut.enter();
         below = on;
         roomKind = on ? kind : null;
         const room = kind === 'hut' ? hut : kind === 'subway' ? subway : kind === 'mine' ? mine : kind === 'tower' ? tower : kind === 'arcade' ? arcade : kind === 'forest' ? forest : kind === 'city' ? city : kind === 'well' ? grotto : kind === 'rocket' ? rocket : kind === 'foundry' ? foundry : works;
@@ -2022,11 +2024,7 @@ async function boot() {
         if (below) {
             if (roomKind === 'hut' && hut.busy) return;
             const h = pickBelow(x, y);
-            if (roomKind === 'hut' && ['bed', 'computer', 'flute', 'cat', 'window'].includes(h?.type)) {
-                audio.click();
-                hut.loft.activate(h.type);
-                return;
-            }
+            if (roomKind === 'hut' && hut.use(h)) return;
             if (h?.type === 'stairs') {
                 audio.click();
                 controls.walkTo(hut.stairRoute());

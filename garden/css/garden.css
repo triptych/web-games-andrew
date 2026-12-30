@@ -1997,6 +1997,7 @@ body:has(#helm-hud:not([hidden])) .hint { bottom: auto; top: calc(64px + var(--s
 .loft-sleep.show .ls-z span:nth-child(3) { animation-delay: 0.8s; font-size: 1.5em; }
 @keyframes ls-z { 0% { opacity: 0; transform: translate(0, 10px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translate(14px, -26px); } }
 .ls-text { margin: 0; font-size: 1.25rem; }
+.ls-skip { margin: 10px 0 0; font: 500 0.85rem var(--sans); opacity: 0.6; }
 @media (prefers-reduced-motion: reduce) {
     .herc-glass canvas { animation: none; }
     .loft-sleep.show .ls-z span { animation: none; opacity: 1; }

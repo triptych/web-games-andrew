@@ -89,7 +89,7 @@ export class FluteSynth {
         const c = this._ctx();
         if (!c) return id;
         this.off(id);
-        const { ctx, out } = c;
+        const { ctx } = c, out = this.bus ?? c.out;
         const t = Math.max(ctx.currentTime, when || 0) + 0.005;
         const f = freq(NOTES[hole].midi);
         const env = ctx.createGain();
@@ -156,14 +156,28 @@ export class FluteSynth {
     playSong(song, vol = 0.7) {
         const c = this._ctx();
         if (!c) return 0;
+        this.stopSong();
         const beat = 60 / song.tempo;
         let t = c.ctx.currentTime + 0.1;
+        // on a fader of its own, so it can be hushed half way
+        const fader = this.songOut = this.bus = c.ctx.createGain();
+        fader.connect(c.out);
         song.notes.forEach(([n, b], i) => {
             const id = this.on(n, 'song' + i, vol, t);
             this.off(id, t + b * beat * 0.92);
             t += b * beat;
         });
+        this.bus = null;
         return t - c.ctx.currentTime;
+    }
+
+    /** Hush a song that is playing itself. */
+    stopSong() {
+        const g = this.songOut;
+        if (!g) return;
+        this.songOut = null;
+        g.gain.setTargetAtTime(0, g.context.currentTime, 0.12);
+        setTimeout(() => g.disconnect(), 900);
     }
 
     /** A soft rising sparkle: you played a song the loft knows. */
