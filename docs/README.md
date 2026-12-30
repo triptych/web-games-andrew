@@ -27,6 +27,7 @@ This directory is the **canonical reference for AI-assisted development** in thi
 - **Butterbog (game-188):** [painting over the simulation's own path, cutting sheets by blob, and a live panel that never swaps a button mid-tap](generic/learnings.md#game-188-butterbog-paint-over-the-simulations-own-path-and-a-panel-that-never-swaps-a-button-mid-tap).
 - **Kaiju Kitbash (game-194):** [picking nested meshes in different modes](generic/learnings.md#game-194-mode-aware-picking).
 - **Web92 (game-195):** [testing a standalone HTML game](generic/learnings.md#game-195-standalone-browser-tests).
+- **Night School for Magic (game-198):** [a visual novel's script checked against its art, portraits that change face without a jump, and what "uncluttered lower third" does to an image model](generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
 - **Lucky Tilt (game-197):** [mixing a turn-based board with a real-time ball, feedback loops, and photographing effects](generic/learnings.md#game-197-a-match-3-with-a-real-ball-in-it).
 - **Borrowed Night (game-196):** [recoverable transformations](generic/learnings.md#game-196-recoverable-transformations).
 - **Aetherial Genesis (game-187):** [a turn-based panel a frame behind the sim, focus across menus, testing audio with a real gesture, and signed download links](generic/learnings.md#game-187-aetherial-genesis-a-turn-based-panel-that-is-a-frame-behind-the-sim-and-signed-download-links).

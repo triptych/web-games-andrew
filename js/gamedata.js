@@ -3162,6 +3162,21 @@ const games = [
             { emoji: '🕹️', label: 'Pinball' },
             { emoji: '🧊', label: 'three.js' }
         ]
+    },
+    {
+        id: 'game-198',
+        title: 'Night School for Magic',
+        description: "Sort parcels by day, study sorcery by night. A cosy romantic visual novel painted by fal: eight weeks of evening classes with a baker, a disgraced prodigy, a street musician and a vampire who can only make the late session. Pick a seat, juggle rent and energy, and spend every Friday on a study date. Trace runes, pour potions, play charms and turn ley lines in four mini-games, then sit the Certificate and tell somebody how you feel on the roof at dawn. Seven endings.",
+        icon: '🌙',
+        folder: 'game-198',
+        version: '1.1.0',
+        cssClass: 'night-school',
+        genre: 'story',
+        tags: [
+            { emoji: '💕', label: 'Romance' },
+            { emoji: '📖', label: 'Visual novel' },
+            { emoji: '🎨', label: 'Canvas 2D' }
+        ]
     }
 ];
 

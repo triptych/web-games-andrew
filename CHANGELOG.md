@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Night School for Magic** (game-198) v1.1.0: [a romantic visual novel at an evening college of sorcery](game-198/index.html).
+  - **A term**: eight weeks of [Monday classes, three free evenings, a Friday study date and rent on Sunday](game-198/js/sim/game.js), then the Certificate: a theory paper on what the lectures said, four practicals and, if you need it, one resit.
+  - **Four classmates**, all adults with day jobs (or a coffin): Mari the baker, Isolde the disgraced prodigy, Tam the street musician and Odette the vampire. Each has [four dates and a quieter one that repeats](game-198/js/sim/data/dates.js), teaches one school of magic, likes certain presents and sends you luck for her paper.
+  - **Four mini-games** on [canvas](game-198/js/view/mini.js), by touch, mouse or keyboard: draw a glyph from memory, pour to the line, play four strings, turn ley lines until every candle is lit. They can be made gentler, or skipped.
+  - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
+  - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
+
 - **Lucky Tilt** (game-197) v1.3.0: a bigger board on phones, and thumbs that can't tilt it by accident.
   - **Phones**: while you swap, [the board fills the width](game-197/js/view/view.js) and the flippers come back into view with the launch. A full toy's button sits by the thumb.
   - **Endings**: each ball run ends with its tally on the scoreboard. Winning counts the score up, stamps the stars one by one and shows how far the next one is.
