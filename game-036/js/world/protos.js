@@ -85,8 +85,8 @@ function broadleaf(seed, lod, { bark, leaf, h, spread, puffs, r, lean = 0.25, th
         const c = vary(leaf, rng, 22), sub = makeRng(seed * 31 + i);
         if (i && lod === 0) limb(m, [lx * 0.6, h * 0.62, lz * 0.6], [x * 0.85, y - q * 0.2, z * 0.85], tr * 0.5, tr * 0.2, 4, bark);
         if (lod === 2 && i > 3) return;
-        puff(m, x, y, z, lod === 2 ? q * 1.14 : q, lod === 0 ? 1 : lod === 1 ? (i < 3 ? 1 : 0) : 0, c, sub);
-        if (lod < 2) leaves(m, x, y, z, q, lod ? 5 : 30, c, sub, 0.82);
+        puff(m, x, y, z, lod === 2 ? q * 1.14 : q, lod === 0 ? (i < 2 ? 2 : 1) : lod === 1 ? (i < 4 ? 1 : 0) : 0, c, sub);
+        if (lod < 2) leaves(m, x, y, z, q, lod ? 9 : 42, c, sub, 0.82);
     });
     return m;
 }

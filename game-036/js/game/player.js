@@ -71,9 +71,8 @@ export class Player {
             // The last stretch draws in to a rounded end: stop short of it, and narrow with it.
             const P = w.cavePath, e = P[P.length - 1], b = P[P.length - 2], el = Math.hypot(e.x - b.x, e.z - b.z), ex = (e.x - b.x) / el, ez = (e.z - b.z) / el, over = (x - e.x) * ex + (z - e.z) * ez + 2.1;
             if (over > 0 && w.caveAt(x, z).i > P.length - 6) { x -= ex * over; z -= ez * over; }
-            // Where the tunnel opens out quickly, go by the narrower ring next door: the wall runs between the two.
-            const c = w.caveAt(x, z), n = Math.round(c.i), wide = Math.min(c.r, P[Math.max(0, n - 1)].r + 1.2, P[Math.min(P.length - 1, n + 1)].r + 1.2), lim = wide * 0.78 - 0.3;
-            if (c.d > lim && c.i > 0.05) { const k = lim / c.d; x = c.x + (x - c.x) * k; z = c.z + (z - c.z) * k; }
+            // Then the rock itself decides: look from the middle of the passage toward the walker.
+            for (let n = 0; n < 2; n++) { const c = w.caveAt(x, z); if (c.d < 0.4 || c.i < 0.05) break; const dx = (x - c.x) / c.d, dz = (z - c.z) / c.d, lim = Math.min(c.r * 0.86 - 0.3, w.caveWall(c.x, c.y, c.z, dx, dz) - 0.5); if (c.d <= lim) break; const k = Math.max(0.05, lim); x = c.x + dx * k; z = c.z + dz * k; }
             return [x, z];
         }
         for (let n = 0; n < 2; n++) {

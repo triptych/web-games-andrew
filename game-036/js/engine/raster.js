@@ -60,7 +60,7 @@ export function compileMesh(m) {
         const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, l = Math.hypot(nx, ny, nz) || 1;
         nrm[t * 3] = nx / l; nrm[t * 3 + 1] = ny / l; nrm[t * 3 + 2] = nz / l;
         // Foliage is lit partly as the round mass it stands for, not as the flat cut it is made of.
-        if (soft) { const x = nx / l * 0.35 + soft[0] * 0.65, y = ny / l * 0.35 + soft[1] * 0.65, z = nz / l * 0.35 + soft[2] * 0.65, q = Math.hypot(x, y, z) || 1; nrm[t * 3] = x / q; nrm[t * 3 + 1] = y / q; nrm[t * 3 + 2] = z / q; }
+        if (soft) { const x = nx / l * 0.2 + soft[0] * 0.8, y = ny / l * 0.2 + soft[1] * 0.8, z = nz / l * 0.2 + soft[2] * 0.8, q = Math.hypot(x, y, z) || 1; nrm[t * 3] = x / q; nrm[t * 3 + 1] = y / q; nrm[t * 3 + 2] = z / q; }
         const q = (v) => (v < 0 ? 0 : v > 255 ? 255 : v) | 0;
         col[t] = q(k[0]) | (q(k[1]) << 8) | (q(k[2]) << 16);
         mat[t] = mt ?? m.mat ?? 0;
@@ -73,6 +73,9 @@ function mix4(p0, p1, p2, p3, a, c) {
     const w3 = (a * c * 256) | 0, w2 = ((1 - a) * c * 256) | 0, w1 = (a * (1 - c) * 256) | 0, w0 = 256 - w1 - w2 - w3;
     return (((p0 & 255) * w0 + (p1 & 255) * w1 + (p2 & 255) * w2 + (p3 & 255) * w3) >> 8) | ((((p0 >> 8) & 255) * w0 + ((p1 >> 8) & 255) * w1 + ((p2 >> 8) & 255) * w2 + ((p3 >> 8) & 255) * w3) & 0xff00) | (((((p0 >> 16) & 255) * w0 + ((p1 >> 16) & 255) * w1 + ((p2 >> 16) & 255) * w2 + ((p3 >> 16) & 255) * w3) & 0xff00) << 8);
 }
+
+/** Halfway between two packed colours. */
+function mid(a, b) { return 0xff000000 | (((a & 0xfefefe) >>> 1) + ((b & 0xfefefe) >>> 1) + (a & b & 0x010101)); }
 
 /** Roll off the highlights, dither, and pack to ABGR. */
 function pack(r, g, b, di) {
@@ -318,6 +321,7 @@ export class Raster {
                 x = e;
             }
         }
+        this._fillIn(out);
         if (env.night > 0.45 && !env.under) this._stars(out);
         this._soften(out);
         if (env.beam) this._beam(out);
@@ -352,11 +356,21 @@ export class Raster {
     }
 
     _ground(row, x, xe, bx, by, bz) {
-        const { out, zb, f, cx, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this, { alb, light, glow, kind } = this.land;
+        const { out, zb, ib, tMat, f, cx, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this, { alb, light, glow, kind } = this.land;
+        const W = this.W, y = row / W, inner = y > 0 && y < this.y1 - this.y0 - 1;
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night * 0.0062, cover = env.cover, fogK = env.fogK, clx = env.t * 0.605 + env.sun[0] * 60 + env.skyX, clz = env.t * 0.3025 + env.sun[2] * 60 + env.skyZ, near = env.inside || env.under ? 20 : 0;
         let shade = 1, last = -9;
         for (let o = row + x; x < xe; x++, o++) {
+            // On an unbroken surface only one pixel in four is worked out (even column, even row); _fillIn()
+            // blends the rest from those. Anything beside an edge is always worked out for itself.
+            if (inner && x > 0 && x < W - 1 && ((x | y) & 1) === 1) {
+                const w = zb[o], t = w * 0.014; let e;
+                if ((y & 1) === 0) e = tMat[ib[o - 1]] === 1 && tMat[ib[o + 1]] === 1 ? zb[o - 1] + zb[o + 1] - w - w : 9;
+                else if ((x & 1) === 0) e = tMat[ib[o - W]] === 1 && tMat[ib[o + W]] === 1 ? zb[o - W] + zb[o + W] - w - w : 9;
+                else if (tMat[ib[o - W - 1]] === 1 && tMat[ib[o + W + 1]] === 1 && tMat[ib[o - W + 1]] === 1 && tMat[ib[o + W - 1]] === 1) { e = zb[o - W - 1] + zb[o + W + 1] - w - w; const e2 = zb[o - W + 1] + zb[o + W - 1] - w - w; if (e2 > t || e2 < -t) e = 9; } else e = 9;
+                if (e < t && e > -t) { out[o] = 0; continue; }
+            }
             const sX = (x + 0.5 - hw) / f, d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wz = cz + (bz + Rz * sX) * d;
             let pr, pg, pb, sun, q0 = 0;
             if (d < 15) {
@@ -394,11 +408,21 @@ export class Raster {
 
     _things(row, x, xe, bx, by, bz) {
         const { out, zb, ib, tCol, tMat, tSun, tAmb, tLamp, f, cx, cy, cz, Rx, Rz, fogR, fogG, fogB, env, dith } = this;
+        const W = this.W, y = row / W, inner = y > 0 && y < this.y1 - this.y0 - 1;
         const hw = this.W / 2, AR = env.amb[0], AG = env.amb[1], AB = env.amb[2], SR = env.sunCol[0], SG = env.sunCol[1], SB = env.sunCol[2];
         const night = env.night, cover = env.cover, fogK = env.fogK, T = env.t, near = env.inside || env.under ? 20 : 0;
         const clx = T * 0.605 + env.sun[0] * 60 + env.skyX, clz = T * 0.3025 + env.sun[2] * 60 + env.skyZ;
         let lid = -1, lx4 = 0, er = 0, eg = 0, eb = 0;
         for (let o = row + x; x < xe; x++, o++) {
+            // On an unbroken surface only one pixel in four is worked out (even column, even row); _fillIn()
+            // blends the rest from those. Anything beside an edge is always worked out for itself.
+            if (inner && x > 0 && x < W - 1 && ((x | y) & 1) === 1) {
+                const id0 = ib[o]; const w = zb[o], t = w * 0.014; let e;
+                if ((y & 1) === 0) e = ib[o - 1] === id0 && ib[o + 1] === id0 ? zb[o - 1] + zb[o + 1] - w - w : 9;
+                else if ((x & 1) === 0) e = ib[o - W] === id0 && ib[o + W] === id0 ? zb[o - W] + zb[o + W] - w - w : 9;
+                else if (ib[o - W - 1] === id0 && ib[o + W + 1] === id0 && ib[o - W + 1] === id0 && ib[o + W - 1] === id0) { e = zb[o - W - 1] + zb[o + W + 1] - w - w; const e2 = zb[o - W + 1] + zb[o + W - 1] - w - w; if (e2 > t || e2 < -t) e = 9; } else e = 9;
+                if (e < t && e > -t) { out[o] = 0; continue; }
+            }
             const sX = (x + 0.5 - hw) / f, id = ib[o], d = 1 / zb[o], wx = cx + (bx + Rx * sX) * d, wy = cy + by * d, wz = cz + (bz + Rz * sX) * d;
             const mt = tMat[id], col = tCol[id], amb = tAmb[id];
             let r = col & 255, g = (col >> 8) & 255, b = (col >> 16) & 255, sun = tSun[id];
@@ -428,18 +452,19 @@ export class Raster {
             } else if (mt === 4) {
                 // Running water. The land remembers how far downstream and how far from the middle each spot is,
                 // so the current runs unbroken round bends and the banks are smooth however coarse the mesh.
-                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land, half = r * 0.01 + 0.05, still = b > 1; let steep = 0, off = 0, bed = 0, al = wx, ac = wz;
+                const u = wx + LAND_HALF, v = wz + LAND_HALF, i = u | 0, j = v | 0, L = this.land, half = r * 0.01 + 0.05, still = b > 1; let steep = 0, sunny = 0.5, off = 0, bed = 0, al = wx, ac = wz;
                 if (!still && u > 0 && v > 0 && i < L.HN - 1 && j < L.HN - 1) {
                     const p = u - i, q = v - j, k = j * L.HN + i, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q, R = L.run, D = L.side, F = L.fall; steep = F[k] * w0 + F[k + 1] * w1 + F[k + L.HN] * w2 + F[k + L.HN + 1] * w3; ac = D[k] * w0 + D[k + 1] * w1 + D[k + L.HN] * w2 + D[k + L.HN + 1] * w3;
                     const lo = Math.min(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]), hi = Math.max(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]); al = hi - lo < 4 ? R[k] * w0 + R[k + 1] * w1 + R[k + L.HN] * w2 + R[k + L.HN + 1] * w3 : R[k];
-                    off = (ac < 0 ? -ac : ac) / half; bed = L.alb[((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0)];
+                    const bk = ((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0); off = (ac < 0 ? -ac : ac) / half; bed = L.alb[bk]; sunny = L.light[bk] * 0.0043;
                 }
                 const n1 = blend(NOISE, al * 2.2 - T * 9, ac * 11), n2 = blend(NOISE, al * 5 - T * 15, ac * 17 + 40), lr = AR + SR * 0.5, lg = AG + SG * 0.5, lb = AB + SB * 0.5;
                 let fo = steep > 0.05 ? (n1 + n2 * 0.7 - 0.7 + steep * 1.1) * steep * 0.9 : 0; fo = fo < 0 ? 0 : fo > 0.72 ? 0.72 : fo; const line = n1 + n2 * 0.6 > 0.62 ? (n1 + n2 * 0.6 - 0.62) * 0.4 : 0; fo += line > 0.17 ? 0.17 : line;
                 const e = off < 0.45 ? 0 : off > 1.05 ? 1 : (off - 0.45) / 0.6, see = still ? 0 : 0.16 + e * e * (3 - 2 * e) * 0.8, sk = (0.24 + n2 * 0.07 + n1 * 0.08) * (1 - e * 0.6);
                 r = 30 * lr; g = 76 * lg; b = 80 * lb;
                 r += (env.zenith[0] * 0.55 + env.horizon[0] * 0.45 - r) * sk; g += (env.zenith[1] * 0.55 + env.horizon[1] * 0.45 - g) * sk; b += (env.zenith[2] * 0.55 + env.horizon[2] * 0.45 - b) * sk;
-                r += ((bed & 255) * lr * 0.6 - r) * see; g += (((bed >> 8) & 255) * lg * 0.61 - g) * see; b += (((bed >> 16) & 255) * lb * 0.6 - b) * see;
+                const wetK = 0.62 + 0.36 * e, su = 0.5 + (sunny - 0.5) * e;
+                r += ((bed & 255) * (AR + SR * su) * wetK - r) * see; g += (((bed >> 8) & 255) * (AG + SG * su) * wetK - g) * see; b += (((bed >> 16) & 255) * (AB + SB * su) * wetK - b) * see;
                 fo *= 1 - e;
                 r += (lr * 190 - r) * fo; g += (lg * 196 - g) * fo; b += (lb * 200 - b) * fo;
             } else if (mt === 8) {
@@ -527,6 +552,20 @@ export class Raster {
             const p = pack(r, g, b, dith + (i & 1) * 0.25);
             out[row + i] = p;
             if (step === 2) { if (i > x) out[row + i - 1] = 0xff000000 | (((prev & 0xfefefe) >>> 1) + ((p & 0xfefefe) >>> 1) + (prev & p & 0x010101)); if (i + 1 < xe) out[row + i + 1] = p; prev = p; }
+        }
+    }
+
+    /** The pixels left out above, blended from the worked-out ones on either side or at the corners. */
+    _fillIn(out) {
+        const { W } = this, rows = this.y1 - this.y0;
+        for (let y = 0; y < rows - 1; y++) {
+            const odd = y & 1;
+            for (let x = 1, o = y * W + x, step = odd ? 1 : 2; x < W - 1; x += step, o += step) {
+                if (out[o] !== 0) continue;
+                if (odd === 0) out[o] = mid(out[o - 1], out[o + 1]);
+                else if ((x & 1) === 0) out[o] = mid(out[o - W], out[o + W]);
+                else out[o] = mid(mid(out[o - W - 1], out[o + W + 1]), mid(out[o - W + 1], out[o + W - 1]));
+            }
         }
     }
 

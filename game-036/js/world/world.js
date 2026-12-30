@@ -208,7 +208,7 @@ export class World {
         this._crossings();
         this._curios();
         // Nothing tall between a door and whoever is walking up to it.
-        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 24; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3.2); }
+        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 24; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3.2, true); }
         { const [x, z] = this.sites.cemetery.at(-2.1, 0.3); this._clear(x, z, 0.8); put('grave1', x, z, this.sites.cemetery.rot, 0.55, 0.05, 0.3); }
         this._notes();
     }
@@ -254,7 +254,7 @@ export class World {
         for (const t of this.trails) for (let i = 0; i < t.length - 1; i++) for (let u = 0; u < 1; u += 0.2) {
             const x = t[i].x + (t[i + 1].x - t[i].x) * u, z = t[i].z + (t[i + 1].z - t[i].z) * u; let near = null, d = 1.6;
             for (const s of this.streams) for (const p of s) { const q = Math.hypot(p.x - x, p.z - z); if (q < p.w + 0.35 && q < d + p.w) { near = p; d = q - p.w; } }
-            if (!near || this.steps.some((o) => Math.hypot(o.x - x, o.z - z) < 0.8)) continue;
+            if (!near || this.steps.some((o) => Math.hypot(o.x - x, o.z - z) < 1.05)) continue;
             const y = Math.max(near.y - 0.1, -0.05) + 0.1; this.steps.push({ x, z, y }); land.props.push(this._pid('slab' + (1 + (this.steps.length % 3))), x + (rng() - 0.5) * 0.12, y, z + (rng() - 0.5) * 0.12, rng() * 6, 0.95 + rng() * 0.2);
             this._clearRocks(x, z, 1.7);
         }
@@ -267,8 +267,8 @@ export class World {
         for (let i = names.length - 1; i > 0; i--) { const j = (rng() * (i + 1)) | 0; [names[i], names[j]] = [names[j], names[i]]; }
         const spots = []; for (const t of this.trails) for (let i = 3; i < t.length - 3; i++) for (const side of [1, -1]) { const p = t[i], q = t[i + 1], l = Math.hypot(q.x - p.x, q.z - p.z) || 1, x = p.x - (q.z - p.z) / l * 6.5 * side, z = p.z + (q.x - p.x) / l * 6.5 * side; if (this.h(x, z) < 1.4 || land._slope(x, z) > 0.24 || land.wet[land._k(x, z)] > 0.05 || land.wear[land._k(x, z)] > 0.02 || Object.values(this.sites).some((s) => Math.hypot(s.x - x, s.z - z) < 25)) continue; spots.push([x, z, Math.atan2(p.x - x, p.z - z), rng()]); }
         spots.sort((a, b) => a[3] - b[3]);
-        for (const [x, z, rot] of spots) {
-            if (this.curios.length >= 3) break; if (this.curios.some((c) => Math.hypot(c.x - x, c.z - z) < 60) || this.benches.some((b) => Math.hypot(b.x - x, b.z - z) < 7)) continue;
+        for (const apart of [60, 30]) for (const [x, z, rot] of spots) {
+            if (this.curios.length >= 3) break; if (this.curios.some((c) => Math.hypot(c.x - x, c.z - z) < apart) || this.benches.some((b) => Math.hypot(b.x - x, b.z - z) < 7)) continue;
             const name = names[this.curios.length], y = land.pad(x, z, 1.8, 4.5); this._clear(x, z, 3.4);
             this.statics.push({ mesh: compileMesh(S.CURIO_MODELS[name]()), x, y: y - 0.02, z, rot }); if (name !== 'kite') land.solids.push({ x, z, r: name === 'door' ? 0.5 : 0.85 }); land.shade.push([x, z, 1.6, 90]); this.curios.push({ name, x, z, y, rot });
         }
@@ -326,9 +326,9 @@ export class World {
     _near(x, z) { const c = this.land.canopy; for (let i = 0; i < c.length; i += 5) if (Math.abs(c[i] - x) < 4 && Math.abs(c[i + 2] - z) < 4) return true; return false; }
 
     /** Remove trees and undergrowth in a circle, with their shade and collision. */
-    _clear(x, z, r) {
-        const { land } = this, hit = (a, b, q = r) => Math.hypot(a - x, b - z) < q, P = [], C = [];
-        for (let i = 0; i < land.props.length; i += 6) if (!hit(land.props[i + 1], land.props[i + 3])) P.push(...land.props.slice(i, i + 6));
+    _clear(x, z, r, wildOnly = false) {
+        const { land } = this, wild = wildOnly && (this._wild || (this._wild = new Set(Object.entries(PROTO_ID).filter(([n]) => /^(oak|pine|birch|blossom|cypress|palm|bush|gorse|rock|fern|reed|drift)/.test(n)).map(([, i]) => i)))), hit = (a, b, q = r) => Math.hypot(a - x, b - z) < q, P = [], C = [];
+        for (let i = 0; i < land.props.length; i += 6) if (!hit(land.props[i + 1], land.props[i + 3]) || (wild && !wild.has(land.props[i]))) P.push(...land.props.slice(i, i + 6));
         for (let i = 0; i < land.canopy.length; i += 5) if (!hit(land.canopy[i], land.canopy[i + 2])) C.push(...land.canopy.slice(i, i + 5));
         land.props = P; land.canopy = C; land.solids = land.solids.filter((s) => !hit(s.x, s.z)); land.shade = land.shade.filter((s) => !hit(s[0], s[1]));
     }
@@ -351,6 +351,17 @@ export class World {
         for (let i = 0; i < P.length - 1; i++) {
             const a = P[i], b = P[i + 1], dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz))), px = a.x + dx * t, pz = a.z + dz * t, d = Math.hypot(x - px, z - pz), r = a.r + (b.r - a.r) * t;
             if (d - r < bd) { bd = d - r; best = { x: px, y: a.y + (b.y - a.y) * t, z: pz, r, i: i + t, d }; }
+        }
+        return best;
+    }
+    /** How far it is from (x, z) to the rock, going level toward (dx, dz), at knee, waist and eye height. */
+    caveWall(x, y, z, dx, dz) {
+        const V = this.tunnel.verts, T = this.tunnel.tris, n = this.tunnel.walls; let best = 1e9;
+        for (let i = 0; i < n; i++) {
+            const t = T[i], A = V[t[0]], B = V[t[1]], C = V[t[2]]; if (Math.abs(A[0] - x) > 13 || Math.abs(A[2] - z) > 13) continue;
+            const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2], px = -dz * vy, py = dz * vx - dx * vz, pz = dx * vy, det = ux * px + uy * py + uz * pz; if (det < 1e-9 && det > -1e-9) continue;
+            const sx = x - A[0], sz = z - A[2];
+            for (const h of [0.75, 1.25, 1.75]) { const sy = y + h - A[1], a = (sx * px + sy * py + sz * pz) / det; if (a < -0.002 || a > 1.002) continue; const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, b = (dx * qx + dz * qz) / det; if (b < -0.002 || a + b > 1.002) continue; const l = (vx * qx + vy * qy + vz * qz) / det; if (l > 0.02 && l < best) best = l; }
         }
         return best;
     }

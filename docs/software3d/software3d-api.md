@@ -689,6 +689,11 @@ special headers. Move the band edges by measured cost, or the band with sky in i
 **Cull against what is already drawn.** Draw what you stand in, then terrain front to back, then note the farthest depth
 in each 16×16 tile. Testing props' bounding spheres against those tiles cut indoor geometry work by two thirds.
 
+**Colour fewer pixels than you outline.** Visibility is worked out for every pixel, but on an unbroken surface (same
+triangle or same ground, 1/z in a straight line) only one in four is shaded and the rest are blended. Outlines stay at
+full resolution. Measured gain over shading everything: about 20% of frame time, less than the pixel count suggests,
+because the pixels beside edges are the expensive ones.
+
 **Noise lookups show their grid.** Nearest-texel noise on the ground reads as pixel blocks. Jittering each coarse lookup
 by the next finer one hides it more cheaply than bilinear filtering.
 
@@ -700,7 +705,7 @@ box's far inner faces instead. Summing signed tetrahedron volumes over each mode
 
 **Collision and mesh must share an ending.** The cave's collision ran four metres past the wall that was drawn, so you
 could step out of the back into nothing. A test that walks every heading from the far end and casts rays at the real mesh
-found that, and two thinner gaps nobody had seen.
+found that. Tuning the margin still leaked on some islands; colliding with the drawn mesh itself closed it for good.
 
 **Test with feet.** Screenshots of landmarks looked right while walking up to them deleted them. A Node test that walks
 the real player along every trail, stair and tunnel takes three seconds and found trails routed through buildings.

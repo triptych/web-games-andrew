@@ -52,6 +52,7 @@ export function buildCaveTunnel(path, rng, segs = 14) {
         if (d < 0) [t[1], t[2]] = [t[2], t[1]];
     }
     { const q = path[path.length - 4]; for (let s = 0; s < segs; s++) { const a = m.verts[R[s]], b = m.verts[R[(s + 1) % segs]], c = m.verts[cap], ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2], d = (uy * vz - uz * vy) * (q.x - a[0]) + (uz * vx - ux * vz) * (q.y + 1.4 - a[1]) + (ux * vy - uy * vx) * (q.z - a[2]); m.tris.push(d > 0 ? [R[s], R[(s + 1) % segs], cap, col(1), MAT.CAVE] : [R[(s + 1) % segs], R[s], cap, col(1), MAT.CAVE]); } }
+    m.walls = m.tris.length;       // everything after this is ornament
     // Stalactites and stalagmites.
     for (let n = 0; n < 46; n++) {
         const p = path[4 + ((rng() * (path.length - 6)) | 0)], a = rng() * 6.283, d = p.r * (0.62 + rng() * 0.22), up = rng() < 0.6, h = 0.4 + rng() * (p.r > 4 ? 1.7 : 0.6), roof = p.r * (p.r > 4 ? 0.85 : 1.15) * Math.sqrt(Math.max(0, 1 - (d / p.r) ** 2)) + 0.9;
