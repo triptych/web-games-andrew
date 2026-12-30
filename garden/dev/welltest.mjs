@@ -5,7 +5,10 @@
  * shaft, then you land and the controls are yours), checks the garden below
  * (the panel, the can, the beds, the pool, the lights), picks what is ready,
  * waters a thirsty bed and sees it drink, finds the can empty and fills it
- * at the pool, grows a plant on to ripe and picks it, checks that everything
+ * at the pool, grows a plant on to ripe and picks it, takes the old tree what
+ * it asks for (and sees what each gift changes), tends with the Enter key, walks
+ * to every bed, plays the garden through to its end on a stepped clock, puts
+ * the saves through clock changes, old formats and rubbish, checks that everything
  * you did is kept, climbs the rope home (and that the beds went on growing
  * while you were away), goes down again on foot, visits at night, and then a
  * touch-only phone does the same by tapping. Fails on any console or page error.
@@ -233,6 +236,28 @@ if (!ONLY || ONLY === 'desktop') {
     check(true, 'and a boulder gives moonlichen');
     await shot('9-lichen');
 
+    // ---- what it is for: the old lanternwood's gifts
+    const picked = await G('({ ...g.grotto.save.bag })');
+    await G('(() => { const s = g.grotto.save; s.bag.glowcap = 1; s.bag.lumen = 3; g.grotto._hud(); })()');
+    await G(standAt(1.34, -4.2, 4.5, -0.1));
+    await frames(20);
+    p = await screen(1.34, 0.6, -4.2);
+    let tn = await hoverNote(p.x, p.y);
+    check(tn?.title === 'The Old Lanternwood' && /1\/2 Glowcaps, 2\/2 Lumenblooms/.test(tn.desc), 'hovering the bowl says what the tree would like');
+    await page.mouse.click(p.x, p.y);
+    await until('/1 more Glowcap/.test(document.getElementById("hint").textContent)', 60000);
+    check(await G('g.grotto.save.woken === 0 && g.grotto.save.bag.lumen === 3'), 'going there with too little takes nothing, and says what is short');
+    await G('(() => { g.grotto.save.bag.glowcap = 4; g.grotto._hud(); })()');
+    check(await G('document.getElementById("well-wish").classList.contains("ready")'), 'the panel lights up when you have enough');
+    await G(standAt(1.34, -4.2, 6));
+    await page.click('#well-wish');
+    await until('g.grotto.save.woken === 1', 60000);
+    check(await G('g.grotto.save.bag.glowcap === 2 && g.grotto.save.bag.lumen === 1'), 'the panel takes you there, and the gift leaves your bag');
+    await G('g.grotto.fillCan()');
+    check(await G('g.grotto.save.can') === 7 && await G('document.querySelectorAll("#well-pips i.on").length') === 7, 'the first gift deepens the can to seven');
+    await until('g.grotto.giftT <= 0', 60000);
+    await shot('9b-gift');
+
     // ---- the keyboard: Enter tends what is in front of you, and the ring shows what that is
     await G('(() => { const q = g.grotto.plots[5]; q.g = 0.3; q.water = 0; q.ripe = false; })()');
     await G(standAt(-1.2, -3.4, 2.4));
@@ -256,7 +281,7 @@ if (!ONLY || ONLY === 'desktop') {
         return true;
     }), 'the waterfall falls clear of the rocks');
 
-    // ---- you can walk to every bed, and the pool from the landing
+    // ---- you can walk to every bed, the pool, the bowl and the rope from the landing
     const reach = await page.evaluate(() => {
         const G = window.__garden, w = G.grotto, c = G.controls, bad = [];
         const walk = (name, x, z, r, reach) => {
@@ -268,10 +293,11 @@ if (!ONLY || ONLY === 'desktop') {
         };
         for (const q of w.plots) walk(q.kind + q.i, q.x, q.z, q.R + 0.75, 2.7 + q.R * 0.5);
         walk('pool', -6.3, -0.9, 3.7, 4.7);
+        walk('bowl', 1.34, -4.2, 1.45, 2.5);
         c.route = null;
         return bad;
     });
-    check(reach.length === 0, 'every bed and the pool can be walked to ' + reach.join(' '));
+    check(reach.length === 0, 'every bed, the pool and the bowl can be walked to ' + reach.join(' '));
 
     // ---- time and saves, checked on the store itself and then put back as it was
     const saves = await page.evaluate(() => {
@@ -288,14 +314,14 @@ if (!ONLY || ONLY === 'desktop') {
         out.back = put({ t: now + 5000 * MIN, can: 3, bag: { glowcap: 9 }, plots: beds(0.4, 0.5) }).plots.every((p) => p.g === 0.4 && p.water === 0.5) && w.save.bag.glowcap === 9;
         w._store();
         out.backHeals = JSON.parse(localStorage.getItem(KEY)).t <= Date.now();
-        // a save as the first version wrote it
-        out.old = put({ t: now, can: 2, bag: { glowcap: 40, lumen: 3, fruit: 7, lichen: 1 }, total: 51, log: { intro: 1 }, plots: beds(0.5, 0) }).save.bag.glowcap === 40 && w.save.can === 2;
+        // a save from before the gifts
+        out.old = put({ t: now, can: 2, bag: { glowcap: 40, lumen: 3, fruit: 7, lichen: 1 }, total: 51, log: { intro: 1 }, plots: beds(0.5, 0) }).save.woken === 0 && w.save.bag.glowcap === 40 && w.save.can === 2 && w.save.lanterns === 0;
         out.fewer = put({ t: now, can: 2, bag: {}, plots: [{ g: 0.77, w: 0 }] }).plots[0].g === 0.77;
         let ok = true;
-        for (const junk of ['null', '7', '"x"', '[]', '{"t":"soon","can":"lots","bag":7,"log":[1],"plots":"no"}', '{"t":1e999,"can":-4,"bag":{"glowcap":-3,"lumen":"NaN"},"plots":[null,{"g":"a","w":9}]}', '{not json']) {
+        for (const junk of ['null', '7', '"x"', '[]', '{"t":"soon","can":"lots","bag":7,"log":[1],"plots":"no"}', '{"t":1e999,"can":-4,"bag":{"glowcap":-3,"lumen":"NaN"},"plots":[null,{"g":"a","w":9}],"woken":99,"lanterns":-1}', '{not json']) {
             put(junk);
             const s = w.save;
-            ok &&= Number.isFinite(s.t) && s.can >= 0 && s.can <= 5 && Object.values(s.bag).every((n) => Number.isInteger(n) && n >= 0) && !Array.isArray(s.log) && w.plots.every((p) => p.g >= 0 && p.g <= 1 && p.water >= 0 && p.water <= 1);
+            ok &&= Number.isFinite(s.t) && s.can >= 0 && s.can <= 7 && Object.values(s.bag).every((n) => Number.isInteger(n) && n >= 0) && s.woken <= 5 && s.lanterns >= 0 && !Array.isArray(s.log) && w.plots.every((p) => p.g >= 0 && p.g <= 1 && p.water >= 0 && p.water <= 1);
         }
         out.junk = ok;
         // nothing in the store at all (blocked storage): the visit's garden stays in memory
@@ -304,7 +330,7 @@ if (!ONLY || ONLY === 'desktop') {
         w._store();
         localStorage.removeItem(KEY);
         w._load();
-        out.memory = JSON.stringify(w.save.bag) === bag;
+        out.memory = JSON.stringify(w.save.bag) === bag && w.save.woken === 1;
         put(kept);
         // the tab asleep for ten minutes with you down here
         const b = w.plots[8];
@@ -319,13 +345,55 @@ if (!ONLY || ONLY === 'desktop') {
     check(saves.dry, 'a dry one waits as it was');
     check(saves.some, 'three minutes away brings a tree on part of the way');
     check(saves.back && saves.backHeals, 'a clock put back costs nothing, and the next save puts the time right');
-    check(saves.old, 'an old save keeps its bag, its can and its beds');
+    check(saves.old, 'a save from before the gifts keeps its bag, its can and its beds');
     check(saves.fewer, 'a save with fewer beds keeps the ones it has');
     check(saves.junk, 'rubbish in the store never gives a broken garden');
     check(saves.memory, 'with no storage the garden is remembered for the visit');
     check(saves.asleep, 'the beds grow while the tab is asleep too');
 
-    // ---- it is all kept
+    // ---- the whole garden played through by a tireless gardener, on a stepped clock (a person is two or three times slower)
+    const play = await page.evaluate(() => {
+        const G = window.__garden, w = G.grotto, c = G.controls, KEY = 'garden.wellGarden';
+        w._store();
+        const kept = localStorage.getItem(KEY);
+        w.save.woken = 0;
+        for (const k in w.save.bag) w.save.bag[k] = 0;
+        w.save.can = 5;
+        let t = 0, lost = 0;
+        const at = [];
+        const step = (n) => { for (; n > 0; n--) { c.update(0.1); w.update(0.1, 0, G.camera, { night: 0 }); t += 0.1; } };
+        const D = (p) => Math.hypot(p.x - c.pos.x, p.z - c.pos.z);
+        const nearest = (f) => w.plots.filter(f).sort((a, b) => D(a) - D(b))[0];
+        while (t < 2400 && w.save.lanterns < 1) {
+            step(1);
+            if (w.save.woken > at.length) at.push(Math.round(t));
+            if (c.route) { if (++lost > 300) return { stuck: t }; continue; }
+            lost = 0;
+            if (w.giftT > 0) continue;
+            const ripe = nearest((p) => p.ripe), dry = nearest((p) => !p.ripe && p.water < 0.15);
+            if (w.wish().ready) w.toTree();
+            else if (ripe) w.act({ type: 'plot', plot: ripe });
+            else if (w.save.can <= 0) w.act({ type: 'pool' });
+            else if (dry) w.act({ type: 'plot', plot: dry });
+            else continue;
+            step(9);
+        }
+        const T = t;
+        step(90);      // (the lantern leaves the bowl a moment later, and takes seven seconds to rise)
+        const out = { t: Math.round(T), at, lanterns: w.save.lanterns, dome: w.gifts.lanterns.count, moths: w.gifts.moths.visible };
+        localStorage.setItem(KEY, kept);
+        w._load();
+        c.route = null;
+        return out;
+    });
+    console.log('      ' + JSON.stringify(play));
+    check(play.at?.length === 5 && play.lanterns === 1, 'the garden can be played to its end, and on to the first lantern in the dome');
+    check(play.at[0] < 60 && play.t > 180 && play.t < 1200, `the first gift comes soon and the last does not (${play.at.join(', ')} s)`);
+    check(play.dome >= 1 && play.moths, 'with the moths and the lantern to show for it');
+    await page.evaluate(() => { const c = window.__garden.controls; c.faceYaw = undefined; });
+
+    // ---- it is all kept (what was picked by hand above, put back in the bag now that the gifts are done)
+    await page.evaluate((bag) => { const w = window.__garden.grotto; w.save.bag = bag; w._store(); }, picked);
     const saved = await G('JSON.parse(localStorage.getItem("garden.wellGarden"))');
     check(saved && saved.bag.glowcap >= 2 && saved.bag.lumen >= 2 && saved.bag.fruit >= 3 && saved.bag.lichen >= 2, 'what you picked is saved');
     check(saved.plots.length === 14, 'and the state of every bed');
@@ -415,7 +483,13 @@ if (!ONLY || ONLY === 'phone') {
     await until('g.grotto.state === "free"', 600000);
     await frames(20);
     const box = await page.evaluate(() => { const r = document.getElementById('well-hud').getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: innerWidth, h: innerHeight }; });
-    check(box.l >= 0 && box.r <= box.w && box.t >= 0 && box.b < box.h * 0.4, 'the panel fits the top of a phone');
+    check(box.l >= 0 && box.r <= box.w && box.t >= 0 && box.b < box.h * 0.25, 'the panel fits the top of a phone');
+    // ...and still does with a big bag, a deeper can and a long wish
+    await G('(() => { const s = g.grotto.save; s.keep = JSON.stringify([s.bag, s.woken]); s.woken = 4; for (const k in s.bag) s.bag[k] = 48; g.grotto._hud(); })()');
+    const big = await page.evaluate(() => { const r = document.getElementById('well-hud').getBoundingClientRect(); return { l: r.left, r: r.right, b: r.bottom, s: document.getElementById('well-hud').scrollWidth <= Math.ceil(r.width) }; });
+    check(big.l >= 0 && big.r <= box.w && big.s && big.b < box.h * 0.29, `also when it is full (${Math.round(big.b)} px)`);
+    await shot('phone-0b-full');
+    await G('(() => { const s = g.grotto.save; [s.bag, s.woken] = JSON.parse(s.keep); delete s.keep; g.grotto._hud(); })()');
     await shot('phone-0-landed');
     // tap a ripe bed: walk up and pick
     await G(standAt(-3.6, 3.4, 4.4));
