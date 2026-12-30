@@ -1,8 +1,9 @@
+import { errand } from '../sim/ball.js';
 import { FOR } from '../view/toys.js';
 // The controls and counters round the machine, and the big words that cross it. Reads the view's counters, never the game's future.
 import { $ } from '../../../lib/core/dom.js';
 import { BALLS, COMBOS } from '../config.js';
-import { MACHINES, GOALS, say, rule } from '../sim/machines.js';
+import { ERRAND, MACHINES, GOALS, say, rule } from '../sim/machines.js';
 
 /** Where each goal's picture is on art/goals.webp (4 by 4). */
 export const ICON = { bumper: 0, bank: 1, toy: 2, spin: 3, letters: 4, lamps: 5, turn: 6, ice: 7, saucer: 8, special: 9, boo: 10, magnet: 11, ball: 12, egg: 13, cup: 14, ticket: 15, jackpot: 14, shots: 12, toast: 12, orbit: 12, hole: 8, chain: 9, cups: 8, bridge: 12 };
@@ -23,7 +24,7 @@ export class Hud {
     /** The combo ladder: how far this combo has loaded the next ball. */
     ladder(n, combo = 0) { const nx = COMBOS[n - 1], t = nx ? (combo ? `Combo ${combo} of ${nx.at}` : `Combo ${nx.at} for X${n + 1}`) : 'Fully loaded'; if (t !== this.lt) { this.lt = t; $('s-next').textContent = t; } if (n === this.ln) return; const up = n > (this.ln || 1); this.ln = n; [...$('s-load').children].forEach((e, i) => { e.className = i + 2 <= n ? (up && i + 2 === n ? 'on pop' : 'on') : ''; }); }
     /** During a run on a phone: how near the next jackpot is, and what to shoot. */
-    shoot(G, m) { const R = G.run, n = G.shots % 3, big = ['Jackpot', 'Super jackpot', 'Wizard'][Math.floor((G.shots % 9) / 3)], N = { L: 'left', R: 'right', C: 'the bridge', O: 'the orbit', T: m.toy.name.split(' ').pop() }, hot = R.party > 0, k = `${n}|${R.lit}|${big}|${R.x}|${hot}`; if (k === this.sk) return; this.sk = k; { const f = $('s-face'), src = `art/toppers/${FOR[m.id]}.webp`; if (f.dataset.s !== src) { f.dataset.s = src; f.src = src; } f.hidden = false; f.classList.toggle('lit', hot || R.lit.includes('T')); } $('s-shoot').innerHTML = `<b>${big}</b>${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<small>${hot ? 'All lit! Mix them for double' : `Shoot ${[...R.lit].map((c) => N[c]).join(' or ')}`}</small>${R.x > 1 ? `<em>Ball X${R.x}</em>` : ''}`; }
+    shoot(G, m) { const R = G.run, n = G.shots % 3, big = ['Jackpot', 'Super jackpot', 'Wizard'][Math.floor((G.shots % 9) / 3)], N = { L: 'left', R: 'right', C: 'the bridge', O: 'the orbit', T: m.toy.name.split(' ').pop() }, hot = R.party > 0 || G.encore, w = errand(G), k = `${w ? w.g.k + w.have : ''}|${n}|${R.lit}|${big}|${R.x}|${hot}`; if (k === this.sk) return; this.sk = k; { const f = $('s-face'), src = `art/toppers/${FOR[m.id]}.webp`; if (f.dataset.s !== src) { f.dataset.s = src; f.src = src; } f.hidden = false; f.classList.toggle('lit', hot || R.lit.includes('T')); } $('s-shoot').innerHTML = `${w && w.at !== 'lit' ? `<div class="errand">${pic(w.g, m)}<b>${ERRAND[w.g.k]}</b><u class="meter" style="--k:${w.have / w.g.n}"></u><em>${w.have} of ${w.g.n}</em></div>` : ''}<b>${big}</b>${[0, 1, 2].map((i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}<small>${hot ? 'All lit! Mix them for double' : `Shoot ${[...R.lit].map((c) => N[c]).join(' or ')}`}</small>${R.x > 1 ? `<em>Ball X${R.x}</em>` : ''}`; }
     /** Between runs the same card says how hungry the toy is. */
     fed(m, fed, need, ready) { const k = `f|${m.id}|${fed}|${ready}`; if (k === this.sk) return; this.sk = k; const f = $('s-face'), src = `art/toppers/${FOR[m.id]}.webp`; if (f.dataset.s !== src) { f.dataset.s = src; f.src = src; } f.hidden = false; f.classList.toggle('lit', ready); f.classList.toggle('fed', !ready); $('s-shoot').innerHTML = `<b>${m.toy.name}</b><u class="meter" style="--k:${Math.min(1, fed / need)}"></u><small>${ready ? 'Ready. Tap Showtime!' : `${Math.min(fed, need)} of ${need} ${m.tokens[m.feed]}`}</small>`; }
     /** The tilt warnings left, on both nudge buttons, while the ball is out. */
@@ -31,8 +32,8 @@ export class Hud {
     explain(sec) { clearTimeout(this.exT); $('mission').classList.add('say'); this.exT = setTimeout(() => $('mission').classList.remove('say'), sec * 1000); }
     clear() { this.q.length = 0; this.b.className = this.c.className = ''; }
     update(G, st) {
-        const m = rule(G), M = m.missions[st.mi], k = `${G.m}|${st.mi}`; if (k !== this.key) {
-            this.key = k; document.documentElement.style.setProperty('--glass', `url(${new URL(`art/glass/${m.id}.webp`, document.baseURI)})`); $('m-name').textContent = M ? M.name : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${say(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : ''; this.prog = []; this.sig = ''; this.explain(7);
+        const m = rule(G), M = m.missions[st.mi], k = `${G.m}|${st.mi}|${st.mi > 2 ? G.encore : ''}`; if (k !== this.key) {
+            this.key = k; document.documentElement.style.setProperty('--glass', `url(${new URL(`art/glass/${m.id}.webp`, document.baseURI)})`); $('m-name').textContent = M ? M.name : G.encore ? 'ENCORE' : 'MACHINE CLEARED'; $('m-goals').innerHTML = M ? M.goals.map((g) => `<div class="goal" title="${say(g, m)}">${pic(g, m)}<span>${GOALS[g.k].name(g, m)}</span><b></b></div>`).join('') : G.encore ? '<p>Everything is lit. Play on for score.</p><button class="btn" data-ui="lastcall">Last call</button>' : ''; this.prog = []; this.sig = ''; this.explain(7);
         }
         if (M) { const E = $('m-goals').children; M.goals.forEach((g, i) => { const v = st.prog[i] ?? 0; if (this.prog[i] === v || !E[i]) return; const left = g.n - v, e = E[i]; e.lastElementChild.textContent = left > 0 ? left : '✓'; e.querySelector('span').innerHTML = GOALS[g.k].name(g, m, left > 0 ? left : g.n); e.setAttribute('aria-label', left > 0 ? say(g, m, left) : `${say(g, m)}: done`); e.classList.toggle('done', left <= 0); if (this.prog[i] !== undefined) { e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } this.prog[i] = v; }); }
         const s = [st.swaps, st.ball, G.extra, st.pfx, st.bonusX, st.pfxT, G.tilt, st.load, Math.floor(st.charge)].join(); if (s === this.sig) return; this.sig = s;

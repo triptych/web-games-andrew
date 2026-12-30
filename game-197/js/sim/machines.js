@@ -7,6 +7,8 @@ const some = (n, one, many = `${one}s`) => (n === 1 ? one : `<b>${n}</b> ${many}
 const ODD = { 'lily pads': 'lily pad', irises: 'iris', koi: 'koi', coffee: 'coffee', jam: 'jam', popcorn: 'popcorn', cocoa: 'cocoa', cheese: 'cheese', cacti: 'cactus', jellyfish: 'jellyfish', fish: 'fish', dice: 'die', pouches: 'pouch', boomboxes: 'boombox', pies: 'pie', berries: 'berry' };
 /** One of a token whose name is written in the plural. */
 export const one = (t) => ODD[t] ?? t.replace(/ies$/, 'y').replace(/s$/, '');
+/** Short names for the run card and the scoreboard. */
+export const ERRAND = { orbit: 'Orbit', bridge: 'Bridge', hole: 'Sink the ball', toast: 'Toaster', cups: 'Teacups', shots: 'Flashing arrows', jackpot: 'Jackpots', ball: 'Tokens hit', bumper: 'Bumpers' };
 export const GOALS = {
     color: { name: (g, m, n = g.n) => `Clear ${n === 1 ? `one more ${one(m.tokens[g.c])}` : `<b>${n}</b> ${m.tokens[g.c]}`}` }, bumper: { name: (g, m, n = g.n) => `Hit bumpers <b>${n}</b> time${n === 1 ? '' : 's'}` }, bank: { name: (g, m, n = g.n) => `Knock down ${some(n, 'a target bank', 'target banks')}` },
     toy: { name: (g, m, n = g.n) => `Wake ${m.toy.name}${n > 1 ? ` <b>${n}</b> times` : ''}` }, spin: { name: (g, m, n = g.n) => `Turn a spinner <b>${n}</b> time${n === 1 ? '' : 's'}` }, letters: { name: (g, m, n = g.n) => `Spell ${m.word}${n > 1 ? ` <b>${n}</b> times` : ''}` },
@@ -73,11 +75,11 @@ export const MACHINES = [
         missions: [{ name: 'WHO INVITED YOU', goals: [{ k: 'boo', n: 10 }] }, { name: 'ONE LUMP OR TWO', goals: [{ k: 'saucer', n: 5 }, { k: 'shots', n: 2 }] }, { name: 'WITCHING HOUR', goals: [{ k: 'boo', n: 62 }, { k: 'cups', n: 3 }] }],
     },
     {
-        id: 'moon', news: ['magnet', 'magnets, and tokens that fall upwards.'], sig: { k: 'rocket', name: 'rocket', does: 'clears its column, and three wide above it' }, luck: 0.28, live: 0.37, pay: 0.72, low: 'crater', feats: ['magnet4', 'lanes', 'run40'], stars: [98e6, 155e6], name: 'Moon Mice', year: 1988, swaps: 11, colors: [0, 1, 2, 3, 5], feed: 1, need: 13, up: true,
+        id: 'moon', coil: 2, news: ['magnet', 'magnets, and tokens that fall upwards.'], sig: { k: 'rocket', name: 'rocket', does: 'clears its column, and three wide above it' }, luck: 0.28, live: 0.37, pay: 0.72, low: 'crater', feats: ['magnet4', 'lanes', 'run40'], stars: [98e6, 155e6], name: 'Moon Mice', year: 1988, swaps: 11, colors: [0, 1, 2, 3, 5], feed: 1, need: 13, up: true,
         toy: { name: 'Captain Crumb', does: 'launches a free three-ball multiball' }, mode: 'launch', tokens: ['rockets', 'cheese', 'cacti', 'planets', 'saucers', 'helmets'],
         blurb: 'No gravity to speak of, so tokens fall up. Charge a magnet, then tap it.',
         trick: 'lowg', toyAt: [6.05, 4], ballTip: 'The ball floats for its first few seconds. Use them.', map: ['##...##', '#.....#', '.....~~', '.M...~~', '.....~~', '.....~~', '#.M...#', '##...##'],
-        missions: [{ name: 'COIL POWER', goals: [{ k: 'magnet', n: 2 }] }, { name: 'ONE SMALL STEP', goals: [{ k: 'ball', n: 190 }, { k: 'shots', n: 3 }] }, { name: 'CHEESE RUN', goals: [{ k: 'color', c: 1, n: 84 }, { k: 'color', c: 3, n: 84 }, { k: 'magnet', n: 4 }, { k: 'hole', n: 1 }] }],
+        missions: [{ name: 'COIL POWER', goals: [{ k: 'magnet', n: 1 }] }, { name: 'ONE SMALL STEP', goals: [{ k: 'ball', n: 190 }, { k: 'shots', n: 3 }] }, { name: 'CHEESE RUN', goals: [{ k: 'color', c: 1, n: 84 }, { k: 'color', c: 3, n: 84 }, { k: 'magnet', n: 4 }, { k: 'hole', n: 1 }] }],
     },
     {
         id: 'dragon', news: ['egg', 'eggs to bring down to the bottom row.'], luck: 0.24, live: 0.1, pay: 3.9, low: 'bridge', feats: ['egg8', 'shots3', 'calm'], stars: [94e6, 185e6], name: 'Dragon Drop', year: 1989, swaps: 11, colors: [0, 1, 2, 3, 4], feed: 0, need: 13, eggs: 2,
