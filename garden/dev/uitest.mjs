@@ -75,6 +75,24 @@ try {
         return { across: p.left - b.right, w: b.width, pw: p.width };
     });
     check(gap.pw > 0 && gap.w > 250 && gap.across >= 0, `at 1000 px a place's name keeps clear of the panel in the corner (${gap.across.toFixed(0)} px between them)`);
+
+    console.log('the map');
+    const ink = await page.evaluate(() => {
+        const g = window.__garden, m = g.map, berth = { ...g.ship.pos };
+        const at = (p) => {
+            const [x, y] = m.toPx(p.x, p.z);
+            return [...m.canvas.getContext('2d').getImageData(Math.round(x), Math.round(y), 1, 1).data.slice(0, 3)].join();
+        };
+        const you = { x: 0, z: 0 }, sea = { x: berth.x + 30, z: berth.z + 10 };
+        m.draw(you, 0);
+        const moored = at(berth);
+        Object.assign(g.ship.pos, sea);
+        m.draw(you, 0);
+        const out = { berth: at(berth), ship: at(sea) };
+        Object.assign(g.ship.pos, berth);
+        return { moored, ...out };
+    });
+    check(ink.moored === ink.ship && ink.berth !== ink.ship, 'the galleon is drawn where she is, not always at her berth');
     // (more above this line)
     check(errors.length === 0, 'no console or page errors');
 } finally {

@@ -406,6 +406,7 @@ async function boot() {
     };
     const fireworks = new Fireworks(world, camera, audio, { high: 4096, medium: 3072, low: 2048 }[quality.tier], fireworksAim);
     const map = new IslandMap(world, document.getElementById('map-canvas'));
+    map.ship = ship;
 
     const resize = () => {
         const w = innerWidth, h = innerHeight;
