@@ -53,6 +53,10 @@ export class DragonflyUI {
         this.bubbleTimer = 0;
         this.hud = $('df-hud');
         this.panel = $('df-panel');
+        // on a phone the garden's hints come up beside the portrait: the bubble moves up clear of them
+        this.hintEl = $('hint');
+        if (this.hintEl) new MutationObserver(() => this._lift()).observe(this.hintEl, { childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+        addEventListener('resize', () => this._lift());
         this.meetEl = $('df-meet');
         $('df-face-art').innerHTML = portraitSVG();
         $('df-panel-art').innerHTML = portraitSVG();
@@ -134,12 +138,24 @@ export class DragonflyUI {
         $('df-say').textContent = text;
         $('df-acts').innerHTML = actions.map((a) => this._act(a)).join('');
         b.hidden = false;
+        this._lift();
         b.classList.remove('pop');
         void b.offsetWidth;
         b.classList.add('pop');
         clearTimeout(this.bubbleTimer);
         const dur = ms ?? Math.min(16000, 4500 + text.length * 55 + actions.length * 2500);
         if (dur > 0) this.bubbleTimer = setTimeout(() => this.hush(), dur);
+    }
+
+    _lift() {
+        const b = $('df-bubble'), h = this.hintEl;
+        if (b.hidden) return;
+        b.style.marginBottom = '';
+        if (!h || h.hidden || h.classList.contains('faded')) return;
+        const br = b.getBoundingClientRect(), hr = h.getBoundingClientRect();
+        // (offsets, not the box: it may still be growing in)
+        const bottom = this.hud.getBoundingClientRect().top - 10;
+        if (hr.right > br.left && hr.left < br.right && hr.top < bottom) b.style.marginBottom = `${Math.ceil(bottom - hr.top + 8)}px`;
     }
 
     hush() {

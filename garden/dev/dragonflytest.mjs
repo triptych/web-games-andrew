@@ -265,6 +265,7 @@ try {
     check(await G("c.log.length >= 2 && document.querySelectorAll('#df-log .df-line').length >= 2"), 'asking for news answers in the panel');
     await page.btn('[data-talk="hint"]');
     check(await G("c.log.at(-1).text.length > 20"), 'and it gives a hint');
+    check(await G("(() => { const p = document.getElementById('df-panel').getBoundingClientRect(); return [...document.querySelectorAll('.df-asks .chip, .df-tab')].every((b) => { const r = b.getBoundingClientRect(); return r.bottom <= p.bottom && r.right <= p.right; }); })()"), 'with every tab and question still in view');
     await page.btn('[data-tab="travel"]');
     const listed = await G("[...document.querySelectorAll('[data-go]')].map((b) => b.dataset.go)");
     check(listed.includes('place:dock') && listed.includes('place:hub') && listed.includes(`game:${st.id}`) && !listed.includes('place:hut'), `Travel lists only where you have been (${listed.length} places)`);
@@ -458,9 +459,13 @@ try {
     check(await G('c.view.panelOpen'), 'tapping it opens the panel');
     const pb = await page.locator('#df-panel').boundingBox();
     check(pb.x >= 0 && pb.x + pb.width <= 390 && pb.y >= 0 && pb.y + pb.height <= 844, 'the panel fits the phone');
+    check(await G("(() => { const b = document.getElementById('df-tabs').getBoundingClientRect(); return [...document.querySelectorAll('.df-tab')].every((t) => { const r = t.getBoundingClientRect(); return r.left >= b.left && r.right <= b.right + 1 && r.height >= 44; }); })()"), 'all five tabs are in view');
     for (const tab of ['travel', 'care', 'look', 'memories']) await page.btn(`[data-tab="${tab}"]`);
     check(await G("c.view.tab === 'memories' && /visits/.test(document.getElementById('df-body').textContent)"), 'every tab opens; Memories counts your visits');
     await shot('8-phone');
+    await G("(c.view.closePanel(), c.view.hush(), g.ui.hint('A long hint from the garden that takes up three or four lines at the foot of a phone, beside the portrait, and must stay readable', 60000), c.say('And something the dragonfly says at the same time.', [], { ms: 0 }))");
+    await frames(3);
+    check(await G("document.getElementById('df-bubble').getBoundingClientRect().bottom <= document.getElementById('hint').getBoundingClientRect().top"), 'its bubble keeps clear of the garden’s hints');
     check(errors.length === 0, 'no errors on a phone');
     await ctx.close();
     console.log('\nall dragonfly checks passed');
