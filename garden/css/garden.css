@@ -443,6 +443,8 @@ kbd {
     transition: opacity 1s ease;
     width: min(92vw, 720px);
 }
+/* between the panels a room keeps at the top corners, where there is the width for both */
+@media (min-width: 760px) { .banner { width: min(720px, calc(100vw - 460px)); } }
 .banner.show { opacity: 1; }
 .banner .b-name { display: block; font: 600 clamp(1.5rem, 5vw, 2.6rem) var(--display); letter-spacing: 0.08em; color: #fff7e2; text-shadow: 0 2px 20px rgba(0, 0, 0, 0.7), 0 0 30px var(--accent, rgba(243, 217, 153, 0.5)); }
 .banner .b-sub { display: block; margin-top: 0.3em; font-style: italic; font-size: clamp(1rem, 3vw, 1.3rem); color: var(--ink); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8); }

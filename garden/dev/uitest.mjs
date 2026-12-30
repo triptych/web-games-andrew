@@ -64,6 +64,17 @@ try {
     check(await G("document.getElementById('hint').classList.contains('faded') || !/About the tower/.test(document.getElementById('hint').textContent)"), 'a hint about a room goes when you leave it');
     await page.waitForTimeout(2200);
     check(await G("!/Five floors/.test(document.getElementById('hint').textContent) || document.getElementById('hint').classList.contains('faded')"), 'and one still to come is not said after you have gone');
+
+    console.log('banners');
+    const gap = await page.evaluate(() => {
+        const ui = window.__garden.ui, panel = document.getElementById('rocket-hud'), was = panel.hidden;
+        panel.hidden = false;
+        ui.zone('The Delvers\u2019 Wharf and Beyond', 'A long line under it, to be sure that it fills its width');
+        const b = document.getElementById('banner').getBoundingClientRect(), p = panel.getBoundingClientRect();
+        panel.hidden = was;
+        return { across: p.left - b.right, w: b.width, pw: p.width };
+    });
+    check(gap.pw > 0 && gap.w > 250 && gap.across >= 0, `at 1000 px a place's name keeps clear of the panel in the corner (${gap.across.toFixed(0)} px between them)`);
     // (more above this line)
     check(errors.length === 0, 'no console or page errors');
 } finally {
