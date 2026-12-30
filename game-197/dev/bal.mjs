@@ -12,6 +12,8 @@ export function play(id, seed, skill, mod = process.env.MOD || null) {
     }
     return { G, log };
 }
+/** Median swaps a careful player should need, machine by machine: [least, most]. Checked by simtest. */
+export const TURNS = { sunny: [12, 20], camp: [13, 22], koi: [15, 25], rink: [13, 24], snow: [18, 32], deep: [16, 28], tea: [18, 32], moon: [13, 28], dragon: [15, 30], lucky: [17, 34] };
 if (process.argv[1].endsWith('bal.mjs')) {
     const S = +(process.env.SEEDS || 40), CALLS = { 1: {}, 0.5: {}, 0: {} }, only = (process.env.ONLY || '').split(',').filter(Boolean);
     for (const m of MACHINES) if (!only.length || only.includes(m.id)) for (const sk of [1, 0.5, 0]) {

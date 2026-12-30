@@ -26,8 +26,10 @@ export function mergeMesh(dst, src, ox = 0, oy = 0, oz = 0, rotY = 0, scale = 1)
     const base = dst.verts.length;
     const cy = Math.cos(rotY), sy = Math.sin(rotY);
     // v[3] is an optional sway weight and t[4] an optional material; both travel with the geometry.
-    for (const [x, y, z, w] of src.verts) {
-        dst.verts.push([(x * cy + z * sy) * scale + ox, y * scale + oy, (z * cy - x * sy) * scale + oz, w]);
+    for (const [x, y, z, w, nx, ny, nz] of src.verts) {
+        const v = [(x * cy + z * sy) * scale + ox, y * scale + oy, (z * cy - x * sy) * scale + oz, w];
+        if (nx !== undefined) v.push(nx * cy + nz * sy, ny, nz * cy - nx * sy);
+        dst.verts.push(v);
     }
     for (const [a, b, c, color, mat, soft] of src.tris) dst.tris.push([a + base, b + base, c + base, color, mat, soft && [soft[0] * cy + soft[2] * sy, soft[1], soft[2] * cy - soft[0] * sy]]);
 }
