@@ -289,15 +289,16 @@ function temperatureColor(K) {
     return C(stops[stops.length - 1][1]);
 }
 
-export function pickKind(r, { first = false } = {}) {
+/** The next kind of thing: never the one just seen, and the longer nothing new turns up, the likelier something is. */
+export function pickKind(r, { first = false, log = {}, last = null, dry = 0 } = {}) {
     if (first) {
         // (drawn once: rolling inside the find() missed all three about one time in three, and the first look never came)
         const id = ['ringed', 'nebula', 'verdant'][Math.floor(r() * 3)];
         return KINDS.find((k) => k.id === id);
     }
-    const total = KINDS.reduce((s, k) => s + k.w, 0);
-    let x = r() * total;
-    for (const k of KINDS) if ((x -= k.w) <= 0) return k;
+    const w = KINDS.map((k) => (k.id === last ? 0 : log[k.id] ? k.w : (k.w + dry) * (1 + dry * 0.25)));
+    let x = r() * w.reduce((s, v) => s + v, 0);
+    for (let i = 0; i < KINDS.length; i++) if (w[i] && (x -= w[i]) <= 0) return KINDS[i];
     return KINDS[0];
 }
 
@@ -319,7 +320,10 @@ export class Scope {
         this.pitch = 0;
         this.log = store.get('starLog', {});
         this.count = 0;
+        this.dry = 0;            // turns of the dial since something new
+        this.zoom = this.zoomT = 1;
         this.timers = [];
+        this.keys = new Set();
         this.seed = Math.floor(Math.random() * 1e9);
         this.lightDir = new V3(-0.9, 0.3, 0.32).normalize();
         this._stars();
@@ -359,25 +363,55 @@ export class Scope {
         this.dom = { root: $('scope'), card: $('sky-card'), iris: $('scope-iris') };
         $('sky-next').addEventListener('click', () => this.next());
         $('sky-leave').addEventListener('click', () => this.onLeave?.());
+        // the star log as a row of lights on the card: one for each kind, lit once charted
+        this.pips = document.createElement('p');
+        this.pips.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 0;padding:0';
+        this.pips.setAttribute('role', 'img');
+        $('sky-desc').after(this.pips);
         addEventListener('keydown', (e) => {
             if (!this.active || e.target.closest?.('input')) return;
-            if (e.key === 'Escape') this.onLeave?.();
+            if (e.key.startsWith('Arrow')) {
+                e.preventDefault();
+                this.keys.add(e.key);
+            } else if (e.key === '+' || e.key === '=') this._zoom(1.2);
+            else if (e.key === '-') this._zoom(1 / 1.2);
+            else if (e.key === 'Escape') this.onLeave?.();
             else if (e.key === ' ' || e.key === 'Enter' || e.key.toLowerCase() === 'r') {
                 if (e.target.closest?.('button')) return;
                 e.preventDefault();
                 this.next();
             }
         });
+        addEventListener('keyup', (e) => this.keys.delete(e.key));
+        addEventListener('blur', () => this.keys.clear());
+    }
+
+    _zoom(k) {
+        this.zoomT = clamp(this.zoomT * k, 0.7, 2.2);
     }
 
     _pointer() {
         const c = this.env.canvas;
+        const fingers = new Map();
+        let gap = 0;
         c.addEventListener('pointerdown', (e) => {
             if (!this.active) return;
             this.drag.down = { x: e.clientX, y: e.clientY };
+            fingers.set(e.pointerId, e);
+            gap = 0;
         });
+        c.addEventListener('wheel', (e) => this.active && this._zoom(Math.exp(-clamp(e.deltaY, -120, 120) * 0.002)), { passive: true });
         addEventListener('pointermove', (e) => {
             if (!this.active || !this.drag.down) return;
+            if (fingers.has(e.pointerId)) fingers.set(e.pointerId, e);
+            if (fingers.size > 1) {
+                // two fingers: pinch to look closer
+                const [a, b] = [...fingers.values()], g = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+                if (gap) this._zoom(g / gap);
+                gap = g;
+                this.drag.down = { x: e.clientX, y: e.clientY };
+                return;
+            }
             const dx = e.clientX - this.drag.down.x, dy = e.clientY - this.drag.down.y;
             this.drag.down = { x: e.clientX, y: e.clientY };
             this.drag.vx = dx * 0.006;
@@ -385,7 +419,14 @@ export class Scope {
             this.yaw += dx * 0.006;
             this.pitch = clamp(this.pitch + dy * 0.006, -1.2, 1.2);
         });
-        addEventListener('pointerup', () => (this.drag.down = null));
+        const up = (e) => {
+            fingers.delete(e.pointerId);
+            gap = 0;
+            const rest = [...fingers.values()][0];
+            this.drag.down = rest ? { x: rest.clientX, y: rest.clientY } : null;
+        };
+        addEventListener('pointerup', up);
+        addEventListener('pointercancel', up);
     }
 
     open() {
@@ -401,6 +442,7 @@ export class Scope {
         this.timers.forEach(clearTimeout);
         this.timers = [];
         this.turning = false;
+        this.keys.clear();
         this.dom.root.hidden = true;
         this.dom.card.hidden = true;
         this.drag.down = null;
@@ -442,7 +484,7 @@ export class Scope {
         this._clear();
         const seed = this.seed + this.count * 7919;
         const r = rng(seed);
-        const kind = pickKind(r, { first: this.count === 0 && !Object.keys(this.log).length });
+        const kind = pickKind(r, { first: this.count === 0 && !Object.keys(this.log).length, log: this.log, last: this.cur?.kind.id, dry: this.dry });
         this.count++;
         const d = { kind, r, seed, stats: [], R: 1.6 };
         this.yaw = r() * TAU;
@@ -459,6 +501,8 @@ export class Scope {
         // the log
         const prev = this.log[kind.id];
         d.isNew = !prev;
+        this.dry = prev ? this.dry + 1 : 0;
+        this.zoom = this.zoomT = 1;
         this.log[kind.id] = { n: (prev?.n || 0) + 1, first: prev?.first || d.name };
         store.set('starLog', this.log);
         this.env.audio?.discover(kind.rank + (d.isNew ? 1 : 0));
@@ -797,7 +841,13 @@ export class Scope {
         $('sky-desc').textContent = d.desc;
         const kinds = Object.keys(this.log).length;
         const n = this.log[k.id].n;
-        $('sky-log').textContent = `${n === 1 ? `Your first ${k.label.toLowerCase()}` : `${k.label} number ${n}`} · ${kinds} of ${KINDS.length} kinds charted`;
+        $('sky-log').textContent = `${n === 1 ? `Your first ${k.label.toLowerCase()}` : `${k.label} number ${n}`} · ${kinds} of ${KINDS.length} kinds charted${kinds === KINDS.length ? ' · the whole sky!' : ''}`;
+        if (d.isNew && kinds === KINDS.length) $('sky-desc').textContent = `${d.desc} And that is one of everything: the star log is full, and somewhere above you the tower rings a bell.`;
+        this.pips.setAttribute('aria-label', `Star log: ${kinds} of ${KINDS.length} kinds charted`);
+        this.pips.innerHTML = KINDS.map((q) => {
+            const got = this.log[q.id], c = ['#9fd6a0', '#7fc0ff', '#c79bff', '#ffc65c'][q.rank];
+            return `<i title="${got ? `${q.label} × ${got.n}` : `Not charted yet · ${RANKS[q.rank]}`}" style="width:9px;height:9px;border-radius:50%;border:1px solid ${c};background:${got ? c : 'transparent'};opacity:${got ? 1 : 0.45};${q === k ? 'box-shadow:0 0 0 2px rgba(255,255,255,0.55)' : ''}"></i>`;
+        }).join('');
         card.hidden = false;
     }
 
@@ -805,7 +855,13 @@ export class Scope {
 
     update(dt, t, camera) {
         if (!this.active) return;
-        if (!this.drag.down) {
+        const turn = (this.keys.has('ArrowRight') ? 1 : 0) - (this.keys.has('ArrowLeft') ? 1 : 0), tip = (this.keys.has('ArrowDown') ? 1 : 0) - (this.keys.has('ArrowUp') ? 1 : 0);
+        this.zoom = damp(this.zoom, this.zoomT, 8, dt);
+        if (turn || tip) {
+            this.yaw += turn * dt * 1.4;
+            this.pitch = clamp(this.pitch + tip * dt, -1.2, 1.2);
+            this.drag.vx = turn * 0.2;
+        } else if (!this.drag.down) {
             this.yaw += this.drag.vx * dt * 2;
             this.drag.vx = damp(this.drag.vx, 0.05, 1.2, dt);
             this.pitch = damp(this.pitch, 0, 0.4, dt);
@@ -820,7 +876,7 @@ export class Scope {
         const lensR = lens.width / 2 || innerHeight * 0.4;
         const fov = THREE.MathUtils.degToRad(camera.fov);
         const half = Math.atan((lensR / (innerHeight / 2)) * Math.tan(fov / 2));
-        const dist = (d?.R ?? 1.6) / Math.tan(half * 0.66);
+        const dist = (d?.R ?? 1.6) / Math.tan(half * 0.66) / this.zoom;
         const cy = (lens.top + lens.height / 2) / innerHeight, cx = (lens.left + lens.width / 2) / innerWidth;
         const offY = (0.5 - cy) * 2 * dist * Math.tan(fov / 2);
         const offX = (cx - 0.5) * 2 * dist * Math.tan(fov / 2) * camera.aspect;

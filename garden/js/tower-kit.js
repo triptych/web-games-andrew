@@ -254,7 +254,8 @@ export function stainedGlassTex(colors, seed) {
     return canvasTex(W, H, (x) => {
         const r = rng('glass' + seed);
         const pts = [];
-        for (let i = 0; i < 26; i++) pts.push([r() * W, r() * H, colors[Math.floor(r() * colors.length)]]);
+        // (the linear values on purpose, not the hex: they come out deeper, as light through glass does)
+        for (let i = 0; i < 26; i++) pts.push([r() * W, r() * H, new THREE.Color(colors[Math.floor(r() * colors.length)])]);
         const img = x.createImageData(W, H);
         for (let y = 0; y < H; y++) {
             for (let xx = 0; xx < W; xx++) {
@@ -268,7 +269,7 @@ export function stainedGlassTex(colors, seed) {
                     } else if (d < d2) d2 = d;
                 }
                 const edge = Math.sqrt(d2) - Math.sqrt(d1);
-                const col = new THREE.Color(best[2]);
+                const col = best[2];
                 const k = (y * W + xx) * 4;
                 const lead = edge < 2.2 ? 0.08 : 1;
                 const sheen = 0.75 + 0.25 * Math.sin((xx + y) * 0.05 + best[0]);
@@ -334,6 +335,25 @@ export function plaqueMesh(title, sub, w = 0.6, accent) {
     const tex = plaqueTex(title, sub, accent);
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.3125), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.6, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.12 }));
     return m;
+}
+
+/** A flat ring with teeth round its rim (gearShape cuts spokes, which only fit a gear with a small hub). */
+export function toothedRing(R, teeth, toothH, hole) {
+    const s = new THREE.Shape();
+    for (let i = 0; i <= teeth * 4; i++) {
+        const a = (i / (teeth * 4)) * TAU, r = i % 4 === 1 || i % 4 === 2 ? R + toothH : R;
+        if (i) s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        else s.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    const h = new THREE.Path();
+    const n = 48;
+    for (let i = 0; i <= n; i++) {
+        const a = -(i / n) * TAU;
+        if (i) h.lineTo(Math.cos(a) * hole, Math.sin(a) * hole);
+        else h.moveTo(hole, 0);
+    }
+    s.holes.push(h);
+    return s;
 }
 
 /** A glowing additive sprite. */

@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import { lathe, gearShape } from './architecture.js';
 import { TAU, damp } from './util.js';
-import { canvasTex, glow, motes, emissiveMat, plaqueMesh } from './tower-kit.js';
+import { canvasTex, glow, motes, emissiveMat, plaqueMesh, toothedRing } from './tower-kit.js';
 
 const V3 = THREE.Vector3;
 export const SCOPE_AZ = -110 * (Math.PI / 180);   // the way the telescope points (and the dome's slit faces)
@@ -61,7 +61,7 @@ export function buildTelescope(ctx) {
     const brass = ctx.mats.brass, gold = ctx.mats.gold, iron = ctx.mats.iron, copper = ctx.mats.copper;
     const enamel = new THREE.MeshStandardMaterial({ color: 0x1a2a6a, roughness: 0.25, metalness: 0.6 });
     turret.add(new THREE.Mesh(lathe([[0, 0], [2.4, 0], [2.45, 0.1], [2.4, 0.42], [2.2, 0.5], [0, 0.5]], 64), iron));
-    const ring = new THREE.Mesh(new THREE.ExtrudeGeometry(gearShape(2.5, 72, 0.1, 2.3), { depth: 0.18, bevelEnabled: false, curveSegments: 2 }).rotateX(-Math.PI / 2), brass);
+    const ring = new THREE.Mesh(new THREE.ExtrudeGeometry(toothedRing(2.5, 72, 0.1, 2.3), { depth: 0.18, bevelEnabled: false, curveSegments: 2 }).rotateX(-Math.PI / 2), brass);
     ring.position.y = 0.08;
     turret.add(ring);
     // the fork: two great arms up to the axis
@@ -150,7 +150,7 @@ export function buildTelescope(ctx) {
         tube.add(w);
     }
     // a setting circle that turns, an orrery of little rings riding the tube
-    const circle = new THREE.Mesh(new THREE.ExtrudeGeometry(gearShape(0.8, 36, 0.05, 0.55), { depth: 0.05, bevelEnabled: false, curveSegments: 3 }).rotateX(Math.PI / 2), gold);
+    const circle = new THREE.Mesh(new THREE.ExtrudeGeometry(toothedRing(0.8, 36, 0.05, 0.55), { depth: 0.05, bevelEnabled: false, curveSegments: 3 }).rotateX(Math.PI / 2), gold);
     circle.position.y = 1.0;
     tube.add(circle);
     const rings = [0.95, 1.1].map((R, i) => {

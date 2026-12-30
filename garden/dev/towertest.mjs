@@ -262,6 +262,23 @@ r = await E(() => {
 check(r.dark < 0.02, `the globes are painted in colours you can see (${(r.dark * 100).toFixed(1)}% near black)`);
 check(/take a sip/.test(r.full) && /empty/.test(r.after), `there is a cup for you, poured, and drunk (${r.before} / ${r.full} / ${r.after})`);
 r = await E(() => {
+    // nothing of the telescope's turret may stick out over its stone step, where people walk
+    const t = __garden.tower, V = __garden.camera.position.constructor, v = new V();
+    let far = 0;
+    T.floor(4);
+    t.cur.group.updateMatrixWorld(true);
+    t.cur.group.traverse((o) => {
+        if (o.geometry?.type !== 'ExtrudeGeometry') return;
+        const p = o.geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+            if (v.y - t.floorY < 2 && Math.hypot(v.x, v.z) < 6) far = Math.max(far, Math.hypot(v.x, v.z));
+        }
+    });
+    return far;
+});
+check(r > 2 && r < 2.75, `the telescope's gears keep within its base (${r.toFixed(2)} m)`);
+r = await E(() => {
     // the far end of the tube, seen from the other side of the hall
     T.floor(4);
     const g = __garden, t = g.tower, st = t.scopeStand;
@@ -285,12 +302,27 @@ r = await E(async () => {
     await new Promise((r) => setTimeout(r, 1500));
     const open = !s.dom.iris.classList.contains('closed') && !s.dom.card.hidden;
     const { pickKind } = await import(new URL('garden/js/scope.js', document.baseURI).href);
-    let firsts = 0;
+    let worst = 0, sum = 0, twice = 0, firsts = 0;
     for (let k = 0; k < 200; k++) if (pickKind(Math.random, { first: true })) firsts++;
-    return { kept, open, firsts };
+    for (let k = 0; k < 200; k++) {
+        const log = {};
+        let last = null, dry = 0, n = 0;
+        while (Object.keys(log).length < 18 && n < 999) {
+            const q = pickKind(Math.random, { log, last, dry }).id;
+            if (q === last) twice++;
+            dry = log[q] ? dry + 1 : 0;
+            log[q] = 1;
+            last = q;
+            n++;
+        }
+        worst = Math.max(worst, n);
+        sum += n;
+    }
+    return { kept, open, worst, firsts, mean: Math.round(sum / 200), twice };
 });
 check(r.kept && r.open, 'stepping back while the dial turns logs nothing, and the eyepiece opens again next time');
 check(r.firsts === 200, 'the first look through the telescope always finds something');
+check(!r.twice && r.worst < 120, `the star log can be filled: ${r.mean} turns on average, ${r.worst} at worst, never the same thing twice running`);
 await G('g.leaveScope()');
 await until('!g.scoping', 20000);
 r = await E(() => {
