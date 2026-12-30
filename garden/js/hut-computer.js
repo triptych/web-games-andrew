@@ -11,6 +11,7 @@
 
 const HW = 720, HH = 348;          // Hercules graphics: 720 x 348, one bit per pixel
 const AMBER = [255, 176, 0];
+const INSET = 30;                 // the tube's round corners would eat text any nearer the edge
 
 // a 5x7 font, drawn double height on the 348-line screen like the MDA/Hercules text
 const FONT = {
@@ -296,7 +297,12 @@ export class HerculesTerminal {
         this._build();
         this._key = (e) => this._onKey(e);
         addEventListener('keydown', this._key, true);
-        addEventListener('keyup', (e) => this.keys.delete(e.key.toLowerCase()), true);
+        // by its place on the keyboard: let go of Shift before + and the key comes up as =
+        this.down = new Map();
+        addEventListener('keyup', (e) => {
+            this.keys.delete(this.down.get(e.code) ?? e.key.toLowerCase());
+            this.down.delete(e.code);
+        }, true);
         addEventListener('blur', () => this.keys.clear());
     }
 
@@ -424,9 +430,12 @@ export class HerculesTerminal {
         if (!this.open) return;
         const k = e.key.toLowerCase();
         e.stopImmediatePropagation();
+        if (e.ctrlKey || e.metaKey || e.altKey) return;   // the browser's own
         if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', '+', '=', '-', '_', 'a', 'd', 'w', 's', 'q', 'e'].includes(k)) {
             e.preventDefault();
             if (!this.booted) this._finishBoot();
+            if (this.down.has(e.code)) this.keys.delete(this.down.get(e.code));
+            this.down.set(e.code, k);
             this.keys.add(k);
             if (['arrowleft', 'arrowright', 'a', 'd', 'q', 'e'].includes(k)) this.spin = false;
             return;
@@ -494,18 +503,18 @@ export class HerculesTerminal {
         x.fillStyle = 'rgb(255,176,0)';
         x.fillRect(0, 0, HW, 17);
         x.fillStyle = '#000';
-        bitText(x, 'ISLAND SURVEY 1.0', 6, 2, 2, 2);
+        bitText(x, 'ISLAND SURVEY 1.0', INSET, 2, 2, 2);
         const deg = ((Math.round((v.yaw * 180) / Math.PI) % 360) + 360) % 360;
         const head = `${v.mode === '3d' ? 'WIRE' : 'MAP'} HDG ${String(deg).padStart(3, '0')}° ELV ${String(Math.round((v.pitch * 180) / Math.PI)).padStart(2, '0')}° X${v.zoom.toFixed(1)}`;
-        bitText(x, head, HW - head.length * 12 - 4, 2, 2, 2);
+        bitText(x, head, HW - head.length * 12 - INSET, 2, 2, 2);
         x.fillStyle = 'rgb(255,176,0)';
         x.fillRect(0, HH - 21, HW, 1);
         const sel = this.survey.sites[v.sel];
         const status = sel
             ? `${v.sel + 1}/${this.survey.sites.length} ${sel.name} X${Math.round(sel.x)} Z${Math.round(sel.z)} ${Math.round(sel.y)}M`
             : '←→↑↓ LOOK +- ZOOM V MAP TAB SITE ESC';
-        bitText(x, status.slice(0, 58), 6, HH - 17, 2, 2);
-        if (!sel && Math.floor(now / 530) % 2 === 0) x.fillRect(HW - 16, HH - 17, 10, 14);
+        bitText(x, status.slice(0, 54), INSET, HH - 17, 2, 2);
+        if (!sel && Math.floor(now / 530) % 2 === 0) x.fillRect(HW - INSET - 10, HH - 17, 10, 14);
         oneBit(x, HW, HH);
     }
 }

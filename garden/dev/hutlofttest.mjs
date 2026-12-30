@@ -144,6 +144,12 @@ await page.keyboard.press('Tab');
 await page.waitForTimeout(900);
 check(await G('g.hut.loft.terminal.view.sel === 0'), 'Tab picks the first site');
 await shot('6-computer-map');
+// let go of Shift before the + key and it comes up as '=': the zoom must still stop
+await page.keyboard.down('Shift');
+await page.keyboard.down('Equal');
+await page.keyboard.up('Shift');
+await page.keyboard.up('Equal');
+check(await G('g.hut.loft.terminal.keys.size === 0'), 'zooming in with Shift and + stops when you let go');
 await page.keyboard.press('Escape');
 await until("document.getElementById('herc').hidden", 5000);
 check(await G("!g.hut.busy && g.controls.enabled && g.roomKind === 'hut'"), 'Esc gets you up again, still in the loft');
