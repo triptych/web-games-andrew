@@ -14,7 +14,7 @@ const SUBDIV = [24, 12, 6, 3], SKIRT = [0.5, 0.8, 1.6, 3];
 const RANGE = {};
 PROTOS.forEach((p, i) => {
     const n = p.name.replace(/\d+$/, '');
-    RANGE[i] = { tree: ['oak', 'pine', 'birch', 'blossom', 'cypress', 'palm'].includes(n), far: { fern: 62, flowers: 72, shroom: 34, shell: 26, reed: 80, bush: 150, gorse: 170, rock: 260, log: 110, drift: 90, grave: 170, hedge: 220, bench: 130, lamp: 180, sign: 120, cairn: 130, slab: 90, fence: 190, dry: 230, wall: 330, column: 330, stone: 400 }[n] || 700, soft: ['fern', 'flowers', 'shroom', 'shell', 'reed', 'bush', 'gorse', 'drift', 'log', 'rock'].includes(n), ground: ['fern', 'flowers', 'reed', 'shroom', 'shell'].includes(n) };
+    RANGE[i] = { near: ['oak', 'birch', 'blossom'].includes(n) ? 24 : 15, tree: ['oak', 'pine', 'birch', 'blossom', 'cypress', 'palm'].includes(n), far: { fern: 62, flowers: 72, shroom: 34, shell: 26, reed: 80, bush: 150, gorse: 170, rock: 260, log: 110, drift: 90, grave: 170, hedge: 220, bench: 130, lamp: 180, sign: 120, cairn: 130, slab: 90, fence: 190, dry: 230, wall: 330, column: 330, stone: 400 }[n] || 700, soft: ['fern', 'flowers', 'shroom', 'shell', 'reed', 'bush', 'gorse', 'drift', 'log', 'rock'].includes(n), ground: ['fern', 'flowers', 'reed', 'shroom', 'shell'].includes(n) };
 });
 
 export class Scene {
@@ -116,7 +116,7 @@ export class Scene {
                 if (d > far) continue;
                 let s = a[i + 5];
                 if (R.soft && d > far * 0.8) s *= (far - d) / (far * 0.2);
-                const L = PROTOS[id].lod, m = L[Math.min(L.length - 1, R.tree ? (d < 15 * q ? 0 : d < 50 * q ? 1 : 2) : d < 26 ? 0 : d < 80 ? 1 : 2)];
+                const L = PROTOS[id].lod, m = L[Math.min(L.length - 1, R.tree ? (d < R.near * q * (0.86 + (i * 0.618 % 1) * 0.28) ? 0 : d < 56 * q * (0.86 + (i * 0.381 % 1) * 0.28) ? 1 : 2) : d < 26 ? 0 : d < 80 ? 1 : 2)];
                 if (d > 9) { const h = m.cy * s; if (!r.sees(x, y + h, z, m.r * s + 0.3) || r.hidden(x, y + h, z, m.r * s + 0.3)) continue; }
                 const k = this._texel(x, z);
                 let sun = 1; if (R.ground) sun = land.light[k] / 222; else if (!R.tree) sun = 0.35 + land.light[k] / 260;

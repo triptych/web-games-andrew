@@ -91,6 +91,8 @@ check(world.curios.length === 3, `${world.curios.length} curiosities`);
     check(ink.length > 20 && [1, 2].every((k) => ink.every((v) => v[k] >= B(k)[0] && v[k] <= B(k)[1])), 'signpost lettering is off its board');
 }
 check(world.hands, 'no painted hands on the cave wall');
+// A walk saved where furniture now stands must be able to leave the building.
+for (const f of world.furniture) { const [x, z] = f.site.at(f.x, f.z), [a, b] = world.freeOf(x, z, f.site.y); cam.pos = [a, f.site.y + 1.65, b]; player.settle(); walk(...f.site.at(0, 3), 3, 0.7); walk(...f.site.door, 8); check(Math.hypot(cam.pos[0] - f.site.door[0], cam.pos[2] - f.site.door[1]) < 1.2, `saved inside furniture at ${f.x},${f.z}: stuck`); }
 for (const nt of world.notes) { if (nt.up || nt.path) continue; const ins = ['library', 'museum'].includes(nt.site); let ok = false; for (let a = 0; a < 8 && !ok; a++) { const x = nt.x + Math.sin(a * 0.785) * 1.5, z = nt.z + Math.cos(a * 0.785) * 1.5; if (ins && !world.isInsideBuilding([x, nt.y + 1.5, z])) continue; put(x, z, ins || nt.hands || nt.site === 'pier' ? nt.y + EYE : undefined); walk(nt.x, nt.z, 1.5, 0.4); ok = Math.hypot(cam.pos[0] - nt.x, cam.pos[2] - nt.z) < 1.8 && Math.abs(cam.pos[1] - EYE - nt.y) < 1.5; } check(ok, `cannot get near “${nt.title}”`); }
 const { books, artifacts } = generateItems(hashSeedFromString(seed), world), im = new ItemManager(books, artifacts, world.regionMap), site = new CollectionSites(world);
 for (const it of im.all) {

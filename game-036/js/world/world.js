@@ -26,6 +26,7 @@ export class World {
         this.statics = [];     // { mesh, x, y, z, rot }
         this.sites = {};       // named places: { x, y, z, rot, ... }
         this.walls = [];       // world-space collision segments
+        this.furniture = [];   // tables and cases indoors, in their building's own axes
         this.benches = [];
         this.occluders = [];   // footprints that cast shadows
         const land = this.land = new Land(seed, this.heightmap, this.regionMap);
@@ -61,11 +62,20 @@ export class World {
         return this.sites[name] = s;
     }
 
+    /** A walk saved where a table has since been put begins again just inside that building's door. */
+    freeOf(x, z, y) {
+        for (const f of this.furniture) {
+            const [u, v] = f.site.local(x, z);
+            if (Math.abs(y - f.site.y) < 3 && Math.abs(u - f.x) < f.hw + 0.45 && Math.abs(v - f.z) < f.hd + 0.45) return f.site.at(0, f.site === this.sites.museum ? 4.6 : 3.2);
+        }
+        return [x, z];
+    }
+
     _build(site, b, sink = 0) {
         const mesh = b.mesh || b;
         this.statics.push({ mesh: compileMesh(mesh), x: site.x, y: site.y - sink, z: site.z, rot: site.rot });
         for (const w of b.walls || []) this.walls.push([...site.at(w[0], w[1]), ...site.at(w[2], w[3])]);
-        for (const [x, z, hw, hd] of b.solids || []) { const q = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, c]) => site.at(x + a, z + c)); for (let i = 0; i < 4; i++) this.walls.push([...q[i], ...q[(i + 1) % 4]]); }
+        for (const [x, z, hw, hd] of b.solids || []) { this.furniture.push({ site, x, z, hw, hd }); const q = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([a, c]) => site.at(x + a, z + c)); for (let i = 0; i < 4; i++) this.walls.push([...q[i], ...q[(i + 1) % 4]]); }
         return b;
     }
 
@@ -208,7 +218,7 @@ export class World {
         this._crossings();
         this._curios();
         // Nothing tall between a door and whoever is walking up to it.
-        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 24; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3.2, true); }
+        for (const n of ['library', 'museum', 'garden', 'ruins', 'cemetery']) for (let d = 10; d <= 31; d += 3) { const [x, z] = s[n].at(0, d); this._clear(x, z, 3 + d * 0.13, true); }
         { const [x, z] = this.sites.cemetery.at(-2.1, 0.3); this._clear(x, z, 0.8); put('grave1', x, z, this.sites.cemetery.rot, 0.55, 0.05, 0.3); }
         this._notes();
     }

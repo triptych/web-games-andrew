@@ -556,8 +556,9 @@ export class Raster {
             if (dep < 1.5) {
                 const lace = seaD < 45 ? blend(NOISE, wx * 7 + nx * 20, wz * 7 + nz * 20) * 1.15 + (seaD < 16 ? blend(NOISE, wx * 23, wz * 23 + nx * 30) * 0.5 : 0) : NOISE[((wx * 7 + nx * 20) & NOISE_MASK) | (((wz * 7 + nz * 20) & NOISE_MASK) << NOISE_SHIFT)], wob = blend(NOISE, wx * 0.35, wz * 0.35);
                 const ph = dep * 2.3 + T * 0.24 + wob * 0.55, fp = ph - Math.floor(ph);
-                let fo = (1 - dep / 1.5) * (fp < 0.16 ? fp * 6.2 : (1 - fp) * 0.78) + lace * 0.4 - 0.3 + (dep < 0.12 ? 0.35 : 0);
-                if (fo > 0) { fo = fo > 0.45 ? 0.85 : fo * 1.9; r += (238 * lit - r) * fo; g += (242 * litG - g) * fo; b += (240 * litB - b) * fo; }
+                let fo = (1 - dep / 1.5) * (fp < 0.16 ? fp * 6.2 : (1 - fp) * 0.78) + lace * 0.42 - 0.3 + (dep < 0.12 ? (0.12 - dep) * 1.6 : 0);
+                // Lace, not paint: never solid, always broken up, and thinning to a wet sheen on the last of the sand.
+                if (fo > 0) { fo = fo * 1.7; if (fo > 0.74) fo = 0.74; fo *= 0.72 + lace * 0.42; if (dep < 0.07) fo *= 0.35 + dep * 9.3; if (fo < 0) fo = 0; r += (238 * lit - r) * fo; g += (242 * litG - g) * fo; b += (240 * litB - b) * fo; }
             }
             r += (FR - r) * fog; g += (FG - g) * fog; b += (FB - b) * fog;
             const p = pack(r, g, b, dith + (i & 1) * 0.25);
