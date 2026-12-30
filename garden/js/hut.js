@@ -309,6 +309,9 @@ export class Hut {
             this.tv = new HutTV({ renderer: env.renderer, scene: this.scene, camera: env.camera, mats: this.mats, quality: env.quality, channels: env.tv, onChannel: (...a) => {
                 env.onChannel?.(...a);
                 this._crackle();
+                // the words on the tube are small: say them again where there is no pointer to ask with, or nothing to see
+                const ch = a[0], live = ch.ready();
+                if (!live || matchMedia('(pointer: coarse)').matches) env.ui?.hint(live ? `${ch.name} · ${ch.sub}` : `${ch.name} · no signal yet · ${ch.hint}`, 4500);
             }, x: 1.85, z: -R_Z + 0.38, ry: -0.12 });
             this._collide(1.85, -R_Z + 0.38, 0.95, 0.5);
         }
@@ -401,7 +404,7 @@ export class Hut {
             case 'navigator': return ['Navigator', 'explore how every game is made'];
             case 'papers': return ['Old papers', 'read the maintenance log'];
             case 'console': return ['Pocket Garden', 'every game on a handheld'];
-            case 'tv': return [`Channel ${this.tv.index + 2} · ${this.tv.channel.name}`, 'next channel ▶'];
+            case 'tv': return [`Channel ${this.tv.index + 2} · ${this.tv.channel.name}`, this.tv.side < 0 ? '◀ back a channel' : 'next channel ▶'];
             case 'fire': return ['The fire', 'stir the logs'];
             case 'door': return ['The door', 'back out to the garden'];
             case 'stairs': return ['The stair', this.level ? 'down to the room' : 'up to the loft'];
@@ -428,6 +431,7 @@ export class Hut {
             const type = this.facing()?.type;
             if (!type) return;
             e.preventDefault();
+            if (type === 'tv') this.tv.side = 1;
             this.forced = { type, t: 0 };
             this.env.controls.onTap?.(innerWidth / 2, innerHeight / 2, 'mouse');
             this.forced = null;
@@ -543,6 +547,7 @@ export class Hut {
         const hit = ray.intersectObjects(this._targets(), false)[0];
         if (hit && hit.distance < 40) {
             const type = this._kind(hit.object);
+            if (type === 'tv') this.tv.pointAt(hit.point);
             return { type, t: hit.distance };
         }
         const o = ray.ray.origin, d = ray.ray.direction;

@@ -84,6 +84,13 @@ check(sp.front, 'the set is on screen');
 await click(sp);
 await until('g.hut.tv.index === 1', 20000);
 check(true, 'clicking the set turns to the next channel');
+// its left edge turns it back, the middle on again
+const left = await G('(() => { const v = g.hut.tv.group.localToWorld(g.camera.position.clone().set(-0.3, 0.78, 0.26)); return { x: v.x, y: v.y, z: v.z }; })()');
+await click(await project(left.x, left.y, left.z));
+await until('g.hut.tv.index === 0', 20000);
+check(true, 'its left edge turns the dial back');
+await click(sp);
+await until('g.hut.tv.index === 1', 20000);
 for (let i = 1; i < tv.n; i++) {
     if (i > 1) {
         await G('g.hut.tv.next()');
