@@ -768,6 +768,7 @@ async function boot() {
         play();
     }
 
+    let linking = false;    // until it lands you: a second flight begun meanwhile would drop you in the wrong place
     function linkTo(x, z, yaw, after) {
         if (ship.busy) return ui.hint('You are at sea · take her home to the wharf first (Esc, or Return)', 4000);
         fishing.stop();
@@ -775,7 +776,9 @@ async function boot() {
         audio.link();
         ui.flash(true);
         controls.route = null;
+        linking = true;
         setTimeout(() => {
+            linking = false;
             carousel.abort(controls);
             carouselPending = -1;
             if (diving) endDive();
@@ -1082,7 +1085,7 @@ async function boot() {
 
     /** The dragonfly flies you somewhere you have been: a spot in the garden, a game's statue or a hidden place. */
     function companionTravel(dest) {
-        if (!entered || intro || transit || trip || riding() || mineDrives() || arcade?.busy) return false;
+        if (!entered || intro || transit || linking || trip || riding() || mineDrives() || arcade?.busy) return false;
         if (dest.game) {
             linkToGame(dest.game);
             return true;
@@ -2797,7 +2800,7 @@ async function boot() {
                 blocked: ui.blocking || !!ui.cardGame,
                 place, room: below ? roomKind : null, planet: below && roomKind === 'rocket' && rocket.onPlanet ? rocket.info?.name : null, zone: zoneKey, pos: controls.pos,
                 night, time: sky.time, weather: weather.name,
-                canTravel: !transit && !trip && !riding() && !mineDrives() && !arcade?.busy,
+                canTravel: !transit && !linking && !trip && !riding() && !mineDrives() && !arcade?.busy,
             });
         }
 

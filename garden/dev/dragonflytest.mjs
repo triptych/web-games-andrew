@@ -320,7 +320,7 @@ try {
         if (!(await G('c.df.group.parent === c.info.scene && c.df.group.visible && c.df.pos.distanceTo(g.camera.position) < 16'))) check(false, `it is with you in ${p.name}`);
     }
     check(true, 'it flies you into every hidden place, one after another, and is with you in each');
-    await G('c.travel("place:ring")');
+    check(await G('c.travel("place:ring") && !c.travel("place:hut") && !g.companionTravel({ place: { room: "hut" } })'), 'a second flight begun during the first is refused');
     await until("g.place === 'garden' && !g.below && c.here === 'ring'", 30000);
     check(true, 'and it flies you home, to the Ring Walk');
 
