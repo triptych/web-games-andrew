@@ -845,10 +845,10 @@ export class Loft {
         const { F } = this.d;
         // daylight through the window, tinted by its glass
         this.winLight = new THREE.PointLight(0xffe0b0, 0, 7, 1.4);
-        this.winLight.position.set(0, F + 1.7, -2.0);
+        this.winLight.position.set(0, F + 1.6, -1.1);   // well out from the wall, or it burns a white spot on it
         // the green lamp on the desk
         this.deskLight = new THREE.PointLight(0xffc27a, 2.2, 3.4, 1.6);
-        this.deskLight.position.copy(this.lampPos);
+        this.deskLight.position.copy(this.lampPos).add(new THREE.Vector3(0.05, 0.05, 0.4));
         // the twinkle lights' warmth, and the candle and lantern by the bed
         this.twinkleLight = new THREE.PointLight(0xffc890, 0, 6.5, 1.3);
         this.twinkleLight.position.set(-0.4, F + 2.4, -0.3);
@@ -1272,7 +1272,7 @@ export class Loft {
         this.shaftUniforms.uTime.value = t;
         this.poolMat.opacity = sun * 0.38;
         this.winLight.color.copy(this.glass.tint);
-        this.winLight.intensity = (0.6 + sun * 7) * (0.25 + 0.75 * up);
+        this.winLight.intensity = (0.5 + sun * 4.8) * (0.25 + 0.75 * up);
         this.dustMat.opacity = sun * 0.8;
         if (vis && sun > 0.02) {
             const pos = this.dustPts.geometry.attributes.position;
