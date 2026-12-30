@@ -742,6 +742,14 @@ export class AudioEngine {
         o.stop(t + 0.2);
     }
 
+    /** One slow beat of the flying boat's wings. */
+    wingbeat() {
+        if (!this.ctx) return;
+        const t = this.ctx.currentTime;
+        this._noiseBurst(t, 0.5, 240, 0.7, 0.07, 'lowpass');
+        this._noiseBurst(t + 0.05, 0.35, 900, 0.8, 0.012);
+    }
+
     /** One click of the reel's ratchet. */
     reel() {
         if (!this.ctx) return;

@@ -387,7 +387,7 @@ async function boot() {
         },
     });
     const boat = new Boat(world, scene, camera, controls);
-    const fishing = new Fishing({ world, scene, camera, controls, ui, audio, bursts, canvas });
+    const fishing = new Fishing({ world, scene, camera, controls, ui, audio, bursts, canvas, weather });
     ui.progress(0.52, 'Rigging the galleon…');
     await nextFrame();
     const ship = new Ship({ world, scene, camera, controls, ui, audio, quality });
@@ -781,6 +781,8 @@ async function boot() {
         setTimeout(() => {
             linking = false;
             carousel.abort(controls);
+            boat.abort();
+            boardPending = false;
             carouselPending = -1;
             if (diving) endDive();
             if (place !== 'garden') abortCinder();
@@ -1042,7 +1044,7 @@ async function boot() {
     }
 
     function walkToGame(game) {
-        if (ship.busy || below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
+        if (riding() || below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
         fishing.stop();
         const st = statueByGame.get(game);
         const s = standForStatue(st);
@@ -1127,6 +1129,8 @@ async function boot() {
         ui.flash(true);
         setTimeout(() => {
             carousel.abort(controls);
+            boat.abort();
+            boardPending = false;
             carouselPending = -1;
             if (diving) endDive();
             if (place !== 'garden') abortCinder();
@@ -2303,7 +2307,13 @@ async function boot() {
 
     boat.onPhase = (phase) => {
         if (phase === 'transform') audio.sparkle();
-        else if (phase === 'flight') ui.hint('Press Esc or tap to land early', 6000);
+        else if (phase === 'flight') {
+            const touch = matchMedia('(pointer: coarse)').matches;
+            ui.zone('Aloft', 'Once around the island', '#8ff6ff');
+            ui.hint(touch ? 'Drag to look around · tap to turn for home' : 'Drag to look around · click or press Esc to turn for home', 7000);
+        } else if (phase === 'homeward') ui.hint('Turning for home, over the garden', 4000);
+        else if (phase === 'wingbeat') audio.wingbeat();
+        else if (phase === 'unmorph') audio.splash(0.7);
         else if (phase === 'leave') audio.click();
     };
     ship.onEvent = (name) => {
@@ -2328,9 +2338,8 @@ async function boot() {
         zoneKey = '';
         ui.hint('Back at the dock · follow the path up to the hub', 5000);
     };
-    addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && boat.flying) boat.skip();
-    });
+    boat.onSight = (name) => ui.hint(`Coming up to port · ${name}`, 5000);
+    boat.bind(canvas, ui);
     // the carousel: Esc, or trying to walk, asks to get off; Space reaches for the ring; Enter climbs on what you face.
     // It listens first (capture), so an Esc that closes a panel, or typing in the search box, doesn't end the ride.
     addEventListener('keydown', (e) => {
@@ -2371,7 +2380,6 @@ async function boot() {
             ui.hint(`Back on solid ground · ${c.ridden < c.of ? `${c.ridden} of the ${c.of} creatures ridden` : 'all eight creatures ridden'} · ${touch ? 'tap' : 'click'} any of them to ride again`, 5000);
         }
     };
-    canvas.addEventListener('pointerup', () => boat.skip());
 
     const enter = (thenLibrary) => {
         if (entered) return;
@@ -2530,6 +2538,7 @@ async function boot() {
             controls.update(dt);
         }
         if (!below) boat.update(dt, t);
+        fishing.lookUp = fireworks.active;
         if (!below) fishing.update(dt, t, entered && !intro && !riding() && !transit && !ui.blocking);
         if (fishPending && entered && !intro && !controls.route) {
             fishPending = false;
@@ -2580,6 +2589,7 @@ async function boot() {
         if ((sky.midnight || fireworksPending) && !below && !diving) {
             fireworksPending = false;
             fireworks.start();
+            if (entered && !intro) ui.hint(sky.midnight ? 'Midnight · look up' : 'Fireworks · look up', 5000);
         }
         if (below && roomKind === 'hut') {
             hut.update(dt, t, !!trip);
