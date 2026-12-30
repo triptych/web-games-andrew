@@ -376,7 +376,7 @@ async function boot() {
     };
     // the dragonfly companion: it waits on the lamp at the end of the dock (?dragonfly=0 leaves it out)
     const companion = params.get('dragonfly') === '0' ? null : new Companion({
-        scene, world, games, ui, audio, canvas, camera,
+        scene, world, games, ui, audio, canvas, camera, fox,
         hooks: {
             travel: (dest) => companionTravel(dest),
             walkTo: (dest) => companionWalk(dest),
@@ -1060,6 +1060,17 @@ async function boot() {
         }
         const pl = dest.place;
         if (!pl || pl.room) return null;
+        if (pl.id === 'ring') {
+            // the stretch of it farthest from the set pieces and the paths it crosses, looking along it
+            const far = (q) => Math.min(Math.abs(q.x), ...world.landmarks.map((l) => Math.hypot(l.x - q.x, l.z - q.z) - 4), ...layout.spokes.map((sp) => projectOnPath(sp.pts, q.x, q.z).d));
+            let best = null;
+            for (let k = 0; k < layout.ring.length; k += 3) {
+                const q = samplePath(layout.ring.pts, k), d = far(q);
+                if (!best || d > best.d) best = { d, k };
+            }
+            const p = samplePath(layout.ring.pts, best.k);
+            return { x: p.x, z: p.z, yaw: Math.atan2(-p.tx, -p.tz) };
+        }
         if (pl.id === 'dock') return layout.spawn;
         if (pl.id === 'hub') return { x: 0, z: PLAZA_R - 2.5, yaw: 0 };
         const lm = world.landmarks.find((l) => l.name === pl.landmark);
@@ -2784,7 +2795,7 @@ async function boot() {
                 scene: renderPass.scene, active: entered && !intro, hidden: away,
                 hudHidden: away || fishing.active || ship.busy || !!arcade?.busy || mineDrives(),
                 blocked: ui.blocking || !!ui.cardGame,
-                place, room: below ? roomKind : null, zone: zoneKey, pos: controls.pos,
+                place, room: below ? roomKind : null, planet: below && roomKind === 'rocket' && rocket.onPlanet ? rocket.info?.name : null, zone: zoneKey, pos: controls.pos,
                 night, time: sky.time, weather: weather.name,
                 canTravel: !transit && !trip && !riding() && !mineDrives() && !arcade?.busy,
             });

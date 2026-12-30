@@ -10,7 +10,8 @@
  * Everywhere the dragonfly can discover with you. `landmark` matches a name in
  * world.landmarks, `zone` the garden's area keys, `room` a hidden place's kind
  * (the room the garden switches to, or 'cove' for Cinderpeak). `about` is what
- * it says when you find it; `hint` is its nudge while you haven't.
+ * it says when you find it; `hint` is its nudge while you haven't; `via` is the
+ * place on the island whose door leads to a hidden one, so it can lead the way there.
  */
 export const PLACES = [
     // the island
@@ -22,6 +23,11 @@ export const PLACES = [
         id: 'hub', area: 'island', name: 'The Hub', icon: '\u{1F4A0}', zone: ['hub'],
         about: 'The heart of the garden. The hologram turns through every game, newest first, and its brass arrows really press in. Every path from here leads to one kind of game.',
         hint: 'Follow the dock path uphill to the Hub. Every path in the garden starts there.',
+    },
+    {
+        id: 'ring', area: 'island', name: 'The Ring Walk', icon: '\u{1F9ED}', zone: ['ring'],
+        about: 'The Ring Walk! It goes right round the island, across every path and past everything worth seeing. The fingerposts say what lies which way.',
+        hint: 'Every path from the Hub crosses a paved walk that rings the island. Follow it round and you’ll pass every landmark.',
     },
     {
         id: 'hutside', area: 'island', name: 'The Hut', icon: '\u{1F6D6}', landmark: 'The Hut',
@@ -55,7 +61,7 @@ export const PLACES = [
     },
     {
         id: 'carousel', area: 'island', name: 'The Starlight Carousel', icon: '\u{1F3A0}', landmark: 'The Starlight Carousel',
-        about: 'The Starlight Carousel! Eight creatures of legend to ride. My favourite is the moon moth, obviously. Come back after dark to see its lights run in colours.',
+        about: 'The Starlight Carousel! Eight creatures of legend to ride. My favourite is the moon moth, obviously. Reach for the rings as you go round: every fourth one is brass.',
         hint: 'Somewhere between two paths there’s a carousel with a dragon, a pegasus and a moon moth on it.',
     },
     {
@@ -75,7 +81,7 @@ export const PLACES = [
     },
     {
         id: 'wharf', area: 'island', name: 'The Pirate Wharf', icon: '\u{1F3F4}‍☠️', landmark: 'The Pirate Wharf', zone: ['wharf', 'ship'],
-        about: 'The Black Nocturne, a gothic galleon! Walk up the gangplank and stand behind her wheel, and she’s yours to sail.',
+        about: 'The Black Nocturne, a gothic galleon! Walk up the gangplank, stand behind her wheel, and she’s yours to sail. Look for the green lanterns out at sea.',
         hint: 'Below the Delvers’ Descent, at the end of the dungeons path, a pirate ship is tied up at a wharf.',
     },
     {
@@ -90,58 +96,58 @@ export const PLACES = [
     },
     // the hidden places: a different world each
     {
-        id: 'hut', area: 'hidden', name: 'Inside the Hut', icon: '\u{1F525}', room: 'hut',
+        id: 'hut', area: 'hidden', name: 'Inside the Hut', icon: '\u{1F525}', room: 'hut', via: 'hutside',
         about: 'Cosy! The glass sphere on the desk has a whole galaxy in it. There’s a train ticket, some old papers worth reading, and a stair up to the loft.',
         hint: 'The Hut’s door is always open. Walk right in and look at the desk.',
     },
     {
-        id: 'subway', area: 'hidden', name: 'The Violet Line', icon: '\u{1F687}', room: 'subway',
+        id: 'subway', area: 'hidden', name: 'The Violet Line', icon: '\u{1F687}', room: 'subway', via: 'hutside',
         about: 'The Violet Line, an underground train! It runs from Hearthside down past ghost stations to Prism Halt and the Spectrum Rotunda.',
         hint: 'There’s a train ticket on the Hut’s desk. I hear a train rumbling under the island at night.',
     },
     {
-        id: 'tower', area: 'hidden', name: 'The Observatory Tower', icon: '\u{1F30C}', room: 'tower',
+        id: 'tower', area: 'hidden', name: 'The Observatory Tower', icon: '\u{1F30C}', room: 'tower', via: 'observatory',
         about: 'Five floors of strange rooms, joined by a lift of light! Touch anything that glows. The great telescope is right at the top.',
         hint: 'The Observatory’s door is open. Inside there’s a telescope that finds planets nobody has named.',
     },
     {
-        id: 'arcade', area: 'hidden', name: 'The Lighthouse Arcade', icon: '\u{1F579}️', room: 'arcade',
+        id: 'arcade', area: 'hidden', name: 'The Lighthouse Arcade', icon: '\u{1F579}️', room: 'arcade', via: 'lighthouse',
         about: 'A whole arcade under the lighthouse, with a cabinet for every game in the garden! Bowling, a disco, Madame Meridian’s fortunes and the claw machine.',
         hint: 'Try the door at the foot of the lighthouse. Bring your dancing shoes.',
     },
     {
-        id: 'forest', area: 'hidden', name: 'The Springwood', icon: '\u{1F338}', room: 'forest',
-        about: 'The Springwood, where it’s always April. It goes on for ever, and the fox knows where the hidden places are.',
+        id: 'forest', area: 'hidden', name: 'The Springwood', icon: '\u{1F338}', room: 'forest', via: 'tree',
+        about: 'The Springwood, where it’s always April. It goes on for ever! Touch a lantern by the door and the fox will lead you to a hidden place.',
         hint: 'The door in the Great Tree’s roots leads somewhere where it’s always spring.',
     },
     {
-        id: 'city', area: 'hidden', name: 'Gearfall', icon: '\u{1F3DA}️', room: 'city',
-        about: 'Gearfall. A dead city that goes on for ever, and something very large at the bottom of the crater in the middle. Stay close to me.',
-        hint: 'Read the old papers on the Hut’s desk. They talk about a trap door behind the Great Gear.',
+        id: 'city', area: 'hidden', name: 'Gearfall', icon: '\u{1F3DA}️', room: 'city', via: 'gear',
+        about: 'Gearfall. A dead city that goes on for ever, and something very large at the bottom of the crater. It has lost four of its cogs. Stay close to me.',
+        hint: 'Read the old papers on the Hut’s desk. They talk about a trap door behind the Great Gear, and a door code.',
     },
     {
-        id: 'well', area: 'hidden', name: 'The Garden Under the Well', icon: '\u{1F344}', room: 'well',
+        id: 'well', area: 'hidden', name: 'The Garden Under the Well', icon: '\u{1F344}', room: 'well', via: 'wellside',
         about: 'A garden that shines by itself! Fill the watering can at the pool, water what’s thirsty and pick what’s ready. It keeps growing while you’re away.',
         hint: 'That glowing well beside the Hearthgarden has a whole garden at the bottom of it.',
     },
     {
-        id: 'rocket', area: 'hidden', name: 'Aboard the Silver Comet', icon: '\u{1F6F8}', room: 'rocket',
+        id: 'rocket', area: 'hidden', name: 'Aboard the Silver Comet', icon: '\u{1F6F8}', room: 'rocket', via: 'comet',
         about: 'Inside the rocket! The transporter still works. Step on the pad and pull its lever, and it throws you at a world nobody has ever seen.',
         hint: 'The crashed rocket’s hatch is open. One room on board still has power.',
     },
     {
-        id: 'works', area: 'hidden', name: 'The Works', icon: '\u{1F529}', room: 'works',
-        about: 'The Works, the machine hall that keeps the island running. Those screens show the garden’s own code! There’s a lift at the far end.',
+        id: 'works', area: 'hidden', name: 'The Works', icon: '\u{1F529}', room: 'works', via: 'clocktower',
+        about: 'The Works, the machine hall that keeps the island running. Those screens show the garden’s own code! Stoke the four boilers if you like, and there’s a lift at the far end.',
         hint: 'The door at the foot of the Clock Tower goes down into a hall full of machines.',
     },
     {
-        id: 'foundry', area: 'hidden', name: 'The Robot Foundry', icon: '\u{1F916}', room: 'foundry',
-        about: 'The Robot Foundry. Three lines building robots, head first. Listen to the loudspeakers, and don’t look at the end of the walkway.',
+        id: 'foundry', area: 'hidden', name: 'The Robot Foundry', icon: '\u{1F916}', room: 'foundry', via: 'clocktower',
+        about: 'The Robot Foundry. Three lines building robots, head first. Listen to the loudspeakers, and don’t look too hard at the end of the walkway.',
         hint: 'The lift at the far end of the Works goes further down. I don’t like the noises it makes.',
     },
     {
-        id: 'cove', area: 'hidden', name: 'Cinderpeak Cove', icon: '\u{1F30B}', room: 'cove',
-        about: 'Cinderpeak! A mine cart waits by the mine. It rides through lava tunnels and a cavern full of gems. Keep your wings inside the cart.',
+        id: 'cove', area: 'hidden', name: 'Cinderpeak Cove', icon: '\u{1F30B}', room: 'cove', via: 'stones',
+        about: 'Cinderpeak! A mine cart waits by the mine. It rides through lava tunnels and a cavern full of gems. It has a bell and a brake. Keep your wings inside the cart.',
         hint: 'See the volcano beyond the dock? The Standing Stones can take you there.',
     },
 ];
@@ -164,6 +170,55 @@ export function placeForRoom(kind) {
     return PLACES.find((p) => p.room === kind) || null;
 }
 
+// ---------------------------------------------------------------- things to do there
+
+const size = (v) => (v && typeof v === 'object' ? (Array.isArray(v) ? v.length : Object.keys(v).length) : 0);
+const num = (v) => (Number.isFinite(v) ? Math.max(0, Math.floor(v)) : 0);
+/** How many of `ids` a log ({ id: times } or [ids]) has. */
+const got = (log, ids) => ids.filter((id) => (Array.isArray(log) ? log.includes(id) : !!log?.[id])).length;
+
+/** How many there are of each (checked against the places themselves in dev/dragonflytest.mjs). */
+export const TOTALS = { fish: 9, stars: 18, fortunes: 48, chests: 25, seaKinds: 13, seaFinds: 9 };
+const SEA = TOTALS.seaKinds + TOTALS.seaFinds;
+const COGS = ['house', 'shop', 'tower', 'crater'];
+const GLADES = ['cottage', 'fairyring', 'picnic', 'stones', 'well', 'elder', 'pond'];
+
+/**
+ * What there is to do once you have found a place, and how far you have got, read from
+ * the saves the places keep themselves (`get(key)` reads one, `games` is how many games
+ * there are). `count` gives [done, of]; without one it is just something worth trying.
+ * `todo` is its hint while it isn't finished, given (done, of).
+ */
+export const THINGS = [
+    { id: 'fish', place: 'pier', icon: '\u{1F41F}', name: 'Kinds of fish', count: (get) => [size(get('fishLog')), TOTALS.fish], todo: (n, of) => (n ? `We’ve caught ${n} of ${of} kinds of fish off the pier. The Moonfin only bites at night.` : 'We haven’t caught a thing off the pier yet! The rod is on the rail at the end.') },
+    { id: 'carousel', place: 'carousel', icon: '\u{1F3A0}', name: 'Carousel creatures', count: (get) => [size(get('carousel')?.ridden), 8], todo: (n, of) => `You’ve ridden ${n} of the carousel’s ${of} creatures.${n < 3 ? ' Click one, or just walk up to it.' : ' The lights do something special when you’ve ridden them all.'}` },
+    { id: 'brass', place: 'carousel', icon: '\u{1F48D}', name: 'Brass rings', count: (get) => [Math.min(1, num(get('carousel')?.brass)), 1], todo: () => 'Ride near the edge of the carousel and catch the rings on the post as you pass. Three are steel. The fourth is brass, and lights up the whole machine!' },
+    { id: 'sea', place: 'fountain', icon: '\u{1F420}', name: 'Sea log', count: (get) => [Math.min(SEA, size(get('seaLog'))), SEA], todo: (n, of) => `The submarine’s sea log has ${n} of ${of} entries. Open the log and pick one we haven’t met: the compass sets a course to it.` },
+    { id: 'chests', place: 'wharf', icon: '\u{1FA99}', name: 'Chests hauled home', count: (get) => [Math.min(TOTALS.chests, num(get('shipHaul'))), TOTALS.chests], todo: (n, of) => (n ? `${n} chest${n === 1 ? '' : 's'} home on the Black Nocturne. Her hold takes ${of}! Bring her side-on to the green lanterns, fire, then sail in close for the chest.` : 'Green lanterns burn on the wrecks out at sea. Turn the Black Nocturne side-on to one, fire her guns, and haul in the chest that bobs up.') },
+    { id: 'crystals', place: 'subway', icon: '\u{1F52E}', name: 'The Rotunda', todo: () => 'Ride to Prism Halt and walk up to the Spectrum Rotunda. Eight crystals sleep round the pool there. Touch the water in front of each one.' },
+    { id: 'stars', place: 'tower', icon: '\u{1F52D}', name: 'Kinds of world charted', count: (get) => [size(get('starLog')), TOTALS.stars], todo: (n, of) => `The great telescope at the top of the tower has found ${n} of ${of} kinds of thing in the sky. Keep turning the dial. Black holes are the rarest.` },
+    { id: 'plush', place: 'arcade', icon: '\u{1F9F8}', name: 'Plush toys won', count: (get, games) => [Math.min(games, size(get('clawWon'))), games], todo: (n, of) => (n ? `${n} plush on your shelf in the arcade, out of ${of}. The claw’s light turns gold when you’re square over one.` : 'The claw machine in the arcade has a plush toy of every game. Its light turns gold when you’re square over one.') },
+    { id: 'fortunes', place: 'arcade', icon: '\u{1F52E}', name: 'Fortunes read', count: (get) => [Math.min(TOTALS.fortunes, size(get('fortunesRead'))), TOTALS.fortunes], todo: (n, of) => (n ? `Madame Meridian has told you ${n} of her ${of} fortunes.` : 'Let Madame Meridian in the arcade tell your fortune. There’s a lucky game in every one.') },
+    { id: 'glades', place: 'forest', icon: '\u{1F338}', name: 'Springwood glades', count: (get) => [got(get('forestLog'), GLADES), GLADES.length], todo: (n, of) => `We’ve found ${n} of the ${of} hidden places in the Springwood. Seven lanterns hang by the door home, one for each: touch a dark one and the fox will lead you there.` },
+    { id: 'glade-doings', place: 'forest', icon: '\u{1FAD6}', name: 'Springwood pastimes', todo: () => 'Every hidden place in the Springwood has something to do. Ring the mossy stones, make a wish at the well, pour out the picnic tea. The fingerposts say what’s near.' },
+    { id: 'cogs', place: 'city', icon: '⚙️', name: 'Memory cogs', count: (get) => [got(get('gearfallCogs'), COGS), 4], todo: (n, of) => `The giant in Gearfall lost ${of} memory cogs, and we have ${n}. Look for a thin shaft of amber light over the rooftops.` },
+    { id: 'giant', place: 'city', icon: '\u{1F9BE}', name: 'The giant woken', count: (get) => [get('gearfallAwake') ? 1 : 0, 1], todo: (n, of, get) => (got(get('gearfallCogs'), COGS) >= 4 ? 'We have all four cogs! Take them down to the giant in the crater.' : 'I think the giant in Gearfall’s crater would wake, if it had its four cogs back.') },
+    { id: 'crops', place: 'well', icon: '\u{1F344}', name: 'Harvests under the well', todo: () => 'Something may be ripe in the garden under the well. It grows while you’re away, as long as you watered it.' },
+    { id: 'worlds', place: 'rocket', icon: '\u{1FA90}', name: 'Kinds of world surveyed', count: (get) => [Math.min(8, size(get('rocketLog')?.kinds)), 8], todo: (n, of) => `The Silver Comet’s star log has ${n} of ${of} kinds of world. Meet every animal on a world and find its landmark, and it’s surveyed.` },
+    { id: 'steam', place: 'works', icon: '♨️', name: 'Full steam', todo: () => 'Shovel coal into all four boilers in the Works until every needle is in the green, and see what the hall does. The six valve wheels each play a note, too.' },
+    { id: 'overtime', place: 'foundry', icon: '\u{1F916}', name: 'Overtime', todo: () => 'There’s an overtime lever in the Robot Foundry. I’m not saying pull it. I’m just saying it’s there.' },
+    { id: 'bell', place: 'cove', icon: '\u{1F514}', name: 'The cart’s bell', todo: () => 'Ring the mine cart’s bell when we’re in among the gems. The walls ring back!' },
+];
+
+/** How far along each thing at the places you have found: [{ thing, n, of, done }] (n and of are null where nothing is counted). */
+export function progress(places, get, games) {
+    return THINGS.filter((t) => places[t.place]).map((thing) => {
+        if (!thing.count) return { thing, n: null, of: null, done: false };
+        const [n, of] = thing.count(get, games);
+        return { thing, n, of, done: n >= of };
+    });
+}
+
 /** Secrets for someone who has found everything. */
 export const SECRETS = [
     'Stay up until midnight. The garden sees in every new day with fireworks, and the carousel plays along.',
@@ -179,6 +234,10 @@ export const SECRETS = [
     'Madame Meridian in the arcade tells fortunes, and every fortune has a lucky game in it.',
     'In the submarine, keep an eye on the sea floor. There’s a sunken galleon down there somewhere, and a magic sword.',
     'The flute in the loft has a songbook. Learn a tune and I’ll hum along.',
+    'There’s a cat on the Violet Line. If you’re polite, it purrs.',
+    'The brass wheels in the Works each let out steam on a different note. I’m working on a tune.',
+    'Out on the sea floor, something enormous and very gentle comes by the submarine now and then.',
+    'Ghosts light the lanterns on the wrecks beyond the wharf. They seem relieved when you put them out.',
     'Weather wanders on its own here, but you can pick it in the time panel. I like the snow best.',
 ];
 
@@ -213,6 +272,16 @@ export const ACCESSORIES = [
 ];
 
 export const NAME_IDEAS = ['Zephyr', 'Glimmer', 'Pip', 'Sapphire', 'Dart', 'Juniper', 'Ripple', 'Nimbus', 'Bramble', 'Skipper', 'Lumen', 'Odette', 'Whirr', 'Fennel'];
+
+/** What it says when a new thing to wear is earned. */
+export const EARNED = {
+    crown: 'I’ve made myself a flower crown to celebrate eight places!',
+    glasses: 'Three games visited! I’ve got myself some spectacles, to read the plaques.',
+    lantern: 'Three visits! I’ve brought a little lantern to light your way.',
+};
+
+/** The ids of the special things to wear this memory has earned. */
+export const earned = (mem) => ACCESSORIES.filter((a) => a.unlock?.(mem)).map((a) => a.id);
 
 /** A name as it is kept: trimmed, no control characters, at most 18 characters. */
 export function cleanName(s) {
@@ -372,7 +441,9 @@ export const CHATTER = {
     pet: ['Hee hee, that tickles!', 'Hello to you too!', '*happy buzzing*', 'I’m right here!', 'Bzzz! Where to next?'],
     travel: ['Hold on to my tail!', 'Off we go!', 'Close your eyes… and open them!'],
     cantTravel: 'Let’s wait until we’re back on our feet, then I’ll fly us anywhere.',
-    rooms: ['I’m right behind you.', 'Stay close!'],
+    fox: ['Look, a fox! That’s my friend from the Springwood. Hold still a moment.', 'Shh, look ahead! It’s the fox.'],
+    foxHome: ['Did you see? It ran home, through the door in the Great Tree!'],
+    foxGone: ['Off it goes. It’s shy out here. It’s much braver at home in the Springwood.'],
 };
 
 /** A line about a game, for its statue or a recommendation. */

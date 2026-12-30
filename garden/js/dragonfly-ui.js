@@ -293,6 +293,7 @@ export class DragonflyUI {
         const favSnack = fav ? SNACKS.find((s) => s.id === fav[0]) : null;
         const mins = Math.round(m.together / 60);
         const stat = (n, label) => `<div class="df-stat"><strong>${esc(String(n))}</strong><span>${esc(label)}</span></div>`;
+        const things = c.progress().filter((x) => x.of);
         const topGames = Object.entries(m.games).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ game: c.gameById(id), n })).filter((x) => x.game);
         return `
             <p class="df-lead">${esc(`We met ${ago(m.metAt || now, now)}. I remember everything. Well, nearly everything.`)}</p>
@@ -305,8 +306,10 @@ export class DragonflyUI {
                 ${stat(m.plays, 'games played')}
             </div>
             ${favSnack ? `<p class="df-note">${esc(`My favourite snack is the ${favSnack.name.toLowerCase()}. You’ve given me ${fav[1]}!`)}</p>` : ''}
+            ${m.foxes ? `<p class="df-note">${esc(`We’ve seen my friend the fox out on the island ${m.foxes === 1 ? 'once' : `${m.foxes} times`}.`)}</p>` : ''}
             ${m.catchBest ? `<p class="df-note">${esc(`Your best at Catch me! is ${m.catchBest}.`)}</p>` : ''}
             ${topGames.length ? `<section class="df-sec"><h3>The games we visit most</h3><ol class="df-list">${topGames.map((x) => `<li>${esc(x.game.title)} <small>×${x.n}</small></li>`).join('')}</ol></section>` : ''}
+            ${things.length ? `<section class="df-sec"><h3>Things to finish</h3><ul class="df-goals">${things.map((x) => `<li${x.done ? ' class="done"' : ''}><span aria-hidden="true">${x.done ? '✅' : x.thing.icon}</span> ${esc(x.thing.name)} <small>${x.of === 1 ? (x.done ? 'done' : 'not yet') : `${x.n} of ${x.of}`}</small><i style="--k:${(x.n / x.of).toFixed(3)}"></i></li>`).join('')}</ul></section>` : ''}
             <section class="df-sec"><h3>Things we’ve found</h3>${found.length ? `<ul class="df-list">${found.map(([id, ts]) => `<li>${esc(c.placeLabel(id))} <small>${esc(ago(ts, now))}</small></li>`).join('')}</ul>` : '<p class="df-empty">Nothing yet. Let’s go exploring!</p>'}</section>`;
     }
 

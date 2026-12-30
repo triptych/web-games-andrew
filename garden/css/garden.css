@@ -2263,6 +2263,11 @@ button.sl-kind:hover, button.sl-kind:focus-visible { background: rgba(255, 255, 
 .df-stat strong { display: block; font: 600 1.35rem var(--display); color: #fff4dc; }
 .df-stat span { font: 500 0.75rem var(--sans); color: var(--ink-dim); }
 .df-list { margin: 0; padding-left: 1.2em; line-height: 1.55; }
+.df-goals { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.df-goals li { display: grid; grid-template-columns: 1.6em 1fr auto; gap: 3px 4px; align-items: baseline; }
+.df-goals small { color: var(--ink-dim); font: 500 0.78rem var(--sans); }
+.df-goals i { grid-column: 2 / -1; height: 4px; border-radius: 999px; background: linear-gradient(90deg, var(--df-a), var(--df-a)) 0 / calc(var(--k) * 100%) 100% no-repeat, rgba(255, 255, 255, 0.1); }
+.df-goals .done { color: var(--ink-dim); }
 .df-list small { color: var(--ink-dim); font: 500 0.78rem var(--sans); margin-left: 4px; }
 
 .df-meet {

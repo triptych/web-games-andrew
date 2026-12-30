@@ -77,6 +77,19 @@ console.log('talk');
     check(T.ACCESSORIES.find((a) => a.id === 'lantern').unlock({ ...mem, visits: 3 }), 'the lantern unlocks on the third visit');
     const d = T.decay(0.8, 0.9, 6);
     check(d.full === 0 && d.joy > 0.5, 'six hours away empties its tummy, and it is still fond of you');
+    // the totals its hints quote are the places' own (their modules need a browser, so their lists are counted from the source)
+    const src = (f) => fs.readFileSync(path.join(HERE, '../js', f), 'utf8');
+    const list = (f, start, item) => { const t = src(f), i = t.indexOf(start); if (i < 0) throw new Error(`${start} is not in ${f}`); return (t.slice(i, t.indexOf('\n];', i)).match(item) || []).length; };
+    const id = /\bid: '/g;
+    check(T.TOTALS.fish === list('fish.js', 'export const SPECIES', id) && T.TOTALS.stars === list('scope.js', 'const KINDS', id) && T.TOTALS.fortunes === list('arcade-fortune.js', 'export const FORTUNES', /^    ['"`]/gm)
+        && T.TOTALS.seaKinds === list('sea-life.js', 'export const SEA_LIFE', id) && T.TOTALS.seaFinds === list('sea-wonders.js', 'export const WONDERS', id) && src('ship-voyage.js').includes(`HOLD = ${T.TOTALS.chests};`), 'the totals its hints quote match the pier, the telescope, the arcade, the sea and the galleon');
+    check(T.PLACES.every((p) => p.area !== 'hidden' || T.PLACE_BY_ID[p.via]?.area === 'island'), 'every hidden place knows which door on the island leads to it');
+    const everywhere = Object.fromEntries(T.PLACES.map((p) => [p.id, 1]));
+    const saves = { fishLog: { a: 1, b: 1 }, gearfallCogs: ['house', 'crater'], shipHaul: 40, carousel: { ridden: ['dragon'], brass: 3 }, seaLog: { x: 2 }, rocketLog: { kinds: ['ice'] } };
+    const prog = Object.fromEntries(T.progress(everywhere, (k) => saves[k] ?? null, 100).map((x) => [x.thing.id, x]));
+    check(prog.fish.n === 2 && prog.cogs.n === 2 && prog.cogs.of === 4 && prog.chests.done && prog.brass.done && prog.worlds.n === 1 && !prog.giant.done, 'it reads how far you have got from the places’ own saves');
+    check(Object.values(prog).every((x) => { const t = x.thing.todo(x.n, x.of, (k) => saves[k] ?? null); return t.length > 20 && !/undefined|null|NaN/.test(t); }) && T.progress(everywhere, () => 'junk', 100).every((x) => x.n === null || Number.isFinite(x.n)), 'every thing to do has its hint, and a damaged save does no harm');
+    check(T.progress({ dock: 1 }, () => null, 100).length === 0, 'and nothing is given away about places you have not found');
     check(T.moodOf(0.1, 0.9).word === 'Hungry' && T.moodOf(0.6, 0.9).word === 'Overjoyed', 'moods');
 }
 
@@ -223,6 +236,11 @@ try {
     await until(`!!c.mem.places['path:${path0.id}']`, 30000);
     await until(`c.log.some((l) => l.text.includes(${JSON.stringify(path0.name)}))`, 30000);
     check(true, `it tells you about ${path0.name}`);
+    // the eighth find is a path as often as not: the flower crown must be announced all the same
+    await G(`(() => { const P = c.mem.places; c.kept = { ...P }; for (const k of Object.keys(P)) delete P[k]; for (let i = 0; i < 7; i++) P['path:x' + i] = 1; c.earned.delete('crown'); c.view.hush(); c.queue.length = 0; })()`);
+    await until("c.log.some((l) => /flower crown/.test(l.text) && l.actions.some((a) => a.label === 'Put it on'))", 60000);
+    check(true, 'the eighth find earns the flower crown, path or place, and it offers to put it on');
+    await G(`(() => { c.mem.places = c.kept; c.view.hush(); c.queue.length = 0; })()`);
     // a statue
     const st = await G('(() => { const s = g.statues[3]; return { x: s.pathX + (s.x - s.pathX) * 0.45, z: s.pathZ + (s.z - s.pathZ) * 0.45, id: s.game.id }; })()');
     await G(`g.controls.teleport(${st.x}, ${st.z}, 0)`);
@@ -293,6 +311,30 @@ try {
     await G('c.travel("place:dock")');
     await until('!g.below', 20000);
 
+    // every hidden place, one straight after another, then home from the last
+    await until('c.info.canTravel', 30000);
+    await G(`(() => { c.mem.chat = 'hush'; for (const id of ${JSON.stringify(T.PLACES.map((p) => p.id))}) c.mem.places[id] ??= 1; })()`);
+    for (const p of T.PLACES.filter((x) => x.room)) {
+        await G(`c.travel("place:${p.id}")`);
+        await until(`${p.room === 'cove' ? "g.place === 'cove'" : `g.roomKind === '${p.room}'`} && c.info.canTravel && c.here === '${p.id}'`, 90000);
+        if (!(await G('c.df.group.parent === c.info.scene && c.df.group.visible && c.df.pos.distanceTo(g.camera.position) < 16'))) check(false, `it is with you in ${p.name}`);
+    }
+    check(true, 'it flies you into every hidden place, one after another, and is with you in each');
+    await G('c.travel("place:ring")');
+    await until("g.place === 'garden' && !g.below && c.here === 'ring'", 30000);
+    check(true, 'and it flies you home, to the Ring Walk');
+
+    // -------------------------------------------------------------- hints
+    console.log('hints');
+    await page.evaluate(() => localStorage.setItem('garden.fishLog', JSON.stringify({ cod: { n: 1 }, eel: { n: 2 } })));
+    await until('c.info.canTravel', 30000);
+    await G('c.travel("place:pier")');
+    await until("c.here === 'pier'", 30000);
+    check(await G('(c.talk("hint"), /2 of 9 kinds of fish/.test(c.log.at(-1).text) && !c.log.at(-1).actions.length)'), 'on the pier, its hint is about the fish, and how many you have caught');
+    check(await G('(() => { const seen = new Set(); for (let i = 0; i < 14; i++) { c.talk("hint"); seen.add(c.log.at(-1).text); } return seen.size; })()') === 14, 'and fourteen more hints are all different');
+    check(await G(`(() => { delete c.mem.places.city; for (let i = 0; i < 40; i++) { const [t, a] = c._answer('hint'); if (/trap door/.test(t)) return a[0]?.label; } })()`) === 'Lead the way', 'for a hidden place not found yet it offers to lead you to the door');
+    await G('c.view.openPanel("memories")');
+    check(await G("/Kinds of fish\\s*2 of 9/.test(document.getElementById('df-body').textContent)"), 'Memories shows what there is still to finish');
     // another tab
     await page.evaluate(() => {
         const v = JSON.parse(localStorage.getItem('garden.companion'));
@@ -390,6 +432,12 @@ try {
     ({ ctx, page, G, until, frames, shot } = await open({ storage: { 'garden.companion': '{"met":true,"name":"Pip","full":null,"joy":"x","places":[],"fed":null,"look":{"body":"nope"},"visits":null,"lastSeen":1}' }, url: '&fox=1' }));
     check(await G('c.met && c.mem.full >= 0 && c.mem.joy >= 0 && c.mem.visits === 1 && !Array.isArray(c.mem.places) && !!c.df.bodyMat && !/NaN/.test(document.getElementById("df-panel-mood").textContent)'), 'a damaged memory is mended');
     await until("c.mode === 'follow' && c.greeted", 60000);
+    await G('(g.controls.teleport(0, 30, 0), g.fox.wait = 0.3, c.view.hush())');
+    await until("c.log.some((l) => /fox/i.test(l.text)) && c.mem.foxes === 1", 120000);
+    check(true, 'when the fox comes by, the dragonfly points it out');
+    await until("g.fox.state === 'gone'", 120000);
+    await until("c.log.filter((l) => /Springwood|Great Tree/.test(l.text)).length >= 1 && c.foxSeen === 'gone'", 60000);
+    check(true, 'and says where it went');
     check(errors.length === 0, 'no errors with a damaged memory or the fox');
     await ctx.close();
 
