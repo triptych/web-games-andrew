@@ -2,18 +2,22 @@
 // at the end of the pier) and you cast a float out to sea. Wait for it to dip,
 // strike (click, tap or Space), then reel: hold to lift the green band and
 // keep the fish inside it until the line is in. A landed fish is held up for
-// a moment with a card about it, then the rod goes back on the rail.
+// a moment with a card about it; cast again, or let the rod go back on the rail.
+// Where you cast (close in or far out) and the hour decide what is down there. A
+// log, and a painted board by the rail, keep the nine kinds; all nine turn the rod gold.
 
 import * as THREE from 'three';
 import { SPECIES, pickSpecies, rollCatch, makeFish } from './fish.js';
-import { swellAt } from './boat.js';
+import { swellAt, vertexSwell } from './boat.js';
 import { samplePath, PAVILION_PLAZA } from './layout.js';
 import { EYE } from './controls.js';
-import { clamp, damp, lerp, smoothstep, angleDiff, store, esc } from './util.js';
+import { canvas, toTexture } from './textures.js';
+import { signMesh } from './architecture.js';
+import { clamp, damp, lerp, smoothstep, angleDiff, store, esc, TAU } from './util.js';
 
-const PITCH = -0.2;     // looking a little down at the float
+const PITCH = { far: -0.2, near: -0.32 };   // looking down at the float
 const CAST_T = 1.15;    // the cast, from the back swing to the float landing
-const SHOW_T = 9;       // how long a landed fish is held up before the rod goes back
+const SHOW_T = 14;      // how long a landed fish is held up before the rod goes back
 const LINE_N = 24;
 const STEP = 1 / 60;    // the reel's fixed time step
 const TIP = 2.72;       // rod length, butt to tip
@@ -61,7 +65,7 @@ function makeRod() {
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, TIP, 8), new THREE.MeshBasicMaterial({ visible: false }));
     hit.position.y = TIP / 2;
     g.add(hit);
-    return { group: g, bends: [mid, top], tip, hit };
+    return { group: g, bends: [mid, top], tip, hit, blank };
 }
 
 function makeFloat() {
@@ -73,7 +77,60 @@ function makeFloat() {
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), red);
     stick.position.y = 0.16;
     g.add(top, bottom, stick);
+    g.userData.red = red;
     return g;
+}
+
+/** The board by the rail: the nine kinds, painted in as they are caught. */
+function paintBoard(c, log) {
+    const W = c.width, H = c.height, ctx = c.getContext('2d');
+    const wood = ctx.createLinearGradient(0, 0, 0, H);
+    wood.addColorStop(0, '#6a4a2c');
+    wood.addColorStop(1, '#4a3320');
+    ctx.fillStyle = wood;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = '#c9a45c';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(12, 12, W - 24, H - 24);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const n = SPECIES.filter((s) => log[s.id]).length;
+    ctx.fillStyle = '#f3e3bf';
+    ctx.font = '600 46px Georgia, serif';
+    ctx.fillText(n === SPECIES.length ? 'All nine, by one angler' : 'Caught off this pier', W / 2, 58);
+    SPECIES.forEach((sp, i) => {
+        const cw = (W - 60) / 3, ch = (H - 110) / 3;
+        const x = 30 + cw * (i % 3 + 0.5), y = 95 + ch * (Math.floor(i / 3) + 0.4), got = log[sp.id];
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.fillRect(x - cw / 2 + 6, y - ch * 0.4 + 5, cw - 12, ch - 10);
+        const L = 170, h = clamp(sp.shape.h, 0.12, 0.42) * L;
+        const g = ctx.createLinearGradient(0, y - h / 2, 0, y + h / 2);
+        g.addColorStop(0.25, got ? sp.colors.back : '#24180e');
+        g.addColorStop(0.75, got ? sp.colors.belly : '#24180e');
+        ctx.fillStyle = got ? sp.colors.fin : '#24180e';
+        ctx.beginPath();
+        ctx.moveTo(x - L * 0.36, y);
+        ctx.lineTo(x - L * 0.6, y - Math.max(18, h * 0.55));
+        ctx.lineTo(x - L * 0.53, y);
+        ctx.lineTo(x - L * 0.6, y + Math.max(18, h * 0.55));
+        ctx.fill();
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.ellipse(x, y, L / 2, h / 2, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = got ? '#0a0a0a' : '#d8b878';
+        if (got) {
+            ctx.beginPath();
+            ctx.arc(x + L * 0.36, y - h * 0.1, 5, 0, Math.PI * 2);
+            ctx.fill();
+        } else {
+            ctx.font = '600 34px Georgia, serif';
+            ctx.fillText('?', x, y + 2);
+        }
+        ctx.fillStyle = got ? '#f3e3bf' : '#c8b080';
+        ctx.font = '31px Georgia, serif';
+        ctx.fillText(got ? `${sp.name.replace(/^(Atlantic|European|Striped) /, '')} · ${got.best} cm` : 'not yet', x, y + ch * 0.4, cw - 20);
+    });
 }
 
 export class Fishing {
@@ -81,7 +138,7 @@ export class Fishing {
     static SPECIES = SPECIES;
     static pickSpecies = pickSpecies;
 
-    constructor({ world, scene, camera, controls, ui, audio, bursts, canvas }) {
+    constructor({ world, scene, camera, controls, ui, audio, bursts, canvas: view, weather }) {
         this.world = world;
         this.scene = scene;
         this.camera = camera;
@@ -89,14 +146,17 @@ export class Fishing {
         this.ui = ui;
         this.audio = audio;
         this.bursts = bursts;
+        this.weather = weather;
         this.pier = world.pier;
         this.state = 'idle';
         this.t = 0;
         this.time = 0;
         this.holding = false;
         this.struck = false;
-        this.view = { yaw: 0, pitch: PITCH };
+        this.view = { yaw: 0, pitch: PITCH.far };
         this.log = store.get('fishLog', {});
+        this.far = store.get('fishFar', true);   // cast far out, or in by the pilings
+        this.dry = 0;                            // catches since the last new kind
         this.arrivalHint = false;
         this.showFor = SHOW_T;
 
@@ -107,6 +167,7 @@ export class Fishing {
         this.rodTip = rod.tip;
         this.rodBends = rod.bends;
         this.rodHit = rod.hit;
+        this.rodBlank = rod.blank;
         scene.add(this.rod);
         // the rod's place in its holder (the same transform as the tube in pier.js)
         const r = p.rest, rw = p.toW(r.lx, r.lz);
@@ -125,9 +186,17 @@ export class Fishing {
         for (let i = 0; i < 6; i++) {
             const m = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 32).rotateX(-Math.PI / 2), rippleMat.clone());
             m.visible = false;
+            m.renderOrder = 2;       // (after the sea, or the sea paints over them)
             scene.add(m);
             this.ripples.push({ mesh: m, age: 1, life: 1, size: 1 });
         }
+        // what is down there, coming up for a look
+        this.shade = new THREE.Mesh(new THREE.CircleGeometry(0.5, 20).scale(1, 0.34, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x04161e, transparent: true, opacity: 0, depthWrite: false }));
+        this.shade.visible = false;
+        this.shade.renderOrder = 2;
+        scene.add(this.shade);
+        this._buildBoard();
+        this._dress();
         this.light = new THREE.PointLight(0xfff1d8, 0, 5, 2);
         scene.add(this.light);
         this.fish = null;
@@ -136,7 +205,45 @@ export class Fishing {
         this._q = new THREE.Quaternion();
         this._e = new THREE.Euler();
         this._placeRod(0);
-        this._bind(canvas);
+        this._bind(view);
+    }
+
+    /** How many of the nine kinds are in the log. */
+    get kinds() {
+        return SPECIES.filter((s) => this.log[s.id]).length;
+    }
+
+    /** The board stands at the platform's right-hand rail, facing in. */
+    _buildBoard() {
+        const p = this.pier, g = new THREE.Group();
+        const at = p.toW(-p.platHalf + 0.13, p.length - 2.5);
+        g.position.set(at.x, p.y, at.z);
+        g.rotation.y = Math.atan2(p.rx, p.rz);
+        const wood = this.world.mats.darkWood;
+        for (const x of [-0.8, 0.8]) {
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.2, 0.09), wood);
+            post.position.set(x, 1.1, 0);
+            g.add(post);
+        }
+        const back = new THREE.Mesh(new THREE.BoxGeometry(1.76, 1.12, 0.05), wood);
+        back.position.set(0, 1.62, 0.07);
+        g.add(back);
+        g.traverse((o) => (o.castShadow = o.receiveShadow = true));
+        this.boardCanvas = canvas(1024, 640);
+        paintBoard(this.boardCanvas, this.log);
+        this.board = signMesh(toTexture(this.boardCanvas), 1.66, 1.03, 0.4);
+        this.board.position.set(0, 1.62, 0.1);
+        g.add(this.board);
+        this.scene.add(g);
+    }
+
+    /** All nine kinds in the log: a golden rod, and a golden float. */
+    _dress() {
+        if (this.kinds < SPECIES.length) return;
+        this.rodBlank.color.set(0xe0a93a);
+        this.rodBlank.metalness = 0.75;
+        this.float.userData.red.color.set(0xffc23a);
+        this.float.userData.red.emissive.set(0xffa21a);
     }
 
     get active() {
@@ -208,10 +315,21 @@ export class Fishing {
         addEventListener('keydown', (e) => {
             if (!this.active || e.target.closest?.('input, textarea')) return;
             if (e.key === 'Escape') {
-                if (!this.ui.blocking && !this.ui.cardGame) this.stop();
+                if (this.ui.blocking || this.ui.cardGame) return;
+                if (!$('fish-book').hidden) this.toggleBook();
+                else this.stop();
                 return;
             }
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const k = e.key.toLowerCase();
+            if (!this.ui.blocking && !e.repeat) {
+                if (k === 'arrowup' || k === 'w') this.castTo(true);
+                else if (k === 'arrowdown' || k === 's') this.castTo(false);
+                else if (k === 'b') this.toggleBook();
+                else if (k === 'c' && this.state === 'show') this.again();
+            }
             if (e.key === ' ' || e.key === 'Enter') {
+                if (e.target.closest?.('button, a, summary')) return;   // that presses the button
                 e.preventDefault();
                 if (e.repeat || this.ui.blocking) return;
                 this.holding = true;
@@ -223,12 +341,29 @@ export class Fishing {
         });
         $('fish-quit').addEventListener('click', () => this.stop());
         $('fish-done').addEventListener('click', () => this.state === 'show' && this.reset());
+        $('fish-again').addEventListener('click', () => this.again());
+        $('fish-spot').addEventListener('click', (e) => {
+            this.castTo(!this.far);
+            if (e.detail) e.currentTarget.blur();   // (or the next Space would press it again)
+        });
+        for (const id of ['fish-book-open', 'fish-book-close']) {
+            $(id).addEventListener('click', (e) => {
+                this.toggleBook();
+                if (e.detail) e.currentTarget.blur();
+            });
+        }
     }
 
     /** A click, tap or Space: strike when the float dips, dismiss a landed fish. */
     _press() {
         if (this.state === 'bite') this.struck = true;
-        else if (this.state === 'wait' && this.t > 0.6) this.ui.hint('Nothing yet · wait for the float to dip', 2500);
+        else if (this.state === 'wait' && this.t > 0.6) {
+            // a strike before the bite scares it off for a moment, so hammering the button catches nothing
+            const near = this.waitFor - this.t < 2;
+            this.waitFor = Math.max(this.waitFor, this.t + 2.6);
+            this._ripple(this.floatPos, 0.8, 0.6);
+            this.ui.hint(near ? 'Too soon · it backed away. Wait for the float to go under' : 'Nothing yet · wait for the float to go under', 2500);
+        }
         else if (this.state === 'show' && this.t > 1.2) this.reset();
     }
 
@@ -245,24 +380,67 @@ export class Fishing {
         c.teleport(p.stand.x, p.stand.z, c.yaw);
         this.view.yaw = c.yaw;
         this.view.pitch = c.pitch;
+        // (C works from a few steps back: walk the view up to the rail, not jump it)
+        this.eyeFrom = this.camera.position.clone();
         this.eye.set(p.stand.x, p.y + EYE, p.stand.z);
-        this.camera.position.copy(this.eye);
         this.handK = 0;
         this.ui.closeAll();
         this.ui.tooltip(null);
         $('fishing-hud').hidden = false;
         this.audio.click();
+        this._bar();
         this._cast();
     }
 
+    /** Cast far out past the shelf, or close in by the pilings. While the float is out this winds in and casts again. */
+    castTo(far) {
+        if (!this.active || far === this.far || this.state === 'reel' || this.state === 'bite') return;
+        this.far = far;
+        store.set('fishFar', far);
+        this._bar();
+        if (this.state === 'wait') this._cast();
+        else if (this.state === 'cast' && this.t < CAST_T * 0.4) this._aim();
+        this.ui.hint(far ? 'Casting far out, past the shelf' : 'Casting close in, by the pilings', 2500);
+    }
+
+    /** From the card: let this one go and put the line straight out again. */
+    again() {
+        if (this.state !== 'show') return;
+        this._release();
+        this._cast();
+    }
+
+    _bar() {
+        $('fish-spot-to').textContent = this.far ? 'Cast close in' : 'Cast far out';
+        $('fish-spot-key').textContent = this.far ? '\u2193' : '\u2191';
+        $('fish-book-n').textContent = `${this.kinds}/${SPECIES.length}`;
+    }
+
+    /** The log: the nine kinds, and where to look for the rest. */
+    toggleBook() {
+        const b = $('fish-book');
+        if (!b.hidden) return void (b.hidden = true);
+        $('fish-book-list').innerHTML = `<ul>${SPECIES.map((s) => {
+            const got = this.log[s.id], r = s.rarity.toLowerCase();
+            return `<li class="sb-row fb-row${got ? '' : ' unmet'}"><span class="sb-dot r-${r}" aria-hidden="true">${got ? '●' : '?'}</span><span class="sb-what"><b>${got ? esc(s.name) : `Something ${r}`}</b><small>${got ? `Caught ${got.n}× · best ${got.best} cm` : esc(s.tip)}</small></span></li>`;
+        }).join('')}</ul>`;
+        b.hidden = false;
+        this.audio.click();
+    }
+
     _cast() {
-        const p = this.pier;
-        const out = 7.5 + Math.random() * 3.5, side = (Math.random() - 0.5) * 3.5;
-        this.target = new THREE.Vector3(p.stand.x + p.dx * out + p.rx * side, 0, p.stand.z + p.dz * out + p.rz * side);
+        this._aim();
         this.castFrom = null;
+        this.shade.visible = false;
         this.state = 'cast';
         this.t = 0;
         this.audio.cast();
+    }
+
+    _aim() {
+        const p = this.pier;
+        const out = this.far ? 11 + Math.random() * 2.5 : 8.2 + Math.random(), side = (Math.random() - 0.5) * 3;
+        this.target = new THREE.Vector3(p.stand.x + p.dx * out + p.rx * side, 0, p.stand.z + p.dz * out + p.rz * side);
     }
 
     _wait(first) {
@@ -271,18 +449,28 @@ export class Fishing {
         this.waitFor = 2.5 + Math.random() * 5;
         this.nextNibble = 0.8 + Math.random() * 2;
         this.dip = 0;
+        this.species = this._what();
+        this.catch = rollCatch(this.species);
+        this.shadeA = Math.random() * 6.28;
         if (first) this.ui.hint(`Wait for the float to dip, then strike: ${touch() ? 'tap the screen' : 'click or press Space'}`, 6000);
     }
 
+    /** What takes an interest, from where the float is, the hour, the weather and the log. */
+    _what() {
+        const sky = this.world.sky, time = sky?.time ?? 0.5, w = this.weather?.name;
+        const low = Math.min(Math.abs(time - 0.25), Math.abs(time - 0.75)) < 0.05;
+        return pickSpecies(sky?.state.night ?? 0, Math.random, { far: this.far, low, rain: w === 'rain' || w === 'storm', log: this.log, dry: this.dry });
+    }
+
     _bite() {
-        this.species = pickSpecies(this.world.sky?.state.night ?? 0);
         this.state = 'bite';
         this.t = 0;
         this.struck = false;
         this.window = lerp(1.2, 0.75, this.species.pull);
         $('fish-alert').hidden = false;
-        this.audio.splash(0.25);
+        this.audio.splash(0.45);
         this._ripple(this.floatPos, 1.4, 0.9);
+        if (touch()) navigator.vibrate?.(60);
     }
 
     _hook() {
@@ -290,12 +478,16 @@ export class Fishing {
         this.state = 'reel';
         this.t = 0;
         const sp = this.species;
+        if (this.catch?.species !== sp) this.catch = rollCatch(sp);
+        // a big one pulls harder than a small one of its kind
+        const big = (this.catch.cm - sp.len[0]) / (sp.len[1] - sp.len[0]);
+        this.pull = clamp(sp.pull + (big - 0.35) * 0.25, 0.1, 1);
         // all in 0..1 up the meter
         this.meter = {
             zone: 0.1, vel: 0,
-            size: lerp(0.36, 0.26, sp.pull),
+            size: lerp(0.38, 0.3, this.pull) + Math.min(this.lost || 0, 4) * 0.02,
             fish: 0.3, fishV: 0, goal: 0.5, next: 0.6,
-            progress: 0.35,
+            progress: 0.32,
         };
         $('fish-meter').hidden = false;
         $('fm-zone').style.height = `${this.meter.size * 100}%`;
@@ -307,6 +499,7 @@ export class Fishing {
     }
 
     _lost(text) {
+        this.lost = (this.lost || 0) + 1;
         $('fish-meter').hidden = true;
         $('fish-alert').hidden = true;
         this.ui.hint(text, 3500);
@@ -315,14 +508,24 @@ export class Fishing {
     }
 
     _land() {
-        $('fish-meter').hidden = true;
-        const c = rollCatch(this.species);
-        this.catch = c;
+        $('fish-meter').hidden = $('fish-alert').hidden = true;
+        this.lost = 0;
+        const c = this.catch;
         const sp = c.species;
         const prev = this.log[sp.id];
         const isNew = !prev;
         this.log[sp.id] = { n: (prev?.n || 0) + 1, best: Math.max(prev?.best || 0, c.cm) };
         store.set('fishLog', this.log);
+        this.dry = isNew ? 0 : this.dry + 1;
+        paintBoard(this.boardCanvas, this.log);
+        this.board.material.map.needsUpdate = true;
+        this._bar();
+        $('fish-book').hidden = true;
+        this.shade.visible = false;
+        if (isNew && this.kinds === SPECIES.length) {
+            this._dress();
+            this.ui.zone('Angler of the Garden', 'All nine kinds · the rod is gold from now on', '#ffc23a');
+        }
         this.fish = makeFish(sp, c.cm);
         this.fish.traverse((o) => (o.castShadow = true));
         this.scene.add(this.fish);
@@ -352,35 +555,44 @@ export class Fishing {
         ].join('');
         $('fish-fact').textContent = sp.fact;
         $('fish-habitat').textContent = sp.habitat;
-        const kinds = Object.keys(this.log).length;
+        const kinds = this.kinds, left = SPECIES.filter((s) => !this.log[s.id]);
+        const next = left[Math.floor(Math.random() * left.length)];
         const n = this.log[sp.id].n;
         $('fish-log').textContent = `${n === 1 ? 'Your first' : `Number ${n}`} · ${kinds} of ${SPECIES.length} kinds caught`;
+        $('fish-next').hidden = !next;
+        if (next) $('fish-next').textContent = `Still out there, something ${next.rarity.toLowerCase()}: ${next.tip[0].toLowerCase()}${next.tip.slice(1)}`;
         card.hidden = false;
+    }
+
+    /** The landed fish goes back in the water. */
+    _release() {
+        $('fish-card').hidden = true;
+        this.light.intensity = 0;
+        this.float.visible = true;
+        this.float.scale.setScalar(1);
+        if (!this.fish) return;
+        this.audio.splash(0.5);
+        this._ripple(this.floatPos, 1.5, 1.0);
+        this.scene.remove(this.fish);
+        this.fish.traverse((o) => {
+            o.geometry?.dispose();
+            if (o.material) {
+                o.material.map?.dispose();
+                o.material.dispose();
+            }
+        });
+        this.fish = null;
     }
 
     /** Let the fish go, put the rod back on the rail, and hand the walking back. */
     reset() {
         if (!this.active) return;
-        if (this.fish) {
-            if (this.state === 'show') {
-                this.audio.splash(0.5);
-                this._ripple(this.floatPos, 1.5, 1.0);
-            }
-            this.scene.remove(this.fish);
-            this.fish.traverse((o) => {
-                o.geometry?.dispose();
-                if (o.material) {
-                    o.material.map?.dispose();
-                    o.material.dispose();
-                }
-            });
-            this.fish = null;
-        }
+        this._release();
         const landed = this.state === 'show';
         this.state = 'idle';
         this.holding = false;
-        this.light.intensity = 0;
-        for (const id of ['fishing-hud', 'fish-card', 'fish-meter', 'fish-alert']) $(id).hidden = true;
+        this.shade.visible = false;
+        for (const id of ['fishing-hud', 'fish-book', 'fish-card', 'fish-meter', 'fish-alert']) $(id).hidden = true;
         const c = this.controls;
         c.yaw = ((this.view.yaw % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
         c.pitch = this.view.pitch;
@@ -401,17 +613,61 @@ export class Fishing {
 
     _ripple(at, size, life) {
         const r = this.ripples.reduce((a, b) => (b.age / b.life > a.age / a.life ? b : a));
-        r.mesh.position.set(at.x, 0.02, at.z);
+        r.mesh.position.set(at.x, 0, at.z);
         r.age = 0;
         r.life = life;
         r.size = size;
         r.mesh.visible = true;
     }
 
+    /**
+     * Height of the sea as it is drawn at (x, z). Out here the water's grid is some five metres
+     * across, coarser than its smaller swells, so the float has to sit on the drawn facets:
+     * on the true swell it spent half its time under them.
+     */
     _surface(x, z, t) {
-        const d = this.world.island.heightAt(x, z);
-        const amp = lerp(0.25, 1, smoothstep(0, 0.3, clamp(-d / 12, 0, 1)));
-        return swellAt(x, z, t, amp);
+        const g = (this.seaGrid ??= this._seaGrid());
+        if (!g) return swellAt(x, z, t, 1);
+        const r = Math.hypot(x, z), a = Math.atan2(x, z), R = g.radii;
+        let k = 0;
+        while (k < R.length - 2 && R[k + 1] < r) k++;
+        const at = (j, n) => {
+            const b = (n / g.segs) * TAU + g.turn[j];
+            return { x: Math.sin(b) * R[j], z: Math.cos(b) * R[j] };
+        };
+        // the cell is between rings k and k + 1; which of its triangles depends on how the rings are turned
+        const i0 = Math.floor(((a - g.turn[k]) / TAU) * g.segs);
+        for (let i = i0 - 1; i <= i0 + 1; i++) {
+            const p = at(k, i), q = at(k, i + 1), u = at(k + 1, i), v = at(k + 1, i + 1);
+            for (const [A, B, C] of [[p, u, q], [q, u, v]]) {
+                const d = (B.z - C.z) * (A.x - C.x) + (C.x - B.x) * (A.z - C.z);
+                const l = ((B.z - C.z) * (x - C.x) + (C.x - B.x) * (z - C.z)) / d, m = ((C.z - A.z) * (x - C.x) + (A.x - C.x) * (z - C.z)) / d;
+                if (l < -0.02 || m < -0.02 || l + m > 1.02) continue;
+                return l * this._crest(A.x, A.z, t) + m * this._crest(B.x, B.z, t) + (1 - l - m) * this._crest(C.x, C.z, t);
+            }
+        }
+        return swellAt(x, z, t, 1);
+    }
+
+    /** The rings of the water's polar grid, read off its geometry (see water.js). */
+    _seaGrid() {
+        const p = this.scene.getObjectByName('water')?.geometry.attributes.position;
+        if (!p) return null;
+        const radius = (i) => Math.hypot(p.getX(i), p.getZ(i));
+        let segs = 1;
+        while (segs < p.count && radius(segs) < 1e-6) segs++;
+        const radii = [], turn = [];
+        for (let i = 0; i < p.count; i += segs) {
+            radii.push(radius(i));
+            turn.push(Math.atan2(p.getX(i), p.getZ(i)));     // which way the ring's first corner lies
+        }
+        return { segs, radii, turn };
+    }
+
+    /** The swell at one corner of that grid. */
+    _crest(x, z, t) {
+        const amp = lerp(0.25, 1, smoothstep(0, 0.3, clamp(-this.world.island.heightAt(x, z) / 12, 0, 1)));
+        return vertexSwell(x, z, t, amp);
     }
 
     /** The rod in its holder, with the float hanging from the tip. */
@@ -456,9 +712,25 @@ export class Fishing {
         a.needsUpdate = true;
     }
 
+    /** The fish under the float: it circles in over the last couple of seconds before it bites. */
+    _shadow(dt, t) {
+        const m = this.shade, legend = this.species?.legend;
+        const left = this.state === 'bite' ? 0 : this.waitFor - this.t;
+        m.visible = left < 2.6;
+        if (!m.visible) return void (m.material.opacity = 0);
+        const k = clamp(left / 2.6, 0, 1);
+        this.shadeA += dt * (1.2 + k);
+        const r = 0.15 + k * 2.6, x = this.floatPos.x + Math.cos(this.shadeA) * r, z = this.floatPos.z + Math.sin(this.shadeA) * r;
+        m.position.set(x, this._surface(x, z, t) + 0.03, z);
+        m.rotation.y = -this.shadeA - Math.PI / 2;
+        m.scale.setScalar(clamp(this.catch.cm / 50, 0.5, 1.7) * (legend ? 1.5 : 1));
+        m.material.color.set(legend ? 0x9fe6ff : 0x04161e);
+        m.material.opacity = damp(m.material.opacity, legend ? 0.75 : 0.42, 3, dt);
+    }
+
     /** One step of the fight on the line: returns whether the fish is inside the band. */
     _reelStep(dt) {
-        const m = this.meter, sp = this.species;
+        const m = this.meter, pull = this.pull;
         // the band: lifted while you hold, sinking when you let go, bouncing off the ends
         m.vel = clamp(m.vel + (this.holding ? 1.8 : -1.6) * dt, -0.9, 0.9);
         m.zone += m.vel * dt;
@@ -468,12 +740,13 @@ export class Fishing {
         m.next -= dt;
         if (m.next <= 0) {
             m.goal = Math.random();
-            m.next = lerp(1.8, 0.8, sp.pull) * (0.6 + Math.random() * 0.8);
+            m.next = lerp(1.8, 0.8, pull) * (0.6 + Math.random() * 0.8);
         }
-        m.fishV = damp(m.fishV, (m.goal - m.fish) * lerp(1.3, 2.8, sp.pull), 4, dt);
+        m.fishV = damp(m.fishV, (m.goal - m.fish) * lerp(1.3, 2.2, pull), 4, dt);
         m.fish = clamp(m.fish + m.fishV * dt, 0, 1);
-        const inside = m.fish >= m.zone - 0.02 && m.fish <= m.zone + m.size + 0.02;
-        m.progress += (inside ? 0.18 : -lerp(0.09, 0.16, sp.pull)) * dt;
+        const f = lerp(0.05, 0.95, m.fish);   // (where the little fish is drawn: see fm-fish)
+        const inside = f >= m.zone - 0.02 && f <= m.zone + m.size + 0.02;
+        m.progress += (inside ? 0.18 : -lerp(0.08, 0.13, pull)) * dt;
         return inside;
     }
 
@@ -490,6 +763,7 @@ export class Fishing {
                 r.mesh.visible = false;
                 continue;
             }
+            r.mesh.position.y = this._surface(r.mesh.position.x, r.mesh.position.z, t) + 0.04;   // (on the swell, not under it)
             r.mesh.scale.setScalar(lerp(0.15, r.size, Math.sqrt(k)));
             r.mesh.material.opacity = (1 - k) * 0.55;
         }
@@ -507,9 +781,11 @@ export class Fishing {
         const p = this.pier;
         // the camera: settle to face out to sea, breathing a little
         this.view.yaw += angleDiff(this.view.yaw, p.stand.yaw) * (1 - Math.exp(-dt * 3));
-        this.view.pitch = damp(this.view.pitch, this.state === 'show' ? -0.04 : PITCH, 3, dt);
+        this.view.pitch = damp(this.view.pitch, this.state === 'show' ? -0.04 : (this.far ? PITCH.far : PITCH.near) + (this.lookUp && this.state !== 'reel' ? 0.17 : 0), 3, dt);
         const cam = this.camera;
-        cam.position.set(this.eye.x, this.eye.y + Math.sin(t * 0.8) * 0.01, this.eye.z);
+        const up = smoothstep(0, 1, this.handK);
+        cam.position.lerpVectors(this.eyeFrom, this.eye, up);
+        cam.position.y += Math.sin(t * 0.8) * 0.01;
         cam.rotation.set(this.view.pitch + Math.sin(t * 0.6) * 0.006, this.view.yaw + Math.sin(t * 0.37) * 0.008, 0, 'YXZ');
         cam.updateMatrixWorld();
         this.handK = Math.min(1, this.handK + dt * 2.2);
@@ -531,6 +807,7 @@ export class Fishing {
                 const y0 = surf(this.target.x, this.target.z);
                 fp.lerpVectors(this.castFrom, this.target, u);
                 fp.y = lerp(this.castFrom.y, y0, u) + Math.sin(Math.PI * u) * 3.2;
+                this.float.scale.setScalar(this.far ? lerp(1, 1.6, u) : lerp(1, 1.15, u));   // (a bigger float for the long cast, to see it by)
             }
             this.float.position.copy(fp);
             this._line(tip, fp, k < 0.45 ? 0 : 0.6 * smoothstep(0.45, 1, k));
@@ -554,12 +831,13 @@ export class Fishing {
                 }
                 if (this.t > this.waitFor) this._bite();
             }
+            this._shadow(dt, t);
             this.dip = damp(this.dip, 0, 6, dt);
             const under = this.state === 'bite' ? 0.28 + Math.sin(this.t * 30) * 0.05 : this.dip;
             fp.y = damp(fp.y, y0 - under, this.state === 'bite' ? 18 : 10, dt);
             this.float.position.copy(fp);
             this.float.rotation.set(Math.sin(t * 1.7) * 0.15, 0, Math.cos(t * 1.3) * 0.15);
-            this._line(tip, fp.clone().setY(fp.y + 0.27), 0.35);
+            this._line(tip, fp.clone().setY(fp.y + 0.24 * this.float.scale.y), 0.35);
             if (this.state === 'bite') {
                 if (this.struck) this._hook();
                 else if (this.t > this.window) {
@@ -570,7 +848,7 @@ export class Fishing {
             return;
         }
         if (this.state === 'reel') {
-            const m = this.meter, sp = this.species;
+            const m = this.meter;
             if (!paused) {
                 // in small fixed steps, so a slow frame plays the same as a fast one
                 let inside = false;
@@ -584,12 +862,14 @@ export class Fishing {
                 }
                 $('fm-zone').style.bottom = `${m.zone * 100}%`;
                 $('fm-zone').classList.toggle('on', inside);
-                $('fm-fish').style.bottom = `calc(${m.fish.toFixed(4)} * (100% - 28px))`;
+                $('fm-fish').style.bottom = `calc(${(lerp(0.05, 0.95, m.fish) * 100).toFixed(2)}% - 14px)`;
+                $('fish-meter').classList.toggle('slip', !inside && m.progress < 0.25);
                 $('fm-fill').style.height = `${clamp(m.progress, 0, 1) * 100}%`;
             }
             // the fish under water, swimming about and drawn in as the line comes in
             const w = this.swim;
-            w.a += dt * (1 + sp.pull * 2) * (m.fishV > 0 ? 1 : -1);
+            w.a += dt * (1 + this.pull * 2) * (m.fishV > 0 ? 1 : -1);
+            this.shade.visible = false;
             const dist = lerp(this.castDist, 2.2, clamp(m.progress, 0, 1));
             const sx = p.stand.x + p.dx * dist + p.rx * Math.sin(w.a) * 1.6, sz = p.stand.z + p.dz * dist + p.rz * Math.sin(w.a) * 1.6;
             fp.set(damp(fp.x, sx, 3, dt), damp(fp.y, surf(sx, sz) - 0.35, 4, dt), damp(fp.z, sz, 3, dt));

@@ -732,22 +732,31 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 /* ------------------------------------------------------------ fishing */
 
 .fishing-hud { position: fixed; inset: 0; z-index: 7; pointer-events: none; }
-.fish-quit {
+.fish-bar {
     position: fixed;
     top: calc(64px + var(--safe-t));
     left: 50%;
     transform: translateX(-50%);
-    pointer-events: auto;
-    background: var(--glass);
-    min-height: 40px;
-    font-size: 0.98rem;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    width: max-content;
+    max-width: calc(100vw - 20px);
 }
-.fish-quit kbd { font-size: 0.75em; }
-@media (pointer: coarse) { .fish-quit kbd { display: none; } }
+.fish-bar .btn { pointer-events: auto; background: var(--glass); min-height: 44px; font-size: 0.98rem; }
+.fish-bar kbd { font-size: 0.75em; }
+@media (pointer: coarse) { .fish-bar kbd { display: none; } }
+@media (max-width: 560px) { .fish-bar .btn { padding: 0.5em 0.8em; font-size: 0.9rem; } }
+.fb-row { cursor: default; }
+.fc-next { display: block; margin-top: 2px; }
+.fc-next[hidden] { display: none; }
+#fish-card .fc-log { flex: 1 1 200px; }
+@media (max-width: 560px) { #fish-card .fc-log { flex-basis: 100%; } }
 .fish-alert {
     position: fixed;
     left: 50%;
-    top: 40%;
+    top: 30%;     /* clear of the float, which is what it is about */
     transform: translate(-50%, -50%);
     display: grid;
     justify-items: center;
@@ -792,6 +801,7 @@ input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--gold); }
 }
 .fm-zone.on { background: rgba(130, 240, 150, 0.62); box-shadow: 0 0 14px rgba(130, 240, 150, 0.6); }
 .fm-fish { position: absolute; left: 50%; bottom: 30%; transform: translateX(-50%) scaleX(-1); font-size: 26px; height: 28px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.fish-meter.slip { border-color: #ff8a6a; box-shadow: 0 0 22px rgba(255, 110, 70, 0.55); }
 .fm-prog { position: relative; width: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.4); overflow: hidden; }
 .fm-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: linear-gradient(0deg, #e8b04a, #ffe08a); }
 

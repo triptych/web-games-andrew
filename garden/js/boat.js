@@ -101,6 +101,13 @@ export function swellAt(x, z, t, amp) {
     return y;
 }
 
+/** The swell at a vertex of the water's grid that rests at (x, z): the shader's own height for it. */
+export function vertexSwell(x, z, t, amp) {
+    let y = 0;
+    for (const w of SWELLS) y += w.A * amp * Math.sin(w.k * (w.dx * x + w.dz * z - w.c * t));
+    return y;
+}
+
 export class Boat {
     constructor(world, scene, camera, controls) {
         this.world = world;

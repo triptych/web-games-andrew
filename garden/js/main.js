@@ -387,7 +387,7 @@ async function boot() {
         },
     });
     const boat = new Boat(world, scene, camera, controls);
-    const fishing = new Fishing({ world, scene, camera, controls, ui, audio, bursts, canvas });
+    const fishing = new Fishing({ world, scene, camera, controls, ui, audio, bursts, canvas, weather });
     ui.progress(0.52, 'Rigging the galleon…');
     await nextFrame();
     const ship = new Ship({ world, scene, camera, controls, ui, audio, quality });
@@ -2509,6 +2509,7 @@ async function boot() {
             controls.update(dt);
         }
         if (!below) boat.update(dt, t);
+        fishing.lookUp = fireworks.active;
         if (!below) fishing.update(dt, t, entered && !intro && !riding() && !transit && !ui.blocking);
         if (fishPending && entered && !intro && !controls.route) {
             fishPending = false;

@@ -258,7 +258,16 @@
             <div class="fm-track"><div class="fm-zone" id="fm-zone"></div><div class="fm-fish" id="fm-fish" aria-hidden="true">🐟</div></div>
             <div class="fm-prog"><div class="fm-fill" id="fm-fill"></div></div>
         </div>
-        <button id="fish-quit" class="btn fish-quit">Put the rod away <kbd>Esc</kbd></button>
+        <div class="fish-bar">
+            <button id="fish-spot" class="btn"><span id="fish-spot-to">Cast close in</span> <kbd id="fish-spot-key">&darr;</kbd></button>
+            <button id="fish-book-open" class="btn" aria-label="The fish log">Log <span id="fish-book-n">0/9</span> <kbd>B</kbd></button>
+            <button id="fish-quit" class="btn">Put the rod away <kbd>Esc</kbd></button>
+        </div>
+        <aside id="fish-book" class="panel sea-book" hidden role="dialog" aria-modal="false" aria-labelledby="fish-book-title">
+            <header><h2 id="fish-book-title">The fish log</h2><button class="close" id="fish-book-close" aria-label="Close the fish log">&times;</button></header>
+            <p class="sb-lead">Nine kinds swim off this pier. Where you cast, and when, decides which you meet.</p>
+            <div id="fish-book-list" class="sb-list"></div>
+        </aside>
     </div>
     <aside id="fish-card" class="panel fish-card" hidden role="dialog" aria-modal="false" aria-labelledby="fish-name">
         <p class="fc-kicker" id="fish-kicker">You caught</p>
@@ -268,8 +277,9 @@
         <p class="fc-fact" id="fish-fact"></p>
         <p class="fc-habitat" id="fish-habitat"></p>
         <div class="fc-foot">
-            <span class="fc-log" id="fish-log"></span>
-            <button id="fish-done" class="btn btn-primary">Let it go</button>
+            <span class="fc-log"><span id="fish-log"></span><span id="fish-next" class="fc-next"></span></span>
+            <button id="fish-done" class="btn">Let it go</button>
+            <button id="fish-again" class="btn btn-primary">Cast again</button>
         </div>
         <div class="fc-timer"><span id="fish-timer"></span></div>
     </aside>
@@ -632,7 +642,7 @@
                         <li>Hover a statue to read about its game, click it to play</li>
                         <li><kbd>[</kbd> <kbd>]</kbd> turn the hologram at the hub</li>
                         <li><kbd>M</kbd> map · <kbd>L</kbd> library · <kbd>F</kbd> starred · <kbd>T</kbd> time · <kbd>N</kbd> sound · <kbd>K</kbd> your dragonfly</li>
-                        <li>At the end of the fishing pier: <kbd>C</kbd> to cast, click or <kbd>Space</kbd> to strike, hold to reel, <kbd>Esc</kbd> to put the rod away</li>
+                        <li>At the end of the fishing pier: <kbd>C</kbd> to cast, <kbd>&uarr;</kbd> <kbd>&darr;</kbd> to cast far out or close in, click or <kbd>Space</kbd> to strike, hold to reel, <kbd>B</kbd> for the fish log, <kbd>Esc</kbd> to put the rod away</li>
                         <li>In the Lighthouse Arcade: click a cabinet for its game card, click a lane to bowl (<kbd>A</kbd>/<kbd>D</kbd> slide, <kbd>Space</kbd> to lock the aim and then the power, <kbd>Esc</kbd> to step off), click the jukebox to put a record on, click Madame Meridian for your fortune, and click Plush Pier to play the claw (<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to move it, <kbd>Space</kbd> to drop, <kbd>Esc</kbd> to step back)</li>
                         <li>Aboard the Black Nocturne at the Delvers&rsquo; Wharf: stand behind her wheel to cast off, then <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>W</kbd>/<kbd>S</kbd> sails, drag to look or swing the camera round her, <kbd>C</kbd> to switch between the wheel's own view and the view from behind her, and <kbd>Esc</kbd> (or back away with <kbd>S</kbd>) to bring her home</li>
                         <li>In the fountain's submarine: <kbd>W</kbd>/<kbd>S</kbd> speed, <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>Space</kbd>/<kbd>C</kbd> rise and dive, <kbd>B</kbd> lamp, <kbd>J</kbd> sea log (choose what to look for), <kbd>Esc</kbd> to surface</li>
