@@ -202,6 +202,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Pale lines and notches in the arch, ruins, fountain and well are gone: curved stonework now shares its corners ([structures.js](game-036/js/world/structures.js)).
   - Foam at the waterline is broken up and never solid white, and tall trees keep clear of the doors of buildings.
   - Some libraries have a long reading table, and some museums have three tall paintings, cabinets of bottles and potted trees.
+  - Cloud shadows have soft edges instead of ruler-straight ones, and now fall on stream banks too, which used to show as pale strips ([raster.js](game-036/js/engine/raster.js)).
+  - Pines keep their jagged hems at a distance, bushes are leafier, and stepping stones lie a stride apart.
   - Saves from v2.0.1 carry on where they were.
 
 - **Island Walker** (game-036) v2.0.1:

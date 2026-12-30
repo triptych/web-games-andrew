@@ -93,6 +93,16 @@ function blend(A, u, v) {
     return t + (q + (A[y1 | x1] - q) * a - t) * b;
 }
 
+/**
+ * How much sun gets past the clouds here, 0.45 to 1. A cell of the cloud map covers almost two metres
+ * of ground, so it is blended between its neighbours: unblended, its edges cross the sand like rulers.
+ */
+function cloudShade(u, v, cover) {
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, x0 = i & CLOUD_MASK, x1 = (i + 1) & CLOUD_MASK, y0 = (j & CLOUD_MASK) << CLOUD_SHIFT, y1 = ((j + 1) & CLOUD_MASK) << CLOUD_SHIFT;
+    const p = CLOUD[y0 | x0], q = CLOUD[y1 | x0], t = p + (CLOUD[y0 | x1] - p) * a, c = t + (q + (CLOUD[y1 | x1] - q) * a - t) * b - cover;
+    return c <= 0 ? 1 : c > 0.16 ? 0.45 : 1 - c * 3.44;
+}
+
 export class Raster {
     constructor() {
         this.cap = 1 << 16;
@@ -408,7 +418,7 @@ export class Raster {
                 pr = (p & 255) * gr; pg = ((p >> 8) & 255) * gr; pb = ((p >> 16) & 255) * gr; sun = light[k] * 0.0043; if (night > 0) q0 = glow[k] * night;
             }
             // Cloud shadows are broad: one lookup serves four pixels.
-            if (x - last > 3) { last = x; const c = CLOUD[((wx * 0.55 + clx) & CLOUD_MASK) | (((wz * 0.55 + clz) & CLOUD_MASK) << CLOUD_SHIFT)] - cover; shade = c > 0 ? 1 - (c > 0.16 ? 0.55 : c * 3.44) : 1; }
+            if (x - last > 3) { last = x; shade = cloudShade(wx * 0.55 + clx, wz * 0.55 + clz, cover); }
             sun *= shade;
             let r = pr * (AR + SR * sun + q0 * 1.15), g = pg * (AG + SG * sun + q0 * 0.8), b = pb * (AB + SB * sun + q0 * 0.4);
             if (d > near) { const q = d * fogK, h = 1 - 1 / (1 + q * q * (1 + q)); r += (fogR[x] - r) * h; g += (fogG[x] - g) * h; b += (fogB[x] - b) * h; }
@@ -467,7 +477,7 @@ export class Raster {
                 if (!still && u > 0 && v > 0 && i < L.HN - 1 && j < L.HN - 1) {
                     const p = u - i, q = v - j, k = j * L.HN + i, w0 = (1 - p) * (1 - q), w1 = p * (1 - q), w2 = (1 - p) * q, w3 = p * q, R = L.run, D = L.side, F = L.fall; steep = F[k] * w0 + F[k + 1] * w1 + F[k + L.HN] * w2 + F[k + L.HN + 1] * w3; ac = D[k] * w0 + D[k + 1] * w1 + D[k + L.HN] * w2 + D[k + L.HN + 1] * w3;
                     const lo = Math.min(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]), hi = Math.max(R[k], R[k + 1], R[k + L.HN], R[k + L.HN + 1]); al = hi - lo < 4 ? R[k] * w0 + R[k + 1] * w1 + R[k + L.HN] * w2 + R[k + L.HN + 1] * w3 : R[k];
-                    const bk = ((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0); off = (ac < 0 ? -ac : ac) / half; const mu = u * MAP_S - 0.5, mv = v * MAP_S - 0.5, mi = mu | 0, mj = mv | 0, mk = mj * MAP_N + mi; bed = mix4(L.alb[mk], L.alb[mk + 1], L.alb[mk + MAP_N], L.alb[mk + MAP_N + 1], mu - mi, mv - mj); if (d < 15) { const tl = L.kind[bk] << 16; grain = 1 + (d < 5 ? DETAIL0[tl | ((wx * 100) & 255) | (((wz * 100) & 255) << 8)] : DETAIL1[tl | ((wx * 50) & 255) | (((wz * 50) & 255) << 8)]) * (d < 9 ? 1 : (15 - d) * 0.167); } sunny = L.light[bk] * 0.0043;
+                    const bk = ((v * MAP_S) | 0) * MAP_N + ((u * MAP_S) | 0); off = (ac < 0 ? -ac : ac) / half; const mu = u * MAP_S - 0.5, mv = v * MAP_S - 0.5, mi = mu | 0, mj = mv | 0, mk = mj * MAP_N + mi; bed = mix4(L.alb[mk], L.alb[mk + 1], L.alb[mk + MAP_N], L.alb[mk + MAP_N + 1], mu - mi, mv - mj); if (d < 15) { const tl = L.kind[bk] << 16; grain = 1 + (d < 5 ? DETAIL0[tl | ((wx * 100) & 255) | (((wz * 100) & 255) << 8)] : DETAIL1[tl | ((wx * 50) & 255) | (((wz * 50) & 255) << 8)]) * (d < 9 ? 1 : (15 - d) * 0.167); } { const G = L.light, a = mu - mi, c = mv - mj; sunny = ((G[mk] * (1 - a) + G[mk + 1] * a) * (1 - c) + (G[mk + MAP_N] * (1 - a) + G[mk + MAP_N + 1] * a) * c) * 0.0043 * cloudShade(wx * 0.55 + clx, wz * 0.55 + clz, cover); }
                 }
                 const n1 = blend(NOISE, al * 2.2 - T * 9, ac * 11), n2 = blend(NOISE, al * 5 - T * 15, ac * 17 + 40), lr = AR + SR * 0.5, lg = AG + SG * 0.5, lb = AB + SB * 0.5;
                 let fo = steep > 0.05 ? (n1 + n2 * 0.7 - 0.7 + steep * 1.1) * steep * 0.9 : 0; fo = fo < 0 ? 0 : fo > 0.72 ? 0.72 : fo; const line = n1 + n2 * 0.6 > 0.62 ? (n1 + n2 * 0.6 - 0.62) * 0.4 : 0; fo += line > 0.17 ? 0.17 : line;
@@ -488,7 +498,7 @@ export class Raster {
                 const i1 = ((wx * 5 + T * 1.5) & NOISE_MASK) | (((wz * 5 + T) & NOISE_MASK) << NOISE_SHIFT), w = WAVE_X[i1] * 0.14 + h * 0.55, gz = by / Math.sqrt(1 + by * by), k = 0.62 + w * 0.5 + (1 + gz) * 0.35, hi = w > 0.34 ? (w - 0.34) * 190 : 0;
                 r = 26 * k + hi; g = 112 * k + hi * 1.25; b = 134 * k + hi * 1.3;
             } else if (mt !== 5) {
-                if (sun > 0) { const c = CLOUD[((wx * 0.55 + clx) & CLOUD_MASK) | (((wz * 0.55 + clz) & CLOUD_MASK) << CLOUD_SHIFT)] - cover; if (c > 0) sun *= 1 - (c > 0.16 ? 0.55 : c * 3.44); }
+                if (sun > 0) sun *= cloudShade(wx * 0.55 + clx, wz * 0.55 + clz, cover);
                 const lp = tLamp[id]; r *= AR * amb + SR * sun + lp * 1.15; g *= AG * amb + SG * sun + lp * 0.8; b *= AB * amb + SB * sun + lp * 0.4;
             }
             if (d > near) { const q = d * fogK, h = 1 - 1 / (1 + q * q * (1 + q)); r += (fogR[x] - r) * h; g += (fogG[x] - g) * h; b += (fogB[x] - b) * h; }

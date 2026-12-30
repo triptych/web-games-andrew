@@ -260,12 +260,15 @@ export class World {
 
     /** Flat stones where a trail meets a stream. */
     _crossings() {
-        const { land, rng } = this; this.steps = [];
+        const { land, rng } = this, laid = []; this.steps = [];
         for (const t of this.trails) for (let i = 0; i < t.length - 1; i++) for (let u = 0; u < 1; u += 0.2) {
             const x = t[i].x + (t[i + 1].x - t[i].x) * u, z = t[i].z + (t[i + 1].z - t[i].z) * u; let near = null, d = 1.6;
             for (const s of this.streams) for (const p of s) { const q = Math.hypot(p.x - x, p.z - z); if (q < p.w + 0.35 && q < d + p.w) { near = p; d = q - p.w; } }
             if (!near || this.steps.some((o) => Math.hypot(o.x - x, o.z - z) < 1.05)) continue;
-            const y = Math.max(near.y - 0.1, -0.05) + 0.1; this.steps.push({ x, z, y }); land.props.push(this._pid('slab' + (1 + (this.steps.length % 3))), x + (rng() - 0.5) * 0.12, y, z + (rng() - 0.5) * 0.12, rng() * 6, 0.95 + rng() * 0.2);
+            const y = Math.max(near.y - 0.1, -0.05) + 0.1; this.steps.push({ x, z, y });
+            const px = x + (rng() - 0.5) * 0.12, pz = z + (rng() - 0.5) * 0.12, turn = rng() * 6, size = 0.95 + rng() * 0.2;
+            // Drawn a stride apart, however many trails share the ford.
+            if (!laid.some((o) => Math.hypot(o[0] - px, o[1] - pz) < 1.5)) { laid.push([px, pz]); land.props.push(this._pid('slab' + (1 + (this.steps.length % 3))), px, y, pz, turn, size); }
             this._clearRocks(x, z, 1.7);
         }
     }
