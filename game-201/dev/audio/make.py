@@ -110,12 +110,13 @@ if __name__ == '__main__':
     keep = HERE / 'loops.json'
     L = json.loads(keep.read_text()) if keep.exists() else {}
     if 'voices' not in what:
-        names = ['title', 'day', 'battle', 'boss', 'carnival']
+        names = [n for n in ['title', 'day', 'battle', 'boss', 'carnival', 'battle2', 'boss2'] if not what or n in what]
         with Pool(3) as p:
-            L = dict(zip(names, p.map(loop, names)))
-        g = load('gala')
-        save('bgm-gala', g, '112k', gain(g, .12))
-        L['gala'] = 0
+            L.update(zip(names, p.map(loop, names)))
+        if not what or 'gala' in what:
+            g = load('gala')
+            save('bgm-gala', g, '112k', gain(g, .12))
+            L['gala'] = 0
         keep.write_text(json.dumps(L))
     (HERE.parent.parent / 'js' / 'voices.js').write_text(
         '// Written by dev/audio/make.py. LOOPS: seconds of each track that repeat (0 = plays once), after PAD seconds of lead-in.\n'

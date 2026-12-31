@@ -128,7 +128,14 @@ export function act(G, c) {
         }
         case 'auto': {
             if (G.phase !== 'night') return false;
-            const E = tonight(G), order = E.limit ? ['stage', 'wheel', 'dart', 'candy', 'tarot', 'acro', 'ring'] : BOOTH_IDS; let n = 0;
+            const E = tonight(G);
+            if (E.swap) {                                                 // everyone somewhere new: each girl goes to the next one's booth
+                const g = GIRL_IDS.filter((q) => G.girls[q]), at = (q) => BOOTHS[GIRLS[q].booth] && GIRLS[q].booth;
+                for (const b of BOOTH_IDS) G.assign[b] = null;
+                g.forEach((q, i) => { G.assign[at(g[(i + 1) % g.length])] = q; });
+                return say(G, 'assign', { auto: true, match: false });
+            }
+            const order = E.limit ? ['stage', 'wheel', 'dart', 'candy', 'tarot', 'acro', 'ring'] : BOOTH_IDS; let n = 0;
             for (const b of order) G.assign[b] = G.girls[BOOTHS[b].girl] && !shut(G, b) && n < (E.limit || 9) ? (n++, BOOTHS[b].girl) : null;
             return say(G, 'assign', { auto: true, match: true }); }
         case 'upgrade': {
@@ -208,7 +215,7 @@ export function act(G, c) {
             G.relics.push(c.id); G.offer = null; return say(G, 'relic', { id: c.id });
         case 'dawn':
             if (G.phase !== 'night' || G.draft) return false;
-            G.day++; G.drafts = 0; G.phase = 'day'; G.night = null; G.result = null; G.opened = false; G.bought = false; G.show = null; G.tasks = tasksFor(G.day).map((id) => ({ id, n: 0 }));
+            G.day++; G.drafts = 0; G.phase = 'day'; G.night = null; G.result = null; G.opened = false; G.bought = false; G.show = null; G.tasks = tasksFor(G.day, G).map((id) => ({ id, n: 0 }));
             return say(G, 'dawn', { day: G.day });
         default: return false;
     }

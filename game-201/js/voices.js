@@ -1,7 +1,7 @@
 // Written by dev/audio/make.py. LOOPS: seconds of each track that repeat (0 = plays once), after PAD seconds of lead-in.
 // VOICES: five lines a girl, [start, length]: her skill, two more for an Encore, being hurt, joining.
 export const PAD = 0.25;
-export const LOOPS = {"title": 28.7831, "day": 35.5711, "battle": 47.3414, "boss": 47.973, "carnival": 57.1229, "gala": 0};
+export const LOOPS = {"title": 28.7831, "day": 35.5711, "battle": 47.3414, "boss": 47.973, "carnival": 57.1229, "gala": 0, "battle2": 38.3832, "boss2": 32.1753};
 export const VOICES = {
     bella: [[0.0, 1.563], [1.713, 1.231], [3.094, 2.173], [5.417, 1.499], [7.066, 1.431]],
     choco: [[0.0, 1.333], [1.483, 2.79], [4.422, 2.233], [6.805, 1.9], [8.855, 1.109]],

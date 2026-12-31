@@ -90,6 +90,10 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.7.0 (2026-12-31)
+- Critic's round 2 (7.7), suggestions 1 to 5, 9 to 12, 17 and part of 18: early Encores, stoppable slams, boss tricks, a clear stage, upright camera and midway, relics first, a pinned Rehearse button.
+- Painted and recorded but not in the game yet: seven Gala costumes, props for seven different booth acts, and a second pair of battle tracks.
+
 ### v1.6.0 (2026-12-31)
 - Walk and hurt poses for nine monsters, wind-up and beaten poses for the bosses, tall backdrops for upright phones; the last foe of a wave falls before it is cleared away.
 

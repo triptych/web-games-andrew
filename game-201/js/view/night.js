@@ -27,7 +27,7 @@ export class NightView {
             if (e.star) { fx.burst('star4', e.x, .5, 130, 1, { v: 20, up: 130, g: 60, size: 46, life: 1.5 }); fx.glow(e.x, .5, 140, 120, '#b79bff', .9); }
         } else if (e.type === 'granted') { fx.burst('heart', e.x, .5, 110, 8, { v: 130, g: -40, size: 26 }); fx.text('Wish granted!', e.x, .5, 170, '#ffd0e8', 26, { life: 1.3 }); }
         else if (e.type === 'act') { this.tx = this.away > 0 ? this.tx : e.booth ? boothX(e.booth) : this.tx; }
-        else if (e.type === 'acted') { fx.text(['Oops!', 'Good!', 'Great!', 'PERFECT!'][e.q], e.x, .5, 260, ['#c9bfe0', '#fff', '#9dffb0', '#ffe066'][e.q], [30, 34, 42, 56][e.q], { life: 1.5 }); if (e.q) { fx.burst('bit', e.x, .5, 200, 14 * e.q, { v: 280, up: 170, size: 13, life: 1.6, colors: CONFETTI }); fx.burst('tip', e.x, .5, 190, 3 * e.q, { v: 180, up: 180, size: 26 }); } }
+        else if (e.type === 'acted') { fx.text(['Oops!', 'Good!', 'Great!', 'PERFECT!'][e.q], e.x, .5, 260, ['#c9bfe0', '#fff', '#9dffb0', '#ffe066'][e.q], [30, 34, 42, 56][e.q], { life: 1.5, slot: 1 }); if (e.q) { fx.burst('bit', e.x, .5, 200, 14 * e.q, { v: 280, up: 170, size: 13, life: 1.6, colors: CONFETTI }); fx.burst('tip', e.x, .5, 190, 3 * e.q, { v: 180, up: 180, size: 26 }); } }
         else if (e.type === 'tip') {
             if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
         } else if (e.type === 'open') for (const b of BOOTH_IDS) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
@@ -36,13 +36,13 @@ export class NightView {
     }
 
     layout({ W, H, top, bottom }) {
-        const free = H - top - bottom, s = clamp(Math.min(free / 505, W / (W < H ? 640 : 430)), .45, 1.5), ground = top + free * (free < 420 ? .8 : W < H ? .6 : .72);
-        const half = W / s / 2;
+        const up = W < H, free = H - top - bottom, s = clamp(Math.min(free / 505, W / (up ? 740 : 430)), .45, 1.5), ground = top + free * (free < 420 ? .8 : up ? .62 : .72);
+        const sx = up ? s * .86 : s, half = W / sx / 2;                 // upright, the booths stand closer together, so that two or three are in view
         this.tx = clamp(this.tx, Math.min(half - 30, WIDTH / 2), Math.max(WIDTH - half + 30, WIDTH / 2));
-        return { s, ground, half };
+        return { s, sx, ground, half };
     }
     hit(sx, sy, G, box) {
-        const { s, ground } = this.layout(box), x = (sx - box.W / 2) / s + this.x, h = (ground - sy) / s;
+        const L = this.layout(box), { s, ground } = L, x = (sx - box.W / 2) / L.sx + this.x, h = (ground - sy) / s;
         if (G.night) for (const t of [...G.night.tips].reverse()) if (Math.hypot(t.x + Math.sin(t.t * 2 + t.sway) * 16 - x, 190 + t.h - h) < Math.max(46, 34 / s)) return { tip: t.id };
         if (G.phase === 'open') { const g = G.night.guests.filter((q) => q.wish).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (g && Math.abs(g.x - x) < Math.max(52, 30 / s) && h > -150 && h < 200) return { wish: g.id }; }
         if (h < -70 || h > 370) return null;
@@ -52,10 +52,10 @@ export class NightView {
     }
 
     draw(ctx, G, dt, time, box) {
-        const { W, H } = box, { s, ground, half } = this.layout(box);
-        this.away = Math.max(0, (this.away || 0) - dt);
+        const { W, H } = box, { s, sx, ground, half } = this.layout(box);
+        this.card = box.card || 0; this.up = W < H; this.away = Math.max(0, (this.away || 0) - dt);
         this.x += (this.tx - this.x) * (1 - Math.exp(-dt * 7));
-        const P = (x, y, h) => [(x - this.x) * s + W / 2, ground + (y - .5) * (W < H ? 150 : 70) * s - h * s, s];
+        const P = (x, y, h) => [(x - this.x) * sx + W / 2, ground + (y - .5) * (W < H ? 150 : 70) * s - h * s, s];
         // one painting for the whole midway (it has a moon in it, so it must not repeat): it slides as far as it can
         const up = W < H * .85 && img('tall-midway');
         const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, WIDTH - 2 * half);
@@ -68,7 +68,7 @@ export class NightView {
         }
         this.bulbs(ctx, W, box.top, s, time);
         this.recruit(ctx, P, time);
-        for (const b of BOOTH_IDS) this.booth(ctx, G, b, P, dt, time);
+        for (const b of BOOTH_IDS) if (Math.abs(boothX(b) - this.x) < half + 260) this.booth(ctx, G, b, P, dt, time);
         const N = G.night, L = (N?.guests || []).map((g) => ({ y: g.y, g })).sort((a, b) => a.y - b.y);
         for (const { g } of L) this.guest(ctx, g, P, time, dt);
         if (N) for (const t of N.tips) this.tip(ctx, t, P, time);
@@ -95,7 +95,7 @@ export class NightView {
         const [x, y, s] = P(RECRUIT_X, .1, 0);
         shadow(ctx, x, y, 150 * s, 18 * s); glow(ctx, x, y - 110 * s, 230 * s, '#b98bff', .28 + .05 * Math.sin(time * 1.6));
         sprite(ctx, 'booth-recruit', 'v1', x, y, 320 * s);
-        glow(ctx, x, y - 70 * s, 90 * s, '#ffd27a', .4 + .1 * Math.sin(time * 2.3)); sign(ctx, 'Recruit Tent', x, y - 338 * s, s);
+        glow(ctx, x, y - 70 * s, 90 * s, '#ffd27a', .4 + .1 * Math.sin(time * 2.3)); sign(ctx, 'Recruit Tent', x, Math.max(y - 338 * s, this.card + 16), s);
     }
     booth(ctx, G, b, P, dt, time) {
         const bx = boothX(b), [x, y, s] = P(bx, .1, 0);
@@ -112,8 +112,9 @@ export class NightView {
             for (let i = 0; i < 6 + 3 * lv; i++) { const a = i * 2.39, tw = Math.sin(time * 3.2 + i * 1.9); if (tw > 0) glow(ctx, x + Math.cos(a) * 118 * s * ((i * .29) % 1 + .2), y - h * (.45 + .5 * ((i * .41) % 1)), 11 * s, '#ffe6a0', .6 * tw); }
             this.act(ctx, G, b, girl, bx, P, dt, time, open);
         }
-        sign(ctx, `${BOOTHS[b].name}  ${'●'.repeat(lv)}${'○'.repeat(5 - lv)}`, x, y - h * (look === 'v2' ? 1.09 : 1) - 17 * s, s, on);
-        if (hot) { ctx.save(); ctx.font = `700 ${30 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 6 * s; ctx.strokeStyle = '#7a1030'; ctx.fillStyle = '#ffe066'; const t = `x${Math.round(hot.x * 100) / 100}`; ctx.strokeText(t, x + 120 * s, y - h * .8); ctx.fillText(t, x + 120 * s, y - h * .8); ctx.restore(); }
+        const top = Math.max(y - h * (look === 'v2' ? 1.09 : 1) - 17 * s, this.card + (this.up ? 34 : 16)), dots = '●'.repeat(lv) + '○'.repeat(5 - lv);
+        if (this.up) { sign(ctx, dots, x, top, s, on); sign(ctx, BOOTHS[b].name, x, top - Math.max(11, 14.5 * s) * 1.7, s, on); } else sign(ctx, `${BOOTHS[b].name}  ${dots}`, x, top, s, on);
+        if (hot) { ctx.save(); ctx.font = `700 ${30 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 6 * s; ctx.strokeStyle = '#7a1030'; ctx.fillStyle = '#ffe066'; const t = `x${Math.round(hot.x * 100) / 100}`; ctx.strokeText(t, x + 112 * s, y - h * .34); ctx.fillText(t, x + 112 * s, y - h * .34); ctx.restore(); }
         if (no) sign(ctx, 'Shut tonight', x, y - h * .45, s * 1.2, false);
         else if (!on) { ctx.save(); ctx.globalAlpha = .75 + .2 * Math.sin(time * 3); ctx.font = `700 ${46 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b8'; ctx.fillText('+', x, y - h * .4); ctx.restore(); }
     }

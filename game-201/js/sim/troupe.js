@@ -82,10 +82,10 @@ export const TASKS = {
     craft: { text: 'Upgrade a booth', on: 'upgrade', need: 1, pay: { tickets: 4 } },
 };
 /** The day's three. The first day keeps to what a new player can do. */
-export function tasksFor(day) {
+export function tasksFor(day, G) {
     if (day === 1) return ['win', 'tips', 'craft'];
     const K = Object.keys(TASKS), out = [];
-    for (let i = 0; out.length < 3; i++) { const k = K[(day * 5 + i * 7) % K.length]; if (!out.includes(k)) out.push(k); }
+    for (let i = 0; out.length < 3; i++) { const k = K[(day * 5 + i * 7) % K.length]; if (!out.includes(k) && !(k === 'craft' && G && Object.values(G.booths).every((l) => l >= 5)) && !(k === 'fresh' && G && Object.keys(G.girls).length < 4)) out.push(k); }
     return out;
 }
 

@@ -60,6 +60,7 @@ if (want('data')) {
     for (const m of ['slime', 'goblin', 'bee', 'grump', 'acorn', 'owl', 'golem', 'pup', 'wisp']) ok(ATLAS[m + '-2']?.walk && ATLAS[m + '-2']?.hurt && has(m + '-2'), `${m}: walking and hurt`);
     for (const a of D.AREAS) ok(ATLAS[a.boss + '-2']?.rage && ATLAS[a.boss + '-2']?.down && has(a.boss + '-2') && has('tall-' + a.id), `${a.boss}: winding up and beaten; ${a.id}: a tall backdrop`);
     for (const b of D.BOOTH_IDS) ok(ATLAS['booth-' + b]?.v1 && ATLAS['booth-' + b]?.v2 && has('booth-' + b), `${b}: painted, simple and grand`);
+    for (const [k, t] of [...Object.entries(D.RULES), ...Object.entries(D.EVENTS), ...Object.entries(D.TREATS), ...Object.entries(Tr.PROPS), ...Object.entries(Tr.RELICS)]) ok(has('ic/' + t.icon), `${k}: its icon ${t.icon} is painted`);
     for (const a of D.AREAS) ok(has('bg-' + a.id), `${a.id}: painted land`);
     const met = new Set();
     for (let s = 1; s <= C.STAGES; s++) {
@@ -154,6 +155,7 @@ if (want('skills')) {
     const r = dmg(true) / dmg(false);
     ok(r > 1.14 && r < 1.26, `an Encore is worth 20% more than Auto (${r.toFixed(2)}x)`);
     encores(arena, foes, lost);
+    habits(arena, foes);
 }
 
 /** The choices in an Encore: waiting, doubling, chaining, pairs, and a boss to break. */
@@ -176,6 +178,17 @@ function events() {
     const act1 = (when) => { const G = toNight(all(Gm.newGame(7))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 20, () => G.night.act); run(G, 4, () => when(Math.abs(Ca.sweep(G.night.act) - .5))); act(G, { t: 'act' }); return G.events.find((e) => e.type === 'acted'); };
     ok(act1((d) => d < .03)?.q === 3 && act1((d) => d > .4)?.q === 0, 'the middle is Perfect, the edge is not');
     const G = toNight(all(Gm.newGame(8))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 40, () => G.night.guests.some((g) => g.wish)); const g = G.night.guests.find((q) => q.wish), b = g?.wish; ok(g && act(G, { t: 'wish', id: g.id }) && g.go === b && !act(G, { t: 'wish', id: g.id }), 'a wish is granted once, and she goes there');
+}
+/** Habits the bosses spoil, a Big one's slam, and who may stand where. */
+function habits(arena, foes) {
+    const start = (stage, kind) => { const G = all(Gm.newGame(stage), 3, 20); G.stage = stage; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); G.battle.wave = G.battle.list.length - 1; G.battle.timer = 0; run(G, .1); act(G, { t: 'hurry' }); run(G, .1); const b = G.battle.units.find((u) => (kind ? u.kind === kind : u.boss)); b.hp = b.max = 1e6; G.events = []; return [G, b]; };
+    const tap = (G, k) => { const u = G.battle.units.find((q) => q.kind === k); u.mana = 100; act(G, { t: 'encore', girl: k }); };
+    { const [G] = arena('sylvie'); const f = foes(G)[0]; Object.assign(f, { elite: true, big: true, tell: 2 }); G.battle.queue.push({ t: 2, act: 'slam', by: f.id }); tap(G, 'sylvie'); ok(!f.tell && f.stun > 2 && !G.battle.queue.some((q) => q.act === 'slam'), 'an Encore stops a Big one winding up'); }
+    { const [G, b] = start(10); b.sp = .01; run(G, 3); b.sp = .01; run(G, .1); ok(b.feint && Ba.window4(b) < 1, 'Toadstool\'s second wind-up is a bluff'); G.events = []; run(G, 2.6); ok(G.events.some((e) => e.type === 'bluff') && !G.events.some((e) => e.type === 'slam'), 'and nothing comes of it'); }
+    { const [G, b] = start(15); b.sp = .01; run(G, .3); const shut = Ba.window4(b); run(G, .8); ok(shut === 1 && Ba.window4(b) === 4, 'Clockwork\'s guard only opens as the hand passes twelve'); }
+    { const [G, b] = start(20); const u = G.battle.units.find((q) => q.kind === 'luna'); u.mana = 190; b.sp = .01; run(G, .1); ok(b.mark === u.id, 'the Duke looks at the fullest bar'); run(G, 2.4); ok(u.mana < 40, 'and empties it'); }
+    { const [G, b] = start(5); let inside = 0; for (let i = 0; i < 900; i++) { Gm.step(G, DT); if (i > 200 && G.battle?.units.some((u) => !u.side && u.slot >= 0 && u.hp > 0 && u.x > b.x)) inside++; } ok(inside < 20, `nobody hides the King (${inside})`); }
+    ok(Gm.newGame(1) && (() => { const G = Gm.newGame(1); act(G, { t: 'fight' }); let t = 0; while (t < 20 && !G.battle.units.some((u) => u.mana >= 100)) { Gm.step(G, DT); t += DT; } return t < 9; })(), 'the first Encore glows within nine seconds');
 }
 function encores(arena, foes, lost) {
     const mana = (G, k, n = 100) => { const u = G.battle.units.find((q) => q.kind === k); u.mana = n; return u; };

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.7.0: a clear stage. Second round of a critic's notes (7.7 out of 10), first half.
+  - **A first week with teeth**: the first Encore glows after 6 seconds instead of 21, foes bite harder, and any Encore stops a Big one who is winding up.
+  - **Bosses that spoil a habit**: Old Man Toadstool bluffs, Grandfather Clockwork can only be broken as his hand passes twelve, Duke Gobstopper empties the fullest mana bar. On the endless road each borrows a trick from another.
+  - **Nothing covers the moment**: nobody stands in front of a boss, news waits for the results, one big word at a time, tips step aside.
+  - **Phones held upright**: the camera keeps the front line and its target in view, and two or three booths fit side by side. A 5 MB opening film for small screens in place of 9.
+  - **Fixed**: the relic choice was hidden under a greyed-out button, a broken picture on Rush, a wrong label on Understudies' Night, jobs nobody could do, and Bella's sly face was a cross one.
+
 - **Twilight Midway** (game-201) v1.6.0: monsters with more to say.
   - **New poses**: nine monsters walk and flinch, and all four bosses wind up their big move and sit down dizzy when they are beaten.
   - **Tall backdrops** for phones held upright: the four lands and the midway, painted for that shape instead of enlarged.

@@ -3,6 +3,7 @@
 import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
 import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS } from './sim/data.js';
 import { TASKS, PROPS, RELICS } from './sim/troupe.js';
+import { window4 } from './sim/battle.js';
 import { boothX, RECRUIT_X, matched, shut, sweep, SHOW } from './sim/carnival.js';
 import { draftCost } from './sim/game.js';
 import { sprite } from './view/assets.js';
@@ -17,7 +18,7 @@ const DOES = { guard: 'shield', burst: 'burst', daze: 'dizzy', heal: 'hp', blast
 export class UI {
     constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
         Object.assign(this, { act, audio, settings, onSettings, view, go, skipFilm });
-        this.eye = null; this.wear = null; this.booth = null; this.stories = true; this.barkT = 0; this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
+        this.held = []; this.eye = null; this.wear = null; this.booth = null; this.stories = true; this.barkT = 0; this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
         $('version').textContent = 'v' + VERSION;
         // a press that began outside a screen must not click inside it when it lifts (keyboard clicks have detail 0)
         this.downIn = null;
@@ -89,13 +90,15 @@ export class UI {
         if (!list.length) return;
         const i = list.indexOf(document.activeElement); list[(i + dir + list.length) % list.length].focus();
     }
-    toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => el.remove(), 2600); }
+    /** In front of a boss news waits for the results; the middle of the picture belongs to the fight. */
+    toast(t, now) { if (!now && this.G?.battle?.units.some((u) => u.boss)) { if (!this.held.includes(t)) this.held.push(t); return; } const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => el.remove(), 2600); }
 
     // ------------------------------------------------------------------ the frame round the picture
     measure() {
         const vis = !$('hud').hidden, hud = $('hud').getBoundingClientRect(), deck = $('deck').getBoundingClientRect();
         this.view.top = vis ? (!$('boss').hidden ? $('boss').getBoundingClientRect().bottom : hud.bottom) : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
         $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
+        this.view.card = vis && this.G?.phase === 'night' && !$('camp').hidden ? $('camp').getBoundingClientRect().bottom : 0;
     }
     show(on) { $('hud').hidden = $('deck').hidden = !on; if (!on) $('coach').hidden = true; }
 
@@ -111,9 +114,10 @@ export class UI {
         document.body.classList.toggle('night', night); document.body.classList.toggle('fight', G.phase === 'battle'); document.body.classList.toggle('open', G.phase === 'open');
         $('hud-daynum').textContent = `Day ${G.day}`;
         $('hud-phase').textContent = G.phase === 'open' ? `${Math.max(0, Math.ceil(40 - G.night.t))} s` : night ? 'Night' : G.phase === 'battle' ? `Wave ${G.battle.wave + 1}/${G.battle.list.length}` : 'Day';
-        const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto].join();
+        const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto, G.battle?.units.some((u) => u.elite && u.tell > 0), G.phase === 'open' && this.openAt && performance.now() - this.openAt > 7000].join();
         if (force || key !== this.key) { this.key = key; this.deck(); this.camp(G); if (force) this.paint(); this.coach(); this.measure(); }
         if (G.phase === 'battle') this.faces();
+        document.body.classList.toggle('quiet', this.stack.length > 0 || !!G.night?.act || !!(G.battle && this.view.battle.cut));
         this.boss(G); this.actPanel(G); $('btn-retreat').hidden = G.phase !== 'battle'; $('btn-gala').hidden = !G.gala || G.phase === 'battle' || G.phase === 'open';
     }
 
@@ -139,7 +143,8 @@ export class UI {
     faces() {
         for (const el of $('party').children) {
             const u = this.G.battle.units.find((q) => q.kind === el.dataset.face);
-            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100;
+            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, now = full && this.G.battle.units.some((q) => q.side && q.hp > 0 && ((q.elite && q.tell > 0) || (q.boss && window4(q) > 1)));
+            el.classList.toggle('now', now); el.classList.toggle('mark', !!u && this.G.battle.units.some((q) => q.mark === u.id));
             el.classList.toggle('ready', full); el.classList.toggle('dbl', full && dbl); el.classList.toggle('sealed', !!u?.sealed); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
             el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? Math.min(1, u.mana / 100).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--w', u ? Math.max(0, u.mana / 100 - 1).toFixed(3) : 0);
         }
@@ -152,10 +157,10 @@ export class UI {
         document.body.classList.toggle('bossy', on);
         if (on) {
             const two = u.phase === 2, hp = S.reduce((a, q) => a + q.hp, 0), max = (this.bossMax = Math.max(this.bossMax || 0, hp)), brk = Math.max(...S.map((q) => q.brk / q.brkMax)), broken = S.some((q) => q.broken > 0), tell = S.find((q) => q.tell > 0), clock = S.find((q) => q.clock > 0), seal = S.find((q) => q.seal);
-            $('boss-name').textContent = MONS[u.kind].name + (S.length > 1 ? ' and King Jelly' : ''); $('boss-pips').textContent = two ? '●○' : '●●';
+            $('boss-name').textContent = MONS[u.kind].name + (S.length > 1 ? ' the First and the Second' : ''); $('boss-pips').textContent = two ? '●○' : '●●';
             $('boss-hp').style.setProperty('--v', (hp / max).toFixed(3)); $('boss-brk').style.setProperty('--v', broken ? 1 : brk.toFixed(3));
-            $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!(tell || clock));
-            $('boss-tell').textContent = broken ? 'BROKEN! Double damage: Encore!' : tell ? 'Big move coming: Encore now!' : clock ? `The clock strikes in ${Math.ceil(clock.clock)}: break him!` : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? 'Get ready…' : seal ? 'He has someone\'s mana. Break him!' : '';
+            $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!((tell && (window4(tell) > 1 || tell.feint)) || clock));
+            $('boss-tell').textContent = broken ? 'BROKEN! Double damage: Encore!' : tell ? (tell.tricks.includes('twelve') && window4(tell) < 4 ? 'Not yet. Wait for the hand to pass twelve…' : tell.tricks.includes('twelve') ? 'TWELVE! Encore now!' : tell.tricks.includes('bluff') && tell.turn > 1 ? 'Is he bluffing? Look which way he leans!' : tell.mark ? `He wants ${GIRLS[B.units.find((q) => q.id === tell.mark)?.kind]?.name || 'someone'}'s mana: use it!` : 'Big move coming: Encore now!') : clock ? `The clock strikes in ${Math.ceil(clock.clock)}: break him!` : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? 'Get ready…' : seal ? 'He has someone\'s mana. Break him!' : '';
         } else if (!u) this.bossMax = 0;
         const enter = B?.mode === 'enter' && !!u;
         if ($('enter').hidden === enter) { $('enter').hidden = !enter; if (enter) { $('enter-name').textContent = MONS[u.kind].name; $('enter-epi').textContent = MONS[u.kind].epi; } }
@@ -191,7 +196,7 @@ export class UI {
         let t = '';
         const A = AREAS[areaOf(G.stage)];
         if (G.day === 1 && G.phase === 'day') t = 'Welcome to the Midway! Slimes are blocking the road. Press Start Stage 1, and Sylvie and I will clear it.';
-        else if (G.day <= 2 && G.phase === 'battle' && !G.encores) t = 'We fight by ourselves. When a portrait glows gold, tap it for an Encore. You choose the moment!';
+        else if (G.day <= 2 && G.phase === 'battle' && !G.encores) t = G.battle.units.some((u) => u.elite && u.tell > 0) ? 'The big one is winding up! Any Encore stops him.' : 'We fight by ourselves. When a portrait glows gold, tap it for an Encore. You choose the moment!';
         else if (G.day <= 4 && G.phase === 'battle' && G.encores && G.battle.units.some((u) => u.boss)) t = 'A boss! Save your Encores until he winds up his big move. That breaks him.';
         else if (G.day >= 2 && G.day <= 4 && G.phase === 'battle' && !G.finales) t = 'Two Encores close together share the spotlight: the second is 35% stronger, and it builds from there.';
         else if (G.day <= 3 && G.phase === 'night' && !G.opened && n < 3 && G.star >= COST.star) t = 'Night time! You have enough Starlight for the Recruit Tent. Let\'s find someone new.';
@@ -201,6 +206,8 @@ export class UI {
         else if (G.day <= 3 && G.phase === 'night' && G.opened) t = 'What a night! Spend some gold on booths or rehearsals (in Squad), then start the next day.';
         else if (G.phase === 'day' && (G.stage - 1) % 5 === 0 && G.stage > 1 && G.stage <= STAGES) t = `${A.name}. ${A.intro}`;
         else if (G.phase === 'day' && G.stage % 5 === 0 && G.stage <= STAGES) t = `${MONS[A.boss].name} is waiting at the end of this one. A treat from the Prize Counter might help.`;
+        if (G.phase === 'open') { this.openAt ??= performance.now(); if (performance.now() - this.openAt > 7000) t = ''; } else this.openAt = null;
+        if (G.phase === 'battle' && G.stage <= 4 && G.encores && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big one is winding up! Any Encore stops him.';
         this.tip = t;
         $('coach').hidden = !t || this.settings.hush === t; if (t) $('coach-text').textContent = t;
     }
@@ -230,6 +237,7 @@ export class UI {
     onEvents(G, events) {
         const mates = () => G.battle?.units.filter((u) => u.side === 0 && u.slot >= 0 && u.hp > 0) || [], any = () => { const m = mates(); return m[Math.random() * m.length | 0]?.kind; };
         for (const e of events) {
+            if (e.type === 'battle') this.held = [];
             if (e.type === 'result') this.open('result');
             else if (e.type === 'closed') this.open('summary');
             else if (['joined', 'starup', 'copy', 'keepsake'].includes(e.type)) { if (e.type === 'joined') this.sel = e.girl; this.eye = null; this.reveal(G, e); }

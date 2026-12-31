@@ -4,7 +4,7 @@ import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, pairOf } from './data.js';
 import { act, upgradeCost, draftCost, trainCost } from './game.js';
 import { COST } from '../config.js';
 import { TALENTS, PROPS, onSale, worn } from './troupe.js';
-import { girlStats } from './battle.js';
+import { girlStats, window4 } from './battle.js';
 import { sweep, shut, tonight } from './carnival.js';
 
 /** style: tap encores (hold them for a combo or a boss's wind-up; `mash` taps at once; without `tap` they go off by themselves) and tips; match booths to girls; run the carnival; spend */
@@ -36,8 +36,8 @@ export function botAct(G, bot) {
         const B = G.battle, mine = B.units.filter((u) => u.side === 0 && !u.pet && u.hp > 0), up = mine.filter((u) => u.mana >= 100), boss = B.units.find((u) => u.boss && u.hp > 0);
         if (!up.length) return;
         // play freely, in pairs where there is one, but save up when the boss is about to wind up
-        const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, tell = boss && (boss.tell > 0 || boss.clock > 0), soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
-        const go = bot.mash || tell || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak;
+        const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, big = B.units.find((u) => u.elite && u.hp > 0 && u.tell > 0), tell = (boss && window4(boss) > 1) || (big && big.tell < 1.6), soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
+        const go = bot.mash || tell || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak || (boss?.mark && up.some((u) => u.id === boss.mark));
         if (go && (bot.mash || B.t - B.combo.t > .3)) {
             const first = up.find((u) => pairOf(u.kind, up.find((q) => q !== u)?.kind)) || up[0], follow = chain && B.last && up.find((u) => pairOf(B.last, u.kind));
             act(G, { t: 'encore', girl: (follow || first).kind });

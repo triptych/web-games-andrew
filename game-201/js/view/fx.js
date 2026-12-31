@@ -15,7 +15,8 @@ export class Fx {
             this.add({ kind, x, y, h, vx: Math.cos(a) * v, vh: Math.sin(a) * v * .8 + (o.up || 60), g: o.g ?? 320, life: (o.life || .8) * (.7 + R() * .6), size: (o.size || 14) * (.7 + R() * .6), rot: R() * 6, vr: (R() - .5) * 9, ...o.p, color: o.colors ? o.colors[i % o.colors.length] : o.p?.color });
         }
     }
-    text(str, x, y, h, color, size = 24, o = {}) { return this.add({ kind: 'text', str, x: x + (R() - .5) * 24, y, h, vh: 74, g: 90, life: .95, color, size, ...o }); }
+    /** Words with a `slot` are the big ones: a new one takes the old one's place. */
+    text(str, x, y, h, color, size = 24, o = {}) { if (o.slot) this.p = this.p.filter((p) => !p.slot); return this.add({ kind: 'text', str, x: x + (R() - .5) * 24, y, h, vh: 74, g: 90, life: .95, color, size, ...o }); }
     dust(x, y, n = 3) { for (let i = 0; i < n; i++) this.add({ kind: 'dust', behind: true, x: x + (R() - .5) * 26, y, h: 4, vx: (R() - .5) * 60, vh: 16 + R() * 22, life: .5, size: 9 + R() * 9 }); }
     ring(x, y, h, r, color, life = .5) { this.add({ kind: 'ring', x, y, h, r, color, life }); }
     /** Lights add up to white, so there are never more than two at once. */

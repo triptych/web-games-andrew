@@ -37,4 +37,4 @@ node game-201/dev/trailer/capture.mjs
 DRAFT=1 OUT=/tmp/film python3 game-201/dev/trailer/cut.py
 ```
 
-`raw/` is not in git: the clips are about 60 MB. A shot whose `raw/shot-<name>.mp4` is missing becomes a slow move over its painting. That was how the edit was tried out before paying for any animation. `voice.mp3`, `music.mp3` and `key-lit.png` are needed too, and have no lasting address.
+The paintings, the ElevenLabs clips, the voice and the music are in git, in `raw/` (about 110 MB); captured play and stills are made again. A shot whose `raw/shot-<name>.mp4` is missing becomes a slow move over its painting. That was how the edit was tried out before paying for any animation. `voice.mp3`, `music.mp3` and `key-lit.png` are needed too, and have no lasting address.

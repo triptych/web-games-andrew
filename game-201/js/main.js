@@ -31,7 +31,7 @@ for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => a
 function toTitle() {
     ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title');
     const g = loadGame();
-    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls` : '';
+    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}` : '';
     ui.open('title');
 }
 function start(g) {

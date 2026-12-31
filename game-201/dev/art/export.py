@@ -153,12 +153,17 @@ def more(g, rows, picks, ref, sly):
     fig = figures(key('more-' + g), rows, reach=.05)
     ys = np.nonzero(fig[ref][1])[0]
     tall = ys.max() - ys.min()
-    s = 330 / tall
+    s, tall0 = 330 / tall, tall
     pack(g + '-2', [(p, *anchored(*fig[i], s)) for p, i in picks.items() if p in ('hurt', 'down')])
     strip = Image.new('RGBA', (1040, 260))
     for k, i in enumerate((picks['happy'], picks['worried'], picks['cross'], sly)):
         crop, body = fig[i]
         ys, xs = np.nonzero(body)
+        tall = tall0
+        if k == 3 and g == 'bella':                                # her sly face came out cross, so it was painted again
+            crop, body = figures(key('smirk-bella'), [1])[0]
+            ys, xs = np.nonzero(body)
+            tall = ys.max() - ys.min()
         h = int(.6 * tall)
         top = ys.min()
         head = xs[ys < top + .42 * tall]
@@ -191,6 +196,23 @@ def icons2():
         cell.save(os.path.join(OUT, 'ic', nm + '.webp'), 'WEBP', quality=90, method=6)
         fr.append((nm, cell, 48, 48))
     pack('icons2', fr, 90)
+
+
+def icons3():
+    names = 'balloon sight cardback cone prize whistle target spark trophy dress masks bell'.split()
+    a = key('icons-3')
+    h, w = a.shape[0] // 3, a.shape[1] // 4
+    fr = []
+    for i, nm in enumerate(names):
+        c = a[i // 4 * h:(i // 4 + 1) * h, i % 4 * w:(i % 4 + 1) * w]
+        ys, xs = np.nonzero(c[..., 3] > 20)
+        c = c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        im = small(c, 158 / max(c.shape[:2]))
+        cell = Image.new('RGBA', (160, 160))
+        cell.paste(im, ((160 - im.width) // 2, (160 - im.height) // 2))
+        cell.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, 'ic', nm + '.webp'), 'WEBP', quality=90, method=6)
+        fr.append((nm, cell, 80, 80))
+    pack('icons3', fr, 90)
 
 
 def photo(raw, name, size, q=80, crop=None):
@@ -340,7 +362,9 @@ def jobs():
         yield more, (g, [3, 3], M, 5, 2)
     yield more, ('pip', [3, 4], dict(hurt=0, down=1, happy=3, worried=5, cross=6), 6, 2)
     yield more, ('luna', [4, 4], dict(hurt=0, down=1, happy=4, worried=5, cross=7), 7, 2)
-    for f in (guests, recruit, icons, icons2, logo, photos):
+    for g in ('bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'):
+        yield sheet, ('gala-' + g, g + '-g', [4, 4], {**SIX, 'hurt': 6, 'down': 7}, 330)
+    for f in (guests, recruit, icons, icons2, icons3, logo, photos):
         yield f, ()
 
 

@@ -25,7 +25,7 @@ export class View {
         if (w < h * .85) loadTall();
         this.onresize?.();
     }
-    get box() { return { W: this.w, H: this.h, top: this.top, bottom: this.bottom }; }
+    get box() { return { W: this.w, H: this.h, top: this.top, bottom: this.bottom, card: this.card || 0 }; }
     onEvents(G, events) {
         for (const e of events) {
             if (['battle', 'dusk', 'dawn'].includes(e.type)) { this.fx.clear(); this.battle.reset(); this.fade = 1; if (e.type !== 'battle') { this.wipe = 0; this.wipeTo = e.type; } }

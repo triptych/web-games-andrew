@@ -2,7 +2,7 @@
 // Captions come from the video's own track but are drawn by the page, so an upright phone can show them big, under the picture.
 
 const $ = (id) => document.getElementById(id);
-const SRC = 'trailer/trailer.mp4';
+const SRC = () => (Math.min(innerWidth, innerHeight) < 500 ? 'trailer/trailer-small.mp4' : 'trailer/trailer.mp4');       // 5 MB for a phone, not 9
 
 export class Trailer {
     constructor({ onEnd, onFail }) {
@@ -21,7 +21,7 @@ export class Trailer {
     /** Call from a click: browsers only allow sound after one. */
     play(volume) {
         this.on = true; $('film-cap').textContent = ''; this.track.mode = 'hidden';     // loaded and timed, but drawn by us
-        if (!this.v.src) this.v.src = SRC;
+        if (!this.v.src) this.v.src = SRC();
         this.v.muted = volume <= 0;
         try { this.v.volume = Math.min(1, volume); this.v.currentTime = 0; } catch { /* not loaded yet */ }
         this.start();

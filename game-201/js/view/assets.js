@@ -4,7 +4,7 @@ import { ATLAS } from './atlas.js';
 
 const IMG = {}, TINT = {};
 const TITLE = ['bg-title', 'bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'];
-const REST = [...Object.keys(ATLAS).filter((k) => !TITLE.includes(k)), 'bg-meadow', 'bg-forest', 'bg-ruins', 'bg-candy', 'bg-midway', 'bg-gala', ...TITLE.slice(1).map((g) => 'por-' + g)];
+const REST = [...Object.keys(ATLAS).filter((k) => !TITLE.includes(k) && !k.endsWith('-g')), 'bg-meadow', 'bg-forest', 'bg-ruins', 'bg-candy', 'bg-midway', 'bg-gala', ...TITLE.slice(1).map((g) => 'por-' + g)];
 
 function load(name) {
     return new Promise((done) => {
@@ -57,7 +57,7 @@ export function sprite(ctx, name, pose, x, y, h, o = {}) {
     ctx.restore();
 }
 export function icon(ctx, name, x, y, size, rot = 0, alpha = 1) {
-    const more = !frame('icons', name), im = more ? IMG.icons2 : IMG.icons, f = frame(more ? 'icons2' : 'icons', name);
+    const S = ['icons', 'icons2', 'icons3'].find((q) => frame(q, name)), im = IMG[S], f = S && frame(S, name);
     if (!im || !f) return;
     ctx.save();
     ctx.translate(x, y); if (rot) ctx.rotate(rot);

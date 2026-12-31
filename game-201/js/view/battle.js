@@ -1,6 +1,7 @@
 // Draws the day: the lane, the squad, the monsters and everything that flies between them. Reads G, never writes it.
 
-import { LANE } from '../config.js';
+import { LANE, BREAK, TWELVE } from '../config.js';
+import { window4 } from '../sim/battle.js';
 import { MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
 import { img, sprite, icon, frame, can } from './assets.js';
 import { CONFETTI } from './fx.js';
@@ -57,15 +58,20 @@ export class BattleView {
             case 'buff': fx.ring(e.x, e.y, 6, 80, '#ffe28a'); fx.burst('note', e.x, e.y, h + 20, 2, { v: 70, g: -30, size: 24 }); break;
             case 'ready': fx.ring(e.x, e.y, 6, 70, '#8fd4ff', .6); break;
             case 'telegraph': fx.text('!', e.x, e.y, h * 1.9 + 30, '#ff5a5a', 70, { life: 1.6 }); break;
-            case 'break': fx.text('BREAK!', e.x, e.y, h * 1.5, '#fff27a', 62, { life: 1.7 }); fx.burst('spark', e.x, e.y, h, 26, { v: 380, up: 120, size: 24, life: 1.1 }); fx.glow(e.x, e.y, h, 380, '#ffe066', .7); fx.kick(12); fx.hold(.18); break;
-            case 'phase': fx.kick(10); fx.hold(.12); fx.ring(e.x, e.y, h, 330, '#ff6a8a', .8); fx.glow(e.x, e.y, h, 340, '#ff5a7a', .8); fx.text({ 'boss-jelly': 'He splits in two!', 'boss-toad': 'Mushrooms! They heal him!', 'boss-clock': 'The clock is ticking!', 'boss-duke': 'Mine! All mine!' }[e.kind], e.x, e.y, h * 2 + 20, '#ffd0d8', 32, { life: 2.2, vh: 30, g: 20 }); break;
+            case 'stopped': fx.text('STOPPED!', e.x, e.y, h * 1.7, '#9dffb0', 48, { life: 1.5, slot: 1 }); fx.burst('spark', e.x, e.y, h, 18, { v: 300, up: 110, size: 20 }); fx.ring(e.x, e.y, h, 170, '#9dffb0', .6); fx.kick(8); fx.hold(.12); break;
+            case 'bluff': fx.text('Heh! Only joking!', e.x, e.y, h * 1.9, '#ffd0f0', 34, { life: 1.6, slot: 1 }); break;
+            case 'twelve': fx.text('DING!', e.x, e.y, h * 2, '#ffef9a', 50, { life: .8, slot: 1 }); fx.ring(e.x, e.y, h * 1.5, 150, '#ffe066', .6); break;
+            case 'eyes': fx.text('He wants her mana!', e.x, e.y, h + 80, '#ff9fff', 26, { life: 1.6 }); fx.ring(e.x, e.y, 60, 90, '#ff9fff', .8); break;
+            case 'emptied': fx.text('Gone!', e.x, e.y, h + 80, '#ff9fff', 30, { life: 1.3 }); fx.burst('spark', e.x, e.y, h, 12, { v: 160, up: 60, p: { color: '#c04aff' } }); break;
+            case 'break': fx.text('BREAK!', e.x, e.y, h * 1.5, '#fff27a', 62, { life: 1.7, slot: 1 }); fx.burst('spark', e.x, e.y, h, 26, { v: 380, up: 120, size: 24, life: 1.1 }); fx.glow(e.x, e.y, h, 380, '#ffe066', .7); fx.kick(12); fx.hold(.18); break;
+            case 'phase': fx.kick(10); fx.hold(.12); fx.ring(e.x, e.y, h, 330, '#ff6a8a', .8); fx.glow(e.x, e.y, h, 340, '#ff5a7a', .8); fx.text({ 'boss-jelly': 'He splits in two!', 'boss-toad': 'Mushrooms! They heal him!', 'boss-clock': 'The clock is ticking!', 'boss-duke': 'Mine! All mine!' }[e.kind], e.x, e.y, h * 2 + 20, '#ffd0d8', 32, { life: 2.2, vh: 30, g: 20, slot: 1 }); break;
             case 'enter': fx.kick(8); break;
             case 'tick': if (e.n < 6) fx.text(String(e.n), e.x, e.y, h * 2.1, '#ffef9a', 54); break;
-            case 'strike12': fx.kick(14); fx.text('DONG!', e.x, e.y, h * 2, '#ffd84a', 64, { life: 1.6 }); fx.ring(e.x - 300, .5, 60, 520, '#ffe9a0', .9); break;
+            case 'strike12': fx.kick(14); fx.text('DONG!', e.x, e.y, h * 2, '#ffd84a', 64, { life: 1.6, slot: 1 }); fx.ring(e.x - 300, .5, 60, 520, '#ffe9a0', .9); break;
             case 'mend': fx.add({ kind: 'heart', x: this.vis[e.from]?.x ?? e.x, y: e.y, h: 60, vh: 90, vx: 50, g: 0, life: 1, size: 24 }); break;
             case 'sealed': fx.text('Mana stolen!', e.x, e.y, h + 80, '#ff9fff', 28, { life: 1.5 }); fx.glow(e.x, e.y, 70, 130, '#c04aff', .8); break;
             case 'freed': fx.text('Free again!', e.x, e.y, h + 80, '#bfffcf', 26, { life: 1.3 }); break;
-            case 'caught': fx.burst('gold', e.x, e.y, h, 24, { v: 300, up: 240, size: 30, life: 1.4 }); fx.text('Got him!', e.x, e.y, h + 90, '#ffe28a', 40, { life: 1.5 }); break;
+            case 'caught': fx.burst('gold', e.x, e.y, h, 24, { v: 300, up: 240, size: 30, life: 1.4 }); fx.text('Got him!', e.x, e.y, h + 90, '#ffe28a', 40, { life: 1.5, slot: 1 }); break;
             case 'fled': fx.dust(e.x, e.y, 12); break;
             case 'slam': fx.kick(11); fx.ring(e.x, e.y, 6, 300, '#fff2c0', .6); for (let i = -3; i < 4; i++) fx.dust(e.x + i * 45, e.y, 3); break;
             case 'ult': {
@@ -85,8 +91,8 @@ export class BattleView {
                 break;
             }
             case 'die': this.dice.push({ t: 0, from: e.from, x: e.x, y: e.y, roll: e.roll }); break;
-            case 'roll': fx.text('Rolled ' + e.roll, e.x, e.y, 210, '#fff', 34); fx.ring(e.x, e.y, 6, 210, '#ffe9b0'); fx.kick(6); break;
-            case 'jackpot': fx.text('JACKPOT!', e.x, e.y, 235, '#ffd84a', 60, { life: 1.6 }); fx.text('+' + e.n, e.x, e.y, 180, '#ffe9a0', 34, { life: 1.4 }); fx.burst('gold', e.x, e.y, 90, 26, { v: 330, up: 260, size: 32, life: 1.5 }); fx.glow(e.x, e.y, 90, 420, '#ffc23a', .8); fx.ring(e.x, e.y, 6, 330, '#ffd84a', .8); fx.kick(12); fx.hold(.12); break;
+            case 'roll': fx.text(e.dud ? 'A dud!' : 'Rolled ' + e.roll, e.x, e.y, 210, '#fff', 34, { slot: 1 }); fx.ring(e.x, e.y, 6, 210, '#ffe9b0'); fx.kick(6); break;
+            case 'jackpot': fx.text('JACKPOT!', e.x, e.y, 235, '#ffd84a', 60, { life: 1.6, slot: 1 }); fx.text('+' + e.n, e.x, e.y, 180, '#ffe9a0', 34, { life: 1.4 }); fx.burst('gold', e.x, e.y, 90, 26, { v: 330, up: 260, size: 32, life: 1.5 }); fx.glow(e.x, e.y, 90, 420, '#ffc23a', .8); fx.ring(e.x, e.y, 6, 330, '#ffd84a', .8); fx.kick(12); fx.hold(.12); break;
             case 'cloud': fx.burst('floss', e.x, .5, 60, 12, { v: 180, g: 0, up: 20, size: 60, life: 1.2 }); break;
             case 'won': fx.burst('bit', 550, .5, 260, 90, { v: 420, up: 120, size: 15, life: 2.2, colors: CONFETTI }); break;
         }
@@ -102,16 +108,16 @@ export class BattleView {
     }
 
     /** Where the camera looks: everyone alive, eased. */
-    aim(xs, W, H, dt, tall) {
-        const up = W < H, lo = Math.min(...xs) - (up ? 52 : 95), hi = Math.max(...xs) + (up ? 60 : 115), min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), most = up ? 690 : 1300, w = up ? clamp(hi - lo, 460, most) : clamp(hi - lo, Math.min(min, 1500), Math.max(most, Math.min(min, 1500))), mid = up && hi - lo > most ? lo + w / 2 : (lo + hi) / 2;      // upright, the squad stays in the picture and stragglers may be off it
-        const x = mid - w / 2, k = this.snap ? 1 : 1 - Math.exp(-dt * 2.6);
+    aim(xs, W, H, dt, tall, front) {
+        const up = W < H, lo = Math.min(...xs) - (up ? 46 : 95), hi = up ? front ?? Math.max(...xs) + 60 : Math.max(...xs) + 115, min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), most = up ? 540 : 1300, w = up ? clamp(hi - lo, 420, most) : clamp(hi - lo, Math.min(min, 1500), Math.max(most, Math.min(min, 1500))), mid = up && hi - lo > most ? hi - w / 2 : (lo + hi) / 2;      // upright, the front line and whoever they are fighting stay in the picture
+        const x = mid - w / 2, k = this.snap ? 1 : 1 - Math.exp(-dt * (up ? 4.5 : 2.6));
         this.snap = false;
         this.cam.x += (x - this.cam.x) * k; this.cam.w += (w - this.cam.w) * k;
     }
 
     draw(ctx, G, dt, time, box) {
         const { W, H, top, bottom } = box, free = H - top - bottom, B = G.battle, stage = B ? B.stage : G.stage, area = AREAS[areaOf(stage)];
-        let units; this.rolling = B?.mode === 'march';
+        this.tall = W < H; let units; this.rolling = B?.mode === 'march';
         if (B) units = B.units.filter((u) => u.hp > 0 || this.vis[u.id]?.dead < .5 || (GIRLS[u.kind] && B.mode !== 'march'));
         else units = this.camp(G);
         // the sim forgets a wave as soon as it is beaten; the picture lets the last of them fall first
@@ -119,7 +125,14 @@ export class BattleView {
         const xs = units.filter((u) => (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60).map((u) => u.x);
         for (const u of units) if (u.big && (u.hp > 0 || u.boss) && u.side === 1) xs.push(u.x + sizeOf(u) * .3);
         if (B?.mode === 'march') xs.push(150, W < H ? 480 : 560);
-        this.aim(xs.length ? xs : [200, 700], W, free, dt, Math.max(160, ...units.map((u) => sizeOf(u) + (MONS[u.kind]?.fly || 0))));
+        // upright: keep the nearest foe (or the boss) whole and in view, and stay on him for half a second after he falls
+        let front;
+        if (W < H && xs.length) {
+            const F = units.filter((u) => u.side === 1 && (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60), S = units.filter((u) => !u.side && u.slot >= 0 && u.hp > 0 && !(u.dove > 0)).map((u) => u.x), line = S.length ? Math.max(...S) : 300;
+            const t = F.find((u) => u.boss) || F.sort((a, c) => Math.abs(a.x - line) - Math.abs(c.x - line))[0], edge = t ? t.x + sizeOf(t) * .5 + 34 : B ? 480 : 640;
+            this.keep = Math.max(0, (this.keep || 0) - dt); if (t && (!B || t.id === this.on || this.keep <= 0)) { this.on = t.id; this.keep = .5; this.edge = edge; } front = Math.max(t || !B ? this.edge ?? edge : edge, line + 70);
+        }
+        this.aim(xs.length ? xs : [200, 700], W, free, dt, Math.max(160, ...units.map((u) => sizeOf(u) + (MONS[u.kind]?.fly || 0))), front);
         const s = W / this.cam.w, ground = top + free * (free < 420 ? .86 : W < H ? .68 : .8), depth = Math.min(W < H ? 150 : 80, free * .16 / s);
         const sh = this.fx.shake, ox = sh ? Math.sin(time * 71) * sh : 0, oy = sh ? Math.cos(time * 57) * sh * .7 : 0;
         const P = (x, y, h) => [(x - this.cam.x) * s + ox, ground + (y - .5) * depth * s - h * s + oy, s];
@@ -140,7 +153,7 @@ export class BattleView {
         this.fx.draw(ctx, P, true);
         this.tags = [];
         for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side === 0) this.shot(ctx, q, B, P, time);        // the squad's own shots pass behind the squad
-        for (const u of [...units].sort((a, b) => a.y - b.y || a.id - b.id)) this.unit(ctx, u, P, dt, time, !B);
+        for (const u of [...units].sort((a, b) => !!b.boss - !!a.boss || a.y - b.y || a.id - b.id)) this.unit(ctx, u, P, dt, time, !B);
         for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side !== 0) this.shot(ctx, q, B, P, time);
         this.allBars(ctx, top);
         this.hoops(ctx, P, dt); this.roll(ctx, P, dt);
@@ -162,9 +175,9 @@ export class BattleView {
 
     /** Before a battle: the squad at their places, and tonight's trouble waiting opposite. */
     camp(G) {
-        const L = [[LANE.front, .3], [LANE.front - 60, .85], [LANE.back, .1], [LANE.back - 50, .65]], out = [];
+        const L = [[LANE.front, .3], [LANE.front - 60, .85], [LANE.back, .1], [LANE.back - 50, .65]], out = [], tall = this.tall;
         G.squad.forEach((k, i) => { if (k) out.push({ id: 'c' + k, kind: k, side: 0, x: L[i][0], y: L[i][1], face: 1, hp: 1, max: 1, pose: 'idle', star: G.girls[k].star, calm: true }); });
-        waves(G.stage).at(-1).slice(0, 3).forEach(([k, e], i) => out.push({ id: 'f' + i + k, kind: k, side: 1, x: 620 + i * 130, y: [.5, .1, .9][i], face: -1, hp: 1, max: 1, pose: 'idle', elite: e, calm: true }));
+        waves(G.stage).at(-1).slice(0, 3).forEach(([k, e], i) => out.push({ id: 'f' + i + k, kind: k, side: 1, x: (tall ? 500 : 620) + i * (tall ? 95 : 130), y: MONS[k].boss ? .12 : [.5, .1, .9][i], face: -1, hp: 1, max: 1, pose: 'idle', elite: e, calm: true }));
         return out;
     }
 
@@ -205,10 +218,10 @@ export class BattleView {
         const [px, py, s] = P(x, u.y, lift), [, gy] = P(x, u.y, 0);
         ctx.save(); ctx.globalAlpha = .26 * alpha; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, gy, size * .33 * s * (1 - lift / 500), size * .085 * s, 0, 0, 7); ctx.fill(); ctx.restore();
         if (u.pose === 'ult') this.aura(ctx, px, py - size * s * .5, size * s, GIRLS[u.kind]?.color || '#fff', time);
-        const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', .42] : u.slow > 0 ? ['#ff9fd6', .32] : u.broken > 0 ? ['#7fd0ff', .3] : u.tell > 0 ? ['#ff3a2a', .2 + .16 * Math.sin(time * 16)] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
-        if (u.tell > 0) { const k = 1 - u.tell / 2.2; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, '#ffd84a']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
+        const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', u.boss ? .2 : .42] : u.broken > 0 ? null : u.slow > 0 && !u.boss ? ['#ff9fd6', .32] : u.tell > 0 && !u.boss ? ['#ff3a2a', .22] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
+        if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = window4(u) > 1 || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
         // the girls are painted facing right and the monsters facing left
-        sprite(ctx, u.kind, pose, px, py, size * s, { flip: (u.side === 0) !== (u.face > 0), rot, sx, sy, alpha, tint });
+        sprite(ctx, u.kind, pose, px, py, size * s, { flip: ((u.side === 0) !== (u.face > 0)) !== !!u.feint, rot, sx, sy, alpha, tint });
         if (u.shield > 0) { ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
         if (u.conf > 0 || u.stun > 0 || (u.hp <= 0 && GIRLS[u.kind])) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
         if (u.thief && u.hp > 0) { icon(ctx, 'gold', px, py - size * 1.35 * s, 44 * s, Math.sin(time * 4) * .2); ctx.save(); ctx.font = `700 ${22 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 5 * s; ctx.strokeStyle = '#3a1a46'; ctx.fillStyle = '#ffe28a'; ctx.strokeText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.fillText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.restore(); }

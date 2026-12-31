@@ -57,3 +57,12 @@ tall-forest https://v3b.fal.media/files/b/0ab8ae83/b9h_vatDMnjPfudYEH-0p_3c7d175
 tall-ruins https://v3b.fal.media/files/b/0ab8ae83/gmBR7DYfcqP8Rs9q8-eeD_66a1a6bb4a374797ab0d240b272d3c27.png
 tall-candy https://v3b.fal.media/files/b/0ab8ae83/LLPc7pWxlIu0EdezToJbU_18e0fb958bff44d0a3a2aeef191a4152.png
 tall-midway https://v3b.fal.media/files/b/0ab8ae83/HU4TFN5kNypJe73dZUjDA_955ca95e0370482986719b336e4fac0e.png
+gala-bella https://v3b.fal.media/files/b/0ab8af8b/AtRzgvcIzj8ijv2dC266L_fc8c6ac0244c4857a05ace3ff70c412b.png
+gala-sylvie https://v3b.fal.media/files/b/0ab8af8b/pBRC6j9WCaLp-5mp0DZPN_ae19156b50094c9290658826914f8ed2.png
+gala-mimi https://v3b.fal.media/files/b/0ab8af8b/nxnMkHuxL5MnRtWw4JyJ8_8357e53764f24cf5a321add2fff4eca1.png
+gala-pip https://v3b.fal.media/files/b/0ab8af8b/hQy6CI64D6BU_Mg84YzMq_29c8148b55f34298b558b4ac09ad7372.png
+gala-luna https://v3b.fal.media/files/b/0ab8af8b/B3RjlDxSWbfwCFT_KPEYj_97d7b10689fe4a9584dfc1c3e2695b13.png
+gala-roxy https://v3b.fal.media/files/b/0ab8af8b/RtgrCiGJJiVVtxA_cn5bW_e518869d3ff3449ab6180b64a94af321.png
+gala-choco https://v3b.fal.media/files/b/0ab8af8b/hCWgTPe2EYFGwxmD6mfzi_60c5441f41e141108f72e261cff1f823.png
+smirk-bella https://v3b.fal.media/files/b/0ab8af8a/YAP6JJyKmMyz8BLEREGoW_032d3af5049c49f38e062d6b361cfc31.png
+icons-3 https://v3b.fal.media/files/b/0ab8af98/y1WWmFQvjEzNNGeP5KmCA_f583e1ab63374601abcdd3cf6fbba3eb.png

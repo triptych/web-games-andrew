@@ -1,6 +1,6 @@
 // The day: an auto-battle on one lane. Pure. Units refer to each other by id, so a battle saves as plain data.
 
-import { LANE, ENCORE, BREAK } from '../config.js';
+import { LANE, ENCORE, BREAK, TWELVE, EARLY } from '../config.js';
 import { rnd, range, int, pick } from '../rng.js';
 import { extras, talent } from './troupe.js';
 import { GIRLS, MONS, waves, rulesOf, pairOf } from './data.js';
@@ -20,7 +20,7 @@ const TOUGH = [1, 1.1, 1.2, 1.25, 1.2];
 const ramp = (stage, by) => 1 + by * Math.min(1, Math.max(0, stage - 4) / 14);
 export const foeHp = (stage) => ramp(stage, .85) * grow(stage, 1.2, 1.055, 1.055) * (TOUGH[stage - 1] ?? 1.2);
 /** The first week has to bite: without this nobody was ever in danger before stage 7. */
-const BITE = [1.5, 1.9, 2.3, 2.6, 2.1, 1.9, 1.6, 1.4, 1.35, 1.35, 1.35];
+const BITE = [1.9, 2.9, 3.6, 4.7, 2.4, 1.9, 1.6, 1.4, 1.35, 1.35, 1.35];
 export const foeAtk = (stage) => ramp(stage, .9) * grow(stage, 1.14, 1.025, 1.04) * (BITE[stage - 1] ?? 1.32);
 
 /** A girl's numbers for a battle: level, stars, last night's morale and the row she stands in. */
@@ -41,8 +41,8 @@ export function startBattle(G) {
         if (!id) return;
         const d = GIRLS[id], s = girlStats(G, id, slot), [x, y] = SLOT[slot];
         B.units.push({
-            id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: s.max, ...s, int: s.int * slow, manaGain: s.manaGain * (B.rules.includes('echo') ? 1.4 : 1), range: fog && d.range > 200 ? d.range * .7 : d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
-            mana: G.treats.lemon ? 50 : 0, ready: 0, cd: range(G, .1, .5), shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'walk', pt: 0,
+            id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: s.max, ...s, int: s.int * slow, manaGain: s.manaGain * (B.rules.includes('echo') ? 1.4 : 1) * (G.stage <= EARLY.until ? EARLY.fill : 1), range: fog && d.range > 200 ? d.range * .7 : d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
+            mana: Math.max(G.treats.lemon ? 50 : 0, EARLY.mana[G.stage - 1] || 0), ready: 0, cd: range(G, .1, .5), shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'walk', pt: 0,
         });
     });
     if (B.rules.includes('cart')) { const max = Math.round(420 * foeAtk(G.stage) / BITE[Math.min(10, G.stage - 1)]); B.units.push({ id: B.nid++, kind: 'cart', pet: 1e6, cart: true, side: 0, slot: -1, x: 60, home: 240, y: .5, face: 1, hp: max, max, atk: 0, int: 9, crit: 0, guard: 1, range: 0, spd: 0, shot: null, mana: 0, manaGain: 0, cd: 9, shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'idle', pt: 0 }); }
@@ -54,7 +54,7 @@ function spawnWave(G) {
     const B = G.battle, list = B.list[B.wave];
     list.forEach(([kind, elite, tag], i) => {
         const x = tag === 'behind' ? 40 - i * 40 : LANE.spawn + i * 75 + (MONS[kind].range > 200 ? 120 : 0);
-        const u = addFoe(G, kind, x, list.length === 1 ? .5 : .1 + .8 * ((i * .618 + .2) % 1), elite);
+        const u = addFoe(G, kind, x, MONS[kind].boss ? .12 : list.length === 1 ? .5 : .1 + .8 * ((i * .618 + .2) % 1), elite);
         if (tag === 'behind') u.face = 1;
         if (tag === 'thief') { u.thief = 12; u.x = LANE.spawn - 330; u.hp = u.max = Math.round(u.max * 1.9); }
     });
@@ -66,12 +66,21 @@ function addFoe(G, kind, x, y, elite) {
     const max = Math.round(d.hp * h);
     const u = {
         id: B.nid++, kind, side: 1, slot: -1, x, y, face: -1, hp: max, max, atk: d.atk * a, int: d.int * (B.rules.includes('frost') ? 1.2 : 1), crit: .05, guard: 1, range: d.range * (elite ? 1.2 : 1) * (d.range > 200 && B.rules.includes('fog') ? .7 : 1), spd: d.spd, shot: d.shot || null,
-        big: !!(elite || d.boss), elite: !!elite, mana: 0, manaGain: 0, cd: range(G, .3, 1), sp: d.special ? d.special * .6 : elite ? 6 : 0,
+        big: !!(elite || d.boss), elite: !!elite, mana: 0, manaGain: 0, cd: range(G, .3, 1), sp: d.special ? d.special * .6 : elite && B.stage > 1 ? 4.5 : 0,
         shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'idle', pt: 0,
     };
-    if (d.boss) Object.assign(u, { boss: true, brk: 0, brkMax: BREAK.full, broken: 0, tell: 0, phase: 1 });
+    if (d.boss) Object.assign(u, { boss: true, brk: 0, brkMax: BREAK.full, broken: 0, tell: 0, phase: 1, tricks: tricksOf(kind, B.stage), turn: 0 }); else if (elite) u.tell = 0;
     B.units.push(u);
     return u;
+}
+
+/** What each boss does to spoil a habit. On the endless road each has borrowed one from another. */
+const TRICK = { 'boss-toad': 'bluff', 'boss-clock': 'twelve', 'boss-duke': 'greed' };
+function tricksOf(kind, stage) { const T = TRICK[kind] ? [TRICK[kind]] : [], K = Object.values(TRICK).filter((k) => !T.includes(k)); if (stage > 20) T.push(K[(stage / 5 | 0) % K.length]); return T; }
+/** Is this the moment? 4 for a real wind-up, less for a bluff, and Clockwork's guard only opens at twelve. */
+export function window4(f) {
+    if (f.tell > 0) { if (f.feint) return .5; if (f.tricks?.includes('twelve')) { const t = TWELVE.tell - f.tell; return TWELVE.open.some(([a, b]) => t >= a && t <= b) ? BREAK.window : 1; } return BREAK.window; }
+    return f.clock > 0 ? BREAK.window : 1;
 }
 
 const alive = (B, side) => B.units.filter((u) => u.side === side && u.hp > 0);
@@ -102,7 +111,7 @@ function crack(G, t, n) {
     if (t.brk < t.brkMax) return;
     const B = G.battle;
     B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === t.id));
-    Object.assign(t, { brk: 0, broken: BREAK.stun, stun: BREAK.stun, tell: 0, rewind: t.clock > 0 ? 16 : t.rewind, clock: 0, sp: Math.max(t.sp, 5) }); B.breaks++;
+    Object.assign(t, { brk: 0, broken: BREAK.stun, stun: BREAK.stun, tell: 0, feint: false, mark: 0, rewind: t.clock > 0 ? 16 : t.rewind, clock: 0, sp: Math.max(t.sp, 5) }); B.breaks++;
     free(G, t); say(G, 'break', t);
 }
 /** Give back a stolen mana bar. */
@@ -179,7 +188,7 @@ const SKILLS = {
         if (!foes.length) return;
         const far = foes.reduce((a, b) => (b.x > a.x ? b : a));
         G.events.push({ type: 'flip', id: u.id, from: u.x, to: far.x + 60 + bulk(far) });
-        u.x = Math.min(LANE.w + 60, far.x + 60 + bulk(far)); u.face = -1; u.tgt = far.id;
+        u.x = Math.min(LANE.w + 60, far.x + 60 + bulk(far)); u.face = -1; u.tgt = far.id; u.dove = 7;
         hurt(G, u, far, (talent(G, 'pip', 'pie') ? 4 : 2.5) * k, { big: true, fx: 'club' });
         for (const f of alive(B, 1)) if (f !== far && Math.abs(f.x - far.x) < 230) { hurt(G, u, f, 1.1 * k, { fx: 'club' }); }
         for (const f of alive(B, 1)) if (Math.abs(f.x - far.x) < 230) f.conf = (f.big ? 1.2 : 3) * (talent(G, 'pip', 'glue') ? 2 : 1);
@@ -219,7 +228,10 @@ function cast(G, u, tapped) {
         if (n === ENCORE.combo.length) G.finales = (G.finales || 0) + 1;
     }
     if (B.rules.includes('frost')) k *= 1.2;
-    for (const f of alive(B, 1)) if (f.boss) crack(G, f, (tapped ? (dbl ? BREAK.double : BREAK.encore) : BREAK.auto) * (f.tell > 0 || f.clock > 0 ? BREAK.window : 1));
+    for (const f of alive(B, 1)) if (f.boss) crack(G, f, (tapped ? (dbl ? BREAK.double : BREAK.encore) : BREAK.auto) * window4(f));
+        else if (tapped && f.elite && f.tell > 0) {                                                  // a Big one winding up: any Encore stops him
+            f.tell = 0; f.stun = 3; f.sp = 9; B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === f.id)); B.stops = (B.stops || 0) + 1; say(G, 'stopped', f);
+        }
     u.mana -= dbl ? ENCORE.max : 100; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
     pose(u, 'ult', .95);
     G.ults++; if (encore) G.encores++;
@@ -267,6 +279,9 @@ function queued(G, q) {
         if (!u || u.hp <= 0) return;
         u.tell = 0;
         const d = MONS[u.kind];
+        if (u.feint) { u.feint = false; u.sp = 2.6; say(G, 'bluff', u); return; }
+        if (u.mark) { const a = byId(B, u.mark); u.mark = 0; if (a && !a.sealed) { const n = a.mana; a.mana = u.kind === 'boss-duke' ? 0 : n / 2; if (n > 30) say(G, 'emptied', a, { n }); } }
+        if (u.elite) { for (const a of alive(B, 0)) if (Math.abs(a.x - u.x) < 260) hurt(G, u, a, B.stage < 8 ? 2.2 : 1.5, { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: u.x - 60, y: u.y, kind: u.kind }); return; }
         for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? 1.7 : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
         if (d.adds && alive(B, 1).length < 4) for (let i = 0; i < (d.sweep ? 1 : 2); i++) addFoe(G, d.adds, u.x + 60 + i * 50, .2 + .6 * i, false);
         G.events.push({ type: 'slam', x: u.x - 100, y: u.y, kind: u.kind });
@@ -280,7 +295,7 @@ function phaseTwo(G, u) {
     if (u.kind === 'boss-jelly') {
         const hp = Math.round(u.hp * .62), two = addFoe(G, u.kind, u.x + 150, .85, false);
         for (const k of [u, two]) Object.assign(k, { hp, max: hp, scale: .68, phase: 2, atk: u.atk, brkMax: BREAK.full * .6, brk: 0 });
-        u.y = .2; two.atk = u.atk = u.atk * .68; two.sp = u.sp + 3.5;
+        u.y = .22; two.y = .02; two.tricks = u.tricks; two.atk = u.atk = u.atk * .68; two.sp = u.sp + 3.5;
     } else if (u.kind === 'boss-toad') for (let i = 0; i < 3; i++) { const m = addFoe(G, 'grump', u.x + [-70, 90, 190][i], [.95, .05, .8][i], false); m.hp = m.max = Math.round(u.max * .07); Object.assign(m, { heals: u.id, spd: 0, scale: .62 }); }
     else if (u.kind === 'boss-clock') u.clock = 10;
     else if (u.kind === 'boss-duke') steal(G, u);
@@ -288,6 +303,17 @@ function phaseTwo(G, u) {
 function steal(G, u) {
     const a = alive(G.battle, 0).filter((q) => !q.pet && !q.sealed).sort((p, q) => q.mana - p.mana)[0];
     if (a) { a.sealed = true; a.mana = 0; u.seal = a.id; u.sealT = 14; say(G, 'sealed', a); }
+}
+
+function windUp(G, u) {
+    const B = G.battle, d = MONS[u.kind], has = (k) => u.tricks?.includes(k);
+    if (u.clock > 0) { u.sp = 2; return; }
+    if (u.elite && !alive(B, 0).some((a) => Math.abs(a.x - u.x) < 300)) { u.sp = 1; return; }          // nobody near enough to scare
+    u.sp = d.special || 8; u.turn = (u.turn || 0) + 1;
+    u.feint = has('bluff') && u.turn > 1 && !u.last && (u.turn === 2 || rnd(G) < .5); u.last = u.feint;
+    const t = has('twelve') ? TWELVE.tell : BREAK.tell;
+    if (has('greed')) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
+    u.tell = t; B.queue.push({ t, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, t + .4); pose(u, 'hit', t + .2); say(G, 'telegraph', u, { feint: u.feint });
 }
 
 export function stepBattle(G, dt) {
@@ -347,7 +373,9 @@ export function stepBattle(G, dt) {
     B.shots = B.shots.filter((s) => !s.done);
 
     for (const u of [...B.units]) {
-        if (u.hp <= 0) continue;
+        if (u.hp <= 0) { if (!u.side && u.slot >= 0) u.x += clamp(u.home - u.x, -170 * dt, 170 * dt); continue; }      // a dizzy girl shuffles back out of the way
+        if (u.dove > 0) u.dove -= dt;
+        if (u.tell > 0 && u.tricks?.includes('twelve')) { const on = window4(u) > 1; if (on && !u.rang) say(G, 'twelve', u); u.rang = on; }
         if (u.pet) { u.pet -= dt; if (u.pet <= 0) { u.hp = 0; say(G, 'poof', u); continue; } }
         if (u.cart) continue;
         if (u.thief) {                                                                         // he only wants to get away with it
@@ -369,7 +397,7 @@ export function stepBattle(G, dt) {
         }
         const pace = (u.haste > 0 ? 1.3 : 1) * (u.slow > 0 ? .5 : 1);
         u.cd -= dt * pace;
-        if (u.sp > 0) { u.sp -= dt; if (u.sp <= 0) { const d = MONS[u.kind]; if (d.boss) { u.sp = d.special; if (u.clock > 0) { u.sp = 2; continue; } u.tell = BREAK.tell; B.queue.push({ t: BREAK.tell, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, BREAK.tell + .4); pose(u, 'hit', BREAK.tell + .2); say(G, 'telegraph', u); } else { u.sp = 7; u.haste = 3; say(G, 'buff', u); } } }
+        if (u.sp > 0) { u.sp -= dt; if (u.sp <= 0) { windUp(G, u); if (!(u.tell > 0)) continue; } }
         if (u.tell > 0) continue;
         if (u.wind > 0) { u.wind -= dt; if (u.wind <= 0) strike(G, u); continue; }
         if (u.pose === 'ult' && u.pt > 0) continue;
@@ -386,6 +414,8 @@ export function stepBattle(G, dt) {
         const d = b.x - a.x, gap = a.side ? 62 + (bulk(a) + bulk(b)) * .8 : LANE.gap;
         if (Math.abs(d) < gap) { const p = Math.min(140 * dt, (gap - Math.abs(d)) * 4 * dt) * (d < 0 || (!d && a.y > b.y) ? -1 : 1); a.x -= p; b.x += p; }
     }
+    // nobody stands in front of a boss, or inside him: he is what the player has to watch
+    for (const b of B.units) if (b.boss && b.hp > 0) for (const u of B.units) if (!u.side && u.hp > 0 && !u.cart && !(u.dove > 0)) { const edge = b.x - bulk(b) - 60; if (u.x > edge) u.x = Math.max(edge, u.x - 420 * dt); }
     for (const u of B.units) if (u.side === 0) u.x = clamp(u.x, 60, LANE.w + 60); else u.x = clamp(u.x, 40, LANE.spawn + 600);
 
     if (!alive(B, 1).length) {

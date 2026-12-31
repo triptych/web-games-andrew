@@ -1,6 +1,6 @@
 # Music and voices
 
-Made with ElevenLabs on 2026-12-31. `make.py` (ffmpeg, numpy, scipy; about 20 s) turns `raw/` into `game-201/audio/*.mp3` and `js/voices.js`. `raw/` is not in git and its links have expired, so the finished files are the masters now.
+Made with ElevenLabs on 2026-12-31. `make.py` (ffmpeg, numpy, scipy; about 20 s) turns `raw/` into `game-201/audio/*.mp3` and `js/voices.js`. The original takes are in git, in `raw/`; their links have expired. `battle2` and `boss2` were made through fal (`elevenlabs/music/v2.5`).
 
 | Files | What |
 |---|---|

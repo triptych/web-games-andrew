@@ -10,7 +10,7 @@ sh game-201/dev/art/get.sh
 python3 game-201/dev/art/export.py
 ```
 
-`get.sh` downloads the paintings in `urls.txt` into `raw/` (not in git) while the fal links last. `export.py` (Pillow, numpy, scipy; about 45 s) cuts them out and writes `game-201/art/*.webp` and `js/view/atlas.js`. The ElevenLabs sheets are kept here as `.webp`, because their links expire within a day.
+`get.sh` downloads the paintings in `urls.txt` into `raw/`, where the full-resolution originals are kept in git, and only fetches what is missing. `export.py` (Pillow, numpy, scipy; about 45 s) cuts them out and writes `game-201/art/*.webp` and `js/view/atlas.js`. The ElevenLabs sheets are kept here as `.webp`, because their links expire within a day.
 
 | Files | What | Size asked for |
 |---|---|---|
