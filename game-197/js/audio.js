@@ -105,6 +105,8 @@ export class Audio extends AudioCore {
     coil(v = 1, f = 95) { const era = KIT[this.song][0]; if (era === 'chip') this.tone({ freq: f * 5, to: f * 1.4, dur: 0.05, type: 'square', vol: 0.05 * v }); else if (era === 'stab') this.noiseHit({ dur: 0.09, vol: 0.14 * v, hp: 1400, send: 0.25 }); this.thump({ freq: f * 1.7, to: f * 0.45, dur: 0.075, vol: 0.42 * v }); this.noiseHit({ dur: 0.03, vol: 0.2 * v, lp: 2600, hp: 300 }); }
     knock() { if (this.clip('knock', 1)) return; this.thump({ freq: 420, to: 90, dur: 0.09, vol: 0.75 }); this.noiseHit({ dur: 0.05, vol: 0.5, bp: 1300, q: 0.8, send: 0.4 }); }
     ui(k) { if (k === 'no') { this.fm({ note: 45, ratio: 1.4, index: 5, dur: 0.14, vol: 0.12 }); return; } if (k === 'coin') { [0, 0.07].forEach((d, i) => this.fm({ note: 88 + i * 5, ratio: 2.8, index: 1.2, dur: 0.35, vol: 0.1, delay: d, send: 0.3 })); this.noiseHit({ dur: 0.05, vol: 0.12, hp: 4000 }); return; } this.fm({ note: k === 'close' ? 67 : k === 'pick' ? 76 : 72, ratio: 2, index: 2, dur: 0.09, vol: 0.1 }); }
+    /** The plunger's spring, tighter the further it is pulled. */
+    creak(p) { this.noiseHit({ dur: 0.035, vol: 0.05 + p * 0.07, bp: 500 + p * 1900, q: 7 }); this.tone({ freq: 90 + p * 210, to: 80 + p * 230, dur: 0.045, type: 'triangle', vol: 0.05 }); }
     tick() { if (this.free('land', 0.022)) this.noiseHit({ dur: 0.02, vol: 0.05, bp: 1800 + Math.random() * 1500, q: 3 }); }
 
     /** Every sound comes from where it happens: seven fixed places across the cabinet, and the event picks one. */

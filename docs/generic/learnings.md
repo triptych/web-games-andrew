@@ -70,6 +70,9 @@ Most games in this repo were built by a single large model working through the w
 - **Buttons that swap places need a quiet moment.** When play controls and menu controls share a corner, thumbs still mashing the first will press the second. Ignore the corner until that burst of tapping stops; a fixed delay is too short for some and too long for others.
 - **Clamp the frame time at both ends.** `Math.min(MAX, now - last)` lets a stale frame timestamp through as a negative step, and every countdown grows.
 - **A second finger makes no click.** Controls used while another is held must act on `pointerdown`.
+- **Entry animations belong to opening, not to rendering.** A sheet that rebuilds its HTML on every tap replays its delayed fade-ins, so the control just pressed vanishes. Change the one node, or add the animation class only when the sheet opens.
+- **A catch that only warns hides bugs from the tests.** Log it as an error, so "no console errors" fails.
+- **Tests that count what is left can be beaten by a reward.** `swaps < before` failed when the swap finished a mission and earned two back. Count the event, not the balance.
 - **`classList.toggle(name, undefined)` flips the class.** A condition like `a && b.ready && c` can be `undefined`, and in a frame loop the class then changes every frame. Write `!!(...)`.
 - **Adaptive resolution must check that it helped.** A 30 fps screen looks like a slow machine. Step down once, measure, and go back if the frame time didn't change. Ignore frames while loading.
 - **Don't fetch every sound on the first click.** That click usually starts the game, and its pictures wait behind them. Use a small queue with low priority, and put a time limit on any wait for art.
