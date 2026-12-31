@@ -53,6 +53,10 @@ export class DragonflyUI {
         this.bubbleTimer = 0;
         this.hud = $('df-hud');
         this.panel = $('df-panel');
+        // on a phone the garden's hints come up beside the portrait: the bubble moves up clear of them
+        this.hintEl = $('hint');
+        if (this.hintEl) new MutationObserver(() => this._lift()).observe(this.hintEl, { childList: true, attributes: true, attributeFilter: ['class', 'hidden'] });
+        addEventListener('resize', () => this._lift());
         this.meetEl = $('df-meet');
         $('df-face-art').innerHTML = portraitSVG();
         $('df-panel-art').innerHTML = portraitSVG();
@@ -76,14 +80,20 @@ export class DragonflyUI {
         $('df-bubble').addEventListener('click', (e) => {
             if (!e.target.closest('button')) this.hush();
         });
+        // Esc closes the panel and does nothing else (it also ends rides and leaves rooms), so it listens first
         addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') {
-                if (!this.meetEl.hidden) return this.meetLater?.();
-                if (!this.panel.hidden) this.closePanel();
-                return;
+            if (e.key !== 'Escape' || this.c.info?.blocked || (this.meetEl.hidden && this.panel.hidden)) return;
+            e.stopImmediatePropagation();
+            if (!this.meetEl.hidden) this.meetLater?.();
+            else {
+                const inside = this.panel.contains(document.activeElement);
+                this.closePanel();
+                if (inside) $('df-face').focus();
             }
+        }, true);
+        addEventListener('keydown', (e) => {
             if (e.target.closest?.('input, textarea, select')) return;
-            if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey && this.c.met && this.c.active) this.togglePanel();
+            if ((e.key === 'k' || e.key === 'K') && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat && !this.hud.hidden && !this.c.info?.blocked) this.togglePanel();
         });
     }
 
@@ -134,12 +144,24 @@ export class DragonflyUI {
         $('df-say').textContent = text;
         $('df-acts').innerHTML = actions.map((a) => this._act(a)).join('');
         b.hidden = false;
+        this._lift();
         b.classList.remove('pop');
         void b.offsetWidth;
         b.classList.add('pop');
         clearTimeout(this.bubbleTimer);
         const dur = ms ?? Math.min(16000, 4500 + text.length * 55 + actions.length * 2500);
         if (dur > 0) this.bubbleTimer = setTimeout(() => this.hush(), dur);
+    }
+
+    _lift() {
+        const b = $('df-bubble'), h = this.hintEl;
+        if (b.hidden) return;
+        b.style.marginBottom = '';
+        if (!h || h.hidden || h.classList.contains('faded')) return;
+        const br = b.getBoundingClientRect(), hr = h.getBoundingClientRect();
+        // (offsets, not the box: it may still be growing in)
+        const bottom = this.hud.getBoundingClientRect().top - 10;
+        if (hr.right > br.left && hr.left < br.right && hr.top < bottom) b.style.marginBottom = `${Math.ceil(bottom - hr.top + 8)}px`;
     }
 
     hush() {
@@ -293,6 +315,7 @@ export class DragonflyUI {
         const favSnack = fav ? SNACKS.find((s) => s.id === fav[0]) : null;
         const mins = Math.round(m.together / 60);
         const stat = (n, label) => `<div class="df-stat"><strong>${esc(String(n))}</strong><span>${esc(label)}</span></div>`;
+        const things = c.progress().filter((x) => x.of);
         const topGames = Object.entries(m.games).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ game: c.gameById(id), n })).filter((x) => x.game);
         return `
             <p class="df-lead">${esc(`We met ${ago(m.metAt || now, now)}. I remember everything. Well, nearly everything.`)}</p>
@@ -305,8 +328,10 @@ export class DragonflyUI {
                 ${stat(m.plays, 'games played')}
             </div>
             ${favSnack ? `<p class="df-note">${esc(`My favourite snack is the ${favSnack.name.toLowerCase()}. You’ve given me ${fav[1]}!`)}</p>` : ''}
+            ${m.foxes ? `<p class="df-note">${esc(`We’ve seen my friend the fox out on the island ${m.foxes === 1 ? 'once' : `${m.foxes} times`}.`)}</p>` : ''}
             ${m.catchBest ? `<p class="df-note">${esc(`Your best at Catch me! is ${m.catchBest}.`)}</p>` : ''}
             ${topGames.length ? `<section class="df-sec"><h3>The games we visit most</h3><ol class="df-list">${topGames.map((x) => `<li>${esc(x.game.title)} <small>×${x.n}</small></li>`).join('')}</ol></section>` : ''}
+            ${things.length ? `<section class="df-sec"><h3>Things to finish</h3><ul class="df-goals">${things.map((x) => `<li${x.done ? ' class="done"' : ''}><span aria-hidden="true">${x.done ? '✅' : x.thing.icon}</span> ${esc(x.thing.name)} <small>${x.of === 1 ? (x.done ? 'done' : 'not yet') : `${x.n} of ${x.of}`}</small><i style="--k:${(x.n / x.of).toFixed(3)}"></i></li>`).join('')}</ul></section>` : ''}
             <section class="df-sec"><h3>Things we’ve found</h3>${found.length ? `<ul class="df-list">${found.map(([id, ts]) => `<li>${esc(c.placeLabel(id))} <small>${esc(ago(ts, now))}</small></li>`).join('')}</ul>` : '<p class="df-empty">Nothing yet. Let’s go exploring!</p>'}</section>`;
     }
 
@@ -363,6 +388,7 @@ export class DragonflyUI {
 
     /** The catch game's score in the bubble. */
     score(caught, left) {
+        $('df-bubble').hidden = false;
         $('df-say').textContent = `Caught me ${caught} time${caught === 1 ? '' : 's'}! ${Math.ceil(left)}s left…`;
     }
 }

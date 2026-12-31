@@ -84,6 +84,13 @@ check(sp.front, 'the set is on screen');
 await click(sp);
 await until('g.hut.tv.index === 1', 20000);
 check(true, 'clicking the set turns to the next channel');
+// its left edge turns it back, the middle on again
+const left = await G('(() => { const v = g.hut.tv.group.localToWorld(g.camera.position.clone().set(-0.3, 0.78, 0.26)); return { x: v.x, y: v.y, z: v.z }; })()');
+await click(await project(left.x, left.y, left.z));
+await until('g.hut.tv.index === 0', 20000);
+check(true, 'its left edge turns the dial back');
+await click(sp);
+await until('g.hut.tv.index === 1', 20000);
 for (let i = 1; i < tv.n; i++) {
     if (i > 1) {
         await G('g.hut.tv.next()');
@@ -100,6 +107,33 @@ for (let i = 1; i < tv.n; i++) {
     if (/Arcade|Works|Foundry/.test(tv.names[i])) check(!live, `${tv.names[i]} has no signal before it is found`);
     else check(live, `${tv.names[i]} is live`);
 }
+// into the sphere: a drag only looks round, a click comes back out
+await G('g.startTrip()');
+await until("g.trip?.phase === 'in' && g.trip.age > 1", 120000);
+await page.mouse.move(200, 300);
+await page.mouse.down();
+await page.mouse.move(320, 300, { steps: 3 });
+await page.mouse.up();
+await frames(2);
+check(await G("g.trip?.phase === 'in'"), 'dragging to look round inside the sphere does not throw you out');
+await page.mouse.click(200, 300);
+await until('!g.trip', 60000);
+check(await G('g.controls.enabled'), 'and a click puts you back at the desk');
+// by the keys alone: what you face says what it is, and Enter uses it
+await G(`g.controls.teleport(${tv.x}, ${tv.z + 1.6}, 0)`);
+await page.keyboard.press('q');
+await until("g.hut.facing()?.type === 'tv' && document.getElementById('hut-label')?.textContent.includes('Enter')", 20000);
+const dial = await G('g.hut.tv.index');
+await page.keyboard.press('Enter');
+check(await G('g.hut.tv.index') === (dial + 1) % tv.n, 'facing the set, a tag names it and Enter turns the dial');
+// the fire: it can be stirred, it can be heard, and it goes quiet when you leave
+await G('g.audio.start()');
+await G("g.hut.use({ type: 'fire' })");
+await until('!!g.hut.roar', 20000);
+check(true, 'the fire can be stirred and heard');
+await G('g.throughDoor(false, "hut")');
+await until('!g.below', 60000);
+check(await G('!g.hut.roar && document.getElementById("hut-label").hidden'), 'and out in the garden neither the fire nor the tag follows you');
 check(errors.length === 0, 'every channel draws without errors' + (errors.length ? ':\n' + errors.join('\n') : ''));
 await browser.close();
 console.log('huttvtest: all good');

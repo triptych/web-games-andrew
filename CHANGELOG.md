@@ -9,6 +9,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Garden of Games** v1.24.0: a design and repair pass on every ride and activity on the island, one area at a time (requested by the owner).
+  - **Violet Line**: leaving the train threw an error that froze the whole garden; the stair stopped walkers; anyone still aboard was carried straight home. Adds a button to doze through the ride and [crystals to wake](garden/js/rotunda.js) in the Rotunda.
+  - **Robot Foundry**: places are found by time and not by frames, so slow machines find them too; clicks no longer warp you to the exit. Adds an overtime lever and a jump to the way out.
+  - **The Works**: [boilers to stoke, valves to play](garden/js/works-steam.js) and a [lift that rides](garden/js/works-lift.js).
+  - **Cinderpeak**: the cart could ignore clicks, crystals grew through the track, sounds ran on, and each visit leaked memory. Adds hurry, brake, skip and a bell.
+  - **Lighthouse Arcade**: the exit works from where you arrive; bowling keeps the real tenth-frame rules and power matters; the claw says why it missed and keeps what you won.
+  - **Moon Fountain**: a sea log of 22 things with clues and a course to each; the whale passes close enough to see.
+  - **Starlight Carousel**: search and Esc no longer end the ride. Adds [rings to catch](garden/js/carousel-ring.js).
+  - **The Black Nocturne**: [five drowned lanterns](garden/js/ship-voyage.js) to find on each voyage, cannons that fire, and a trip home that keeps clear of the shoals.
+  - **Gearfall**: houses could not be entered and about one room in six was sealed off. Adds [four memory cogs](garden/js/gearfall-cogs.js) that wake the giant.
+  - **Silver Comet**: [landmarks](garden/js/planet-wonders.js), surveys and a star log to go back by; the pilot can be found again.
+  - **Springwood**: [something to do at every hidden place](garden/js/forest-doings.js), and lanterns that send a fox to lead you there.
+  - **The Hut**: leaving while asleep locked the controls for good. Adds flute lessons, a fire to stir and name tags.
+  - **Observatory**: the first look through the telescope always finds something, every toy does something you can see, and the star log can be filled.
+  - **Glowing Well**: plants really grow while you are away, and the old tree [asks for five gifts](garden/js/grotto-gifts.js).
+  - **Pier, rowboat and fireworks**: fishing takes a choice of cast and a timed strike, with a log and a gold rod for all nine kinds; you can look about in the boat and turn for home; the fireworks are bigger and end in a crown.
+  - **Dragonfly and fox**: hints count your real progress, its memory survives two tabs and damaged saves, and the fox runs round things.
+  - **Whole garden**: an error in one frame no longer stops everything; quick clicks are not lost on slow frames; hints stay in the place they are about; the pointer's card keeps up; the map shows the galleon where she is; no more hard-edged patches on the sea.
+  - Tests: new [workstest](garden/dev/workstest.mjs), [boattest](garden/dev/boattest.mjs) and [uitest](garden/dev/uitest.mjs), and new checks in the rest.
+
 - **Night School for Magic** (game-198) v1.1.0: [a romantic visual novel at an evening college of sorcery](game-198/index.html).
   - **A term**: eight weeks of [Monday classes, three free evenings, a Friday study date and rent on Sunday](game-198/js/sim/game.js), then the Certificate: a theory paper on what the lectures said, four practicals and, if you need it, one resit.
   - **Four classmates**, all adults with day jobs (or a coffin): Mari the baker, Isolde the disgraced prodigy, Tam the street musician and Odette the vampire. Each has [four dates and a quieter one that repeats](game-198/js/sim/data/dates.js), teaches one school of magic, likes certain presents and sends you luck for her paper.

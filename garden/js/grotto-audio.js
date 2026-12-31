@@ -279,6 +279,19 @@ export class GrottoAudio {
         for (let i = 0; i < k; i++) a._bell(PENTA[(i * 2) % PENTA.length], t + 0.06 + i * 0.1, 0.03, a.sfx);
     }
 
+    /** Something laid in the old tree's bowl, and the tree's answer: a low swell under a rising run of glass. */
+    gift(big = true) {
+        const a = this.audio;
+        if (!a.ctx || a.muted) return;
+        const t = a.ctx.currentTime;
+        for (let i = 0; i < 3; i++) a._noiseBurst(t + 0.5 + i * 0.12, 0.07, 700 + i * 200, 3, 0.05, 'bandpass');
+        const g = this._voice(0, big ? 0.09 : 0.05);
+        this._note(g, t + 0.8, 130.8, 131, 3, 'sine', 1);
+        this._note(g, t + 0.8, 196, 196.4, 2.6, 'sine', 0.5);
+        const n = big ? 6 : 4;
+        for (let i = 0; i < n; i++) a._bell(PENTA[i], t + 0.85 + i * 0.13, 0.03, a.sfx);
+    }
+
     /** A plant has had its drink. */
     drink() {
         const a = this.audio;

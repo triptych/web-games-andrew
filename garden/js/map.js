@@ -10,6 +10,7 @@ export class IslandMap {
         this.canvas = canvasEl;
         this.base = null;
         this.places = [];
+        this.ship = null;     // { pos, yaw }: the galleon, wherever she is
         this.onPick = null;
         canvasEl.addEventListener('click', (e) => this._click(e));
     }
@@ -128,7 +129,7 @@ export class IslandMap {
         ctx.moveTo(...toPx(pr.bx - pr.dx * 5, pr.bz - pr.dz * 5));
         ctx.lineTo(...toPx(pr.bx, pr.bz));
         ctx.stroke();
-        // the pirate wharf, with its ship lying along it
+        // the pirate wharf (its ship may be out at sea, so draw() puts her in)
         const wf = layout.wharf;
         ctx.lineWidth = 6.4 * px;
         ctx.beginPath();
@@ -140,14 +141,6 @@ export class IslandMap {
         ctx.moveTo(...toPx(wf.ax, wf.az));
         ctx.lineTo(...toPx(wf.ax + wf.dx * wf.rampEnd, wf.az + wf.dz * wf.rampEnd));
         ctx.stroke();
-        ctx.fillStyle = '#3a2a32';
-        ctx.save();
-        ctx.translate(...toPx(wf.berth.x, wf.berth.z));
-        ctx.rotate(Math.atan2(wf.dz, wf.dx));
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 12.5 * px, 3.7 * px, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
         ctx.lineCap = 'round';
         // the Glowing Well beside the Hearthgarden: a ring of stone with a green light in it
         if (layout.well) {
@@ -301,6 +294,17 @@ export class IslandMap {
         if (!this.base) this._setup();
         const ctx = this.canvas.getContext('2d');
         ctx.drawImage(this.base, 0, 0);
+        if (this.ship) {
+            const { pos, yaw: heading } = this.ship, px = this.size / (2 * this.R);
+            ctx.save();
+            ctx.translate(...this.toPx(pos.x, pos.z));
+            ctx.rotate(Math.atan2(Math.cos(heading), Math.sin(heading)));
+            ctx.fillStyle = '#3a2a32';
+            ctx.beginPath();
+            ctx.ellipse(0, 0, 12.5 * px, 3.7 * px, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
         const [x, y] = this.toPx(player.x, player.z);
         const s = this.size / 720;
         ctx.save();

@@ -43,6 +43,7 @@ export class FoxVisitor {
         this.fox.traverse((o) => { if (o.isMesh) o.castShadow = true; });
         scene.add(this.fox);
         this.heading = 0;
+        this.veer = 1;        // which side it goes round things
         this.clock = 0;
         this.path = null;
     }
@@ -103,6 +104,18 @@ export class FoxVisitor {
         return d - s;
     }
 
+    /** Bolting: like _step, but round anything in the way (a trunk, a signpost, the shore), a body's length ahead. */
+    _dodge(x, z, speed, dt) {
+        const fp = this.fox.position, a = Math.atan2(x - fp.x, z - fp.z);
+        for (const off of [0, 0.45, -0.45, 0.9, -0.9, 1.4, -1.4]) {
+            const s = Math.sin(a + off * this.veer), c = Math.cos(a + off * this.veer);
+            if (!this._open(fp.x + s * 0.6, fp.z + c * 0.6) || !this._open(fp.x + s * 1.4, fp.z + c * 1.4)) continue;
+            if (off) this.veer = Math.sign(off * this.veer);     // keep going round the same side
+            return this._step(fp.x + s * 5, fp.z + c * 5, speed, dt);
+        }
+        return this._step(x, z, speed, dt);
+    }
+
     /** Called every frame. `paused` holds the wait while a card or the library is open. */
     update(dt, t, enabled, paused) {
         if (this.state === 'none' || this.state === 'gone') return;
@@ -155,7 +168,9 @@ export class FoxVisitor {
                 }
             }
         } else if (this.state === 'fleeing') {
-            this._step(this.path.to.x, this.path.to.z, RUN, dt);
+            this._dodge(this.path.to.x, this.path.to.z, RUN, dt);
+            // a spirit: it thins away at the last, instead of blinking out
+            this.fox.scale.setScalar(SCALE * THREE.MathUtils.clamp(Math.min((28 - near) / 3, (7 - this.clock) / 0.5), 0.01, 1));
             animateFox(this.fox, t * 1.9, dt, true, 0);      // a quicker stride: a gallop, not a trot
             if (Math.hypot(p.x - fp.x, p.z - fp.z) > 28 || this.clock > 7) {
                 this.fox.visible = false;

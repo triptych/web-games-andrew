@@ -376,7 +376,7 @@ async function boot() {
     };
     // the dragonfly companion: it waits on the lamp at the end of the dock (?dragonfly=0 leaves it out)
     const companion = params.get('dragonfly') === '0' ? null : new Companion({
-        scene, world, games, ui, audio, canvas, camera,
+        scene, world, games, ui, audio, canvas, camera, fox,
         hooks: {
             travel: (dest) => companionTravel(dest),
             walkTo: (dest) => companionWalk(dest),
@@ -387,7 +387,7 @@ async function boot() {
         },
     });
     const boat = new Boat(world, scene, camera, controls);
-    const fishing = new Fishing({ world, scene, camera, controls, ui, audio, bursts, canvas });
+    const fishing = new Fishing({ world, scene, camera, controls, ui, audio, bursts, canvas, weather });
     ui.progress(0.52, 'Rigging the galleon…');
     await nextFrame();
     const ship = new Ship({ world, scene, camera, controls, ui, audio, quality });
@@ -406,6 +406,7 @@ async function boot() {
     };
     const fireworks = new Fireworks(world, camera, audio, { high: 4096, medium: 3072, low: 2048 }[quality.tier], fireworksAim);
     const map = new IslandMap(world, document.getElementById('map-canvas'));
+    map.ship = ship;
 
     const resize = () => {
         const w = innerWidth, h = innerHeight;
@@ -768,6 +769,7 @@ async function boot() {
         play();
     }
 
+    let linking = false;    // until it lands you: a second flight begun meanwhile would drop you in the wrong place
     function linkTo(x, z, yaw, after) {
         if (ship.busy) return ui.hint('You are at sea · take her home to the wharf first (Esc, or Return)', 4000);
         fishing.stop();
@@ -775,8 +777,12 @@ async function boot() {
         audio.link();
         ui.flash(true);
         controls.route = null;
+        linking = true;
         setTimeout(() => {
+            linking = false;
             carousel.abort(controls);
+            boat.abort();
+            boardPending = false;
             carouselPending = -1;
             if (diving) endDive();
             if (place !== 'garden') abortCinder();
@@ -923,7 +929,7 @@ async function boot() {
             ui.zone('Cinderpeak Cove', ok ? 'A cart waits at the mine' : 'The mine is closed today', '#ff9a4a');
             if (!coveHintShown) {
                 coveHintShown = true;
-                setTimeout(() => ui.hint('Climb into the cart by the mine entrance · the dais you arrived on leads home · turn around to see the sea', 11000), 1800);
+                soon(() => ui.hint('Climb into the cart by the mine entrance · the dais you arrived on leads home · turn around to see the sea', 11000), 1800);
             }
             setTimeout(() => {
                 ui.flash(false);
@@ -1038,7 +1044,7 @@ async function boot() {
     }
 
     function walkToGame(game) {
-        if (ship.busy || below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
+        if (riding() || below || diving || place !== 'garden' || carousel.busy) return linkToGame(game);
         fishing.stop();
         const st = statueByGame.get(game);
         const s = standForStatue(st);
@@ -1060,6 +1066,17 @@ async function boot() {
         }
         const pl = dest.place;
         if (!pl || pl.room) return null;
+        if (pl.id === 'ring') {
+            // the stretch of it farthest from the set pieces and the paths it crosses, looking along it
+            const far = (q) => Math.min(Math.abs(q.x), ...world.landmarks.map((l) => Math.hypot(l.x - q.x, l.z - q.z) - 4), ...layout.spokes.map((sp) => projectOnPath(sp.pts, q.x, q.z).d));
+            let best = null;
+            for (let k = 0; k < layout.ring.length; k += 3) {
+                const q = samplePath(layout.ring.pts, k), d = far(q);
+                if (!best || d > best.d) best = { d, k };
+            }
+            const p = samplePath(layout.ring.pts, best.k);
+            return { x: p.x, z: p.z, yaw: Math.atan2(-p.tx, -p.tz) };
+        }
         if (pl.id === 'dock') return layout.spawn;
         if (pl.id === 'hub') return { x: 0, z: PLAZA_R - 2.5, yaw: 0 };
         const lm = world.landmarks.find((l) => l.name === pl.landmark);
@@ -1071,7 +1088,7 @@ async function boot() {
 
     /** The dragonfly flies you somewhere you have been: a spot in the garden, a game's statue or a hidden place. */
     function companionTravel(dest) {
-        if (!entered || intro || transit || trip || riding() || mineDrives() || arcade?.busy) return false;
+        if (!entered || intro || transit || linking || trip || riding() || mineDrives() || arcade?.busy) return false;
         if (dest.game) {
             linkToGame(dest.game);
             return true;
@@ -1112,6 +1129,8 @@ async function boot() {
         ui.flash(true);
         setTimeout(() => {
             carousel.abort(controls);
+            boat.abort();
+            boardPending = false;
             carouselPending = -1;
             if (diving) endDive();
             if (place !== 'garden') abortCinder();
@@ -1185,13 +1204,14 @@ async function boot() {
         if (trip.phase === 'fall') {
             trip.t += dt;
             const k = Math.min(1, trip.t / FALL);
-            const e = k * k * (1.4 - 0.4 * k);   // slow start, quick finish
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // then turn to it, and let the flash do the rest
+            const e = calm ? 0 : k * k * (1.4 - 0.4 * k);   // slow start, quick finish
             tmpV.copy(trip.from).lerp(hut.orbPos, e);
             camera.position.copy(tmpV);
             // turn to face the sphere early, then keep it dead ahead
             tmpQ.setFromRotationMatrix(tmpM.lookAt(trip.from, hut.orbPos, camera.up));
             camera.quaternion.copy(trip.fromQ).slerp(tmpQ, smoothstep(0, 0.45, k));
-            camera.fov = baseFov() + smoothstep(0.5, 1, k) * 70;
+            camera.fov = baseFov() + (calm ? 0 : smoothstep(0.5, 1, k) * 70);
             camera.updateProjectionMatrix();
             if (!trip.flashed && k > 0.8) {
                 trip.flashed = true;
@@ -1206,7 +1226,7 @@ async function boot() {
                 trip.phase = 'in';
                 trip.age = 0;
                 setTimeout(() => ui.flash(false), 120);
-                ui.hint('Click or press Esc to return to the hut', 7000);
+                ui.hint(matchMedia('(pointer: coarse)').matches ? 'Drag to look around · tap to return to the hut' : 'Move the pointer to look around · click or press Esc to return to the hut', 7000);
             }
         } else {
             trip.age += dt;
@@ -1217,7 +1237,12 @@ async function boot() {
     addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && trip) leaveTrip();
     });
-    canvas.addEventListener('pointerup', () => leaveTrip());
+    // a click or a tap comes back out of the sphere; a drag is only you looking round
+    let tripDown = null;
+    canvas.addEventListener('pointerdown', (e) => (tripDown = { x: e.clientX, y: e.clientY }));
+    canvas.addEventListener('pointerup', (e) => {
+        if (!tripDown || Math.hypot(e.clientX - tripDown.x, e.clientY - tripDown.y) < 12) leaveTrip();
+    });
     canvas.addEventListener('pointermove', (e) => {
         look.x = (e.clientX / innerWidth) * 2 - 1;
         look.y = (e.clientY / innerHeight) * 2 - 1;
@@ -1462,7 +1487,17 @@ async function boot() {
 
     // ------------------------------------------------------------ the Works
 
+    /**
+     * Say something about where you are, in a moment. If you have gone somewhere else by then it is not
+     * said: hints and banners used to follow people out of the door and turn up in the next place.
+     */
+    function soon(say, ms) {
+        const room = roomKind, where = place;
+        setTimeout(() => roomKind === room && place === where && !transit && say(), ms);
+    }
+
     function setBelow(on, kind = 'works') {
+        if ((on ? kind : null) !== roomKind) ui.hintOver();
         if (roomKind === 'subway' && (!on || kind !== 'subway')) subway.leave();
         if (roomKind === 'tower' && (!on || kind !== 'tower')) {
             if (scoping) endScope();
@@ -1475,6 +1510,8 @@ async function boot() {
         if (roomKind === 'rocket' && (!on || kind !== 'rocket')) rocket.leave();
         if (roomKind === 'foundry' && (!on || kind !== 'foundry')) foundry.leave();
         if (roomKind === 'works') works.leave(); // (a ride in its lift ends here too)
+        if (roomKind === 'hut' && (!on || kind !== 'hut')) hut.leave(); // (so do the flute, the computer and a sleep)
+        if (on && kind === 'hut') hut.enter();
         below = on;
         roomKind = on ? kind : null;
         const room = kind === 'hut' ? hut : kind === 'subway' ? subway : kind === 'mine' ? mine : kind === 'tower' ? tower : kind === 'arcade' ? arcade : kind === 'forest' ? forest : kind === 'city' ? city : kind === 'well' ? grotto : kind === 'rocket' ? rocket : kind === 'foundry' ? foundry : works;
@@ -1517,7 +1554,7 @@ async function boot() {
                     zoneKey = 'tower';
                     if (!towerHintShown) {
                         towerHintShown = true;
-                        setTimeout(() => ui.hint('Five floors of rooms · touch anything that glows · the lift of light on each floor goes up and down · the door behind you leads out', 10000), 1400);
+                        soon(() => ui.hint('Five floors of rooms · touch anything that glows · the lift of light on each floor goes up and down · the door behind you leads out', 10000), 1400);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1534,7 +1571,7 @@ async function boot() {
                     zoneKey = 'arcade';
                     if (!arcadeHintShown) {
                         arcadeHintShown = true;
-                        setTimeout(() => ui.hint('Every cabinet is a game from the garden · fortunes and plush by the door · bowling to your left, the disco to your right', 12000), 1400);
+                        soon(() => ui.hint('Every cabinet is a game from the garden · fortunes and plush by the door · bowling to your left, the disco to your right', 12000), 1400);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1572,7 +1609,7 @@ async function boot() {
                     if (!cityHintShown) {
                         cityHintShown = true;
                         const touch = matchMedia('(pointer: coarse)').matches;
-                        setTimeout(() => ui.hint(`Down the ladder, a long hall runs on under the ground · ${touch ? 'tap anywhere to walk there' : 'walk anywhere'} · there is a door at the far end · the ladder behind you, or Climb home, leads back`, 11000), 1600);
+                        soon(() => ui.hint(`Down the ladder, a long hall runs on under the ground · ${touch ? 'tap anywhere to walk there' : 'walk anywhere'} · there is a door at the far end · the ladder behind you, or Climb home, leads back`, 11000), 1600);
                     }
                 } catch (e) {
                     console.error(e);
@@ -1615,7 +1652,7 @@ async function boot() {
                 zoneKey = 'hut';
                 if (!hutHintShown) {
                     hutHintShown = true;
-                    setTimeout(() => ui.hint('Click the glowing sphere on the desk · a stair by the door climbs to the loft · walk back into the door to leave', 9000), 1200);
+                    setTimeout(() => roomKind === 'hut' && ui.hint(`${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} the glowing sphere on the desk · a stair by the door climbs to the loft · walk back into the door to leave`, 9000), 1200);
                 }
             } else if (down) {
                 ensureWorks();
@@ -2023,11 +2060,7 @@ async function boot() {
         if (below) {
             if (roomKind === 'hut' && hut.busy) return;
             const h = pickBelow(x, y);
-            if (roomKind === 'hut' && ['bed', 'computer', 'flute', 'cat', 'window'].includes(h?.type)) {
-                audio.click();
-                hut.loft.activate(h.type);
-                return;
-            }
+            if (roomKind === 'hut' && hut.use(h)) return;
             if (h?.type === 'stairs') {
                 audio.click();
                 controls.walkTo(hut.stairRoute());
@@ -2248,7 +2281,7 @@ async function boot() {
         if (below && roomKind === 'well') return audio.step(grotto.stepSurface());
         if (below && roomKind === 'rocket') return audio.step(rocket.stepSurface());
         if (below && roomKind === 'foundry') return audio.step(foundry.stepSurface());
-        if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : 'metal');
+        if (below) return audio.step(roomKind === 'subway' ? subway.stepSurface(controls.pos) : roomKind === 'hut' ? 'wood' : 'metal');
         const p = controls.pos;
         const surface = world.onDeck(p.x, p.z) ? 'wood' : world.paved(p.x, p.z) ? 'stone' : 'grass';
         audio.step(surface);
@@ -2274,7 +2307,13 @@ async function boot() {
 
     boat.onPhase = (phase) => {
         if (phase === 'transform') audio.sparkle();
-        else if (phase === 'flight') ui.hint('Press Esc or tap to land early', 6000);
+        else if (phase === 'flight') {
+            const touch = matchMedia('(pointer: coarse)').matches;
+            ui.zone('Aloft', 'Once around the island', '#8ff6ff');
+            ui.hint(touch ? 'Drag to look around · tap to turn for home' : 'Drag to look around · click or press Esc to turn for home', 7000);
+        } else if (phase === 'homeward') ui.hint('Turning for home, over the garden', 4000);
+        else if (phase === 'wingbeat') audio.wingbeat();
+        else if (phase === 'unmorph') audio.splash(0.7);
         else if (phase === 'leave') audio.click();
     };
     ship.onEvent = (name) => {
@@ -2299,9 +2338,8 @@ async function boot() {
         zoneKey = '';
         ui.hint('Back at the dock · follow the path up to the hub', 5000);
     };
-    addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && boat.flying) boat.skip();
-    });
+    boat.onSight = (name) => ui.hint(`Coming up to port · ${name}`, 5000);
+    boat.bind(canvas, ui);
     // the carousel: Esc, or trying to walk, asks to get off; Space reaches for the ring; Enter climbs on what you face.
     // It listens first (capture), so an Esc that closes a panel, or typing in the search box, doesn't end the ride.
     addEventListener('keydown', (e) => {
@@ -2342,7 +2380,6 @@ async function boot() {
             ui.hint(`Back on solid ground · ${c.ridden < c.of ? `${c.ridden} of the ${c.of} creatures ridden` : 'all eight creatures ridden'} · ${touch ? 'tap' : 'click'} any of them to ride again`, 5000);
         }
     };
-    canvas.addEventListener('pointerup', () => boat.skip());
 
     const enter = (thenLibrary) => {
         if (entered) return;
@@ -2485,7 +2522,7 @@ async function boot() {
                     hintShown = true;
                     const touch = matchMedia('(pointer: coarse)').matches;
                     ui.hint(touch ? 'Slide in the lower-left to walk · drag to look · tap a statue' : 'WASD to walk · drag to look · click the ground to go there · hover a statue', 9000);
-                    setTimeout(() => ui.zone('The Dock', 'Follow the path up to the hub'), 600);
+                    soon(() => zoneKey === 'dock' && ui.zone('The Dock', 'Follow the path up to the hub'), 600);
                     zoneKey = 'dock';
                 }
             }
@@ -2501,6 +2538,7 @@ async function boot() {
             controls.update(dt);
         }
         if (!below) boat.update(dt, t);
+        fishing.lookUp = fireworks.active;
         if (!below) fishing.update(dt, t, entered && !intro && !riding() && !transit && !ui.blocking);
         if (fishPending && entered && !intro && !controls.route) {
             fishPending = false;
@@ -2551,6 +2589,7 @@ async function boot() {
         if ((sky.midnight || fireworksPending) && !below && !diving) {
             fireworksPending = false;
             fireworks.start();
+            if (entered && !intro) ui.hint(sky.midnight ? 'Midnight · look up' : 'Fireworks · look up', 5000);
         }
         if (below && roomKind === 'hut') {
             hut.update(dt, t, !!trip);
@@ -2558,7 +2597,7 @@ async function boot() {
             // the pointer shows a hand over the sphere and the door
             if (entered && !intro && !trip && !hut.busy && mouse && !ui.blocking && !controls.look?.moved) {
                 const h = pickBelow(mouse.x, mouse.y);
-                hut.setHover(h?.type);
+                hut.setHover(h?.type, mouse);
                 document.body.classList.toggle('can-hover-pick', !!h && h.type !== 'ground');
             } else {
                 hut.setHover(null);
@@ -2566,7 +2605,7 @@ async function boot() {
             }
             if (!orbHintShown && entered && !trip && !hut.level && Math.hypot(controls.pos.x - hut.orbPos.x, controls.pos.z - hut.orbPos.z) < 2.2) {
                 orbHintShown = true;
-                ui.hint('Click the teal book to open Navigator · On the desk: a glass sphere, a train ticket, old papers and a Pocket Garden handheld · Click the old television to change the channel', 8000);
+                ui.hint(`${matchMedia('(pointer: coarse)').matches ? 'Tap' : 'Click'} anything on the desk: old papers, a Pocket Garden handheld, the glass sphere, a train ticket, the teal Navigator book · or the old television, to change the channel`, 8000);
             }
         } else if (below && roomKind === 'tower') {
             if (scoping) scopeUpdate(dt, t);
@@ -2787,9 +2826,9 @@ async function boot() {
                 scene: renderPass.scene, active: entered && !intro, hidden: away,
                 hudHidden: away || fishing.active || ship.busy || !!arcade?.busy || mineDrives(),
                 blocked: ui.blocking || !!ui.cardGame,
-                place, room: below ? roomKind : null, zone: zoneKey, pos: controls.pos,
+                place, room: below ? roomKind : null, planet: below && roomKind === 'rocket' && rocket.onPlanet ? rocket.info?.name : null, zone: zoneKey, pos: controls.pos,
                 night, time: sky.time, weather: weather.name,
-                canTravel: !transit && !trip && !riding() && !mineDrives() && !arcade?.busy,
+                canTravel: !transit && !linking && !trip && !riding() && !mineDrives() && !arcade?.busy,
             });
         }
 

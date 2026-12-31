@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { lathe } from './architecture.js';
 import { TAU, damp, clamp, lerp, rng, smoothstep } from './util.js';
-import { canvasTex, glow, motes, colorMotes, emissiveMat, plaqueMesh, textSprite, RAINBOW, ease } from './tower-kit.js';
+import { canvasTex, wallpaper, mosaicTex, glow, motes, colorMotes, emissiveMat, plaqueMesh, textSprite, RAINBOW, ease } from './tower-kit.js';
 import { PENTA } from './tower-audio.js';
 import { pedestal, fern } from './rooms-hours.js';
 
@@ -175,6 +175,7 @@ export function buildConstellations(ctx) {
         c.lines.material.dispose();
         c.label.material.map.dispose();
         c.label.material.dispose();
+        for (const h of c.halos) h.material.dispose();
     }
     const local = new V3();
     ctx.hit(hit, {
@@ -243,8 +244,57 @@ export function buildComet(ctx) {
     ctx.geo('cushion', new THREE.TorusGeometry(0.95, 0.2, 10, 32).rotateX(Math.PI / 2), BED.x, 0.3, BED.z);
     ctx.geo('gold', new THREE.TorusGeometry(1.0, 0.03, 6, 40).rotateX(Math.PI / 2), BED.x, 0.15, BED.z);
     ctx.collide(BED.x, BED.z, 1.1);
+    // a kennel over it with a star-tiled roof, a rug, and a row of framed snapshots
+    ctx.mat('kennel', new THREE.MeshStandardMaterial({ color: 0x5a6ae0, roughness: 0.7, emissive: 0x0a1030 }));
+    ctx.mat('kroof', new THREE.MeshStandardMaterial({ map: wallpaper('stars', 0x2a7a8a, '#ffe08a', '#ffffff', [3, 1]), roughness: 0.8, side: THREE.DoubleSide }));
+    const KZ = -D / 2 + 0.75, KH = 1.7;
+    for (const s of [-1, 1]) {
+        ctx.box('kennel', 0.1, KH, 1.3, BED.x + s * 1.3, KH / 2, KZ);
+        ctx.box('kroof', 1.75, 0.08, 1.6, BED.x + s * 0.72, KH + 0.5, KZ, 0, 0, -s * 0.72);
+    }
+    ctx.geo('gold', lathe([[0, 0], [0.07, 0.05], [0.02, 0.12], [0.09, 0.22], [0, 0.34]], 12), BED.x, KH + 1.05, KZ + 0.7);
+    ctx.mat('rug', new THREE.MeshStandardMaterial({ map: mosaicTex(['#2a1a4a', '#8affea', '#7a4ad8', '#f0e8ff'], 9), roughness: 1 }));
+    ctx.geo('rug', new THREE.CircleGeometry(1.7, 48).rotateX(-Math.PI / 2), 0.2, 0.012, 0.6);
+    [['First orbit', '#8affea'], ['Bath day', '#ff8af0'], ['Best tail', '#ffd84a']].forEach(([cap, c], i) => {
+        const shot = canvasTex(256, 200, (x, w, h) => {
+            x.fillStyle = '#0c0a24';
+            x.fillRect(0, 0, w, h);
+            x.fillStyle = '#ffffff';
+            for (let k = 0; k < 40; k++) x.fillRect((k * 71) % w, (k * 43) % 150, 2, 2);
+            const g = x.createLinearGradient(40, 130, 170, 60);
+            g.addColorStop(0, 'rgba(0,0,0,0)');
+            g.addColorStop(1, c);
+            x.fillStyle = g;
+            x.beginPath();
+            x.moveTo(30, 90 + i * 25);
+            x.quadraticCurveTo(100, 130 - i * 30, 172, 52);
+            x.lineTo(180, 88);
+            x.quadraticCurveTo(110, 150 - i * 20, 30, 90 + i * 25);
+            x.fill();
+            x.fillStyle = '#f4fffc';
+            x.beginPath();
+            x.arc(180, 70, 22, 0, TAU);
+            x.fill();
+            x.fillStyle = '#0c0a24';
+            for (const s of [-1, 1]) {
+                x.beginPath();
+                x.arc(180 + s * 8, 67, 3.5, 0, TAU);
+                x.fill();
+            }
+            x.fillStyle = '#f0e8d0';
+            x.fillRect(0, 160, w, 40);
+            x.fillStyle = '#3a2a4a';
+            x.font = 'italic 600 24px Georgia, serif';
+            x.textAlign = 'center';
+            x.fillText(cap, w / 2, 188);
+        });
+        ctx.mat('snap' + i, new THREE.MeshStandardMaterial({ map: shot, roughness: 0.8, emissive: 0xffffff, emissiveMap: shot, emissiveIntensity: 0.25 }));
+        const x = -0.2 + i * 1.5, y = 2.4 + (i % 2) * 0.25;
+        ctx.box('gold', 1.12, 0.92, 0.04, x, y, -D / 2 + 0.03);
+        ctx.geo('snap' + i, new THREE.PlaneGeometry(1.0, 0.8), x, y, -D / 2 + 0.06);
+    });
     const name = plaqueMesh('PIP', 'A very good comet', 0.6);
-    name.position.set(BED.x, 0.9, -D / 2 + 0.05);
+    name.position.set(BED.x, 1.35, -D / 2 + 0.05);
     ctx.add(name);
     ctx.geo('silver', lathe([[0, 0], [0.32, 0], [0.42, 0.18], [0.44, 0.2], [0.36, 0.2], [0.3, 0.06], [0, 0.06]], 24), BOWL.x, 0, BOWL.z);
     ctx.collide(BOWL.x, BOWL.z, 0.55);
@@ -284,6 +334,7 @@ export function buildComet(ctx) {
     const tail = colorMotes(TN, 0.16, 0.9);
     ctx.add(tail);
     const hist = Array.from({ length: TN }, () => new V3(0, 3, 0));
+    let histT = 0;
     const pipLight = ctx.light(0x8affea, 9, 8, 0, 3, 0);
     ctx.light(0xc8b8ff, 9, 14, 0, ceil - 0.5, 1.5);
     const TAILS = ['#8affea', '#ff8af0', '#ffd84a', '#8aa8ff', '#9aff6a', '#ff8a5a'];
@@ -332,10 +383,12 @@ export function buildComet(ctx) {
         },
     });
     const toyV = new V3(), toyHome = toy.position.clone();
+    const tmpC = new THREE.Color(), white = new THREE.Color(0xffffff);
     let zzz = textSprite('z z z', { size: 0.3, color: '#d8f0ff' });
     ctx.add(zzz);
 
     return {
+        toy,
         update(dt, t) {
             modeT += dt;
             ctx.camLocal(cam);
@@ -404,6 +457,13 @@ export function buildComet(ctx) {
                     }
                 }
             }
+            if (mode !== 'fetch' && toy.position.distanceTo(toyHome) > 0.01) {
+                // Pip was called away mid-game: the ball drops and rolls home by itself
+                toy.position.y = Math.max(0.18, toy.position.y - dt * 3);
+                toy.position.x = damp(toy.position.x, toyHome.x, 2, dt);
+                toy.position.z = damp(toy.position.z, toyHome.z, 2, dt);
+            }
+            if (mode !== 'eat') for (const q of dustPts) q.eaten = Math.max(0, q.eaten - dt * 2);   // dropped stardust settles back
             const d = target.clone().sub(pos);
             const step = Math.min(d.length(), speed * dt);
             if (d.length() > 1e-4) pos.addScaledVector(d.normalize(), step);
@@ -423,14 +483,16 @@ export function buildComet(ctx) {
             zzz.position.set(BED.x + 0.3, 0.9 + ((t * 0.4) % 1) * 0.5, BED.z);
             zzz.material.opacity = Math.sin(((t * 0.4) % 1) * Math.PI);
             // the tail: a trail of the last positions, spread out by how long the tail has grown
-            hist.unshift(hist.pop().copy(pip.position));
+            // (a step every sixtieth of a second, whatever the frame rate, so it is as long on every screen)
+            for (histT = Math.min(0.1, histT + dt); histT >= 1 / 60; histT -= 1 / 60) hist.unshift(hist.pop().copy(pip.position));
+            hist[0].copy(pip.position);
             const tp = tail.geometry.attributes.position, tc = tail.geometry.attributes.color;
-            const spacing = Math.max(1, Math.round(tailLen * 1.4));
+            const reach = 0.4 + (tailLen - 0.5) * 0.5;   // how much of the trail it keeps: a little more with every bowl
             for (let i = 0; i < TN; i++) {
-                const h = hist[Math.min(TN - 1, Math.floor(i * spacing * 0.5))];
+                const h = hist[Math.min(TN - 1, Math.floor(i * reach))];
                 const k = i / TN;
                 tp.setXYZ(i, h.x + Math.sin(i * 1.7 + t * 4) * 0.03 * k, h.y + Math.sin(i * 2.3 + t * 3) * 0.03 * k, h.z);
-                const c = tailCol.clone().lerp(new THREE.Color(0xffffff), (1 - k) * 0.4).multiplyScalar((1 - k) * (napping ? 0.3 : 1));
+                const c = tmpC.copy(tailCol).lerp(white, (1 - k) * 0.4).multiplyScalar((1 - k) * (napping ? 0.3 : 1));
                 tc.setXYZ(i, c.r, c.g, c.b);
             }
             tp.needsUpdate = true;
@@ -512,6 +574,7 @@ export function buildAurora(ctx) {
     const snow = motes(SN, 0xffffff, 0.06, 0.9);
     const flakes = Array.from({ length: SN }, () => ({ x: (r() - 0.5) * (W - 0.4), y: r() * ceil, z: (r() - 0.5) * (D - 0.4), v: 0.25 + r() * 0.35, ph: r() * TAU }));
     ctx.add(snow);
+    const snowWhite = new THREE.Color(0xffffff);
     // drifts, pines and a bench
     ctx.mat('snowy', new THREE.MeshStandardMaterial({ color: 0xf4f8ff, roughness: 0.9, emissive: 0x1a2a3a }));
     for (let k = 0; k < 10; k++) {
@@ -562,7 +625,8 @@ export function buildAurora(ctx) {
     const auroraLight = ctx.light(PALETTES[0].low, 8, 14, 0, ceil - 2, -1);
     ctx.light(0x8ad8ff, 5, 14, 0, 3, 3);
     const lowT = new THREE.Color(PALETTES[0].low), highT = new THREE.Color(PALETTES[0].high);
-    let flare = 0, cur = 0, told = false;
+    let flare = 0, cur = 0, told = false, whole = 0;
+    const heard = [];
     function press(i) {
         const k = keys[i];
         k.press = 1;
@@ -572,9 +636,17 @@ export function buildAurora(ctx) {
         flare = 1;
         audio.chord(k.p.chord, 0.045);
         audio.shimmer();
-        if (!told) {
+        heard.push(i);
+        if (heard.length > 4) heard.shift();
+        if (new Set(heard).size === 4) {
+            // all four, one after another: the whole sky at once
+            heard.length = 0;
+            whole = 8;
+            audio.arp([62, 66, 69, 74, 78, 81, 86, 90], 0.12, 0.04, 0.3);
+            ctx.say('Emerald, rose, gold and ice, one after another: every colour comes at once, and even the snow takes it up.', 5500);
+        } else if (!told) {
             told = true;
-            ctx.say('The organ has no sound of its own. It plays the sky instead, and the sky sings back.', 5000);
+            ctx.say('The organ has no sound of its own. It plays the sky instead, and the sky sings back. Try all four keys in turn.', 5500);
         }
     }
     for (const c of curtains) ctx.hit(c, { label: 'The aurora · touch it', range: 99, onClick: () => {
@@ -587,6 +659,17 @@ export function buildAurora(ctx) {
             stars.U.uTime.value = t;
             flare = Math.max(0, flare - dt * 0.5);
             U.uTime.value = t;
+            if (whole > 0) {
+                whole -= dt;
+                flare = Math.max(flare, Math.min(0.7, whole * 0.35));
+                lowT.setHSL((t * 0.12) % 1, 1, 0.55);
+                highT.setHSL((t * 0.12 + 0.35) % 1, 1, 0.6);
+                if (whole <= 0) {
+                    lowT.set(PALETTES[cur].low);
+                    highT.set(PALETTES[cur].high);
+                }
+                snow.material.color.copy(U.uLow.value).lerp(snowWhite, 0.35);
+            } else snow.material.color.lerp(snowWhite, Math.min(1, dt));
             U.uLow.value.lerp(lowT, Math.min(1, dt * 1.2));
             U.uHigh.value.lerp(highT, Math.min(1, dt * 1.2));
             U.uGain.value = 0.85 + 0.15 * Math.sin(t * 0.7) + flare * 1.2;

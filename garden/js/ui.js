@@ -152,14 +152,16 @@ export class UI {
     /** The tooltip for something that isn't a game: { icon, kicker, title, desc, cta, accent }. */
     note(n, x, y) {
         const el = $('tooltip');
-        if (this.ttGame !== n.title) {
+        // (all of it, not the title alone: a bed's card must change as the plant in it ripens)
+        const key = [n.title, n.icon, n.kicker, n.desc, n.cta, n.accent].join('\n');
+        if (this.ttGame !== key) {
             el.style.setProperty('--accent', n.accent || '#d9b46a');
             el.innerHTML = `
                 <div class="tt-head"><div class="tt-icon">${esc(n.icon || '')}</div>
                 <div><p class="tt-genre">${esc(n.kicker || '')}</p><h3>${esc(n.title)}</h3></div></div>
                 ${n.desc ? `<p class="tt-desc">${esc(n.desc)}</p>` : ''}
                 ${n.cta ? `<p class="tt-cta">${esc(n.cta)}</p>` : ''}`;
-            this.ttGame = n.title;
+            this.ttGame = key;
             this.ttCta = null;
         }
         this._placeTooltip(el, x, y);
@@ -369,6 +371,12 @@ export class UI {
         h.classList.remove('faded');
         clearTimeout(this.hintTimer);
         this.hintTimer = setTimeout(() => h.classList.add('faded'), ms);
+    }
+
+    /** Take the hint down at once: it was about a place you have left. */
+    hintOver() {
+        clearTimeout(this.hintTimer);
+        $('hint').classList.add('faded');
     }
 
     clock(text, night) {

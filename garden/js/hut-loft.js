@@ -13,7 +13,7 @@ import { xf } from './materials.js';
 import { glowSprite, softGlow } from './textures.js';
 import { stainedGlass } from './stained-glass.js';
 import { IslandSurvey, HerculesTerminal } from './hut-computer.js';
-import { FluteSynth, FluteUI, SONGS } from './hut-flute.js';
+import { FluteSynth, FluteUI, SONGS, knownSongs } from './hut-flute.js';
 import { rng, TAU, clamp, smoothstep, damp } from './util.js';
 
 export const KNEE = 1.7, RIDGE = 3.5;      // loft knee walls and ridge, above the loft floor
@@ -332,6 +332,7 @@ export class Loft {
         m.sage = std({ color: 0x8aa585, roughness: 0.95 });
         m.terracotta = std({ color: 0xb8673e, roughness: 0.9 });
         m.fur = std({ color: 0xd98a3e, roughness: 1 });
+        m.stripe = std({ color: 0xa85a22, roughness: 1 });
         m.furLight = std({ color: 0xf2d2a4, roughness: 1 });
         m.wax = std({ color: 0xfff0d0, roughness: 0.6, emissive: 0xffc070, emissiveIntensity: 0.3 });
         m.flame = new THREE.MeshBasicMaterial({ color: 0xffc86a });
@@ -354,7 +355,8 @@ export class Loft {
         const rise = F / S.n, w = S.x1 - S.x0, cx = (S.x0 + S.x1) / 2;
         const nMain = S.n - S.landing, tread = (S.zL - S.zTop) / nMain, hl = rise * S.landing;
         const step = (top, sx, sz, x, z) => {
-            this._box(b, 'darkWood', sx, top, sz, x, top / 2, z);
+            // (the carcass stops short of the tread's top, or the two would flicker through each other)
+            this._box(b, 'darkWood', sx, top - 0.02, sz, x, top / 2 - 0.01, z);
             this._box(b, 'wood', sx + 0.03, 0.035, sz + 0.03, x, top - 0.0175, z);
         };
         // two steps up from the room, toward the wall, and the landing in the corner
@@ -608,11 +610,19 @@ export class Loft {
         const head = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 10), this.mats.fur);
         head.position.set(0.13, 0.07, 0.1);
         head.scale.set(1, 0.85, 1);
-        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), this.mats.furLight);
-        chest.position.set(0.12, 0.03, 0.14);
+        // the face looks out along (0.79, 0, 0.61): a pale muzzle, two closed eyes and the ears either side
+        const face = (out, side, y) => new THREE.Vector3(0.13 + 0.79 * out - 0.61 * side, y, 0.1 + 0.61 * out + 0.79 * side);
+        const chest = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 8), this.mats.furLight);
+        chest.position.copy(face(0.052, 0, 0.052));
+        for (const s of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.0028, 4, 8, Math.PI), new THREE.MeshBasicMaterial({ color: 0x2a1408 }));
+            eye.position.copy(face(0.066, s * 0.03, 0.082));
+            eye.rotation.set(0, 0.915, Math.PI);
+            cat.add(eye);
+        }
         const ears = [-1, 1].map((s) => {
             const e = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.06, 4), this.mats.fur);
-            e.position.set(0.13 + s * 0.035, 0.135, 0.09);
+            e.position.copy(face(-0.005, s * 0.042, 0.135));
             e.rotation.z = -s * 0.25;
             return e;
         });
@@ -622,11 +632,11 @@ export class Loft {
         tail.position.y = 0.025;
         // stripes
         for (let k = -2; k <= 2; k++) {
-            const s = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.012, 4, 12, Math.PI * 0.5), new THREE.MeshStandardMaterial({ color: 0xa85a22, roughness: 1 }));
-            s.scale.set(1.25, 0.62, 1);
-            s.position.y = 0.06;
-            s.rotation.set(0, k * 0.35, Math.PI / 4);
-            cat.add(s);
+            // a hoop over the back, just proud of the fur (it breathes with the body)
+            const at = k * 0.048, hoop = new THREE.Mesh(new THREE.TorusGeometry(Math.sqrt(0.15 ** 2 - at * at) - 0.004, 0.009, 5, 18, Math.PI), this.mats.stripe);
+            hoop.position.x = at;
+            hoop.rotation.y = Math.PI / 2;
+            body.add(hoop);
         }
         cat.add(body, head, chest, ...ears, tail);
         this.cat = { g: cat, body, head, ears, tail };
@@ -818,27 +828,36 @@ export class Loft {
         this.collide1(-2.55, 2.25, 0.6, 0.6);
         // a fern in the front corner by the stair rail
         b.add('terracotta', new THREE.CylinderGeometry(0.2, 0.15, 0.32, 14), xf(1.75, F + 0.16, 2.55));
-        const leaf = new THREE.SphereGeometry(0.16, 8, 6).scale(0.35, 1.5, 0.18);
-        for (let k = 0; k < 11; k++) {
-            const a = (k / 11) * TAU;
-            b.add('hedge', leaf, xf(1.75 + Math.cos(a) * 0.12, F + 0.55, 2.55 + Math.sin(a) * 0.12, -a, 1, 1, 1, 0.75, 0));
+        const leaf = new THREE.SphereGeometry(0.17, 8, 6).scale(0.28, 1.5, 0.15);
+        for (let k = 0; k < 18; k++) {
+            const inner = k > 9, a = (k / (inner ? 8 : 10)) * TAU, out = inner ? 0.07 : 0.16;
+            b.add('hedge', leaf, xf(1.75 + Math.sin(a) * out, F + (inner ? 0.58 : 0.5), 2.55 + Math.cos(a) * out, a, 1, inner ? 1.1 : 0.95, 1, inner ? 0.25 : 0.8, 0));
         }
         this.collide1(1.75, 2.55, 0.45, 0.45);
         // a little wall clock and a pinned-up map on the front gable
         b.add('darkWood', new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20), xf(0.6, F + 1.65, R_Z - 0.08, 0, 1, 1, 1, Math.PI / 2, 0));
         b.add('paper', new THREE.CylinderGeometry(0.135, 0.135, 0.045, 20), xf(0.6, F + 1.65, R_Z - 0.085, 0, 1, 1, 1, Math.PI / 2, 0));
-        this._box(b, 'iron', 0.01, 0.1, 0.005, 0.6, F + 1.69, R_Z - 0.115);
-        this._box(b, 'iron', 0.07, 0.01, 0.005, 0.63, F + 1.65, R_Z - 0.115);
+        for (let k = 0; k < 12; k++) {
+            const a = (k / 12) * TAU, long = k % 3 ? 0.014 : 0.026;
+            b.add('iron', new THREE.BoxGeometry(0.006, long, 0.004), xf(0.6 + Math.sin(a) * 0.115, F + 1.65 + Math.cos(a) * 0.115, R_Z - 0.108, 0, 1, 1, 1, 0, -a));
+        }
+        // its hands keep the garden's own time
+        this.hands = [[0.012, 0.066], [0.008, 0.098]].map(([w, len], i) => {
+            const m = new THREE.Mesh(new THREE.BoxGeometry(w, len, 0.004).translate(0, len / 2 - 0.012, 0), this.mats.iron);
+            m.position.set(0.6, F + 1.65, R_Z - 0.112 - i * 0.005);
+            this.scene.add(m);
+            return m;
+        });
     }
 
     _lights() {
         const { F } = this.d;
         // daylight through the window, tinted by its glass
         this.winLight = new THREE.PointLight(0xffe0b0, 0, 7, 1.4);
-        this.winLight.position.set(0, F + 1.7, -2.0);
+        this.winLight.position.set(0, F + 1.6, -1.1);   // well out from the wall, or it burns a white spot on it
         // the green lamp on the desk
         this.deskLight = new THREE.PointLight(0xffc27a, 2.2, 3.4, 1.6);
-        this.deskLight.position.copy(this.lampPos);
+        this.deskLight.position.copy(this.lampPos).add(new THREE.Vector3(0.05, 0.05, 0.4));
         // the twinkle lights' warmth, and the candle and lantern by the bed
         this.twinkleLight = new THREE.PointLight(0xffc890, 0, 6.5, 1.3);
         this.twinkleLight.position.set(-0.4, F + 2.4, -0.3);
@@ -996,7 +1015,7 @@ export class Loft {
     }
 
     _flute() {
-        this.fluteUI ??= new FluteUI({ synth: this.synth(), audio: this.env.audio, onSong: (s) => this.songEffect(s), onClose: () => this._giveControls() });
+        this.fluteUI ??= new FluteUI({ synth: this.synth(), audio: this.env.audio, onSong: (s) => this.songEffect(s), onAll: () => this.encore(), onClose: () => this._giveControls() });
         return this.fluteUI;
     }
 
@@ -1008,7 +1027,10 @@ export class Loft {
             const name = this.glass.next();
             this._refreshTint();
             env.ui?.hint(`The window shimmers… ${name}`, 5000);
-        } else if (song.id === 'fireflies') this.flyUntil = this.time + 40;
+        } else if (song.id === 'fireflies') {
+            this.flyUntil = this.time + 40;
+            this.flyLong = 40;
+        }
         else if (song.id === 'lullaby') {
             this.purrUntil = this.time + 9;
             this._purr(8);
@@ -1016,6 +1038,37 @@ export class Loft {
             const s = env.sky, night = s.time < 0.25 || s.time > 0.75;
             s.setTime(night ? 0.29 : 0.84);
         }
+    }
+
+    /** How many of the loft's songs you know. */
+    known() {
+        return this.fluteUI?.known.size ?? (this._known ??= knownSongs().length);
+    }
+
+    get songs() {
+        return SONGS.length;
+    }
+
+    /** You know all five: the lights, the fireflies and the cat all join in. */
+    encore() {
+        this.danceUntil = this.time + 45;
+        this.flyUntil = this.time + 45;
+        this.flyLong = 45;
+        this.purrUntil = this.time + 9;
+        this._purr(8);
+    }
+
+    /** You have left the hut, however it was: nothing up here keeps hold of you. */
+    leave() {
+        this.fluteUI?.close();
+        this.terminal?.close();
+        this._synth?.stopSong();
+        if (this.sleep) {
+            this.sleep = null;
+            this.sleepEl.classList.remove('show');
+            this.sleepEl.style.opacity = '0';
+        }
+        if (this.busy) this._giveControls();
     }
 
     /** The window has a new picture: the light it lets in changes colour too. */
@@ -1132,8 +1185,20 @@ export class Loft {
             el = document.createElement('div');
             el.id = 'loft-sleep';
             el.className = 'loft-sleep';
-            el.innerHTML = '<p class="ls-z" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></p><p class="ls-text" aria-live="polite"></p>';
+            el.innerHTML = '<p class="ls-z" aria-hidden="true"><span>z</span><span>z</span><span>Z</span></p><p class="ls-text" aria-live="polite"></p><p class="ls-skip"></p>';
             document.body.appendChild(el);
+            el.querySelector('.ls-skip').textContent = matchMedia('(pointer: coarse)').matches ? 'tap to wake' : 'click or press Esc to wake';
+            // no need to sleep it all out
+            el.addEventListener('pointerdown', () => this.wake());
+            addEventListener('keydown', (e) => {
+                if (!this.sleep) return;
+                // asleep, the keyboard is too: nothing opens over your dreams
+                e.stopImmediatePropagation();
+                if (['Escape', ' ', 'Enter'].includes(e.key)) {
+                    e.preventDefault();
+                    this.wake();
+                }
+            }, true);
         }
         this.sleepEl = el;
         el.querySelector('.ls-text').textContent = night ? 'You snuggle under the quilt and drift off…' : 'You curl up for a little nap…';
@@ -1146,6 +1211,13 @@ export class Loft {
         };
         this.synth().playSong(SONGS.find((s) => s.id === 'lullaby'), 0.45);
         env.ui?.tooltip?.(null);
+    }
+
+    /** Woken early: the hours still go by, you just don't wait for them. */
+    wake() {
+        if (!this.sleep || this.sleep.t > 5.6) return;
+        this.sleep.t = 5.6;
+        this.synth().stopSong();
     }
 
     _sleepUpdate(dt) {
@@ -1209,7 +1281,7 @@ export class Loft {
         this.shaftUniforms.uTime.value = t;
         this.poolMat.opacity = sun * 0.38;
         this.winLight.color.copy(this.glass.tint);
-        this.winLight.intensity = (0.6 + sun * 7) * (0.25 + 0.75 * up);
+        this.winLight.intensity = (0.5 + sun * 4.8) * (0.25 + 0.75 * up);
         this.dustMat.opacity = sun * 0.8;
         if (vis && sun > 0.02) {
             const pos = this.dustPts.geometry.attributes.position;
@@ -1248,6 +1320,10 @@ export class Loft {
         col.needsUpdate = true;
         this.lightsOn = lit / this.bulbs.length;
         this.twinkleLight.intensity = this.lightsOn * 4.2 * (0.3 + 0.7 * up);
+        // the wall clock
+        const day12 = (this.env.sky?.time ?? 0) * 2 * TAU;
+        this.hands[0].rotation.z = day12;
+        this.hands[1].rotation.z = day12 * 12;
         // the lamp, the candle and the lantern by the bookcase
         const fl = 0.85 + 0.15 * Math.sin(t * 13.1) * Math.sin(t * 7.3 + 1);
         this.candleLight.intensity = (0.4 + night * 1.3) * fl * (0.3 + 0.7 * up);
@@ -1289,7 +1365,7 @@ export class Loft {
         cat.ears[1].rotation.z = 0.25 + flick * 0.3;
         cat.tail.rotation.z = 1.2 + Math.sin(t * 0.5) * 0.06 + purr * Math.sin(t * 3) * 0.08;
         // fireflies
-        const fly = t < this.flyUntil ? smoothstep(0, 3, this.flyUntil - t) * smoothstep(this.flyUntil - 40, this.flyUntil - 37, t) : 0;
+        const fly = t < this.flyUntil ? smoothstep(0, 3, this.flyUntil - t) * smoothstep(this.flyUntil - this.flyLong, this.flyUntil - this.flyLong + 3, t) : 0;
         this.flyPts.visible = fly > 0.01;
         if (this.flyPts.visible) {
             this.flyMat.opacity = fly;

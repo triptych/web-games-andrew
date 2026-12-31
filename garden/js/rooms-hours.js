@@ -6,9 +6,11 @@
 // Room-local frame: the door is at +z, the back wall at -z (see tower.js).
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { lathe } from './architecture.js';
 import { TAU, damp, clamp, lerp, rng, smoothstep } from './util.js';
 import { canvasTex, glow, motes, emissiveMat, plaqueMesh, RAINBOW, ease, textSprite } from './tower-kit.js';
+import { PENTA } from './tower-audio.js';
 
 const V3 = THREE.Vector3;
 
@@ -58,13 +60,13 @@ export function buildPrism(ctx) {
     prism.add(new THREE.Mesh(prismGeo, prismMat));
     prism.add(new THREE.LineSegments(new THREE.EdgesGeometry(prismGeo), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })));
     ctx.add(prism);
-    const core = glow(0xffffff, 1.6, 0.6);
+    const core = glow(0xffffff, 1.1, 0.4);
     core.position.copy(P);
     ctx.add(core);
     ctx.hit(prism.children[0], {
         label: 'The prism · click to turn it',
         onClick: () => {
-            turnTarget += 0.62;
+            turnTarget += 0.24;   // half a fan at a time, so no flower is skipped
             ctx.audio.prism();
             if (!told) {
                 told = true;
@@ -78,11 +80,11 @@ export function buildPrism(ctx) {
     ctx.geo('brass', new THREE.CylinderGeometry(0.16, 0.34, 0.6, 20).rotateZ(Math.PI / 2), lampX + 0.2, Y, P.z);
     ctx.geo('brass', new THREE.TorusGeometry(0.34, 0.04, 8, 24).rotateY(Math.PI / 2), lampX + 0.5, Y, P.z);
     ctx.box('iron', 0.5, 0.08, 0.08, lampX - 0.05, Y - 0.3, P.z);
-    ctx.mat('lampGlass', emissiveMat(0xffffff, 4));
+    ctx.mat('lampGlass', emissiveMat(0xfff4e0, 1.8));
     ctx.geo('lampGlass', new THREE.CircleGeometry(0.3, 24).rotateY(Math.PI / 2), lampX + 0.51, Y, P.z);
     const beamGeo = new THREE.CylinderGeometry(1, 1, 1, 10, 1, true).rotateX(Math.PI / 2).translate(0, 0, 0.5);
     const beamMat = (color, op) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const white = new THREE.Mesh(beamGeo, beamMat(0xffffff, 0.45));
+    const white = new THREE.Mesh(beamGeo, beamMat(0xffffff, 0.22));
     white.position.set(lampX + 0.5, Y, P.z);
     white.rotation.y = Math.PI / 2;
     white.scale.set(0.12, 0.12, P.x - lampX - 0.6);
@@ -110,6 +112,8 @@ export function buildPrism(ctx) {
     // glass flowers along the three walls, at the height the light travels
     const flowers = [];
     const petal = new THREE.SphereGeometry(0.16, 10, 8).scale(0.55, 1, 0.22).translate(0, 0.16, 0);
+    // six petals and a heart, one mesh to a flower
+    const bloomGeo = mergeGeometries([...Array.from({ length: 6 }, (_, k) => petal.clone().rotateZ((k / 6) * TAU)), new THREE.SphereGeometry(0.06, 10, 8)]);
     const spots = [];
     for (let x = -3.8; x <= 3.81; x += 1.27) spots.push([x, -D / 2 + 0.12, 0]);
     for (const s of [-1, 1]) for (let z = -3.2; z <= 2.6; z += 1.45) spots.push([s * (W / 2 - 0.12), z, s * Math.PI / 2 * -1]);
@@ -118,31 +122,26 @@ export function buildPrism(ctx) {
         const g = new THREE.Group();
         g.position.set(x, Y + (i % 2 ? 0.25 : -0.2), z);
         g.rotation.y = ry;
-        const head = new THREE.Group();
-        for (let k = 0; k < 6; k++) {
-            const p = new THREE.Mesh(petal, mat);
-            p.rotation.z = (k / 6) * TAU;
-            head.add(p);
-        }
-        const heart = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), mat);
-        head.add(heart);
+        const head = new THREE.Mesh(bloomGeo, mat);
         head.position.z = 0.12;
         g.add(head);
         ctx.geo('hedge', new THREE.CylinderGeometry(0.015, 0.02, 0.6, 5), x, g.position.y - 0.32, z);
         ctx.add(g);
         flowers.push({ g, head, mat, bloom: 0, color: new THREE.Color(0xffffff), at: new V3(x, g.position.y, z) });
     });
-    let turn = 0.35, turnTarget = 0.35, told = false, allBloomTold = false;
+    let turn = 0.35, turnTarget = 0.35, told = false, allBloomTold = false, best = 0;
+    const pale = new THREE.Color(0xffffff);
     ctx.light(0xfff6e8, 14, 16, 0, ceil - 0.8, 0);
     const fanLight = ctx.light(0xffffff, 0, 8, 0, Y + 0.6, P.z);
 
     const dir = new V3();
     return {
+        flowers,
         update(dt, t) {
             turn = damp(turn, turnTarget, 3, dt);
             prism.rotation.y = turn + Math.sin(t * 0.3) * 0.04;
             white.visible = lampOn;
-            core.material.opacity = lampOn ? 0.5 + 0.1 * Math.sin(t * 3) : 0.05;
+            core.material.opacity = lampOn ? 0.3 + 0.06 * Math.sin(t * 3) : 0.05;
             const base = turn * 2 + Math.PI * 0.78;
             let lit = 0;
             for (let i = 0; i < beams.length; i++) {
@@ -171,13 +170,19 @@ export function buildPrism(ctx) {
                 if (hit) {
                     f.bloom = Math.min(1, f.bloom + dt * 2.2);
                     f.color.lerp(hit.color, Math.min(1, dt * 4));
-                } else f.bloom = Math.max(0, f.bloom - dt * 0.08);
+                } else f.bloom = Math.max(allBloomTold ? 0.65 : 0, f.bloom - dt * 0.02);   // once they have all woken they stay awake
                 const k = ease.back(clamp(f.bloom, 0, 1));
-                f.head.scale.setScalar(0.25 + 0.75 * k);
+                f.head.scale.setScalar(0.42 + 0.58 * k)   // asleep they are buds, but buds you can see;
                 f.head.rotation.z = t * 0.2 * f.bloom;
                 f.mat.emissive.copy(f.color).multiplyScalar(f.bloom * 1.4);
-                f.mat.color.copy(f.color).lerp(new THREE.Color(0xffffff), 0.5);
-                if (f.bloom > 0.6) lit++;
+                f.mat.color.copy(f.color).lerp(pale, 0.5);
+                if (f.bloom > 0.4) lit++;
+            }
+            if (lit > best && told && !allBloomTold) {
+                // a note climbs for every flower woken, and halfway there is worth a word
+                if (best < flowers.length / 2 && lit >= flowers.length / 2) ctx.say(`${lit} of the ${flowers.length} glass flowers are awake. Keep turning.`, 4000);
+                best = lit;
+                ctx.audio.bell(PENTA[Math.min(PENTA.length - 1, lit)], 0, 0.03);
             }
             if (lit >= flowers.length - 1 && !allBloomTold) {
                 allBloomTold = true;
@@ -301,7 +306,7 @@ function makeClock(ctx, style, seed, size) {
     cap.position.z = 0.03;
     g.add(cap);
     ctx.add(g);
-    return { g, hh, mh, face, style, m: seed * 1.7, spin: 0 };
+    return { g, hh, mh, face, style, m: (seed * 17.3) % (12 * TAU), spin: 0 };
 }
 
 export function buildClocks(ctx) {
@@ -330,21 +335,28 @@ export function buildClocks(ctx) {
         });
     });
 
-    // the grandfather clock
+    // the grandfather clock, in mahogany
+    ctx.mat('case', new THREE.MeshStandardMaterial({ color: 0xa8623a, roughness: 0.45, map: ctx.mats.wood.map, emissive: 0x2a1206 }));
     const gz = -D / 2 + 0.4;
-    ctx.box('darkWood', 1.1, 0.3, 0.6, 0, 0.15, gz);
-    ctx.box('darkWood', 0.86, 1.9, 0.46, 0, 1.25, gz);
-    ctx.box('darkWood', 1.04, 0.95, 0.56, 0, 2.65, gz);
-    ctx.geo('darkWood', new THREE.CylinderGeometry(0.52, 0.52, 0.56, 24, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0, 3.12, gz);
-    ctx.geo('gold', new THREE.SphereGeometry(0.08, 10, 8), 0, 3.72, gz);
+    ctx.box('case', 1.1, 0.3, 0.6, 0, 0.15, gz);
+    ctx.box('case', 0.86, 1.9, 0.46, 0, 1.25, gz);
+    ctx.box('case', 1.04, 0.95, 0.56, 0, 2.65, gz);
+    ctx.geo('case', new THREE.CylinderGeometry(0.52, 0.52, 0.56, 24, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), 0, 3.12, gz);
+    ctx.geo('gold', new THREE.SphereGeometry(0.08, 10, 8), 0, 3.7, gz);
     for (const s of [-1, 1]) ctx.geo('gold', new THREE.CylinderGeometry(0.035, 0.035, 0.95, 8), s * 0.46, 2.65, gz + 0.27);
     ctx.mat('caseGlass', new THREE.MeshStandardMaterial({ color: 0x0a0808, roughness: 0.1, metalness: 0.4, transparent: true, opacity: 0.5 }));
-    ctx.box('caseGlass', 0.62, 1.5, 0.02, 0, 1.3, gz + 0.24);
+    // a dark recess for the pendulum, framed in gold (it used to swing out of sight inside the case)
+    ctx.box('black', 0.62, 1.5, 0.01, 0, 1.3, gz + 0.235);
+    ctx.box('caseGlass', 0.62, 1.5, 0.01, 0, 1.3, gz + 0.3);
+    for (const s of [-1, 1]) {
+        ctx.box('gold', 0.04, 1.58, 0.09, s * 0.33, 1.3, gz + 0.27);
+        ctx.box('gold', 0.62, 0.04, 0.09, 0, 1.3 + s * 0.77, gz + 0.27);
+    }
     ctx.collideBox(0, gz, 1.1, 0.6);
     const big = makeClock(ctx, { face: '#fbf1d8', ink: '#1a1008', rim: 0xd9b46a, nums: 'roman', name: 'The Grandfather', rate: 1 / 60 }, 96, 0.36);
     big.g.position.set(0, 2.68, gz + 0.29);
     const pend = new THREE.Group();
-    pend.position.set(0, 2.05, gz + 0.1);
+    pend.position.set(0, 2.02, gz + 0.265);
     pend.add(new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.1, 0.02).translate(0, -0.55, 0), ctx.mats.brass));
     const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.03, 24).rotateX(Math.PI / 2), ctx.mats.gold);
     bob.position.y = -1.1;
@@ -389,6 +401,7 @@ export function buildClocks(ctx) {
     house.add(cface.g);
     cface.g.position.set(0, -0.12, 0.185);
     clocks.push(cface);
+    const all = [...clocks, big];
     for (const s of [-1, 1]) {
         const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 0.22, 8), ctx.mats.bronze);
         cone.position.set(s * 0.15, -0.9, 0);
@@ -416,18 +429,25 @@ export function buildClocks(ctx) {
     ctx.light(0xffc890, 14, 14, 0, ceil - 0.6, 0);
 
     return {
+        clocks: all,
         update(dt, t) {
             if (sync > 0) sync -= dt;
             const agreeing = sync > 0 && sync < 6.9;
-            for (const c of clocks.concat(big)) {
+            for (const c of all) {
                 const rate = c.style.rate * (c.spin > 0 ? 60 : 1);
                 if (c.spin > 0) c.spin -= dt;
-                if (agreeing) c.m = damp(c.m, Math.round(c.m / TAU) * TAU, 3, dt);
-                else c.m += rate * TAU * dt;
+                if (agreeing) {
+                    // everyone goes to twelve o'clock, hour hand and all, and remembers what it thought before
+                    c.was ??= c.m;
+                    c.m = damp(c.m, Math.round(c.m / (12 * TAU)) * 12 * TAU, 3, dt);
+                } else if (c.was !== undefined) {
+                    c.m = damp(c.m, c.was, 2.5, dt);
+                    if (Math.abs(c.m - c.was) < 0.02) c.was = undefined;
+                } else c.m += rate * TAU * dt;
                 c.mh.rotation.z = -c.m;
-                c.hh.rotation.z = -c.m / 12 - (agreeing ? 0 : c.style.rate === 0 ? 1.3 : 0);
+                c.hh.rotation.z = -c.m / 12;
             }
-            pend.rotation.z = Math.sin(t * 2.6) * 0.18;
+            pend.rotation.z = Math.sin(t * 2.6) * 0.12;
             // the bird pops out and back twice
             if (cuckoo !== null) {
                 cuckoo += dt;
@@ -525,6 +545,7 @@ export function buildCabinet(ctx) {
     // the room's light doubles as the storm's flash
     const flash = ctx.light(0xffe0b0, 14, 15, 0, ceil - 0.6, 0.5);
     const warm = new THREE.Color(0xffe0b0), blue = new THREE.Color(0xd8ecff);
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;   // the lightning stays in its jar
     let strikes = 0, strikeT = 0, nextIdle = 3;
     const strike = () => {
         const p = boltGeo.attributes.position;
@@ -700,7 +721,7 @@ export function buildCabinet(ctx) {
                 strikes = 1;
                 strikeT = 0;
                 nextIdle = 4 + r() * 6;
-                audio.thunder(0.25);
+                if (ctx.here) audio.thunder(0.25);
             }
             strikeT -= dt;
             if (strikes > 0 && strikeT <= 0) {
@@ -709,8 +730,10 @@ export function buildCabinet(ctx) {
                 strikeT = 0.12 + r() * 0.15;
                 bolt.visible = true;
                 boltGlow.material.opacity = 1;
-                flash.intensity = 45;
-                flash.color.copy(blue);
+                if (!calm) {
+                    flash.intensity = 45;
+                    flash.color.copy(blue);
+                }
             }
             if (strikeT < 0.06) bolt.visible = false;
             boltGlow.material.opacity = Math.max(0, boltGlow.material.opacity - dt * 6);
@@ -751,7 +774,7 @@ export function buildCabinet(ctx) {
                 if (dx * dx + dz * dz > 1e-8) beetle.rotation.y = Math.atan2(dx, dz);
                 for (const l of legs) l.leg.rotation.x = Math.sin(t * 26 + l.ph) * 0.5;
                 keyG.rotation.y -= dt * 6;
-                if (Math.floor(t * 8) !== Math.floor((t - dt) * 8)) audio.tick();
+                if (ctx.here && Math.floor(t * 8) !== Math.floor((t - dt) * 8)) audio.tick();
                 if (walk >= 1) {
                     walk = -1;
                     beetle.position.set(xs[2], PH, PZ);

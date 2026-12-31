@@ -4,19 +4,24 @@
 // shelf fungus, hanging vines, and a pool with a thread of waterfall and a few
 // glowing fish. It is a small garden you keep: fill your can at the pool, water
 // the beds and the plants drink and grow; when one is ready to pick, pick it.
-// What you gather is counted in the corner and kept between visits, and the
-// beds go on growing (for a while) while you are away.
+// What you gather is for the old lanternwood at the back of the cave: it asks for
+// five gifts, one after another, and each gives the garden something back
+// (grotto-gifts.js). Everything is kept between visits, and a bed you watered
+// before you left goes on growing, slowly, for half an hour while you are away.
 //
 // Its own scene, drawn by the garden's composer, walked with the garden's
-// controls. The cave itself is grotto-cave.js; the plants are grotto-flora.js.
+// controls. The cave itself is grotto-cave.js; the plants are grotto-flora.js;
+// the can in your hand and the marks at the beds are grotto-hand.js.
 
 import * as THREE from 'three';
 import { NavGrid } from './nav.js';
 import { LAND, POOL, SHAFT_R, wallR, insideCave, ceilingAt, shellPoint, shellNormal, buildShell, buildBasin, buildShaft } from './grotto-cave.js';
-import { C, floraMaterial, floraUniforms, waterMaterial, waterfallMaterial, sparkMaterial, sparkPoints, beamTexture } from './grotto-kit.js';
+import { C, floraMaterial, floraUniforms, waterMaterial, waterfallMaterial, sparkMaterial, sparkPoints, beamMaterial } from './grotto-kit.js';
 import * as F from './grotto-flora.js';
 import { Acc, mat } from './forest-kit.js';
 import { GrottoAudio } from './grotto-audio.js';
+import { WateringCan, BedMarks } from './grotto-hand.js';
+import { Gifts, GIFTS, BOWL, asking } from './grotto-gifts.js';
 import { ropeMaterial } from './well.js';
 import { glowSprite } from './textures.js';
 import { rng, clamp, damp, lerp, smoothstep, store, TAU } from './util.js';
@@ -24,11 +29,16 @@ import { rng, clamp, damp, lerp, smoothstep, store, TAU } from './util.js';
 const V3 = THREE.Vector3;
 const $ = (id) => document.getElementById(id);
 const EYE = 1.65;
-export const CAN_MAX = 5;           // waterings in a full can
+export const CAN_MAX = 5;           // waterings in a full can (seven, once the tree has had its first gift)
 export const REACH = 2.7;           // how near you must stand to tend a plant
 export const WATER_TIME = 36;       // seconds one watering keeps a plant drinking
 const SLIDE_T = 4.4, CLIMB_T = 3.8;
-const OFFLINE_MAX = 30 * 60;        // the beds grow for at most this long while you are away
+const SOAK = 30 * 60;               // how long a bed with a full watering keeps sipping while you are away...
+const SIP = 1 / 12;                 // ...and how fast it grows then, once the quick first drink is gone
+const GAP = 5;                      // a frame this late (seconds) means the tab was asleep: the beds sipped meanwhile
+const DRIP_EVERY = 16;              // seconds between drops, once the dripstones run
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const num = (v, d = 0) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v) : d);
 
 /** What can be grown: how long it takes (seconds of being watered), what it yields, and how far back picking sets it. */
 export const KINDS = {
@@ -65,7 +75,7 @@ export const PLACES = [
     { id: 'landing', name: 'The Landing', sub: 'Where the rope comes down', accent: '#8affc8', x: LAND.x, z: LAND.z, r: 3.4, note: 'The rope you came down on. Click it, or press Climb the rope, to go up.' },
     { id: 'beds', name: 'The Mushroom Beds', sub: 'Glowcaps like their feet wet', accent: '#3af0c0', x: 4.2, z: 3.6, r: 5, note: 'Water what is thirsty and pick what is ready: it is all yours.' },
     { id: 'pool', name: 'The Glow Pool', sub: 'Still water with a light of its own', accent: '#6dffe0', x: POOL.x, z: POOL.z, r: 6.6, note: 'Click the pool to fill your can. It never runs dry.' },
-    { id: 'mother', name: 'The Old Lanternwood', sub: 'The oldest tree in the garden', accent: '#b48cff', x: MOTHER.x, z: MOTHER.z, r: 6.4, note: 'Nobody planted it. Its fruit are lamps that nobody picks.' },
+    { id: 'mother', name: 'The Old Lanternwood', sub: 'The oldest tree in the garden', accent: '#b48cff', x: MOTHER.x, z: MOTHER.z, r: 6.4, note: 'Nobody planted it, and it is half asleep. The stone bowl at its foot is for gifts.' },
     { id: 'lichen', name: 'The Moonlichen Wall', sub: 'Pale rosettes on every boulder', accent: '#bffff0', x: 11.2, z: 1.4, r: 5, note: 'Lichen grows a hair a day. With water, a good deal faster.' },
 ];
 
@@ -77,6 +87,8 @@ const TIER = {
 
 const SAVE_KEY = 'wellGarden';
 const DRY_SOIL = C('#4a3a2e'), WET_SOIL = C('#1a120e');
+
+const POOL_FOCUS = { type: 'pool' }, TREE_FOCUS = { type: 'tree' }, ROPE_FOCUS = { type: 'rope' };
 
 export class Grotto {
     /** @param {object} env { renderer, audio (AudioEngine), ui, quality } */
@@ -119,6 +131,11 @@ export class Grotto {
         this._plots();
         this._particles();
         this._ring();
+        this.gifts = new Gifts(this.scene, this.matStatic);
+        this.can = new WateringCan(this.scene);
+        this.marks = new BedMarks(this.scene, this.plots.length + 1);
+        this.plots.forEach((p, i) => this.marks.tint(i, C(p.K.accent)));
+        this.marks.tint(this.plots.length, C('#ffcf70'));
         this._dom();
 
         const self = this;
@@ -132,6 +149,17 @@ export class Grotto {
             onArrive: (r) => r?.then?.(),
         };
         this.world.nav = new NavGrid(this.world, 22);
+        // Enter tends whatever is in front of you
+        addEventListener('keydown', (e) => {
+            if (e.key !== 'Enter' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !this.inside || this.state !== 'free' || !this.controls.enabled) return;
+            const ui = env.ui;
+            if (ui?.open || ui?.cardGame || e.target.closest?.('button, a, input, textarea, select, summary, [contenteditable]')) return;
+            if (this.useFocus()) e.preventDefault();
+        });
+        // (saved as the tab is hidden, not as it closes: a hidden tab's clock has stopped, and the time since counts as away)
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && this.inside) this._store();
+        });
         // beside the rope, turned a little to take in the garden (the rope itself would fill the view)
         this.spawn = { x: LAND.x + 1.25, z: LAND.z + 1.0, yaw: 0.3 };
         this._load();
@@ -183,7 +211,7 @@ export class Grotto {
         this.shaftLight.position.set(LAND.x, top - 1.5, LAND.z);
         // a column of daylight from the mouth down to the floor
         const H = top;
-        this.beamMat = new THREE.MeshBasicMaterial({ map: beamTexture(), color: 0xcfeeff, transparent: true, opacity: 0.2, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+        this.beamMat = beamMaterial();
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(SHAFT_R * 0.95, 2.7, H - 1.0, 24, 1, true), this.beamMat);
         beam.position.set(LAND.x, (H - 1.0) / 2, LAND.z);
         this.scene.add(beam);
@@ -254,13 +282,31 @@ export class Grotto {
         }
         this.poolMesh = new THREE.Mesh(acc.build(), this.matStatic);
         this.scene.add(this.poolMesh);
-        // the waterfall: a ribbon of light falling from the ledge into the pool
+        // the waterfall: a ribbon of light that comes over the ledge and falls clear of the rocks into the pool
         this.fallMat = waterfallMaterial();
-        const fall = new THREE.Mesh(new THREE.PlaneGeometry(0.75, FALL.h, 1, 1), this.fallMat);
-        fall.position.set(FALL.x + 0.1, POOL.y + FALL.h / 2, FALL.z);
-        fall.rotation.y = Math.PI / 2;
+        const ray = new THREE.Raycaster(), west = new V3(-1, 0, 0);
+        const face = (y) => Math.max(...[-0.35, -0.12, 0.12, 0.35].map((dz) => {
+            ray.set(new V3(POOL.x, y, FALL.z + dz), west);
+            return ray.intersectObject(this.poolMesh, false)[0]?.point.x ?? -Infinity;
+        }));
+        ray.set(new V3(FALL.x - 0.6, 6, FALL.z), new V3(0, -1, 0));
+        const top = (ray.intersectObject(this.poolMesh, false)[0]?.point.y ?? FALL.h) - 0.02;
+        const N = 12;
+        const fallGeo = new THREE.PlaneGeometry(0.95, 1, 1, N);
+        const fp = fallGeo.attributes.position;
+        let fx = FALL.x - 0.6;
+        for (let j = 0; j <= N; j++) {
+            const y = lerp(top, POOL.y, j / N);
+            fx = Math.max(fx + 0.16 * (1 - j / N) + 0.015, face(y) + 0.07);
+            for (const i of [j * 2, j * 2 + 1]) {
+                const w = fp.getX(i);
+                fp.setXYZ(i, fx, y, FALL.z - w);
+            }
+        }
+        const fall = this.fall = new THREE.Mesh(fallGeo, this.fallMat);
+        fall.renderOrder = 3;
         this.scene.add(fall);
-        this.fallAt = { x: FALL.x + 0.5, z: FALL.z };
+        this.fallAt = { x: fx + 0.05, z: FALL.z };
         // a few glowing fish
         this.fish = [];
         const fishMat = [new THREE.MeshBasicMaterial({ color: 0xffb070 }), new THREE.MeshBasicMaterial({ color: 0xfff2d0 }), new THREE.MeshBasicMaterial({ color: 0x9affc8 })];
@@ -284,7 +330,9 @@ export class Grotto {
         const acc = new Acc();
         const o = { height: 3.6, girth: 2.7, boughs: 7, spread: 2.2, crown: 1.9, roots: 7, fruits: 2, glow: 0.55, leaf: ['#3a6fe0', '#6a4fe0', '#2fb9c8', '#8a5ff0'] };
         F.lanternTree(acc, rnd, MOTHER.x, MOTHER.z, 1.55, o);
-        this.matMother = floraMaterial(floraUniforms(this.uni, 1));
+        this.motherUni = floraUniforms(this.uni, 0.6);
+        this.matMother = floraMaterial(this.motherUni);
+        this.treePerk = 0;
         this.mother = new THREE.Mesh(acc.build(), this.matMother);
         this.scene.add(this.mother);
         const lanterns = new Acc();
@@ -297,9 +345,18 @@ export class Grotto {
             F.hangingVine(vines, rnd, MOTHER.x + Math.cos(a) * d, 4.6 + rnd.range(0, 0.9), MOTHER.z + Math.sin(a) * d, rnd.range(1.4, 3.2), rnd.pick(['violet', 'blue', 'teal']));
         }
         this.scene.add(new THREE.Mesh(vines.build(), this.matMother));
-        this.cols.push({ x: MOTHER.x, z: MOTHER.z, r: 1.35 });
-        this.occupied.push({ x: MOTHER.x, z: MOTHER.z, r: 3.3 });
-        this.sources.push({ pos: new V3(MOTHER.x + 1.5, 1.6, MOTHER.z + 2.2), color: new THREE.Color(0x9a78ff), power: 4.2, id: 'mother' });
+        this.cols.push({ x: MOTHER.x, z: MOTHER.z, r: 1.35 }, { x: BOWL.x, z: BOWL.z, r: BOWL.r });
+        this.occupied.push({ x: MOTHER.x, z: MOTHER.z, r: 3.3 }, { x: BOWL.x, z: BOWL.z, r: 1.6 });
+        this.motherLight = { pos: new V3(MOTHER.x + 1.5, 1.6, MOTHER.z + 2.2), color: new THREE.Color(0x9a78ff), power: 4.2, id: 'mother' };
+        this.sources.push(this.motherLight);
+        // the pointer's targets: the trunk, and the bowl for gifts at its foot
+        for (const [x, z, rad, h] of [[MOTHER.x, MOTHER.z, 0.95, 3.2], [BOWL.x, BOWL.z, 0.62, 1.15]]) {
+            const hit = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, h, 8), new THREE.MeshBasicMaterial({ visible: false }));
+            hit.position.set(x, h / 2, z);
+            hit.userData.tree = true;
+            this.hits.push(hit);
+            this.scene.add(hit);
+        }
     }
 
     /** Wild things that only decorate: mushrooms round the walls, ferns, boulders, shelves, lichen, drips and vines. */
@@ -328,7 +385,9 @@ export class Grotto {
         }
         for (let i = 0; i < Math.round(8 * k); i++) {
             const p = edge(1.6);
-            if (p) F.mushroom(acc, rnd, p.x, p.z, rnd.range(0.7, 1.1), rnd.pick(['teal', 'violet', 'blue', 'pink']), { tall: rnd.range(1.3, 2) });
+            if (!p) continue;
+            F.mushroom(acc, rnd, p.x, p.z, rnd.range(0.7, 1.1), rnd.pick(['teal', 'violet', 'blue', 'pink']), { tall: rnd.range(1.3, 2) });
+            this.cols.push({ x: p.x, z: p.z, r: 0.28 });
         }
         // ferns
         for (let i = 0; i < Math.round(28 * k); i++) {
@@ -351,7 +410,10 @@ export class Grotto {
         }
         for (let i = 0; i < Math.round(16 * k); i++) {
             const p = edge(0.9);
-            if (p) F.stalagmite(acc, rnd, p.x, p.z, rnd.range(0.15, 0.45), rnd.range(0.6, 2.1));
+            if (!p) continue;
+            const rad = rnd.range(0.15, 0.45);
+            F.stalagmite(acc, rnd, p.x, p.z, rad, rnd.range(0.6, 2.1));
+            if (rad > 0.22) this.cols.push({ x: p.x, z: p.z, r: rad * 0.8 });
         }
         // the walls: shelf fungus, lichen, and the dome: drips, vines, lichen
         const p = new V3(), n = new V3();
@@ -554,24 +616,64 @@ export class Grotto {
     // ------------------------------------------------------------ the HUD
 
     _dom() {
-        this.dom = { root: $('well-hud'), pips: $('well-pips'), home: $('well-home'), n: {} };
+        this.dom = { root: $('well-hud'), pips: $('well-pips'), home: $('well-home'), wish: $('well-wish'), wishLabel: $('well-wish-label'), wishNeed: $('well-wish-need'), n: {} };
         for (const k of KIND_KEYS) this.dom.n[k] = $(`well-n-${k}`);
         this.dom.home?.addEventListener('click', () => {
             this.env.audio?.click();
             this.climb();
         });
-        if (this.dom.pips && !this.dom.pips.children.length) {
-            for (let i = 0; i < CAN_MAX; i++) this.dom.pips.append(document.createElement('i'));
-        }
+        this.dom.wish?.addEventListener('click', () => {
+            this.env.audio?.click();
+            this.toTree();
+        });
+    }
+
+    // what the tree's gifts have changed
+    get canMax() {
+        return this.save?.woken > 0 ? 7 : CAN_MAX;
+    }
+
+    get waterTime() {
+        return this.save.woken > 1 ? WATER_TIME * 1.5 : WATER_TIME;
+    }
+
+    get drips() {
+        return this.save.woken > 3;
+    }
+
+    /** What the old tree asks for now, how much of it you have, and whether that is enough. */
+    wish() {
+        const w = asking(this.save.woken, this.save.lanterns);
+        const needs = Object.entries(w.need).map(([k, n]) => ({ k, n, have: Math.min(n, this.save.bag[k]) }));
+        return { ...w, needs, ready: needs.every((q) => q.have >= q.n) };
     }
 
     _hud() {
         const d = this.dom;
         if (!d.root) return;
         for (const k of KIND_KEYS) if (d.n[k]) d.n[k].textContent = String(this.save.bag[k]);
+        const w = this.wish();
+        if (d.wishNeed) {
+            const key = w.needs.map((q) => `${q.k}${q.have}/${q.n}`).join() + w.wish;
+            if (key !== this.wishKey) {
+                this.wishKey = key;
+                d.wishNeed.replaceChildren(...w.needs.map((q) => {
+                    const el = document.createElement('span');
+                    el.className = q.have >= q.n ? 'wh-need got' : 'wh-need';
+                    el.textContent = `${KINDS[q.k].icon} ${q.have}/${q.n}`;
+                    el.title = KINDS[q.k].plural;
+                    return el;
+                }));
+                d.wishLabel.textContent = w.ready ? 'Take it to the tree' : w.wish ? 'The tree asks for' : 'Next lantern';
+                d.wish.classList.toggle('ready', w.ready);
+                d.wish.setAttribute('aria-label', `${w.ready ? 'You have what the old tree asks for' : 'The old tree asks for'}: ${w.needs.map((q) => `${q.have} of ${q.n} ${KINDS[q.k].plural}`).join(', ')}. Walk to the tree.`);
+            }
+        }
         if (d.pips) {
+            while (d.pips.children.length < this.canMax) d.pips.append(document.createElement('i'));
+            while (d.pips.children.length > this.canMax) d.pips.lastChild.remove();
             [...d.pips.children].forEach((el, i) => el.classList.toggle('on', i < this.save.can));
-            d.pips.setAttribute('aria-label', `Watering can: ${this.save.can} of ${CAN_MAX}`);
+            d.pips.setAttribute('aria-label', `Watering can: ${this.save.can} of ${this.canMax}`);
         }
     }
 
@@ -593,40 +695,65 @@ export class Grotto {
     // ------------------------------------------------------------ saving
 
     _load() {
-        const s = store.get(SAVE_KEY, null);
-        this.save = {
+        // (with no storage to read, as in some private windows, this visit's garden is kept in memory)
+        const s = store.get(SAVE_KEY, null) ?? this.save;
+        const save = {
             t: Date.now(),
             can: CAN_MAX,
             bag: Object.fromEntries(KIND_KEYS.map((k) => [k, 0])),
             total: 0,
             log: {},
             plots: null,
+            woken: 0,           // gifts the tree has had
+            lanterns: 0,        // and lanterns sent up to the dome since
         };
+        const count = (v) => Math.max(0, Math.floor(num(v)));
+        this.save = save;
         if (s && typeof s === 'object') {
-            this.save.t = Number(s.t) || Date.now();
-            this.save.can = clamp(Math.round(Number(s.can) || 0), 0, CAN_MAX);
-            for (const k of KIND_KEYS) this.save.bag[k] = Math.max(0, Math.floor(Number(s.bag?.[k]) || 0));
-            this.save.total = Math.max(0, Math.floor(Number(s.total) || 0));
-            this.save.log = s.log && typeof s.log === 'object' ? s.log : {};
-            if (Array.isArray(s.plots) && s.plots.length === this.plots.length) {
+            save.t = num(s.t, save.t);
+            save.woken = Math.min(GIFTS.length, count(s.woken));
+            save.lanterns = count(s.lanterns);
+            save.can = clamp(Math.round(num(s.can, CAN_MAX)), 0, this.canMax);
+            for (const k of KIND_KEYS) save.bag[k] = count(s.bag?.[k]);
+            save.total = count(s.total);
+            if (s.log && typeof s.log === 'object' && !Array.isArray(s.log)) save.log = s.log;
+            // bed by bed, so a save with more or fewer beds than there are now still keeps what it can
+            if (Array.isArray(s.plots)) {
                 this.plots.forEach((p, i) => {
-                    p.g = clamp(Number(s.plots[i]?.g) || 0, 0, 1);
-                    p.water = clamp(Number(s.plots[i]?.w) || 0, 0, 1);
+                    if (!s.plots[i]) return;
+                    p.g = clamp(num(s.plots[i].g), 0, 1);
+                    p.water = clamp(num(s.plots[i].w), 0, 1);
                 });
             }
         }
-        // the beds went on growing while you were away, as long as they had water
-        const away = clamp((Date.now() - this.save.t) / 1000, 0, OFFLINE_MAX);
-        for (const p of this.plots) {
-            if (p.g < 1 && away > 0) {
-                const drink = Math.min(away, p.water * WATER_TIME);
-                p.g = Math.min(1, p.g + drink / p.K.grow);
-            }
-            p.water = Math.max(0, p.water - away / WATER_TIME);
-            p.ripe = p.g >= 1;
-            this._showPlot(p, 0, true);
-        }
+        for (const p of this.plots) p.ripe = p.g >= 1;
+        // the beds went on growing while you were away. (A clock put back since then counts as no time at all.)
+        this.awayRipe = this._pass((Date.now() - save.t) / 1000);
+        this.lastNow = Date.now();
+        for (const p of this.plots) this._showPlot(p, 0, true);
+        this.gifts.show(save.woken, save.lanterns);
+        this.motherUni.uVital.value = this._treeVital();
         this._hud();
+    }
+
+    /**
+     * Time passes with nobody here. A watered bed takes its quick drink, then sips what soaked in: a full
+     * watering lasts it half an hour, which is enough to bring anything on to ripe. A dry bed waits (unless
+     * the dripstones run: they see to every bed). Returns how many came ready.
+     */
+    _pass(away) {
+        if (!(away > 0)) return 0;
+        let n = 0;
+        for (const p of this.plots) {
+            if (p.g < 1) {
+                const quick = Math.min(away, p.water * this.waterTime);
+                const sip = Math.max(0, Math.min(away, SOAK * (this.drips ? 1 : p.water)) - quick);
+                p.g = Math.min(1, p.g + (quick + sip * SIP) / p.K.grow);
+                if (p.g >= 1) p.ripe = true, n++;
+            }
+            p.water = Math.max(0, p.water - away / this.waterTime);
+        }
+        return n;
     }
 
     _store() {
@@ -657,7 +784,11 @@ export class Grotto {
         document.body.classList.add('in-well');
         this._hud();
         this.sound?.start();
-        this.sound?.slide(SLIDE_T);
+        if (calm.matches) this.sT = SLIDE_T;    // (no plunge down the shaft: straight to the landing)
+        else this.sound?.slide(SLIDE_T);
+        this.uni.uSway.value = calm.matches ? 0 : 1;
+        this.drop = null;
+        this.giftT = 0;
         this._slideCamera(0);
     }
 
@@ -670,6 +801,11 @@ export class Grotto {
         if (this.dom.root) this.dom.root.hidden = true;
         document.body.classList.remove('in-well');
         this.sound?.stop();
+        this.can.group.visible = false;
+        this.can.up = 0;
+        this.can.pourT = this.can.dipT = 0;
+        this.pouring = null;
+        clearTimeout(this.sayTimer);
         if (this.controls) this.controls.enabled = true;
         for (const el of document.querySelectorAll('.well-pop')) el.remove();
         this.hover = null;
@@ -711,8 +847,23 @@ export class Grotto {
         this._found('landing', true);
         if (!this.save.log.intro) {
             this.save.log.intro = 1;
-            setTimeout(() => this.inside && this.env.ui?.hint(`Fill your can at the pool, water what is thirsty, and pick what is ready · ${matchMedia('(pointer: coarse)').matches ? 'tap' : 'click'} anything that glows · the rope behind you leads home`, 12000), 1800);
+            this.save.log.gifts = 1;
+            const touch = matchMedia('(pointer: coarse)').matches;
+            this._say(`Water the beds with a drop over them, pick the ones that sparkle, and take what the old tree asks for to its stone bowl · ${touch ? 'tap' : 'click'} anything that glows${touch ? '' : ', or press Enter beside it'}`, 13000, 1800);
+        } else if (this.awayRipe > 0) {
+            this._say(`While you were away, ${this.awayRipe === 1 ? 'a bed' : `${this.awayRipe} beds`} came ready to pick`, 6000, 1500);
+        } else if (!this.save.log.gifts) {
+            this.save.log.gifts = 1;
+            this._say('The old lanternwood at the back is stirring · it has a stone bowl at its foot, and it would like some of what you have picked', 9000, 1500);
         }
+    }
+
+    /** A hint, now or in a while, if you are still here by then. */
+    _say(text, ms, wait = 0) {
+        clearTimeout(this.sayTimer);
+        if (matchMedia('(pointer: coarse)').matches) text = text.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap');
+        if (!wait) return this.env.ui?.hint(text, ms);
+        this.sayTimer = setTimeout(() => this.inside && this.state === 'free' && this.env.ui?.hint(text, ms), wait);
     }
 
     /** Up the rope: walk to it first if you are away, then rise to the light. */
@@ -731,8 +882,9 @@ export class Grotto {
         c.enabled = false;
         c.route = null;
         this.climbFrom = { y: this.camera.position.y, x: this.camera.position.x, z: this.camera.position.z, pitch: c.pitch, yaw: c.yaw };
-        this.exited = false;
-        this.sound?.slide(CLIMB_T);
+        this.exitT = 0;
+        if (calm.matches) this.cT = CLIMB_T;
+        else this.sound?.slide(CLIMB_T);
     }
 
     _climbCamera(dt) {
@@ -748,8 +900,9 @@ export class Grotto {
         cam.position.set(x, y, z);
         let dyaw = ((0 - f.yaw + Math.PI * 3) % TAU) - Math.PI;
         cam.rotation.set(lerp(f.pitch, 1.1, smoothstep(0.05, 0.6, k)), f.yaw + dyaw * a, 0, 'YXZ');
-        if (k > 0.9 && !this.exited) {
-            this.exited = true;
+        // (asked again if nothing came of it, so a door that was busy just then can't leave you hanging here)
+        if (k > 0.9 && this.clock >= this.exitT) {
+            this.exitT = this.clock + 2;
             this.onExit?.();
         }
     }
@@ -797,7 +950,7 @@ export class Grotto {
     _tickPlot(p, dt) {
         p.perk = Math.max(0, p.perk - dt * 1.4);
         if (p.water > 0) {
-            p.water = Math.max(0, p.water - dt / WATER_TIME);
+            p.water = Math.max(0, p.water - dt / this.waterTime);
             if (!p.ripe) {
                 p.g = Math.min(1, p.g + dt / p.K.grow);
                 if (p.g >= 1) this._ripen(p);
@@ -823,18 +976,24 @@ export class Grotto {
             this._spark(p.x, 0.5, p.z, Math.cos(a) * v, 0.8 + Math.random() * 1.2, Math.sin(a) * v, p.K.accent, 7, 1.2, -1.5);
         }
         this.sound?.drink();
-        if (Math.hypot(this.controls.pos.x - p.x, this.controls.pos.z - p.z) < 10) this.env.ui?.hint(`A ${p.K.name} is ready to pick`, 3500);
+        // (said the first few times; after that the chime and the sparkle over the bed are enough)
+        const log = this.save.log;
+        if ((log.ripeHints ?? 0) < 3 && Math.hypot(this.controls.pos.x - p.x, this.controls.pos.z - p.z) < 10) {
+            log.ripeHints = (log.ripeHints ?? 0) + 1;
+            this.env.ui?.hint(`${p.K.plural} are ready to pick`, 3500);
+        }
         this._store();
     }
 
     /** Dip the can in the pool. */
     fillCan() {
         const s = this.save;
-        if (s.can >= CAN_MAX) {
+        if (s.can >= this.canMax) {
             this.env.ui?.hint('Your can is full already', 2200);
             return;
         }
-        s.can = CAN_MAX;
+        s.can = this.canMax;
+        this.can.dip();
         this.sound?.fill();
         const c = this.controls.pos;
         const a = Math.atan2(c.x - POOL.x, c.z - POOL.z);
@@ -849,35 +1008,144 @@ export class Grotto {
     waterPlot(p) {
         const s = this.save;
         if (p.ripe) return this.harvest(p);
-        if (s.can <= 0) {
-            this.env.ui?.hint('Your can is empty · fill it at the pool', 3200);
-            return;
-        }
+        if (!this._canWater(p)) return;
         s.can--;
         p.water = 1;
         p.perk = 1;
         this.sound?.pour();
-        // a spray from where the can is held, in an arc down on to the plant
-        const c = this.controls.pos;
-        const fx = c.x + Math.sin(this.controls.yaw + 0.4) * -0.5, fz = c.z + Math.cos(this.controls.yaw + 0.4) * -0.5;
-        for (let i = 0; i < 24; i++) {
-            const T = 0.38 + Math.random() * 0.16;
-            const tx = p.x + (Math.random() - 0.5) * p.R * 0.9, tz = p.z + (Math.random() - 0.5) * p.R * 0.9, ty = 0.2;
-            const sy = 1.1 + Math.random() * 0.2;
-            const vx = (tx - fx) / T, vz = (tz - fz) / T, vy = (ty - sy + 0.5 * 9 * T * T) / T;
-            this._spark(fx, sy, fz, vx, vy, vz, '#aef0ff', 5, T + 0.05, -9);
-        }
-        for (let i = 0; i < 6; i++) setTimeout(() => this.inside && this._spark(p.x + (Math.random() - 0.5), 0.15, p.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.4, 0.5, (Math.random() - 0.5) * 0.4, '#8affc8', 5, 0.7, -1), 420 + i * 40);
-        setTimeout(() => this.inside && this.sound?.drink(), 480);
+        // the can tips over the bed, and the water falls from its rose (see _pourStream)
+        this.can.pour();
+        this.pouring = p;
+        for (let i = 0; i < 6; i++) setTimeout(() => this.inside && this._spark(p.x + (Math.random() - 0.5), 0.15, p.z + (Math.random() - 0.5), (Math.random() - 0.5) * 0.4, 0.5, (Math.random() - 0.5) * 0.4, '#8affc8', 5, 0.7, -1), 620 + i * 40);
+        setTimeout(() => this.inside && this.sound?.drink(), 680);
         this._hud();
         this._store();
+    }
+
+    /** Would water do this bed any good, and have you any? Says so if not. */
+    _canWater(p) {
+        if (this.save.can <= 0) {
+            this.env.ui?.hint('Your can is empty · fill it at the pool', 3200);
+            return false;
+        }
+        if (p.water > 0.66) {
+            this.env.ui?.hint(`It has plenty to drink for now · ${Math.floor(p.g * 100)}% grown`, 2200);
+            return false;
+        }
+        return true;
+    }
+
+    /** The water itself, while the can is tipped: drops from the rose, in arcs down on to the bed. */
+    _pourStream(dt, tilt) {
+        const p = this.pouring;
+        if (!p) return;
+        if (this.can.pourT <= 0) {
+            this.pouring = null;
+            return;
+        }
+        if (tilt < 0.7) return;
+        const from = this.can.tip;
+        this.pourN = (this.pourN ?? 0) + Math.min(dt, 0.1) * 60;
+        for (; this.pourN >= 1; this.pourN--) {
+            const T = 0.34 + Math.random() * 0.14, G = 9;
+            const tx = p.x + (Math.random() - 0.5) * p.R * 1.1, tz = p.z + (Math.random() - 0.5) * p.R * 1.1;
+            this._spark(from.x, from.y, from.z, (tx - from.x) / T, (0.2 - from.y + 0.5 * G * T * T) / T, (tz - from.z) / T, '#aef0ff', 5, T + 0.04, -G);
+        }
+    }
+
+    // ------------------------------------------------------------ the old tree and its gifts
+
+    _treeVital() {
+        return 0.55 + 0.13 * this.save.woken;
+    }
+
+    /** Over to the bowl, to give what is asked for if you have it. */
+    toTree() {
+        if (this.state !== 'free') return;
+        this._goThen(BOWL.x, BOWL.z, 1.45, BOWL.reach, () => this.offer());
+    }
+
+    /** Lay what the tree asks for in the bowl; or hear what is still missing. */
+    offer() {
+        if (this.giftT > 0) return;
+        const s = this.save, w = this.wish();
+        if (!w.ready) {
+            const short = w.needs.filter((q) => q.have < q.n).map((q) => `${q.n - q.have} more ${q.n - q.have === 1 ? KINDS[q.k].name : KINDS[q.k].plural}`);
+            this._say(w.wish ? `The old lanternwood would like ${short.join(' and ')}` : `Another lantern for the dome takes ${short.join(' and ')}`, 5000);
+            return;
+        }
+        // from your hands into the bowl
+        const c = this.controls.pos;
+        const fx = c.x - Math.sin(this.controls.yaw) * 0.5, fz = c.z - Math.cos(this.controls.yaw) * 0.5;
+        for (const q of w.needs) {
+            s.bag[q.k] -= q.n;
+            for (let i = 0; i < 7; i++) {
+                const T = 0.55 + Math.random() * 0.35;
+                this._spark(fx, 1.2, fz, (BOWL.x - fx) / T + (Math.random() - 0.5) * 0.3, (0.85 - 1.2 + 2.5 * T * T) / T, (BOWL.z - fz) / T + (Math.random() - 0.5) * 0.3, KINDS[q.k].accent, 10, T, -5);
+            }
+        }
+        this.giftT = 2.4;
+        this.giftStage = 0;
+        this.gift = w;
+        if (w.wish) s.woken++;
+        else s.lanterns++;
+        this.sound?.gift(w.wish);
+        this._hud();
+        this._store();
+    }
+
+    /** What follows a gift: light runs up the tree, and the garden is changed. */
+    _giving(dt) {
+        if (this.giftT <= 0) return;
+        this.giftT -= dt;
+        if (this.giftStage || this.giftT > 1.6) return;
+        this.giftStage = 1;
+        const s = this.save, w = this.gift;
+        this.treePerk = 1;
+        for (let i = 0; i < 40; i++) {
+            const a = Math.random() * TAU, d = 0.5 + Math.random() * 2.2;
+            this._spark(MOTHER.x + Math.cos(a) * d, 0.4 + Math.random() * 3.4, MOTHER.z + Math.sin(a) * d, Math.cos(a) * 0.4, 1 + Math.random() * 1.6, Math.sin(a) * 0.4, i % 3 ? '#ffd98a' : '#b48cff', 9, 1.6 + Math.random(), -0.6);
+        }
+        if (w.wish) {
+            this.gifts.show(s.woken, s.lanterns);
+            this.env.ui?.zone(w.title, w.sub, '#ffcf70');
+            this._say(w.note, 9000);
+        } else {
+            this.gifts.launch(s.lanterns);
+            this.env.ui?.zone('A Lantern for the Dome', s.lanterns === 1 ? 'The first of them' : `${s.lanterns} hang there now`, '#ffcf70');
+        }
+        this._hud();
+    }
+
+    /** Once the dripstones run, a drop finds a dry bed every so often. */
+    _drips(dt) {
+        if (this.drop) {
+            this.drop.t -= dt;
+            if (this.drop.t > 0) return;
+            const p = this.drop.p;
+            this.drop = null;
+            if (!p.ripe) p.water = Math.max(p.water, 0.8);
+            p.perk = 1;
+            for (let i = 0; i < 9; i++) this._spark(p.x, 0.35, p.z, (Math.random() - 0.5) * 1.6, 1 + Math.random(), (Math.random() - 0.5) * 1.6, '#aef0ff', 6, 0.6, -5);
+            this.sound?.drink();
+            return;
+        }
+        if (!this.drips) return;
+        this.dripT = (this.dripT ?? DRIP_EVERY) - dt;
+        if (this.dripT > 0) return;
+        this.dripT = DRIP_EVERY;
+        const dry = this.plots.filter((p) => !p.ripe && p.water <= 0);
+        if (!dry.length) return;
+        const p = dry[Math.floor(Math.random() * dry.length)];
+        this.drop = { p, t: 1.15 };
+        for (let i = 0; i < 4; i++) this._spark(p.x, 6.4 + i * 0.12, p.z, 0, 0, 0, '#aef0ff', 12 - i * 2, 1.15, -9);
     }
 
     /** Pick what is ready. */
     harvest(p) {
         if (!p.ripe) return;
         const K = p.K;
-        const n = K.yield[0] + Math.floor(Math.random() * (K.yield[1] - K.yield[0] + 1));
+        const n = K.yield[0] + Math.floor(Math.random() * (K.yield[1] - K.yield[0] + 1)) + (this.save.woken > 2 ? 1 : 0);
         const s = this.save;
         s.bag[p.kind] += n;
         s.total += n;
@@ -891,10 +1159,17 @@ export class Grotto {
             this._spark(p.x, y * 0.7, p.z, Math.cos(a) * v, 0.6 + Math.random() * 1.6, Math.sin(a) * v, K.accent, 7, 1.1, -2);
         }
         this._pop(p.x, y + 0.3, p.z, `+${n} ${n === 1 ? K.name : K.plural} ${K.icon}`, K.accent);
-        if (!s.log['got-' + p.kind]) {
+        const first = !s.log['got-' + p.kind];
+        if (first) {
             s.log['got-' + p.kind] = 1;
-            this.env.ui?.hint(`Your first ${K.name}! ${K.blurb}`, 7000);
+            this._say(`Your first ${K.name}! ${K.blurb}`, 7000);
             this.env.audio?.sparkle();
+        }
+        // told once for each thing the tree asks for
+        const round = s.woken + s.lanterns;
+        if (this.toldReady !== round && this.wish().ready) {
+            this.toldReady = round;
+            this._say('You have what the old lanternwood asks for · take it to the stone bowl at its foot', 7000, first ? 4500 : 900);
         }
         this._hud();
         this._store();
@@ -910,7 +1185,7 @@ export class Grotto {
         this.save.log[id] = 1;
         if (!quiet) this.env.ui?.zone(pl.name, pl.sub, pl.accent);
         if (first && id !== 'landing') {
-            this.env.ui?.hint(`Found: ${pl.name}. ${pl.note}`, 7000);
+            this._say(`Found: ${pl.name}. ${pl.note}`, 7000);
             this.env.audio?.sparkle();
         }
     }
@@ -925,6 +1200,13 @@ export class Grotto {
     update(dt, t, camera, sky) {
         if (!this.inside) return;
         this.camera = camera;
+        // no frame for a while: the tab was asleep, so the beds sipped as they do when you are away
+        const now = Date.now(), gap = (now - this.lastNow) / 1000;
+        this.lastNow = now;
+        if (gap > GAP) {
+            const n = this._pass(gap);
+            if (n) this._say(`While you were away, ${n === 1 ? 'a bed' : `${n} beds`} came ready to pick`, 6000, 600);
+        }
         dt = Math.min(dt, 0.1);
         this.clock += dt;
         const clock = this.clock;
@@ -945,8 +1227,8 @@ export class Grotto {
         this.shaftLight.color.set(0xfff0d0).lerp(C('#4a66c8'), night);
         this.shaftLight.intensity = 1.5 + 5.5 * day;
         this.shaftGlow.material.opacity = 0.25 + 0.6 * day;
-        this.beamMat.opacity = 0.07 + 0.2 * day;
-        this.beamMat.color.set(0xcfeeff).lerp(C('#4466aa'), night);
+        this.beamMat.uniforms.uOpacity.value = 0.05 + 0.13 * day;
+        this.beamMat.uniforms.uColor.value.set(0xcfeeff).lerp(C('#4466aa'), night);
         this.dustMat.uniforms.uTwinkle.value = 0.6;
 
         // the pool
@@ -972,6 +1254,21 @@ export class Grotto {
             p.light.power = (p.ripe ? 4.6 : 2.2 + 1.4 * smoothstep(0, 0.2, p.water)) * (0.7 + 0.3 * p.vital);
         }
         this.ripeCount = ripe;
+        this._giving(dt);
+        this._drips(dt);
+        this.gifts.update(dt, clock, this.plots);
+        this.treePerk = Math.max(0, this.treePerk - dt * 0.35);
+        this.motherUni.uVital.value = damp(this.motherUni.uVital.value, this._treeVital() + this.treePerk * 0.5, 2, dt);
+        this.motherLight.power = 3 + 0.8 * this.save.woken + 4 * this.treePerk;
+        // in flower, it lets a petal fall now and then
+        if (this.save.woken >= GIFTS.length && !calm.matches) {
+            this.petalT = (this.petalT ?? 0) - dt;
+            if (this.petalT <= 0) {
+                this.petalT = 0.45;
+                const a = Math.random() * TAU, d = 1 + Math.random() * 3.4;
+                this._spark(MOTHER.x + Math.cos(a) * d, 4.6, MOTHER.z + Math.sin(a) * d, (Math.random() - 0.5) * 0.4, -0.55, (Math.random() - 0.5) * 0.4, Math.random() < 0.5 ? '#ff9ae6' : '#ffe0a0', 9, 7.5, 0);
+            }
+        }
         this._lamps(dt);
         this._updateSparks(dt);
 
@@ -981,20 +1278,24 @@ export class Grotto {
         const dripped = this.sound?.update(Math.max(water, 0.5 * (1 - smoothstep(1, 7, Math.hypot(p.x - this.fallAt.x, p.z - this.fallAt.z)))), ripe);
         if (dripped) this.water.userData.ripple(POOL.x + (Math.random() - 0.5) * POOL.r, POOL.z + (Math.random() - 0.5) * POOL.r, clock, 0.5);
 
-        // hover ring
-        const h = this.hover;
-        if (h?.type === 'plot' && this.state === 'free') {
-            const pl = h.plot;
-            this.ringMesh.visible = true;
-            this.ringMesh.position.set(pl.x, 0.07, pl.z);
-            this.ringMesh.scale.setScalar(pl.R + 0.25 + Math.sin(clock * 4) * 0.03);
-            this.ringMat.color.set(pl.K.accent);
-        } else if (h?.type === 'pool' && this.state === 'free') {
-            this.ringMesh.visible = true;
-            this.ringMesh.position.set(POOL.x, 0.05, POOL.z);
-            this.ringMesh.scale.setScalar(POOL.r + 0.5);
-            this.ringMat.color.set('#6dffe0');
-        } else this.ringMesh.visible = false;
+        // the ring: round what the pointer is over, or else what is in front of you within reach
+        const free = this.state === 'free';
+        this.focus = free ? this._focus() : null;
+        const over = this.hover && this.hover.type !== 'ground' ? this.hover : this.focus;
+        const at = !free || !over ? null
+            : over.type === 'plot' ? [over.plot.x, over.plot.z, over.plot.R + 0.25, over.plot.K.accent]
+                : over.type === 'pool' ? [POOL.x, POOL.z, POOL.r + 0.5, '#6dffe0']
+                    : over.type === 'tree' ? [BOWL.x, BOWL.z, 0.75, '#ffcf70'] : null;
+        this.ringMesh.visible = !!at;
+        if (at) {
+            this.ringMesh.position.set(at[0], 0.07, at[1]);
+            this.ringMesh.scale.setScalar(at[2] + Math.sin(clock * 4) * 0.03);
+            this.ringMat.color.set(at[3]);
+        }
+        this._marks(camera.position, free);
+        const walk = free ? clamp(this.controls.speed / 4, 0, 1) : 0;
+        const tilt = this.can.update(dt, camera, free, this.save.can / this.canMax, this.controls.bob, calm.matches ? 0 : walk);
+        this._pourStream(dt, tilt ?? 0);
 
         if (this.state === 'free') {
             this.fwd.set(-Math.sin(this.controls.yaw), 0, -Math.cos(this.controls.yaw));
@@ -1004,9 +1305,11 @@ export class Grotto {
                 this.dashTimer = 0.5;
                 this._hud();
                 const near = Math.hypot(this.controls.pos.x - LAND.x, this.controls.pos.z - LAND.z);
-                if (near < 3 && !this.save.log.ropeHint) {
+                // (on the way back to it: as you land there is enough to read)
+                if (near > 6) this.wandered = true;
+                if (near < 3 && this.wandered && !this.save.log.ropeHint) {
                     this.save.log.ropeHint = 1;
-                    this.env.ui?.hint('The rope hangs where you landed · click it, or press Climb the rope, when you are ready to go up', 7000);
+                    this._say('The rope hangs where you landed · click it, or press Climb the rope, when you are ready to go up', 7000);
                 }
             }
             this.saveTimer = (this.saveTimer ?? 0) + dt;
@@ -1015,6 +1318,45 @@ export class Grotto {
                 this._store();
             }
         }
+    }
+
+    /** The marks at the beds: they face you from each bed's near side, and fade in as you come close. */
+    _marks(cam, free) {
+        const M = this.marks;
+        const near = (x, z) => (free ? 1 - smoothstep(7.5, 11, Math.hypot(cam.x - x, cam.z - z)) : 0);
+        const place = (i, x, z, r, y, g, w, ready, solid) => {
+            const d = Math.hypot(cam.x - x, cam.z - z) || 1;
+            M.set(i, x + ((cam.x - x) / d) * r, y, z + ((cam.z - z) / d) * r, g, w, ready, solid);
+        };
+        for (const p of this.plots) place(p.i, p.x, p.z, p.R + 0.12, 0.5, p.g, p.water, p.ripe, near(p.x, p.z));
+        const ready = this.giftT <= 0 && this.wish().ready;
+        place(this.plots.length, BOWL.x, BOWL.z, 0, 1.4 + (calm.matches ? 0 : Math.sin(this.clock * 2.2) * 0.05), 1, 0, true, ready && free ? 1 : 0);
+        M.flush(calm.matches ? 0 : this.clock);
+    }
+
+    /** What you could tend from where you stand: the nearest thing in front of you, as pick() would give it. */
+    _focus() {
+        const c = this.controls.pos, f = this.fwd;
+        let best = null, bd = Infinity;
+        const offer = (x, z, reach, edge, what) => {
+            const dx = x - c.x, dz = z - c.z, d = Math.hypot(dx, dz);
+            if (d > reach || (dx * f.x + dz * f.z) / (d || 1) < 0.55 || d - edge >= bd) return;
+            bd = d - edge;
+            best = what;
+        };
+        for (const p of this.plots) offer(p.x, p.z, REACH + p.R * 0.5, p.R, p.focus ??= { type: 'plot', plot: p });
+        offer(POOL.x, POOL.z, POOL.r + 1.9, POOL.r, POOL_FOCUS);
+        offer(BOWL.x, BOWL.z, BOWL.reach, BOWL.r, TREE_FOCUS);
+        offer(LAND.x, LAND.z, 1.7, 0, ROPE_FOCUS);
+        return best;
+    }
+
+    /** Enter: do what a click on it would. */
+    useFocus() {
+        const h = this._focus();
+        if (!h) return false;
+        this.act(h);
+        return true;
     }
 
     /** Keep the few real lights on whatever glows nearest the camera. */
@@ -1050,7 +1392,7 @@ export class Grotto {
         const hit = ray.intersectObjects(this.hits, false)[0];
         if (hit && hit.distance < 40) {
             bt = hit.distance;
-            best = { type: 'plot', plot: hit.object.userData.plot, t: bt };
+            best = hit.object.userData.tree ? { type: 'tree', t: bt } : { type: 'plot', plot: hit.object.userData.plot, t: bt };
         }
         const rp = ray.intersectObject(this.ropeHit, false)[0];
         if (rp && rp.distance < bt && rp.distance < 30) {
@@ -1111,9 +1453,16 @@ export class Grotto {
     tap(ray) {
         if (this.state !== 'free') return null;
         const h = this.pick(ray);
-        if (!h) return null;
+        if (h) this.act(h);
+        return h;
+    }
+
+    /** Go and do what there is to do with something pick() found. */
+    act(h) {
         if (h.type === 'plot') {
             const p = h.plot;
+            // no use walking over there with nothing to give it
+            if (!p.ripe && !this._canWater(p)) return;
             this._goThen(p.x, p.z, p.R + 0.75, REACH + p.R * 0.5, () => (p.ripe ? this.harvest(p) : this.waterPlot(p)));
         } else if (h.type === 'pool') {
             this._goThen(POOL.x, POOL.z, POOL.r + 0.9, POOL.r + 1.9, () => this.fillCan());
@@ -1123,12 +1472,24 @@ export class Grotto {
             const pt = h.point;
             // clamp to the floor you can walk on
             this.controls.walkTo([{ x: pt.x, z: pt.z }]);
+        } else if (h.type === 'tree') {
+            this.toTree();
         }
-        return h;
     }
 
     /** The tooltip for what the pointer is over, or null. */
     hoverNote(ray) {
+        const n = this._note(ray);
+        // the panel only redraws a note whose title is new, and two beds share a title (and one bed changes as it grows)
+        const key = n ? `${n.kicker}|${n.desc}|${n.cta}` : '';
+        if (key !== this.noteKey) {
+            this.noteKey = key;
+            if (n && this.env.ui) this.env.ui.ttGame = null;
+        }
+        return n;
+    }
+
+    _note(ray) {
         if (this.state !== 'free') {
             this.hover = null;
             return null;
@@ -1146,12 +1507,21 @@ export class Grotto {
                 icon: K.icon,
                 kicker: drinking ? `Growing · ${pct}%` : `Thirsty · ${pct}%`,
                 title: K.name,
-                desc: drinking ? `It is drinking, and will keep growing for about ${Math.ceil(p.water * WATER_TIME)} more seconds.` : 'It grows only while it has water.',
-                cta: s.can > 0 ? 'Click to water it →' : 'Your can is empty: fill it at the pool',
+                desc: drinking ? `It is drinking, and will grow for another ${Math.ceil((p.water * this.waterTime) / 5) * 5} seconds or so. If you leave, it goes on sipping for up to half an hour.` : 'It grows only while it has water. Water it before you leave, too: it will go on growing while you are away.',
+                cta: p.water > 0.66 ? 'It has plenty to drink' : s.can > 0 ? 'Click to water it →' : 'Your can is empty: fill it at the pool',
                 accent: K.accent,
             };
         }
-        if (h.type === 'pool') return { icon: '\u{1F4A7}', kicker: 'The Glowing Well', title: 'The Glow Pool', desc: 'Cold, still and faintly luminous. It never runs dry.', cta: s.can < CAN_MAX ? 'Click to fill your can →' : 'Your can is full', accent: '#6dffe0' };
+        if (h.type === 'pool') return { icon: '\u{1F4A7}', kicker: 'The Glowing Well', title: 'The Glow Pool', desc: 'Cold, still and faintly luminous. It never runs dry.', cta: s.can < this.canMax ? 'Click to fill your can →' : 'Your can is full', accent: '#6dffe0' };
+        if (h.type === 'tree') {
+            const w = this.wish();
+            const list = w.needs.map((q) => `${q.have}/${q.n} ${KINDS[q.k].plural}`).join(', ');
+            return {
+                icon: '\u{1F333}', kicker: w.wish ? `Gift ${s.woken + 1} of ${GIFTS.length}` : `In flower · ${s.lanterns} ${s.lanterns === 1 ? 'lantern' : 'lanterns'} in the dome`, title: 'The Old Lanternwood',
+                desc: w.wish ? `It is waking, a gift at a time. Now it would like: ${list}.` : `It is wide awake. For a lantern to hang in the dome: ${list}.`,
+                cta: w.ready ? 'Click to lay them in the bowl →' : 'Bring them to the stone bowl', accent: '#ffcf70',
+            };
+        }
         if (h.type === 'rope') return { icon: '\u{1FAA2}', kicker: 'The Glowing Well', title: 'The rope', desc: 'It goes up to the garden, and it holds.', cta: 'Click to climb out →', accent: '#8affc8' };
         return null;
     }

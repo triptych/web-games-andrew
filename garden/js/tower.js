@@ -16,6 +16,7 @@ import { signMesh, signTexture, columnGeo } from './architecture.js';
 import { cavernRock } from './textures.js';
 import { rng, TAU, damp, clamp, smoothstep, lerp, esc } from './util.js';
 import { EYE } from './controls.js';
+import { NavGrid } from './nav.js';
 import { TowerAudio } from './tower-audio.js';
 import { canvasTex, wallpaper, floorTex, mosaicTex, stainedGlassTex, glow, motes, emissiveMat } from './tower-kit.js';
 import { ROOM_DEFS, CENTERPIECES } from './tower-rooms.js';
@@ -27,6 +28,8 @@ const SIDES = 24;                  // the rotunda is a 24-sided hall
 const LIFT = { x: 3.3, z: -3.3, r: 1.2 };
 const HOLE = 1.38;                 // the lift shaft's radius
 const D2R = Math.PI / 180;
+const DOOR_H = 3.1;                // the rooms' doorways
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const FLOORS = [
     {
@@ -105,8 +108,20 @@ export class Tower {
             island: { heightAt: (x, z) => (self.walkable(x, z) ? 1 : -5) },
             walkHeight: () => self.floorY,
             onDeck: () => false,
-            collidersNear: (x, z) => self.cur.grid.get(self._key(x, z)) || [],
+            collidersNear(x, z) {
+                const near = self.cur.grid.get(self._key(x, z)) || [];
+                for (const rm of self.cur.rooms) {
+                    if (!rm.api.solid) continue;
+                    const l = rm.ctx.toLocal(x, z), c = rm.api.solid(l.x, l.z);
+                    if (c && Math.abs(l.x) < rm.def.W / 2) return [...near, { ...rm.ctx.toFloor(c.x, c.z), r: c.r }];
+                }
+                return near;
+            },
             onArrive: () => self._arrive(),
+            // each floor has its own colliders, so its own grid for walking round them
+            get nav() {
+                return (self.cur.nav ??= new NavGrid(this, 26));
+            },
         };
         const HR0 = FLOORS[0].HR;
         this.spawn = { x: 0, z: HR0 - 2.4, yaw: 0 };
@@ -306,6 +321,10 @@ export class Tower {
                 return tower._claimLight(fl, color, intensity, dist, p.x, y, p.z);
             },
             say: (text, ms) => tower.say(text, ms),
+            /** Is the player in this room? (for sounds that should not carry through the walls) */
+            get here() {
+                return tower.area?.a === ctx.index;
+            },
             update(fn) {
                 fl.updaters.push(fn);
             },
@@ -590,13 +609,14 @@ export class Tower {
         const dist = fl.HR + WALL_T + def.D / 2;
         const frame = { x: Math.sin(a) * dist, z: Math.cos(a) * dist, ry: a + Math.PI };
         const ctx = this._ctx(fl, frame, def);
+        ctx.index = fl.rooms.length;
         ctx.mat('rw', new THREE.MeshStandardMaterial({ map: wallpaper(def.wall[0], def.wall[1], def.wall[2], def.wall[3], [Math.round(def.W / 2.4), Math.round(def.ceil / 2.4)]), roughness: 0.92 }));
         const ft = def.floor;
         ctx.mat('rf', ft === 'wood' ? this.mats.wood : ft === 'cave' ? this.mats.cave : new THREE.MeshStandardMaterial({ map: floorTex(ft[0], ft[1], ft[2], [def.W / 2, def.D / 2]), roughness: ft[3] ?? 0.6, metalness: 0.05 }));
         ctx.mat('rc', new THREE.MeshStandardMaterial({ color: def.ceilColor ?? 0x2a2030, roughness: 0.95 }));
         this._shell(ctx, def);
         const api = ROOM_DEFS[slot.kind].build(ctx) || {};
-        if (api.update) fl.updaters.push(api.update);
+        if (api.update) fl.updaters.push((dt, t) => ctx.group.visible && api.update(dt, t));
         if (fl.nextLight <= fl.lights.length && !api.ownLights && !ctx.lit) ctx.light(def.lightColor ?? 0xffd8a0, 12, 16, 0, def.ceil - 0.6, 0);
         ctx.group.add(ctx.batch.build({ ...this.mats, ...fl.mats, ...ctx.roomMats }, { castShadow: false, receiveShadow: false }));
         // the sign over the arch, on the rotunda side
@@ -604,6 +624,8 @@ export class Tower {
         sign.position.set(Math.sin(a) * (fl.HR - 0.08), 4.75, Math.cos(a) * (fl.HR - 0.08));
         sign.rotation.y = a + Math.PI;
         fl.group.add(sign);
+        // the sign is a way in: click it from anywhere in the hall
+        ctx.hit(sign, { label: `${def.title} · go in`, range: 0, stand: { x: 0, z: def.D / 2 - 1.1 }, go: true });
         const room = { ctx, def, frame, api, walk: api.walk };
         fl.rooms.push(room);
         return room;
@@ -671,6 +693,33 @@ export class Tower {
         return true;
     }
 
+    /** Does a sight line that leaves one room for another pass its doorways below the lintels? (`_clear` sees only the plan) */
+    _underLintels(from, a, to) {
+        const b = this._areaAt(to.x, to.z, -0.05);
+        if (a === b) return true;
+        for (const i of [a, b]) {
+            if (!(i >= 0)) continue;
+            const rm = this.cur.rooms[i], z = rm.def.D / 2 + WALL_T / 2;
+            const p = rm.ctx.toLocal(from.x, from.z).z - z, q = rm.ctx.toLocal(to.x, to.z).z - z;
+            if (p * q < 0 && lerp(from.y, to.y, p / (p - q)) - this.floorY > DOOR_H) return false;
+        }
+        return true;
+    }
+
+    /** Only the rooms you can see into are drawn and run: the one you are in, and those whose doorway is in view. */
+    _cull(cam) {
+        const fl = this.cur;
+        const a = this._areaAt(cam.x, cam.z, -0.05);
+        fl.rooms.forEach((rm, i) => {
+            let seen = a === i || a === undefined;
+            for (let k = -1; k <= 1 && !seen; k++) {
+                const p = rm.ctx.toFloor(k * 0.8, rm.def.D / 2);
+                seen = this._clear(cam.x, cam.z, p.x, p.z);
+            }
+            rm.ctx.group.visible = seen;
+        });
+    }
+
     /** A walking route to (x, z), through the doorways. */
     plan(tx, tz) {
         const p = this.player;
@@ -680,9 +729,16 @@ export class Tower {
             const rm = this.cur.rooms[i];
             return rm.ctx.toFloor(0, rm.def.D / 2 + (out ? WALL_T + 0.9 : -0.8));
         };
-        if (a !== b) {
+        const via = (i, from, to) => {
+            const rm = this.cur.rooms[i];
+            if (rm?.api.via) pts.push(...rm.api.via(rm.ctx.toLocal(from.x, from.z), rm.ctx.toLocal(to.x, to.z)).map((p) => rm.ctx.toFloor(p.x, p.z)));
+        };
+        if (a === b) via(a, p, { x: tx, z: tz });
+        else {
+            if (a >= 0) via(a, p, door(a, false));
             if (a >= 0) pts.push(door(a, false), door(a, true));
             if (b >= 0) pts.push(door(b, true), door(b, false));
+            if (b >= 0) via(b, door(b, false), { x: tx, z: tz });
         }
         pts.push({ x: tx, z: tz });
         return pts;
@@ -692,8 +748,10 @@ export class Tower {
         const h = this.pending;
         this.pending = null;
         if (!h) return;
-        const p = this.player;
-        if (Math.hypot(h.point.x - p.x, h.point.z - p.z) < h.mesh.userData.hit.range + 0.8) this._activate(h);
+        const p = this.player, info = h.mesh.userData.hit;
+        // sent to a spot of its own (the telescope's eyepiece, say): being there is what counts, not where it was clicked
+        const at = info.stand ? info.ctx.toFloor(info.stand.x, info.stand.z) : h.point;
+        if (Math.hypot(at.x - p.x, at.z - p.z) < (info.stand ? 1.2 : info.range + 0.8)) this._activate(h);
     }
 
     // ------------------------------------------------------------ picking
@@ -703,6 +761,7 @@ export class Tower {
         const fl = this.cur;
         const y0 = this.floorY;
         const cam = ray.ray.origin;
+        const camArea = this._areaAt(cam.x, cam.z, -0.05);
         let best = null;
         const shown = (o) => {
             for (; o && o !== fl.group; o = o.parent) if (!o.visible) return false;
@@ -710,7 +769,7 @@ export class Tower {
         };
         const list = fl.hits.filter((m) => shown(m) && m.userData.hit.active?.() !== false);
         for (const hit of ray.intersectObjects(list, false)) {
-            if (!this._clear(cam.x, cam.z, hit.point.x, hit.point.z)) continue;
+            if (!this._clear(cam.x, cam.z, hit.point.x, hit.point.z) || !this._underLintels(cam, camArea, hit.point)) continue;
             best = { type: 'act', mesh: hit.object, point: hit.point.clone().setY(hit.point.y - y0), instanceId: hit.instanceId, t: hit.distance };
             break;
         }
@@ -768,7 +827,7 @@ export class Tower {
         const info = h.mesh.userData.hit;
         const p = this.player;
         const d = Math.hypot(h.point.x - p.x, h.point.z - p.z);
-        if (d <= info.range) {
+        if (d <= info.range && !info.go) {
             this._activate(h);
             return h;
         }
@@ -858,9 +917,20 @@ export class Tower {
             const m = new THREE.Mesh(new THREE.CylinderGeometry(HOLE, HOLE, 0.3, 16), invisible);
             m.position.set(LIFT.x, 0.15, LIFT.z);
             fl.group.add(m);
-            m.userData.hit = { label: 'The Lift · stand on it to choose a floor', range: 99, onClick: () => this.controls?.walkTo(this.plan(LIFT.x, LIFT.z)), ctx: { toLocal: (x, z) => ({ x, z }) } };
+            m.userData.hit = {
+                label: () => (this._onDisc() ? 'The Lift · choose another floor' : 'The Lift · stand on it to choose a floor'), range: 99, ctx: { toLocal: (x, z) => ({ x, z }) },
+                onClick: () => {
+                    // already on the disc (you have just ridden it): bring the panel back up
+                    if (this._onDisc()) this.liftArmed = true;
+                    else this.controls?.walkTo(this.plan(LIFT.x, LIFT.z));
+                },
+            };
             fl.hits.push(m);
         }
+    }
+
+    _onDisc() {
+        return Math.hypot(this.player.x - LIFT.x, this.player.z - LIFT.z) < 1.0;
     }
 
     /** Ride the lift to floor `to`. */
@@ -868,6 +938,11 @@ export class Tower {
         if (this.ride || to === this.floor || to < 0 || to >= this.floors.length || !this.controls) return;
         const c = this.controls;
         this.ride = { from: this.floor, to, t: 0, dur: 1.9 + Math.abs(to - this.floor) * 1.05, yaw: c.yaw, pitch: c.pitch, spin: (to > this.floor ? 1 : -1) * 0.5 };
+        if (still()) {
+            // reduced motion: a flash instead of the flight up the shaft
+            Object.assign(this.ride, { still: true, dur: 1.4, spin: 0 });
+            this.ui.flash(true);
+        }
         c.enabled = false;
         c.route = null;
         c.keys.clear();
@@ -883,7 +958,7 @@ export class Tower {
         const r = this.ride;
         r.t += dt;
         const k = Math.min(1, r.t / r.dur);
-        const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        const e = r.still ? (k < 0.6 ? 0 : 1) : k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
         const feet = lerp(r.from * FH, r.to * FH, e);
         // only the floor whose hall the camera is in is drawn; floors swap inside the shaft
         const showing = clamp(Math.floor((feet + FH - 10.25) / FH), 0, this.floors.length - 1);
@@ -891,9 +966,10 @@ export class Tower {
         this.liftGroup.position.y = feet;
         const yaw = r.yaw + r.spin * Math.sin(e * Math.PI);
         camera.position.set(LIFT.x, feet + EYE, LIFT.z);
-        camera.rotation.set(lerp(r.pitch, 0.12, Math.sin(k * Math.PI)), yaw, 0, 'YXZ');
+        camera.rotation.set(r.still ? r.pitch : lerp(r.pitch, 0.12, Math.sin(k * Math.PI)), yaw, 0, 'YXZ');
         if (k >= 1) {
             this.ride = null;
+            if (r.still) this.ui.flash(false);
             this.setFloor(r.to);
             const c = this.controls;
             c.teleport(LIFT.x, LIFT.z, r.yaw);
@@ -907,11 +983,19 @@ export class Tower {
     }
 
     setFloor(i, quiet) {
+        if (i !== this.floor) this._clearAir();
         this.floor = i;
         this.floors.forEach((f, k) => (f.group.visible = k === i));
         this.liftGroup.position.y = i * FH;
         this.pending = null;
         if (!quiet) this.area = null;
+    }
+
+    /** The hall's own air (the Infinite Library thickens it as you go down the Stacks). */
+    _clearAir() {
+        this.scene.fog.density = 0.012;
+        this.scene.fog.color.copy(this.fogColor);
+        this.scene.background.copy(this.fogColor);
     }
 
     // ------------------------------------------------------------ DOM
@@ -943,6 +1027,7 @@ export class Tower {
         this.pending = null;
         this.ui.flash(true);
         setTimeout(() => {
+            if (!this.inside) return;   // left meanwhile: whoever took you out minds the flash
             c.teleport(p.x, p.z, yaw);
             c.enabled = true;
             setTimeout(() => this.ui.flash(false), 120);
@@ -951,6 +1036,7 @@ export class Tower {
 
     /** A line of speech or a note at the top of the screen. */
     say(text, ms = 5600) {
+        if (!this.inside) return;   // a line that was on its way when you left
         const el = this.dom.say;
         el.textContent = text;
         el.hidden = false;
@@ -966,6 +1052,7 @@ export class Tower {
     /** Called once you are through the door: the ground floor, by the door. */
     enter(controls) {
         this.controls = controls;
+        this.inside = true;
         this.setFloor(0);
         this.doorArmed = false;
         this.liftArmed = false;
@@ -976,6 +1063,8 @@ export class Tower {
     }
 
     leave() {
+        this.inside = false;
+        if (this.ride?.still) this.ui.flash(false);
         this.ride = null;
         this.pending = null;
         this.clearHover();
@@ -983,7 +1072,7 @@ export class Tower {
         this.dom.say.classList.remove('show');
         this.audio.liftRide(false);
         this.audio.setAir(0);
-        this.scene.fog.density = 0.012;
+        this._clearAir();
         if (this.controls) this.controls.enabled = true;
         for (const fl of this.floors) for (const rm of fl.rooms) rm.api.leave?.();
     }
@@ -1023,6 +1112,7 @@ export class Tower {
         this.time = t;
         const fl = this.cur;
         if (this.ride) this._rideUpdate(dt, camera);
+        this._cull(camera.position);
         for (const u of this.cur.updaters) u(dt, t);
         // the lift
         this.liftSpin += dt * (this.ride ? 4 : 0.6);
