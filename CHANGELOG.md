@@ -9,10 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Parlor of Curios: Appraisal Night** (game-200) v1.0.0: [a candlelit appraisal mystery](game-200/index.html) in a single HTML file, as asked for: no libraries, pictures or sound files.
+- **Parlor of Curios: Appraisal Night** (game-200) v1.0.0: [a candlelit appraisal mystery](game-200/index.html) in a single HTML file, as asked for: no libraries, and no files to load.
   - **Twelve curios** over three nights, each drawn in SVG from the front, underneath and inside. Five have a hidden catch.
   - **Four tools**: a loupe that magnifies and shows engraving, a candle that shows brushwork and buried runes, a tuning fork with a different note for each material, and a brush that rubs the grime away.
-  - **Twelve patrons** with moods, two questions apiece and their own answer to each verdict. What you think a piece is worth sets what you pay.
+  - **Twelve patrons**, [painted with fal](game-200/dev/art/README.md) in three moods each, with two questions apiece and their own answer to each verdict. What you think a piece is worth sets what you pay.
   - **A ledger** of marks, materials and notices that grows each night, a permanent archive, and a mystery with four endings.
   - Rain, bell, brush, pen and seal are made with Web Audio. It plays by mouse, touch or keyboard, saves itself, and has Cloud Save.
   - A Pocket Garden character, [browser tests](game-200/dev/browsertest.mjs), [a design document](game-200/game-plan.md) and [notes](docs/generic/learnings.md#game-200-parlor-of-curios).

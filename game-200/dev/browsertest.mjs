@@ -71,6 +71,8 @@ const parts = {
             return bad;
         });
         t.ok(!bad.length, 'the twelve curios are complete ' + bad.join('; '));
+        const art = await p.evaluate(async () => { const bad = []; for (const c of __poc.CURIOS_DATA) { const i = new Image(); i.src = __poc.PATRON_ART[c.id] || ''; await i.decode().catch(() => {}); if (i.naturalWidth !== 1080 || i.naturalHeight !== 390) bad.push(c.id); } return bad; });
+        t.ok(!art.length, 'every patron is painted in three moods ' + art.join());
         const runs = await p.evaluate(() => {
             const { CURIOS_DATA: D, GameState: G } = __poc, out = {};
             const play = (full, pick, last) => {
@@ -116,7 +118,9 @@ const parts = {
         await p.keyboard.press('1'); await p.mouse.click(...await at(p, 210, 184)); t.ok(await S(p, "v.found.includes('mark')"), 'now the loupe reads it');
         t.ok(await p.evaluate(() => typeof Storage.prototype.setItem === 'function'), 'the browser\'s own Storage is not hidden from other scripts');
         // questions
-        await p.click('[data-ask="0"]'); t.ok(await S(p, 'v.mood === 1 && s.lore.length === 1'), 'a question shifts the mood and gives lore');
+        t.ok(await p.evaluate(() => document.querySelector('#portrait').dataset.face === '1'), 'the portrait starts out calm');
+        await p.click('[data-ask="0"]'); t.ok(await p.evaluate(() => { const e = document.querySelector('#portrait'); return e.dataset.face === '2' && /warming/.test(e.getAttribute('aria-label')) && e.querySelector('i').getBoundingClientRect().height > 80; }), 'and warms when you are polite');
+        t.ok(await S(p, 'v.mood === 1 && s.lore.length === 1'), 'a question shifts the mood and gives lore');
         await p.click('[data-ask="2"]'); t.ok(await p.locator('#asks button').count() === 0, 'two questions and no more');
         // stamping needs all three
         await stamp(p); t.ok(await S(p, "s.phase === 'patron'") && /First choose/.test(await p.textContent('#toast')), 'an unfinished form says what is missing');

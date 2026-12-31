@@ -1,7 +1,7 @@
 # Parlor of Curios: Appraisal Night
 
 **Genre:** Tactile narrative deduction and shopkeeping
-**Engine:** none. One `index.html`: HTML, CSS, inline SVG, Web Audio
+**Engine:** none. One `index.html`: HTML, CSS, inline SVG, Web Audio, and the patrons' portraits embedded as WebP
 **Status:** v1.0.0
 
 ## Concept
@@ -12,7 +12,7 @@ It was asked for as a single file, so it does not use the repo's `js/sim` and `j
 
 ## One patron
 
-1. They speak, and you may ask **two of three** questions. Mood runs from -2 to 2. At +1 or more, prices fall 10% and fees rise by 2; at -1 or less, the reverse.
+1. They speak, and you may ask **two of three** questions. Mood runs from -2 to 2, and the portrait is cross, calm or warm to match. At +1 or more, prices fall 10% and fees rise by 2; at -1 or less, the reverse.
 2. Four tools on ringed places, in three views.
    - **Loupe**: a lens that magnifies the drawing 2.1 times and shows a layer of engraving you cannot see otherwise.
    - **Candle**: darkens the desk and shows a hidden layer inside a cone of light.
@@ -67,6 +67,7 @@ Six scripted ways to play (`dev/browsertest.mjs`): perfect play ends at 5 stars 
 | Drawing kit | Shared gradients, grime patterns, shape helpers |
 | `CURIOS_DATA`, `MARKS`, `MATERIALS`, `NOTICES` | Every curio, patron, clue and ledger entry, as data |
 | `GameState` | Rules |
+| `#patron-art` | The twelve portraits, three moods each, painted with fal ([dev/art](dev/art/README.md)) |
 | `Storage` | `parlor_of_curios_v1`, saved after every change |
 | `Renderer` | Desk layers, portraits, ledger, sheets |
 | `Parlor` | Input and the order of the evening |

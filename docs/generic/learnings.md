@@ -36,10 +36,11 @@ Most games in this repo were built by a single large model working through the w
 
 ### game-200 Parlor of Curios
 
-[Parlor of Curios](../../game-200/) is a hidden-clue game drawn entirely in SVG, in one HTML file.
+[Parlor of Curios](../../game-200/) is a hidden-clue game in one HTML file, with SVG curios and painted patrons.
 
 - **A real magnifying glass is one `<use>` away.** Keep the drawing in a group with an id. The lens is a clipped group holding `<use href="#lay-base">`, scaled and shifted against the pointer. Add a layer that only the lens references and it shows engraving nobody can see without it. The candle works the same way with a mask.
 - **Give a single-file game its own scope.** A top-level `const Storage` in a plain `<script>` hides the browser's `Storage` from every other script and module on the page. Here it made Cloud Save's `restore()` throw after writing half its work, with no error on the game's side. Wrap the script in a function. `ONLY=game-NNN node dev/cloudtest.mjs` caught it, once it was taught to find single-file games that import `cloud-ui.js`.
+- **Paint a character's moods in one picture.** Three panels side by side, "the SAME person, same clothes, same pose", gave twelve patrons three matching faces each on the first take, for a third of the price. The model draws white gutters even when told not to, so [export.py](../../game-200/dev/art/export.py) finds the panels by their gutters instead of cutting at thirds.
 - **Store what was brushed as grid cells, not strokes.** Each wiped 20-unit cell is one soft black circle in the mask. Saving, reloading, "is this mark clean yet?" and "is it all polished?" are then the same small set of numbers.
 - **`a11y.js` owns `aria-selected` in a tab list.** It sets it, and the tab order, from a class called `on`, `active` or `selected`. Tabs that set only `aria-selected` lose their state, and the keyboard skips the whole list. Toggle the class too.
 - **Tab as a game key needs a way out.** Here Tab turns the piece only while the desk has focus, and Escape hands focus to the next panel. The browser test walks the whole page by keyboard to prove nothing is trapped.
