@@ -90,6 +90,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.9.1 (2026-12-31)
+- Walk and hurt poses for the candy monsters (ElevenLabs, `gpt-image-2.5-sunburst`, from `mobs-candy.webp`).
+
 ### v1.9.0 (2026-12-31)
 - Story Mode: `js/director.js` lets the test bot play at a readable pace and steps back when somebody touches the screen; `G.story` makes foes gentler (`GENTLE` in `js/config.js`).
 

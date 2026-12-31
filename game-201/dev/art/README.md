@@ -1,6 +1,6 @@
 # The art
 
-Painted on 2026-12-31 with fal, `fal-ai/nano-banana-2` (portraits: `fal-ai/nano-banana-2/edit`), except what ElevenLabs painted: the candy monsters (`gpt-image-2.5-sunburst`), and `more-*`, `icons-2` and `bg-gala` (`gemini-nano-banana-2.1`, with the fal sheet as the reference). No sprite is drawn in code: the page only adds lights, bars, confetti and shadows.
+Painted on 2026-12-31 with fal, `fal-ai/nano-banana-2` (portraits: `fal-ai/nano-banana-2/edit`), except what ElevenLabs painted: the candy monsters and `mobs2-candy` (`gpt-image-2.5-sunburst`), and `more-*`, `icons-2` and `bg-gala` (`gemini-nano-banana-2.1`, with the fal sheet as the reference). No sprite is drawn in code: the page only adds lights, bars, confetti and shadows.
 
 ```bash
 sh game-201/dev/art/get.sh

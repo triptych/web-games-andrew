@@ -238,10 +238,10 @@ def mobs(raw, rows, ids, flips=()):
         pack(m, [('idle', *anchored(*fig[i], s, m + '.idle' in flips)), ('hit', *anchored(*fig[j], s, m + '.hit' in flips))])
 
 
-def mobs2(raw, rows, ids, walk, hurt, flips=(), first='mobs'):
+def mobs2(raw, rows, ids, walk, hurt, flips=(), loose=False):
     """More poses of the same monsters, on a sheet of their own, at the size of the first sheet (equal painted area)."""
     old = {m: Image.open(os.path.join(OUT, m + '.webp')) for m in ids}
-    fig = figures(key(raw), rows, loose=False)
+    fig = figures(key(raw), rows, loose)
     n = rows[0]
     for c, m in enumerate(ids):
         a = np.asarray(old[m])
@@ -372,6 +372,7 @@ def second():
     yield mobs2, ('mobs2-meadow', [3, 3], ['slime', 'goblin', 'bee'], 0, 1, ('slime.walk', 'bee.walk'))
     yield mobs2, ('mobs2-forest', [3, 3, 3], ['grump', 'acorn', 'owl'], 0, 2, ('acorn.hurt',))
     yield mobs2, ('mobs2-ruins', [3, 3], ['golem', 'pup', 'wisp'], 0, 1, ('golem.walk', 'golem.hurt', 'pup.walk', 'pup.hurt'))
+    yield mobs2, ('mobs2-candy', [3, 3], ['gummy', 'ginger', 'bat'], 0, 1, (), True)
     for b, k in (('jelly', 1.25), ('toad', 1.12), ('clock', 1.12), ('duke', 1.15)):
         yield boss2, (b, k)
 

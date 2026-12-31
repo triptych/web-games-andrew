@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.9.1: the three candy monsters walk and flinch too, painted with ElevenLabs. Every monster now has all its poses.
 - **Twilight Midway** (game-201) v1.9.0: **Story Mode** for anyone who would rather watch. A second button on the title starts it, and Settings switches it on or off for any save.
   - The show runs itself: battles with well-timed Encores, hiring, staffing, upgrades, the carnival's acts, and the story, each page up long enough to read.
   - Foes are gentler, so nobody gets stuck. Touch anything to join in; the show goes on after a few quiet seconds, and **Take over** stops it until **Resume**.
