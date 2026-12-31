@@ -85,6 +85,9 @@ From `simtest.mjs` (six seeds, or three): tapping Encores and matching booths re
 
 ## Changelog
 
+### v1.2.0 (2026-12-31)
+- Recruit cards explain themselves and need two taps; Encores can be tapped early; the crowd forecast is true (and tested to within 10%); fighters, health bars and numbers no longer cover each other.
+
 ### v1.1.0 (2026-12-31)
 - An opening film for new players, and in the menu for everyone.
 

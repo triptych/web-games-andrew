@@ -168,5 +168,7 @@ export function step(G, dt) {
 export function serialize(G) { const { events, ...rest } = G; return JSON.parse(JSON.stringify(rest)); }
 export function deserialize(d) {
     if (!d || d.v !== 1 || !d.girls || !d.booths) throw new Error('unknown save version');
-    return { ...JSON.parse(JSON.stringify(d)), events: [] };
+    const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
+    if (G.battle) G.battle.want ??= {};                       // a battle saved by 1.1 or older
+    return G;
 }

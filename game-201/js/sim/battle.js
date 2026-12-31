@@ -5,6 +5,9 @@ import { rnd, range, int, pick } from '../rng.js';
 import { GIRLS, MONS, waves } from './data.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+/** Half of a big monster's width: fighters stop at its edge, not inside it. */
+export const bulk = (u) => (u.side === 1 ? Math.max(0, MONS[u.kind].size * (u.elite ? 1.45 : 1) * .34 - 30) : 0);
+const reach = (u, t) => u.range + bulk(t) + bulk(u);
 const SLOT = [[LANE.front, .3], [LANE.front - 30, .78], [LANE.back, .12], [LANE.back - 30, .6]];    // x, depth 0..1
 
 export const levelMul = (lv) => 1 + .08 * (lv - 1);
@@ -26,7 +29,7 @@ export function girlStats(G, id, slot = -1) {
 }
 
 export function startBattle(G) {
-    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, scroll: 0, gold: 0, hurt: {} };
+    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, scroll: 0, gold: 0, hurt: {}, want: {} };
     G.squad.forEach((id, slot) => {
         if (!id) return;
         const d = GIRLS[id], s = girlStats(G, id, slot), [x, y] = SLOT[slot];
@@ -89,7 +92,7 @@ function target(G, u) {
     let foes = alive(B, u.conf > 0 ? u.side : 1 - u.side).filter((t) => t !== u);
     if (!foes.length) return null;
     const cur = foes.find((t) => t.id === u.tgt);
-    if (cur && Math.abs(cur.x - u.x) <= u.range + 30) return cur;
+    if (cur && Math.abs(cur.x - u.x) <= reach(u, cur) + 30) return cur;
     const dive = MONS[u.kind]?.dive;
     let best = null, bd = Infinity;
     for (const t of foes) { const d = Math.abs(t.x - u.x) * (dive ? -1 : 1) + Math.abs(t.y - u.y) * 40; if (d < bd) { bd = d; best = t; } }
@@ -137,8 +140,8 @@ const SKILLS = {
         const B = G.battle, foes = alive(B, 1).filter((f) => f.x < LANE.w + 60);
         if (!foes.length) return;
         const far = foes.reduce((a, b) => (b.x > a.x ? b : a));
-        G.events.push({ type: 'flip', id: u.id, from: u.x, to: far.x + 60 });
-        u.x = Math.min(LANE.w - 20, far.x + 60); u.face = -1; u.tgt = far.id;
+        G.events.push({ type: 'flip', id: u.id, from: u.x, to: far.x + 60 + bulk(far) });
+        u.x = Math.min(LANE.w + 60, far.x + 60 + bulk(far)); u.face = -1; u.tgt = far.id;
         hurt(G, u, far, 2.5 * k, { big: true, fx: 'club' });
         for (const f of alive(B, 1)) if (f !== far && Math.abs(f.x - far.x) < 230) { hurt(G, u, f, 1.1 * k, { fx: 'club' }); }
         for (const f of alive(B, 1)) if (Math.abs(f.x - far.x) < 230) f.conf = f.big ? 1.2 : 3;
@@ -168,10 +171,12 @@ function cast(G, u, encore) {
     SKILLS[u.kind](G, u, (encore ? ENCORE.bonus : 1) * (1 + .1 * (u.star - 1)));
 }
 
-/** The player's tap on a full bar. */
+/** The player's tap on a full bar. Between waves it waits, and goes off as the next wave arrives. */
 export function encore(G, kind) {
     const u = G.battle?.units.find((q) => q.kind === kind && q.side === 0 && q.hp > 0);
-    if (!u || u.mana < 100 || G.battle.mode !== 'fight' || u.stun > 0) return false;
+    if (!u || u.mana < 100 || G.battle.want[kind]) return false;
+    if (G.battle.mode === 'march' || (G.battle.mode === 'fight' && u.stun > 0)) { G.battle.want[kind] = true; say(G, 'queued', u); return true; }
+    if (G.battle.mode !== 'fight') return false;
     cast(G, u, true);
     return true;
 }
@@ -250,6 +255,7 @@ export function stepBattle(G, dt) {
         if (u.hp <= 0) continue;
         if (u.pet) { u.pet -= dt; if (u.pet <= 0) { u.hp = 0; say(G, 'poof', u); continue; } }
         if (u.stun > 0) { pose(u, 'idle', .05); u.wind = 0; continue; }
+        if (u.side === 0 && B.want[u.kind] && u.mana >= 100) { delete B.want[u.kind]; cast(G, u, true); continue; }
         gain(u, 3 * dt);
         if (u.mana >= 100) {
             if (!u.ready) say(G, 'ready', u);
@@ -265,19 +271,19 @@ export function stepBattle(G, dt) {
         if (!t) { if (u.pt <= 0) pose(u, 'idle', .1); continue; }
         const dx = t.x - u.x;
         u.face = Math.abs(dx) < 4 ? u.face : Math.sign(dx);
-        if (Math.abs(dx) > u.range) { u.x += Math.sign(dx) * u.spd * (u.slow > 0 ? .5 : 1) * dt; if (u.pt <= 0) pose(u, 'walk', .1); }
+        if (Math.abs(dx) > reach(u, t)) { u.x += Math.sign(dx) * u.spd * (u.slow > 0 ? .5 : 1) * dt; if (u.pt <= 0) pose(u, 'walk', .1); }
         else if (u.cd <= 0) { u.cd = u.int; u.wind = .2; u.tgt = t.id; pose(u, 'wind', .2); }
         else if (u.pt <= 0) pose(u, 'idle', .1);
     }
-    // friends on the same depth don't stand inside each other
-    for (const a of B.units) for (const b of B.units) if (a.id < b.id && a.hp > 0 && b.hp > 0 && a.side === b.side && Math.abs(a.y - b.y) < .3) {
-        const d = b.x - a.x;
-        if (Math.abs(d) < 60) { const p = (60 - Math.abs(d)) * 2 * dt * (d < 0 ? -1 : 1); a.x -= p; b.x += p; }
+    // friends don't stand inside each other, whatever their depth
+    for (const a of B.units) for (const b of B.units) if (a.id < b.id && a.hp > 0 && b.hp > 0 && a.side === b.side) {
+        const d = b.x - a.x, gap = a.side ? 62 + (bulk(a) + bulk(b)) * .8 : LANE.gap;
+        if (Math.abs(d) < gap) { const p = Math.min(140 * dt, (gap - Math.abs(d)) * 4 * dt) * (d < 0 || (!d && a.y > b.y) ? -1 : 1); a.x -= p; b.x += p; }
     }
-    for (const u of B.units) if (u.side === 0) u.x = clamp(u.x, 60, LANE.w); else u.x = Math.max(40, u.x);
+    for (const u of B.units) if (u.side === 0) u.x = clamp(u.x, 60, LANE.w + 60); else u.x = clamp(u.x, 40, LANE.spawn + 600);
 
     if (!alive(B, 1).length) {
-        B.shots = []; B.queue = []; B.zones = [];
+        B.shots = []; B.queue = []; B.zones = []; B.want = {};
         for (const u of B.units) if (u.pose !== 'ult') pose(u, 'joy', 1);
         B.units = B.units.filter((u) => u.side === 0);
         if (B.wave < 2) {

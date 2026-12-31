@@ -5,57 +5,70 @@ export const GIRLS = {
     bella: {
         name: 'Bella', job: 'The Ringleader', role: 'Frontline Leader', row: 'front', weapon: 'Baton & Whistle', color: '#d8314a',
         hp: 640, atk: 34, int: 1.1, range: 105, crit: .06, spd: 130, shot: null, booth: 'stage',
+        short: 'Shields and speeds up the whole squad', does: 'guard',
         skill: 'Grand Opening!', skillText: 'Blows her golden whistle: the squad attacks 30% faster for 6 s and gets a small shield, while her baton smacks everything nearby.',
         morale: { key: 'hp', v: .15, text: '+15% max HP' }, line: 'Ladies, gentlemen and slimes!',
     },
     sylvie: {
         name: 'Sylvie', job: 'The Archer', role: 'Backline Marksman', row: 'back', weapon: 'Ribboned Longbow', color: '#2f9e5b',
         hp: 340, atk: 44, int: 1.15, range: 520, crit: .14, spd: 120, shot: 'arrow', booth: 'dart',
+        short: 'Six sure crits on the weakest foe', does: 'burst',
         skill: 'Bullseye Barrage!', skillText: 'Six precision arrows, every one a critical hit, always at the monster with the least HP left.',
         morale: { key: 'crit', v: .10, text: '+10% crit' }, line: 'One arrow. One balloon.',
     },
     mimi: {
         name: 'Mimi', job: 'The Lion Tamer', role: 'Midline Summoner', row: 'front', weapon: 'Ribbon Hoop', color: '#f08a24',
         hp: 480, atk: 31, int: 1.15, range: 260, crit: .08, spd: 130, shot: 'hoop', booth: 'ring',
+        short: 'A lion cub that bites and soaks up hits', does: 'guard',
         skill: 'Hoop Jump!', skillText: 'A baby lion leaps through a flaming hoop, chomps the front of the enemy line and stays for 12 s to soak up hits.',
         morale: { key: 'atk', v: .12, text: '+12% attack' }, line: 'He only bites if you ask nicely!',
     },
     pip: {
         name: 'Pip', job: 'The Jester', role: 'Agile Assassin', row: 'front', weapon: 'Juggling Clubs & Pie Bombs', color: '#ef6fae',
         hp: 410, atk: 38, int: .8, range: 100, crit: .12, spd: 190, shot: null, booth: 'acro',
+        short: 'Leaps to the back line and confuses', does: 'daze',
         skill: 'Confetti Cartwheel!', skillText: 'Flips over the front line onto the furthest monster, drops bouncy clubs around her and confuses everyone in the confetti for 3 s.',
         morale: { key: 'aspd', v: .12, text: '+12% attack speed' }, line: 'Pie first, questions later.',
     },
     luna: {
         name: 'Luna', job: 'The Fortune Teller', role: 'Backline Mystic', row: 'back', weapon: 'Crystal Ball & Tarot', color: '#7a63d8',
         hp: 360, atk: 31, int: 1.35, range: 480, crit: .06, spd: 115, shot: 'card', booth: 'tarot',
+        short: 'Three cards: heal, zap or mana', does: 'heal',
         skill: "Fate's Draw!", skillText: 'Draws three glowing cards. Sun heals the weakest ally, Star zaps a monster, Moon fills everyone else\'s mana.',
         morale: { key: 'mana', v: .25, text: '+25% mana gain' }, line: 'I knew you would come.',
     },
     roxy: {
         name: 'Roxy', job: 'The High-Roller', role: 'Risk/Reward Striker', row: 'back', weapon: 'Loaded Dice & Cards', color: '#c9a227',
         hp: 430, atk: 48, int: 1.2, range: 340, crit: .10, spd: 130, shot: 'cards', booth: 'wheel',
+        short: 'A huge blast, and maybe a jackpot', does: 'blast',
         skill: 'Jackpot Roll!', skillText: 'Throws the giant die. 1 to 3 is a solid blast; 4 to 6 is a JACKPOT: a huge critical explosion and bonus gold.',
         morale: { key: 'crit', v: .10, text: '+10% crit' }, line: 'Double or nothing?',
     },
     choco: {
         name: 'Choco', job: 'The Candy Floss Alchemist', role: 'Sticky Controller', row: 'back', weapon: 'Cotton Candy Cannon', color: '#d98bb4',
         hp: 400, atk: 30, int: 1.25, range: 380, crit: .06, spd: 120, shot: 'floss', booth: 'candy',
+        short: 'Slows and fizzes a crowd, small heal', does: 'slow',
         skill: 'Sugar Storm!', skillText: 'A sticky pink cloud settles on the enemy line for 5 s, halving their speed and fizzing them, and gives the squad a sweet little heal.',
         morale: { key: 'hp', v: .12, text: '+12% max HP' }, line: 'It is only a little bit explosive.', after: 5,
     },
 };
 export const GIRL_IDS = Object.keys(GIRLS);
+/** What a squad can be short of, and who brings it. */
+export const NEEDS = [
+    { text: 'You have no healer', by: ['luna', 'choco'] }, { text: 'You have nobody to hold the front', by: ['bella', 'mimi'] },
+    { text: 'You have nothing that hits a crowd', by: ['roxy', 'choco', 'pip', 'mimi'] }, { text: 'Nobody can slow or confuse them', by: ['choco', 'pip'] },
+];
+export const fills = (G, g) => NEEDS.find((n) => n.by.includes(g) && !n.by.some((q) => G.girls[q]));
 
 /** Left to right along the midway. The Recruit Tent stands after the last one. */
 export const BOOTHS = {
-    candy: { name: 'Cotton Candy Cart', girl: 'choco', gold: 3.6, mood: 8, text: 'Sweet, steady gold, and a sugar rush that lifts moods.' },
-    wheel: { name: 'Spin-the-Wheel', girl: 'roxy', gold: 4.4, mood: 3, text: 'High stakes: nothing, or up to eight times the gold.' },
-    dart: { name: 'Dart & Balloon-Pop', girl: 'sylvie', gold: 4, ticket: .22, mood: 4, text: 'Steady gold, and prize tickets for good shots.' },
-    stage: { name: 'Main Stage', girl: 'bella', gold: 3, mood: 6, text: 'Draws a bigger crowd, and the booths next door earn 20% more.' },
-    ring: { name: 'Animal Show Ring', girl: 'mimi', gold: 2, ticket: .55, tickets: 2, mood: 6, text: 'Leaping lion tricks that pay out in tickets.' },
-    acro: { name: 'Acrobatics & Comedy', girl: 'pip', gold: 2.6, mood: 14, tip: .5, text: 'Keeps the crowd laughing, so more Tip Stars float up.' },
-    tarot: { name: 'Tarot & Crystal', girl: 'luna', gold: 3, star: .13, mood: 5, text: 'Gold, and now and then a drop of Starlight Essence.' },
+    candy: { name: 'Cotton Candy Cart', girl: 'choco', gold: 2.38, mood: 8, text: 'Sweet, steady gold, and a sugar rush that lifts moods.' },
+    wheel: { name: 'Spin-the-Wheel', girl: 'roxy', gold: 2.9, mood: 3, text: 'High stakes: nothing, or up to eight times the gold.' },
+    dart: { name: 'Dart & Balloon-Pop', girl: 'sylvie', gold: 2.64, ticket: .13, mood: 4, text: 'Steady gold, and prize tickets for good shots.' },
+    stage: { name: 'Main Stage', girl: 'bella', gold: 1.98, mood: 6, text: 'Draws a bigger crowd, and the booths next door earn 20% more.' },
+    ring: { name: 'Animal Show Ring', girl: 'mimi', gold: 1.32, ticket: .32, tickets: 2, mood: 6, text: 'Leaping lion tricks that pay out in tickets.' },
+    acro: { name: 'Acrobatics & Comedy', girl: 'pip', gold: 1.72, mood: 14, tip: .3, text: 'Keeps the crowd laughing, so more Tip Stars float up.' },
+    tarot: { name: 'Tarot & Crystal', girl: 'luna', gold: 1.98, star: .08, mood: 5, text: 'Gold, and now and then a drop of Starlight Essence.' },
 };
 export const BOOTH_IDS = Object.keys(BOOTHS);
 

@@ -21,18 +21,21 @@ export function rate(G, b) {
 /** Guests per second. */
 export function traffic(G) {
     const n = BOOTH_IDS.filter((b) => G.assign[b]).length;
-    return n ? .5 + .13 * n + (G.assign.stage ? .3 + .08 * (G.booths.stage - 1) + (matched(G, 'stage') ? .15 : 0) : 0) : 0;
+    return n ? .3 + .08 * n + (G.assign.stage ? .22 + .11 * (G.booths.stage - 1) + (matched(G, 'stage') ? .1 : 0) : 0) : 0;
 }
+/** How many guests a night brings. The simtest holds this to what really happens. */
+export const expected = (G) => { const t = traffic(G); return t ? Math.round(NIGHT.early + t * NIGHT.secs * .99) : 0; };
 
 export function openCarnival(G) {
     G.phase = 'open';
     G.night = { t: 0, spawn: .2, guests: [], tips: [], nid: 1, gold: 0, tickets: 0, star: 0, visits: 0, tipGold: 0, moodSum: 0, served: 0, by: {}, spin: 0, drift: 3, count: int(G, 0, 7) };
+    for (let i = 0; i < NIGHT.early; i++) newGuest(G, (WIDTH * (i + .5)) / NIGHT.early + range(G, -90, 90));     // nobody opens to an empty street
     G.events.push({ type: 'open' });
 }
 
-function newGuest(G) {
+function newGuest(G, at) {
     const N = G.night, left = rnd(G) < .5;
-    N.guests.push({ id: N.nid++, kind: N.count++ * 5 % 8, x: left ? -60 : WIDTH + 60, y: rnd(G), dir: left ? 1 : -1, spd: range(G, 85, 125), mood: 55, left: int(G, 2, 4), at: null, go: null, t: 0, seen: [], emote: null, et: 0 });
+    N.guests.push({ id: N.nid++, kind: N.count++ * 5 % 8, x: at ?? (left ? -60 : WIDTH + 60), y: rnd(G), dir: left ? 1 : -1, spd: range(G, 120, 175), mood: 55, left: int(G, 2, 4), at: null, go: null, t: 0, seen: [], emote: null, et: 0 });
 }
 function choose(G, g) {
     const open = BOOTH_IDS.filter((b) => G.assign[b] && !g.seen.includes(b));
@@ -92,7 +95,7 @@ export function stepCarnival(G, dt) {
         if (g.go) {
             const d = g.stand - g.x;
             g.dir = Math.sign(d) || 1;
-            if (Math.abs(d) < 6) { g.at = g.go; g.seen.push(g.go); g.go = null; g.t = range(G, 1.3, 2.2); emote(g, 'note'); } else g.x += g.dir * g.spd * dt;
+            if (Math.abs(d) < 6) { g.at = g.go; g.seen.push(g.go); g.go = null; g.t = range(G, 1.1, 1.9); emote(g, 'note'); } else g.x += g.dir * g.spd * dt;
         } else g.x += g.dir * g.spd * hurry * dt;
     }
     for (const g of N.guests) if (g.x < -80 || g.x > WIDTH + 80) { g.gone = true; N.moodSum += g.mood; N.served++; }

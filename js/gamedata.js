@@ -3214,7 +3214,7 @@ const games = [
         description: "Battle by day, carnival by night, with a cast of chibi performers painted by fal. Send up to four girls down the road to fight slimes, goblins, grumpy toadstools and clockwork golems on their own, and tap a glowing portrait for an Encore: Bella's golden whistle, Mimi's lion cub through a flaming hoop, Roxy's giant loaded die. Then night falls and the camp lights up. Put each girl in the booth that is hers and she earns double and wakes up stronger, while tiny guests stop, spend and send up stars to catch. Recruit seven girls, give them stars, gild seven booths, and beat four bosses across twenty stages to throw the Grand Gala.",
         icon: '🎪',
         folder: 'game-201',
-        version: '1.1.0',
+        version: '1.2.0',
         cssClass: 'twilight-midway',
         genre: 'cozy',
         tags: [

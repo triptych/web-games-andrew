@@ -41,7 +41,7 @@ export class View {
         const { ctx } = this;
         ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
         ctx.imageSmoothingQuality = 'high';
-        this.fx.step(dt);
+        this.fx.step(dt); this.fx.box = mode === 'title' ? null : this.box;
         const scene = mode === 'title' ? 'title' : ['night', 'open'].includes(G.phase) ? 'night' : 'day';
         if (scene !== this.last) { if (this.last) this.fade = 1; this.last = scene; this.fx.clear(); this.battle.snap = true; }
         if (scene === 'title') this.title(dt, time);

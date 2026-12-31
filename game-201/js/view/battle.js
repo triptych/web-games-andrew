@@ -29,8 +29,7 @@ export class BattleView {
         switch (e.type) {
             case 'hit':
                 if (v && !(v.cool > 0)) { v.flash = .1; v.cool = .45; }
-                if (v) v.pile = v.pileT > 0 ? (v.pile + 1) % 5 : 0; if (v) v.pileT = .5;          // numbers climb instead of covering each other
-                fx.text(String(e.n), e.x, e.y, h + 40 + 30 * (v?.pile || 0), e.side === 0 ? '#ff8f8f' : e.crit ? '#ffd84a' : '#ffffff', e.crit ? 38 : e.big ? 30 : 23);
+                this.number(e, v, h);
                 fx.burst('spark', e.x, e.y, h, e.crit ? 4 : 2, { v: 190, up: 20, g: 60, life: .3, size: e.crit ? 18 : 12, p: { color: e.side === 0 ? '#ffb0a0' : '#ffe9a0' } });
                 if (e.crit && e.big) { fx.kick(5); fx.hold(.045); }
                 if (e.fx === 'club' ) fx.burst('club', e.x, e.y, h, 2, { v: 170, up: 170, size: 34 });
@@ -72,6 +71,15 @@ export class BattleView {
         }
     }
 
+    /** Hits on one target within a quarter of a second are one number that grows; at most three float over anybody. */
+    number(e, v, h) {
+        const N = v ? (v.nums = (v.nums || []).filter((p) => p.t < p.life)) : [], on = N[N.length - 1], size = e.crit ? 38 : e.big ? 30 : 23;
+        if (on && v.gap < .25) { on.n += e.n; on.str = String(on.n); on.t = Math.min(on.t, .12); on.size = Math.min(50, Math.max(on.size, size) + 1.5); if (e.crit) on.color = '#ffd84a'; v.gap = 0; return; }
+        if (N.length > 2) { const old = N.shift(); old.t = old.life; }
+        const p = this.fx.text(String(e.n), e.x + (N.length % 2 ? 34 : -6), e.y, h + 24, e.side === 0 ? '#ff8f8f' : e.crit ? '#ffd84a' : '#ffffff', size);
+        if (p) { p.n = e.n; N.push(p); } if (v) v.gap = 0;
+    }
+
     /** Where the camera looks: everyone alive, eased. */
     aim(xs, W, H, dt, tall) {
         const lo = Math.min(...xs) - 95, hi = Math.max(...xs) + 115, min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), w = clamp(hi - lo, Math.min(min, 1500), Math.max(1300, Math.min(min, 1500))), mid = (lo + hi) / 2;
@@ -100,8 +108,11 @@ export class BattleView {
 
         for (const z of B?.zones || []) this.cloud(ctx, z, P, time);
         this.fx.draw(ctx, P, true);
+        this.tags = [];
+        for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side === 0) this.shot(ctx, q, B, P, time);        // the squad's own shots pass behind the squad
         for (const u of [...units].sort((a, b) => a.y - b.y || a.id - b.id)) this.unit(ctx, u, P, dt, time, !B);
-        for (const q of B?.shots || []) this.shot(ctx, q, B, P, time);
+        for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side !== 0) this.shot(ctx, q, B, P, time);
+        this.allBars(ctx, top);
         this.hoops(ctx, P, dt); this.roll(ctx, P, dt);
         this.fx.draw(ctx, P);
         if (this.cut) this.cutIn(ctx, dt, box);
@@ -119,7 +130,7 @@ export class BattleView {
         const v = this.vis[u.id] || (this.vis[u.id] = { x: u.x, seed: Math.random() * 6, flash: 0, dead: 0, h: sizeOf(u), pt: 0, pose: '' });
         const size = (v.h = sizeOf(u)), d = MONS[u.kind];
         if (v.pose !== u.pose) { v.pose = u.pose; v.pt = 0; } v.pt += dt;
-        v.flash = Math.max(0, v.flash - dt); v.cool = Math.max(0, (v.cool || 0) - dt); v.pileT = Math.max(0, (v.pileT || 0) - dt);
+        v.flash = Math.max(0, v.flash - dt); v.cool = Math.max(0, (v.cool || 0) - dt); v.gap = (v.gap ?? 9) + dt;
         v.x += (u.x - v.x) * Math.min(1, dt * (Math.abs(u.x - v.x) > 200 ? 30 : 18));
         let pose = u.pose, x = v.x, lift = d?.fly || 0, rot = 0, sx = 1, sy = 1, alpha = 1;
         const t = time * 1 + v.seed, dir = u.face;
@@ -145,14 +156,22 @@ export class BattleView {
         sprite(ctx, u.kind, pose, px, py, size * s, { flip: (u.side === 0) !== (u.face > 0), rot, sx, sy, alpha, tint });
         if (u.shield > 0) { ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
         if (u.conf > 0 || u.stun > 0) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
-        if (u.hp > 0 && !camp) this.bars(ctx, u, px, py - size * 1.06 * s - 6 * s, s, size);
+        if (u.hp > 0 && !camp) this.tags.push({ u, x: px, y: py - size * 1.06 * s - 6 * s, s, w: (u.big ? 130 : 66) * s, h: (u.big ? 34 : 17) * s });
     }
     aura(ctx, x, y, r, color, time) {
         ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.globalAlpha = .55; const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, 2 * r, 2 * r);
         ctx.translate(x, y); ctx.rotate(time * .8); ctx.globalAlpha = .22; ctx.fillStyle = '#fff3c0'; for (let i = 0; i < 8; i++) { ctx.rotate(Math.PI / 4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r * 1.05, -r * .09); ctx.lineTo(r * 1.05, r * .09); ctx.fill(); }
         ctx.restore();
     }
-    bars(ctx, u, x, y, s, size) {
+    /** Health bars go on after everybody is drawn, and move up until they are clear of each other. */
+    allBars(ctx, top) {
+        const done = [];
+        for (const t of this.tags.sort((a, b) => b.y - a.y)) {
+            for (let i = 0; i < 6; i++) { const hit = done.find((d) => Math.abs(d.x - t.x) < (d.w + t.w) / 2 + 3 && Math.abs(d.y - t.y) < (d.h + t.h) / 2 + 2); if (!hit) break; t.y = hit.y - (hit.h + t.h) / 2 - 3; }
+            t.y = Math.max(top + 30 * t.s, t.y); done.push(t); this.bars(ctx, t.u, t.x, t.y, t.s);
+        }
+    }
+    bars(ctx, u, x, y, s) {
         const w = (u.big ? 130 : 66) * s, h = (u.big ? 11 : 7) * s, l = x - w / 2, r = h / 2;
         const bar = (yy, hh, k, c) => { ctx.fillStyle = 'rgba(38,14,46,.82)'; ctx.beginPath(); ctx.roundRect(l - 1.5 * s, yy - 1.5 * s, w + 3 * s, hh + 3 * s, r + 1); ctx.fill(); if (k > 0) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(l, yy, Math.max(hh, w * k), hh, r); ctx.fill(); } };
         bar(y, h, u.hp / u.max, u.side === 0 ? '#6fe07f' : u.big ? '#ff7a3d' : '#ff5c6c');
@@ -192,12 +211,14 @@ export class BattleView {
     cutIn(ctx, dt, { W, H, top, bottom }) {
         const c = this.cut, im = img('por-' + c.kind);
         c.t += dt; if (c.t > 1.05) { this.cut = null; return; }
-        const k = Math.min(1, c.t / .16) * Math.min(1, (1.05 - c.t) / .2), h = Math.min(116, (H - top - bottom) * .24), y = top + 8, slide = (1 - k) * -W * .5;
+        const k = Math.min(1, c.t / .16) * Math.min(1, (1.05 - c.t) / .2), h = Math.min(W < H ? 116 : 84, (H - top - bottom) * (W < H ? .24 : .17)), y = W < H ? top + 8 : H - bottom - h - 10, slide = (1 - k) * -W * .5;
         ctx.save(); ctx.globalAlpha = k; ctx.translate(slide, y); ctx.transform(1, 0, -.18, 1, 0, 0);
         const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, GIRLS[c.kind].color); g.addColorStop(.6, 'rgba(60,20,70,.85)'); g.addColorStop(1, 'rgba(60,20,70,0)');
         ctx.fillStyle = g; ctx.fillRect(-40, 0, W + 80, h); ctx.fillStyle = '#ffe28a'; ctx.fillRect(-40, 0, W + 80, 4); ctx.fillRect(-40, h - 4, W + 80, 4);
         if (im?.width) { const w = h * 1.5; ctx.save(); ctx.beginPath(); ctx.rect(24, 4, w, h - 8); ctx.clip(); const ih = w * im.height / im.width; ctx.drawImage(im, 24, -ih * .16, w, ih); ctx.restore(); }
-        ctx.font = `700 ${Math.min(44, W * .062, h * .44)}px Fredoka, system-ui, sans-serif`; ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(48,18,52,.9)'; ctx.fillStyle = '#fff6dc';
+        let z = Math.min(44, W * .062, h * .44); const room = W - (24 + h * 1.5 + 22) - 26 - h * .18, face = (n) => `700 ${n}px Fredoka, system-ui, sans-serif`;
+        ctx.font = face(z); const wide = ctx.measureText(c.name).width; if (wide > room) { z *= room / wide; ctx.font = face(z); }
+        ctx.lineJoin = 'round'; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(48,18,52,.9)'; ctx.fillStyle = '#fff6dc';
         const tx = 24 + h * 1.5 + 22; ctx.strokeText(c.name, tx, h * .76); ctx.fillText(c.name, tx, h * .76);
         ctx.font = `700 ${Math.min(20, W * .036, h * .24)}px Fredoka, system-ui, sans-serif`; ctx.lineWidth = 5; ctx.strokeText('ENCORE!', tx, h * .28); ctx.fillStyle = '#ffd84a'; ctx.fillText('ENCORE!', tx, h * .28);
         ctx.restore();

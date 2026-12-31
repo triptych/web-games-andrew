@@ -7,7 +7,7 @@ const R = Math.random;                        // looks only: the sim never sees 
 export class Fx {
     constructor() { this.p = []; this.shake = 0; this.stop = 0; this.calm = false; }
     clear() { this.p.length = 0; this.shake = this.stop = 0; }
-    add(o) { if (this.p.length < 420) this.p.push({ t: 0, life: 1, vx: 0, vh: 0, g: 0, rot: 0, vr: 0, size: 20, ...o }); }
+    add(o) { if (this.p.length >= 420) return null; const p = { t: 0, life: 1, vx: 0, vh: 0, g: 0, rot: 0, vr: 0, size: 20, ...o }; this.p.push(p); return p; }
     burst(kind, x, y, h, n, o = {}) {
         n = Math.ceil(n * (this.calm ? .35 : 1));
         for (let i = 0; i < n; i++) {
@@ -15,7 +15,7 @@ export class Fx {
             this.add({ kind, x, y, h, vx: Math.cos(a) * v, vh: Math.sin(a) * v * .8 + (o.up || 60), g: o.g ?? 320, life: (o.life || .8) * (.7 + R() * .6), size: (o.size || 14) * (.7 + R() * .6), rot: R() * 6, vr: (R() - .5) * 9, ...o.p, color: o.colors ? o.colors[i % o.colors.length] : o.p?.color });
         }
     }
-    text(str, x, y, h, color, size = 24, o = {}) { this.add({ kind: 'text', str, x: x + (R() - .5) * 24, y, h, vh: 74, g: 90, life: .95, color, size, ...o }); }
+    text(str, x, y, h, color, size = 24, o = {}) { return this.add({ kind: 'text', str, x: x + (R() - .5) * 24, y, h, vh: 74, g: 90, life: .95, color, size, ...o }); }
     dust(x, y, n = 3) { for (let i = 0; i < n; i++) this.add({ kind: 'dust', behind: true, x: x + (R() - .5) * 26, y, h: 4, vx: (R() - .5) * 60, vh: 16 + R() * 22, life: .5, size: 9 + R() * 9 }); }
     ring(x, y, h, r, color, life = .5) { this.add({ kind: 'ring', x, y, h, r, color, life }); }
     /** Lights add up to white, so there are never more than two at once. */
@@ -38,10 +38,11 @@ export class Fx {
     draw(ctx, P, behind = false) {
         for (const p of this.p) {
             if (!!p.behind !== behind || p.wait > 0) continue;
-            const [x, y, s] = P(p.x, p.y, p.h), k = p.t / p.life, a = Math.min(1, (1 - k) * 2.2);
+            let [x, y, s] = P(p.x, p.y, p.h); const k = p.t / p.life, a = Math.min(1, (1 - k) * 2.2);
             if (p.kind === 'text') {
                 const pop = 1 + .5 * Math.max(0, 1 - p.t * 7), z = p.size * s * pop;
                 ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${z}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                { const half = ctx.measureText(p.str).width / 2 + 8, b = this.box; if (b) { x = Math.max(half, Math.min(b.W - half, x)); y = Math.max(b.top + z * .6 + 4, y); } }     // words stay on the screen and off the purse
                 ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, z * .22); ctx.strokeStyle = 'rgba(48,18,52,.92)'; ctx.strokeText(p.str, x, y); ctx.fillStyle = p.color; ctx.fillText(p.str, x, y); ctx.restore();
             } else if (p.kind === 'ring') {
                 ctx.save(); ctx.globalAlpha = a * .8; ctx.strokeStyle = p.color; ctx.lineWidth = 7 * s * (1 - k) + 1; ctx.beginPath(); const e = 1 - (1 - k) ** 3; ctx.ellipse(x, y, p.r * e * s, p.r * e * s * (p.h > 20 ? 1 : .34), 0, 0, 7); ctx.stroke(); ctx.restore();

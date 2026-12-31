@@ -1,9 +1,9 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
 import { VERSION, COST, MAX_STAR, MAX_BOOTH, DUPES, STAGES } from './config.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, areaOf, waves } from './sim/data.js';
+import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, areaOf, waves, fills } from './sim/data.js';
 import { girlStats } from './sim/battle.js';
-import { rate, traffic, boothX, RECRUIT_X, matched } from './sim/carnival.js';
+import { rate, expected, boothX, RECRUIT_X, matched } from './sim/carnival.js';
 import { upgradeCost, draftCost, trainCost, trainCap, xpFor, pool } from './sim/game.js';
 import { sprite } from './view/assets.js';
 
@@ -17,7 +17,7 @@ const cost = (G, k) => [['gold', k.gold], ['cloth', k.cloth], ['ticket', k.ticke
 export class UI {
     constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
         Object.assign(this, { act, audio, settings, onSettings, view, go, skipFilm });
-        this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
+        this.eye = null; this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
         $('version').textContent = 'v' + VERSION;
         // a press that began outside a screen must not click inside it when it lifts (keyboard clicks have detail 0)
         this.downIn = null;
@@ -31,6 +31,7 @@ export class UI {
             if (!b || b.disabled) return;
             if (b.dataset.close !== undefined) this.closeTop();
             else if (b.dataset.open) { audio.ui('open'); this.open(b.dataset.open); }
+            else if (b.dataset.eye) { audio.ui('click'); this.eye = b.dataset.eye === '-' ? null : +b.dataset.eye; this.paint(); $('recruit-body').querySelector('.primary')?.focus({ preventScroll: true }); }
             else if (b.dataset.cmd) this.send(JSON.parse(b.dataset.cmd));
             else if (b.dataset.sel) { audio.ui('click'); this.sel = b.dataset.sel; this.paint(); document.querySelector('.prof')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             else if (b.dataset.slot) { audio.ui('click'); const i = +b.dataset.slot; if (this.aim === i) { this.aim = -1; } else if (this.aim >= 0) { const g = this.G.squad[this.aim]; if (g) this.send({ t: 'slot', slot: i, girl: g }); this.aim = -1; } else this.aim = i; if (this.G.squad[i]) this.sel = this.G.squad[i]; this.paint(); }
@@ -68,6 +69,7 @@ export class UI {
         if (!id || id === 'title') return;
         if (id === 'trailer') { this.skipFilm(); return; }
         if (id === 'result') { this.go('dusk'); return; }
+        if (id === 'recruit' && this.G.draft && this.eye !== null) { this.eye = null; this.paint(); return; }
         if (id === 'recruit' && this.G.draft) { this.toast('Choose one of the three first.'); return; }
         this.audio.ui('close'); this.close(id);
     }
@@ -84,6 +86,7 @@ export class UI {
     measure() {
         const vis = !$('hud').hidden, hud = $('hud').getBoundingClientRect(), deck = $('deck').getBoundingClientRect();
         this.view.top = vis ? hud.bottom : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
+        $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
     }
     show(on) { $('hud').hidden = $('deck').hidden = !on; if (!on) $('coach').hidden = true; }
 
@@ -108,7 +111,7 @@ export class UI {
         const G = this.G, b = (id, icon, label, cls = '', dis = false) => `<button class="btn ${cls}" data-go="${id}" ${dis ? 'disabled' : ''}><span class="ic" aria-hidden="true">${icon}</span>${label}</button>`;
         const alert = (G.star >= COST.star || G.gold >= draftCost(G)) ? ' ✨' : '';
         let bar = '', strip = '', party = '';
-        if (G.phase === 'day') bar = b('roster', '👥', 'Squad') + b('prizes', '🎟️', 'Prizes') + b('guide', '📖', 'Monsters') + b('fight', '⚔️', `Start Stage ${G.stage}`, 'primary');
+        if (G.phase === 'day') bar = b('roster', '👥', 'Squad') + b('prizes', '🎟️', 'Prizes') + b('guide', '📖', 'Foes') + b('fight', '⚔️', `Start Stage ${G.stage}`, 'primary');
         else if (G.phase === 'battle') {
             bar = b('speed', '⏩', `${this.settings.speed}x`);
             party = G.battle.units.filter((u) => u.slot >= 0).map((u, i) => `<button class="face" data-face="${u.kind}" aria-label="Encore: ${GIRLS[u.kind].name}">${por(u.kind)}<span class="enc">ENCORE!</span><span class="bars"><i class="hp"></i><i class="mana"></i></span></button>`).join('');
@@ -126,7 +129,7 @@ export class UI {
     faces() {
         for (const el of $('party').children) {
             const u = this.G.battle.units.find((q) => q.kind === el.dataset.face);
-            el.classList.toggle('ready', !!u && u.hp > 0 && u.mana >= 100); el.classList.toggle('down', !u || u.hp <= 0);
+            el.classList.toggle('ready', !!u && u.hp > 0 && u.mana >= 100); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
             el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? (u.mana / 100).toFixed(3) : 0);
         }
     }
@@ -154,7 +157,7 @@ export class UI {
         const G = this.G;
         if (!G) return;
         // redrawing a sheet must not drop the keyboard's place in it
-        const was = document.activeElement?.closest?.('.screen button'), key = was && ['cmd', 'sel', 'slot'].map((k) => (was.dataset[k] ? [k, was.dataset[k]] : null)).find(Boolean);
+        const was = document.activeElement?.closest?.('.screen button'), key = was && ['cmd', 'sel', 'slot', 'eye'].map((k) => (was.dataset[k] ? [k, was.dataset[k]] : null)).find(Boolean);
         for (const id of this.stack) this['draw_' + id]?.(G);
         if (was && !was.isConnected && this.top()) ((key && [...$(this.top()).querySelectorAll(`[data-${key[0]}]`)].find((b) => b.dataset[key[0]] === key[1] && !b.disabled)) || $(this.top()).querySelector('button:not(:disabled)'))?.focus({ preventScroll: true });
         for (const c of document.querySelectorAll('canvas[data-sprite]')) this.portrait(c);
@@ -192,7 +195,7 @@ export class UI {
 
     draw_booths(G) {
         const night = G.phase === 'night', owned = Object.keys(G.girls), at = (g) => BOOTH_IDS.find((b) => G.assign[b] === g);
-        $('booths-body').innerHTML = `<p>${G.assign.stage ? '' : 'Without a Main Stage act, the crowd stays small. '}Expect about <b>${Math.round(traffic(G) * 40)}</b> guests tonight.</p>
+        $('booths-body').innerHTML = `<p>${G.assign.stage ? '' : 'Without a Main Stage act, the crowd stays small. '}Expect about <b>${expected(G)}</b> guests tonight.</p>
             <button class="btn primary" data-cmd='{"t":"auto"}' ${night ? '' : 'disabled'}>Everyone to her own booth</button>
             ${BOOTH_IDS.map((b) => {
                 const d = BOOTHS[b], lv = G.booths[b], g = G.assign[b], r = rate(G, b), k = upgradeCost(G, b), can = k && night && G.gold >= k.gold && G.cloth >= k.cloth && G.tickets >= k.tickets;
@@ -206,9 +209,18 @@ export class UI {
     draw_recruit(G) {
         const dc = draftCost(G), D = G.draft;
         $('recruit-x').hidden = !!D;
-        $('recruit-body').innerHTML = D ? `<p class="dim">Three performers step into the light. Choose one.</p><div class="cards">${D.cards.map((g, i) => {
-            const d = GIRLS[g], o = G.girls[g], tag = !o ? 'New!' : o.star >= MAX_STAR ? 'Keepsake: 120 gold' : `Copy ${o.dup + 1} of ${DUPES[o.star]} for ${'★'.repeat(o.star + 1)}`;
-            return `<button class="card" data-cmd='${JSON.stringify({ t: 'pick', i })}' style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span>${d.job}</span><span>☀️ ${d.role}</span><span>🌙 ${BOOTHS[d.booth].name}</span><em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
+        if (!D) this.eye = null;
+        const what = (g) => { const d = GIRLS[g], o = G.girls[g], need = !o && fills(G, g); return { d, o, need: need ? `<span class="need">${need.text}</span>` : '', tag: !o ? 'New!' : o.star >= MAX_STAR ? 'Keepsake: 120 gold' : `Copy ${o.dup + 1} of ${DUPES[o.star]} for ${'★'.repeat(o.star + 1)}` }; };
+        if (D && this.eye !== null) {                                    // one card, up close: a slip of the finger never costs a draft
+            const g = D.cards[this.eye], { d, o, need, tag } = what(g);
+            $('recruit-body').innerHTML = `<div class="closeup" style="--c:${d.color}">${por(g, d.name)}<div><h3>${d.name}<small>${d.job} · ${d.role}</small></h3><em class="${o ? 'dup' : ''}">${tag}</em>${need}
+                <p><b>☀️ ${d.skill}</b> ${d.skillText}</p><p><b>🌙 ${BOOTHS[d.booth].name}</b> ${BOOTHS[d.booth].text}</p><p>Her own booth gives her ${d.morale.text} for the next battle.</p></div></div>
+                <div class="offer"><button class="btn" data-eye="-">Look at the others</button><button class="btn primary" data-cmd='${JSON.stringify({ t: 'pick', i: this.eye })}'>Choose ${d.name}</button></div>`;
+            return;
+        }
+        $('recruit-body').innerHTML = D ? `<p class="plate">Three performers step into the light. Tap one to meet her.</p><div class="cards">${D.cards.map((g, i) => {
+            const { d, o, need, tag } = what(g);
+            return `<button class="card" data-eye="${i}" data-girl="${g}" style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span class="does">${d.short}</span><span class="more">🌙 ${BOOTHS[d.booth].name}</span>${need}<em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
             <div class="offer"><button class="btn" data-cmd='{"t":"reroll"}' ${G.tickets >= COST.reroll ? '' : 'disabled'}>Three others ${ic('ticket', 'tickets')} ${COST.reroll}</button></div>`
             : `<div class="stagebox"><p>${this.news || 'Who will step into the light tonight?'}</p></div><div class="offer">
             <button class="btn primary" data-cmd='{"t":"draft","star":true}' ${G.star >= COST.star ? '' : 'disabled'}>${ic('star4', 'Starlight')} ${COST.star} Starlight draft<small>always someone new, while there is anyone new</small></button>

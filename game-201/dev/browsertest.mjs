@@ -112,7 +112,7 @@ const parts = {
         await p.click('[data-go=recruit]'); await p.click('[data-cmd*=star]'); await t.until(p, () => document.querySelectorAll('.card').length === 3, 'a Starlight draft deals three cards');
         await p.keyboard.press('Escape'); t.ok(await ev(p, () => !document.getElementById('recruit').hidden), 'the choice can\'t be skipped');
         await p.waitForTimeout(900); await t.shot(p, 'draft');
-        const i = await ev(p, () => __tm.G.draft.cards.findIndex((g) => !__tm.G.girls[g])); await p.click(`.card:nth-child(${i + 1})`);
+        const i = await ev(p, () => __tm.G.draft.cards.findIndex((g) => !__tm.G.girls[g])); await p.click(`.card:nth-child(${i + 1})`); await t.until(p, () => document.querySelector('.closeup') && __tm.G.draft, 'a card opens up close, and nothing is chosen yet'); await p.waitForTimeout(250); await t.shot(p, 'closeup'); await p.click('.closeup ~ .offer .primary');
         await t.until(p, () => Object.keys(__tm.G.girls).length === 3 && !__tm.G.draft, 'she joins'); await p.keyboard.press('Escape');
         await p.click('[data-go=booths]'); await ev(p, () => { __tm.G.gold += 500; __tm.G.cloth += 9; }); await p.click('[data-cmd*=auto]');
         await t.until(p, () => __tm.G.assign.stage === 'bella' && __tm.G.assign.dart === 'sylvie', 'one button puts everyone in her own booth');
@@ -163,6 +163,8 @@ const parts = {
             await tap('[data-go=fight]'); await t.until(p, () => __tm.G.battle?.mode === 'fight', at + 'battle'); await fit('battle');
             await ev(p, () => { __tm.G.battle.units.forEach((u) => { if (u.side) { u.hp = u.max = 9e4; u.atk = 0; } }); const u = __tm.G.battle.units[3]; u.mana = 100; u.ready = -99; });
             await tap('.face:nth-child(4)'); await t.until(p, () => __tm.G.encores === 1, at + 'a tap on a portrait is exactly one Encore'); await t.shot(p, `phone-battle-${w}x${h}`);
+            await ev(p, () => { const B = __tm.G.battle; B.units = B.units.filter((u) => !u.side); }); await t.until(p, () => __tm.G.battle?.mode === 'march', at + 'the squad walks on'); await ev(p, () => { __tm.G.battle.timer = 6; __tm.G.battle.units[0].mana = 100; });
+            await tap('.face:nth-child(1)'); await t.until(p, () => document.querySelector('.face.wait') && __tm.G.battle.want.bella, at + 'an early tap is kept'); await ev(p, () => { __tm.G.battle.timer = .1; }); await t.until(p, () => __tm.G.encores === 2, at + 'and fires when the wave comes');
             await ev(p, () => { __tm.until((G) => G.phase === 'night'); __tm.G.draft = null; __tm.ui.closeAll(); __tm.ui.refresh(true); }); await fit('night');
             await tap('[data-go=booths]'); await t.until(p, () => !document.getElementById('booths').hidden, at + 'booths open'); await p.waitForTimeout(300);
             t.ok(await ev(p, () => !document.getElementById('booths').hidden), at + 'and stay open when the finger lifts');
@@ -172,7 +174,7 @@ const parts = {
             }
             await ev(p, () => { __tm.ui.closeAll(); __tm.ui.open('roster'); }); await p.waitForTimeout(250); await t.shot(p, `phone-roster-${w}x${h}`);
             await ev(p, () => { __tm.ui.closeAll(); __tm.act({ t: 'auto' }); __tm.act({ t: 'draft', star: true }); __tm.ui.open('recruit'); }); await p.waitForTimeout(700); await t.shot(p, `phone-draft-${w}x${h}`);
-            await tap('.card'); await t.until(p, () => !__tm.G.draft, at + 'a tap picks a card'); await ev(p, () => __tm.ui.closeAll());
+            await tap('.card'); await t.until(p, () => document.querySelector('.closeup'), at + 'a tap opens a card'); await p.waitForTimeout(250); await t.shot(p, `phone-closeup-${w}x${h}`); await tap('.offer .primary'); await t.until(p, () => !__tm.G.draft, at + 'and a second one picks it'); await ev(p, () => __tm.ui.closeAll());
             await tap('[data-go=open]'); await t.until(p, () => __tm.G.phase === 'open', at + 'the carnival opens'); await fit('carnival');
             const x0 = await ev(p, () => __tm.view.night.x), y = h * .5; await touch('touchStart', w * .8, y); for (let i = 1; i < 8; i++) await touch('touchMove', w * .8 - i * w * .08, y); await touch('touchEnd');
             await t.until(p, (x) => __tm.view.night.x > x + 60, at + 'a drag walks along the midway', x0); await ev(p, () => __tm.ff(6)); await t.shot(p, `phone-night-${w}x${h}`);
