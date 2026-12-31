@@ -143,7 +143,12 @@ async function desktop() {
     await page.evaluate(() => window.__garden.controls.teleport(0, 9.5, 0));
     await frames(page, 5);
     await shot(page, 'd3-hub');
-    const idx0 = await page.evaluate(() => window.__garden.hologram.index);
+    // (it also turns by itself every few seconds: start that count again, or a turn of its own can land beside the click)
+    const idx0 = await page.evaluate(() => {
+        const h = window.__garden.hologram;
+        h.timer = 0;
+        return h.index;
+    });
     const arrowAt = (k) =>
         page.evaluate((k) => {
             const g = window.__garden;
