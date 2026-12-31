@@ -2,8 +2,9 @@
  * browsertest.mjs: the real page in real Chromium.
  *
  *   python3 -m http.server 8201            (repo root)
- *   node game-201/dev/browsertest.mjs      ONLY=desktop,loop,phones,nostorage   VERBOSE=1
+ *   node game-201/dev/browsertest.mjs      ONLY=film,desktop,loop,phones,nostorage   VERBOSE=1
  *
+ * film       the opening: once, for a new player, with sound and captions, on three screens; Skip, the menu, a broken film, no H.264
  * desktop    by mouse and keys: title, one button to play, battle, Encore by portrait and by number key, speed, pause,
  *            results, a draft, booths, an upgrade, the carnival, a caught star, walking the midway, next day, reload, reset
  * loop       the bot plays a whole campaign's screens: the Gala, every land, every girl on the midway; no errors anywhere
@@ -18,18 +19,26 @@ import { fileURLToPath } from 'node:url';
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'shots');
 fs.mkdirSync(OUT, { recursive: true });
+const FILM = path.join(path.dirname(fileURLToPath(import.meta.url)), '../trailer/trailer.mp4');
 const BASE = process.env.BASE ?? 'http://127.0.0.1:8201', ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 let fails = 0, checks = 0;
 
-async function open(w, h, { touch = false, blocked = false, fast = 4 } = {}) {
+async function open(w, h, { touch = false, blocked = false, fast = 4, film = '' } = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     if (blocked) await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+    if (film === 'none') await ctx.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
     const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.errors = [];
     p.on('console', (m) => { if (m.type() === 'error') p.errors.push(m.text()); });
     p.on('pageerror', (e) => p.errors.push(e.message));
     p.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') p.errors.push('failed ' + r.url()); });
-    await p.goto(`${BASE}/game-201/index.html?debug=1&fast=${fast}`);
+    // python's http.server has no byte ranges, and a film cannot seek without them (GitHub Pages has them)
+    if (film) await p.route('**/trailer/trailer.mp4', (r) => {
+        if (film === 'broken') return r.fulfill({ status: 200, contentType: 'video/mp4', body: 'not a film' });
+        const all = fs.readFileSync(FILM), m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), from = m ? +m[1] : 0, to = m && m[2] ? +m[2] : all.length - 1;
+        return r.fulfill({ status: m ? 206 : 200, contentType: 'video/mp4', headers: { 'Accept-Ranges': 'bytes', ...(m ? { 'Content-Range': `bytes ${from}-${to}/${all.length}` } : {}) }, body: all.subarray(from, to + 1) });
+    });
+    await p.goto(`${BASE}/game-201/index.html?debug=1&fast=${fast}${film ? '&film=1' : ''}`);
     await p.waitForFunction(() => window.__tm && !document.getElementById('btn-gates').disabled);
     return p;
 }
@@ -44,6 +53,32 @@ const ev = (p, fn, arg) => p.evaluate(fn, arg);
 const reach = (p, sel) => ev(p, (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetWidth).map((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { s: e.id || e.textContent.trim().slice(0, 18), ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && (t === e || e.contains(t)) }; }).filter((q) => !q.ok).map((q) => q.s), sel);
 
 const parts = {
+    async film(t) {
+        const size = fs.statSync(FILM).size, vtt = fs.readFileSync(FILM.replace('trailer.mp4', 'captions.vtt'), 'utf8');
+        t.ok(size < 9.5e6, `the film is ${(size / 1e6).toFixed(1)} MB`); t.ok(vtt.match(/-->/g).length === 9, 'nine captions');
+        await Promise.all([[1280, 720, false], [390, 844, true], [844, 390, true]].map(async ([w, h, touch]) => {
+            const p = await open(w, h, { touch, film: 'real' }), at = `${w}x${h}: `, press = (sel) => (touch ? p.tap(sel) : p.click(sel));
+            t.ok(await ev(p, () => !document.getElementById('film-video').src), at + 'nothing is downloaded before it is wanted');
+            await press('#btn-gates'); await t.until(p, () => __tm.ui.top() === 'trailer' && document.getElementById('film-video').currentTime > .5, at + 'a new player sees the opening');
+            t.ok(await ev(p, () => { const v = document.getElementById('film-video'); return !v.muted && v.volume > 0 && __tm.audio.musicVol === 0; }), at + 'with its sound on and the game quiet');
+            await t.until(p, () => document.getElementById('film-cap').textContent.includes('sun goes down'), at + 'captions follow the voice');
+            const bad = await ev(p, () => { const R = (q) => document.querySelector(q).getBoundingClientRect(), v = R('#film-video'), k = R('#trailer [data-close]'), s = R('#film-pause'), b = R('#back-link'), c = R('#film-cap'), out = [], hit = (a, z) => a.left < z.right && z.left < a.right && a.top < z.bottom && z.top < a.bottom; for (const [n, r] of [['film', v], ['Skip', k], ['Pause', s], ['caption', c]]) if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(n + ' off screen'); if (hit(v, k) || hit(v, b) || hit(k, s)) out.push('overlap'); if (k.height < 44 || s.height < 44) out.push('small button'); if (Math.abs(v.width / v.height - 16 / 9) > .03) out.push('stretched'); return out; });
+            t.ok(!bad.length, `${at}film, caption and buttons fit ${bad}`);
+            await ev(p, () => new Promise((r) => { const v = document.getElementById('film-video'); v.pause(); v.onseeked = r; v.currentTime = 28.9; })); await t.until(p, () => /Twilight Midway/.test(document.getElementById('film-cap').textContent), at + 'the logo comes with its name'); await p.waitForTimeout(250); await t.shot(p, `film-${w}x${h}`);
+            if (touch) await press('#trailer [data-close]');
+            else { t.ok(await ev(p, () => document.getElementById('film-pause').textContent === 'Play'), 'paused, the button says Play'); await p.click('#film-pause'); await ev(p, () => { const v = document.getElementById('film-video'); v.currentTime = v.duration - .4; }); }
+            await t.until(p, () => __tm.mode === 'play' && !__tm.ui.top() && __tm.G.day === 1 && __tm.audio.musicVol > 0 && !document.getElementById('film-video').src, at + (touch ? 'Skip' : 'the end') + ' leads into the game, with its sound back');
+            if (!touch) {
+                await p.click('#btn-menu'); await p.click('#btn-film'); await t.until(p, () => __tm.ui.top() === 'trailer' && document.getElementById('film-video').currentTime > .2, 'the menu has it for later');
+                await p.keyboard.press('Escape'); await t.until(p, () => __tm.ui.top() === 'menu', 'Escape goes back to the menu'); await p.click('[data-act=quit]');
+                await p.click('#btn-gates'); await t.until(p, () => __tm.mode === 'play' && !__tm.ui.top(), 'a returning player goes straight in');
+                await p.click('#btn-menu'); await p.click('#menu [data-open=settings]'); await p.click('#set-reset'); await p.click('#reset-yes'); await t.until(p, () => __tm.mode === 'play' && !__tm.ui.top(), 'and so does somebody starting over');
+            }
+            t.clean(p);
+        }));
+        const b = await open(1000, 700, { film: 'broken', blocked: true }); await b.click('#btn-gates'); await t.until(b, () => __tm.mode === 'play' && !__tm.ui.top(), 'a film that will not play lets you straight in');
+        const n = await open(1000, 700, { film: 'none' }); await n.click('#btn-gates'); await t.until(n, () => __tm.mode === 'play', 'a browser that cannot show it goes straight in'); t.ok(await ev(n, () => document.getElementById('btn-film').hidden), 'and is not offered it');
+    },
     async desktop(t) {
         const p = await open(1280, 720);
         t.ok(await ev(p, () => { const a = document.getElementById('back-link'), r = a.getBoundingClientRect(); return a.getAttribute('href') === '../index.html' && document.elementFromPoint(r.left + 9, r.top + 9) === a; }), 'the way back to the games is on top');

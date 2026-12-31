@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.1.0: an opening film.
+  - **The film**: 34 seconds, narrated by Bella: she lights the first lantern, the troupe clears the road by day and puts on a show by night. [Animated paintings cut with real play](game-201/dev/trailer/README.md), with music and captions.
+  - **When**: a new player sees it once, after Open the Gates, with Skip on screen from the start. After that it waits in the menu as Watch the Opening. Returning players download nothing.
+
 - **Twilight Midway** (game-201) v1.0.0: [battle by day, carnival by night](game-201/index.html).
   - **By day** a squad of up to four fights three waves on its own, ending in a mini-boss. A full bar waits a moment for your tap: an Encore is the same signature skill, 20% stronger. Seven skills, from a lion cub through a flaming hoop to a giant loaded die.
   - **By night** girls work the carnival. In her own booth each earns double and builds morale for the next battle. Guests stop, spend and send up stars to catch.

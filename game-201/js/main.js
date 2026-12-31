@@ -5,6 +5,7 @@ import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
+import { Trailer } from './trailer.js';
 import { loadSettings, saveSettings, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, act as simAct, step } from './sim/game.js';
 import { makeBot, botAct } from './sim/bot.js';
@@ -20,7 +21,7 @@ const seen = {};
 
 audio.setVolumes(settings.sfx, settings.music); view.fx.calm = settings.calm;
 const act = (c) => { const ok = simAct(G, c); return ok; };
-const ui = new UI({ act, audio, settings, view, go, onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music); view.fx.calm = s.calm; } });
+const ui = new UI({ act, audio, settings, view, go, skipFilm: () => closeFilm(), onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music); view.fx.calm = s.calm; } });
 const cloud = setupCloudSave({ game: 'game-201', keys: SAVE_KEY, version: VERSION, flush: save, summary: (s) => { const d = s?.data || s; return d?.day ? `Day ${d.day} · stage ${d.stage} · ${Object.keys(d.girls || {}).length} girls` : 'A carnival'; } });
 function save() { if (mode === 'play') return saveGame(G); return false; }
 
@@ -38,11 +39,26 @@ function start(g) {
     if (G.phase === 'result') ui.open('result');
     if (G.draft) ui.open('recruit');
 }
-$('btn-gates').addEventListener('click', () => { audio.init(); start(loadGame() || newGame((Date.now() % 1e9) | 0)); });
+// The opening film plays once, for somebody new, on the way in; the menu has it for later.
+let after = null;
+const film = new Trailer({ onEnd: () => closeFilm(), onFail: () => { const n = after; closeFilm(); if (!n) ui.toast('The film could not be played here.'); } });
+function playFilm(then) { after = then; audio.setVolumes(0, 0); ui.open('trailer'); film.play(Math.max(settings.sfx, settings.music)); }
+function closeFilm() {
+    if (!film.on) return;
+    film.stop(); audio.setVolumes(settings.sfx, settings.music); ui.close('trailer');
+    const n = after; after = null; if (n) n();
+}
+$('btn-film').hidden = !film.can;
+$('btn-gates').addEventListener('click', () => {
+    audio.init();
+    const g = loadGame(), enter = () => start(g || newGame((Date.now() % 1e9) | 0));
+    if (g || settings.film || !film.can || (DEBUG && params.get('film') !== '1')) return enter();
+    settings.film = true; saveSettings(settings); playFilm(enter);
+});
 $('reset-yes').addEventListener('click', () => { clearSave(); start(newGame((Date.now() % 1e9) | 0)); });
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => {
     audio.ui('click');
-    if (b.dataset.act === 'cloud') cloud.open(); else { save(); cloud.autosave({ force: true }); toTitle(); }
+    if (b.dataset.act === 'cloud') cloud.open(); else if (b.dataset.act === 'film') playFilm(null); else { save(); cloud.autosave({ force: true }); toTitle(); }
 });
 
 /** The buttons on the deck, and their keys. */
@@ -95,6 +111,7 @@ function frame(now) {
     const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now; time += dt;
     input.poll();
     const p = input.next(); if (p) press(p);
+    if (film.on) { acc = 0; return; }             // nothing behind the film is worth a phone's battery
     // sheets pause a battle or an open carnival; the picture behind them keeps breathing
     if (mode === 'play' && !ui.top() && !document.querySelector('dialog[open]')) {
         if (input.walk) view.night.pan(input.walk * dt * 900);
@@ -121,7 +138,7 @@ view.load((k) => { if (k < 1) gates.textContent = `Lighting the lamps ${Math.rou
 // ------------------------------------------------------------------ debug hooks (?debug=1)
 if (DEBUG) {
     window.__tm = {
-        get G() { return G; }, get mode() { return mode; }, seen, view, ui, audio, input, settings, act: (c) => { const r = act(c); flush(); ui.refresh(true); return r; }, save,
+        get G() { return G; }, get mode() { return mode; }, seen, view, ui, audio, input, film, settings, act: (c) => { const r = act(c); flush(); ui.refresh(true); return r; }, save,
         start(seed = 1) { start(newGame(seed)); return G; },
         autoplay(on = true) { bot = on ? makeBot() : null; },
         /** Let the bot play until fn(G) is true (or n steps), without drawing. */

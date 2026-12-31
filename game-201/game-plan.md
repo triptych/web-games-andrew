@@ -67,6 +67,7 @@ Lands: Breezy Meadow (King Jelly), Toadstool Forest (Old Man Toadstool), Clockwo
 | `js/sim/bot.js` | Plays the whole game through `act` |
 | `js/view/` | `assets.js` and `atlas.js` (painted sheets), `battle.js`, `night.js`, `fx.js`, `view.js` |
 | `js/ui.js` | The deck, the sheets, Bella's tips |
+| `js/trailer.js` | The opening film: loads on demand, captions, Skip |
 | `js/main.js`, `input.js`, `audio.js`, `save.js` | Loop, input, sound, guarded storage |
 
 ## How this differs from the brief
@@ -83,6 +84,9 @@ From `simtest.mjs` (six seeds, or three): tapping Encores and matching booths re
 - Frame rate and sound on real phones.
 
 ## Changelog
+
+### v1.1.0 (2026-12-31)
+- An opening film for new players, and in the menu for everyone.
 
 ### v1.0.0 (2026-12-31)
 - First release.

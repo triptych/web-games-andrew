@@ -74,6 +74,14 @@
         <div class="version" id="version"></div>
     </div>
 
+    <div id="trailer" class="screen" hidden>
+        <div id="film">
+            <video id="film-video" playsinline preload="none" width="1280" height="720" aria-label="Opening film: Bella lights the first lantern, the girls chase slimes off a picnic by day, run the carnival by night, and open the gates"><track kind="captions" srclang="en" label="English" src="trailer/captions.vtt" default></video>
+            <p id="film-cap" aria-hidden="true"></p>
+        </div>
+        <div id="film-bar"><button class="btn" id="film-pause">Pause</button><button class="btn primary" data-close>Skip</button></div>
+    </div>
+
     <div id="roster" class="screen drawer" hidden>
         <div class="sheet">
             <div class="tabs"><h2>Squad &amp; Roster</h2><button class="ibtn" data-close aria-label="Close">✕</button></div>
@@ -116,6 +124,7 @@
                 <button class="btn" data-open="howto">How to Play</button>
                 <button class="btn" data-open="guide">Monster Guide</button>
                 <button class="btn" data-open="settings">Settings</button>
+                <button class="btn" data-act="film" id="btn-film">Watch the Opening</button>
                 <button class="btn" data-act="cloud">☁️ Cloud Save</button>
                 <button class="btn" data-act="quit">Save &amp; Quit to Title</button>
             </nav>
@@ -145,7 +154,7 @@
             <label class="row">Music <input type="range" id="set-music" min="0" max="1" step="0.05"></label>
             <label class="row">Calm effects (no shaking or flashes) <input type="checkbox" id="set-calm"></label>
             <button id="set-reset" class="btn danger">Start over: delete my carnival</button>
-            <p class="dim">Pictures painted with fal and ElevenLabs. Music and sounds are made by the page as you play.</p>
+            <p class="dim">Pictures painted with fal and ElevenLabs. The opening film was animated, scored and voiced with ElevenLabs. Music and sounds in the game are made by the page as you play.</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Done</button></div>
         </div>
     </div>

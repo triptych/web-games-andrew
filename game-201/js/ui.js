@@ -15,8 +15,8 @@ const fmt = (n) => (n >= 100000 ? (n / 1000).toFixed(0) + 'k' : n.toLocaleString
 const cost = (G, k) => [['gold', k.gold], ['cloth', k.cloth], ['ticket', k.tickets]].filter(([, v]) => v).map(([n, v]) => `<span class="cost ${(n === 'ticket' ? G.tickets : G[n]) < v ? 'no' : ''}">${ic(n, { gold: 'gold', cloth: 'materials', ticket: 'tickets' }[n])} ${v}</span>`).join(' ');
 
 export class UI {
-    constructor({ act, audio, settings, onSettings, view, go }) {
-        Object.assign(this, { act, audio, settings, onSettings, view, go });
+    constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
+        Object.assign(this, { act, audio, settings, onSettings, view, go, skipFilm });
         this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
         $('version').textContent = 'v' + VERSION;
         // a press that began outside a screen must not click inside it when it lifts (keyboard clicks have detail 0)
@@ -59,13 +59,14 @@ export class UI {
         this.stack = this.stack.filter((s) => s !== id).concat(id);
         $(id).hidden = false; $(id).style.zIndex = 50 + this.stack.length;
         this.aim = -1; this.paint();
-        const first = [...$(id).querySelectorAll('button:not([data-close]):not(:disabled), .primary')].find((b) => b.offsetWidth);
+        const first = id === 'trailer' ? $(id).querySelector('[data-close]') : [...$(id).querySelectorAll('button:not([data-close]):not(:disabled), .primary')].find((b) => b.offsetWidth);
         (first || $(id).querySelector('button'))?.focus({ preventScroll: true });
     }
     close(id) { $(id).hidden = true; this.stack = this.stack.filter((s) => s !== id); if (!this.stack.length) document.activeElement?.blur?.(); }
     closeTop() {
         const id = this.top();
         if (!id || id === 'title') return;
+        if (id === 'trailer') { this.skipFilm(); return; }
         if (id === 'result') { this.go('dusk'); return; }
         if (id === 'recruit' && this.G.draft) { this.toast('Choose one of the three first.'); return; }
         this.audio.ui('close'); this.close(id);
