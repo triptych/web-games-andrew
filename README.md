@@ -8,7 +8,7 @@ A collection of browser-based games built with HTML5, CSS3, and JavaScript. Play
 
 ## Games Included
 
-199 games, `game-001` through `game-199`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
+200 games, `game-001` through `game-200`, each self-contained with its own `index.html`. Full metadata (title, description, tags, genre) lives in [js/gamedata.js](js/gamedata.js), which drives the launcher at [index.html](index.html).
 
 ### The Garden of Games (launcher)
 
@@ -242,6 +242,7 @@ The garden grows with the collection. A game's `genre` field picks its path (a g
 | 197 | [Lucky Tilt](game-197/) | Match-3 on ten 1980s pinball machines, each with its own gadgets and animatronic; charge the plunger and send a silver ball through the board. | three.js |
 | 198 | [Night School for Magic](game-198/) | A romantic visual novel at an evening college of sorcery: four classmates, four mini-games, weekly study dates and a final exam. | Canvas 2D |
 | 199 | [Strikebreak](game-199/) | Bowling meets Breakout: aim, hook and hurl a ball to bring down thirty physics-driven brick walls in five alleys, from a neon hall to the moon, plus Endless. | three.js |
+| 200 | [Parlor of Curios: Appraisal Night](game-200/) | Appraise twelve Victorian curios by loupe, candle, tuning fork and brush over three rainy nights, and work out who has been scratching herons on the fakes. | HTML, SVG |
 
 ### Highlights
 
