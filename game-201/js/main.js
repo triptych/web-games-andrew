@@ -9,6 +9,8 @@ import { Trailer } from './trailer.js';
 import { loadSettings, saveSettings, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, act as simAct, step } from './sim/game.js';
 import { makeBot, botAct } from './sim/bot.js';
+import { areaOf } from './sim/data.js';
+import { onArt } from './view/assets.js';
 import { setupCloudSave } from '../../lib/core/cloud-ui.js';
 
 const params = new URLSearchParams(location.search), DEBUG = params.get('debug') === '1';
@@ -20,6 +22,7 @@ let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), saveT
 const seen = {};
 $('enter').addEventListener('click', () => act({ t: 'hurry' }));
 
+onArt(() => { if (ui.stack.length) ui.paint(); });
 audio.setVolumes(settings.sfx, settings.music, settings.voice); view.fx.calm = settings.calm;
 const act = (c) => { const ok = simAct(G, c); return ok; };
 const ui = new UI({ act, audio, settings, view, go, skipFilm: () => closeFilm(), onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.fx.calm = s.calm; } });
@@ -87,6 +90,7 @@ input.onTap = (x, y) => {
     else if (h?.wish) act({ t: 'wish', id: h.wish });
     else if (h && G.phase === 'night') go(h.recruit ? 'recruit' : 'booths', h.booth);
 };
+input.onUp = (k) => { if (mode === 'play' && G.night?.act?.on && ['Space', 'Enter'].includes(k)) act({ t: 'act', up: true }); };
 function press(p) {
     const k = p.key;
     if (document.querySelector('dialog[open]')) return;                 // the cloud screen looks after itself
@@ -100,7 +104,8 @@ function press(p) {
     if (mode !== 'play') return;
     if (k === 'Escape' || k === 'KeyP') { audio.ui('open'); ui.open('menu'); }
     else if (k === 'KeyX') { if (G.phase === 'battle' || G.phase === 'open') go('speed'); }
-    else if (k === 'Space' && G.phase === 'open') act({ t: 'act' });
+    else if ((k === 'Space' || k === 'Enter') && G.phase === 'open') act({ t: 'act' });
+    else if (/^(Digit|Numpad)[1-3]$/.test(k) && G.phase === 'open') act({ t: 'act', i: +k.slice(-1) - 1 });
     else if (k === 'KeyZ') { if (G.phase === 'battle') go('auto'); }
     else if ((k === 'Enter' || k === 'Space') && G.battle?.mode === 'enter') act({ t: 'hurry' });
     else if (/^(Digit|Numpad)[1-4]$/.test(k)) { if (G.phase === 'battle') ui.encore($('party').children[+k.slice(-1) - 1]?.dataset.face); }
@@ -113,7 +118,7 @@ function flush() {
     const ev = G.events.splice(0);
     for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
     view.onEvents(G, ev); audio.onEvents(ev); ui.onEvents(G, ev);
-    if (ev.some((e) => ['result', 'closed', 'dusk', 'dawn', 'joined', 'starup', 'copy', 'upgrade', 'draft', 'talent', 'equip', 'bought', 'relic', 'treat'].includes(e.type))) { save(); cloud.autosave(); }
+    if (ev.some((e) => ['result', 'closed', 'dusk', 'dawn', 'joined', 'starup', 'copy', 'upgrade', 'draft', 'talent', 'equip', 'bought', 'relic', 'treat', 'gown', 'mastered'].includes(e.type))) { save(); cloud.autosave(); }
 }
 function frame(now) {
     requestAnimationFrame(frame);
@@ -135,7 +140,7 @@ function frame(now) {
     flush();
     if (mode === 'play') {
         const B = G.battle, N = G.phase === 'open' && !ui.top() ? G.night.guests : [];
-        if (!ui.galaOn) audio.play(B ? (B.units.some((u) => u.boss && u.hp > 0) ? 'boss' : 'battle') : G.phase === 'open' ? 'carnival' : G.phase === 'night' ? 'title' : 'day');
+        if (!ui.galaOn) audio.play(B ? (B.units.some((u) => u.boss && u.hp > 0) ? 'boss' : 'battle') + (areaOf(B.stage) > 1 ? '2' : '') : G.phase === 'open' ? 'carnival' : G.phase === 'night' ? 'title' : 'day');
         audio.hum(N.length, N.reduce((a, g) => a + g.mood, 0) / (N.length || 1)); if (B && B !== warmed) { warmed = B; audio.warm(G.squad); }
         ui.refresh(); if (!ui.top() && !document.querySelector('dialog[open]')) ui.maybeTalk(G);
     }

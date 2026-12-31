@@ -90,6 +90,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.8.0 (2026-12-31)
+- Critic's round 2, suggestions 6, 7, 8, 13, 15, 16: seven acts (`js/acts.js` draws them, `ACT` in `js/sim/carnival.js` judges them), costumes, mastery, understudies, tiredness that counts, one-time hints, a moving Gala, `battle2`/`boss2`. A boss's guard is .3 and the window is worth five times as much, so timing beats mashing (half the boss losses, 15 s faster).
+
 ### v1.7.0 (2026-12-31)
 - Critic's round 2 (7.7), suggestions 1 to 5, 9 to 12, 17 and part of 18: early Encores, stoppable slams, boss tricks, a clear stage, upright camera and midway, relics first, a pinned Rehearse button.
 - Painted and recorded but not in the game yet: seven Gala costumes, props for seven different booth acts, and a second pair of battle tracks.

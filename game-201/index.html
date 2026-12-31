@@ -63,7 +63,7 @@
     <button id="enter" hidden aria-label="Skip the entrance"><span id="enter-name"></span><small id="enter-epi"></small></button>
     <div id="combo" hidden><b id="combo-n"></b><span id="combo-t"></span><i></i></div>
 
-    <button id="act" hidden aria-label="Stop the marker in the middle"><span id="act-face"></span><span class="act-in"><b id="act-text"></b><span class="track"><i></i><u></u></span></span></button>
+    <button id="act" hidden aria-label="The act"><span class="act-top"><span id="act-face"></span><b id="act-text"></b></span><canvas id="act-pic"></canvas><i id="act-left"></i></button>
 
     <div id="coach" hidden role="status"><img src="art/por-bella.webp" alt=""><p id="coach-text"></p><button class="ibtn" id="coach-x" aria-label="Hide this tip">✕</button></div>
 
@@ -96,7 +96,7 @@
         <div id="scene-box"><b id="scene-name"></b><p id="scene-text"></p><small id="scene-perk"></small><div><button class="btn" id="scene-skip">Skip</button><button class="btn primary" id="scene-next">Next</button></div></div>
     </div>
     <div id="reveal" class="screen" hidden><div id="reveal-in"></div></div>
-    <div id="gala" class="screen" hidden><div id="gala-in" aria-live="polite"></div><button class="btn" id="gala-skip">Skip</button></div>
+    <div id="gala" class="screen" hidden><div id="gala-pic"><i></i></div><div id="gala-in" aria-live="polite"></div><button class="btn" id="gala-skip">Skip</button></div>
 
     <div id="roster" class="screen drawer" hidden>
         <div class="sheet">
@@ -153,13 +153,13 @@
             <h2>How to Play</h2>
             <p><b><img src="art/ic/sun.webp" alt=""> By day</b> your squad of up to four fights three waves on its own. Girls in front take less damage; girls behind hit a little harder. Each attack fills the blue bar. When it glows gold, tap her portrait for an <b>Encore</b>, her signature skill. You choose the moment: a bar can wait, and keeps filling to a <b>double Encore</b>.</p>
             <p><b><img src="art/ic/star.webp" alt=""> The spotlight.</b> Encores close together build a combo: +35%, +80%, and a fourth brings the Grand Finale at two and a half times the strength. Some girls have secret pair moves. Would you rather just watch? Switch <b>Auto</b> on.</p>
-            <p><b><img src="art/ic/crown.webp" alt=""> Bosses</b> have a break bar. Until it is full his guard is up, and skills do less than half their damage. Encores fill it, four times as fast while he winds up his big move. Break him, and he is stunned and takes double.</p>
-            <p><b><img src="art/ic/moon.webp" alt=""> By night</b> the camp turns into a carnival. Most nights are special in some way, so read the card before you choose who works where. A girl in <b>her own booth</b> earns double and builds up <b>morale</b> for tomorrow's battle, but fighting and working two days running makes her <b>tired</b>. Tap floating stars, tap guests with a wish, and stop the marker when the lights find a booth.</p>
-            <p><b><img src="art/ic/tent.webp" alt=""> Grow the show.</b> Recruit new girls with gold or Starlight. Extra copies give them stars, and at two and three stars a girl chooses how to do her act. Girls who share a tag strengthen the squad. Hats, props, friendship and rehearsals do the rest, and nobody on the bench falls behind.</p>
+            <p><b><img src="art/ic/crown.webp" alt=""> Bosses</b> have a break bar. Until it is full his guard is up, and skills do a third of their damage. Encores fill it, five times as fast while he winds up his big move. Break him, and he is stunned and takes double.</p>
+            <p><b><img src="art/ic/moon.webp" alt=""> By night</b> the camp turns into a carnival. Most nights are special in some way, so read the card before you choose who works where. A girl in <b>her own booth</b> earns double and builds up <b>morale</b> for tomorrow's battle, but fighting and working two days running makes her <b>tired</b>: she starts the next battle with 15% less health. Tap floating stars, tap guests with a wish, and three times a night the lights find a booth: do what the panel says, and that booth pays up to three times as much for a while.</p>
+            <p><b><img src="art/ic/tent.webp" alt=""> Grow the show.</b> Recruit new girls with gold or Starlight. Extra copies give them stars, and at two and three stars a girl chooses how to do her act. Girls who share a tag strengthen the squad. At three stars she can have a Gala costume, and a booth at its top level can be mastered. Hats, props, friendship and rehearsals do the rest, and nobody on the bench falls behind.</p>
             <table>
                 <tr><td>1 2 3 4</td><td>Encore for that girl</td></tr>
                 <tr><td>X, Z</td><td>Speed, Auto Encores</td></tr>
-                <tr><td>Space</td><td>Stop the marker in an act; next line in a scene</td></tr>
+                <tr><td>Space</td><td>Do the act (hold, or 1 2 3 for the cards); next line in a scene</td></tr>
                 <tr><td>← →, drag, wheel</td><td>Walk along the midway</td></tr>
                 <tr><td>Enter</td><td>The big golden button</td></tr>
                 <tr><td>Esc / P</td><td>Menu, or close a sheet</td></tr>

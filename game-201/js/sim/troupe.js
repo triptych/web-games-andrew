@@ -51,6 +51,14 @@ export const statText = (st) => Object.entries(st).map(([k, v]) => `+${Math.roun
 export function onSale(G) { const left = Object.keys(PROPS).filter((p) => !(p in G.props)); return left.length ? [...new Set([left[(G.day * 5) % left.length], left[(G.day * 5 + 1 + (G.day % 3)) % left.length]])] : []; }
 export const worn = (G, g) => Object.keys(G.props).filter((p) => G.props[p] === g);
 
+/** A Gala costume, for a girl with three stars and a full purse. The bonus stays, whichever one she wears. */
+export const GOWNS = {
+    bella: { name: 'White Tie and Tails', st: { hp: .15 } }, sylvie: { name: 'Midnight Huntress', st: { crit: .08 } }, mimi: { name: 'Royal Tamer', st: { hp: .15 } }, pip: { name: 'Golden Harlequin', st: { aspd: .12 } },
+    luna: { name: 'Moonlight Gown', st: { mana: .18 } }, roxy: { name: 'Crimson Velvet', st: { atk: .12 } }, choco: { name: 'Sugarplum Ball Dress', st: { mana: .18 } },
+};
+export const gownCost = (G) => 3000 + 500 * Object.values(G.girls).filter((o) => o.gown).length;
+export const willTire = (G, g) => G.squad.includes(g) && (G.girls[g]?.run || 0) >= 1;
+
 /** Friendship: a point for each battle fought and each night in her own booth. */
 export const BONDS = [0, 3, 8, 15, 25];
 export const bondRank = (o) => BONDS.filter((n) => (o?.bond || 0) >= n).length;
@@ -94,6 +102,7 @@ export function extras(G, g, squad = G.squad) {
     const sum = { hp: 0, atk: 0, crit: 0, aspd: 0, mana: 0, guard: 0 }, add = (st) => { for (const k in st) sum[k] += st[k]; };
     if (squad.includes(g)) { const L = lit(squad); for (const t in L) add({ [TAGS[t].stat]: TAGS[t].v[L[t]] }); }
     for (const p of worn(G, g)) add(PROPS[p].st);
+    if (G.girls[g]?.gown) add(GOWNS[g].st);
     const r = bondRank(G.girls[g]);
     if (r > 1) add({ atk: .05 }); if (r > 2) add({ hp: .08 }); if (r > 3) add({ mana: .1 }); if (r > 4) add({ hp: .06, atk: .06, crit: .06, aspd: .06, mana: .06 });
     for (const q of G.relics) add(RELICS[q].st);

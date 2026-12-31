@@ -3,7 +3,7 @@
 import { LANE, BREAK, TWELVE } from '../config.js';
 import { window4 } from '../sim/battle.js';
 import { MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
-import { img, sprite, icon, frame, can } from './assets.js';
+import { img, sprite, icon, frame, can, dressed } from './assets.js';
 import { CONFETTI } from './fx.js';
 import { glow } from './night.js';
 
@@ -176,7 +176,7 @@ export class BattleView {
     /** Before a battle: the squad at their places, and tonight's trouble waiting opposite. */
     camp(G) {
         const L = [[LANE.front, .3], [LANE.front - 60, .85], [LANE.back, .1], [LANE.back - 50, .65]], out = [], tall = this.tall;
-        G.squad.forEach((k, i) => { if (k) out.push({ id: 'c' + k, kind: k, side: 0, x: L[i][0], y: L[i][1], face: 1, hp: 1, max: 1, pose: 'idle', star: G.girls[k].star, calm: true }); });
+        G.squad.forEach((k, i) => { if (k) out.push({ id: 'c' + k, kind: k, side: 0, x: L[i][0], y: L[i][1], face: 1, hp: 1, max: 1, pose: 'idle', star: G.girls[k].star, gown: G.girls[k].gown === 1, calm: true }); });
         waves(G.stage).at(-1).slice(0, 3).forEach(([k, e], i) => out.push({ id: 'f' + i + k, kind: k, side: 1, x: (tall ? 500 : 620) + i * (tall ? 95 : 130), y: MONS[k].boss ? .12 : [.5, .1, .9][i], face: -1, hp: 1, max: 1, pose: 'idle', elite: e, calm: true }));
         return out;
     }
@@ -221,7 +221,7 @@ export class BattleView {
         const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', u.boss ? .2 : .42] : u.broken > 0 ? null : u.slow > 0 && !u.boss ? ['#ff9fd6', .32] : u.tell > 0 && !u.boss ? ['#ff3a2a', .22] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
         if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = window4(u) > 1 || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
         // the girls are painted facing right and the monsters facing left
-        sprite(ctx, u.kind, pose, px, py, size * s, { flip: ((u.side === 0) !== (u.face > 0)) !== !!u.feint, rot, sx, sy, alpha, tint });
+        sprite(ctx, dressed(u.kind, u.gown), pose, px, py, size * s, { flip: ((u.side === 0) !== (u.face > 0)) !== !!u.feint, rot, sx, sy, alpha, tint });
         if (u.shield > 0) { ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
         if (u.conf > 0 || u.stun > 0 || (u.hp <= 0 && GIRLS[u.kind])) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
         if (u.thief && u.hp > 0) { icon(ctx, 'gold', px, py - size * 1.35 * s, 44 * s, Math.sin(time * 4) * .2); ctx.save(); ctx.font = `700 ${22 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 5 * s; ctx.strokeStyle = '#3a1a46'; ctx.fillStyle = '#ffe28a'; ctx.strokeText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.fillText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.restore(); }

@@ -1,12 +1,13 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
 import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
-import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS } from './sim/data.js';
-import { TASKS, PROPS, RELICS } from './sim/troupe.js';
+import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, eventText, treatCost, MASTER_COST } from './sim/data.js';
+import { TASKS, PROPS, RELICS, lit, TAGS, gownCost } from './sim/troupe.js';
+import { drawAct } from './acts.js';
 import { window4 } from './sim/battle.js';
-import { boothX, RECRUIT_X, matched, shut, sweep, SHOW } from './sim/carnival.js';
+import { boothX, RECRUIT_X, matched, shut, SHOW } from './sim/carnival.js';
 import { draftCost } from './sim/game.js';
-import { sprite } from './view/assets.js';
+import { sprite, dressed } from './view/assets.js';
 import { $, ic, por, face, fmt } from './bits.js';
 import { Sheets } from './sheets.js';
 import { Shows } from './shows.js';
@@ -33,6 +34,7 @@ export class UI {
             if (b.dataset.close !== undefined) this.closeTop();
             else if (b.dataset.open) { audio.ui('open'); this.open(b.dataset.open); }
             else if (b.dataset.wear) { audio.ui('click'); this.wear = this.wear === b.dataset.wear ? null : b.dataset.wear; this.paint(); }
+            else if (b.dataset.tag) { audio.ui('click'); this.tag = this.tag === b.dataset.tag ? null : b.dataset.tag; this.paint(); }
             else if (b.dataset.booth) { audio.ui('click'); this.booth = this.booth === b.dataset.booth ? null : b.dataset.booth; this.paint(); }
             else if (b.dataset.eye) { audio.ui('click'); this.eye = b.dataset.eye === '-' ? null : +b.dataset.eye; this.paint(); $('recruit-body').querySelector('.primary')?.focus({ preventScroll: true }); }
             else if (b.dataset.cmd) this.send(JSON.parse(b.dataset.cmd));
@@ -48,7 +50,9 @@ export class UI {
         $('btn-menu').addEventListener('click', () => { audio.ui('open'); this.open('menu'); });
         $('scene').addEventListener('click', (e) => { if (e.target.closest('#scene-skip')) this.endTalk(); else this.nextLine(); });
         $('gala').addEventListener('click', (e) => { if (e.target.closest('#gala-skip')) this.endGala(); else this.hurried = true; });
-        $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); this.act({ t: 'act' }); }); $('act').addEventListener('click', (e) => { if (!e.detail) this.act({ t: 'act' }); });
+        $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); const r = $('act-pic').getBoundingClientRect(); this.act({ t: 'act', i: Math.max(0, Math.min(2, Math.floor((e.clientX - r.left) / r.width * 3))) }); });
+        for (const n of ['pointerup', 'pointercancel']) window.addEventListener(n, () => { if (this.G?.night?.act?.on) this.act({ t: 'act', up: true }); });
+        $('act').addEventListener('click', (e) => { if (!e.detail) this.act({ t: 'act', up: !!this.G.night?.act?.on }); });
         $('coach-x').addEventListener('click', () => { s.hush = this.tip; onSettings(s); $('coach').hidden = true; });
         view.onresize = () => { this.measure(); if (this.stack.length) this.paint(); };
     }
@@ -118,7 +122,7 @@ export class UI {
         if (force || key !== this.key) { this.key = key; this.deck(); this.camp(G); if (force) this.paint(); this.coach(); this.measure(); }
         if (G.phase === 'battle') this.faces();
         document.body.classList.toggle('quiet', this.stack.length > 0 || !!G.night?.act || !!(G.battle && this.view.battle.cut));
-        this.boss(G); this.actPanel(G); $('btn-retreat').hidden = G.phase !== 'battle'; $('btn-gala').hidden = !G.gala || G.phase === 'battle' || G.phase === 'open';
+        this.boss(G); this.actPanel(G); this.hints(G); $('btn-retreat').hidden = G.phase !== 'battle'; $('btn-gala').hidden = !G.gala || G.phase === 'battle' || G.phase === 'open';
     }
 
     deck() {
@@ -172,8 +176,8 @@ export class UI {
     /** The lights find a booth: a marker sweeps, a tap stops it. */
     actPanel(G) {
         const a = G.phase === 'open' ? G.night.act : null, el = $('act');
-        if (el.hidden === !!a) { el.hidden = !a; if (a) { $('act-face').innerHTML = face(a.girl, 0); $('act-text').textContent = ACTS[a.girl]; el.style.setProperty('--c', GIRLS[a.girl].color); } }
-        if (a) { el.style.setProperty('--m', (sweep(a) * 100).toFixed(1) + '%'); el.style.setProperty('--left', (1 - a.t / SHOW.secs).toFixed(3)); }
+        if (el.hidden === !!a) { el.hidden = !a; if (a) { $('act-face').innerHTML = face(a.girl, 0); $('act-text').textContent = ACTS[a.girl].text; el.setAttribute('aria-label', ACTS[a.girl].text); el.style.setProperty('--c', GIRLS[a.girl].color); } }
+        if (a) { const c = $('act-pic'), w = c.clientWidth, h = c.clientHeight; if (w) { if (c.width !== w * 2 || c.height !== h * 2) { c.width = w * 2; c.height = h * 2; } const x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); drawAct(x, a, w, h, performance.now() / 1000); } el.style.setProperty('--left', (1 - a.t / SHOW.secs).toFixed(3)); el.classList.toggle('held', a.on); }
         for (const c of $('strip').children) { const k = c.dataset.look; c.classList.toggle('tip', G.phase === 'open' && k !== 'recruit' && G.night.tips.some((t) => Math.abs(t.x - boothX(k)) < 170)); c.classList.toggle('hot', !!G.night?.hot?.[k] && G.phase === 'open'); c.classList.toggle('shut', k !== 'recruit' && shut(G, k)); }
     }
 
@@ -182,7 +186,7 @@ export class UI {
         const on = G.phase === 'day', el = $('camp');
         const E = EVENTS[G.show], night = G.phase === 'night' && !G.opened && !!E;
         el.hidden = !on && !night;
-        if (night) { el.innerHTML = `<div class="rules"><span class="rule">${ic(E.icon)}<span><b>${E.name}</b> ${E.text}</span></span></div>`; return; }
+        if (night) { el.innerHTML = `<div class="rules"><span class="rule">${ic(E.icon)}<span><b>${E.name}</b> ${eventText(G)}</span></span></div>`; return; }
         if (!on) return;
         const R = rulesOf(G.stage), trait = (k) => { const m = MONS[k]; return m.boss ? 'boss' : m.dive ? 'dives' : m.range > 200 ? 'shoots' : ''; };
         el.innerHTML = `<div class="rules"><b>Stage ${G.stage}</b><button class="jobs" data-open="prizes">${ic('gift')} Jobs ${G.tasks.filter((q) => q.n >= TASKS[q.id].need).length}/3</button>${R.map((r) => `<span class="rule">${ic(RULES[r].icon)}<span><b>${RULES[r].name}</b> ${RULES[r].text}</span></span>`).join('')}</div>
@@ -208,8 +212,33 @@ export class UI {
         else if (G.phase === 'day' && G.stage % 5 === 0 && G.stage <= STAGES) t = `${MONS[A.boss].name} is waiting at the end of this one. A treat from the Prize Counter might help.`;
         if (G.phase === 'open') { this.openAt ??= performance.now(); if (performance.now() - this.openAt > 7000) t = ''; } else this.openAt = null;
         if (G.phase === 'battle' && G.stage <= 4 && G.encores && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big one is winding up! Any Encore stops him.';
+        if (this.hint) t = this.hint.text;
         this.tip = t;
         $('coach').hidden = !t || this.settings.hush === t; if (t) $('coach-text').textContent = t;
+    }
+
+    /** Everything new is explained once, when it first turns up, with a pulse on the thing itself. */
+    hints(G) {
+        const now = performance.now(), H = this.hint;
+        if (H && (now > H.until || !H.still(G))) { this.hint = null; this.view.night.point = null; for (const e of document.querySelectorAll('.pulse')) e.classList.remove('pulse'); this.coach(); this.measure(); }
+        if (this.hint) { if (H.at) { const e = document.querySelector(H.at); if (e && !e.classList.contains('pulse')) e.classList.add('pulse'); } return; }
+        if (this.stack.length || now < (this.nextHint || 0)) return;
+        const night = G.phase === 'night', day = G.phase === 'day', wish = G.phase === 'open' && G.night.guests.find((g) => g.wish), names = Object.keys(G.girls), tired = names.filter((g) => G.girls[g].tired).map((g) => GIRLS[g].name), L = Object.keys(lit(G.squad))[0];
+        const h = [
+            ['wish', wish, `She would love to visit ${BOOTHS[wish?.wish]?.name}. Tap her!`, null, (G) => G.night?.guests.some((g) => g.id === wish.id && g.wish)],
+            ['jobs', day && G.day > 1, 'Three small jobs a day pay a little extra. Here they are.', '#camp .jobs'],
+            ['tired', night && !G.opened && tired.length, `${tired.join(' and ')} ${tired.length > 1 ? 'are' : 'is'} tired: 15% less health in the next battle. A day or a night off puts it right.`, '#bar [data-go=booths]'],
+            ['tags', day && L, `${TAGS[L]?.name}: girls who belong together make the whole squad stronger. Tap a tag in Squad to read it.`, '#bar [data-go=roster]'],
+            ['treat', day && G.day > 2 && G.tickets >= treatCost(G), 'Tickets buy treats for the next battle at the Prize Counter.', '#bar [data-go=prizes]'],
+            ['talent', (day || night) && names.some((g) => G.girls[g].star > 1 && !G.girls[g].tal?.[2]), 'Two stars! She can choose a new way to do her act, in Squad.', '#bar [data-go=roster]'],
+            ['gown', (day || night) && names.some((g) => G.girls[g].star > 2 && !G.girls[g].gown) && G.gold >= gownCost(G), 'Three stars and a full purse: have her Gala costume made, in Squad.', '#bar [data-go=roster]'],
+            ['master', night && BOOTH_IDS.some((b) => G.booths[b] >= MAX_BOOTH && !G.master[b]) && G.gold >= MASTER_COST.gold, 'A booth at its top level can be mastered, for one last trick.', '#bar [data-go=booths]'],
+        ].find(([id, when]) => when && !G.seen.includes('h-' + id));
+        if (!h) return;
+        const [id, , text, at, still] = h, phase = G.phase; this.act({ t: 'seen', id: 'h-' + id });
+        this.hint = { text, at, until: now + 8000, still: still || ((G) => G.phase === phase) }; this.nextHint = now + 14000;
+        if (id === 'wish') { this.view.night.point = wish.id; this.view.night.look(wish.x); }
+        this.coach(); this.measure();
     }
 
     // ------------------------------------------------------------------ sheets
@@ -224,7 +253,7 @@ export class UI {
     }
     /** A sprite in a sheet is the same painted figure that walks about in the game. */
     portrait(c) {
-        const [k, pose] = c.dataset.sprite.split(' '), w = c.clientWidth || 100, h = c.clientHeight || 100;
+        let [k, pose] = c.dataset.sprite.split(' '); if (k.endsWith('-g')) k = dressed(k.slice(0, -2), true); const w = c.clientWidth || 100, h = c.clientHeight || 100;
         if (!w) return;
         c.width = w * 2; c.height = h * 2;
         const x = c.getContext('2d'); x.scale(2, 2); const booth = k.startsWith('booth-');
@@ -233,14 +262,14 @@ export class UI {
 
     // ------------------------------------------------------------------ news from the sim
     /** A word over somebody's head, at most one every six seconds. */
-    bark(g, what, sure) { const now = performance.now(); if (!BARKS[g] || (!sure && now < this.barkT)) return; this.barkT = now + 6000; this.view.battle.say(g, BARKS[g][what]); }
+    bark(g, what, sure) { const now = performance.now(); if (!BARKS[g] || (!sure && now < this.barkT)) return; this.barkT = now + 6000; const L = BARKS[g][what], was = this.barked?.[g + what] ?? -1, i = (was + 1 + (Math.random() * (L.length - 1) | 0)) % L.length; (this.barked ??= {})[g + what] = i; this.view.battle.say(g, L[i]); }
     onEvents(G, events) {
         const mates = () => G.battle?.units.filter((u) => u.side === 0 && u.slot >= 0 && u.hp > 0) || [], any = () => { const m = mates(); return m[Math.random() * m.length | 0]?.kind; };
         for (const e of events) {
             if (e.type === 'battle') this.held = [];
             if (e.type === 'result') this.open('result');
             else if (e.type === 'closed') this.open('summary');
-            else if (['joined', 'starup', 'copy', 'keepsake'].includes(e.type)) { if (e.type === 'joined') this.sel = e.girl; this.eye = null; this.reveal(G, e); }
+            else if (['joined', 'starup', 'copy', 'keepsake', 'gown'].includes(e.type)) { if (e.type === 'joined') this.sel = e.girl; this.eye = null; this.reveal(G, e); }
             else if (e.type === 'wave' && e.elite) this.toast(`Big ${e.name}!`);
             else if (e.type === 'caught') this.toast(`Caught the thief! +${e.n} gold`);
             else if (e.type === 'fled') this.toast('The thief got away with the sack.');
@@ -252,6 +281,7 @@ export class UI {
             else if (e.type === 'task') this.toast(`Job done: ${TASKS[e.id].text}`);
             else if (e.type === 'bond') this.toast(`${GIRLS[e.girl].name} and you: friendship ${e.rank}!`);
             else if (e.type === 'bought') this.toast(`${PROPS[e.prop].name} is yours. Give it to someone in Squad.`);
+            else if (e.type === 'mastered') this.toast(`${BOOTHS[e.booth].name} mastered!`);
             else if (e.type === 'relic') this.toast(`${RELICS[e.id].name}: ${RELICS[e.id].text}.`);
             else if (e.type === 'acted') this.toast(e.missed ? `${GIRLS[e.girl].name} waited for you...` : `${SHOW.word[e.q]}${e.q ? ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while` : ''}`);
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);

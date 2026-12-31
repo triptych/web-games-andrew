@@ -4,7 +4,7 @@ const PAD = { 0: 'Enter', 1: 'Escape', 2: 'KeyX', 9: 'KeyP', 12: 'ArrowUp', 13: 
 export class Input {
     constructor(canvas) {
         this.queue = []; this.keys = new Set(); this.prev = {}; this.drag = null;
-        this.onPan = this.onTap = null;
+        this.onPan = this.onTap = this.onUp = null;
         window.addEventListener('keydown', (e) => {
             const tag = e.target?.tagName;
             if ((tag === 'INPUT' || tag === 'SELECT') && e.code !== 'Escape') return;
@@ -13,7 +13,7 @@ export class Input {
             if (!e.repeat) this.queue.push({ key: e.code, button: tag === 'BUTTON' || tag === 'A' });
             this.keys.add(e.code);
         });
-        window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+        window.addEventListener('keyup', (e) => { this.keys.delete(e.code); this.onUp?.(e.code); });
         window.addEventListener('blur', () => this.clear());
         // a press that wanders more than 10 px walks along the midway; one that doesn't is a tap
         canvas.addEventListener('pointerdown', (e) => { if (this.drag) return; this.drag = { id: e.pointerId, x: e.clientX, x0: e.clientX, y0: e.clientY, far: false }; try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic */ } });
@@ -28,7 +28,7 @@ export class Input {
         if (!gp) return;
         const b = (i) => !!gp.buttons[i]?.pressed;
         this.padX = b(14) ? -1 : b(15) ? 1 : Math.abs(gp.axes[0] || 0) > .3 ? gp.axes[0] : 0;
-        for (const i in PAD) { if (b(+i) && !this.prev[i]) this.queue.push({ key: PAD[i], pad: true }); this.prev[i] = b(+i); }
+        for (const i in PAD) { if (b(+i) && !this.prev[i]) this.queue.push({ key: PAD[i], pad: true }); if (!b(+i) && this.prev[i]) this.onUp?.(PAD[i]); this.prev[i] = b(+i); }
     }
     get walk() { return (this.keys.has('ArrowRight') || this.keys.has('KeyD') ? 1 : 0) - (this.keys.has('ArrowLeft') || this.keys.has('KeyA') ? 1 : 0) || this.padX || 0; }
     next() { return this.queue.shift() || null; }

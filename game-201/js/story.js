@@ -85,13 +85,13 @@ const BOND = {
 
 /** A word in the middle of a fight: on an Encore of her own, a foe beaten, somebody falling, a boss arriving. */
 export const BARKS = {
-    bella: { ko: 'Mind the exit!', fall: 'We will finish this for you!', boss: 'Eyes on me, big fellow!', win: 'And... curtain!' },
-    sylvie: { ko: 'Next.', fall: 'That was a mistake. Theirs.', boss: 'A larger target. Good.', win: 'As expected.' },
-    mimi: { ko: 'Good boy, Biscuit!', fall: 'Hey! Pick on someone furry!', boss: 'Crikey, look at the size of him!', win: 'Tummy rubs all round!' },
-    pip: { ko: 'Honk honk!', fall: 'Not funny! NOT funny!', boss: 'I am going to need more pie.', win: 'Ta-daaa!' },
-    luna: { ko: 'It was written.', fall: 'Hold on. This is not the end.', boss: 'I drew this card this morning.', win: 'Just as I dreamed it.' },
-    roxy: { ko: 'Cash me out.', fall: 'Now it is personal.', boss: 'High stakes. Finally.', win: 'Read them and weep.' },
-    choco: { ko: 'For science!', fall: 'I have a snack for that!', boss: 'He is going to need SO much sugar.', win: 'Results: delicious!' },
+    bella: { ko: ['Mind the exit!', 'Thank you, next!', 'Off the stage, please!'], fall: ['We will finish this for you!', 'Close ranks! Smile!', 'Somebody fetch her a chair!'], boss: ['Eyes on me, big fellow!', 'And now, the main attraction!', 'Do you have a ticket, sir?'], win: ['And... curtain!', 'Take a bow, everyone!', 'That is how we do it!'] },
+    sylvie: { ko: ['Next.', 'Bullseye. Obviously.', 'You stood still.'], fall: ['That was a mistake. Theirs.', 'I saw who did that.', 'Rest. I have this.'], boss: ['A larger target. Good.', 'I count one weak spot. No, two.', 'He is loud. Loud is easy.'], win: ['As expected.', 'I need my arrows back.', 'Tidy.'] },
+    mimi: { ko: ['Good boy, Biscuit!', 'Who is a fierce little man?', 'Down! Stay down!'], fall: ['Hey! Pick on someone furry!', 'Biscuit, guard her!', 'Oh, you will be SORRY!'], boss: ['Crikey, look at the size of him!', 'Nobody make sudden moves!', 'Biscuit is not scared. I checked.'], win: ['Tummy rubs all round!', 'Treats! Everyone gets treats!', 'Biscuit did most of it!'] },
+    pip: { ko: ['Honk honk!', 'Splat! Classic.', 'You have cream on your everything!'], fall: ['Not funny! NOT funny!', 'Wait, was that a bit?', 'I will do my angry face!'], boss: ['I am going to need more pie.', 'Who ordered the extra large?', 'Does he do parties?'], win: ['Ta-daaa!', 'And I only fell over twice!', 'Again! Again!'] },
+    luna: { ko: ['It was written.', 'The Tower. Sorry.', 'You drew badly.'], fall: ['Hold on. This is not the end.', 'I should have seen that.', 'She wakes. I looked.'], boss: ['I drew this card this morning.', 'His future is... short.', 'He dreams of being smaller.'], win: ['Just as I dreamed it.', 'The stars are clapping.', 'I knew. I still like it.'] },
+    roxy: { ko: ['Cash me out.', 'House wins.', 'Fold.'], fall: ['Now it is personal.', 'You will pay for that. With interest.', 'Nobody touches my table.'], boss: ['High stakes. Finally.', 'I raise.', 'Big pot. I like it.'], win: ['Read them and weep.', 'Pleasure doing business.', 'Never in doubt. Mostly.'] },
+    choco: { ko: ['For science!', 'Dissolved nicely!', 'Noted. Sticky.'], fall: ['I have a snack for that!', 'Medic! Oh wait, me!', 'That was NOT in the recipe!'], boss: ['He is going to need SO much sugar.', 'May I take a sample?', 'Hypothesis: he pops.'], win: ['Results: delicious!', 'I am writing this down!', 'Nothing caught fire! Nearly!'] },
 };
 
 /** At the Gala each girl takes a bow. */

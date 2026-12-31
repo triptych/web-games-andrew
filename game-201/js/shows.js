@@ -1,7 +1,7 @@
 // The big moments: people talking, a new girl stepping into the light, and the Grand Gala. Methods of UI. A tap moves each one on.
 
 import { GIRLS, GIRL_IDS, BOOTHS, EVENTS } from './sim/data.js';
-import { PERKS } from './sim/troupe.js';
+import { PERKS, GOWNS, statText } from './sim/troupe.js';
 import { nextScene, BOWS, TITLES } from './story.js';
 import { $, stars, ic, por, face, fmt, pips } from './bits.js';
 
@@ -43,9 +43,10 @@ export const Shows = {
         this.open('reveal'); this.audio.drum();
         await wait(this.settings.calm ? 80 : 720); if (this.showing !== tag) return;
         const k = (s) => 1 + .25 * (s - 1);
-        box.innerHTML = `<div class="beam on"></div><div class="rays"></div><canvas data-sprite="${g} ${kind === 'copy' ? 'idle' : 'joy'}"></canvas><h2>${d.name}</h2>` + ({
+        box.innerHTML = `<div class="beam on"></div><div class="rays"></div><canvas data-sprite="${g}${kind === 'gown' || o.gown === 1 ? '-g' : ''} ${kind === 'copy' ? 'idle' : 'joy'}"></canvas><h2>${d.name}</h2>` + ({
             joined: `<p class="job">${d.job}</p><p class="quote">“${d.line}”</p><div class="two"><p>${ic('sun')} <b>${d.skill}</b> ${d.short}.</p><p>${ic('moon')} <b>${BOOTHS[d.booth].name}</b> ${BOOTHS[d.booth].text}</p></div>`,
             starup: `<p class="big3">${[1, 2, 3].map((i) => `<i class="${i <= e.star ? 'on' : ''}" style="--d:${i * .22}s">★</i>`).join('')}</p><div class="two"><p>${ic('hp')} ${fmt(old.max * k(e.star - 1))} <b>→ ${fmt(old.max * k(e.star))}</b> base health</p><p>${ic('fight')} ${fmt(old.atk * k(e.star - 1))} <b>→ ${fmt(old.atk * k(e.star))}</b> base attack</p></div><p class="quote">A new way to do her act: choose it in Squad.</p>`,
+            gown: `<p class="job">${GOWNS[g].name}</p><p class="quote">Made to measure, and paid for by the crowd.</p><div class="two"><p>${ic('dress')} ${statText(GOWNS[g].st)}, for good</p><p>${ic('squad')} She can change back in Squad</p></div>`,
             copy: `<p class="job">She has told a friend how good it is here.</p><p>${stars(o.star)}</p><p>${pips(e.dup, e.need)}</p><p class="quote">${e.need - e.dup} more for her next star</p>`,
             keepsake: `<p class="job">Her star is as high as they go.</p><p class="quote">She leaves a keepsake worth ${ic('gold')} ${e.gold}</p>`,
         }[kind] || '') + `<button class="btn primary big" data-close>${kind === 'joined' ? 'Welcome!' : 'Wonderful!'}</button>`;
@@ -57,20 +58,29 @@ export const Shows = {
     // ------------------------------------------------------------------ the Grand Gala
     async gala(G, again) {
         const tag = (this.showing = {}), el = $('gala-in'), on = () => this.showing === tag && this.top() === 'gala', calm = this.settings.calm;
-        this.audio.play('gala', true); this.galaOn = true; this.open('gala');
+        this.audio.play('gala', true); this.galaOn = true; this.open('gala'); this.spot(null);
         const T = G.tally, medal = G.galaDay <= 21 ? ['Golden', '#ffd24a'] : G.galaDay <= 27 ? ['Silver', '#dfe6f2'] : ['Bronze', '#e0a06a'];
         const show = (html, cls = '') => { el.className = cls; el.innerHTML = html; this.paint(); };
         const beat = async (s) => { this.hurried = false; for (let t = 0; t < s * 20 && on() && !this.hurried; t++) await wait(50); return on(); };
         show('<h2>The Grand Gala</h2><p>Every seat is taken. Even the Duke has bought a season ticket.</p>', 'open'); if (!(await beat(calm ? 5 : 4.5))) return;
         for (const g of ['sylvie', 'pip', 'roxy', 'luna', 'mimi', 'choco', 'bella'].filter((q) => G.girls[q])) {
-            const o = G.girls[g], d = GIRLS[g];
-            show(`<div class="bow" style="--c:${d.color}">${face(g, 0)}<canvas data-sprite="${g} ult"></canvas><h3>${d.name}</h3><p class="quote">“${BOWS[g]}”</p><p class="nums"><span>${o.fought || 0} battles</span><span>${fmt(o.dealt || 0)} damage</span><span>${o.encores || 0} Encores</span></p></div>`, 'one'); this.audio.blip(g, true);
+            const o = G.girls[g], d = GIRLS[g]; this.spot(g);
+            // what she did most of, against what is usual; nobody is thanked for nothing
+            const best = [[o.fought, 'battles', 20], [o.dealt, 'damage', 60000], [o.encores, 'Encores', 40], [o.nights, 'nights at a booth', 14], [o.earned, 'gold for the show', 9000]].filter(([n]) => n > 0).sort((a, b) => b[0] / b[2] - a[0] / a[2]).slice(0, 3);
+            show(`<div class="bow" style="--c:${d.color}">${face(g, 0)}<canvas data-sprite="${g} ult"></canvas><h3>${d.name}</h3><p class="quote">“${BOWS[g]}”</p><p class="nums">${best.map(([n, t]) => `<span>${fmt(n)} ${t}</span>`).join('')}</p></div>`, 'one'); this.audio.blip(g, true);
             if (!(await beat(4.2))) return;
         }
+        this.spot(null);
         show(`<div class="medal" style="--c:${medal[1]}"><b>${medal[0]} Season</b><span>${G.galaDay} days</span></div><p class="nums"><span>${fmt(T.encore || 0)} Encores</span><span>${G.finales || 0} Grand Finales</span><span>${Object.keys(G.pairs).length} of 4 pair moves</span><span>${T.jackpot || 0} jackpots</span><span>${T.wish || 0} wishes granted</span><span>${fmt(T.pay || 0)} happy customers</span></p>`, 'sum'); if (!(await beat(8))) return;
         show('<p class="credits"><b>Twilight Midway</b><br>Paintings by fal and ElevenLabs<br>Music and voices by ElevenLabs<br>Played by you</p><h2>The road goes on</h2><button class="btn primary big" data-close>Back to the midway</button>', 'end');
         el.querySelector('button').focus({ preventScroll: true });
         if (!again) this.view.fx.clear();
+    },
+    /** The painting moves closer to whoever is bowing, and the light finds her. */
+    spot(g) {
+        const el = $('gala-pic'), W = innerWidth, H = innerHeight, w = Math.max(W, H * 1680 / 938), h = w * 938 / 1680, X = { sylvie: .195, pip: .297, roxy: .398, bella: .503, luna: .617, mimi: .722, choco: .822 }[g];
+        const k = X ? Math.max(1.35, H / h * 1.35) : 1.04, x = Math.min(0, Math.max(W - w * k, W / 2 - (X ?? .5) * w * k)), y = Math.min(0, Math.max(H - h * k, (X ? .36 : .5) * H - (X ? .66 : .5) * h * k));
+        Object.assign(el.style, { width: w + 'px', height: h + 'px', transform: `translate(${x}px, ${y}px) scale(${k})`, transition: this.settings.calm ? 'none' : '' }); el.classList.toggle('lit', !!X); if (X) el.style.setProperty('--x', X * 100 + '%');
     },
     endGala() { this.galaOn = false; this.showing = null; this.close('gala'); this.refresh(true); },
 };

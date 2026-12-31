@@ -1,11 +1,11 @@
 // An auto-player for the tests, the balance table and the debug hook. It only ever uses act() and step().
 
-import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, pairOf } from './data.js';
+import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, MASTER_COST, pairOf } from './data.js';
 import { act, upgradeCost, draftCost, trainCost } from './game.js';
-import { COST } from '../config.js';
-import { TALENTS, PROPS, onSale, worn } from './troupe.js';
+import { COST, MAX_BOOTH } from '../config.js';
+import { TALENTS, PROPS, onSale, worn, gownCost, willTire } from './troupe.js';
 import { girlStats, window4 } from './battle.js';
-import { sweep, shut, tonight } from './carnival.js';
+import { ACT, starAt, shut, tonight } from './carnival.js';
 
 /** style: tap encores (hold them for a combo or a boss's wind-up; `mash` taps at once; without `tap` they go off by themselves) and tips; match booths to girls; run the carnival; spend */
 export const makeBot = (o = {}) => ({ tap: true, match: true, carnival: true, spend: true, ...o });
@@ -47,7 +47,8 @@ export function botAct(G, bot) {
         if (!bot.tap) return;
         const N = G.night; if (N.tips.length) act(G, { t: 'tip', id: N.tips[0].id });
         const w = N.guests.find((g) => g.wish); if (w) act(G, { t: 'wish', id: w.id });
-        if (N.act && N.act.t > .5 && Math.abs(sweep(N.act) - .5) < .1) act(G, { t: 'act' });
+        const a = N.act, K = a && ACT[a.kind];
+        if (a && a.t > .4) { if (a.kind === 'cards') { if (a.t > K.ready + .3) act(G, { t: 'act', i: starAt(a) }); } else if (K.hold && !a.on) act(G, { t: 'act' }); else if (K.judge(a) > 2) act(G, { t: 'act', up: !!K.hold }); }
     }
     else if (G.phase === 'night') {
         if (G.draft) {
@@ -62,13 +63,16 @@ export function botAct(G, bot) {
             for (const [b] of ups) if (act(G, { t: 'upgrade', booth: b })) return;
             if (need && G.drafts < 1 && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }
             if (G.tickets > 50 && G.cloth < 6) act(G, { t: 'trade' });
+            const star = G.squad.find((g) => g && G.girls[g].star > 2 && !G.girls[g].gown) || Object.keys(G.girls).find((g) => G.girls[g].star > 2 && !G.girls[g].gown);
+            if (star && G.gold >= gownCost(G) && act(G, { t: 'gown', girl: star })) return;
+            for (const b of BOOTH_IDS) if (G.booths[b] >= MAX_BOOTH && !G.master[b] && G.gold > MASTER_COST.gold + 800 && act(G, { t: 'master', booth: b })) return;
             const low = G.squad.filter(Boolean).map((g) => [g, trainCost(G, g)]).filter(([, k]) => k && k <= G.gold).sort((a, b) => a[1] - b[1])[0];
             if (low) { act(G, { t: 'train', girl: low[0] }); return; }
             if (need && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }
         }
         if (bot.carnival && !G.opened) {
             if (bot.match && tonight(G).swap) { for (const b of BOOTH_IDS) act(G, { t: 'assign', booth: b, girl: null }); const g = Object.keys(G.girls); BOOTH_IDS.forEach((b, i) => { const q = g[i]; if (q && BOOTHS[b].girl !== q) act(G, { t: 'assign', booth: b, girl: q }); }); }
-            else if (bot.match) act(G, { t: 'auto' });
+            else if (bot.match) act(G, { t: 'auto', rest: G.squad.filter((g) => g && willTire(G, g)).length > 2 && (G.stage + 1) % 5 === 0 });
             else { const g = Object.keys(G.girls); BOOTH_IDS.forEach((b, i) => { const q = g[i % g.length]; if (i < g.length && BOOTHS[b].girl !== q) act(G, { t: 'assign', booth: b, girl: q }); }); }
             if (act(G, { t: 'open' })) return;
         }

@@ -96,7 +96,7 @@ if (want('rules')) {
     const i = G.draft.cards.findIndex((g) => !G.girls[g]), who = G.draft.cards[i];
     ok(act(G, { t: 'pick', i }) && G.girls[who] && G.squad.includes(who) && !G.draft, 'she joins, and takes an empty place in the squad');
     const n = toNight(all(Gm.newGame(5)));
-    for (const [d, want] of [[1, 1], [1, 2], [1, 2], [1, 2], [1, 2], [1, 3]]) { n.draft = { cards: ['mimi', 'pip', 'luna'], star: false }; act(n, { t: 'pick', i: 0 }); ok(n.girls.mimi.star === want, `after another Mimi she has ${want} stars`); }
+    for (const [d, want] of [[1, 1], [1, 2], [1, 2], [1, 2], [1, 2], [1, 2], [1, 2], [1, 3]]) { n.draft = { cards: ['mimi', 'pip', 'luna'], star: false }; act(n, { t: 'pick', i: 0 }); ok(n.girls.mimi.star === want, `after another Mimi she has ${want} stars`); }
     n.draft = { cards: ['mimi', 'pip', 'luna'], star: false }; const g0 = n.gold; act(n, { t: 'pick', i: 0 });
     ok(n.gold === g0 + 120 && n.girls.mimi.star === 3, 'a copy past three stars is worth gold');
     n.gold = 0; ok(!act(n, { t: 'upgrade', booth: 'dart' }), 'no gold, no upgrade');
@@ -175,8 +175,25 @@ function troupe() {
 function events() {
     for (const k in D.EVENTS) { const G = toNight(all(Gm.newGame(6), 2, 8)); G.show = k; const E = D.EVENTS[k]; act(G, { t: 'auto' }); ok(!(E.shut || []).some((b) => G.assign[b]) && D.BOOTH_IDS.filter((b) => G.assign[b]).length <= (E.limit || 7), `${E.name}: staffing keeps to it`); if (E.shut) ok(!act(G, { t: 'assign', booth: E.shut[0], girl: 'bella' }), `${E.name}: a shut booth stays shut`); const said = Ca.expected(G); ok(act(G, { t: 'open' }), `${E.name}: opens`); run(G, 90, () => G.phase !== 'open'); ok(Math.abs(G.night.served / said - 1) < .22 && G.night.gold > 0, `${E.name}: ${said} promised, ${G.night.served} came`); }
     ok([1, 2].every((d) => !D.eventFor(d)) && Array.from({ length: 40 }, (_, i) => D.eventFor(i + 3, i ? D.eventFor(i + 2) : null)).every((k, i, a) => k && k !== a[i - 1]), 'two plain nights, then never the same twice running');
-    const act1 = (when) => { const G = toNight(all(Gm.newGame(7))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 20, () => G.night.act); run(G, 4, () => when(Math.abs(Ca.sweep(G.night.act) - .5))); act(G, { t: 'act' }); return G.events.find((e) => e.type === 'acted'); };
-    ok(act1((d) => d < .03)?.q === 3 && act1((d) => d > .4)?.q === 0, 'the middle is Perfect, the edge is not');
+    // each girl's act: good when it is done as the panel says, and not when it isn't
+    const stage1 = (g, seed = 7) => { const G = toNight(all(Gm.newGame(seed))); act(G, { t: 'assign', booth: D.GIRLS[g].booth, girl: g }); act(G, { t: 'open' }); run(G, 20, () => G.night.act); G.events = []; return G; };
+    for (const g of D.GIRL_IDS) {
+        const kind = D.ACTS[g].kind, K = Ca.ACT[kind], done = (G) => G.events.find((e) => e.type === 'acted');
+        let G = stage1(g); ok(G.night.act?.kind === kind, `${g}: her own act (${kind})`);
+        if (kind === 'cards') { ok(!act(G, { t: 'act', i: 0 }), 'the cards are still moving'); run(G, 2.6); act(G, { t: 'act', i: Ca.starAt(G.night.act) }); }
+        else if (K.hold) { act(G, { t: 'act' }); run(G, 4, () => K.judge(G.night.act) === 3); act(G, { t: 'act', up: true }); }
+        else { run(G, .3); run(G, 5, () => !G.night.act || K.judge(G.night.act) === 3); act(G, { t: 'act' }); }
+        ok(done(G)?.q === 3, `${g}: done well it is Perfect`);
+        G = stage1(g); run(G, .3);
+        if (kind === 'cards') { run(G, 2.6); act(G, { t: 'act', i: (Ca.starAt(G.night.act) + 1) % 3 }); } else if (kind === 'fill') { act(G, { t: 'act' }); run(G, 4); } else if (K.hold) { act(G, { t: 'act' }); act(G, { t: 'act', up: true }); } else act(G, { t: 'act' });
+        ok(done(G) && done(G).q === 0, `${g}: done badly it is not`);
+        G = stage1(g); run(G, 6); ok(done(G)?.missed, `${g}: or not at all`);
+    }
+    { const G = toNight(all(Gm.newGame(3))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); ok(G.events.filter((e) => e.type === 'act').length === Ca.SHOW.acts, 'three acts a night'); }
+    { const G = toNight(all(Gm.newGame(3))); G.squad = ['bella', 'mimi', 'sylvie', 'luna']; for (const g of G.squad) G.girls[g].run = 1; act(G, { t: 'auto', rest: true }); ok(G.squad.every((g) => !Object.values(G.assign).includes(g)) && G.assign.candy === 'choco', 'a night off for the tired'); act(G, { t: 'assign', booth: 'dart', girl: 'sylvie' }); const own = Ca.rate(G, 'dart').gold; act(G, { t: 'assign', booth: 'dart', girl: 'roxy' }); ok(Math.abs(Ca.rate(G, 'dart').gold / own - .75) < 1e-9, 'an understudy earns three quarters of it'); G.show = 'spies'; G.who = 'roxy'; ok(Ca.rate(G, 'dart').gold === 0, 'watched by spies, she earns nothing'); G.show = 'fans'; ok(Ca.rate(G, 'dart').gold > own * 2, 'with her fan club, a great deal'); ok(D.eventText(G).includes('Roxy'), 'and the card has her name on it'); }
+    { const G = all(Gm.newGame(3)); G.girls.bella.tired = true; G.squad = ['bella', 'mimi', null, null]; act(G, { t: 'fight' }); const [a, b] = G.battle.units; ok(Math.abs(a.hp / a.max - .85) < .01 && b.hp === b.max, 'a tired girl starts with 15% less health'); }
+    for (const b of D.BOOTH_IDS) { const G = toNight(all(Gm.newGame(4))); Object.assign(G, { gold: 9999, cloth: 99, tickets: 99 }); ok(!act(G, { t: 'master', booth: b }), `${b}: no mastery before the top level`); G.booths[b] = C.MAX_BOOTH; ok(act(G, { t: 'master', booth: b }) && !act(G, { t: 'master', booth: b }) && G.gold === 9999 - D.MASTER_COST.gold && D.MASTERY[b].text, `${b}: mastered once`); }
+    for (const g of D.GIRL_IDS) { const G = all(Gm.newGame(4), 2); G.gold = 20000; ok(!act(G, { t: 'gown', girl: g }), `${g}: no costume before three stars`); G.girls[g].star = 3; const a = JSON.stringify(Ba.girlStats(G, g)); ok(act(G, { t: 'gown', girl: g }) && G.gold === 17000 && G.girls[g].gown === 1 && JSON.stringify(Ba.girlStats(G, g)) !== a && ['idle', 'walk', 'wind', 'hit', 'ult', 'joy', 'hurt', 'down'].every((p) => ATLAS[g + '-g']?.[p]), `${g}: her costume, in every pose, makes her stronger`); act(G, { t: 'gown', girl: g }); ok(G.girls[g].gown === 2 && G.gold === 17000, `${g}: and she can change back`); }
     const G = toNight(all(Gm.newGame(8))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 40, () => G.night.guests.some((g) => g.wish)); const g = G.night.guests.find((q) => q.wish), b = g?.wish; ok(g && act(G, { t: 'wish', id: g.id }) && g.go === b && !act(G, { t: 'wish', id: g.id }), 'a wish is granted once, and she goes there');
 }
 /** Habits the bosses spoil, a Big one's slam, and who may stand where. */
@@ -185,7 +202,7 @@ function habits(arena, foes) {
     const tap = (G, k) => { const u = G.battle.units.find((q) => q.kind === k); u.mana = 100; act(G, { t: 'encore', girl: k }); };
     { const [G] = arena('sylvie'); const f = foes(G)[0]; Object.assign(f, { elite: true, big: true, tell: 2 }); G.battle.queue.push({ t: 2, act: 'slam', by: f.id }); tap(G, 'sylvie'); ok(!f.tell && f.stun > 2 && !G.battle.queue.some((q) => q.act === 'slam'), 'an Encore stops a Big one winding up'); }
     { const [G, b] = start(10); b.sp = .01; run(G, 3); b.sp = .01; run(G, .1); ok(b.feint && Ba.window4(b) < 1, 'Toadstool\'s second wind-up is a bluff'); G.events = []; run(G, 2.6); ok(G.events.some((e) => e.type === 'bluff') && !G.events.some((e) => e.type === 'slam'), 'and nothing comes of it'); }
-    { const [G, b] = start(15); b.sp = .01; run(G, .3); const shut = Ba.window4(b); run(G, .8); ok(shut === 1 && Ba.window4(b) === 4, 'Clockwork\'s guard only opens as the hand passes twelve'); }
+    { const [G, b] = start(15); b.sp = .01; run(G, .3); const shut = Ba.window4(b); run(G, .8); ok(shut === 1 && Ba.window4(b) === C.BREAK.window, 'Clockwork\'s guard only opens as the hand passes twelve'); }
     { const [G, b] = start(20); const u = G.battle.units.find((q) => q.kind === 'luna'); u.mana = 190; b.sp = .01; run(G, .1); ok(b.mark === u.id, 'the Duke looks at the fullest bar'); run(G, 2.4); ok(u.mana < 40, 'and empties it'); }
     { const [G, b] = start(5); let inside = 0; for (let i = 0; i < 900; i++) { Gm.step(G, DT); if (i > 200 && G.battle?.units.some((u) => !u.side && u.slot >= 0 && u.hp > 0 && u.x > b.x)) inside++; } ok(inside < 20, `nobody hides the King (${inside})`); }
     ok(Gm.newGame(1) && (() => { const G = Gm.newGame(1); act(G, { t: 'fight' }); let t = 0; while (t < 20 && !G.battle.units.some((u) => u.mana >= 100)) { Gm.step(G, DT); t += DT; } return t < 9; })(), 'the first Encore glows within nine seconds');
@@ -201,7 +218,7 @@ function encores(arena, foes, lost) {
     ok(Math.abs(hit(true) / hit(false) - C.ENCORE.combo[1]) < .07, 'a linked Encore is stronger');
     // bosses
     const boss = (stage, hp = 1e6) => { const G = all(Gm.newGame(stage), 3, 20); G.stage = stage; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); G.battle.wave = 2; G.battle.timer = 0; run(G, .1); ok(G.battle.mode === 'enter' && act(G, { t: 'hurry' }), `stage ${stage}: he makes an entrance, and can be hurried`); run(G, .1); ok(G.battle.mode === 'fight', 'then it starts'); const b = G.battle.units.find((u) => u.boss); if (hp) b.hp = b.max = hp; G.battle.units.forEach((u) => { if (!u.side) u.hp = u.max = 1e6; }); return [G, b]; };
-    { const [G, b] = boss(5); b.sp = .01; run(G, .1); ok(b.tell > 2, 'he winds up'); const brk = b.brk; mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); ok(b.brk - brk >= C.BREAK.encore * C.BREAK.window, 'an Encore in that moment breaks four times as much'); mana(G, 'mimi', 200); act(G, { t: 'encore', girl: 'mimi' }); ok(b.broken > 4.9 && b.stun > 4.9 && !G.battle.queue.some((q) => q.act === 'slam') && G.battle.breaks === 1, 'and two of them break him: stunned, his move cancelled'); G.events = []; run(G, 3); ok(!G.events.some((e) => e.type === 'slam'), 'it never comes'); }
+    { const [G, b] = boss(5); b.sp = .01; run(G, .1); ok(b.tell > 2, 'he winds up'); const brk = b.brk; mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); ok(b.brk - brk >= C.BREAK.encore * C.BREAK.window, 'an Encore in that moment breaks five times as much'); mana(G, 'mimi', 200); act(G, { t: 'encore', girl: 'mimi' }); ok(b.broken > 4.9 && b.stun > 4.9 && !G.battle.queue.some((q) => q.act === 'slam') && G.battle.breaks === 1, 'and two of them break him: stunned, his move cancelled'); G.events = []; run(G, 3); ok(!G.events.some((e) => e.type === 'slam'), 'it never comes'); }
     { const [G, b] = boss(5); b.sp = .01; run(G, 3); ok(G.events.some((e) => e.type === 'slam'), 'left alone, it does'); }
     const half = (stage) => { const [G, b] = boss(stage); b.hp = b.max / 2 + 1; run(G, 4); return [G, b]; };
     { const [G] = half(5); const k = G.battle.units.filter((u) => u.boss); ok(k.length === 2 && k[0].max === k[1].max, 'King Jelly becomes two kings'); }

@@ -205,7 +205,7 @@ const parts = {
             // the night's own games
             await ev(p, () => { __tm.ui.stories = false; __tm.everyone(1, 5); __tm.G.show = 'kids'; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); });
             await t.until(p, () => __tm.G.night?.act && !document.getElementById('act').hidden, at + 'the lights find a booth'); { const b2 = await reach(p, '#act'); t.ok(!b2.length, at + 'the marker is on screen and big enough'); } await t.shot(p, `act-${w}x${h}`);
-            await press('#act'); await t.until(p, () => (__tm.seen.acted || 0) >= 1, at + 'a press stops it');
+            for (let i = 0; i < 24 && !(await p.evaluate(() => __tm.seen.acted)); i++) { if (await p.isVisible('#act')) await press('#act').catch(() => {}); await p.waitForTimeout(120); } t.ok(await p.evaluate(() => __tm.seen.acted >= 1), at + 'a press plays it');
             await ev(p, () => { __tm.settings.speed = 1; const G = __tm.G, g = G.night.guests[0]; g.wish = 'stage'; g.x = 1190; g.y = .5; g.at = 'dart'; g.t = 30; g.go = null; g.emote = null; G.night.tips = []; G.night.guests = [g]; G.night.spawn = 99; G.night.acts = []; const v = __tm.view.night; v.x = v.tx = 1190; v.away = 9; }); await p.waitForTimeout(150);
             const xy = await ev(p, () => { const v = __tm.view, { s, ground } = v.night.layout(v.box), g = __tm.G.night.guests[0]; return [v.w / 2 + (g.x - v.night.x) * s, ground - 30 * s]; }); if (touch) await p.touchscreen.tap(...xy); else await p.mouse.click(...xy);
             await t.until(p, () => __tm.G.night.granted === 1, at + 'a press on a guest grants her wish'); t.clean(p);

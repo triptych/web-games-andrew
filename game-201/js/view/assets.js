@@ -22,6 +22,10 @@ export function loadRest(onProgress) {
 /** The tall backdrops, only for a screen held upright. */
 let tall = null;
 export const loadTall = () => (tall ??= Promise.all(['meadow', 'forest', 'ruins', 'candy', 'midway'].map((n) => load('tall-' + n))));
+/** The Gala costumes are only fetched once somebody owns or looks at one. Until then she wears her everyday clothes. */
+const asked = new Set(); let told = () => {};
+export const onArt = (fn) => { told = fn; };
+export const dressed = (kind, on) => { const n = kind + '-g'; if (!on || !ATLAS[n]) return kind; if (!IMG[n] && !asked.has(n)) { asked.add(n); load(n).then((ok) => ok && told()); } return IMG[n] ? n : kind; };
 export const img = (name) => IMG[name] || null;
 export const frame = (name, pose) => ATLAS[name]?.[pose] || null;
 export const can = (name, pose) => !!(frame(name, pose) || frame(name + '-2', pose));

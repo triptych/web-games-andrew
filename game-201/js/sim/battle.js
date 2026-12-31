@@ -39,9 +39,9 @@ export function startBattle(G) {
     const fog = B.rules.includes('fog'), slow = B.rules.includes('frost') ? 1.2 : 1;
     G.squad.forEach((id, slot) => {
         if (!id) return;
-        const d = GIRLS[id], s = girlStats(G, id, slot), [x, y] = SLOT[slot];
+        const d = GIRLS[id], s = girlStats(G, id, slot), [x, y] = SLOT[slot], tired = G.girls[id].tired;
         B.units.push({
-            id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: s.max, ...s, int: s.int * slow, manaGain: s.manaGain * (B.rules.includes('echo') ? 1.4 : 1) * (G.stage <= EARLY.until ? EARLY.fill : 1), range: fog && d.range > 200 ? d.range * .7 : d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
+            id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: Math.round(s.max * (tired ? .85 : 1)), gown: G.girls[id].gown === 1, ...s, int: s.int * slow, manaGain: s.manaGain * (B.rules.includes('echo') ? 1.4 : 1) * (G.stage <= EARLY.until ? EARLY.fill : 1), range: fog && d.range > 200 ? d.range * .7 : d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
             mana: Math.max(G.treats.lemon ? 50 : 0, EARLY.mana[G.stage - 1] || 0), ready: 0, cd: range(G, .1, .5), shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'walk', pt: 0,
         });
     });

@@ -71,6 +71,19 @@ export const BOOTHS = {
     tarot: { name: 'Tarot & Crystal', girl: 'luna', gold: 1.98, star: .08, mood: 5, text: 'Gold, and now and then a drop of Starlight Essence.' },
 };
 export const BOOTH_IDS = Object.keys(BOOTHS);
+/** Who else is good at it: half as much again, so that a night off costs less. */
+export const SECOND = { candy: 'mimi', wheel: 'pip', dart: 'roxy', stage: 'luna', ring: 'sylvie', acro: 'bella', tarot: 'choco' };
+/** Past its top level a booth can be mastered, once. */
+export const MASTERY = {
+    candy: { name: 'Rainbow Floss', text: 'Every guest arrives in a better mood.' },
+    wheel: { name: 'Second Chance', text: 'Whoever loses spins once more, for free.' },
+    dart: { name: 'Golden Balloon', text: 'Prize tickets come twice as often.' },
+    stage: { name: 'Standing Room Only', text: 'The booths next door earn 40% more in place of 20%.' },
+    ring: { name: 'Biscuit\'s Fan Club', text: 'Every ticket payout has two more in it.' },
+    acro: { name: 'Curtain Call', text: 'Tips are worth twice as much.' },
+    tarot: { name: 'Second Sight', text: 'Starlight turns up twice as often.' },
+};
+export const MASTER_COST = { gold: 3500, cloth: 20, tickets: 20 };
 
 /** size = drawn height in world units; special = seconds between a boss's big moves */
 export const MONS = {
@@ -157,6 +170,8 @@ export const PAIRS = {
 };
 export const pairOf = (a, b) => Object.keys(PAIRS).find((k) => PAIRS[k].by[0] === a && a !== b && (PAIRS[k].by[1] === b || !PAIRS[k].by[1]));
 
+/** Tonight's card, with a name in it if it is about somebody. */
+export const eventText = (G) => (EVENTS[G.show]?.text || '').replace('{g}', GIRLS[G.who]?.name || 'her');
 /** What is special about tonight. Each gives something and takes something, so the usual staffing is not always the best. */
 export const EVENTS = {
     moon: { name: 'Full Moon', icon: 'moon', text: 'The Tarot tent pays three times over. The lion is asleep: the Show Ring stays shut.', pay: { tarot: 3 }, shut: ['ring'] },
@@ -167,11 +182,16 @@ export const EVENTS = {
     parade: { name: 'Parade Day', icon: 'popper', text: 'Half as many guests again, all of them tired and grumpy.', crowd: 1.5, mood: 30 },
     swap: { name: 'Understudies\' Night', icon: 'squad', text: 'Everyone wants to see something new: girls away from their own booth earn double, girls at their own booth nothing extra.', swap: true },
     fuse: { name: 'Blown Fuse', icon: 'key', text: 'There is only power for four booths. Each of them pays half as much again.', pay: { all: 1.5 }, limit: 4 },
-    critics: { name: 'The Critics', icon: 'crown', text: 'A Great or Perfect act counts double tonight. A missed one costs the crowd its mood.', acts: 2 },
+    critics: { name: 'The Critics', icon: 'masks', text: 'A Great or Perfect act counts double tonight. A missed one costs the crowd its mood.', acts: 2 },
     market: { name: 'Night Market', icon: 'gift', text: 'Guests pay in kind: tickets and materials instead of half the gold.', pay: { all: .5 }, kind: true },
+    spies: { name: 'The Duke\'s Spies', icon: 'target', text: 'They are watching {g}. Wherever she works tonight, nobody dares to pay.', who: 0 },
+    fans: { name: 'Fan Club Outing', icon: 'trophy', text: 'They came to see {g}. Wherever she works, they pay three times over.', who: 3 },
 };
 /** Nothing special on the first two nights; after that something always is, and never the same twice running. */
 export function eventFor(day, last) { if (day < 3) return null; const K = Object.keys(EVENTS), i = (day * 7 + Math.floor(day / 3)) % K.length; return K[i] === last ? K[(i + 3) % K.length] : K[i]; }
 
 /** The one-tap act each girl does when the lights find her booth. */
-export const ACTS = { bella: 'Hit the high note!', sylvie: 'Loose the arrow!', mimi: 'Jump, now!', pip: 'Throw the pie!', luna: 'Turn the card!', roxy: 'Stop the wheel!', choco: 'Pull the lever!' };
+export const ACTS = {
+    bella: { kind: 'beat', text: 'Tap on the third beat!' }, sylvie: { kind: 'drift', text: 'Tap when the balloon is in the sight!' }, mimi: { kind: 'jump', text: 'Tap as Biscuit reaches the hoop!' }, pip: { kind: 'aim', text: 'Hold to aim, let go to throw!' },
+    luna: { kind: 'cards', text: 'Follow the star card, then tap it!' }, roxy: { kind: 'wheel', text: 'Stop it with the gold at the top!' }, choco: { kind: 'fill', text: 'Hold to fill it, let go before it spills!' },
+};

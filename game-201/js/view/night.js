@@ -3,7 +3,7 @@
 import { GRAND } from '../config.js';
 import { BOOTHS, BOOTH_IDS } from '../sim/data.js';
 import { WIDTH, boothX, RECRUIT_X, matched, shut } from '../sim/carnival.js';
-import { img, sprite, icon, frame, tinted } from './assets.js';
+import { img, sprite, icon, frame, tinted, dressed } from './assets.js';
 import { CONFETTI } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -32,6 +32,7 @@ export class NightView {
             if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
         } else if (e.type === 'open') for (const b of BOOTH_IDS) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
         else if (e.type === 'upgrade') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('tip', x, .5, 180, 14, { v: 260, up: 160, size: 30, life: 1.2 }); fx.glow(x, .5, 160, 300, '#ffd84a', .8); fx.text('Level ' + e.lv, x, .5, 330, '#ffe28a', 40, { life: 1.6 }); }
+        else if (e.type === 'mastered') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('trophy', x, .5, 200, 6, { v: 220, up: 170, size: 40, life: 1.4 }); fx.glow(x, .5, 160, 340, '#ffd84a', .9); fx.text('Mastered!', x, .5, 330, '#ffe28a', 44, { life: 1.8 }); }
         else if (e.type === 'assign' && e.booth) { this.tx = boothX(e.booth); if (e.girl) { this.pop[e.booth] = 1.4; if (e.match) fx.burst('heart', boothX(e.booth), .5, 160, 7, { v: 120, g: -30, size: 28 }); } }
     }
 
@@ -114,6 +115,7 @@ export class NightView {
         }
         const top = Math.max(y - h * (look === 'v2' ? 1.09 : 1) - 17 * s, this.card + (this.up ? 34 : 16)), dots = '●'.repeat(lv) + '○'.repeat(5 - lv);
         if (this.up) { sign(ctx, dots, x, top, s, on); sign(ctx, BOOTHS[b].name, x, top - Math.max(11, 14.5 * s) * 1.7, s, on); } else sign(ctx, `${BOOTHS[b].name}  ${dots}`, x, top, s, on);
+        if (G.master[b]) icon(ctx, 'trophy', x + 104 * s, y - h * .8, 46 * s, Math.sin(time * 1.5 + bx) * .06);
         if (hot) { ctx.save(); ctx.font = `700 ${30 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 6 * s; ctx.strokeStyle = '#7a1030'; ctx.fillStyle = '#ffe066'; const t = `x${Math.round(hot.x * 100) / 100}`; ctx.strokeText(t, x + 112 * s, y - h * .34); ctx.fillText(t, x + 112 * s, y - h * .34); ctx.restore(); }
         if (no) sign(ctx, 'Shut tonight', x, y - h * .45, s * 1.2, false);
         else if (!on) { ctx.save(); ctx.globalAlpha = .75 + .2 * Math.sin(time * 3); ctx.font = `700 ${46 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b8'; ctx.fillText('+', x, y - h * .4); ctx.restore(); }
@@ -135,7 +137,7 @@ export class NightView {
         const side = b === 'dart' ? -62 : b === 'stage' || b === 'acro' || b === 'ring' ? 0 : -78, up = b === 'stage' ? 34 : b === 'acro' ? 12 : b === 'ring' ? 14 : -10;
         const [x, y, s] = P(bx + side, .1, up + lift), br = Math.sin(t * 3.2) * .02;
         if (up < 0) shadow(ctx, x, P(bx, .1, up)[1], 40 * s, 9 * s);
-        sprite(ctx, girl, pose, x, y, 122 * s, { sy: 1 + br, sx: 1 - br });
+        sprite(ctx, dressed(girl, G.girls[girl].gown === 1), pose, x, y, 122 * s, { sy: 1 + br, sx: 1 - br });
         if (!open) return;
         if (b === 'ring' && match) {                                       // the cub goes through the hoop, over and over
             const k = (t * .42) % 1, im = img('cub'), f = frame('cub', 'hoop'), [hx, hy] = P(bx + 80, .1, 62);
@@ -155,6 +157,7 @@ export class NightView {
         shadow(ctx, x, gy, 26 * s, 6 * s);
         const face = g.at ? (((g.id + (time * .5 | 0)) & 1) ? 1 : -1) : g.dir;
         sprite(ctx, 'guests', g.kind + (step > 0 ? 'a' : 'b'), x, yy, 98 * s, { flip: face < 0, rot: g.at ? 0 : step * .045 });
+        if (this.point === g.id) { ctx.save(); ctx.globalAlpha = .6 + .4 * Math.sin(time * 8); ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 5; ctx.beginPath(); ctx.ellipse(x, gy, (46 + 8 * Math.sin(time * 8)) * s, 16 * s, 0, 0, 7); ctx.stroke(); ctx.restore(); }
         if (g.wish && !g.emote) { const by = yy - 134 * s + Math.sin(time * 5 + g.id) * 4 * s, r = Math.max(30 * s, 23); ctx.save(); ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#ff5c8a'; ctx.lineWidth = 3.4 * Math.max(s, .7); ctx.beginPath(); ctx.arc(x, by, r, .72 * Math.PI, 2.3 * Math.PI); ctx.lineTo(x + 2 * s, by + r * 1.4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); sprite(ctx, 'booth-' + g.wish, 'v1', x, by + r * .72, r * 1.5); }
         if (g.emote) { const k = Math.min(1, (1.6 - g.et) * 6), by = yy - 124 * s; ctx.save(); ctx.translate(x + 16 * s, by); ctx.scale(k, k); ctx.fillStyle = 'rgba(255,250,238,.96)'; ctx.strokeStyle = '#4a2350'; ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(0, 0, 19 * s, .75 * Math.PI, 2.6 * Math.PI); ctx.lineTo(-10 * s, 25 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); icon(ctx, g.emote, 0, 0, 27 * s); ctx.restore(); }
     }

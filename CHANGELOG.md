@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.8.0: something to chase. The other half of the critic's second round.
+  - **Seven acts, seven games**: the third beat, a balloon in the sight, Biscuit and his hoop, a pie to aim, a star card to follow, a wheel to stop, a cone to fill. Three a night, worth up to three times the takings.
+  - **Gala costumes** for every girl at three stars, painted in all her poses, and **booth mastery** past the top level. Third stars take longer.
+  - **Staffing matters**: tired girls start with 15% less health, each booth has an understudy who earns half as much again, and spies or a fan club may have their eye on somebody.
+  - Everything new is explained once, when it first turns up. The Gala's light finds each girl as she bows.
+  - Two more battle tracks for the second half of the road, stings for a break and a Grand Finale, and three lines for every shout.
+
 - **Twilight Midway** (game-201) v1.7.0: a clear stage. Second round of a critic's notes (7.7 out of 10), first half.
   - **A first week with teeth**: the first Encore glows after 6 seconds instead of 21, foes bite harder, and any Encore stops a Big one who is winding up.
   - **Bosses that spoil a habit**: Old Man Toadstool bluffs, Grandfather Clockwork can only be broken as his hand passes twelve, Duke Gobstopper empties the fullest mana bar. On the endless road each borrows a trick from another.
