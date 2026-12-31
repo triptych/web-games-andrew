@@ -5,9 +5,10 @@ Plain Node scripts, run from the repo root.
 | Command | What it does |
 |---|---|
 | `node game-199/dev/simtest.mjs` | Headless, about 10 s. **purity**; **walls**: every wall is well formed, stands by itself when jolted awake, and each brick on its floor can be hit with some aim and hook; endless walls never hang in the air; **rules**: breaking, falling, steel, the special balls, dynamite, power, bonuses, stars; **lane**: the aim arrives where it points and the ball follows its line; **save**: round trips play on identically, damaged saves are refused; **bot**: every wall cleared near par, with a table; **endless**. `ONLY=walls,bot`, `SEEDS=n`, `VERBOSE=1`. |
-| `node game-199/dev/browsertest.mjs` | Chromium with SwiftShader, three browsers at a time, about a minute. **desktop** with real keys; **portrait**, **landscape**, **small** with real touches only (aim under the finger, hold, tap-tap, sizes, overlaps, the lane fits between the controls); **sheets**: each dialog's way out stays on screen; **nostorage** and damaged saves. `ONLY=desktop,portrait`. Pictures in `dev/shots/`: look at them. |
+| `node game-199/dev/browsertest.mjs` | Chromium with SwiftShader, three browsers at a time, about a minute. **trailer** with the real film (add `&intro=1` to see the offer in debug mode); **desktop** with real keys; **portrait**, **landscape**, **small** with real touches only (aim under the finger, hold, tap-tap, sizes, overlaps, the lane fits between the controls); **sheets**: each dialog's way out stays on screen; **nostorage** and damaged saves. `ONLY=desktop,portrait`. Pictures in `dev/shots/`: look at them. |
 | `node game-199/dev/play.mjs name "js" [waitMs] [w h] [touch]` | Opens the game with `?debug=1`, runs a snippet, takes a picture. |
 | `node game-199/dev/preview.mjs` | The picture for the launcher and share cards. |
+| `node game-199/dev/trailer/capture.mjs`, `python3 game-199/dev/trailer/cut.py` | The trailer ([trailer/README.md](trailer/README.md)). |
 | `sh game-199/dev/art/get.sh`, `python3 game-199/dev/art/export.py` | The art ([art/README.md](art/README.md)). |
 
 The browser scripts need a server and Playwright:

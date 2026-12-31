@@ -10,6 +10,7 @@ import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
+import { Trailer } from './trailer.js';
 import { settings as store, loadProgress, saveProgress, eraseProgress, keepGame, takeGame } from './save.js';
 import { setupCloudSave } from '../../lib/core/cloud-ui.js';
 
@@ -24,6 +25,7 @@ view.calm = S.calm;
 let G = newGame({ wall: 1 }), mode = 'title', acc = 0, time = 0, last = performance.now(), demoT = 1, endT = 0, slow = 0, wasRunning = false;
 let hold = null;                                // { t, latched } while the power meter is swinging
 let auto = false;
+const film = new Trailer({ onEnd: () => closeTrailer(), onFail: () => { closeTrailer(); ui.toast('The trailer could not be played here.'); } });
 const seen = {};
 const seed = () => (Date.now() % 1e9) | 0;
 const cloud = setupCloudSave({
@@ -51,13 +53,24 @@ function toTitle() {
 }
 function pause() { if (mode !== 'play' || ui.top()) return; hold = null; persist(); ui.open('pause'); }
 
+function openTrailer() {
+    if (!film.can) return;
+    if (ui.top() === 'intro') ui.back();
+    S.seen = true; store.save(S);
+    audio.setMuted(true); ui.open('trailer'); film.play(Math.max(S.sfx, S.music));
+}
+function closeTrailer() { if (ui.top() !== 'trailer') return; film.stop(); audio.setMuted(false); ui.back(); }
+
 function act(a) {
+    if (ui.top() === 'trailer' && a === 'back') { closeTrailer(); return; }
+    if (ui.top() === 'intro' && a === 'back') { S.seen = true; store.save(S); }
     audio.ui(a === 'back' ? 'back' : 'click');
     if (a === 'continue') { const g = takeGame(P); if (g) start(g); else { P.game = null; saveProgress(P); ui.title(P, false); ui.toast('That game could not be read.'); } }
     else if (a === 'map') { if (mode !== 'title') toTitle(); ui.map(P); ui.open('map'); }
     else if (a === 'endless') start(newGame({ mode: 'endless', seed: seed() }));
     else if (a === 'howto' || a === 'settings') ui.open(a);
     else if (a === 'cloud') cloud.open();
+    else if (a === 'trailer') openTrailer();
     else if (a === 'back' || a === 'resume') { ui.back(); if (mode === 'play') $('btn-pause').blur(); }
     else if (a === 'retry') start(newGame(G.mode === 'endless' ? { mode: 'endless', seed: seed() } : { wall: G.wall }));
     else if (a === 'next') start(newGame({ wall: Math.min(WALLS.length - 1, G.wall + 1) }));
@@ -73,9 +86,9 @@ $('btn-pause').addEventListener('click', pause);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.init(), { capture: true });
 
 // ------------------------------------------------------------------ settings
-$('set-sfx').value = S.sfx; $('set-music').value = S.music; $('set-calm').checked = S.calm; $('set-tips').checked = S.tips;
-for (const id of ['set-sfx', 'set-music', 'set-calm', 'set-tips']) $(id).addEventListener('input', () => {
-    Object.assign(S, { sfx: +$('set-sfx').value, music: +$('set-music').value, calm: $('set-calm').checked, tips: $('set-tips').checked });
+$('set-sfx').value = S.sfx; $('set-music').value = S.music; $('set-calm').checked = S.calm; $('set-tips').checked = S.tips; $('set-intro').checked = S.intro;
+for (const id of ['set-sfx', 'set-music', 'set-calm', 'set-tips', 'set-intro']) $(id).addEventListener('input', () => {
+    Object.assign(S, { sfx: +$('set-sfx').value, music: +$('set-music').value, calm: $('set-calm').checked, tips: $('set-tips').checked, intro: $('set-intro').checked });
     store.save(S); audio.setVolumes(S.sfx, S.music); view.calm = S.calm; if (mode === 'play') showTip();
 });
 $('set-sfx').addEventListener('change', () => audio.ui('click'));
@@ -176,6 +189,7 @@ function frame(now) {
     requestAnimationFrame(frame);
     const dt = Math.max(0, Math.min(MAX_FRAME, (now - last) / 1000)); last = now; time += dt;
     input.poll(); keys();
+    if (ui.top() === 'trailer') return;      // nothing behind the film is worth a phone's battery
     const running = mode === 'title' || (mode === 'play' && !ui.top() && !document.querySelector('dialog[open]'));
     if (running && !wasRunning) input.queue.length = 0;       // the press that closed a menu does not also bowl
     wasRunning = running;
@@ -205,10 +219,12 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 addEventListener('pagehide', () => { if (mode === 'play') persist(); });
 
 toTitle();
+for (const b of document.querySelectorAll('#title [data-act=trailer], label:has(#set-intro)')) b.hidden = !film.can;
+if (film.can && (S.intro || !S.seen) && (!DEBUG || q.get('intro') === '1')) ui.open('intro');
 requestAnimationFrame((t) => { last = t; frame(t); });
 
 if (DEBUG) window.__sb = {
-    get G() { return G; }, get P() { return P; }, get mode() { return mode; }, get hold() { return hold; }, seen, view, ui, audio, input, settings: S, CHARGE,
+    get G() { return G; }, get P() { return P; }, get mode() { return mode; }, get hold() { return hold; }, seen, view, ui, audio, input, film, settings: S, CHARGE,
     start: (wall = 0) => start(newGame({ wall })), endless: (s = 1) => start(newGame({ mode: 'endless', seed: s })),
     auto(on = true) { auto = on; }, throw: (power = 0.95) => { ui.tip(''); return bowl(G, power); }, botThrow: () => { ui.tip(''); return botThrow(G); },
     aim: (x, h = 0) => { setAim(G, x); setHook(G, h); }, ball: (id) => setBall(G, id),

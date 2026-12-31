@@ -99,6 +99,9 @@
   }
  ],
  "update": "Strikebreak is on version {version}. I moved a cone. It is a big improvement.",
+ "updates": {
+  "1.1.0": "I am in a film, {you}! It is 35 seconds long and I do my own stunts. Look for the Trailer button on the title."
+ },
  "bye": [
   "Off you go, {you}. Mind the rubble.",
   "Goodnight. I will sweep up. I will not sweep up."

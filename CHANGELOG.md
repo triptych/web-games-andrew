@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Rain, bell, brush, pen and seal are made with Web Audio. It plays by mouse, touch or keyboard, saves itself, and has Cloud Save.
   - A Pocket Garden character, [browser tests](game-200/dev/browsertest.mjs), [a design document](game-200/game-plan.md) and [notes](docs/generic/learnings.md#game-200-parlor-of-curios).
 
+- **Strikebreak** (game-199) v1.1.0: a trailer, if you want one.
+  - **The film**: 35 seconds in which Foreman Pip explains his change of career. [Animated with fal and cut with real play](game-199/dev/trailer/README.md), with a voice, music and captions.
+  - **When**: it is offered the first time the game opens. After that it waits behind a button on the title, and Settings can offer it at every start. Nothing is downloaded until you press Watch.
 - **Strikebreak** (game-199) v1.0.0: [bowling meets Breakout](game-199/index.html), rebuilt from its one-file prototype on the layout the other games use.
   - **Walls**: [thirty](game-199/js/sim/walls.js) in five alleys. Bricks, steel, planks, pins and dynamite are [rigid bodies](game-199/js/sim/game.js), so what loses its footing comes down. Ice hooks harder, the temple has pillars, the moon has moving gates and little gravity.
   - **Throwing**: touch the brick you want, bend the path with the hook, hold the button and let go near the top. [The dotted line is the same sum the ball follows](game-199/js/sim/lane.js). Crusher, Blast and Splitter balls are handed out per wall.

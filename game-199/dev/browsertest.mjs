@@ -3,10 +3,11 @@
  *
  *   python3 -m http.server 8199                    # from the repo root
  *   node game-199/dev/browsertest.mjs              # everything, the parts side by side
- *   ONLY=desktop,portrait,landscape,small,sheets,nostorage node game-199/dev/browsertest.mjs
+ *   ONLY=trailer,desktop,portrait,landscape,small,sheets,nostorage node game-199/dev/browsertest.mjs
  *
  * desktop: title, map, keyboard aim, hook and bowl, pause and save, Continue, win, Next wall, lose, Escape in Settings.
  * portrait, landscape, small: touch only, real CDP touches: aim on the wall, hold and let go, tap-tap, hook, sizes, overlaps.
+ * trailer: offered once, plays with sound and captions, fits three screens, ends or skips to the title, a broken film is survived.
  * sheets: every dialog keeps its way out on screen with long content. nostorage: localStorage throws.
  * Any console error, page error or failed request fails the run. Env: BASE, ONLY, THREE_PKG.
  */
@@ -26,19 +27,26 @@ function suite(name) {
     const check = (c, m) => { if (!c) fails++; lines.push(`  ${c ? 'ok' : 'FAIL'} ${m}`); return c; };
     return { name, lines, errors, check };
 }
-async function open(T, viewport, { touch = false, nostorage = false, save = null } = {}) {
+async function open(T, viewport, { touch = false, nostorage = false, save = null, query = '', film = 'real' } = {}) {
     const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
     const ctx = await browser.newContext({ viewport, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch, serviceWorkers: 'block' });     // the site's service worker would fetch three.js past the route below
     await ctx.addInitScript(({ ns, save }) => {
         if (ns) Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } });
         else if (save && !localStorage.getItem('strikebreak.v1')) localStorage.setItem('strikebreak.v1', save);
     }, { ns: nostorage, save });
+    if (film === 'none') await ctx.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
     const page = await ctx.newPage();
     if (PKG) await page.route('https://unpkg.com/**', (r) => { const f = path.join(PKG, new URL(r.request().url()).pathname.replace(/^\/three@0\.165\.0\//, '')); return fs.existsSync(f) ? r.fulfill({ status: 200, contentType: 'application/javascript', body: fs.readFileSync(f) }) : r.abort(); });
+    // python's http.server has no byte ranges, and a film cannot seek without them (GitHub Pages has them)
+    if (query.includes('intro')) await page.route('**/trailer/trailer.mp4', (r) => {
+        if (film === 'broken') return r.fulfill({ status: 200, contentType: 'video/mp4', body: 'not a film' });
+        const all = fs.readFileSync(path.join(HERE, '../trailer/trailer.mp4')), m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), from = m ? +m[1] : 0, to = m && m[2] ? +m[2] : all.length - 1;
+        return r.fulfill({ status: m ? 206 : 200, contentType: 'video/mp4', headers: { 'accept-ranges': 'bytes', ...(m ? { 'content-range': `bytes ${from}-${to}/${all.length}` } : {}) }, body: all.subarray(from, to + 1) });
+    });
     page.on('console', (m) => { if (m.type() === 'error') T.errors.push(`console: ${m.text()}`); });
     page.on('pageerror', (e) => T.errors.push(`pageerror: ${e.message}`));
-    page.on('requestfailed', (r) => T.errors.push(`failed: ${r.url()} ${r.failure()?.errorText}`));
-    await page.goto(`${BASE}/game-199/index.html?debug=1&fast=4`);
+    page.on('requestfailed', (r) => !(r.url().endsWith('.mp4') && r.failure()?.errorText === 'net::ERR_ABORTED') && T.errors.push(`failed: ${r.url()} ${r.failure()?.errorText}`));
+    await page.goto(`${BASE}/game-199/index.html?debug=1&fast=4${query}`);
     await page.waitForFunction(() => window.__sb?.mode === 'title', null, { timeout: 60000 });
     T.until = (fn, m, arg = null, timeout = 45000) => page.waitForFunction(fn, arg, { timeout, polling: 60 }).then(() => T.check(true, m), () => T.check(false, m));
     T.shot = (n) => page.screenshot({ path: path.join(OUT, `bt-${n}.png`) });
@@ -135,7 +143,7 @@ async function sheets() {
         const page = await open(T, { width: w, height: h }, { touch: true });
         const bad = await page.evaluate(async () => {
             const out = [], wait = () => new Promise((r) => setTimeout(r, 120));
-            for (const id of ['map', 'howto', 'settings', 'pause', 'result']) {
+            for (const id of ['intro', 'map', 'howto', 'settings', 'pause', 'result']) {
                 if (id === 'map') __sb.open('map'); else if (id === 'result') { __sb.start(0); __sb.G.used = 1; __sb.G.stars = 3; __sb.G.phase = 'won'; __sb.G.over = true; __sb.ui.result(__sb.G, { won: true }); } else __sb.ui.open(id);
                 await wait(); document.getAnimations().forEach((a) => { try { a.finish(); } catch { /* endless */ } });
                 const sheet = document.querySelector(`#${id} .sheet`), foot = sheet.querySelector('.sheet-foot'), way = foot ? foot.querySelector('.primary') : sheet.querySelector('.primary');
@@ -160,7 +168,36 @@ async function nostorage() {
     T.lines.push(...T2.lines); return T;
 }
 
-const all = { desktop, portrait: () => phone('portrait', 390, 844), landscape: () => phone('landscape', 844, 390), small: () => phone('small', 360, 640), sheets, nostorage };
+async function trailer() {
+    const T = suite('the trailer, first visit');
+    const vtt = fs.readFileSync(path.join(HERE, '../trailer/captions.vtt'), 'utf8'), size = fs.statSync(path.join(HERE, '../trailer/trailer.mp4')).size;
+    T.check(size < 10e6, `the film is ${(size / 1e6).toFixed(1)} MB`); T.check((vtt.match(/-->/g) || []).length === 10, 'ten captions');
+    for (const [w, h] of [[390, 844], [844, 390], [1280, 760]]) {
+        const touch = w < 1000, page = await open(T, { width: w, height: h }, { touch, query: '&intro=1' }), { check, until, shot } = T, wh = `${w}x${h}`;
+        const tap = async (s) => { const p = await page.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, s); return touch ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y); };
+        check(await page.evaluate(() => __sb.ui.top() === 'intro' && !document.getElementById('film-video').src), `${wh}: it is offered, and nothing is downloaded yet`); await shot(`trailer-offer-${w}`);
+        await tap('#intro .btn.primary'); await until(() => __sb.ui.top() === 'trailer' && document.getElementById('film-video').currentTime > 0.6, 'Watch plays it');
+        check(await page.evaluate(() => { const v = document.getElementById('film-video'); return !v.muted && v.volume > 0 && __sb.audio.muted; }), 'with its sound on, and the game silent behind it');
+        await until(() => document.getElementById('film-cap').textContent.includes('eleven years'), 'the captions follow the voice');
+        const bad = await page.evaluate(() => { const R = (q) => document.querySelector(q).getBoundingClientRect(), v = R('#film-video'), k = R('#trailer [data-act=back]'), p = R('#film-pause'), b = R('#back-link'), c = R('#film-cap'), out = []; const hit = (a, z) => a.left < z.right && z.left < a.right && a.top < z.bottom && z.top < a.bottom; for (const [n, r] of [['film', v], ['Skip', k], ['Pause', p], ['caption', c]]) if (r.left < 0 || r.top < 0 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1) out.push(`${n} off screen`); if (hit(v, k) || hit(v, b) || hit(k, p)) out.push('overlap'); if (k.height < 44 || p.height < 44) out.push('small button'); if (Math.abs(v.width / v.height - 16 / 9) > 0.03) out.push('stretched'); return out; });
+        check(!bad.length, `film, caption and buttons fit ${bad.join(', ')}`);
+        await page.evaluate(() => new Promise((r) => { const v = document.getElementById('film-video'); v.pause(); v.onseeked = r; v.currentTime = 17.3; })); await until(() => document.getElementById('film-cap').textContent.includes('dynamite'), 'a later line shows at its time'); await page.waitForTimeout(300); await shot(`trailer-${w}`);
+        if (w === 390) {
+            check(await page.evaluate(() => document.getElementById('film-pause').textContent === 'Play'), 'paused, the button says Play'); await tap('#film-pause'); await until(() => !document.getElementById('film-video').paused, 'and plays on');
+            await page.evaluate(() => { const v = document.getElementById('film-video'); v.currentTime = v.duration - 0.4; }); await until(() => __sb.ui.top() === 'title' && !__sb.audio.muted, 'the end leads to the title, with the sound back');
+            await page.reload(); await page.waitForFunction(() => window.__sb?.mode === 'title', null, { timeout: 60000 }); check(await page.evaluate(() => __sb.ui.top() === 'title'), 'it is not offered twice');
+            await tap('#title [data-act=trailer]'); await until(() => __sb.ui.top() === 'trailer' && document.getElementById('film-video').currentTime > 0.2, 'the title has it for later'); await tap('#trailer [data-act=back]'); await until(() => __sb.ui.top() === 'title', 'Skip leaves it');
+            await page.evaluate(() => { document.getElementById('set-intro').click(); }); await page.reload(); await page.waitForFunction(() => window.__sb?.mode === 'title', null, { timeout: 60000 }); check(await page.evaluate(() => __sb.ui.top() === 'intro'), 'the setting offers it at every start');
+        } else { await page.keyboard.press('Escape'); await until(() => __sb.ui.top() === 'title', 'Escape skips it'); }
+        if (w < 1000) await page.context().browser().close(); else await T.done();
+    }
+    const page = await open(T, { width: 1000, height: 700 }, { query: '&intro=1', film: 'broken', nostorage: true }); await T.click('#intro .primary'); await T.until(() => __sb.ui.top() === 'title' && document.querySelector('.toast'), 'a film that will not play says so and gives the game back'); await T.done();
+    const p2 = await open(T, { width: 1000, height: 700 }, { query: '&intro=1', film: 'none' });
+    T.check(await p2.evaluate(() => __sb.ui.top() === 'title' && document.querySelector('#title [data-act=trailer]').hidden), 'a browser that cannot show it is not offered it'); await T.done();
+    return T;
+}
+
+const all = { trailer, desktop, portrait: () => phone('portrait', 390, 844), landscape: () => phone('landscape', 844, 390), small: () => phone('small', 360, 640), sheets, nostorage };
 const jobs = Object.keys(all).filter((n) => !ONLY.length || ONLY.includes(n));
 const run = async (n) => { try { console.log((await all[n]()).lines.join('\n')); } catch (e) { fails++; console.log(`\n== ${n}\n  FAIL threw: ${e.stack}`); } };
 for (let i = 0; i < jobs.length; i += 3) await Promise.all(jobs.slice(i, i + 3).map(run));       // three browsers at a time

@@ -128,7 +128,9 @@ async function run(game, view, browser) {
     const ignored = (url) => IGNORED_HOSTS.some((h) => url.includes(h));
     page.on('console', (m) => { if (m.type() === 'error' && !ignored(m.location()?.url ?? '')) problems.push(`console: ${m.text().slice(0, 300)}`); });
     page.on('pageerror', (e) => problems.push(`pageerror: ${String(e.message).slice(0, 300)}`));
-    page.on('requestfailed', (r) => { if (!ignored(r.url())) problems.push(`requestfailed: ${r.url()} (${r.failure()?.errorText})`); });
+    // a film or a tune skipped before it had loaded is a cancelled download, not a broken file (a missing one is an HTTP error)
+    const cancelled = (r) => r.failure()?.errorText === 'net::ERR_ABORTED' && /\.(mp4|webm|mp3|m4a|ogg)(\?|$)/.test(r.url());
+    page.on('requestfailed', (r) => { if (!ignored(r.url()) && !cancelled(r)) problems.push(`requestfailed: ${r.url()} (${r.failure()?.errorText})`); });
     page.on('response', (r) => { if (r.status() >= 400 && !ignored(r.url())) problems.push(`http ${r.status()}: ${r.url()}`); });
 
     try {

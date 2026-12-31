@@ -5,7 +5,7 @@ import { SAVE_KEY } from './config.js';
 import { serialize, deserialize, WALLS } from './sim/game.js';
 
 const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-export const settings = makeSettings(SAVE_KEY + '.settings', { sfx: 0.8, music: 0.5, calm, tips: true });
+export const settings = makeSettings(SAVE_KEY + '.settings', { sfx: 0.8, music: 0.5, calm, tips: true, intro: false, seen: false });      // seen: the trailer has been offered once
 
 const num = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
 export function loadProgress() {

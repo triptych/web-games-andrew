@@ -57,6 +57,9 @@ Most games in this repo were built by a single large model working through the w
 - **Wake everything at the first knock.** Sleeping bricks stay up in the air when their neighbour is removed.
 - **Prove that hand-made walls stand.** Jolt each one awake and count the bricks. Then check each floor brick can be hit: three walls had one hidden behind a pillar.
 - **Frame the scene in the space the controls leave.** [view.js](../../game-199/js/view/view.js) `aimCamera` fits the lane to a free rectangle and moves the optical centre there with `setViewOffset`, so one camera serves portrait, landscape and desktop.
+- **A trailer from stills, clips and real play.** Paint one still per shot with the character sheet as reference, animate each still, and cut in captured play so it stays honest ([how](../../game-199/dev/trailer/README.md)). Find the music's hit in its loudness curve and cut to that.
+- **Film a slow renderer frame by frame.** Stop the game's loop, step the sim by 1/24 s and save the canvas: SwiftShader gives smooth film at any speed ([capture.mjs](../../game-199/dev/trailer/capture.mjs)).
+- **Draw captions yourself on phones.** A 16:9 film on an upright phone is 200 px tall, and its built-in captions are unreadable. Keep the track `hidden` and show its cues under the picture.
 - **A sheet's cells take their shape from the sheet.** 4 × 3 cells on a 16:9 picture are each 4:3, so a brick face needs no stretching.
 
 ### game-198 A dating sim that can be proved
