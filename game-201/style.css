@@ -142,6 +142,9 @@ td:first-child { color: var(--wine); font-weight: 600; white-space: nowrap; padd
 #title-save { color: #fff0cf; text-shadow: 0 1px 6px #1b0a30, 0 0 3px #1b0a30; margin: 12px 0 0; min-height: 1.3em; font-weight: 500; }
 .version { position: fixed; right: calc(10px + var(--safe-r)); top: calc(10px + var(--safe-t)); color: rgba(255, 244, 220, .8); font-size: 12px; }
 
+#btn-story { display: block; margin: 12px auto 0; font-size: 17px; padding: 6px 22px; } #btn-story small { font-size: 13px; }
+#story-pill { position: fixed; z-index: 13; left: 50%; transform: translateX(-50%); top: calc(8px + var(--safe-t)); display: flex; align-items: center; gap: 7px; min-height: 44px; background: rgba(42, 18, 54, .9); color: #fff3d6; border: 2px solid #58c9f5; border-radius: 99px; padding: 3px 5px 3px 10px; font-size: 14.5px; font-weight: 600; cursor: pointer; white-space: nowrap; } #story-pill b { background: #58c9f5; color: #1b2a4a; border-radius: 99px; padding: 6px 11px; font-size: 13.5px; } #story-pill.off { border-color: var(--gold); } #story-pill.off b { background: var(--gold); }
+
 /* ---------------------------------------------------------------- the opening film */
 #trailer { flex-direction: column; gap: 14px; background: #0b0618; }
 #film { width: min(100%, calc((100vh - 200px) * 16 / 9)); width: min(100%, calc((100dvh - 200px) * 16 / 9)); }
@@ -268,7 +271,10 @@ td:first-child { color: var(--wine); font-weight: 600; white-space: nowrap; padd
     .closeup { grid-template-columns: 116px 1fr; gap: 10px; } .closeup h3 { font-size: 23px; } .closeup p { grid-column: 1 / -1; font-size: 14.5px; } .offer .btn { min-width: 0; flex: 1 1 140px; }
     #bar .btn { font-size: 14.5px; } #bar .btn.primary { font-size: 17px; }
 }
+@media (max-width: 760px) and (min-height: 481px) { #story-pill { top: auto; bottom: calc(150px + var(--safe-b)); } .open #story-pill { bottom: calc(134px + var(--safe-b)); } .fight #story-pill { bottom: calc(122px + var(--safe-b)); } .night.quiet #story-pill { visibility: hidden; } }
 @media (max-height: 480px) {
+    body:has(#story-pill:not([hidden])) #boss { left: 340px; width: calc(100% - 420px); }
+    #story-pill { left: 200px; transform: none; } #story-pill span { display: none; } #btn-story { margin-top: 5px; padding: 2px 18px; } .title-in { display: grid; justify-items: center; }
     #title { padding-top: 8px; } #logo { width: min(300px, 60vh); } #btn-gates { margin-top: 6px; padding: 8px 28px; font-size: 20px; } #title-save { margin-top: 4px; }
     .face { width: 64px; height: 62px; } #deck { gap: 5px; } #bar .btn { min-height: 44px; } #bar .ic { display: none; }
     #trailer { flex-direction: row; padding: 8px calc(10px + var(--safe-r)) 8px calc(102px + var(--safe-l)); }

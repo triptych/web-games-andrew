@@ -307,6 +307,7 @@ if (want('bot')) {
         avg[name] = reach / seeds; T0[name] = { gala, seeds };
         console.log(`  ${name.padEnd(12)} best stage ${avg[name].toFixed(1).padStart(5)} · gala ${gala.length}/${seeds} on day ${mean(gala)} · first boss day ${mean(fifth)} · lost ${(loss / seeds).toFixed(1)} · battle ${mean(len)} s`);
     }
+    { let lost = 0, days = 0; for (let s = 1; s <= 4; s++) { const G = Gm.newGame(s * 101), b = Bt.makeBot(); act(G, { t: 'story', on: true }); for (let i = 0; i < 4e6 && G.day <= DAYS && !G.gala; i++) { if (i % 6 === 0) Bt.botAct(G, b); Gm.step(G, DT); for (const e of G.events) if (e.type === 'result' && !e.won) lost++; G.events.length = 0; } days += G.gala ? G.day : 99; } ok(lost === 0 && days / 4 < 24, `Story Mode reaches the Gala without losing a battle (day ${days / 4}, lost ${lost})`); }
     ok(T0.good.gala.length === T0.good.seeds, `good play always reaches the Gala within ${DAYS} days`);
     ok(avg.good >= avg['no taps'] && avg['no taps'] > avg['no carnival'], 'the carnival is what makes the squad strong');
     ok(avg['no taps'] >= avg.mismatched, 'matching booths beats not matching');

@@ -5,6 +5,7 @@ import { View } from './view/view.js';
 import { Audio } from './audio.js';
 import { Input } from './input.js';
 import { UI } from './ui.js';
+import { Director } from './director.js';
 import { Trailer } from './trailer.js';
 import { loadSettings, saveSettings, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, act as simAct, step } from './sim/game.js';
@@ -27,6 +28,9 @@ audio.setVolumes(settings.sfx, settings.music, settings.voice); view.fx.calm = s
 const act = (c) => { const ok = simAct(G, c); return ok; };
 const ui = new UI({ act, audio, settings, view, go, skipFilm: () => closeFilm(), onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.fx.calm = s.calm; } });
 const cloud = setupCloudSave({ game: 'game-201', keys: SAVE_KEY, version: VERSION, flush: save, summary: (s) => { const d = s?.data || s; return d?.day ? `Day ${d.day} · stage ${d.stage} · ${Object.keys(d.girls || {}).length} girls` : 'A carnival'; } });
+const director = new Director({ ui, act: (c) => act(c), go: (w) => go(w) });
+function storyMode(on) { if (!G) return; act({ t: 'story', on }); director.paused = false; director.hands = 0; director.wait = 1.5; director.pill(); if (on) G.auto = false; save(); }
+$('set-story').addEventListener('change', (e) => { storyMode(e.target.checked); ui.toast(e.target.checked ? 'Story Mode: sit back, the show runs itself.' : 'Story Mode is off. The show is yours.', true); });
 function save() { if (mode === 'play') return saveGame(G); return false; }
 
 // ------------------------------------------------------------------ title
@@ -34,7 +38,7 @@ for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => a
 function toTitle() {
     ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title');
     const g = loadGame();
-    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}` : '';
+    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}${g.story ? ' · Story Mode' : ''}` : '';
     ui.open('title');
 }
 function start(g) {
@@ -54,9 +58,9 @@ function closeFilm() {
     const n = after; after = null; if (n) n();
 }
 $('btn-film').hidden = !film.can;
-$('btn-gates').addEventListener('click', () => {
+for (const [id, story] of [['btn-gates', false], ['btn-story', true]]) $(id).addEventListener('click', () => {
     audio.init();
-    const g = loadGame(), enter = () => start(g || newGame((Date.now() % 1e9) | 0));
+    const g = loadGame(), enter = () => { start(g || newGame((Date.now() % 1e9) | 0)); if (story && !G.story) storyMode(true); };                 // the big button goes on the way the save was left
     if (g || settings.film || !film.can || (DEBUG && params.get('film') !== '1')) return enter();
     settings.film = true; saveSettings(settings); playFilm(enter);
 });
@@ -133,11 +137,12 @@ function frame(now) {
         else {
             view.fx.slow = Math.max(0, view.fx.slow - dt); acc += dt * FAST * (view.fx.slow > 0 && FAST === 1 ? .28 : 1) * (G.phase === 'battle' || G.phase === 'open' ? settings.speed : 1);
             let n = 0;
-            while (acc >= STEP && n++ < 12 * FAST) { if (bot && botN++ % 6 === 0) botAct(G, bot); step(G, STEP); acc -= STEP; if (ui.top()) break; }
+            while (acc >= STEP && n++ < 12 * FAST) { if (bot && botN++ % 6 === 0) botAct(G, bot); director.play(G); step(G, STEP); acc -= STEP; if (ui.top()) break; }
         }
         saveT += dt; if (saveT > 12) { saveT = 0; save(); cloud.autosave(); }
     } else acc = 0;
     flush();
+    if (mode === 'play' && !document.querySelector('dialog[open]')) director.frame(G, dt * (DEBUG ? FAST : 1));
     if (mode === 'play') {
         const B = G.battle, N = G.phase === 'open' && !ui.top() ? G.night.guests : [];
         if (!ui.galaOn) audio.play(B ? (B.units.some((u) => u.boss && u.hp > 0) ? 'boss' : 'battle') + (areaOf(B.stage) > 1 ? '2' : '') : G.phase === 'open' ? 'carnival' : G.phase === 'night' ? 'title' : 'day');
@@ -152,13 +157,13 @@ window.addEventListener('pagehide', () => save());
 toTitle();
 requestAnimationFrame((t) => { last = t; frame(t); });
 const gates = $('btn-gates');
-view.load((k) => { if (k < 1) gates.textContent = `Lighting the lamps ${Math.round(k * 100)}%`; }).then(() => { gates.disabled = false; gates.textContent = 'Open the Gates'; if (ui.top() === 'title') gates.focus({ preventScroll: true }); });
+view.load((k) => { if (k < 1) gates.textContent = `Lighting the lamps ${Math.round(k * 100)}%`; }).then(() => { gates.disabled = $('btn-story').disabled = false; gates.textContent = 'Open the Gates'; if (ui.top() === 'title') gates.focus({ preventScroll: true }); });
 
 // ------------------------------------------------------------------ debug hooks (?debug=1)
 if (DEBUG) {
     ui.stories = params.get('story') === '1';
     window.__tm = {
-        get G() { return G; }, get mode() { return mode; }, seen, view, ui, audio, input, film, settings, act: (c) => { const r = act(c); flush(); ui.refresh(true); return r; }, save,
+        get G() { return G; }, get mode() { return mode; }, seen, view, ui, director, audio, input, film, settings, act: (c) => { const r = act(c); flush(); ui.refresh(true); return r; }, save,
         start(seed = 1) { start(newGame(seed)); return G; },
         autoplay(on = true) { bot = on ? makeBot() : null; },
         /** Let the bot play until fn(G) is true (or n steps), without drawing. */

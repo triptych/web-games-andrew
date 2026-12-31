@@ -90,6 +90,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.9.0 (2026-12-31)
+- Story Mode: `js/director.js` lets the test bot play at a readable pace and steps back when somebody touches the screen; `G.story` makes foes gentler (`GENTLE` in `js/config.js`).
+
 ### v1.8.0 (2026-12-31)
 - Critic's round 2, suggestions 6, 7, 8, 13, 15, 16: seven acts (`js/acts.js` draws them, `ACT` in `js/sim/carnival.js` judges them), costumes, mastery, understudies, tiredness that counts, one-time hints, a moving Gala, `battle2`/`boss2`. A boss's guard is .3 and the window is worth five times as much, so timing beats mashing (half the boss losses, 15 s faster).
 

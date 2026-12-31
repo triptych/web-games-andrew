@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.9.0: **Story Mode** for anyone who would rather watch. A second button on the title starts it, and Settings switches it on or off for any save.
+  - The show runs itself: battles with well-timed Encores, hiring, staffing, upgrades, the carnival's acts, and the story, each page up long enough to read.
+  - Foes are gentler, so nobody gets stuck. Touch anything to join in; the show goes on after a few quiet seconds, and **Take over** stops it until **Resume**.
+
 - **Twilight Midway** (game-201) v1.8.0: something to chase. The other half of the critic's second round.
   - **Seven acts, seven games**: the third beat, a balloon in the sight, Biscuit and his hoop, a pie to aim, a star card to follow, a wheel to stop, a cone to fill. Three a night, worth up to three times the takings.
   - **Gala costumes** for every girl at three stars, painted in all her poses, and **booth mastery** past the top level. Third stars take longer.

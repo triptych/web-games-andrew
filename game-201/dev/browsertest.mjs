@@ -2,7 +2,7 @@
  * browsertest.mjs: the real page in real Chromium.
  *
  *   python3 -m http.server 8201            (repo root)
- *   node game-201/dev/browsertest.mjs      ONLY=film,desktop,loop,phones,story,nostorage   VERBOSE=1
+ *   node game-201/dev/browsertest.mjs      ONLY=film,desktop,loop,phones,story,auto,nostorage   VERBOSE=1
  *
  * film       the opening: once, for a new player, with sound and captions, on three screens; Skip, the menu, a broken film, no H.264
  * desktop    by mouse and keys: title, one button to play, battle, Encore by portrait and by number key, speed, pause,
@@ -10,6 +10,7 @@
  * loop       the bot plays a whole campaign's screens: the Gala, every land, every girl on the midway; no errors anywhere
  * phones     touch only (real CDP touches) at 390x844, 390x664 and 844x390: sizes, taps, a drag, pinned sheet heads
  * story      people talk, the act at a booth, a guest's wish, on three screens
+ * auto       Story Mode: started from the title, plays whole days with nobody touching it, lets go when somebody does, on three screens
  * nostorage  localStorage throws; the game still plays
  * The parts run side by side. Any console error, page error or failed request fails a part. Pictures: dev/shots/bt-*.png
  */
@@ -83,7 +84,7 @@ const parts = {
     async desktop(t) {
         const p = await open(1280, 720);
         t.ok(await ev(p, () => { const a = document.getElementById('back-link'), r = a.getBoundingClientRect(); return a.getAttribute('href') === '../index.html' && document.elementFromPoint(r.left + 9, r.top + 9) === a; }), 'the way back to the games is on top');
-        t.ok(await ev(p, () => [...document.querySelectorAll('#title button')].length === 1), 'the title has one button');
+        t.ok(await ev(p, () => [...document.querySelectorAll('#title button')].map((b) => b.id).join() === 'btn-gates,btn-story' && document.activeElement.id === 'btn-gates'), 'the title has the gates, ready to press, and Story Mode');
         await t.shot(p, 'title');
         await p.click('#btn-gates');
         await t.until(p, () => __tm.mode === 'play' && __tm.G.phase === 'day', 'Open the Gates starts at once');
@@ -204,11 +205,25 @@ const parts = {
             await press('#scene-skip'); await t.until(p, () => __tm.ui.top() !== 'scene', at + 'Skip ends it'); await p.waitForTimeout(900); t.ok(await ev(p, () => __tm.ui.scene === null || __tm.ui.scene.id !== 'd1'), at + 'and it does not come back'); await ev(p, () => __tm.ui.closeAll());
             // the night's own games
             await ev(p, () => { __tm.ui.stories = false; __tm.everyone(1, 5); __tm.G.show = 'kids'; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); });
-            await t.until(p, () => __tm.G.night?.act && !document.getElementById('act').hidden, at + 'the lights find a booth'); { const b2 = await reach(p, '#act'); t.ok(!b2.length, at + 'the marker is on screen and big enough'); } await t.shot(p, `act-${w}x${h}`);
+            await t.until(p, () => __tm.G.night?.act && !document.getElementById('act').hidden, at + 'the lights find a booth'); await p.waitForTimeout(350); { const b2 = await reach(p, '#act'); t.ok(!b2.length, at + 'the marker is on screen and big enough'); } await t.shot(p, `act-${w}x${h}`);
             for (let i = 0; i < 24 && !(await p.evaluate(() => __tm.seen.acted)); i++) { if (await p.isVisible('#act')) await press('#act').catch(() => {}); await p.waitForTimeout(120); } t.ok(await p.evaluate(() => __tm.seen.acted >= 1), at + 'a press plays it');
             await ev(p, () => { __tm.settings.speed = 1; const G = __tm.G, g = G.night.guests[0]; g.wish = 'stage'; g.x = 1190; g.y = .5; g.at = 'dart'; g.t = 30; g.go = null; g.emote = null; G.night.tips = []; G.night.guests = [g]; G.night.spawn = 99; G.night.acts = []; const v = __tm.view.night; v.x = v.tx = 1190; v.away = 9; }); await p.waitForTimeout(150);
             const xy = await ev(p, () => { const v = __tm.view, { s, ground } = v.night.layout(v.box), g = __tm.G.night.guests[0]; return [v.w / 2 + (g.x - v.night.x) * s, ground - 30 * s]; }); if (touch) await p.touchscreen.tap(...xy); else await p.mouse.click(...xy);
             await t.until(p, () => __tm.G.night.granted === 1, at + 'a press on a guest grants her wish'); t.clean(p);
+        }));
+    },
+    async auto(t) {
+        await Promise.all([[1280, 720, false], [390, 844, true], [844, 390, true]].map(async ([w, h, touch]) => {
+            const p = await open(w, h, { touch, story: true, fast: 10 }), at = `${w}x${h}: `, press = (s) => (touch ? p.tap(s) : p.click(s));
+            { const b = await reach(p, '#btn-gates, #btn-story'); t.ok(!b.length, at + 'both ways in are on the title ' + b); } await t.shot(p, `story-title-${w}x${h}`);
+            await press('#btn-story'); await t.until(p, () => __tm.mode === 'play' && __tm.G.story && !document.getElementById('story-pill').hidden, at + 'Story Mode starts'); await p.waitForTimeout(300);
+            for (const [phase, name] of [['battle', 'a battle'], ['night', 'an evening'], ['open', 'a carnival']]) { await t.until(p, (f) => __tm.G.phase === f && !__tm.ui.top(), `${at}${name} comes by itself`, phase); const bad = await reach(p, '#story-pill'); t.ok(!bad.length, `${at}in ${name} the way out is in reach (${bad} under ${await ev(p, () => { const r = document.getElementById("story-pill").getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return `${e?.id || e?.className} top ${__tm.ui.top()}`; })})`); const hit = await ev(p, () => { const a = document.getElementById('story-pill').getBoundingClientRect(); return [...document.querySelectorAll('#bar .btn, #party .face, #strip .chip, #hud-day, .coin, #btn-menu, #boss, #camp > *, #back-link')].filter((e) => { const r = e.getBoundingClientRect(); return e.offsetWidth && r.left < a.right - 1 && a.left < r.right - 1 && r.top < a.bottom - 1 && a.top < r.bottom - 1; }).map((e) => e.id || e.className); }); t.ok(!hit.length, `${at}and covers nothing (${hit})`); await t.shot(p, `story-${phase}-${w}x${h}`); }
+            { await ev(p, () => { document.getElementById('boss').hidden = false; document.body.classList.add('fight'); }); const o = await ev(p, () => { const [a, b] = ['story-pill', 'boss'].map((i) => document.getElementById(i).getBoundingClientRect()); return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; }); t.ok(!o, at + 'nor a boss\'s bar'); }
+            await t.until(p, () => __tm.G.day >= 2, at + 'and the next day, with nobody touching it');
+            await press('#story-pill'); await t.until(p, () => __tm.director.paused, at + 'Take over stops it'); const was = await ev(p, () => __tm.G.day); await p.waitForTimeout(1500); t.ok(await ev(p, (d) => __tm.G.day === d, was), at + 'and it waits');
+            await press('#story-pill'); await t.until(p, () => __tm.G.best >= 3, at + 'Resume, and it clears stage 3'); t.ok(await ev(p, () => __tm.G.seen.includes('d1') && Object.keys(__tm.G.girls).length > 2), at + 'telling its story and hiring on the way');
+            if (!touch) { await ev(p, () => { __tm.director.hands = 0; }); await p.mouse.click(640, 300); t.ok(await ev(p, () => __tm.director.hands > 0), 'a touch lends a hand'); await t.until(p, () => __tm.director.hands === 0, 'and it goes on after a while'); }
+            t.clean(p);
         }));
     },
     async nostorage(t) {

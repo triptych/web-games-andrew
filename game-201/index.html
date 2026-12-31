@@ -65,6 +65,7 @@
 
     <button id="act" hidden aria-label="The act"><span class="act-top"><span id="act-face"></span><b id="act-text"></b></span><canvas id="act-pic"></canvas><i id="act-left"></i></button>
 
+    <button id="story-pill" hidden></button>
     <div id="coach" hidden role="status"><img src="art/por-bella.webp" alt=""><p id="coach-text"></p><button class="ibtn" id="coach-x" aria-label="Hide this tip">✕</button></div>
 
     <footer id="deck" hidden>
@@ -77,6 +78,7 @@
         <div class="title-in">
             <h1><img src="art/logo.webp" alt="Twilight Midway" id="logo"></h1>
             <button id="btn-gates" class="btn primary big" disabled>Opening…</button>
+            <button id="btn-story" class="btn" disabled><img class="i" src="art/ic/book.webp" alt=""> Story Mode<small>sit back: the show runs itself</small></button>
             <p id="title-save"></p>
         </div>
         <div class="version" id="version"></div>
@@ -156,6 +158,7 @@
             <p><b><img src="art/ic/crown.webp" alt=""> Bosses</b> have a break bar. Until it is full his guard is up, and skills do a third of their damage. Encores fill it, five times as fast while he winds up his big move. Break him, and he is stunned and takes double.</p>
             <p><b><img src="art/ic/moon.webp" alt=""> By night</b> the camp turns into a carnival. Most nights are special in some way, so read the card before you choose who works where. A girl in <b>her own booth</b> earns double and builds up <b>morale</b> for tomorrow's battle, but fighting and working two days running makes her <b>tired</b>: she starts the next battle with 15% less health. Tap floating stars, tap guests with a wish, and three times a night the lights find a booth: do what the panel says, and that booth pays up to three times as much for a while.</p>
             <p><b><img src="art/ic/tent.webp" alt=""> Grow the show.</b> Recruit new girls with gold or Starlight. Extra copies give them stars, and at two and three stars a girl chooses how to do her act. Girls who share a tag strengthen the squad. At three stars she can have a Gala costume, and a booth at its top level can be mastered. Hats, props, friendship and rehearsals do the rest, and nobody on the bench falls behind.</p>
+            <p><b><img src="art/ic/book.webp" alt=""> Story Mode.</b> Would you rather watch? The girls fight, hire, staff the booths and turn the pages by themselves, and the foes are gentler. Touch anything to join in; the show goes on after a few quiet seconds. <b>Take over</b> stops it until you say so. Switch it on from the title or in Settings, whenever you like.</p>
             <table>
                 <tr><td>1 2 3 4</td><td>Encore for that girl</td></tr>
                 <tr><td>X, Z</td><td>Speed, Auto Encores</td></tr>
@@ -175,6 +178,7 @@
             <label class="row">Music <input type="range" id="set-music" min="0" max="1" step="0.05"></label>
             <label class="row">Voices <input type="range" id="set-voice" min="0" max="1" step="0.05"></label>
             <label class="row">Calm effects (no shaking or flashes) <input type="checkbox" id="set-calm"></label>
+            <label class="row">Story Mode (the show runs itself, gentler foes) <input type="checkbox" id="set-story"></label>
             <button id="set-reset" class="btn danger">Start over: delete my carnival</button>
             <p class="dim">Pictures painted with fal and ElevenLabs. The opening film, the music and the voices were made with ElevenLabs. Sound effects are made by the page as you play.</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Done</button></div>

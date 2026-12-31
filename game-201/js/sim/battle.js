@@ -1,6 +1,6 @@
 // The day: an auto-battle on one lane. Pure. Units refer to each other by id, so a battle saves as plain data.
 
-import { LANE, ENCORE, BREAK, TWELVE, EARLY } from '../config.js';
+import { LANE, ENCORE, BREAK, TWELVE, EARLY, GENTLE } from '../config.js';
 import { rnd, range, int, pick } from '../rng.js';
 import { extras, talent } from './troupe.js';
 import { GIRLS, MONS, waves, rulesOf, pairOf } from './data.js';
@@ -35,7 +35,7 @@ export function girlStats(G, id, slot = -1) {
 }
 
 export function startBattle(G) {
-    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0 };
+    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0 };
     const fog = B.rules.includes('fog'), slow = B.rules.includes('frost') ? 1.2 : 1;
     G.squad.forEach((id, slot) => {
         if (!id) return;
@@ -62,7 +62,7 @@ function spawnWave(G) {
     G.events.push({ type: 'wave', n: B.wave + 1, of: B.list.length, boss: !!MONS[list[0][0]].boss, kind: list[0][0], elite: !!list[0][1], name: MONS[list[0][0]].name });
 }
 function addFoe(G, kind, x, y, elite) {
-    const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? 3 : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1);
+    const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? 3 : 1) * (B.soft ? GENTLE.hp : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1) * (B.soft ? GENTLE.atk : 1);
     const max = Math.round(d.hp * h);
     const u = {
         id: B.nid++, kind, side: 1, slot: -1, x, y, face: -1, hp: max, max, atk: d.atk * a, int: d.int * (B.rules.includes('frost') ? 1.2 : 1), crit: .05, guard: 1, range: d.range * (elite ? 1.2 : 1) * (d.range > 200 && B.rules.includes('fog') ? .7 : 1), spd: d.spd, shot: d.shot || null,

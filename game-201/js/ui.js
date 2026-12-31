@@ -67,6 +67,7 @@ export class UI {
     // ------------------------------------------------------------------ screens
     open(id) {
         if (this.top() === id) return;
+        if (id === 'settings') { $('set-story').checked = !!this.G?.story; $('set-story').closest('.row').hidden = $('hud').hidden; }
         if (id === 'booths') this.booth = null; if (id === 'roster') this.wear = null;
         this.stack = this.stack.filter((s) => s !== id).concat(id);
         $(id).hidden = false; $(id).style.zIndex = 50 + this.stack.length;
@@ -212,7 +213,7 @@ export class UI {
         else if (G.phase === 'day' && G.stage % 5 === 0 && G.stage <= STAGES) t = `${MONS[A.boss].name} is waiting at the end of this one. A treat from the Prize Counter might help.`;
         if (G.phase === 'open') { this.openAt ??= performance.now(); if (performance.now() - this.openAt > 7000) t = ''; } else this.openAt = null;
         if (G.phase === 'battle' && G.stage <= 4 && G.encores && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big one is winding up! Any Encore stops him.';
-        if (this.hint) t = this.hint.text;
+        if (this.hint) t = this.hint.text; else if (G.story) t = '';                  // nobody needs telling what to press
         this.tip = t;
         $('coach').hidden = !t || this.settings.hush === t; if (t) $('coach-text').textContent = t;
     }

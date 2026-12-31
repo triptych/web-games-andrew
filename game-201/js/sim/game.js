@@ -19,7 +19,7 @@ export function newGame(seed = 1) {
         assign: Object.fromEntries(BOOTH_IDS.map((b) => [b, null])),
         morale: {}, treats: {}, props: {}, relics: [], offer: null, show: null, lastShow: null, bought: false, rested: [], tasks: tasksFor(1).map((id) => ({ id, n: 0 })), tally: {}, seen: [],  master: {}, who: null, draft: null, drafts: 0, opened: false,
         battle: null, night: null, result: null,
-        ults: 0, encores: 0, finales: 0, pairs: {}, auto: false, recruits: 0, wins: 0, earned: 0,
+        story: false, ults: 0, encores: 0, finales: 0, pairs: {}, auto: false, recruits: 0, wins: 0, earned: 0,
         events: [],
     };
 }
@@ -111,6 +111,7 @@ export function act(G, c) {
             startBattle(G); return true;
         case 'encore': { const from = G.events.length, ok = G.phase === 'battle' && encore(G, c.girl); count(G, from); return ok; }
         case 'seen': if (G.seen.includes(c.id)) return false; G.seen.push(c.id); return true;
+        case 'story': G.story = !!c.on; return say(G, 'story', { on: G.story });                 // gentler foes from the next battle on; who plays is up to the page
         case 'auto-encore': G.auto = !!c.on; return true;
         case 'hurry': return G.phase === 'battle' && hurry(G);
         case 'retreat':                                                 // counts as a lost battle, without the bruises
@@ -252,7 +253,7 @@ export function serialize(G) { const { events, ...rest } = G; return JSON.parse(
 export function deserialize(d) {
     if (!d || d.v !== 1 || !d.girls || !d.booths) throw new Error('unknown save version');
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
-    G.master ??= {}; G.who ??= null; if (G.night?.act && !G.night.act.kind) G.night.act = null; if (G.night) G.night.left ??= 0;
+    G.story ??= false; G.master ??= {}; G.who ??= null; if (G.night?.act && !G.night.act.kind) G.night.act = null; if (G.night) G.night.left ??= 0;
     if (G.show && EVENTS[G.show]?.who !== undefined) G.who ??= Object.keys(G.girls)[0];
     G.pairs ??= {}; G.finales ??= 0; G.auto ??= false;                       // saves from before 1.3
     G.props ??= {}; G.relics ??= []; G.offer ??= null; G.show ??= null; if (G.night && !G.night.acts) { G.night = null; if (G.phase === 'open') { G.phase = 'night'; G.opened = true; } } G.rested ??= []; G.tally ??= {}; G.seen ??= G.day > 1 ? ['d1', 'd2', 'd3'] : []; G.tasks ??= tasksFor(G.day).map((id) => ({ id, n: 0 }));
