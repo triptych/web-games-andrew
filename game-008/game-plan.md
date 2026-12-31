@@ -17,7 +17,7 @@ A classic Centipede-style game merged with tower defense strategy. A centipede a
 
 ### 1. The Playfield
 
-A **24 × 18 tile grid** (each tile 48 × 48 px → 1152 × 864, scaled to fit 1280 × 720 with side margins).
+A **24 × 18 tile grid** (`TILE_SIZE = 40` px → 960 × 720 inside the 1280 × 720 canvas with side margins).
 
 Vertical zones:
 - **Rows 0–12** — Enemy zone. Centipede spawns and traverses here. Tower placement slots live here.
