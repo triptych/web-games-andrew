@@ -230,7 +230,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Hearthbloom** (game-180) v1.1.0: your own cottage, so a full bag no longer stops you gathering (asked for by the owner: "allow the player to have a house of their own that they can store things different from their bag"). A coral cottage at the top of the village lane, opened by tapping it, the 🏡 Cottage button (it replaces the panel's Menu button; Menu stays in the top bar and on Escape) or <kbd>H</kbd>, holds a chest apart from the bag. Store one, store all, take back, or "Put away all finds" (materials and treasures; treats and gear stay packed); the last copy of worn gear never leaves the bag. Requests count the bag and the chest and can be given from either. The chest holds 40 and grows to 70, 110, 160 and 240 for 🌰 120, 300, 650 and 1200, a use for acorns that used to pile up, with a crate by the door for each size. Neighbours now ask mostly for things you hold fewer than two of, so a hoard does not answer every request. Old saves load with an empty chest ([dev/src/sim.js](game-180/dev/src/sim.js), [dev/src/app.js](game-180/dev/src/app.js), [dev/src/view.js](game-180/dev/src/view.js)). The bot reaches the festival around day 24 instead of on about half the seeds by day 45. [dev/simtest.mjs](game-180/dev/simtest.mjs) (473 checks) and [dev/browsertest.mjs](game-180/dev/browsertest.mjs) (130 checks) cover storing, taking, put away all, full chest and bag, upgrades, giving from the chest, old saves, the Cottage button, tapping the house and <kbd>H</kbd>.
 
 ### Fixed
--- **Lucky Tilt** (game-197) v1.3.1, all on phones held upright unless noted:
+-- **Lucky Tilt** (game-197) v1.3.2:
+  - On phones the quest box [flickered on every frame](game-197/js/main.js) whenever the toy wasn't full.
+  - On phones the top of the backglass was cut off while you swap. The way back is now an arrow, clear of the machine's name.
+  - On desktop the game could stand still after you picked a machine: eighty sounds were loading [ahead of its pictures](game-197/js/audio.js). They now load three at a time, and pictures that never come no longer stop play.
+  - Every shader is built before the first picture, so the game doesn't stop to do it.
+  - The picture turned blurry for good after a few slow frames, or on any 30 fps screen. The game now gives up shadows and glow [before sharpness](game-197/js/view/stage.js), and only if that helps.
+- **Lucky Tilt** (game-197) v1.3.1, all on phones held upright unless noted:
   - The Showtime button was [hidden behind the control panel](game-197/style.css) in v1.3.0.
   - The close-up at a toy's first show cut its head off.
   - A brush of the plunger no longer wastes a full charge: hold it, then let go. Slide off the button to cancel.

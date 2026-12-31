@@ -39,7 +39,7 @@ export class Tokens {
         this.pick = new THREE.Mesh((() => { const s = box(1.06, 1.06, 0.26); s.holes.push(box(0.92, 0.92, 0.2)); return new THREE.ShapeGeometry(s, 6); })(), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true })); this.pick.visible = false; this.pick.renderOrder = 9; scene.add(this.pick); this.pick2 = this.pick.clone(); this.pick2.material = this.pick.material.clone(); this.pick2.material.color.set(0xffd23a); scene.add(this.pick2);
         this.lists = [...this.body, ...this.face, ...this.art, ...Object.values(this.sigs), this.shadow, this.plate, this.chev, this.arrow, this.arrowB, this.bumpG, this.bumpC, this.steel, this.halo, this.ghost, this.egg, this.ice];
     }
-    async dress(m) { this.id = m.id; const t = await load(`art/tokens/${m.id}.webp`); if (this.id !== m.id) { t?.dispose(); return; } this.tex?.dispose(); this.tex = t; for (const a of this.art) { a.material.map = t; a.visible = !!t; a.material.needsUpdate = true; } }
+    async dress(m) { this.id = m.id; for (const a of this.art) a.visible = false; const t = await load(`art/tokens/${m.id}.webp`); if (this.id !== m.id) { t?.dispose(); return; } this.tex?.dispose(); this.tex = t; for (const a of this.art) { a.material.map = t; a.visible = !!t; a.material.needsUpdate = true; } }
     /** Match the board exactly, with no animation. */
     dim = 1;
     reset(G) { this.gmap = G.map; this.map.clear(); this.dying.length = 0; G.cells.forEach((t, i) => { if (t) this.add(t, i % 7, Math.floor(i / 7)); }); }

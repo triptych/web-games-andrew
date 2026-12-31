@@ -23,10 +23,13 @@ function neonRoom() {
     add(0xffffff, 9, 0, 6, 7, 7, 0.4, 2.4); add(0xff4fa0, 7, -8, 1, 3, 0.3, 7, 1.2); add(0x3fe0ff, 7, 8, 1, 3, 0.3, 7, 1.2); add(0xffb45a, 5, 0, -7, 6, 9, 0.3, 1.4); add(0x7a5cff, 4, 0, 2, -8, 12, 1, 0.3); add(0xffffff, 5, -3, 3, 9, 1.2, 1.2, 0.2); return s;
 }
 
+/** Steps down for slow machines, mildest first: shadows less often, softer edges, no bloom, then fewer pixels. */
+const EASE = [{ shade: 1, aa: 4, bloom: true, res: 1 }, { shade: 3, aa: 4, bloom: true, res: 1 }, { shade: 3, aa: 2, bloom: false, res: 1 }, { shade: 4, aa: 2, bloom: false, res: 0.85 }, { shade: 6, aa: 0, bloom: false, res: 0.7 }];
+
 export class Stage {
     constructor(canvas, { quality = 'high' } = {}) {
         this.canvas = canvas; const low = this.low = quality === 'low', r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: low, powerPreference: 'high-performance' });
-        r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.setClearColor(0x07050d); r.shadowMap.enabled = !low; r.shadowMap.type = THREE.PCFSoftShadowMap;
+        r.debug.checkShaderErrors = false; r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.1; r.setClearColor(0x07050d); r.shadowMap.enabled = !low; r.shadowMap.type = THREE.PCFSoftShadowMap;
         this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(26, 1, 1, 120);
         const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(neonRoom(), 0.03).texture; this.scene.environmentIntensity = 0.55; pm.dispose();
         this.hemi = new THREE.HemisphereLight(0xfff0ff, 0x40305a, 0.75); this.scene.add(this.hemi);
@@ -74,8 +77,19 @@ export class Stage {
         }
         this.dist = this.distT = d; this.at = [x, y]; this.atT = [x, y]; c.setViewOffset(this.w, this.h, -(l - r) / 2, -(t - b) / 2, this.w, this.h); this.place(d, x, y);
     }
-    /** Draw fewer pixels when frames run long, for good. */
-    tune(raw) { this.slow = Math.max(0, this.slow + (raw > 0.028 && raw < 0.25 ? raw : -raw)); if (this.slow > 2.5 && this.res > 0.5) { this.slow = 0; this.res -= 0.17; if (this.res < 0.7 && this.bloom) this.bloom.enabled = this.res > 0.6; this.w = 0; this.resize(); } }
+    /**
+     * Too slow? Give up what is missed least first, and keep a step only if it helped: a browser or screen that runs at 30 a second
+     * looks just like a slow machine, and blurring the picture does nothing for it. raw: seconds since the last frame.
+     */
+    tune(raw, loading = false) {
+        if (this.locked || !this.warmed) return; if (loading || raw > 0.25 || document.hidden) { this.rest = 2; this.sum = this.num = 0; return; } if ((this.rest = (this.rest ?? 3) - raw) > 0) return;
+        this.sum = (this.sum || 0) + raw; this.num = (this.num || 0) + 1; if (this.num < 40 || this.sum < 1.5) return; const avg = this.sum / this.num; this.sum = this.num = 0;
+        if (this.tried) { const gain = this.tried.avg / avg; this.best = Math.max(this.best || 1, gain); this.poor = gain > 1.12 ? 0 : (this.poor || 0) + 1; if (gain > 1.12) this.kept = this.level; this.tried = null; if (this.poor >= 2) { this.ease(this.kept || 0); this.locked = true; return; } }
+        if (avg < 0.0245) { this.kept = this.level; this.poor = 0; return; } if ((this.level || 0) >= EASE.length - 1) { this.ease(this.poor ? this.kept || 0 : this.level); this.locked = true; return; } this.tried = { avg }; this.ease((this.level || 0) + 1); this.rest = 0.6;
+    }
+    ease(n) { this.level = n; const e = EASE[n]; this.shadeN = e.shade; this.renderer.shadowMap.autoUpdate = e.shade === 1; if (this.composer) for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) if (t.samples !== e.aa) { t.samples = e.aa; t.dispose(); } if (this.bloom) this.bloom.enabled = e.bloom; const q = Math.max(e.res, Math.min(1, 0.85 / Math.min(window.devicePixelRatio || 1, 2))); if (q !== this.res) { this.res = q; this.w = 0; this.resize(); } }
+    /** Build every shader before the first picture, off the main thread where the browser can, so the game never stops to do it. */
+    async warm() { const t = this.composer?.renderTarget1 || null; try { this.renderer.setRenderTarget(t); const p = this.renderer.compileAsync(this.scene, this.camera); this.renderer.setRenderTarget(null); await Promise.race([p, new Promise((ok) => setTimeout(ok, 8000))]); } catch (e) { console.warn('[warm]', e.message); this.renderer.setRenderTarget(null); } this.warmed = true; }
     kick(s, side = 0) { if (this.calm) s *= 0.2; this.shake = Math.min(1, this.shake + s); this.sx += side; }
     light(x, y, z, color, pow, life = 0.25) { let L = this.pool[0]; for (const l of this.pool) if (l.userData.t < L.userData.t) L = l; L.position.set(x, y, z); L.color.set(color); L.userData = { t: life, max: life, pow: pow * (this.calm ? 0.15 : 0.38) }; }
     toScreen(x, y, z = 0) { this.v.set(x, y, z).project(this.camera); return [(this.v.x + 1) / 2 * this.w, (1 - this.v.y) / 2 * this.h]; }
@@ -90,5 +104,5 @@ export class Stage {
         for (const l of this.pool) { const u = l.userData; u.t = Math.max(0, u.t - dt); l.intensity = u.pow * (u.t / u.max); }
         this.hemi.intensity = 0.75 * this.gi; this.key.intensity = 1.9 * this.gi; this.scene.environmentIntensity = 0.55 * this.gi;
     }
-    render() { if (this.mute) return; if (this.composer && this.res > 0) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
+    render() { if (this.mute || !this.warmed) return; if (this.shadeN > 1 && (this.shadeI = (this.shadeI || 0) + 1) % this.shadeN === 0) this.renderer.shadowMap.needsUpdate = true; if (this.composer && this.res > 0) this.composer.render(); else this.renderer.render(this.scene, this.camera); }
 }
