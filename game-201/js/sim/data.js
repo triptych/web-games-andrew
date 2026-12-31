@@ -1,0 +1,106 @@
+// The cast, the booths, the monsters and the lands. Pure data: numbers the sim uses and words the screens show.
+
+/** Stats are for level 1, one star. int = seconds between attacks. */
+export const GIRLS = {
+    bella: {
+        name: 'Bella', job: 'The Ringleader', role: 'Frontline Leader', row: 'front', weapon: 'Baton & Whistle', color: '#d8314a',
+        hp: 640, atk: 34, int: 1.1, range: 105, crit: .06, spd: 130, shot: null, booth: 'stage',
+        skill: 'Grand Opening!', skillText: 'Blows her golden whistle: the squad attacks 30% faster for 6 s and gets a small shield, while her baton smacks everything nearby.',
+        morale: { key: 'hp', v: .15, text: '+15% max HP' }, line: 'Ladies, gentlemen and slimes!',
+    },
+    sylvie: {
+        name: 'Sylvie', job: 'The Archer', role: 'Backline Marksman', row: 'back', weapon: 'Ribboned Longbow', color: '#2f9e5b',
+        hp: 340, atk: 44, int: 1.15, range: 520, crit: .14, spd: 120, shot: 'arrow', booth: 'dart',
+        skill: 'Bullseye Barrage!', skillText: 'Six precision arrows, every one a critical hit, always at the monster with the least HP left.',
+        morale: { key: 'crit', v: .10, text: '+10% crit' }, line: 'One arrow. One balloon.',
+    },
+    mimi: {
+        name: 'Mimi', job: 'The Lion Tamer', role: 'Midline Summoner', row: 'front', weapon: 'Ribbon Hoop', color: '#f08a24',
+        hp: 480, atk: 31, int: 1.15, range: 260, crit: .08, spd: 130, shot: 'hoop', booth: 'ring',
+        skill: 'Hoop Jump!', skillText: 'A baby lion leaps through a flaming hoop, chomps the front of the enemy line and stays for 12 s to soak up hits.',
+        morale: { key: 'atk', v: .12, text: '+12% attack' }, line: 'He only bites if you ask nicely!',
+    },
+    pip: {
+        name: 'Pip', job: 'The Jester', role: 'Agile Assassin', row: 'front', weapon: 'Juggling Clubs & Pie Bombs', color: '#ef6fae',
+        hp: 410, atk: 38, int: .8, range: 100, crit: .12, spd: 190, shot: null, booth: 'acro',
+        skill: 'Confetti Cartwheel!', skillText: 'Flips over the front line onto the furthest monster, drops bouncy clubs around her and confuses everyone in the confetti for 3 s.',
+        morale: { key: 'aspd', v: .12, text: '+12% attack speed' }, line: 'Pie first, questions later.',
+    },
+    luna: {
+        name: 'Luna', job: 'The Fortune Teller', role: 'Backline Mystic', row: 'back', weapon: 'Crystal Ball & Tarot', color: '#7a63d8',
+        hp: 360, atk: 31, int: 1.35, range: 480, crit: .06, spd: 115, shot: 'card', booth: 'tarot',
+        skill: "Fate's Draw!", skillText: 'Draws three glowing cards. Sun heals the weakest ally, Star zaps a monster, Moon fills everyone else\'s mana.',
+        morale: { key: 'mana', v: .25, text: '+25% mana gain' }, line: 'I knew you would come.',
+    },
+    roxy: {
+        name: 'Roxy', job: 'The High-Roller', role: 'Risk/Reward Striker', row: 'back', weapon: 'Loaded Dice & Cards', color: '#c9a227',
+        hp: 430, atk: 48, int: 1.2, range: 340, crit: .10, spd: 130, shot: 'cards', booth: 'wheel',
+        skill: 'Jackpot Roll!', skillText: 'Throws the giant die. 1 to 3 is a solid blast; 4 to 6 is a JACKPOT: a huge critical explosion and bonus gold.',
+        morale: { key: 'crit', v: .10, text: '+10% crit' }, line: 'Double or nothing?',
+    },
+    choco: {
+        name: 'Choco', job: 'The Candy Floss Alchemist', role: 'Sticky Controller', row: 'back', weapon: 'Cotton Candy Cannon', color: '#d98bb4',
+        hp: 400, atk: 30, int: 1.25, range: 380, crit: .06, spd: 120, shot: 'floss', booth: 'candy',
+        skill: 'Sugar Storm!', skillText: 'A sticky pink cloud settles on the enemy line for 5 s, halving their speed and fizzing them, and gives the squad a sweet little heal.',
+        morale: { key: 'hp', v: .12, text: '+12% max HP' }, line: 'It is only a little bit explosive.', after: 5,
+    },
+};
+export const GIRL_IDS = Object.keys(GIRLS);
+
+/** Left to right along the midway. The Recruit Tent stands after the last one. */
+export const BOOTHS = {
+    candy: { name: 'Cotton Candy Cart', girl: 'choco', gold: 3.6, mood: 8, text: 'Sweet, steady gold, and a sugar rush that lifts moods.' },
+    wheel: { name: 'Spin-the-Wheel', girl: 'roxy', gold: 4.4, mood: 3, text: 'High stakes: nothing, or up to eight times the gold.' },
+    dart: { name: 'Dart & Balloon-Pop', girl: 'sylvie', gold: 4, ticket: .22, mood: 4, text: 'Steady gold, and prize tickets for good shots.' },
+    stage: { name: 'Main Stage', girl: 'bella', gold: 3, mood: 6, text: 'Draws a bigger crowd, and the booths next door earn 20% more.' },
+    ring: { name: 'Animal Show Ring', girl: 'mimi', gold: 2, ticket: .55, tickets: 2, mood: 6, text: 'Leaping lion tricks that pay out in tickets.' },
+    acro: { name: 'Acrobatics & Comedy', girl: 'pip', gold: 2.6, mood: 14, tip: .5, text: 'Keeps the crowd laughing, so more Tip Stars float up.' },
+    tarot: { name: 'Tarot & Crystal', girl: 'luna', gold: 3, star: .13, mood: 5, text: 'Gold, and now and then a drop of Starlight Essence.' },
+};
+export const BOOTH_IDS = Object.keys(BOOTHS);
+
+/** size = drawn height in world units; special = seconds between a boss's big moves */
+export const MONS = {
+    slime: { name: 'Jelly Slime', hp: 150, atk: 13, int: 1.3, range: 85, spd: 70, size: 88, hop: 1, text: 'Bouncy, sticky and always hungry. Mostly harmless on its own, never on its own.' },
+    goblin: { name: 'Goblin Rascal', hp: 185, atk: 17, int: 1.2, range: 95, spd: 95, size: 118, text: 'Stole the popcorn bucket. Refuses to discuss the popcorn.' },
+    bee: { name: 'Bumblepuff', hp: 110, atk: 15, int: 1.5, range: 360, spd: 85, size: 92, fly: 34, shot: 'pollen', text: 'Spits pollen from a safe distance and takes everything personally.' },
+    grump: { name: 'Grumpcap', hp: 330, atk: 16, int: 1.6, range: 90, spd: 55, size: 120, text: 'A great deal of health and no patience at all.' },
+    acorn: { name: 'Acorn Knight', hp: 190, atk: 23, int: 1.2, range: 140, spd: 120, size: 108, text: 'Reaches over the front line with a very long twig.' },
+    owl: { name: 'Hoot Hexer', hp: 150, atk: 21, int: 1.6, range: 420, spd: 75, size: 116, fly: 14, shot: 'hex', text: 'Her hexes hurt, and shake a little mana out of whoever they hit.' },
+    golem: { name: 'Clockwork Golem', hp: 400, atk: 23, int: 1.8, range: 100, spd: 48, size: 162, text: 'Slow, heavy, and wound up about something.' },
+    pup: { name: 'Cog Pup', hp: 180, atk: 21, int: .9, range: 85, spd: 180, size: 92, dive: true, text: 'Runs straight past the front line to nip at the back. Good boy.' },
+    wisp: { name: 'Lantern Wisp', hp: 170, atk: 25, int: 1.6, range: 440, spd: 80, size: 118, fly: 40, shot: 'flame', text: 'Throws cold blue fire from far away. Keep somebody quick handy.' },
+    gummy: { name: 'Gummy Bruiser', hp: 370, atk: 22, int: 1.4, range: 95, spd: 65, size: 128, text: 'Soft to the touch. The gloves are not.' },
+    ginger: { name: 'Gingersnap Bandit', hp: 210, atk: 23, int: 1.0, range: 110, spd: 135, size: 122, text: 'Fast, crumbly, and quite sure that you cannot catch him.' },
+    bat: { name: 'Licorice Bat', hp: 160, atk: 22, int: 1.5, range: 420, spd: 110, size: 100, fly: 46, shot: 'mint', text: 'Fires peppermints. They are fresh, and they sting.' },
+    'boss-jelly': { name: 'King Jelly', hp: 1150, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, special: 8, adds: 'slime', text: 'Slams the front line and splits off little slimes. Has never paid for a picnic.' },
+    'boss-toad': { name: 'Old Man Toadstool', hp: 1500, atk: 28, int: 1.7, range: 140, spd: 42, size: 240, boss: true, special: 8, spores: true, text: 'His spores slow the whole squad down. He was here first.' },
+    'boss-clock': { name: 'Grandfather Clockwork', hp: 1750, atk: 31, int: 1.9, range: 150, spd: 42, size: 262, boss: true, special: 7, stun: true, text: 'A punch from him stops the clock: the girls near him are stunned.' },
+    'boss-duke': { name: 'Duke Gobstopper', hp: 1550, atk: 24, int: 1.7, range: 160, spd: 45, size: 262, boss: true, special: 8, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad with one lollipop and calls in his bandits.' },
+};
+
+export const AREAS = [
+    { id: 'meadow', name: 'Breezy Meadow', mobs: ['slime', 'goblin', 'bee'], boss: 'boss-jelly', intro: 'Slimes are eating the picnic. All of the picnics.' },
+    { id: 'forest', name: 'Toadstool Forest', mobs: ['grump', 'acorn', 'owl'], boss: 'boss-toad', intro: 'The mushrooms have opinions about noise after dark.' },
+    { id: 'ruins', name: 'Clockwork Ruins', mobs: ['golem', 'pup', 'wisp'], boss: 'boss-clock', intro: 'Somebody has wound everything up, and it is cross.' },
+    { id: 'candy', name: 'Sugarfrost Peaks', mobs: ['gummy', 'ginger', 'bat'], boss: 'boss-duke', intro: 'The Duke wants the only carnival in the land to be his.' },
+];
+
+/** Prize Counter: tickets for a treat that lasts one battle. */
+export const TREATS = {
+    apple: { name: 'Caramel Apples', cost: 8, text: '+15% attack for the squad in the next battle.', icon: '🍎' },
+    lemon: { name: 'Fizzy Lemonade', cost: 8, text: 'Everyone starts the next battle with half a mana bar.', icon: '🍋' },
+    ribbon: { name: 'Lucky Ribbon', cost: 12, text: '+50% gold from the next battle you win.', icon: '🎀' },
+};
+
+export const areaOf = (stage) => Math.floor((stage - 1) / 5) % AREAS.length;
+
+/** The three waves of a stage: [[monster, elite?], …]. The last one always brings a mini-boss. */
+export function waves(stage) {
+    const A = AREAS[areaOf(stage)], n = (stage - 1) % 5, [a, b, c] = A.mobs;
+    const more = Math.min(3, Math.floor((stage - 1) / 5));
+    const w1 = [a, a, ...(n > 0 ? [b] : []), ...(more > 1 && n > 2 ? [c] : [])];
+    const w2 = [a, b, ...(n > 1 ? [c] : []), ...(n > 3 ? [b] : [])];
+    const w3 = n === 4 ? [[A.boss, false], ...(more ? [[c, false]] : [])] : [[A.mobs[n % 3], true], [a, false], ...(n > 1 ? [[c, false]] : [])];
+    return [w1.map((k) => [k, false]), w2.map((k) => [k, false]), w3];
+}

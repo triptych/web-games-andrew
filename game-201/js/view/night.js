@@ -1,0 +1,160 @@
+// Draws the night: the midway, its booths and their keepers, the guests, and the tips that float up. Reads G only.
+
+import { GRAND } from '../config.js';
+import { BOOTHS, BOOTH_IDS } from '../sim/data.js';
+import { WIDTH, boothX, RECRUIT_X, matched } from '../sim/carnival.js';
+import { img, sprite, icon, frame, tinted } from './assets.js';
+import { CONFETTI } from './fx.js';
+
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const GLOW = { candy: '#ff9fd0', wheel: '#ff6a4a', dart: '#ffcf5a', stage: '#ffb03a', ring: '#ffa040', acro: '#ff9fe0', tarot: '#8f7bff' };
+/** The painted wheels' hubs, as shares of the sprite: x, y, radius (in heights). */
+const WHEEL = { v1: [.4986, .5465, .1395], v2: [.4975, .5896, .125] };
+
+export class NightView {
+    constructor(fx) { this.fx = fx; this.x = boothX('stage'); this.tx = this.x; this.spin = 0; this.pop = {}; this.walk = {}; this.lan = Array.from({ length: 14 }, () => [Math.random(), Math.random(), Math.random()]); }
+    look(x) { this.tx = x; }
+    pan(dx) { this.tx += dx; this.x += dx; }
+
+    onEvent(e) {
+        const fx = this.fx;
+        if (e.type === 'pay') {
+            this.pop[e.booth] = 1;
+            if (e.gold) fx.text('+' + e.gold, e.x, .5, 150, '#ffe28a', e.luck === 8 ? 44 : 24);
+            if (e.luck === 8) { fx.text('BIG WIN!', e.x, .5, 200, '#fff', 34, { life: 1.6 }); fx.burst('gold', e.x, .5, 120, 20, { v: 260, up: 240, size: 28, life: 1.4 }); }
+            else fx.burst('gold', e.x, .5, 120, 2, { v: 60, up: 120, size: 20 });
+            if (e.tickets) fx.burst('ticket', e.x, .5, 130, e.tickets, { v: 70, up: 140, size: 34, life: 1.1 });
+            if (e.star) { fx.burst('star4', e.x, .5, 130, 1, { v: 20, up: 130, g: 60, size: 46, life: 1.5 }); fx.glow(e.x, .5, 140, 120, '#b79bff', .9); }
+        } else if (e.type === 'tip') {
+            if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
+        } else if (e.type === 'open') for (const b of BOOTH_IDS) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
+        else if (e.type === 'upgrade') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('tip', x, .5, 180, 14, { v: 260, up: 160, size: 30, life: 1.2 }); fx.glow(x, .5, 160, 300, '#ffd84a', .8); fx.text('Level ' + e.lv, x, .5, 330, '#ffe28a', 40, { life: 1.6 }); }
+        else if (e.type === 'assign' && e.booth) { this.tx = boothX(e.booth); if (e.girl) { this.pop[e.booth] = 1.4; if (e.match) fx.burst('heart', boothX(e.booth), .5, 160, 7, { v: 120, g: -30, size: 28 }); } }
+    }
+
+    layout({ W, H, top, bottom }) {
+        const free = H - top - bottom, s = clamp(Math.min(free / 505, W / 430), .45, 1.5), ground = top + free * (free < 420 ? .8 : W < H ? .66 : .72);
+        const half = W / s / 2;
+        this.tx = clamp(this.tx, Math.min(half - 30, WIDTH / 2), Math.max(WIDTH - half + 30, WIDTH / 2));
+        return { s, ground, half };
+    }
+    hit(sx, sy, G, box) {
+        const { s, ground } = this.layout(box), x = (sx - box.W / 2) / s + this.x, h = (ground - sy) / s;
+        if (G.night) for (const t of [...G.night.tips].reverse()) if (Math.hypot(t.x + Math.sin(t.t * 2 + t.sway) * 16 - x, 190 + t.h - h) < Math.max(46, 34 / s)) return { tip: t.id };
+        if (h < -70 || h > 370) return null;
+        if (Math.abs(x - RECRUIT_X) < 160) return { recruit: true };
+        const b = BOOTH_IDS.find((q) => Math.abs(boothX(q) - x) < 150);
+        return b ? { booth: b } : null;
+    }
+
+    draw(ctx, G, dt, time, box) {
+        const { W, H } = box, { s, ground, half } = this.layout(box);
+        this.x += (this.tx - this.x) * (1 - Math.exp(-dt * 7));
+        const P = (x, y, h) => [(x - this.x) * s + W / 2, ground + (y - .5) * 70 * s - h * s, s];
+        // one painting for the whole midway (it has a moon in it, so it must not repeat): it slides as far as it can
+        const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, WIDTH - 2 * half);
+        ctx.fillStyle = '#1b1238'; ctx.fillRect(0, 0, W, H);
+        if (im) ctx.drawImage(im, -(bw - W) * clamp((this.x - half) / room * .96 + .02, 0, 1), by, bw, bh);
+        for (const [i, l] of this.lan.entries()) {                        // paper lanterns drifting up
+            const x = ((l[0] * 1.2 + time * .004 * (1 + l[2])) % 1.2 - .1) * W, y = H * .55 * (1 - ((l[1] + time * .012 * (.5 + l[2])) % 1)), z = (8 + 10 * l[2]) * Math.max(.8, s);
+            glow(ctx, x, y, z * 2.6, '#ffb04a', .3); ctx.fillStyle = 'rgba(255,190,110,.9)'; ctx.beginPath(); ctx.roundRect(x - z * .36, y - z * .5, z * .72, z, z * .24); ctx.fill();
+        }
+        this.bulbs(ctx, W, box.top, s, time);
+        this.recruit(ctx, P, time);
+        for (const b of BOOTH_IDS) this.booth(ctx, G, b, P, dt, time);
+        const N = G.night, L = (N?.guests || []).map((g) => ({ y: g.y, g })).sort((a, b) => a.y - b.y);
+        for (const { g } of L) this.guest(ctx, g, P, time, dt);
+        if (N) for (const t of N.tips) this.tip(ctx, t, P, time);
+        this.fx.draw(ctx, P);
+    }
+
+    bulbs(ctx, W, top, s, time) {
+        const n = Math.ceil(W / 260) + 1, off = (this.x * s * .8) % 260;
+        ctx.save(); ctx.strokeStyle = 'rgba(40,18,50,.8)'; ctx.lineWidth = 2;
+        for (let i = -1; i < n; i++) {
+            const a = i * 260 - off, y = top + 4; ctx.beginPath(); ctx.moveTo(a, y); ctx.quadraticCurveTo(a + 130, y + 62, a + 260, y); ctx.stroke();
+            for (let k = 1; k < 8; k++) { const u = k / 8, x = a + 260 * u, yy = y + 2 * u * (1 - u) * 62 + 5, on = .72 + .28 * Math.sin(time * 2 + k * 1.7 + i); glow(ctx, x, yy, 17, ['#ffc85a', '#ff9a6a', '#ffe08a'][(k + i + 30) % 3], .5 * on); ctx.fillStyle = '#fff0c0'; ctx.beginPath(); ctx.arc(x, yy, 3.4, 0, 7); ctx.fill(); }
+        }
+        ctx.restore();
+    }
+    recruit(ctx, P, time) {
+        const [x, y, s] = P(RECRUIT_X, .1, 0);
+        shadow(ctx, x, y, 150 * s, 18 * s); glow(ctx, x, y - 110 * s, 230 * s, '#b98bff', .28 + .05 * Math.sin(time * 1.6));
+        sprite(ctx, 'booth-recruit', 'v1', x, y, 320 * s);
+        glow(ctx, x, y - 70 * s, 90 * s, '#ffd27a', .4 + .1 * Math.sin(time * 2.3)); sign(ctx, 'Recruit Tent', x, y - 338 * s, s);
+    }
+    booth(ctx, G, b, P, dt, time) {
+        const bx = boothX(b), [x, y, s] = P(bx, .1, 0);
+        if (x < -260 * s || x > ctx.canvas.width / (this.dpr || 1) + 260 * s) return;
+        const girl = G.assign[b], lv = G.booths[b], look = lv >= GRAND ? 'v2' : 'v1', name = 'booth-' + b, on = !!girl, open = G.phase === 'open';
+        this.pop[b] = Math.max(0, (this.pop[b] || 0) - dt * 3);
+        const p = Math.sin(Math.min(1, this.pop[b]) * Math.PI) * .035, h = (252 + 7 * lv) * s;
+        shadow(ctx, x, y, 135 * s, 16 * s);
+        if (on) glow(ctx, x, y - h * .5, 230 * s, GLOW[b], (open ? .42 : .3) + .05 * Math.sin(time * 2 + bx));
+        sprite(ctx, name, look, x, y, look === 'v2' ? h * .97 : h, { tint: on ? null : ['#171036', .62], sx: 1 - p, sy: 1 + p });
+        if (b === 'wheel' && on) this.wheel(ctx, G, look, x, y, look === 'v2' ? h * .97 : h, dt);
+        if (on) {
+            for (let i = 0; i < 6 + 3 * lv; i++) { const a = i * 2.39, tw = Math.sin(time * 3.2 + i * 1.9); if (tw > 0) glow(ctx, x + Math.cos(a) * 118 * s * ((i * .29) % 1 + .2), y - h * (.45 + .5 * ((i * .41) % 1)), 11 * s, '#ffe6a0', .6 * tw); }
+            this.act(ctx, G, b, girl, bx, P, dt, time, open);
+        }
+        sign(ctx, `${BOOTHS[b].name}  ${'●'.repeat(lv)}${'○'.repeat(5 - lv)}`, x, y - h * (look === 'v2' ? 1.09 : 1) - 17 * s, s, on);
+        if (!on) { ctx.save(); ctx.globalAlpha = .75 + .2 * Math.sin(time * 3); ctx.font = `700 ${46 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b8'; ctx.fillText('+', x, y - h * .4); ctx.restore(); }
+    }
+    wheel(ctx, G, look, x, y, h, dt) {
+        const im = img('booth-wheel'), f = frame('booth-wheel', look), [cx, cy, r] = WHEEL[look], k = h / frame('booth-wheel', 'v1')[3];
+        const live = G.phase === 'open' && G.night?.spin > 0 ? 9 * Math.min(1, G.night.spin) : G.phase === 'open' ? .5 : .12;
+        this.spin += dt * live;
+        if (!im) return;
+        const X = f[2] * cx, Y = f[3] * cy, rr = f[3] * r;
+        ctx.save(); ctx.translate(x + (X - f[4]) * k, y + (Y - f[5]) * k); ctx.beginPath(); ctx.arc(0, 0, rr * k, 0, 7); ctx.clip(); ctx.rotate(this.spin); ctx.scale(k, k); ctx.drawImage(im, f[0] + X - rr, f[1] + Y - rr, rr * 2, rr * 2, -rr, -rr, rr * 2, rr * 2); ctx.restore();
+    }
+    /** The girl on duty, and her little show. */
+    act(ctx, G, b, girl, bx, P, dt, time, open) {
+        const t = time + bx, match = matched(G, b), beat = (t % 3.2) / 3.2, busy = open && beat < .45;
+        let pose = open ? (busy ? (beat < .1 ? 'wind' : beat < .28 ? 'hit' : 'joy') : 'idle') : 'idle', lift = pose === 'joy' ? Math.abs(Math.sin(t * 7)) * 16 : 0;
+        if (open && match && b === 'acro' && beat > .5 && beat < .8) pose = 'ult';
+        if (open && match && (b === 'tarot' || b === 'stage' || b === 'ring' || b === 'wheel') && beat > .55 && beat < .85) pose = 'ult';
+        const side = b === 'dart' ? -62 : b === 'stage' || b === 'acro' || b === 'ring' ? 0 : -78, up = b === 'stage' ? 34 : b === 'acro' ? 12 : b === 'ring' ? 14 : -10;
+        const [x, y, s] = P(bx + side, .1, up + lift), br = Math.sin(t * 3.2) * .02;
+        if (up < 0) shadow(ctx, x, P(bx, .1, up)[1], 40 * s, 9 * s);
+        sprite(ctx, girl, pose, x, y, 122 * s, { sy: 1 + br, sx: 1 - br });
+        if (!open) return;
+        if (b === 'ring' && match) {                                       // the cub goes through the hoop, over and over
+            const k = (t * .42) % 1, im = img('cub'), f = frame('cub', 'hoop'), [hx, hy] = P(bx + 80, .1, 62);
+            if (im) ctx.drawImage(im, f[0], f[1], f[2], f[3], hx - 26 * s, hy - 46 * s, 52 * s, 92 * s);
+            const cx = bx + 10 + k * 140, arc = Math.sin(clamp((k - .15) / .7, 0, 1) * Math.PI) * 62, [px, py] = P(cx, .1, 14 + arc);
+            sprite(ctx, 'cub', arc > 4 ? 'leap' : k < .15 ? 'walk' : 'joy', px, py, 50 * s);
+        } else if (b === 'acro' && match) for (let i = 0; i < 3; i++) { const k = (t * .9 + i / 3) % 1, [px, py] = P(bx - 46 + 92 * k, .1, 128 + Math.sin(k * Math.PI) * 74); icon(ctx, 'club', px, py, 30 * s, t * 7 + i); }
+        else if (b === 'tarot') for (let i = 0; i < 3; i++) { const a = t * 1.1 + i * 2.1, [px, py] = P(bx - 78 + Math.cos(a) * 58, .1, 96 + Math.sin(a * 1.3) * 14); icon(ctx, ['cardheart', 'cardstar', 'cardmoon'][i], px, py, (26 + 6 * Math.sin(a)) * s, Math.sin(a) * .3); }
+        else if (b === 'dart' && busy && beat < .3 && beat > .1) { const k = (beat - .1) / .2, [px, py] = P(bx - 30 + 70 * k, .1, 62 + 60 * k); icon(ctx, 'arrow', px, py, 34 * s, .1); if (k > .9 && Math.random() < .3) this.fx.burst('bit', bx + 45, .1, 128, 7, { v: 110, size: 9, colors: CONFETTI }); }
+        else if (b === 'stage' && Math.random() < dt * 2.4) this.fx.add({ kind: 'note', x: bx + (Math.random() - .5) * 160, y: .1, h: 120, vh: 46, vx: (Math.random() - .5) * 30, life: 1.7, size: 26, rot: (Math.random() - .5) * .6 });
+        else if (b === 'candy' && Math.random() < dt * 1.6) this.fx.add({ kind: 'floss', x: bx - 30, y: .1, h: 80, vh: 34, vx: 20, life: 1.6, size: 30 });
+    }
+    guest(ctx, g, P, time, dt) {
+        const w = (this.walk[g.id] = (this.walk[g.id] || 0) + dt * (g.at ? 0 : 1)), step = Math.sin(w * 8 + g.id), y = .8 + g.y;
+        const [x, yy, s] = P(g.x, y, g.at ? Math.abs(Math.sin(time * 4 + g.id)) * 5 : Math.abs(step) * 6), [, gy] = P(g.x, y, 0);
+        if (x < -90 || x > 5000) return;
+        shadow(ctx, x, gy, 26 * s, 6 * s);
+        const face = g.at ? (((g.id + (time * .5 | 0)) & 1) ? 1 : -1) : g.dir;
+        sprite(ctx, 'guests', g.kind + (step > 0 ? 'a' : 'b'), x, yy, 98 * s, { flip: face < 0, rot: g.at ? 0 : step * .045 });
+        if (g.emote) { const k = Math.min(1, (1.6 - g.et) * 6), by = yy - 124 * s; ctx.save(); ctx.translate(x + 16 * s, by); ctx.scale(k, k); ctx.fillStyle = 'rgba(255,250,238,.96)'; ctx.strokeStyle = '#4a2350'; ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(0, 0, 19 * s, .75 * Math.PI, 2.6 * Math.PI); ctx.lineTo(-10 * s, 25 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); icon(ctx, g.emote, 0, 0, 27 * s); ctx.restore(); }
+    }
+    tip(ctx, t, P, time) {
+        const [x, y, s] = P(t.x + Math.sin(t.t * 2 + t.sway) * 16, .5, 190 + t.h), a = Math.min(1, t.t), z = 58 * Math.max(s, .8) * (1 + .07 * Math.sin(time * 6));
+        glow(ctx, x, y, z * 1.25, t.kind === 'tip' ? '#ffd84a' : '#ff9fe0', .55 * a);
+        icon(ctx, t.kind, x, y, z, Math.sin(time * 3 + t.sway) * .2, a);
+    }
+}
+function shadow(ctx, x, y, rx, ry) { ctx.save(); ctx.fillStyle = 'rgba(18,8,34,.42)'; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, 7); ctx.fill(); ctx.restore(); }
+const GLOWS = {};
+/** A soft light, from a sprite made once per colour. */
+export function glow(ctx, x, y, r, color, alpha) {
+    let c = GLOWS[color];
+    if (!c) { c = GLOWS[color] = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), q = g.createRadialGradient(64, 64, 0, 64, 64, 64); q.addColorStop(0, color); q.addColorStop(.4, color + '66'); q.addColorStop(1, color + '00'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.max(0, alpha); ctx.drawImage(c, x - r, y - r, r * 2, r * 2); ctx.restore();
+}
+function sign(ctx, text, x, y, s, on = true) {
+    ctx.save(); const z = Math.max(11, 14.5 * s); ctx.font = `600 ${z}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + z * 1.5; ctx.fillStyle = on ? 'rgba(94,28,52,.94)' : 'rgba(38,24,62,.88)'; ctx.strokeStyle = on ? '#ffcf6a' : '#7a6a9a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(x - w / 2, y - z * .85, w, z * 1.7, z * .6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = on ? '#fff1cf' : '#c9bfe0'; ctx.fillText(text, x, y + 1); ctx.restore();
+}

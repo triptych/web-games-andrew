@@ -1,0 +1,88 @@
+# Twilight Midway
+
+**Genre:** auto-battler RPG and carnival tycoon
+**Engine:** vanilla JS and Canvas 2D on the sim/view layout. Art painted with fal and ElevenLabs; sound made with Web Audio
+**Status:** v1.0.0
+
+## Concept
+
+By day four chibi performers walk down a road full of monsters and fight on their own. By night the camp turns into a carnival, and each girl does her real job. What she does at night (her booth, her crowd, her tips) is what makes her strong in the morning, and her skill in battle is her carnival act.
+
+## The loop
+
+1. **Day.** Arrange the squad (two in front, two behind), pack a treat, start the stage. Three waves; the last has a mini-boss, and every fifth stage a boss.
+2. **Results.** Gold, tickets, Starlight, materials and experience. A lost battle still pays a little, and the stage waits: there is no dead end.
+3. **Night.** Draft someone, staff and upgrade booths, rehearse. Open the carnival for 40 seconds, and catch what floats up.
+4. **Next day.** Morale from matched booths lasts one battle.
+
+Stage 20 ends in the **Grand Gala**. The road then goes on for ever, a little harder each stage.
+
+## By day
+
+- Units walk into range, wind up, strike. An attack fills 13 mana, being hit 4, and each second 3. At 100 the portrait glows for 1.6 s. A tap (or 1 to 4) is an **Encore**, 20% stronger; otherwise she casts by herself.
+- Front places take 12% less damage. Back places hit 6% harder.
+- Monsters have one trait each: hexers drain mana, Cog Pups run past the front line, bosses telegraph a slam that summons, slows, stuns or sweeps.
+
+| Girl | Role | Skill | Booth | Morale |
+|---|---|---|---|---|
+| Bella | Frontline leader | Grand Opening!: +30% attack speed, shields, a smack | Main Stage | +15% HP |
+| Sylvie | Backline marksman | Bullseye Barrage!: six sure crits on the weakest | Dart & Balloon-Pop | +10% crit |
+| Mimi | Summoner | Hoop Jump!: a lion cub bites and tanks for 12 s | Animal Show Ring | +12% attack |
+| Pip | Assassin | Confetti Cartwheel!: onto the furthest monster, confusion | Acrobatics & Comedy | +12% attack speed |
+| Luna | Mystic | Fate's Draw!: three cards of heal, zap or mana | Tarot & Crystal | +25% mana |
+| Roxy | Risk and reward | Jackpot Roll!: 1 to 3 a blast, 4 to 6 a huge crit and gold | Spin-the-Wheel | +10% crit |
+| Choco | Controller (after stage 5) | Sugar Storm!: a sticky, fizzing cloud and a heal | Cotton Candy Cart | +12% HP |
+
+Lands: Breezy Meadow (King Jelly), Toadstool Forest (Old Man Toadstool), Clockwork Ruins (Grandfather Clockwork), Sugarfrost Peaks (Duke Gobstopper).
+
+## By night
+
+- Anyone can stand in at any booth. In her **own** booth a girl earns double, lifts moods more and fills her morale over the evening.
+- The Main Stage brings a bigger crowd, and the booths on both sides of it earn 20% more. The wheel pays 0, 1, 2.2 or 8 times. The ring pays tickets, the tarot tent Starlight, the comedy tent tip stars.
+- Booths have five levels for gold, materials and (from level 2) tickets. From level 3 they wear their gilded look.
+
+## Growing
+
+- **Drafts** deal three girls and you choose one. Starlight (10) always brings someone new while there is anyone new. A gold draft costs more each time in one night. Tickets deal again.
+- **Stars**: two copies for ★★, three more for ★★★. Each star is +25% to her numbers, a stronger skill and a bigger show.
+- **Rehearsals** turn gold into levels, up to a cap that follows the stage and the day.
+- **Prize Counter**: tickets for attack, a head start on mana, or more gold in the next battle.
+
+## Controls
+
+| | Mouse / touch | Keys | Gamepad |
+|---|---|---|---|
+| Encore | Tap a portrait | 1 2 3 4 | – |
+| Midway | Drag, wheel, tap a booth | ← → / A D | Stick |
+| Main button | Tap | Enter | – |
+| Speed | Tap | X | X |
+| Menu, close | ☰, ✕ | Esc / P | Start, B |
+
+## Modules
+
+| Path | Job |
+|---|---|
+| `js/sim/data.js` | Girls, booths, monsters, lands, waves |
+| `js/sim/battle.js`, `carnival.js`, `game.js` | The day, the night, and every decision through `act(G, command)`. Pure; one integer of random state lives in `G` |
+| `js/sim/bot.js` | Plays the whole game through `act` |
+| `js/view/` | `assets.js` and `atlas.js` (painted sheets), `battle.js`, `night.js`, `fx.js`, `view.js` |
+| `js/ui.js` | The deck, the sheets, Bella's tips |
+| `js/main.js`, `input.js`, `audio.js`, `save.js` | Loop, input, sound, guarded storage |
+
+## How this differs from the brief
+
+The brief first asked for one HTML file with everything drawn in code. It was changed on the way: painted sprites instead of SVG, and the repo's standard layout instead of one file.
+
+## Balance
+
+From `simtest.mjs` (six seeds, or three): tapping Encores and matching booths reaches the Gala on day 20 without losing. Never tapping gets there around day 29. Mismatching every booth gets to stage 19 in 45 days, and never opening the carnival to stage 16.
+
+## Open
+
+- A person should play it. The bot taps at once and never hesitates.
+- Frame rate and sound on real phones.
+
+## Changelog
+
+### v1.0.0 (2026-12-31)
+- First release.

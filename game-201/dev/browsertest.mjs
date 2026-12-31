@@ -1,0 +1,156 @@
+/**
+ * browsertest.mjs: the real page in real Chromium.
+ *
+ *   python3 -m http.server 8201            (repo root)
+ *   node game-201/dev/browsertest.mjs      ONLY=desktop,loop,phones,nostorage   VERBOSE=1
+ *
+ * desktop    by mouse and keys: title, one button to play, battle, Encore by portrait and by number key, speed, pause,
+ *            results, a draft, booths, an upgrade, the carnival, a caught star, walking the midway, next day, reload, reset
+ * loop       the bot plays a whole campaign's screens: the Gala, every land, every girl on the midway; no errors anywhere
+ * phones     touch only (real CDP touches) at 390x844, 390x664 and 844x390: sizes, taps, a drag, pinned sheet heads
+ * nostorage  localStorage throws; the game still plays
+ * The parts run side by side. Any console error, page error or failed request fails a part. Pictures: dev/shots/bt-*.png
+ */
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), 'shots');
+fs.mkdirSync(OUT, { recursive: true });
+const BASE = process.env.BASE ?? 'http://127.0.0.1:8201', ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
+const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+let fails = 0, checks = 0;
+
+async function open(w, h, { touch = false, blocked = false, fast = 4 } = {}) {
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
+    if (blocked) await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+    const p = await ctx.newPage(); p.setDefaultTimeout(20000); p.errors = [];
+    p.on('console', (m) => { if (m.type() === 'error') p.errors.push(m.text()); });
+    p.on('pageerror', (e) => p.errors.push(e.message));
+    p.on('requestfailed', (r) => { if (r.failure()?.errorText !== 'net::ERR_ABORTED') p.errors.push('failed ' + r.url()); });
+    await p.goto(`${BASE}/game-201/index.html?debug=1&fast=${fast}`);
+    await p.waitForFunction(() => window.__tm && !document.getElementById('btn-gates').disabled);
+    return p;
+}
+const suite = (name) => ({
+    ok(c, m) { checks++; if (!c) { fails++; console.log(`FAIL ${name}: ${m}`); } else if (process.env.VERBOSE) console.log(`  ok ${name}: ${m}`); return c; },
+    async until(p, fn, m, arg) { return this.ok(await p.waitForFunction(fn, arg, { timeout: 25000, polling: 60 }).then(() => true, () => false), m); },
+    clean(p) { this.ok(!p.errors.length, 'no errors ' + [...new Set(p.errors)].slice(0, 4).join(' | ')); },
+    async shot(p, n) { await p.screenshot({ path: path.join(OUT, `bt-${n}.png`) }); },
+});
+const ev = (p, fn, arg) => p.evaluate(fn, arg);
+/** Is this control on top where you would press it, and big enough for a finger? */
+const reach = (p, sel) => ev(p, (s) => [...document.querySelectorAll(s)].filter((e) => e.offsetWidth).map((e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { s: e.id || e.textContent.trim().slice(0, 18), ok: r.width >= 44 && r.height >= 44 && r.left >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1 && (t === e || e.contains(t)) }; }).filter((q) => !q.ok).map((q) => q.s), sel);
+
+const parts = {
+    async desktop(t) {
+        const p = await open(1280, 720);
+        t.ok(await ev(p, () => { const a = document.getElementById('back-link'), r = a.getBoundingClientRect(); return a.getAttribute('href') === '../index.html' && document.elementFromPoint(r.left + 9, r.top + 9) === a; }), 'the way back to the games is on top');
+        t.ok(await ev(p, () => [...document.querySelectorAll('#title button')].length === 1), 'the title has one button');
+        await t.shot(p, 'title');
+        await p.click('#btn-gates');
+        await t.until(p, () => __tm.mode === 'play' && __tm.G.phase === 'day', 'Open the Gates starts at once');
+        await p.click('[data-go=fight]');
+        await t.until(p, () => __tm.G.phase === 'battle' && document.querySelectorAll('.face').length === 2, 'the battle starts, with a portrait each');
+        await t.until(p, () => __tm.G.battle.mode === 'fight', 'the first wave arrives');
+        await ev(p, () => { __tm.G.battle.units.forEach((u) => { if (u.side) { u.hp = u.max = 9e4; u.atk = 0; } }); __tm.G.battle.units[0].mana = 100; });
+        await t.until(p, () => document.querySelector('.face').classList.contains('ready') || __tm.G.ults > 0, 'a full bar lights her portrait');
+        await ev(p, () => { __tm.G.battle.units[0].mana = 100; __tm.G.battle.units[0].ready = -99; });
+        let n = await ev(p, () => __tm.G.encores); await p.mouse.click(...await ev(p, () => { const r = document.querySelector('.face').getBoundingClientRect(); return [r.left + 30, r.top + 30]; }));
+        await t.until(p, (n) => __tm.G.encores === n + 1, 'a click on it is one Encore', n);
+        await ev(p, () => { __tm.G.battle.units[1].mana = 100; __tm.G.battle.units[1].ready = -99; });
+        await p.keyboard.press('2'); await t.until(p, (n) => __tm.G.encores === n + 2, 'and so is the 2 key', n);
+        await p.keyboard.press('x'); await t.until(p, () => __tm.settings.speed === 2 && /2x/.test(document.querySelector('[data-go=speed]').textContent), 'X doubles the speed');
+        await t.shot(p, 'battle');
+        await p.keyboard.press('Escape'); await t.until(p, () => !document.getElementById('menu').hidden, 'Escape opens the menu');
+        const t0 = await ev(p, () => __tm.G.t); await p.waitForTimeout(300); t.ok(await ev(p, (t0) => __tm.G.t === t0, t0), 'which stops the battle');
+        await p.click('[data-open=settings]'); await p.focus('#set-sfx'); await p.keyboard.press('Escape'); await t.until(p, () => document.getElementById('settings').hidden && !document.getElementById('menu').hidden, 'Escape leaves Settings even from a slider');
+        await p.keyboard.press('Escape'); await t.until(p, (t0) => document.getElementById('menu').hidden && __tm.G.t > t0, 'and the battle goes on', t0);
+        await ev(p, () => { __tm.save(); }); await p.reload(); await p.waitForFunction(() => window.__tm && !document.getElementById('btn-gates').disabled);
+        t.ok(await ev(p, () => /Day 1/.test(document.getElementById('title-save').textContent)), 'after a reload the title knows the carnival');
+        await p.keyboard.press('Enter'); await t.until(p, () => __tm.G?.phase === 'battle' && __tm.G.battle.units.some((u) => u.max === 9e4), 'and Enter goes back into the same battle');
+        await ev(p, () => __tm.G.battle.units.forEach((u) => { if (u.side) u.hp = 1; }));
+        for (let i = 0; i < 6; i++) { await ev(p, () => { if (__tm.G.battle) __tm.G.battle.units.forEach((u) => { if (u.side) u.hp = Math.min(u.hp, 1); }); }); await p.waitForTimeout(400); }
+        await t.until(p, () => __tm.G.phase === 'result' && !document.getElementById('result').hidden, 'winning shows the loot'); await t.shot(p, 'result');
+        await p.click('#btn-dusk'); await t.until(p, () => __tm.G.phase === 'night', 'then night falls');
+        await p.click('[data-go=recruit]'); await p.click('[data-cmd*=star]'); await t.until(p, () => document.querySelectorAll('.card').length === 3, 'a Starlight draft deals three cards');
+        await p.keyboard.press('Escape'); t.ok(await ev(p, () => !document.getElementById('recruit').hidden), 'the choice can\'t be skipped');
+        await p.waitForTimeout(900); await t.shot(p, 'draft');
+        const i = await ev(p, () => __tm.G.draft.cards.findIndex((g) => !__tm.G.girls[g])); await p.click(`.card:nth-child(${i + 1})`);
+        await t.until(p, () => Object.keys(__tm.G.girls).length === 3 && !__tm.G.draft, 'she joins'); await p.keyboard.press('Escape');
+        await p.click('[data-go=booths]'); await ev(p, () => { __tm.G.gold += 500; __tm.G.cloth += 9; }); await p.click('[data-cmd*=auto]');
+        await t.until(p, () => __tm.G.assign.stage === 'bella' && __tm.G.assign.dart === 'sylvie', 'one button puts everyone in her own booth');
+        await p.click('#bh-stage [data-cmd*=upgrade]'); await t.until(p, () => __tm.G.booths.stage === 2, 'a booth is upgraded');
+        t.ok(await ev(p, () => !!document.activeElement.closest('#booths')), 'the keyboard keeps its place when a sheet redraws');
+        await p.keyboard.press('Escape'); await t.until(p, () => !__tm.ui.top(), 'sheets close');
+        await ev(p, () => { __tm.settings.speed = 1; }); await p.keyboard.press('Enter'); await t.until(p, () => __tm.G.phase === 'open' && __tm.G.night.guests.length > 1, 'Enter opens the carnival and guests come');
+        const x0 = await ev(p, () => __tm.view.night.x); await p.keyboard.down('ArrowRight'); await t.until(p, (x) => __tm.view.night.x > x + 60, 'the right arrow walks along the midway', x0); await p.keyboard.up('ArrowRight');
+        await p.mouse.move(700, 400); await p.mouse.down(); await p.mouse.move(900, 400, { steps: 5 }); await p.mouse.up(); await t.until(p, () => __tm.view.night.tx < 1700, 'and so does dragging');
+        const got = await ev(p, () => { const G = __tm.G, v = __tm.view; v.night.x = v.night.tx = 1190; G.night.tips = [{ id: 999, x: 1190, h: 10, kind: 'tip', t: 60, sway: 0 }]; const { s, ground } = v.night.layout(v.box), r = v.canvas.getBoundingClientRect(), T = G.night.tips[0]; return [r.left + v.w / 2 + Math.sin(T.t * 2) * 16 * s, r.top + ground - 200 * s]; });
+        await p.mouse.click(...got); await t.until(p, () => (__tm.seen.tip || 0) >= 1, 'a click on a floating star catches it'); await t.shot(p, 'carnival');
+        await ev(p, () => __tm.ff(60)); await t.until(p, () => !document.getElementById('summary').hidden && __tm.G.opened, 'the night ends with the takings'); await t.shot(p, 'summary');
+        await p.keyboard.press('Escape'); await p.click('[data-go=dawn]'); await t.until(p, () => __tm.G.day === 2 && __tm.G.phase === 'day', 'and a new day begins');
+        await p.click('[data-go=roster]'); await p.click('.gc[data-sel=sylvie]'); await ev(p, () => { __tm.G.gold = 5000; __tm.ui.refresh(true); }); const lv = await ev(p, () => __tm.G.girls.sylvie.lv);
+        await p.click('[data-cmd*=train]'); await t.until(p, (l) => __tm.G.girls.sylvie.lv === l + 1, 'a rehearsal is a level', lv);
+        await p.click('.slot[data-slot="0"]'); await p.click('.slot[data-slot="1"]'); await t.until(p, () => __tm.G.squad[1] === 'bella', 'two taps move a girl to another place'); await t.shot(p, 'roster');
+        await p.keyboard.press('Escape'); await p.click('#btn-menu'); await p.click('#menu [data-open=guide]'); await p.waitForTimeout(300); await t.shot(p, 'guide'); t.ok(await ev(p, () => document.querySelectorAll('.mon.no').length > 5 && document.querySelectorAll('.mon:not(.no)').length > 1), 'the guide shows the monsters met so far'); await p.keyboard.press('Escape');
+        await p.click('#menu [data-open=settings]'); await p.click('#set-reset'); await p.click('#reset-yes'); await t.until(p, () => __tm.G.day === 1 && Object.keys(__tm.G.girls).length === 2 && !__tm.ui.top(), 'starting over needs a yes, and starts over');
+        await p.click('#btn-menu'); await p.click('[data-act=quit]'); await t.until(p, () => __tm.mode === 'title' && !document.getElementById('title').hidden, 'Save & Quit goes back to the title');
+        t.ok(await ev(p, () => __tm.audio.ctx && document.querySelectorAll('[id$="-title"]').length === new Set([...document.querySelectorAll('[id$="-title"]')].map((e) => e.id)).size), 'sound is on, and no id is used twice');
+        t.clean(p);
+    },
+    async loop(t) {
+        const p = await open(1100, 700, { fast: 1 });
+        await p.click('#btn-gates');
+        for (const [i, s] of [1, 6, 11, 16].entries()) {
+            await ev(p, (s) => { __tm.start(s); __tm.everyone(3, 14 + s); const G = __tm.G; G.stage = s + 4; G.best = s + 3; G.squad = [['bella', 'mimi', 'sylvie', 'luna'], ['pip', 'bella', 'roxy', 'choco'], ['mimi', 'pip', 'luna', 'choco'], ['bella', 'mimi', 'roxy', 'luna']][(s - 1) / 5]; __tm.act({ t: 'fight' }); __tm.until((g) => !g.battle || (g.battle.wave === 2 && g.battle.mode === 'fight' && g.battle.t > 6)); __tm.autoplay(true); }, s);
+            await p.waitForTimeout(3500); await t.shot(p, 'boss-' + (i + 1));
+            t.ok(await ev(p, () => __tm.G.phase !== 'day'), `land ${i + 1}: the boss fight plays`); await ev(p, () => __tm.autoplay(false));
+        }
+        const day = await ev(p, () => { __tm.start(77); return __tm.until((G) => G.gala && G.phase === 'result', 3e6); });
+        await t.until(p, () => /Grand Gala/.test(document.getElementById('result-body').textContent), `the bot reaches the Grand Gala (day ${day})`); await t.shot(p, 'gala');
+        await ev(p, () => { __tm.ui.go('dusk'); __tm.everyone(3, 20); for (const b in __tm.G.booths) __tm.G.booths[b] = 5; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); __tm.ff(12); });
+        for (const [k, x] of [['a', 500], ['b', 1300], ['c', 2300]]) { await ev(p, (x) => { __tm.view.night.tx = __tm.view.night.x = x; }, x); await p.waitForTimeout(500); await t.shot(p, 'grand-' + k); }
+        await ev(p, () => { __tm.autoplay(true); __tm.ff(28); }); await t.until(p, () => __tm.G.phase === 'night' && __tm.G.opened || __tm.G.phase === 'day', 'a grand night plays out');
+        t.clean(p);
+    },
+    async phones(t) {
+        await Promise.all([[390, 844], [390, 664], [844, 390]].map(async ([w, h]) => {
+            const p = await open(w, h, { touch: true }), at = `${w}x${h}: `, tap = async (sel) => { const r = await ev(p, (s) => { const e = document.querySelector(s); if (!e) return null; e.scrollIntoView({ block: 'nearest' }); let n = e; while (n) { n.getAnimations?.().forEach((a) => { try { a.finish(); } catch { /* endless */ } }); n = n.parentElement; } const b = e.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; }, sel); if (!r) throw new Error('nothing to tap: ' + sel); await p.touchscreen.tap(...r); };
+            const cdp = await p.context().newCDPSession(p), touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+            await t.shot(p, `phone-title-${w}x${h}`);
+            await tap('#btn-gates'); await t.until(p, () => __tm.mode === 'play', at + 'a tap opens the gates');
+            t.ok(await ev(p, () => document.documentElement.scrollWidth <= innerWidth + 1 && Math.abs(document.getElementById('view').getBoundingClientRect().height - visualViewport.height) < 2), at + 'nothing scrolls sideways, the canvas fits');
+            const fit = async (where) => { const bad = await reach(p, '#bar .btn, #party .face, #btn-menu, #strip .chip:first-child'); t.ok(!bad.length, `${at}${where}: buttons are on screen, uncovered and finger-sized ${bad}`); };
+            await fit('day');
+            await ev(p, () => { __tm.everyone(1, 4); __tm.G.squad = ['bella', 'mimi', 'sylvie', 'luna']; __tm.G.gold = 2000; __tm.G.cloth = 30; __tm.G.star = 20; });
+            await tap('[data-go=fight]'); await t.until(p, () => __tm.G.battle?.mode === 'fight', at + 'battle'); await fit('battle');
+            await ev(p, () => { __tm.G.battle.units.forEach((u) => { if (u.side) { u.hp = u.max = 9e4; u.atk = 0; } }); const u = __tm.G.battle.units[3]; u.mana = 100; u.ready = -99; });
+            await tap('.face:nth-child(4)'); await t.until(p, () => __tm.G.encores === 1, at + 'a tap on a portrait is exactly one Encore'); await t.shot(p, `phone-battle-${w}x${h}`);
+            await ev(p, () => { __tm.until((G) => G.phase === 'night'); __tm.G.draft = null; __tm.ui.closeAll(); __tm.ui.refresh(true); }); await fit('night');
+            await tap('[data-go=booths]'); await t.until(p, () => !document.getElementById('booths').hidden, at + 'booths open'); await p.waitForTimeout(300);
+            t.ok(await ev(p, () => !document.getElementById('booths').hidden), at + 'and stay open when the finger lifts');
+            for (const id of ['booths', 'roster', 'guide', 'howto', 'settings']) {
+                const bad = await ev(p, (id) => { const { ui } = __tm; ui.closeAll(); ui.open(id); const sh = document.querySelector(`#${id} .sheet`); sh.getAnimations().forEach((a) => a.finish()); const f = document.createElement('div'); f.style.height = '2000px'; const foot = sh.querySelector(':scope > .sheet-foot'); if (foot) foot.before(f); else sh.append(f); const seen = () => { const b = [...sh.querySelectorAll('[data-close]')].find((q) => q.offsetWidth), r = b.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e === b || b.contains(e); }; const a = seen(); sh.scrollTop = 1e6; const c = seen(); f.remove(); return !(a && c) || sh.scrollWidth > sh.clientWidth + 1; }, id);
+                t.ok(!bad, `${at}${id}: the way out never scrolls away, and nothing sticks out`);
+            }
+            await ev(p, () => { __tm.ui.closeAll(); __tm.ui.open('roster'); }); await p.waitForTimeout(250); await t.shot(p, `phone-roster-${w}x${h}`);
+            await ev(p, () => { __tm.ui.closeAll(); __tm.act({ t: 'auto' }); __tm.act({ t: 'draft', star: true }); __tm.ui.open('recruit'); }); await p.waitForTimeout(700); await t.shot(p, `phone-draft-${w}x${h}`);
+            await tap('.card'); await t.until(p, () => !__tm.G.draft, at + 'a tap picks a card'); await ev(p, () => __tm.ui.closeAll());
+            await tap('[data-go=open]'); await t.until(p, () => __tm.G.phase === 'open', at + 'the carnival opens'); await fit('carnival');
+            const x0 = await ev(p, () => __tm.view.night.x), y = h * .5; await touch('touchStart', w * .8, y); for (let i = 1; i < 8; i++) await touch('touchMove', w * .8 - i * w * .08, y); await touch('touchEnd');
+            await t.until(p, (x) => __tm.view.night.x > x + 60, at + 'a drag walks along the midway', x0); await ev(p, () => __tm.ff(6)); await t.shot(p, `phone-night-${w}x${h}`);
+            t.clean(p);
+        }));
+    },
+    async nostorage(t) {
+        const p = await open(1100, 700, { blocked: true });
+        await p.click('#btn-gates'); await p.click('[data-go=fight]'); await t.until(p, () => __tm.G.battle?.t > 2, 'it plays with storage blocked');
+        t.ok(await ev(p, () => __tm.save() === false), 'and saving fails quietly'); t.clean(p);
+    },
+};
+await Promise.all(Object.entries(parts).filter(([n]) => !ONLY.length || ONLY.includes(n)).map(async ([n, fn]) => { try { await fn(suite(n)); } catch (e) { fails++; console.log(`FAIL ${n} threw: ${e.message.split('\n').slice(0, 4).join(' ')} ${e.stack.match(/browsertest\.mjs:\d+/)?.[0] || ''}`); } }));
+await browser.close();
+console.log(`${fails ? fails + ' FAILED' : 'all passed'} (${checks} checks)`);
+process.exit(fails ? 1 : 0);

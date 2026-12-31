@@ -1,0 +1,133 @@
+// Twilight Midway: boot, the fixed-step loop, input routing, saving, and the debug hooks (?debug=1).
+
+import { STEP, MAX_FRAME, SAVE_KEY, VERSION } from './config.js';
+import { View } from './view/view.js';
+import { Audio } from './audio.js';
+import { Input } from './input.js';
+import { UI } from './ui.js';
+import { loadSettings, saveSettings, saveGame, loadGame, clearSave } from './save.js';
+import { newGame, act as simAct, step } from './sim/game.js';
+import { makeBot, botAct } from './sim/bot.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+
+const params = new URLSearchParams(location.search), DEBUG = params.get('debug') === '1';
+const FAST = DEBUG ? Math.max(1, Math.min(40, +(params.get('fast') || 1))) : 1;
+const $ = (id) => document.getElementById(id);
+
+const settings = loadSettings(), audio = new Audio(), canvas = $('view'), view = new View(canvas), input = new Input(canvas);
+let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), saveT = 0, bot = null, botN = 0;
+const seen = {};
+
+audio.setVolumes(settings.sfx, settings.music); view.fx.calm = settings.calm;
+const act = (c) => { const ok = simAct(G, c); return ok; };
+const ui = new UI({ act, audio, settings, view, go, onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music); view.fx.calm = s.calm; } });
+const cloud = setupCloudSave({ game: 'game-201', keys: SAVE_KEY, version: VERSION, flush: save, summary: (s) => { const d = s?.data || s; return d?.day ? `Day ${d.day} · stage ${d.stage} · ${Object.keys(d.girls || {}).length} girls` : 'A carnival'; } });
+function save() { if (mode === 'play') return saveGame(G); return false; }
+
+// ------------------------------------------------------------------ title
+for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.init(), { capture: true });
+function toTitle() {
+    ui.closeAll(); ui.show(false); mode = 'title'; audio.setTheme('night');
+    const g = loadGame();
+    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls` : '';
+    ui.open('title');
+}
+function start(g) {
+    G = ui.G = g; ui.closeAll(); mode = 'play'; acc = 0; input.clear(); ui.show(true); view.last = ''; view.fade = 1; view.battle.reset(); view.fx.clear();
+    ui.news = ''; ui.sel = G.squad.find(Boolean) || 'bella'; ui.refresh(true); save();
+    if (G.phase === 'result') ui.open('result');
+    if (G.draft) ui.open('recruit');
+}
+$('btn-gates').addEventListener('click', () => { audio.init(); start(loadGame() || newGame((Date.now() % 1e9) | 0)); });
+$('reset-yes').addEventListener('click', () => { clearSave(); start(newGame((Date.now() % 1e9) | 0)); });
+for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => {
+    audio.ui('click');
+    if (b.dataset.act === 'cloud') cloud.open(); else { save(); cloud.autosave({ force: true }); toTitle(); }
+});
+
+/** The buttons on the deck, and their keys. */
+function go(what, arg) {
+    if (['roster', 'prizes', 'guide', 'recruit', 'booths'].includes(what)) {
+        audio.ui('open'); ui.open(what);
+        if (what === 'booths' && arg) $('bh-' + arg)?.scrollIntoView({ block: 'start' });
+        return;
+    }
+    if (what === 'speed') { settings.speed = settings.speed === 1 ? 2 : 1; saveSettings(settings); audio.ui('click'); ui.refresh(true); return; }
+    if (what === 'dusk') { if (act({ t: 'dusk' })) { ui.close('result'); view.night.look(1190); view.night.x = 1190; } }
+    else if (!act({ t: what })) { audio.ui('no'); if (what === 'open') { ui.toast('Put at least one girl in a booth first.'); ui.open('booths'); } return; }
+    ui.refresh(true); save();
+}
+
+// ------------------------------------------------------------------ input
+input.onPan = (dx) => { if (mode === 'play' && !ui.top()) view.night.pan(-dx / (view.night.layout(view.box).s || 1)); };
+input.onTap = (x, y) => {
+    if (mode !== 'play' || ui.top() || (G.phase !== 'night' && G.phase !== 'open')) return;
+    const h = view.hit(x, y, G);
+    if (h?.tip) act({ t: 'tip', id: h.tip });
+    else if (h && G.phase === 'night') go(h.recruit ? 'recruit' : 'booths', h.booth);
+};
+function press(p) {
+    const k = p.key;
+    if (document.querySelector('dialog[open]')) return;                 // the cloud screen looks after itself
+    if (ui.top()) {
+        if (k === 'ArrowDown' || k === 'ArrowUp') ui.move(k === 'ArrowDown' ? 1 : -1);
+        else if (k === 'Escape' || k === 'KeyP') ui.closeTop();
+        else if (k === 'Enter' && p.pad) document.activeElement?.click?.();
+        return;
+    }
+    if (mode !== 'play') return;
+    if (k === 'Escape' || k === 'KeyP') { audio.ui('open'); ui.open('menu'); }
+    else if (k === 'KeyX') { if (G.phase === 'battle' || G.phase === 'open') go('speed'); }
+    else if (/^(Digit|Numpad)[1-4]$/.test(k)) { if (G.phase === 'battle') ui.encore($('party').children[+k.slice(-1) - 1]?.dataset.face); }
+    else if (k === 'Enter' && !p.button) $('bar').querySelector('.primary')?.click();
+}
+
+// ------------------------------------------------------------------ the loop
+function flush() {
+    if (!G?.events.length) return;
+    const ev = G.events.splice(0);
+    for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
+    view.onEvents(G, ev); audio.onEvents(ev); ui.onEvents(G, ev);
+    if (ev.some((e) => ['result', 'closed', 'dusk', 'dawn', 'joined', 'starup', 'upgrade', 'draft'].includes(e.type))) { save(); cloud.autosave(); }
+}
+function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(MAX_FRAME, Math.max(0, (now - last) / 1000)); last = now; time += dt;
+    input.poll();
+    const p = input.next(); if (p) press(p);
+    // sheets pause a battle or an open carnival; the picture behind them keeps breathing
+    if (mode === 'play' && !ui.top() && !document.querySelector('dialog[open]')) {
+        if (input.walk) view.night.pan(input.walk * dt * 900);
+        if (view.fx.stop > 0 && FAST === 1) view.fx.stop -= dt;
+        else {
+            acc += dt * FAST * (G.phase === 'battle' || G.phase === 'open' ? settings.speed : 1);
+            let n = 0;
+            while (acc >= STEP && n++ < 12 * FAST) { if (bot && botN++ % 6 === 0) botAct(G, bot); step(G, STEP); acc -= STEP; if (ui.top()) break; }
+        }
+        saveT += dt; if (saveT > 12) { saveT = 0; save(); cloud.autosave(); }
+    } else acc = 0;
+    flush();
+    if (mode === 'play') { audio.setTheme(G.phase === 'battle' ? 'battle' : G.phase === 'night' || G.phase === 'open' ? 'night' : 'day'); ui.refresh(); }
+    view.frame(G, mode, dt, time);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+window.addEventListener('pagehide', () => save());
+
+toTitle();
+requestAnimationFrame((t) => { last = t; frame(t); });
+const gates = $('btn-gates');
+view.load((k) => { if (k < 1) gates.textContent = `Lighting the lamps ${Math.round(k * 100)}%`; }).then(() => { gates.disabled = false; gates.textContent = 'Open the Gates'; if (ui.top() === 'title') gates.focus({ preventScroll: true }); });
+
+// ------------------------------------------------------------------ debug hooks (?debug=1)
+if (DEBUG) {
+    window.__tm = {
+        get G() { return G; }, get mode() { return mode; }, seen, view, ui, audio, input, settings, act: (c) => { const r = act(c); flush(); ui.refresh(true); return r; }, save,
+        start(seed = 1) { start(newGame(seed)); return G; },
+        autoplay(on = true) { bot = on ? makeBot() : null; },
+        /** Let the bot play until fn(G) is true (or n steps), without drawing. */
+        until(fn, n = 2e6) { const b = makeBot(); for (let i = 0; i < n && !fn(G); i++) { if (i % 6 === 0) botAct(G, b); step(G, STEP); G.events.length = 0; } view.battle.reset(); view.fx.clear(); ui.closeAll(); ui.refresh(true); if (G.phase === 'result') ui.open('result'); return G.day; },
+        /** Run the sim (no bot) for some seconds; events reach the screens and the effects as usual. */
+        ff(sec) { for (let t = 0; t < sec && !ui.top(); t += STEP) { step(G, STEP); if (G.events.length) flush(); view.fx.step(STEP); } ui.refresh(true); },
+        everyone(star = 1, lv = 5) { for (const g of ['bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco']) G.girls[g] = { lv, xp: 0, star, dup: 0 }; ui.refresh(true); },
+    };
+}

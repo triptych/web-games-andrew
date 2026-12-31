@@ -1,0 +1,46 @@
+# The art
+
+Painted on 2026-12-31 with fal, `fal-ai/nano-banana-2` (portraits: `fal-ai/nano-banana-2/edit`), except the candy monsters, which ElevenLabs painted with `gpt-image-2.5-sunburst`. No sprite is drawn in code: the page only adds lights, bars, confetti and shadows.
+
+```bash
+sh game-201/dev/art/get.sh
+```
+
+```bash
+python3 game-201/dev/art/export.py
+```
+
+`get.sh` downloads the paintings in `urls.txt` into `raw/` (not in git) while the fal links last. `export.py` (Pillow, numpy, scipy; about 45 s) cuts them out and writes `game-201/art/*.webp` and `js/view/atlas.js`. The ElevenLabs sheet is kept here as `mobs-candy.webp`, because its link expired within a day.
+
+| Files | What | Size asked for |
+|---|---|---|
+| `girl-*` | one girl in six poses: idle, walk, wind-up, strike, skill, cheer | 3:2, 2K |
+| `por-*` | her profile, painted from `girl-*` as the reference | 4:5, 1K |
+| `mobs-*` | three monsters, idle above and attacking below | 3:2, 2K |
+| `boss-*` | a boss, idle and attacking | 16:9, 1K |
+| `cub`, `guests-1`, `guests-2`, `icons` | the lion cub and flaming hoop; eight guests in two steps; sixteen icons | 1K to 2K |
+| `booth-*` | a booth, simple and grand, side by side | 16:9, 2K |
+| `bg-*`, `logo` | four lands, the midway, the title, the recruit tent, the lettering | 21:9 or 16:9 |
+| `pg-*` | launcher icon and the Pocket Garden pictures | see `avatar/avatar.json` |
+
+## Prompts
+
+Every sheet has the same shape. The system prompt is the style:
+
+> You paint sprite sheets for a cozy carnival RPG. Style: adorable chibi anime, 2.5 heads tall, oversized head, huge sparkling eyes with highlights, crisp clean dark-plum outlines, soft two-tone cel shading with a warm rim light, rich saturated storybook colours, high detail costume. Wholesome, modest outfits. The background is one perfectly flat solid pure green (#00FF00) with no shadows, no floor, no gradient, no grid lines, no borders, no text, no numbers, no captions. Never use green anywhere on the character.
+
+and the prompt is the layout, then the character, then the poses:
+
+> Sprite sheet of ONE character in 6 poses: 3 columns x 2 rows, evenly spaced, wide empty gaps, every figure full body, same size, whole figure and weapon inside its own cell. The same girl with identical hair, face and costume in every pose, seen in three-quarter view FACING RIGHT. Character: {who}. Top row: …. Bottom row: …. No captions.
+
+Sylvie, the meadow monsters and the dart booth have green in them, so they were painted on magenta (#FF00FF). Monsters say "cute-mischievous chibi JRPG monsters" and FACING LEFT; booths say "no people, the objects have no faces, no glow around the lights". Portraits:
+
+> Paint a character-card portrait of exactly this same chibi girl from the sprite sheet: identical face, eyes, hair and costume, same crisp dark-plum outlines and cel shading. One single figure from the waist up … Background: {her booth}, softly blurred, filling the whole picture. No text, no border.
+
+## What went wrong
+
+- Captions under the poses in two sheets, although the prompt forbade them. The export drops small dark blobs.
+- Extra poses in three sheets, and an extra row in one. The export is told how many stand in each row.
+- Three monsters faced the wrong way in some poses: see the flips in `jobs()`.
+- A thin ground line under five booths. The export removes thin runs at the foot of a column.
+- fal's content filter declined the candy monsters twice, and Duke Gobstopper once.

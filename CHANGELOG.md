@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.0.0: [battle by day, carnival by night](game-201/index.html).
+  - **By day** a squad of up to four fights three waves on its own, ending in a mini-boss. A full bar waits a moment for your tap: an Encore is the same signature skill, 20% stronger. Seven skills, from a lion cub through a flaming hoop to a giant loaded die.
+  - **By night** girls work the carnival. In her own booth each earns double and builds morale for the next battle. Guests stop, spend and send up stars to catch.
+  - **Growing the show**: drafts of three, copies that give stars, rehearsals for levels, booths with five levels and a gilded look, treats at the Prize Counter, and a Grand Gala after stage 20.
+  - **Painted art**: [fal](game-201/dev/art/README.md) painted the cast, monsters, booths, guests and lands; ElevenLabs painted three candy monsters. Each portrait was painted from that girl's own battle sheet, so the two match.
+  - A march, a battle beat and a music-box waltz made with Web Audio, Cloud Save, and calm effects that follow the system's reduced-motion setting.
+  - [Sim and browser tests](game-201/dev/README.md), a Pocket Garden character, [a design document](game-201/game-plan.md) and [notes](docs/generic/learnings.md#game-201-twilight-midway).
+
 - **Parlor of Curios: Appraisal Night** (game-200) v1.0.0: [a candlelit appraisal mystery](game-200/index.html) in a single HTML file, as asked for: no libraries, and no files to load.
   - **Twelve curios** over three nights, each drawn in SVG from the front, underneath and inside. Five have a hidden catch.
   - **Four tools**: a loupe that magnifies and shows engraving, a candle that shows brushwork and buried runes, a tuning fork with a different note for each material, and a brush that rubs the grime away.
