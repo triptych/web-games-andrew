@@ -2,13 +2,14 @@
  * browsertest.mjs: the real page in real Chromium.
  *
  *   python3 -m http.server 8201            (repo root)
- *   node game-201/dev/browsertest.mjs      ONLY=film,desktop,loop,phones,nostorage   VERBOSE=1
+ *   node game-201/dev/browsertest.mjs      ONLY=film,desktop,loop,phones,story,nostorage   VERBOSE=1
  *
  * film       the opening: once, for a new player, with sound and captions, on three screens; Skip, the menu, a broken film, no H.264
  * desktop    by mouse and keys: title, one button to play, battle, Encore by portrait and by number key, speed, pause,
  *            results, a draft, booths, an upgrade, the carnival, a caught star, walking the midway, next day, reload, reset
  * loop       the bot plays a whole campaign's screens: the Gala, every land, every girl on the midway; no errors anywhere
  * phones     touch only (real CDP touches) at 390x844, 390x664 and 844x390: sizes, taps, a drag, pinned sheet heads
+ * story      people talk, the act at a booth, a guest's wish, on three screens
  * nostorage  localStorage throws; the game still plays
  * The parts run side by side. Any console error, page error or failed request fails a part. Pictures: dev/shots/bt-*.png
  */
@@ -24,7 +25,7 @@ const BASE = process.env.BASE ?? 'http://127.0.0.1:8201', ONLY = (process.env.ON
 const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
 let fails = 0, checks = 0;
 
-async function open(w, h, { touch = false, blocked = false, fast = 4, film = '' } = {}) {
+async function open(w, h, { touch = false, blocked = false, fast = 4, film = '', story = false } = {}) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: touch, isMobile: touch });
     if (blocked) await ctx.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
     if (film === 'none') await ctx.addInitScript(() => { HTMLMediaElement.prototype.canPlayType = () => ''; });
@@ -38,7 +39,7 @@ async function open(w, h, { touch = false, blocked = false, fast = 4, film = '' 
         const all = fs.readFileSync(FILM), m = /bytes=(\d+)-(\d*)/.exec(r.request().headers().range || ''), from = m ? +m[1] : 0, to = m && m[2] ? +m[2] : all.length - 1;
         return r.fulfill({ status: m ? 206 : 200, contentType: 'video/mp4', headers: { 'Accept-Ranges': 'bytes', ...(m ? { 'Content-Range': `bytes ${from}-${to}/${all.length}` } : {}) }, body: all.subarray(from, to + 1) });
     });
-    await p.goto(`${BASE}/game-201/index.html?debug=1&fast=${fast}${film ? '&film=1' : ''}`);
+    await p.goto(`${BASE}/game-201/index.html?debug=1&fast=${fast}${film ? '&film=1' : ''}${story ? '&story=1' : ''}`);
     await p.waitForFunction(() => window.__tm && !document.getElementById('btn-gates').disabled);
     return p;
 }
@@ -115,10 +116,11 @@ const parts = {
         await p.keyboard.press('Escape'); t.ok(await ev(p, () => !document.getElementById('recruit').hidden), 'the choice can\'t be skipped');
         await p.waitForTimeout(900); await t.shot(p, 'draft');
         const i = await ev(p, () => __tm.G.draft.cards.findIndex((g) => !__tm.G.girls[g])); await p.click(`.card:nth-child(${i + 1})`); await t.until(p, () => document.querySelector('.closeup') && __tm.G.draft, 'a card opens up close, and nothing is chosen yet'); await p.waitForTimeout(250); await t.shot(p, 'closeup'); await p.click('.closeup ~ .offer .primary');
-        await t.until(p, () => Object.keys(__tm.G.girls).length === 3 && !__tm.G.draft, 'she joins'); await p.keyboard.press('Escape');
+        await t.until(p, () => Object.keys(__tm.G.girls).length === 3 && !__tm.G.draft && __tm.ui.top() === 'reveal' && document.querySelector('#reveal [data-close]'), 'she joins, in the spotlight'); await t.shot(p, 'reveal'); await p.click('#reveal [data-close]'); await p.keyboard.press('Escape');
         await p.click('[data-go=booths]'); await ev(p, () => { __tm.G.gold += 500; __tm.G.cloth += 9; }); await p.click('[data-cmd*=auto]');
         await t.until(p, () => __tm.G.assign.stage === 'bella' && __tm.G.assign.dart === 'sylvie', 'one button puts everyone in her own booth');
         await p.click('#bh-stage [data-cmd*=upgrade]'); await t.until(p, () => __tm.G.booths.stage === 2, 'a booth is upgraded');
+        await p.click('#bh-ring [data-booth]'); await p.click('#bh-ring .picker .opt:nth-child(2)'); await t.until(p, () => __tm.G.assign.ring === 'sylvie' && !__tm.G.assign.dart, 'the picker moves a girl to another booth'); await t.shot(p, 'booths'); await p.click('[data-cmd*=auto]');
         t.ok(await ev(p, () => !!document.activeElement.closest('#booths')), 'the keyboard keeps its place when a sheet redraws');
         await p.keyboard.press('Escape'); await t.until(p, () => !__tm.ui.top(), 'sheets close');
         await ev(p, () => { __tm.settings.speed = 1; }); await p.keyboard.press('Enter'); await t.until(p, () => __tm.G.phase === 'open' && __tm.G.night.guests.length > 1, 'Enter opens the carnival and guests come');
@@ -129,9 +131,12 @@ const parts = {
         await ev(p, () => __tm.ff(60)); await t.until(p, () => !document.getElementById('summary').hidden && __tm.G.opened, 'the night ends with the takings'); await t.shot(p, 'summary');
         await p.keyboard.press('Escape'); await p.click('[data-go=dawn]'); await t.until(p, () => __tm.G.day === 2 && __tm.G.phase === 'day', 'and a new day begins');
         await p.click('[data-go=roster]'); await p.click('.gc[data-sel=sylvie]'); await ev(p, () => { __tm.G.gold = 5000; __tm.ui.refresh(true); }); const lv = await ev(p, () => __tm.G.girls.sylvie.lv);
-        await p.click('[data-cmd*=train]'); await t.until(p, (l) => __tm.G.girls.sylvie.lv === l + 1, 'a rehearsal is a level', lv);
-        await p.click('.slot[data-slot="0"]'); await p.click('.slot[data-slot="1"]'); await t.until(p, () => __tm.G.squad[1] === 'bella', 'two taps move a girl to another place'); await t.shot(p, 'roster');
-        await p.keyboard.press('Escape'); await p.click('#btn-menu'); await p.click('#menu [data-open=guide]'); await p.waitForTimeout(300); await t.shot(p, 'guide'); t.ok(await ev(p, () => document.querySelectorAll('.mon.no').length > 5 && document.querySelectorAll('.mon:not(.no)').length > 1), 'the guide shows the monsters met so far'); await p.keyboard.press('Escape');
+        await p.click('#roster .sheet-foot .primary'); await t.until(p, (l) => __tm.G.girls.sylvie.lv === l + 1, 'a rehearsal is a level', lv);
+        await p.click('.slot[data-slot="0"]'); await p.click('.slot[data-slot="1"]'); await t.until(p, () => __tm.G.squad[1] === 'bella', 'two taps move a girl to another place');
+        { const at = (s) => ev(p, (s) => { const e = document.querySelector(s); e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, s); const a = await at('.slot[data-slot="1"]'), b = await at('.slot[data-slot="3"]'); await p.mouse.move(...a); await p.mouse.down(); await p.mouse.move((a[0] + b[0]) / 2, a[1] + 14, { steps: 4 }); await p.mouse.move(...b, { steps: 4 }); await p.mouse.up(); await t.until(p, () => __tm.G.squad[3] === 'bella', 'and so does dragging her'); }
+        await ev(p, () => { __tm.G.girls.sylvie.star = 2; __tm.G.props = { feather: null }; __tm.ui.sel = 'sylvie'; __tm.ui.refresh(true); }); await p.click('.tal .opt:nth-child(3)'); await t.until(p, () => __tm.G.girls.sylvie.tal?.[2] === 'spread', 'two stars bring a choice of acts'); await p.click('[data-wear=hat]'); await p.click('.prof .picker .opt'); await t.until(p, () => __tm.G.props.feather === 'sylvie', 'and a hat can be put on'); await t.shot(p, 'roster');
+        await p.keyboard.press('Escape'); await p.click('.jobs'); await ev(p, () => { __tm.G.tickets = 99; __tm.ui.refresh(true); }); await p.click('.treat'); await t.until(p, () => Object.keys(__tm.G.treats).length === 1, 'the jobs button opens the Prize Counter, which sells a treat'); await p.click('#prizes [data-cmd*=buy]'); await t.until(p, () => Object.keys(__tm.G.props).length === 2, 'and a hat or a prop'); await p.keyboard.press('Escape');
+        await p.click('#btn-menu'); await p.click('#menu [data-open=guide]'); await p.waitForTimeout(300); await t.shot(p, 'guide'); t.ok(await ev(p, () => document.querySelectorAll('.mon.no').length > 5 && document.querySelectorAll('.mon:not(.no)').length > 1), 'the guide shows the monsters met so far'); await p.keyboard.press('Escape');
         await p.click('#menu [data-open=settings]'); await p.click('#set-reset'); await p.click('#reset-yes'); await t.until(p, () => __tm.G.day === 1 && Object.keys(__tm.G.girls).length === 2 && !__tm.ui.top(), 'starting over needs a yes, and starts over');
         await p.click('#btn-menu'); await p.click('[data-act=quit]'); await t.until(p, () => __tm.mode === 'title' && !document.getElementById('title').hidden, 'Save & Quit goes back to the title');
         await t.until(p, () => __tm.audio.on?.track === 'title', 'the title has its music'); const m = await ev(p, async () => { const A = __tm.audio, out = {}; for (const k of ['day', 'battle', 'boss', 'carnival', 'gala']) { A.play(k); for (let i = 0; i < 60 && A.on?.track !== k; i++) await new Promise((r) => setTimeout(r, 50)); out[k] = A.on?.track === k && A.on.s.loop === (k !== 'gala') && A.on.s.buffer.duration > (A.on.s.loopEnd || 40); } for (const g of ['bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco']) out[g] = (await A.get('v-' + g))?.duration > 7; return out; });
@@ -152,7 +157,8 @@ const parts = {
         await p.click('#enter'); await t.until(p, () => document.getElementById('enter').hidden && !document.getElementById('boss').hidden && __tm.G.battle.mode === 'fight', 'a click sends it away, and his bar is up');
         const day = await ev(p, () => { __tm.start(77); return __tm.until((G) => G.gala && G.phase === 'result', 3e6); });
         await t.until(p, () => /Grand Gala/.test(document.getElementById('result-body').textContent), `the bot reaches the Grand Gala (day ${day})`); await t.shot(p, 'gala');
-        await ev(p, () => { __tm.ui.go('dusk'); __tm.everyone(3, 20); for (const b in __tm.G.booths) __tm.G.booths[b] = 5; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); __tm.ff(12); });
+        await p.click('#result .opt[data-cmd*=relic]'); await t.until(p, () => __tm.G.relics.length === 1, 'the first relic is chosen'); await p.click('#btn-dusk'); await t.until(p, () => __tm.ui.top() === 'gala' && /Grand Gala/.test(document.getElementById('gala-in').textContent) && __tm.audio.track === 'gala', 'the curtain goes up'); await p.click('#gala-in'); await t.until(p, () => document.querySelector('.bow h3')?.textContent === 'Sylvie', 'a click goes on to the bows'); await t.shot(p, 'gala-bow'); await p.click('#gala-skip'); await t.until(p, () => !__tm.ui.top() && __tm.G.phase === 'night', 'and Skip ends it');
+        await ev(p, () => { __tm.G.show = null; __tm.everyone(3, 20); for (const b in __tm.G.booths) __tm.G.booths[b] = 5; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); __tm.ff(12); });
         for (const [k, x] of [['a', 500], ['b', 1300], ['c', 2300]]) { await ev(p, (x) => { __tm.view.night.tx = __tm.view.night.x = x; }, x); await p.waitForTimeout(500); await t.shot(p, 'grand-' + k); }
         await ev(p, () => { __tm.autoplay(true); __tm.ff(28); }); await t.until(p, () => __tm.G.phase === 'night' && __tm.G.opened || __tm.G.phase === 'day', 'a grand night plays out');
         t.clean(p);
@@ -181,11 +187,28 @@ const parts = {
             }
             await ev(p, () => { __tm.ui.closeAll(); __tm.ui.open('roster'); }); await p.waitForTimeout(250); await t.shot(p, `phone-roster-${w}x${h}`);
             await ev(p, () => { __tm.ui.closeAll(); __tm.act({ t: 'auto' }); __tm.act({ t: 'draft', star: true }); __tm.ui.open('recruit'); }); await p.waitForTimeout(700); await t.shot(p, `phone-draft-${w}x${h}`);
-            await tap('.card'); await t.until(p, () => document.querySelector('.closeup'), at + 'a tap opens a card'); await p.waitForTimeout(250); await t.shot(p, `phone-closeup-${w}x${h}`); await tap('.offer .primary'); await t.until(p, () => !__tm.G.draft, at + 'and a second one picks it'); await ev(p, () => __tm.ui.closeAll());
+            await tap('.card'); await t.until(p, () => document.querySelector('.closeup'), at + 'a tap opens a card'); await p.waitForTimeout(250); await t.shot(p, `phone-closeup-${w}x${h}`); await tap('.offer .primary'); await t.until(p, () => !__tm.G.draft, at + 'and a second one picks it'); await t.until(p, () => document.querySelector('#reveal [data-close]'), at + 'she is shown to you'); await p.waitForTimeout(700); await t.shot(p, `phone-reveal-${w}x${h}`); { const bad = await reach(p, '#reveal [data-close]'); t.ok(!bad.length, at + 'and the button to go on is on screen'); } await ev(p, () => __tm.ui.closeAll());
             await tap('[data-go=open]'); await t.until(p, () => __tm.G.phase === 'open', at + 'the carnival opens'); await fit('carnival');
             const x0 = await ev(p, () => __tm.view.night.x), y = h * .5; await touch('touchStart', w * .8, y); for (let i = 1; i < 8; i++) await touch('touchMove', w * .8 - i * w * .08, y); await touch('touchEnd');
             await t.until(p, (x) => __tm.view.night.x > x + 60, at + 'a drag walks along the midway', x0); await ev(p, () => __tm.ff(6)); await t.shot(p, `phone-night-${w}x${h}`);
             t.clean(p);
+        }));
+    },
+    async story(t) {
+        await Promise.all([[1280, 720, false], [390, 844, true], [844, 390, true]].map(async ([w, h, touch]) => {
+            const p = await open(w, h, { touch, story: true }), at = `${w}x${h}: `, press = (s) => (touch ? p.tap(s) : p.click(s));
+            await press('#btn-gates'); await ev(p, () => { __tm.G.phase = 'night'; __tm.ui.refresh(true); });
+            await t.until(p, () => __tm.ui.top() === 'scene' && __tm.G.seen.includes('d1'), at + 'the first evening, they talk'); await p.waitForTimeout(1500);
+            const bad = await ev(p, () => { const R = (s) => document.querySelector(s).getBoundingClientRect(), f = R('#scene-face .mood'), b = R('#scene-box'), out = []; if (b.bottom > innerHeight + 1 || b.right > innerWidth + 1) out.push('box'); if (f.top < 0) out.push('face'); if (R('#scene-next').height < 44) out.push('button'); return out; }); t.ok(!bad.length, at + 'face, words and buttons fit ' + bad); await t.shot(p, `scene-${w}x${h}`);
+            const l = await ev(p, () => __tm.ui.line); await press('#scene-next'); await p.waitForTimeout(80); if (await ev(p, (l) => __tm.ui.line === l, l)) await press('#scene-next'); await t.until(p, (l) => __tm.ui.line === l + 1, at + 'a press goes on', l);
+            await press('#scene-skip'); await t.until(p, () => __tm.ui.top() !== 'scene', at + 'Skip ends it'); await p.waitForTimeout(900); t.ok(await ev(p, () => __tm.ui.scene === null || __tm.ui.scene.id !== 'd1'), at + 'and it does not come back'); await ev(p, () => __tm.ui.closeAll());
+            // the night's own games
+            await ev(p, () => { __tm.ui.stories = false; __tm.everyone(1, 5); __tm.G.show = 'kids'; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); });
+            await t.until(p, () => __tm.G.night?.act && !document.getElementById('act').hidden, at + 'the lights find a booth'); { const b2 = await reach(p, '#act'); t.ok(!b2.length, at + 'the marker is on screen and big enough'); } await t.shot(p, `act-${w}x${h}`);
+            await press('#act'); await t.until(p, () => (__tm.seen.acted || 0) >= 1, at + 'a press stops it');
+            await ev(p, () => { __tm.settings.speed = 1; const G = __tm.G, g = G.night.guests[0]; g.wish = 'stage'; g.x = 1190; g.y = .5; g.at = 'dart'; g.t = 30; g.go = null; g.emote = null; G.night.tips = []; G.night.guests = [g]; G.night.spawn = 99; G.night.acts = []; const v = __tm.view.night; v.x = v.tx = 1190; v.away = 9; }); await p.waitForTimeout(150);
+            const xy = await ev(p, () => { const v = __tm.view, { s, ground } = v.night.layout(v.box), g = __tm.G.night.guests[0]; return [v.w / 2 + (g.x - v.night.x) * s, ground - 30 * s]; }); if (touch) await p.touchscreen.tap(...xy); else await p.mouse.click(...xy);
+            await t.until(p, () => __tm.G.night.granted === 1, at + 'a press on a guest grants her wish'); t.clean(p);
         }));
     },
     async nostorage(t) {

@@ -2,6 +2,7 @@
 
 import { LANE, ENCORE, BREAK } from '../config.js';
 import { rnd, range, int, pick } from '../rng.js';
+import { extras, talent } from './troupe.js';
 import { GIRLS, MONS, waves, rulesOf, pairOf } from './data.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -15,19 +16,21 @@ export const starMul = (s) => 1 + .25 * (s - 1);
 /** Monsters grow quickly while the squad is learning, then steadily, then without end after the Gala. */
 const grow = (stage, a, b, c) => Math.pow(a, Math.min(stage, 12) - 1) * Math.pow(b, Math.max(0, Math.min(stage, 20) - 12)) * Math.pow(c, Math.max(0, stage - 20));
 const TOUGH = [1, 1.1, 1.2, 1.25, 1.2];
-export const foeHp = (stage) => grow(stage, 1.2, 1.055, 1.12) * (TOUGH[stage - 1] ?? 1.2);
+/** Props, talents, bonds and tags arrive along the road; the foes have to keep up. */
+const ramp = (stage, by) => 1 + by * Math.min(1, Math.max(0, stage - 4) / 14);
+export const foeHp = (stage) => ramp(stage, .85) * grow(stage, 1.2, 1.055, 1.055) * (TOUGH[stage - 1] ?? 1.2);
 /** The first week has to bite: without this nobody was ever in danger before stage 7. */
 const BITE = [1.5, 1.9, 2.3, 2.6, 2.1, 1.9, 1.6, 1.4, 1.35, 1.35, 1.35];
-export const foeAtk = (stage) => grow(stage, 1.14, 1.025, 1.1) * (BITE[stage - 1] ?? 1.32);
+export const foeAtk = (stage) => ramp(stage, .9) * grow(stage, 1.14, 1.025, 1.04) * (BITE[stage - 1] ?? 1.32);
 
 /** A girl's numbers for a battle: level, stars, last night's morale and the row she stands in. */
 export function girlStats(G, id, slot = -1) {
     const d = GIRLS[id], o = G.girls[id] || { lv: 1, star: 1 }, k = levelMul(o.lv) * starMul(o.star);
-    const m = (G.morale[id] || 0), b = d.morale, on = (key) => (b.key === key ? b.v * m : 0);
-    const back = slot >= 2;
+    const m = (G.morale[id] || 0) * (o.tired ? .5 : 1), b = d.morale, on = (key) => (b.key === key ? b.v * m : 0);
+    const back = slot >= 2, x = extras(G, id);
     return {
-        max: Math.round(d.hp * k * (1 + on('hp'))), atk: d.atk * k * (1 + on('atk')) * (back ? 1.06 : 1) * (G.treats.apple ? 1.15 : 1),
-        int: d.int / (1 + on('aspd')), crit: d.crit + on('crit'), manaGain: 1 + on('mana'), guard: slot >= 0 && !back ? .88 : 1,
+        max: Math.round(d.hp * k * (1 + on('hp') + x.hp)), atk: d.atk * k * (1 + on('atk') + x.atk) * (back ? 1.15 : 1) * (G.treats.apple ? 1.15 : 1),
+        int: d.int / (1 + on('aspd') + x.aspd), crit: d.crit + on('crit') + x.crit, manaGain: 1 + on('mana') + x.mana, guard: (slot >= 0 && !back ? .8 : 1) * (1 - Math.min(.4, x.guard)),
     };
 }
 
@@ -55,6 +58,7 @@ function spawnWave(G) {
         if (tag === 'behind') u.face = 1;
         if (tag === 'thief') { u.thief = 12; u.x = LANE.spawn - 330; u.hp = u.max = Math.round(u.max * 1.9); }
     });
+    if (G.treats.pie) { const s = B.units.find((u) => u.side === 0 && !u.pet && u.hp > 0); for (const f of alive(B, 1)) { f.slow = 4; if (s) hurt(G, s, f, .8, { fx: 'club' }); } }
     G.events.push({ type: 'wave', n: B.wave + 1, of: B.list.length, boss: !!MONS[list[0][0]].boss, kind: list[0][0], elite: !!list[0][1], name: MONS[list[0][0]].name });
 }
 function addFoe(G, kind, x, y, elite) {
@@ -76,9 +80,10 @@ const say = (G, type, u, more) => G.events.push({ type, id: u.id, kind: u.kind, 
 
 /** Deal damage. Returns what landed. */
 export function hurt(G, src, t, mult, o = {}) {
-    if (t.hp <= 0) return 0;
+    if (t.hp <= 0 || t.safe > 0) return 0;
     const B = G.battle, crit = o.crit || rnd(G) < src.crit;
     let d = src.atk * mult * range(G, .93, 1.07) * (crit ? 1.7 : 1) * (t.guard || 1);
+    if (src.gummed > 0) d *= .7;
     if (t.broken > 0) d *= BREAK.hurt; else if (t.boss && src.side === 0 && (o.big || o.fx === 'gold-arrow' || o.fx === 'fizz' || o.fx === 'club')) { d *= BREAK.guard; o.dull = true; }
     if (t.shield > 0) { const s = Math.min(t.shield, d); t.shield -= s; d -= s; }
     d = Math.max(1, Math.round(d));
@@ -93,7 +98,7 @@ export function hurt(G, src, t, mult, o = {}) {
 /** Fill a boss's break bar. Full: his big move is off, he is stunned, and everything hurts him more. */
 function crack(G, t, n) {
     if (t.hp <= 0 || t.broken > 0) return;
-    t.brk += n;
+    t.brk += n * (G.treats.whistle ? 1.4 : 1);
     if (t.brk < t.brkMax) return;
     const B = G.battle;
     B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === t.id));
@@ -146,19 +151,26 @@ function strike(G, u) {
 // ------------------------------------------------------------------ the seven signature skills
 const SKILLS = {
     bella(G, u, k, pair) {
+        const has = (id) => talent(G, 'bella', id), far = has('finish') ? 330 : 210;
         const B = G.battle;
         if (pair === 'pride') for (const c of alive(B, 0)) if (c.kind === 'cub') { c.hp = c.max; c.shield = c.max * .8; }
-        for (const a of alive(B, 0)) { a.haste = 8; a.shield = Math.max(a.shield, a.max * .1 * k); say(G, 'buff', a); }
-        for (const f of alive(B, 1)) if (Math.abs(f.x - u.x) < 210) hurt(G, u, f, 1.7 * k, { big: true, fx: 'star' });
+        for (const a of alive(B, 0)) { a.haste = has('drum') ? 12 : 8; a.shield = Math.max(a.shield, a.max * (has('rope') ? .2 : .1) * k); if (a !== u && has('cue')) gain(a, 20 / ENCORE.pace); say(G, 'buff', a); }
+        for (const f of alive(B, 1)) if (Math.abs(f.x - u.x) < far + bulk(f)) hurt(G, u, f, (has('finish') ? 3.4 : 1.7) * k, { big: true, fx: 'star' });
     },
-    sylvie(G, u, k, pair) { for (let i = 0; i < 6; i++) G.battle.queue.push({ t: .12 * i, act: 'arrow', by: u.id, k, on: pair === 'starlit' }); },
+    sylvie(G, u, k, pair) { for (let i = 0; i < 6; i++) G.battle.queue.push({ t: .12 * i, act: 'arrow', by: u.id, k: k * (talent(G, 'sylvie', 'focus') ? 1.25 : 1), i, on: pair === 'starlit' }); },
     mimi(G, u, k) {
         const B = G.battle, front = nearest(B, u);
         const old = B.units.find((p) => p.pet && p.owner === 'mimi' && p.hp > 0);
         if (old) old.hp = 0;
-        const x = front ? front.x - 70 : u.x + 160, max = Math.round(u.max * .6 * k);
-        const cub = { id: B.nid++, kind: 'cub', pet: 12, owner: 'mimi', side: 0, slot: -1, x, y: .5, face: 1, hp: max, max, atk: u.atk * .8, int: .9, crit: u.crit, guard: .85, range: 95, spd: 190, shot: null, mana: 0, manaGain: 0, cd: .7, shield: 0, haste: u.haste, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'leap', pt: .6 };
+        const x = front ? front.x - 70 : u.x + 160;
+        const two = talent(G, 'mimi', 'twins');
+        for (let c = 0; c < (two ? 2 : 1); c++) {
+        const max = Math.round(u.max * .6 * k * (two ? .62 : 1) * (talent(G, 'mimi', 'tough') ? 1.8 : 1));
+        const cub = { id: B.nid++, kind: 'cub', pet: 12, owner: 'mimi', side: 0, slot: -1, x: x - c * 70, y: .5 + c * .35, face: 1, small: two, hp: max, max, atk: u.atk * (two ? .5 : .8), int: .9, crit: u.crit, guard: .85, range: 95, spd: 190, shot: null, mana: 0, manaGain: 0, cd: .7, shield: 0, haste: u.haste, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'leap', pt: .6 };
         B.units.push(cub);
+        }
+        if (talent(G, 'mimi', 'snack')) { const w = alive(B, 0).filter((a) => !a.pet).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]; if (w) heal(G, w, w.max * .22 * k / ENCORE.power, u); }
+        if (talent(G, 'mimi', 'roar')) for (const f of alive(B, 1)) if (!f.boss && Math.abs(f.x - x) < 170) f.stun = 1.6;
         G.events.push({ type: 'hoop', x: u.x + 90, y: u.y, to: x });
         for (const f of alive(B, 1)) if (Math.abs(f.x - x) < 170) hurt(G, u, f, 2.1 * k, { big: true, fx: 'bite' });
     },
@@ -168,23 +180,26 @@ const SKILLS = {
         const far = foes.reduce((a, b) => (b.x > a.x ? b : a));
         G.events.push({ type: 'flip', id: u.id, from: u.x, to: far.x + 60 + bulk(far) });
         u.x = Math.min(LANE.w + 60, far.x + 60 + bulk(far)); u.face = -1; u.tgt = far.id;
-        hurt(G, u, far, 2.5 * k, { big: true, fx: 'club' });
+        hurt(G, u, far, (talent(G, 'pip', 'pie') ? 4 : 2.5) * k, { big: true, fx: 'club' });
         for (const f of alive(B, 1)) if (f !== far && Math.abs(f.x - far.x) < 230) { hurt(G, u, f, 1.1 * k, { fx: 'club' }); }
-        for (const f of alive(B, 1)) if (Math.abs(f.x - far.x) < 230) f.conf = f.big ? 1.2 : 3;
+        for (const f of alive(B, 1)) if (Math.abs(f.x - far.x) < 230) f.conf = (f.big ? 1.2 : 3) * (talent(G, 'pip', 'glue') ? 2 : 1);
+        if (talent(G, 'pip', 'blur')) u.safe = 3;
+        if (talent(G, 'pip', 'party')) for (const a of alive(B, 0)) { a.haste = Math.max(a.haste, 5); say(G, 'buff', a); }
         G.events.push({ type: 'confetti', x: far.x, y: far.y });
     },
-    luna(G, u, k) { for (let i = 0; i < 3; i++) G.battle.queue.push({ t: .35 + .4 * i, act: 'card', by: u.id, k, card: pick(G, ['sun', 'star', 'moon']), i }); },
+    luna(G, u, k) { for (let i = 0; i < (talent(G, 'luna', 'four') ? 4 : 3); i++) G.battle.queue.push({ t: .35 + .4 * i, act: 'card', by: u.id, k, card: !i && talent(G, 'luna', 'sunny') ? 'sun' : pick(G, ['sun', 'star', 'moon']), i }); },
     roxy(G, u, k) {
         const t = target(G, u);
-        G.battle.queue.push({ t: .75, act: 'die', by: u.id, k, roll: int(G, 1, 6), x: t ? t.x : u.x + 300, y: t ? t.y : .5 });
+        G.battle.queue.push({ t: .75, act: 'die', by: u.id, k, roll: int(G, talent(G, 'roxy', 'loaded') ? 3 : 1, 6), x: t ? t.x : u.x + 300, y: t ? t.y : .5 });
         const q = G.battle.queue[G.battle.queue.length - 1];
         G.events.push({ type: 'die', from: u.x, x: q.x, y: q.y, roll: q.roll });
     },
     choco(G, u, k) {
         const B = G.battle, t = nearest(B, u), x = t ? t.x + 40 : u.x + 300;
-        B.zones.push({ id: B.nid++, x, r: 230, t: 5, tick: 0, by: u.id, k });
-        for (const a of alive(B, 0)) heal(G, a, u.atk * 1.1 * k, u);
-        G.events.push({ type: 'cloud', x, r: 230 });
+        const wide = talent(G, 'choco', 'wide'), r = wide ? 320 : 230;
+        B.zones.push({ id: B.nid++, x, r, t: wide ? 8 : 5, tick: 0, by: u.id, k: k * (talent(G, 'choco', 'fizz') ? 2 : 1), gum: talent(G, 'choco', 'gum') });
+        for (const a of alive(B, 0)) heal(G, a, u.atk * (talent(G, 'choco', 'sweet') ? 2.75 : 1.1) * k, u);
+        G.events.push({ type: 'cloud', x, r });
     },
 };
 function nearest(B, u) { let b = null; for (const f of alive(B, 1)) if (!b || Math.abs(f.x - u.x) < Math.abs(b.x - u.x)) b = f; return b; }
@@ -194,7 +209,7 @@ function cast(G, u, tapped) {
     const B = G.battle, dbl = tapped && u.mana >= ENCORE.max, encore = tapped;
     let k = ENCORE.power * (tapped ? (dbl ? ENCORE.double : ENCORE.bonus) : 1), pair = null, n = 0;
     if (tapped) {
-        const C = B.combo, linked = B.t - C.t <= ENCORE.link;
+        const C = B.combo, linked = B.t - C.t <= ENCORE.link * (G.treats.sparkler ? 2 : 1);
         n = C.n = linked && C.n < ENCORE.combo.length ? C.n + 1 : 1; C.t = B.t; B.best = Math.max(B.best, n);
         k *= ENCORE.combo[n - 1];
         if (linked && B.last) pair = pairOf(B.last, u.kind);
@@ -230,20 +245,23 @@ function queued(G, q) {
     if (q.act === 'arrow') {
         const foes = alive(B, 1);
         if (!foes.length || u.hp <= 0) return;
-        const t = foes.reduce((a, b) => (b.hp < a.hp ? b : a));
-        B.shots.push({ id: B.nid++, by: u.id, tgt: t.id, look: 'gold-arrow', x0: u.x, y0: u.y, x: u.x, t: 0, dur: .22, mult: .8 * q.k, crit: true, on: q.on });
+        foes.sort((a, b) => a.hp - b.hp);
+        const t = talent(G, 'sylvie', 'spread') ? foes[q.i % foes.length] : foes[0];
+        B.shots.push({ id: B.nid++, by: u.id, tgt: t.id, look: 'gold-arrow', x0: u.x, y0: u.y, x: u.x, t: 0, dur: .22, mult: .8 * q.k, crit: true, on: q.on, gold: true });
         say(G, 'shoot', u, { look: 'gold-arrow' });
     } else if (q.act === 'card') {
         const card = q.card;
         let t = u;
         if (card === 'sun') { const al = alive(B, 0); if (al.length) { t = al.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a)); heal(G, t, u.atk * 5 * q.k, u); } }
-        else if (card === 'star') { t = nearest(B, u); if (t) hurt(G, u, t, 2.7 * q.k, { big: true, fx: 'star' }); }
-        else for (const a of alive(B, 0)) if (a !== u) gain(a, 20 * q.k);
+        else if (card === 'star') { t = nearest(B, u); if (t) hurt(G, u, t, 2.7 * q.k, { big: true, fx: 'star' }); if (t && talent(G, 'luna', 'shower')) for (const f of alive(B, 1).filter((f) => f !== t).slice(0, 2)) hurt(G, u, f, 1.8 * q.k, { big: true, fx: 'star' }); }
+        else for (const a of alive(B, 0)) if (a !== u) gain(a, 13 * q.k / ENCORE.pace * (talent(G, 'luna', 'tide') ? 2 : 1) / ENCORE.power);
         G.events.push({ type: 'card', card, i: q.i, x: (t || u).x, y: (t || u).y, id: u.id });
     } else if (q.act === 'die') {
+        const dud = talent(G, 'roxy', 'double'); if (dud && q.roll < 3) { G.events.push({ type: 'roll', x: q.x, y: q.y, roll: q.roll, dud: true }); return; }
+        if (dud) q.k *= 1.5;
         const jack = q.roll > 3, r = jack ? 300 : 210;
         for (const f of alive(B, 1)) if (Math.abs(f.x - q.x) < r) hurt(G, u, f, (jack ? 1.9 : 1.2 + .25 * q.roll) * q.k, { crit: jack, big: true, fx: 'boom' });
-        if (jack) { const g = Math.round((8 + 3 * q.roll) * (1 + .08 * B.stage)); B.gold += g; G.events.push({ type: 'jackpot', x: q.x, y: q.y, n: g, roll: q.roll }); } else G.events.push({ type: 'roll', x: q.x, y: q.y, roll: q.roll });
+        if (jack) { const g = Math.round((8 + 3 * q.roll) * (1 + .08 * B.stage) * (talent(G, 'roxy', 'bank') ? 3 : 1)); if (talent(G, 'roxy', 'streak')) gain(u, 50 / ENCORE.pace); B.jacks = (B.jacks || 0) + 1; B.gold += g; G.events.push({ type: 'jackpot', x: q.x, y: q.y, n: g, roll: q.roll }); } else G.events.push({ type: 'roll', x: q.x, y: q.y, roll: q.roll });
     } else if (q.act === 'phase') { if (u && u.hp > 0) phaseTwo(G, u);
     } else if (q.act === 'slam') {
         if (!u || u.hp <= 0) return;
@@ -277,7 +295,7 @@ export function stepBattle(G, dt) {
     B.t += dt;
     for (const u of B.units) {
         if (u.pt > 0) { u.pt -= dt; }
-        for (const k of ['haste', 'slow', 'conf', 'stun', 'broken', 'tell']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
+        for (const k of ['haste', 'slow', 'conf', 'stun', 'broken', 'tell', 'safe', 'gummed']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
     }
 
     if (B.mode === 'march') {
@@ -310,7 +328,7 @@ export function stepBattle(G, dt) {
         z.t -= dt; z.tick -= dt;
         const hit = z.tick <= 0, by = B.units.find((u) => u.id === z.by);
         if (hit) z.tick = .5;
-        for (const f of alive(B, 1)) if (Math.abs(f.x - z.x) < z.r) { f.slow = Math.max(f.slow, .3); if (hit) hurt(G, by, f, .28 * z.k, { fx: 'fizz' }); }
+        for (const f of alive(B, 1)) if (Math.abs(f.x - z.x) < z.r) { f.slow = Math.max(f.slow, .3); if (z.gum) f.gummed = .4; if (hit) hurt(G, by, f, .28 * z.k, { fx: 'fizz' }); }
     }
     B.zones = B.zones.filter((z) => z.t > 0);
     for (const s of B.shots) {
@@ -322,6 +340,7 @@ export function stepBattle(G, dt) {
             s.done = true;
             const by = B.units.find((u) => u.id === s.by);
             if (t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0) t.mana = Math.max(0, t.mana - 6);
+                if (s.gold && by.kind === 'sylvie') { if (t.hp <= 0 && talent(G, 'sylvie', 'refund')) gain(by, 25 / ENCORE.pace); if (t.boss && talent(G, 'sylvie', 'chink')) crack(G, t, 2.5); }
                 if (s.on) { const o = alive(B, 1).filter((f) => f !== t).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0]; if (o) hurt(G, by, o, s.mult * .6, { crit: true, fx: 'gold-arrow' }); } }
         }
     }
@@ -375,7 +394,7 @@ export function stepBattle(G, dt) {
         B.units = B.units.filter((u) => u.side === 0);
         if (B.wave < B.list.length - 1) {
             B.wave++; B.mode = 'march'; B.timer = 2.4;
-            for (const u of alive(B, 0)) if (!u.pet) heal(G, u, u.max * .12);
+            for (const u of alive(B, 0)) if (!u.pet) heal(G, u, u.max * (G.treats.cocoa ? .24 : .12));
             G.events.push({ type: 'cleared', n: B.wave });
         } else { B.mode = 'won'; B.timer = 2.2; G.events.push({ type: 'won' }); }
     } else if (!alive(B, 0).some((u) => !u.pet)) { B.mode = 'lost'; B.timer = 1.8; G.events.push({ type: 'lost' }); }

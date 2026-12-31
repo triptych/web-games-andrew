@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.5.0: a troupe to build, nights to plan, and people to meet.
+  - **Building a troupe**: act tags that pay when girls share them, a choice of two talents at two and at three stars, sixteen hats and props, and friendships that grow. The bench keeps up with the squad.
+  - **Special nights**: ten events with something to gain and something to lose, guests with wishes, and a timing act for each booth. Fighting and working two days running makes a girl tired.
+  - **Stories**: 47 short scenes, a word or two in the middle of a fight, and a Grand Gala with a bow from everyone. Every scene can be skipped.
+  - **Big moments**: a new girl steps into a spotlight, stars are stamped on, results arrive one after another with a star of the battle.
+  - **Coins with a use**: three jobs a day, seven treats, tickets for materials.
+  - **The endless road** after the Gala is walked at dusk, with two rules a stage and a choice of relics.
+  - Squad and booth sheets made for a thumb, drag and drop, and an evening sky that comes down between day and night.
+
 - **Twilight Midway** (game-201) v1.4.0: music, voices and more paintings.
   - **Six tracks**: title, road, battle, boss, carnival and Gala, each cut into a loop. If a recording does not load, the old synth plays on.
   - **Seven voices**: every girl calls her skills, complains when she is knocked out, and says hello when she joins. Voices have their own volume.

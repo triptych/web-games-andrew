@@ -2,7 +2,7 @@
 
 import { GRAND } from '../config.js';
 import { BOOTHS, BOOTH_IDS } from '../sim/data.js';
-import { WIDTH, boothX, RECRUIT_X, matched } from '../sim/carnival.js';
+import { WIDTH, boothX, RECRUIT_X, matched, shut } from '../sim/carnival.js';
 import { img, sprite, icon, frame, tinted } from './assets.js';
 import { CONFETTI } from './fx.js';
 
@@ -14,7 +14,7 @@ const WHEEL = { v1: [.4986, .5465, .1395], v2: [.4975, .5896, .125] };
 export class NightView {
     constructor(fx) { this.fx = fx; this.x = boothX('stage'); this.tx = this.x; this.spin = 0; this.pop = {}; this.walk = {}; this.lan = Array.from({ length: 14 }, () => [Math.random(), Math.random(), Math.random()]); }
     look(x) { this.tx = x; }
-    pan(dx) { this.tx += dx; this.x += dx; }
+    pan(dx) { this.tx += dx; this.x += dx; this.away = 6; }                 // somebody walking by hand is left alone for a while
 
     onEvent(e) {
         const fx = this.fx;
@@ -25,7 +25,10 @@ export class NightView {
             else fx.burst('gold', e.x, .5, 120, 2, { v: 60, up: 120, size: 20 });
             if (e.tickets) fx.burst('ticket', e.x, .5, 130, e.tickets, { v: 70, up: 140, size: 34, life: 1.1 });
             if (e.star) { fx.burst('star4', e.x, .5, 130, 1, { v: 20, up: 130, g: 60, size: 46, life: 1.5 }); fx.glow(e.x, .5, 140, 120, '#b79bff', .9); }
-        } else if (e.type === 'tip') {
+        } else if (e.type === 'granted') { fx.burst('heart', e.x, .5, 110, 8, { v: 130, g: -40, size: 26 }); fx.text('Wish granted!', e.x, .5, 170, '#ffd0e8', 26, { life: 1.3 }); }
+        else if (e.type === 'act') { this.tx = this.away > 0 ? this.tx : e.booth ? boothX(e.booth) : this.tx; }
+        else if (e.type === 'acted') { fx.text(['Oops!', 'Good!', 'Great!', 'PERFECT!'][e.q], e.x, .5, 260, ['#c9bfe0', '#fff', '#9dffb0', '#ffe066'][e.q], [30, 34, 42, 56][e.q], { life: 1.5 }); if (e.q) { fx.burst('bit', e.x, .5, 200, 14 * e.q, { v: 280, up: 170, size: 13, life: 1.6, colors: CONFETTI }); fx.burst('tip', e.x, .5, 190, 3 * e.q, { v: 180, up: 180, size: 26 }); } }
+        else if (e.type === 'tip') {
             if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
         } else if (e.type === 'open') for (const b of BOOTH_IDS) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
         else if (e.type === 'upgrade') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('tip', x, .5, 180, 14, { v: 260, up: 160, size: 30, life: 1.2 }); fx.glow(x, .5, 160, 300, '#ffd84a', .8); fx.text('Level ' + e.lv, x, .5, 330, '#ffe28a', 40, { life: 1.6 }); }
@@ -33,7 +36,7 @@ export class NightView {
     }
 
     layout({ W, H, top, bottom }) {
-        const free = H - top - bottom, s = clamp(Math.min(free / 505, W / 430), .45, 1.5), ground = top + free * (free < 420 ? .8 : W < H ? .66 : .72);
+        const free = H - top - bottom, s = clamp(Math.min(free / 505, W / (W < H ? 640 : 430)), .45, 1.5), ground = top + free * (free < 420 ? .8 : W < H ? .6 : .72);
         const half = W / s / 2;
         this.tx = clamp(this.tx, Math.min(half - 30, WIDTH / 2), Math.max(WIDTH - half + 30, WIDTH / 2));
         return { s, ground, half };
@@ -41,6 +44,7 @@ export class NightView {
     hit(sx, sy, G, box) {
         const { s, ground } = this.layout(box), x = (sx - box.W / 2) / s + this.x, h = (ground - sy) / s;
         if (G.night) for (const t of [...G.night.tips].reverse()) if (Math.hypot(t.x + Math.sin(t.t * 2 + t.sway) * 16 - x, 190 + t.h - h) < Math.max(46, 34 / s)) return { tip: t.id };
+        if (G.phase === 'open') { const g = G.night.guests.filter((q) => q.wish).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (g && Math.abs(g.x - x) < Math.max(52, 30 / s) && h > -150 && h < 200) return { wish: g.id }; }
         if (h < -70 || h > 370) return null;
         if (Math.abs(x - RECRUIT_X) < 160) return { recruit: true };
         const b = BOOTH_IDS.find((q) => Math.abs(boothX(q) - x) < 150);
@@ -49,8 +53,9 @@ export class NightView {
 
     draw(ctx, G, dt, time, box) {
         const { W, H } = box, { s, ground, half } = this.layout(box);
+        this.away = Math.max(0, (this.away || 0) - dt);
         this.x += (this.tx - this.x) * (1 - Math.exp(-dt * 7));
-        const P = (x, y, h) => [(x - this.x) * s + W / 2, ground + (y - .5) * 70 * s - h * s, s];
+        const P = (x, y, h) => [(x - this.x) * s + W / 2, ground + (y - .5) * (W < H ? 150 : 70) * s - h * s, s];
         // one painting for the whole midway (it has a moon in it, so it must not repeat): it slides as far as it can
         const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, WIDTH - 2 * half);
         ctx.fillStyle = '#1b1238'; ctx.fillRect(0, 0, W, H);
@@ -66,6 +71,13 @@ export class NightView {
         for (const { g } of L) this.guest(ctx, g, P, time, dt);
         if (N) for (const t of N.tips) this.tip(ctx, t, P, time);
         this.fx.draw(ctx, P);
+        // tips nobody can see: an arrow at the edge, with how many
+        if (N && G.phase === 'open') for (const side of [-1, 1]) {
+            const n = N.tips.filter((t) => (t.x - this.x) * side > half - 20).length; if (!n) continue;
+            const x = side < 0 ? 34 : W - 34, y = ground - 170 * s, z = 1 + .08 * Math.sin(time * 7);
+            ctx.save(); ctx.translate(x, y); ctx.scale(z, z); ctx.fillStyle = 'rgba(58,26,70,.9)'; ctx.strokeStyle = '#ffc53d'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 24, 0, 7); ctx.moveTo(side * 26, -11); ctx.lineTo(side * 40, 0); ctx.lineTo(side * 26, 11); ctx.fill(); ctx.stroke(); ctx.restore();
+            icon(ctx, 'tip', x, y - 2, 34, 0); if (n > 1) { ctx.save(); ctx.font = '700 15px Fredoka, system-ui'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#3a1a46'; ctx.lineWidth = 4; ctx.strokeText(n, x + 13, y + 19); ctx.fillText(n, x + 13, y + 19); ctx.restore(); }
+        }
     }
 
     bulbs(ctx, W, top, s, time) {
@@ -86,11 +98,12 @@ export class NightView {
     booth(ctx, G, b, P, dt, time) {
         const bx = boothX(b), [x, y, s] = P(bx, .1, 0);
         if (x < -260 * s || x > ctx.canvas.width / (this.dpr || 1) + 260 * s) return;
-        const girl = G.assign[b], lv = G.booths[b], look = lv >= GRAND ? 'v2' : 'v1', name = 'booth-' + b, on = !!girl, open = G.phase === 'open';
+        const girl = G.assign[b], lv = G.booths[b], look = lv >= GRAND ? 'v2' : 'v1', name = 'booth-' + b, no = shut(G, b), on = !!girl && !no, hot = G.phase === 'open' && G.night?.hot?.[b], act = G.phase === 'open' && G.night?.act?.b === b, open = G.phase === 'open';
         this.pop[b] = Math.max(0, (this.pop[b] || 0) - dt * 3);
         const p = Math.sin(Math.min(1, this.pop[b]) * Math.PI) * .035, h = (252 + 7 * lv) * s;
         shadow(ctx, x, y, 135 * s, 16 * s);
         if (on) glow(ctx, x, y - h * .5, 230 * s, GLOW[b], (open ? .42 : .3) + .05 * Math.sin(time * 2 + bx));
+        if (hot || act) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .16 + .06 * Math.sin(time * 6); ctx.fillStyle = act ? '#fff3c0' : '#ffb03a'; ctx.beginPath(); ctx.moveTo(x - 30 * s, y - 620 * s); ctx.lineTo(x + 30 * s, y - 620 * s); ctx.lineTo(x + 175 * s, y); ctx.lineTo(x - 175 * s, y); ctx.fill(); ctx.restore(); }
         sprite(ctx, name, look, x, y, look === 'v2' ? h * .97 : h, { tint: on ? null : ['#171036', .62], sx: 1 - p, sy: 1 + p });
         if (b === 'wheel' && on) this.wheel(ctx, G, look, x, y, look === 'v2' ? h * .97 : h, dt);
         if (on) {
@@ -98,7 +111,9 @@ export class NightView {
             this.act(ctx, G, b, girl, bx, P, dt, time, open);
         }
         sign(ctx, `${BOOTHS[b].name}  ${'●'.repeat(lv)}${'○'.repeat(5 - lv)}`, x, y - h * (look === 'v2' ? 1.09 : 1) - 17 * s, s, on);
-        if (!on) { ctx.save(); ctx.globalAlpha = .75 + .2 * Math.sin(time * 3); ctx.font = `700 ${46 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b8'; ctx.fillText('+', x, y - h * .4); ctx.restore(); }
+        if (hot) { ctx.save(); ctx.font = `700 ${30 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 6 * s; ctx.strokeStyle = '#7a1030'; ctx.fillStyle = '#ffe066'; const t = `x${Math.round(hot.x * 100) / 100}`; ctx.strokeText(t, x + 120 * s, y - h * .8); ctx.fillText(t, x + 120 * s, y - h * .8); ctx.restore(); }
+        if (no) sign(ctx, 'Shut tonight', x, y - h * .45, s * 1.2, false);
+        else if (!on) { ctx.save(); ctx.globalAlpha = .75 + .2 * Math.sin(time * 3); ctx.font = `700 ${46 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe9b8'; ctx.fillText('+', x, y - h * .4); ctx.restore(); }
     }
     wheel(ctx, G, look, x, y, h, dt) {
         const im = img('booth-wheel'), f = frame('booth-wheel', look), [cx, cy, r] = WHEEL[look], k = h / frame('booth-wheel', 'v1')[3];
@@ -137,6 +152,7 @@ export class NightView {
         shadow(ctx, x, gy, 26 * s, 6 * s);
         const face = g.at ? (((g.id + (time * .5 | 0)) & 1) ? 1 : -1) : g.dir;
         sprite(ctx, 'guests', g.kind + (step > 0 ? 'a' : 'b'), x, yy, 98 * s, { flip: face < 0, rot: g.at ? 0 : step * .045 });
+        if (g.wish && !g.emote) { const by = yy - 134 * s + Math.sin(time * 5 + g.id) * 4 * s, r = Math.max(30 * s, 23); ctx.save(); ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#ff5c8a'; ctx.lineWidth = 3.4 * Math.max(s, .7); ctx.beginPath(); ctx.arc(x, by, r, .72 * Math.PI, 2.3 * Math.PI); ctx.lineTo(x + 2 * s, by + r * 1.4); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore(); sprite(ctx, 'booth-' + g.wish, 'v1', x, by + r * .72, r * 1.5); }
         if (g.emote) { const k = Math.min(1, (1.6 - g.et) * 6), by = yy - 124 * s; ctx.save(); ctx.translate(x + 16 * s, by); ctx.scale(k, k); ctx.fillStyle = 'rgba(255,250,238,.96)'; ctx.strokeStyle = '#4a2350'; ctx.lineWidth = 2.4 * s; ctx.beginPath(); ctx.arc(0, 0, 19 * s, .75 * Math.PI, 2.6 * Math.PI); ctx.lineTo(-10 * s, 25 * s); ctx.closePath(); ctx.fill(); ctx.stroke(); icon(ctx, g.emote, 0, 0, 27 * s); ctx.restore(); }
     }
     tip(ctx, t, P, time) {

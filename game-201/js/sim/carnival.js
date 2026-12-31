@@ -2,43 +2,50 @@
 
 import { NIGHT } from '../config.js';
 import { rnd, range, int } from '../rng.js';
-import { BOOTHS, BOOTH_IDS } from './data.js';
+import { BOOTHS, BOOTH_IDS, EVENTS } from './data.js';
 
 export const WIDTH = NIGHT.slot * (BOOTH_IDS.length + 1);
 export const boothX = (id) => NIGHT.slot * (BOOTH_IDS.indexOf(id) + .5);
 export const RECRUIT_X = NIGHT.slot * (BOOTH_IDS.length + .5);
 export const matched = (G, b) => G.assign[b] === BOOTHS[b].girl;
+export const tonight = (G) => EVENTS[G.show] || {};
+export const shut = (G, b) => !!tonight(G).shut?.includes(b);
+/** The act: a marker sweeps to and fro over SHOW.secs; the middle is best. */
+export const SHOW = { secs: 4, first: 4.5, every: 4.9, last: 9, mult: [1, 1.25, 1.55, 2], word: ['Oops!', 'Good!', 'Great!', 'Perfect!'] };
+export const sweep = (a) => { const k = (a.t * a.v) % 2; return k < 1 ? k : 2 - k; };
 
 /** What one visit to a booth is worth before luck: { gold, synergy, star, stage } */
 export function rate(G, b) {
     const d = BOOTHS[b], girl = G.assign[b];
-    if (!girl) return { gold: 0, mul: 0, synergy: false, stage: false };
-    const lv = G.booths[b], synergy = matched(G, b), si = BOOTH_IDS.indexOf('stage'), i = BOOTH_IDS.indexOf(b);
+    if (!girl || shut(G, b)) return { gold: 0, mul: 0, synergy: false, stage: false };
+    const E = tonight(G), lv = G.booths[b], synergy = matched(G, b), si = BOOTH_IDS.indexOf('stage'), i = BOOTH_IDS.indexOf(b);
     const stage = !!G.assign.stage && Math.abs(i - si) === 1;
-    const mul = (1 + .35 * (lv - 1)) * (synergy ? 2 : 1) * (1 + .1 * (G.girls[girl].star - 1)) * (stage ? 1.2 : 1) * (1 + .03 * (G.stage - 1));
+    const mul = (1 + .35 * (lv - 1)) * ((E.swap ? !synergy : synergy) ? 2 : 1) * (E.pay?.[b] || 1) * (E.pay?.all || 1) * (1 + .1 * (G.girls[girl].star - 1)) * (stage ? 1.2 : 1) * (1 + .03 * (G.stage - 1));
     return { gold: d.gold * mul, mul, synergy, stage };
 }
 /** Guests per second. */
 export function traffic(G) {
-    const n = BOOTH_IDS.filter((b) => G.assign[b]).length;
-    return n ? .3 + .08 * n + (G.assign.stage ? .22 + .11 * (G.booths.stage - 1) + (matched(G, 'stage') ? .1 : 0) : 0) : 0;
+    const n = BOOTH_IDS.filter((b) => G.assign[b] && !shut(G, b)).length;
+    return n ? (tonight(G).crowd || 1) * ( .3 + .08 * n + (G.assign.stage ? .22 + .11 * (G.booths.stage - 1) + (matched(G, 'stage') ? .1 : 0) : 0)) : 0;
 }
 /** How many guests a night brings. The simtest holds this to what really happens. */
 export const expected = (G) => { const t = traffic(G); return t ? Math.round(NIGHT.early + t * NIGHT.secs * .99) : 0; };
 
 export function openCarnival(G) {
     G.phase = 'open';
-    G.night = { t: 0, spawn: .2, guests: [], tips: [], nid: 1, gold: 0, tickets: 0, star: 0, visits: 0, tipGold: 0, moodSum: 0, served: 0, by: {}, spin: 0, drift: 3, count: int(G, 0, 7) };
+    G.night = { t: 0, spawn: .2, guests: [], tips: [], nid: 1, gold: 0, tickets: 0, star: 0, visits: 0, tipGold: 0, moodSum: 0, served: 0, by: {}, spin: 0, act: null, hot: {}, acts: BOOTH_IDS.filter((b) => G.assign[b] && !shut(G, b)), next: SHOW.first, best: 0, granted: 0, cloth: 0, drift: 3, count: int(G, 0, 7) };
     for (let i = 0; i < NIGHT.early; i++) newGuest(G, (WIDTH * (i + .5)) / NIGHT.early + range(G, -90, 90));     // nobody opens to an empty street
     G.events.push({ type: 'open' });
 }
 
 function newGuest(G, at) {
     const N = G.night, left = rnd(G) < .5;
-    N.guests.push({ id: N.nid++, kind: N.count++ * 5 % 8, x: at ?? (left ? -60 : WIDTH + 60), y: rnd(G), dir: left ? 1 : -1, spd: range(G, 120, 175), mood: 55, left: int(G, 2, 4), at: null, go: null, t: 0, seen: [], emote: null, et: 0 });
+    N.guests.push({ id: N.nid++, kind: N.count++ * 5 % 8, x: at ?? (left ? -60 : WIDTH + 60), y: rnd(G), dir: left ? 1 : -1, spd: range(G, 120, 175), mood: tonight(G).mood ?? 55, wish: null, left: int(G, 2, 4), at: null, go: null, t: 0, seen: [], emote: null, et: 0 });
 }
 function choose(G, g) {
-    const open = BOOTH_IDS.filter((b) => G.assign[b] && !g.seen.includes(b));
+    const open = BOOTH_IDS.filter((b) => G.assign[b] && !shut(G, b) && !g.seen.includes(b));
+    if (g.wish && (g.seen.includes(g.wish) || g.left <= 0)) g.wish = null;
+    if (!g.wish && !g.wished && open.length > 1 && g.left > 0 && rnd(G) < .07) { g.wish = open[Math.floor(rnd(G) * open.length)]; }
     if (!open.length || g.left <= 0) { g.go = null; g.dir = g.x < WIDTH / 2 ? -1 : 1; return; }
     let tot = 0;
     const w = open.map((b) => { const v = (1 + .25 * G.booths[b]) * (matched(G, b) ? 1.4 : 1) * (300 / (300 + Math.abs(boothX(b) - g.x))); tot += v; return v; });
@@ -55,20 +62,22 @@ function tip(G, x, kind) {
 }
 
 function pay(G, g, b) {
-    const N = G.night, d = BOOTHS[b], r = rate(G, b), joy = .75 + g.mood / 200;
-    let gold = r.gold * joy, luck = null;
-    if (b === 'wheel') { const roll = rnd(G); luck = roll < .38 ? 0 : roll < .74 ? 1 : roll < .94 ? 2.2 : 8; gold *= luck; N.spin = 1.4; }
+    const N = G.night, d = BOOTHS[b], r = rate(G, b), joy = .75 + g.mood / 200, E = tonight(G), wish = g.wished === b, hot = N.hot[b];
+    let gold = r.gold * joy * (wish ? 1.6 : 1) * (hot ? hot.x : 1), luck = null;
+    if (b === 'wheel') { const roll = rnd(G) + (E.luck ? .12 : 0); luck = roll < .38 ? 0 : roll < .74 ? 1 : roll < .94 ? 2.2 : 8; gold *= luck; N.spin = 1.4; }
     gold = Math.round(gold);
     let tickets = 0, star = 0;
     if (d.ticket && rnd(G) < d.ticket * (r.synergy ? 1 : .6)) tickets = d.tickets && r.synergy ? d.tickets : 1;
     if (d.star && rnd(G) < d.star * (r.synergy ? 1.5 : .7) * (1 + .12 * (G.booths[b] - 1))) star = 1;
+    if (E.kind && rnd(G) < .16) { if (rnd(G) < .6) tickets++; else { G.cloth++; N.cloth++; } }
+    if (wish) g.wished = true;
     G.gold += gold; G.tickets += tickets; G.star += star;
     N.gold += gold; N.tickets += tickets; N.star += star; N.visits++;
     N.by[b] = (N.by[b] || 0) + gold;
     g.mood = Math.min(100, g.mood + d.mood * (r.synergy ? 2 : 1) - (luck === 0 ? 10 : 0));
     emote(g, star ? 'star4' : luck === 0 ? 'note' : tickets ? 'ticket' : g.mood > 80 ? 'heart' : 'gold');
     G.events.push({ type: 'pay', booth: b, x: g.x, gold, tickets, star, luck });
-    if (rnd(G) < .06 + .16 * g.mood / 100 + (d.tip || 0) * (r.synergy ? .7 : .35)) tip(G, g.x, 'tip');
+    if (wish || rnd(G) < (E.tips || 1) * (.06 + .16 * g.mood / 100 + (d.tip || 0) * (r.synergy ? .7 : .35))) tip(G, g.x, 'tip');
 }
 
 export function stepCarnival(G, dt) {
@@ -80,7 +89,10 @@ export function stepCarnival(G, dt) {
         if (N.spawn <= 0 && N.guests.length < NIGHT.max) { newGuest(G); N.spawn = 1 / Math.max(.05, traffic(G)) * range(G, .6, 1.4); }
         N.drift -= dt;
         if (N.drift <= 0) { N.drift = range(G, 5, 8); tip(G, range(G, 200, WIDTH - 200), 'confetti'); }
-        for (const b of BOOTH_IDS) if (matched(G, b)) { const g = G.assign[b]; G.morale[g] = Math.min(1, (G.morale[g] || 0) + dt / (NIGHT.secs * .8)); }
+        for (const b in N.hot) { N.hot[b].t -= dt; if (N.hot[b].t <= 0) delete N.hot[b]; }
+        if (N.act) { N.act.t += dt; if (N.act.t >= SHOW.secs) finishAct(G, null); }
+        else if (N.acts.length && N.t >= N.next && N.t < NIGHT.secs - SHOW.secs) { const b = N.acts.splice(Math.floor(rnd(G) * N.acts.length), 1)[0]; N.act = { b, girl: G.assign[b], t: 0, v: range(G, 1.05, 1.5) }; N.next = N.t + SHOW.every; G.events.push({ type: 'act', booth: b, girl: G.assign[b] }); }
+        for (const b of BOOTH_IDS) if (matched(G, b) && !shut(G, b)) { const g = G.assign[b]; G.morale[g] = Math.min(1, (G.morale[g] || 0) + dt / (NIGHT.secs * .8)); }
     }
     for (const g of N.guests) {
         if (g.et > 0) { g.et -= dt; if (g.et <= 0) g.emote = null; }
@@ -106,8 +118,36 @@ export function stepCarnival(G, dt) {
         for (const g of N.guests) { N.moodSum += g.mood; N.served++; }
         N.guests = []; N.tips = [];
         G.phase = 'night'; G.opened = true;
+        const S = G.squad;
+        for (const id in G.girls) {                                 // fighting by day and working by night, two days running, wears a girl out
+            const o = G.girls[id], works = BOOTH_IDS.find((b) => G.assign[b] === id);
+            o.run = works && S.includes(id) ? (o.run || 0) + 1 : 0; o.tired = o.run >= 2;
+            if (works && BOOTHS[works].girl === id) G.events.push({ type: 'own-booth', girl: id });
+        }
+        N.joy = N.served ? N.moodSum / N.served : 0;
+        if (tonight(G).goal) { N.passed = N.joy >= tonight(G).goal; if (N.passed) { G.tickets += 15; N.tickets += 15; } }
         G.events.push({ type: 'closed', gold: N.gold, tickets: N.tickets, star: N.star });
     }
+}
+
+/** The tap (or the end of the time) in a booth's act. */
+export function finishAct(G, tap) {
+    const N = G.night, a = N?.act;
+    if (!a || G.phase !== 'open') return false;
+    const d = Math.abs(sweep(a) - .5), q = !tap ? 0 : d < .06 ? 3 : d < .15 ? 2 : d < .28 ? 1 : 0, big = tonight(G).acts || 1;
+    N.act = null; N.best = Math.max(N.best, q);
+    if (q) { N.hot[a.b] = { t: SHOW.last, x: 1 + (SHOW.mult[q] - 1) * (q > 1 ? big : 1) }; for (const g of N.guests) if (Math.abs(g.x - boothX(a.b)) < 700) { g.mood = Math.min(100, g.mood + 5 * q); emote(g, 'heart'); } }
+    else if (big > 1) for (const g of N.guests) g.mood = Math.max(0, g.mood - 12);
+    G.events.push({ type: 'acted', booth: a.b, girl: a.girl, q, x: boothX(a.b), missed: !tap });
+    return q + 1;
+}
+/** A guest with a wish: point her to the booth she wants. She pays 60% more there, and leaves a tip. */
+export function grant(G, id) {
+    const g = G.night?.guests.find((q) => q.id === id);
+    if (!g || !g.wish || G.phase !== 'open' || !G.assign[g.wish]) return false;
+    g.go = g.wished = g.wish; g.wish = null; g.at = null; g.left = Math.max(1, g.left); g.stand = boothX(g.go) + range(G, -60, 60); g.spd = Math.max(g.spd, 210); g.mood = Math.min(100, g.mood + 15); emote(g, 'heart'); G.night.granted++;
+    G.events.push({ type: 'granted', x: g.x, booth: g.go });
+    return true;
 }
 
 /** A tapped star pays a tip; a tapped confetti popper cheers everyone up. */

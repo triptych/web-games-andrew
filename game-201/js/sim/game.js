@@ -3,9 +3,10 @@
 
 import { COST, DUPES, MAX_BOOTH, MAX_STAR, STAGES } from '../config.js';
 import { rnd } from '../rng.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS } from './data.js';
+import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS, treatCost, eventFor } from './data.js';
+import { TALENTS, PROPS, RELICS, TASKS, onSale, tasksFor, bondRank } from './troupe.js';
 import { startBattle, stepBattle, encore, hurry } from './battle.js';
-import { openCarnival, stepCarnival, takeTip } from './carnival.js';
+import { openCarnival, stepCarnival, takeTip, finishAct, grant, shut, tonight } from './carnival.js';
 
 export function newGame(seed = 1) {
     return {
@@ -16,7 +17,7 @@ export function newGame(seed = 1) {
         squad: ['bella', null, 'sylvie', null],                         // two in front, two behind
         booths: Object.fromEntries(BOOTH_IDS.map((b) => [b, 1])),
         assign: Object.fromEntries(BOOTH_IDS.map((b) => [b, null])),
-        morale: {}, treats: {}, draft: null, drafts: 0, opened: false,
+        morale: {}, treats: {}, props: {}, relics: [], offer: null, show: null, lastShow: null, bought: false, rested: [], tasks: tasksFor(1).map((id) => ({ id, n: 0 })), tally: {}, seen: [],  draft: null, drafts: 0, opened: false,
         battle: null, night: null, result: null,
         ults: 0, encores: 0, finales: 0, pairs: {}, auto: false, recruits: 0, wins: 0, earned: 0,
         events: [],
@@ -47,17 +48,35 @@ function finish(G) {
     r.tickets = won ? 3 + (boss ? 5 : 0) : 1;
     r.star = won ? 3 + (first ? 1 : 0) + (boss ? 4 : 0) : 1;
     if (first && s === 1) r.star = Math.max(r.star, COST.star - G.star);                    // enough for a first draft tonight
-    r.cloth = won ? 3 + Math.floor(s / 4) + (boss ? 3 : 0) : 2;
+    r.cloth = won ? 3 + Math.floor(s / 4) + 1 + (boss ? 3 : 0) : 2;
     r.xp = won ? 20 + 6 * s : 10 + 3 * s;
+    G.rested = Object.keys(G.girls).filter((g) => !G.squad.includes(g));
     const before = Object.fromEntries(Object.entries(G.girls).map(([k, o]) => [k, o.lv]));
-    for (const id of Object.keys(G.girls)) giveXp(G, id, Math.round(r.xp * (G.squad.includes(id) ? 1 : .6)));
+    for (const id of Object.keys(G.girls)) giveXp(G, id, Math.round(r.xp * 1));
+    catchUp(G);
+    for (const g of G.squad) if (g) { befriend(G, g); const o = G.girls[g]; o.fought = (o.fought || 0) + 1; o.dealt = (o.dealt || 0) + (B.hurt[g] || 0); }
     r.up = Object.keys(G.girls).filter((k) => G.girls[k].lv > before[k]);
     if (r.cart) { r.tickets += 5; r.cloth += 3; }
     G.gold += r.gold; G.tickets += r.tickets; G.star += r.star; G.cloth += r.cloth; G.earned += r.gold;
     if (won) { G.wins++; G.best = Math.max(G.best, s); G.stage = s + 1; }
-    if (first && s === STAGES) { G.gala = true; r.gala = true; }
-    G.morale = {}; G.treats = {}; G.battle = null; G.result = r; G.phase = 'result';
+    if (first && s === STAGES) { G.gala = true; G.galaDay = G.day; r.gala = true; }
+    if (won) { note(G, 'win'); if (B.units.filter((u) => u.slot >= 0).every((u) => u.hp > 0)) note(G, 'unhurt'); if (G.fresh?.some((g) => G.squad.includes(g))) note(G, 'fresh'); }
+    if (won && boss) { const left = Object.keys(PROPS).filter((p) => !(p in G.props)); if (first && left.length) { r.prop = left[Math.floor(rnd(G) * left.length)]; G.props[r.prop] = null; } }
+    if (won && s >= STAGES && boss) { const K = Object.keys(RELICS), i = Math.floor(rnd(G) * K.length); G.offer = [0, 1, 2].map((k) => K[(i + k * (1 + s / 5 % 2)) % K.length]); }
+    G.fresh = G.rested; G.morale = {}; G.treats = {}; G.battle = null; G.result = r; G.phase = 'result';
     say(G, 'result', { won, gala: !!r.gala });
+}
+
+/** Nobody is left behind: a girl who sits out is never more than two levels below the squad. */
+function catchUp(G) {
+    const S = G.squad.filter(Boolean), avg = Math.floor(S.reduce((a, g) => a + G.girls[g].lv, 0) / S.length) - 2;
+    for (const g in G.girls) if (G.girls[g].lv < avg) { G.girls[g].lv = avg; G.girls[g].xp = 0; }
+}
+export function befriend(G, g) { const o = G.girls[g], r = bondRank(o); o.bond = (o.bond || 0) + 1; if (bondRank(o) > r) say(G, 'bond', { girl: g, rank: bondRank(o) }); }
+/** Count towards today's tasks and the totals for the Gala. */
+export function note(G, what, n = 1) {
+    G.tally[what] = (G.tally[what] || 0) + n;
+    for (const q of G.tasks) { const T = TASKS[q.id]; if (T.on !== what || q.n >= T.need) continue; q.n = Math.min(T.need, q.n + n); if (q.n >= T.need) { for (const k in T.pay) G[k] += T.pay[k]; say(G, 'task', { id: q.id }); } }
 }
 
 /** Three girls to choose from. A Starlight draft always brings someone new while there is anyone new. */
@@ -90,35 +109,41 @@ export function act(G, c) {
         case 'fight':
             if (G.phase !== 'day' || !G.squad.some(Boolean)) return false;
             startBattle(G); return true;
-        case 'encore': return G.phase === 'battle' && encore(G, c.girl);
+        case 'encore': { const from = G.events.length, ok = G.phase === 'battle' && encore(G, c.girl); count(G, from); return ok; }
+        case 'seen': if (G.seen.includes(c.id)) return false; G.seen.push(c.id); return true;
         case 'auto-encore': G.auto = !!c.on; return true;
         case 'hurry': return G.phase === 'battle' && hurry(G);
         case 'retreat':                                                 // counts as a lost battle, without the bruises
             if (G.phase !== 'battle') return false;
             G.battle.mode = 'lost'; G.battle.timer = 0; finish(G); return true;
         case 'dusk':
-            if (G.phase !== 'result') return false;
-            G.phase = 'night'; G.opened = false; G.night = null; return say(G, 'dusk');
+            if (G.phase !== 'result' || G.offer) return false;
+            G.phase = 'night'; G.show = eventFor(G.day, G.lastShow); G.lastShow = G.show; G.opened = false; G.night = null; return say(G, 'dusk');
         case 'assign': {
-            if (G.phase !== 'night' || !BOOTHS[c.booth] || (c.girl && !G.girls[c.girl])) return false;
+            if (G.phase !== 'night' || !BOOTHS[c.booth] || (c.girl && (!G.girls[c.girl] || shut(G, c.booth)))) return false;
+            const cap = tonight(G).limit; if (cap && c.girl && !G.assign[c.booth] && BOOTH_IDS.filter((b) => G.assign[b] && G.assign[b] !== c.girl).length >= cap) return false;
             for (const b of BOOTH_IDS) if (c.girl && G.assign[b] === c.girl) G.assign[b] = null;
             G.assign[c.booth] = c.girl || null;
             return say(G, 'assign', { booth: c.booth, girl: c.girl, match: c.girl === BOOTHS[c.booth].girl });
         }
-        case 'auto':
+        case 'auto': {
             if (G.phase !== 'night') return false;
-            for (const b of BOOTH_IDS) G.assign[b] = G.girls[BOOTHS[b].girl] ? BOOTHS[b].girl : null;
-            return say(G, 'assign', { auto: true, match: true });
+            const E = tonight(G), order = E.limit ? ['stage', 'wheel', 'dart', 'candy', 'tarot', 'acro', 'ring'] : BOOTH_IDS; let n = 0;
+            for (const b of order) G.assign[b] = G.girls[BOOTHS[b].girl] && !shut(G, b) && n < (E.limit || 9) ? (n++, BOOTHS[b].girl) : null;
+            return say(G, 'assign', { auto: true, match: true }); }
         case 'upgrade': {
             const k = G.phase === 'night' && BOOTHS[c.booth] && upgradeCost(G, c.booth);
             if (!k || G.gold < k.gold || G.cloth < k.cloth || G.tickets < k.tickets) return false;
-            G.gold -= k.gold; G.cloth -= k.cloth; G.tickets -= k.tickets; G.booths[c.booth]++;
+            G.gold -= k.gold; G.cloth -= k.cloth; G.tickets -= k.tickets; G.booths[c.booth]++; note(G, 'upgrade');
             return say(G, 'upgrade', { booth: c.booth, lv: G.booths[c.booth] });
         }
         case 'open':
-            if (G.phase !== 'night' || G.opened || !BOOTH_IDS.some((b) => G.assign[b])) return false;
+            if (G.phase !== 'night' || G.opened || !BOOTH_IDS.some((b) => G.assign[b] && !shut(G, b))) return false;
+            if (tonight(G).limit && BOOTH_IDS.filter((b) => G.assign[b]).length > tonight(G).limit) return false;
             openCarnival(G); return true;
-        case 'tip': return takeTip(G, c.id);
+        case 'act': { const q = finishAct(G, true); if (q >= 3) note(G, 'great'); if (q === 4) note(G, 'perfect'); return !!q; }
+        case 'wish': { const ok = grant(G, c.id); if (ok) note(G, 'wish'); return ok; }
+        case 'tip': { const ok = takeTip(G, c.id); if (ok) note(G, 'tip'); return ok; }
         case 'draft': {
             if (G.phase !== 'night' || G.draft) return false;
             if (c.star ? G.star < COST.star : G.gold < draftCost(G)) return false;
@@ -155,12 +180,35 @@ export function act(G, c) {
             return say(G, 'level', { girl: c.girl, lv: G.girls[c.girl].lv, trained: true });
         }
         case 'treat':
-            if (!free(G) || !TREATS[c.id] || G.treats[c.id] || G.tickets < TREATS[c.id].cost) return false;
-            G.tickets -= TREATS[c.id].cost; G.treats[c.id] = true;
+            if (!free(G) || !TREATS[c.id] || G.treats[c.id] || G.tickets < treatCost(G)) return false;
+            G.tickets -= treatCost(G); G.treats[c.id] = true;
             return say(G, 'treat', { id: c.id });
+        case 'talent': {                                                // the first choice is free, a change of mind costs tickets
+            const o = G.girls[c.girl], T = o && TALENTS[c.girl][c.tier]?.find((q) => q[0] === c.id);
+            if (!free(G) || !T || o.star < c.tier || o.tal?.[c.tier] === c.id) return false;
+            if (o.tal?.[c.tier]) { if (G.tickets < 10) return false; G.tickets -= 10; }
+            o.tal = { ...o.tal, [c.tier]: c.id };
+            return say(G, 'talent', { girl: c.girl, id: c.id });
+        }
+        case 'equip': {
+            if (!free(G) || !(c.prop in G.props) || (c.girl && !G.girls[c.girl])) return false;
+            if (c.girl) for (const p in G.props) if (G.props[p] === c.girl && PROPS[p].slot === PROPS[c.prop].slot) G.props[p] = null;
+            G.props[c.prop] = c.girl || null;
+            return say(G, 'equip', { prop: c.prop, girl: c.girl });
+        }
+        case 'buy':
+            if (!free(G) || G.bought || !onSale(G).includes(c.prop) || G.tickets < PROPS[c.prop].cost) return false;
+            G.tickets -= PROPS[c.prop].cost; G.props[c.prop] = null; G.bought = true;
+            return say(G, 'bought', { prop: c.prop });
+        case 'trade':                                                   // tickets for materials, when the booths are hungry
+            if (!free(G) || G.tickets < 6) return false;
+            G.tickets -= 6; G.cloth += 5; return say(G, 'trade');
+        case 'relic':
+            if (!G.offer?.includes(c.id)) return false;
+            G.relics.push(c.id); G.offer = null; return say(G, 'relic', { id: c.id });
         case 'dawn':
             if (G.phase !== 'night' || G.draft) return false;
-            G.day++; G.drafts = 0; G.phase = 'day'; G.night = null; G.result = null; G.opened = false;
+            G.day++; G.drafts = 0; G.phase = 'day'; G.night = null; G.result = null; G.opened = false; G.bought = false; G.show = null; G.tasks = tasksFor(G.day).map((id) => ({ id, n: 0 }));
             return say(G, 'dawn', { day: G.day });
         default: return false;
     }
@@ -168,8 +216,13 @@ export function act(G, c) {
 
 export function step(G, dt) {
     G.t += dt;
+    const from = G.events.length;
     if (G.phase === 'battle') { stepBattle(G, dt); if (['won', 'lost'].includes(G.battle.mode) && G.battle.timer <= 0) finish(G); }
     else if (G.phase === 'open') stepCarnival(G, dt);
+    count(G, from);
+}
+function count(G, from) {
+    for (let i = from, n = G.events.length; i < n; i++) { const e = G.events[i]; if (e.type === 'ult' && e.encore) { note(G, 'encore'); if (e.dbl) note(G, 'double'); if (e.n === 3) note(G, 'chain3'); if (e.pair) note(G, 'pair'); const o = G.girls[e.kind]; if (o) o.encores = (o.encores || 0) + 1; } else if (e.type === 'pay') note(G, 'pay'); else if (e.type === 'jackpot') note(G, 'jackpot'); else if (e.type === 'own-booth') befriend(G, e.girl); }
 }
 
 export function serialize(G) { const { events, ...rest } = G; return JSON.parse(JSON.stringify(rest)); }
@@ -177,6 +230,7 @@ export function deserialize(d) {
     if (!d || d.v !== 1 || !d.girls || !d.booths) throw new Error('unknown save version');
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
     G.pairs ??= {}; G.finales ??= 0; G.auto ??= false;                       // saves from before 1.3
+    G.props ??= {}; G.relics ??= []; G.offer ??= null; G.show ??= null; if (G.night && !G.night.acts) { G.night = null; if (G.phase === 'open') { G.phase = 'night'; G.opened = true; } } G.rested ??= []; G.tally ??= {}; G.seen ??= G.day > 1 ? ['d1', 'd2', 'd3'] : []; G.tasks ??= tasksFor(G.day).map((id) => ({ id, n: 0 }));
     if (G.battle && !G.battle.list) { G.battle = null; G.phase = 'day'; }     // a battle by the old rules starts again
     return G;
 }

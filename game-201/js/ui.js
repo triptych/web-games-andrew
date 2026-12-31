@@ -1,19 +1,15 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
-import { VERSION, ENCORE, COST, MAX_STAR, MAX_BOOTH, DUPES, STAGES } from './config.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, areaOf, waves, fills, RULES, rulesOf, PAIRS } from './sim/data.js';
-import { girlStats } from './sim/battle.js';
-import { rate, expected, boothX, RECRUIT_X, matched } from './sim/carnival.js';
-import { upgradeCost, draftCost, trainCost, trainCap, xpFor, pool } from './sim/game.js';
+import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
+import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS } from './sim/data.js';
+import { TASKS, PROPS, RELICS } from './sim/troupe.js';
+import { boothX, RECRUIT_X, matched, shut, sweep, SHOW } from './sim/carnival.js';
+import { draftCost } from './sim/game.js';
 import { sprite } from './view/assets.js';
-
-const $ = (id) => document.getElementById(id);
-const stars = (n) => `<span class="stars" aria-label="${n} stars">${'★'.repeat(n)}<u>${'★'.repeat(MAX_STAR - n)}</u></span>`;
-const ic = (n, alt = '') => `<img src="art/ic/${n}.webp" alt="${alt}">`;
-const face = (g, mood = 0) => `<i class="mood" style="background-image:url(art/face-${g}.webp);background-position:${mood * 33.333}% 0"></i>`;
-const por = (g, alt = '') => `<img src="art/por-${g}.webp" alt="${alt}" loading="lazy">`;
-const fmt = (n) => (n >= 100000 ? (n / 1000).toFixed(0) + 'k' : n.toLocaleString('en-US'));
-const cost = (G, k) => [['gold', k.gold], ['cloth', k.cloth], ['ticket', k.tickets]].filter(([, v]) => v).map(([n, v]) => `<span class="cost ${(n === 'ticket' ? G.tickets : G[n]) < v ? 'no' : ''}">${ic(n, { gold: 'gold', cloth: 'materials', ticket: 'tickets' }[n])} ${v}</span>`).join(' ');
+import { $, ic, por, face, fmt } from './bits.js';
+import { Sheets } from './sheets.js';
+import { Shows } from './shows.js';
+import { BARKS } from './story.js';
 
 /** What a tap does, as a small painting on each portrait. */
 const DOES = { guard: 'shield', burst: 'burst', daze: 'dizzy', heal: 'hp', blast: 'boom', slow: 'sugar' };
@@ -21,7 +17,7 @@ const DOES = { guard: 'shield', burst: 'burst', daze: 'dizzy', heal: 'hp', blast
 export class UI {
     constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
         Object.assign(this, { act, audio, settings, onSettings, view, go, skipFilm });
-        this.eye = null; this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
+        this.eye = null; this.wear = null; this.booth = null; this.stories = true; this.barkT = 0; this.stack = []; this.sel = 'bella'; this.aim = -1; this.G = null; this.key = '';
         $('version').textContent = 'v' + VERSION;
         // a press that began outside a screen must not click inside it when it lifts (keyboard clicks have detail 0)
         this.downIn = null;
@@ -35,9 +31,11 @@ export class UI {
             if (!b || b.disabled) return;
             if (b.dataset.close !== undefined) this.closeTop();
             else if (b.dataset.open) { audio.ui('open'); this.open(b.dataset.open); }
+            else if (b.dataset.wear) { audio.ui('click'); this.wear = this.wear === b.dataset.wear ? null : b.dataset.wear; this.paint(); }
+            else if (b.dataset.booth) { audio.ui('click'); this.booth = this.booth === b.dataset.booth ? null : b.dataset.booth; this.paint(); }
             else if (b.dataset.eye) { audio.ui('click'); this.eye = b.dataset.eye === '-' ? null : +b.dataset.eye; this.paint(); $('recruit-body').querySelector('.primary')?.focus({ preventScroll: true }); }
             else if (b.dataset.cmd) this.send(JSON.parse(b.dataset.cmd));
-            else if (b.dataset.sel) { audio.ui('click'); this.sel = b.dataset.sel; this.paint(); document.querySelector('.prof')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+            else if (b.dataset.sel) { audio.ui('click'); this.sel = b.dataset.sel; this.wear = null; if (this.aim >= 0 && this.G.girls[this.sel]) { this.send({ t: 'slot', slot: this.aim, girl: this.sel }); this.aim = -1; } this.paint(); }
             else if (b.dataset.slot) { audio.ui('click'); const i = +b.dataset.slot; if (this.aim === i) { this.aim = -1; } else if (this.aim >= 0) { const g = this.G.squad[this.aim]; if (g) this.send({ t: 'slot', slot: i, girl: g }); this.aim = -1; } else this.aim = i; if (this.G.squad[i]) this.sel = this.G.squad[i]; this.paint(); }
         });
         const s = settings, S = $('set-sfx'), M = $('set-music'), C = $('set-calm'), V = $('set-voice');
@@ -47,6 +45,9 @@ export class UI {
         S.addEventListener('change', () => audio.ui('click')); V.addEventListener('change', () => audio.say('bella', 1, true));
         $('set-reset').addEventListener('click', () => this.open('confirm'));
         $('btn-menu').addEventListener('click', () => { audio.ui('open'); this.open('menu'); });
+        $('scene').addEventListener('click', (e) => { if (e.target.closest('#scene-skip')) this.endTalk(); else this.nextLine(); });
+        $('gala').addEventListener('click', (e) => { if (e.target.closest('#gala-skip')) this.endGala(); else this.hurried = true; });
+        $('act').addEventListener('pointerdown', (e) => { e.preventDefault(); this.act({ t: 'act' }); }); $('act').addEventListener('click', (e) => { if (!e.detail) this.act({ t: 'act' }); });
         $('coach-x').addEventListener('click', () => { s.hush = this.tip; onSettings(s); $('coach').hidden = true; });
         view.onresize = () => { this.measure(); if (this.stack.length) this.paint(); };
     }
@@ -61,10 +62,11 @@ export class UI {
     // ------------------------------------------------------------------ screens
     open(id) {
         if (this.top() === id) return;
+        if (id === 'booths') this.booth = null; if (id === 'roster') this.wear = null;
         this.stack = this.stack.filter((s) => s !== id).concat(id);
         $(id).hidden = false; $(id).style.zIndex = 50 + this.stack.length;
         this.aim = -1; this.paint();
-        const first = id === 'trailer' ? $(id).querySelector('[data-close]') : [...$(id).querySelectorAll('button:not([data-close]):not(:disabled), .primary')].find((b) => b.offsetWidth);
+        const first = id === 'trailer' ? $(id).querySelector('[data-close]') : id === 'scene' ? $('scene-next') : [...$(id).querySelectorAll('button:not([data-close]):not(:disabled), .primary')].find((b) => b.offsetWidth);
         (first || $(id).querySelector('button'))?.focus({ preventScroll: true });
     }
     close(id) { $(id).hidden = true; this.stack = this.stack.filter((s) => s !== id); if (!this.stack.length) document.activeElement?.blur?.(); }
@@ -72,6 +74,9 @@ export class UI {
         const id = this.top();
         if (!id || id === 'title') return;
         if (id === 'trailer') { this.skipFilm(); return; }
+        if (id === 'scene') { this.endTalk(); return; }
+        if (id === 'gala') { this.endGala(); return; }
+        if (id === 'reveal') this.showing = null;
         if (id === 'result') { this.go('dusk'); return; }
         if (id === 'recruit' && this.G.draft && this.eye !== null) { this.eye = null; this.paint(); return; }
         if (id === 'recruit' && this.G.draft) { this.toast('Choose one of the three first.'); return; }
@@ -109,7 +114,7 @@ export class UI {
         const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto].join();
         if (force || key !== this.key) { this.key = key; this.deck(); this.camp(G); if (force) this.paint(); this.coach(); this.measure(); }
         if (G.phase === 'battle') this.faces();
-        this.boss(G); $('btn-retreat').hidden = G.phase !== 'battle';
+        this.boss(G); this.actPanel(G); $('btn-retreat').hidden = G.phase !== 'battle'; $('btn-gala').hidden = !G.gala || G.phase === 'battle' || G.phase === 'open';
     }
 
     deck() {
@@ -123,8 +128,8 @@ export class UI {
         } else if (G.phase === 'night') {
             bar = b('booths', 'tent', 'Booths') + b('recruit', 'star', 'Recruit' + alert) + b('prizes', 'gift', 'Prizes') + b('roster', 'squad', 'Squad') + (G.opened ? b('dawn', 'sun', 'Next Day', 'primary') : b('open', 'popper', 'Open Carnival', 'primary'));
         } else if (G.phase === 'open') bar = b('speed', 'fast', `${this.settings.speed}x speed`);
-        if (G.phase === 'night' || G.phase === 'open') strip = BOOTH_IDS.map((k) => `<button class="chip ${G.assign[k] ? 'on' : ''} ${matched(G, k) ? 'match' : ''}" data-look="${k}" aria-label="${BOOTHS[k].name}${G.assign[k] ? ', run by ' + GIRLS[G.assign[k]].name : ', empty'}">${G.assign[k] ? por(G.assign[k]) : '+'}</button>`).join('') + `<button class="chip" data-look="recruit" aria-label="Recruit Tent">${ic('star')}</button>`;
-        $('bar').innerHTML = bar; $('strip').innerHTML = strip; $('party').innerHTML = party; $('strip').hidden = !strip; $('party').hidden = !party;
+        if (G.phase === 'night' || G.phase === 'open') strip = BOOTH_IDS.map((k) => `<button class="chip ${G.assign[k] ? 'on' : ''} ${matched(G, k) ? 'match' : ''}" data-look="${k}" aria-label="${BOOTHS[k].name}${G.assign[k] ? ', run by ' + GIRLS[G.assign[k]].name : ', empty'}">${G.assign[k] ? por(G.assign[k]) : `<canvas data-sprite="booth-${k} v1"></canvas>`}</button>`).join('') + `<button class="chip" data-look="recruit" aria-label="Recruit Tent">${ic('star')}</button>`;
+        $('bar').innerHTML = bar; $('strip').innerHTML = strip; $('party').innerHTML = party; $('strip').hidden = !strip; for (const c of $('strip').querySelectorAll('canvas')) this.portrait(c); $('party').hidden = !party;
         for (const el of $('bar').children) el.addEventListener('click', () => this.go(el.dataset.go));
         for (const el of $('strip').children) el.addEventListener('click', () => { const k = el.dataset.look; this.view.night.look(k === 'recruit' ? RECRUIT_X : boothX(k)); this.audio.ui('click'); if (this.G.phase === 'night') this.go(k === 'recruit' ? 'recruit' : 'booths', k); });
         // an Encore answers the finger going down, not up; Enter and Space still work through click
@@ -159,12 +164,23 @@ export class UI {
         if (show) { $('combo-n').textContent = C.n === 4 ? 'Grand Finale!' : `Spotlight x${C.n}`; $('combo-t').textContent = C.n === 4 ? 'x2.5' : `next +${Math.round((ENCORE.combo[C.n] - 1) * 100)}%`; $('combo').style.setProperty('--v', (left / ENCORE.link).toFixed(3)); $('combo').dataset.n = C.n; }
     }
 
+    /** The lights find a booth: a marker sweeps, a tap stops it. */
+    actPanel(G) {
+        const a = G.phase === 'open' ? G.night.act : null, el = $('act');
+        if (el.hidden === !!a) { el.hidden = !a; if (a) { $('act-face').innerHTML = face(a.girl, 0); $('act-text').textContent = ACTS[a.girl]; el.style.setProperty('--c', GIRLS[a.girl].color); } }
+        if (a) { el.style.setProperty('--m', (sweep(a) * 100).toFixed(1) + '%'); el.style.setProperty('--left', (1 - a.t / SHOW.secs).toFixed(3)); }
+        for (const c of $('strip').children) { const k = c.dataset.look; c.classList.toggle('tip', G.phase === 'open' && k !== 'recruit' && G.night.tips.some((t) => Math.abs(t.x - boothX(k)) < 170)); c.classList.toggle('hot', !!G.night?.hot?.[k] && G.phase === 'open'); c.classList.toggle('shut', k !== 'recruit' && shut(G, k)); }
+    }
+
     /** Before a battle: the stage's rule, and who is coming, wave by wave. */
     camp(G) {
         const on = G.phase === 'day', el = $('camp');
-        el.hidden = !on; if (!on) return;
+        const E = EVENTS[G.show], night = G.phase === 'night' && !G.opened && !!E;
+        el.hidden = !on && !night;
+        if (night) { el.innerHTML = `<div class="rules"><span class="rule">${ic(E.icon)}<span><b>${E.name}</b> ${E.text}</span></span></div>`; return; }
+        if (!on) return;
         const R = rulesOf(G.stage), trait = (k) => { const m = MONS[k]; return m.boss ? 'boss' : m.dive ? 'dives' : m.range > 200 ? 'shoots' : ''; };
-        el.innerHTML = `<div class="rules"><b>Stage ${G.stage}</b>${R.map((r) => `<span class="rule">${ic(RULES[r].icon)}<span><b>${RULES[r].name}</b> ${RULES[r].text}</span></span>`).join('')}</div>
+        el.innerHTML = `<div class="rules"><b>Stage ${G.stage}</b><button class="jobs" data-open="prizes">${ic('gift')} Jobs ${G.tasks.filter((q) => q.n >= TASKS[q.id].need).length}/3</button>${R.map((r) => `<span class="rule">${ic(RULES[r].icon)}<span><b>${RULES[r].name}</b> ${RULES[r].text}</span></span>`).join('')}</div>
             <div class="wv">${waves(G.stage).map((w, i) => `<span class="w"><em>${i + 1}</em>${Object.entries(w.reduce((a, [k, e, t]) => { const id = k + (e ? '!' : '') + (t === 'thief' ? '$' : t === 'behind' ? '<' : ''); a[id] = (a[id] || 0) + 1; return a; }, {})).map(([id, n]) => { const k = id.replace(/[!$<]/g, ''), t = /!/.test(id) ? 'big' : /\$/.test(id) ? 'sack' : /</.test(id) ? 'behind' : trait(k); return `<span class="hd" title="${MONS[k].name}"><canvas data-sprite="${k} idle"></canvas>${n > 1 ? `<b>${n}</b>` : ''}${t ? `<u>${t}</u>` : ''}</span>`; }).join('')}</span>`).join('')}</div>`;
         for (const c of el.querySelectorAll('canvas')) this.portrait(c);
     }
@@ -208,111 +224,50 @@ export class UI {
         sprite(x, k, pose, w / 2, h - (booth ? 3 : 7), Math.min(h * (booth ? .92 : .84), w * (booth ? .95 : .9)));
     }
 
-    draw_roster(G) {
-        const free = G.phase === 'day' || G.phase === 'night', g = this.sel, d = GIRLS[g], o = G.girls[g], P = pool(G);
-        const slot = (i) => { const k = G.squad[i]; return `<button class="slot ${k ? 'full' : ''} ${this.aim === i ? 'aim' : ''}" data-slot="${i}" ${free ? '' : 'disabled'} aria-label="${i < 2 ? 'Front' : 'Back'} place ${i % 2 + 1}: ${k ? GIRLS[k].name : 'empty'}">${k ? por(k) + `<span>${GIRLS[k].name}</span>` : '+'}</button>`; };
-        let prof;
-        if (o) {
-            const s = girlStats(G, g, Math.max(0, G.squad.indexOf(g))), tc = trainCost(G, g), at = G.squad.indexOf(g), m = G.morale[g] || 0;
-            prof = `<div class="prof" style="--c:${d.color}"><div><img class="pic" src="art/por-${g}.webp" alt="${d.name}"><canvas data-sprite="${g} ult"></canvas></div><div>
-                <h3>${d.name} ${stars(o.star)}<small>${d.job} · Level ${o.lv}</small></h3>
-                <div class="xp" style="--v:${o.xp / xpFor(o.lv)}" title="Experience"></div>
-                <p><b>${ic('sun')} ${d.role}</b> · ${d.weapon}</p>
-                <div class="stat"><span>${ic('hp')} ${s.max}</span><span>${ic('fight')} ${Math.round(s.atk)}</span><span>${ic('fast')} ${s.int.toFixed(2)} s</span><span>${ic('burst')} ${Math.round(s.crit * 100)}%</span></div>
-                <p><b>${d.skill}</b> ${d.skillText}</p>
-                <p><b>${ic('moon')} ${BOOTHS[d.booth].name}</b> Her own booth earns double and gives her ${d.morale.text} for the next battle.${m ? ` <span class="tag">Morale ${Math.round(m * 100)}%</span>` : ''}</p>
-                <p class="dim">${o.star < MAX_STAR ? `Copies for the next star: ${o.dup} of ${DUPES[o.star]}` : 'Every star earned!'}</p>
-                <div class="btns"><button class="btn" data-cmd='${JSON.stringify({ t: 'train', girl: g })}' ${free && tc && G.gold >= tc ? '' : 'disabled'}>${tc ? `Rehearse ${ic('gold', 'gold')} ${tc}` : `Level ${trainCap(G)} is the most for now`}</button>
-                ${free ? [0, 1, 2, 3].filter((i) => i !== at).map((i) => ({ i, k: G.squad[i] })).filter(({ i, k }) => (at >= 0 ? true : !k || this.aim === i || !G.squad.includes(null))).slice(0, 4).map(({ i, k }) => `<button class="btn" data-cmd='${JSON.stringify({ t: 'slot', slot: i, girl: g })}'>${i < 2 ? 'Front' : 'Back'} ${i % 2 + 1}${k ? ` <small>swap ${GIRLS[k].name}</small>` : ''}</button>`).join('') : ''}
-                ${free && at >= 0 && G.squad.filter(Boolean).length > 1 ? `<button class="btn" data-cmd='${JSON.stringify({ t: 'slot', slot: at, girl: null })}'>Rest</button>` : ''}</div></div></div>`;
-        } else prof = `<div class="prof"><div><img class="pic" src="art/por-${g}.webp" alt="" style="filter:brightness(.12)"></div><div><h3>???<small>${d.job}</small></h3><p>${P.includes(g) ? 'She might be waiting in the Recruit Tent.' : 'Beat King Jelly and she may come looking for work.'}</p><p><b>${ic('moon')} ${BOOTHS[d.booth].name}</b> stands empty until she arrives.</p></div></div>`;
-        $('roster-body').innerHTML = `<div class="form"><div class="lab">${ic('shield')} Front: takes 12% less damage</div><div class="lab">${ic('arrow')} Back: hits 6% harder</div>${[0, 1, 2, 3].map(slot).join('')}</div>${prof}
-            <h3>Pair moves (${Object.keys(G.pairs).length} of ${Object.keys(PAIRS).length} found)</h3>${Object.entries(PAIRS).map(([k, q]) => `<p class="pair ${G.pairs[k] ? '' : 'dim'}">${G.pairs[k] ? `<b>${q.name}</b> ${q.text}` : '<b>???</b> Two Encores, close together, in the right order.'}</p>`).join('')}
-            <h3>The troupe (${Object.keys(G.girls).length} of ${GIRL_IDS.length})</h3><div class="girls">${GIRL_IDS.map((k) => { const q = G.girls[k]; return `<button class="gc ${q ? '' : 'no'} ${k === g ? 'sel' : ''}" data-sel="${k}" aria-label="${q ? GIRLS[k].name : 'Someone you have not met'}">${por(k)}${q ? `<em>Lv ${q.lv}</em>` : ''}<span>${q ? `${GIRLS[k].name}<br>${stars(q.star)}` : '???'}</span></button>`; }).join('')}</div>`;
-    }
-
-    draw_booths(G) {
-        const night = G.phase === 'night', owned = Object.keys(G.girls), at = (g) => BOOTH_IDS.find((b) => G.assign[b] === g);
-        $('booths-body').innerHTML = `<p>${G.assign.stage ? '' : 'Without a Main Stage act, the crowd stays small. '}Expect about <b>${expected(G)}</b> guests tonight.</p>
-            <button class="btn primary" data-cmd='{"t":"auto"}' ${night ? '' : 'disabled'}>Everyone to her own booth</button>
-            ${BOOTH_IDS.map((b) => {
-                const d = BOOTHS[b], lv = G.booths[b], g = G.assign[b], r = rate(G, b), k = upgradeCost(G, b), can = k && night && G.gold >= k.gold && G.cloth >= k.cloth && G.tickets >= k.tickets;
-                return `<section class="bh ${g ? 'lit' : ''}" id="bh-${b}"><canvas data-sprite="booth-${b} ${lv >= 3 ? 'v2' : 'v1'}"></canvas><div><h3>${d.name} <span class="dim">Lv ${lv}</span></h3><p>${d.text}</p>
-                <p>${g ? `${r.synergy ? '<span class="tag">Her own booth: x2 and morale</span>' : '<span class="tag off">Standing in</span>'}${r.stage ? ' <span class="tag">Next to the stage +20%</span>' : ''} about <b>${r.gold.toFixed(r.gold < 10 ? 1 : 0)}</b> gold a visit` : '<span class="tag off">Closed: nobody works here</span>'}</p></div>
-                <div class="staff">${owned.map((q) => `<button class="wk ${q === d.girl ? 'hers' : ''} ${q === g ? 'on' : ''} ${at(q) ? 'busy' : ''}" data-cmd='${JSON.stringify({ t: 'assign', booth: b, girl: q === g ? null : q })}' ${night ? '' : 'disabled'} aria-label="${q === g ? 'Send ' + GIRLS[q].name + ' home' : 'Put ' + GIRLS[q].name + ' here'}${q === d.girl ? ' (her own booth)' : ''}">${por(q)}</button>`).join('')}</div>
-                <div class="up">${k ? `<button class="btn" data-cmd='${JSON.stringify({ t: 'upgrade', booth: b })}' ${can ? '' : 'disabled'}>Upgrade to ${lv + 1}${lv + 1 === 3 ? ' ' + ic('crown') : ''}</button> ${cost(G, k)}` : '<span class="tag">Top level!</span>'}</div></section>`;
-            }).join('')}`;
-    }
-
-    draw_recruit(G) {
-        const dc = draftCost(G), D = G.draft;
-        $('recruit-x').hidden = !!D;
-        if (!D) this.eye = null;
-        const what = (g) => { const d = GIRLS[g], o = G.girls[g], need = !o && fills(G, g); return { d, o, need: need ? `<span class="need">${need.text}</span>` : '', tag: !o ? 'New!' : o.star >= MAX_STAR ? 'Keepsake: 120 gold' : `Copy ${o.dup + 1} of ${DUPES[o.star]} for ${'★'.repeat(o.star + 1)}` }; };
-        if (D && this.eye !== null) {                                    // one card, up close: a slip of the finger never costs a draft
-            const g = D.cards[this.eye], { d, o, need, tag } = what(g);
-            $('recruit-body').innerHTML = `<div class="closeup" style="--c:${d.color}">${por(g, d.name)}<div><h3>${d.name}<small>${d.job} · ${d.role}</small></h3><em class="${o ? 'dup' : ''}">${tag}</em>${need}
-                <p><b>${ic('sun')} ${d.skill}</b> ${d.skillText}</p><p><b>${ic('moon')} ${BOOTHS[d.booth].name}</b> ${BOOTHS[d.booth].text}</p><p>Her own booth gives her ${d.morale.text} for the next battle.</p></div></div>
-                <div class="offer"><button class="btn" data-eye="-">Look at the others</button><button class="btn primary" data-cmd='${JSON.stringify({ t: 'pick', i: this.eye })}'>Choose ${d.name}</button></div>`;
-            return;
-        }
-        $('recruit-body').innerHTML = D ? `<p class="plate">Three performers step into the light. Tap one to meet her.</p><div class="cards">${D.cards.map((g, i) => {
-            const { d, o, need, tag } = what(g);
-            return `<button class="card" data-eye="${i}" data-girl="${g}" style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span class="does">${d.short}</span><span class="more">${ic('moon')} ${BOOTHS[d.booth].name}</span>${need}<em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
-            <div class="offer"><button class="btn" data-cmd='{"t":"reroll"}' ${G.tickets >= COST.reroll ? '' : 'disabled'}>Three others ${ic('ticket', 'tickets')} ${COST.reroll}</button></div>`
-            : `<div class="stagebox"><p>${this.news || 'Who will step into the light tonight?'}</p></div><div class="offer">
-            <button class="btn primary" data-cmd='{"t":"draft","star":true}' ${G.star >= COST.star ? '' : 'disabled'}>${ic('star4', 'Starlight')} ${COST.star} Starlight draft<small>always someone new, while there is anyone new</small></button>
-            <button class="btn" data-cmd='{"t":"draft"}' ${G.gold >= dc ? '' : 'disabled'}>${ic('gold', 'gold')} ${dc} Gold draft<small>costs more each time tonight</small></button></div>`;
-    }
-
-    draw_prizes(G) {
-        $('prizes-body').innerHTML = Object.entries(TREATS).map(([id, t]) => `<div class="treat"><span aria-hidden="true">${ic(t.icon)}</span><div><b>${t.name}</b><p>${t.text}</p></div><button class="btn" data-cmd='${JSON.stringify({ t: 'treat', id })}' ${!G.treats[id] && G.tickets >= t.cost ? '' : 'disabled'}>${G.treats[id] ? 'Packed!' : `${ic('ticket', 'tickets')} ${t.cost}`}</button></div>`).join('');
-    }
-
-    draw_guide(G) {
-        const met = new Set(); for (let s = 1; s <= Math.min(STAGES, G.stage); s++) waves(s).flat().forEach(([k]) => met.add(k));
-        $('guide-body').innerHTML = AREAS.map((a) => `<h3>${a.name}</h3><div class="mons">${[...a.mobs, a.boss].map((k) => { const m = MONS[k], y = met.has(k); return `<div class="mon ${y ? '' : 'no'}"><canvas data-sprite="${k} ${m.boss ? 'hit' : 'idle'}"></canvas><b>${y ? m.name : '???'}</b><p>${y ? m.text : 'Not met yet.'}</p></div>`; }).join('')}</div>`).join('');
-    }
-
-    draw_result(G) {
-        const r = G.result; if (!r) return;
-        const tot = Math.max(1, ...Object.values(r.hurt)), loot = [['gold', r.gold], ['ticket', r.tickets], ['star4', r.star], ['cloth', r.cloth]].filter(([, n]) => n);
-        $('result-body').innerHTML = `<h2 class="banner">${r.gala ? ic('crown') + ' The Grand Gala!' : r.won ? (r.boss ? ic('crown') + ' Boss beaten!' : ic('popper') + ' Stage cleared!') : 'Knocked off the road'}</h2>
-            <p>${r.gala ? 'The Duke has given up, and bought a season ticket. The Twilight Midway is the greatest show in the land! The road goes on for as long as you like.' : r.won ? `Stage ${r.stage} is safe. ${r.boss && r.stage < STAGES ? 'A new land lies ahead.' : 'The lamps are being lit.'}` : 'Nobody is hurt, only grumpy. Morale from the booths, a treat or a rehearsal will help. The stage will wait.'}</p>
-            <div class="loot">${loot.map(([n, v]) => `<span>${ic(n)} +${v}</span>`).join('')}</div>
-            ${r.cart ? '<p>The candy cart made it through: 5 tickets and 3 materials more.</p>' : ''}
-            ${Object.entries(r.hurt).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<div class="mvp">${por(g)}<span>${GIRLS[g].name}</span><div class="xp" style="--v:${n / tot}"></div><b>${fmt(n)}</b></div>`).join('')}
-            <p>${r.up.length ? `Level up: <b>${r.up.map((g) => `${GIRLS[g].name} (${G.girls[g].lv})`).join(', ')}</b>` : `Everyone learned something: +${r.xp} experience.`}</p>
-            <div class="sheet-foot"><button class="btn primary" id="btn-dusk">${ic('tent')} On to the carnival</button></div>`;
-        $('btn-dusk').onclick = () => this.go('dusk');
-    }
-    draw_summary(G) {
-        const N = G.night; if (!N) return;
-        const best = Object.entries(N.by).sort((a, b) => b[1] - a[1])[0], joy = N.served ? N.moodSum / N.served : 0;
-        $('summary-body').innerHTML = `<h2 class="banner">${ic('tent')} Lights out!</h2><p>${N.served} guests, ${N.visits} visits, and the crowd went home ${joy > 88 ? 'singing' : joy > 74 ? 'smiling' : 'content'}.</p>
-            <div class="loot"><span>${ic('gold')} +${N.gold}</span><span>${ic('ticket')} +${N.tickets}</span>${N.star ? `<span>${ic('star4')} +${N.star}</span>` : ''}</div>
-            ${best ? `<p>Best booth: <b>${BOOTHS[best[0]].name}</b> with ${best[1]} gold.${N.tipGold ? ` You caught ${N.tipGold} gold in tips.` : ''}</p>` : ''}
-            <p>${Object.keys(G.morale).length ? `Morale for tomorrow: ${Object.keys(G.morale).map((g) => `<span class="tag">${GIRLS[g].name} ${GIRLS[g].morale.text}</span>`).join(' ')}` : 'Nobody worked her own booth, so there is no morale for tomorrow.'}</p>
-            <div class="sheet-foot"><button class="btn primary" data-close>Count the takings</button></div>`;
-    }
-
     // ------------------------------------------------------------------ news from the sim
+    /** A word over somebody's head, at most one every six seconds. */
+    bark(g, what, sure) { const now = performance.now(); if (!BARKS[g] || (!sure && now < this.barkT)) return; this.barkT = now + 6000; this.view.battle.say(g, BARKS[g][what]); }
     onEvents(G, events) {
+        const mates = () => G.battle?.units.filter((u) => u.side === 0 && u.slot >= 0 && u.hp > 0) || [], any = () => { const m = mates(); return m[Math.random() * m.length | 0]?.kind; };
         for (const e of events) {
-            const n = e.girl && GIRLS[e.girl]?.name;
             if (e.type === 'result') this.open('result');
             else if (e.type === 'closed') this.open('summary');
-            else if (e.type === 'joined') { this.news = `<b>${n}</b> joins the troupe! “${GIRLS[e.girl].line}”`; this.sel = e.girl; this.toast(`${n} joins the troupe!`); }
-            else if (e.type === 'starup') { this.news = `${n} is now ${'★'.repeat(e.star)}!`; this.toast(`${n} earned a star: ${'★'.repeat(e.star)}`); }
-            else if (e.type === 'copy') { this.news = `Another ${n}. ${e.need - e.dup} more for her next star.`; }
-            else if (e.type === 'keepsake') this.news = `${n} leaves a keepsake worth ${e.gold} gold.`;
+            else if (['joined', 'starup', 'copy', 'keepsake'].includes(e.type)) { if (e.type === 'joined') this.sel = e.girl; this.eye = null; this.reveal(G, e); }
             else if (e.type === 'wave' && e.elite) this.toast(`Big ${e.name}!`);
             else if (e.type === 'caught') this.toast(`Caught the thief! +${e.n} gold`);
             else if (e.type === 'fled') this.toast('The thief got away with the sack.');
             else if (e.type === 'ult' && e.pair && G.pairs[e.pair] === 1) this.toast(`New pair move: ${PAIRS[e.pair].name}!`);
+            else if (e.type === 'ko' && e.side === 0 && GIRLS[e.kind]) this.bark(any(), 'fall', true);
+            else if (e.type === 'ko' && e.side === 1 && Math.random() < .3) this.bark(any(), 'ko');
+            else if (e.type === 'enter') this.bark(any(), 'boss', true);
+            else if (e.type === 'won') this.bark(any(), 'win', true);
+            else if (e.type === 'task') this.toast(`Job done: ${TASKS[e.id].text}`);
+            else if (e.type === 'bond') this.toast(`${GIRLS[e.girl].name} and you: friendship ${e.rank}!`);
+            else if (e.type === 'bought') this.toast(`${PROPS[e.prop].name} is yours. Give it to someone in Squad.`);
+            else if (e.type === 'relic') this.toast(`${RELICS[e.id].name}: ${RELICS[e.id].text}.`);
+            else if (e.type === 'acted') this.toast(e.missed ? `${GIRLS[e.girl].name} waited for you...` : `${SHOW.word[e.q]}${e.q ? ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while` : ''}`);
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);
-            else if (e.type === 'dawn' || e.type === 'dusk') this.news = '';
         }
-        if (events.some((e) => ['joined', 'starup', 'copy', 'keepsake'].includes(e.type))) this.paint();
+    }
+
+    /** Drag a portrait onto a place, or one place onto another. */
+    drag() {
+        const G = this.G; if (G.phase !== 'day' && G.phase !== 'night') return;
+        for (const el of $('roster-body').querySelectorAll('.gc:not(.no), .slot.full')) el.addEventListener('pointerdown', (e) => {
+            const girl = el.dataset.sel || G.squad[+el.dataset.slot], x0 = e.clientX, y0 = e.clientY; let ghost = null;
+            const move = (q) => {
+                if (!ghost) { const dx = Math.abs(q.clientX - x0), dy = Math.abs(q.clientY - y0); if (Math.max(dx, dy) < 9) return; if (q.pointerType === 'touch' && dy > dx && el.dataset.sel) return end(); ghost = document.createElement('i'); ghost.className = 'ghost'; ghost.innerHTML = por(girl); document.body.append(ghost); el.setPointerCapture?.(q.pointerId); }
+                ghost.style.transform = `translate(${q.clientX - 34}px, ${q.clientY - 40}px)`;
+            };
+            const end = (q) => {
+                el.removeEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) el.removeEventListener(n, end);
+                if (!ghost) return; ghost.remove();
+                el.addEventListener('click', (c) => { c.stopImmediatePropagation(); c.preventDefault(); }, { capture: true, once: true });
+                const to = q?.type === 'pointerup' && document.elementsFromPoint(q.clientX, q.clientY).map((n) => n.closest?.('.slot')).find(Boolean);
+                if (to) { this.sel = girl; this.aim = -1; setTimeout(() => this.send({ t: 'slot', slot: +to.dataset.slot, girl }), 0); }
+            };
+            el.addEventListener('pointermove', move); for (const n of ['pointerup', 'pointercancel']) el.addEventListener(n, end);
+        });
     }
 }
+Object.assign(UI.prototype, Sheets, Shows);

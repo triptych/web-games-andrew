@@ -64,9 +64,11 @@ Lands: Breezy Meadow (King Jelly), Toadstool Forest (Old Man Toadstool), Clockwo
 |---|---|
 | `js/sim/data.js` | Girls, booths, monsters, lands, waves |
 | `js/sim/battle.js`, `carnival.js`, `game.js` | The day, the night, and every decision through `act(G, command)`. Pure; one integer of random state lives in `G` |
+| `js/sim/troupe.js` | Tags, talents, props, friendship, relics and jobs |
 | `js/sim/bot.js` | Plays the whole game through `act` |
 | `js/view/` | `assets.js` and `atlas.js` (painted sheets), `battle.js`, `night.js`, `fx.js`, `view.js` |
-| `js/ui.js` | The deck, the sheets, Bella's tips |
+| `js/ui.js`, `sheets.js`, `shows.js`, `bits.js` | The deck, boss bar and tips; the sheets; scenes, the recruit spotlight and the Gala; shared bits of HTML |
+| `js/story.js` | Every word that is spoken |
 | `js/voices.js` | Where each loop and each spoken line starts (written by `dev/audio/make.py`) |
 | `js/trailer.js` | The opening film: loads on demand, captions, Skip |
 | `js/main.js`, `input.js`, `audio.js`, `save.js` | Loop, input, sound, guarded storage |
@@ -77,7 +79,7 @@ The brief first asked for one HTML file with everything drawn in code. It was ch
 
 ## Balance
 
-From `simtest.mjs` (six seeds, or three): good play reaches the Gala around day 20 and loses a battle or none on the way. On Auto it takes until about day 32, with a dozen losses. Mismatching every booth gets to stage 19 in 45 days, and never opening the carnival to stage 10.
+From `simtest.mjs` (six seeds, or three): good play reaches the Gala around day 21 and loses a battle or none on the way; on Auto around day 23 to 27, with a few losses. Mismatching every booth takes until about day 35, and never opening the carnival gets to stage 14 in 45 days. The endless road stops a good player around stage 40, on day 40 to 48.
 
 Tapping at once must not be as good as choosing the moment. At equal levels against the Duke, saving Encores for his wind-up won 88% of battles, tapping at once 63%, Auto 6% (16 seeds, before the last change to boss health). Three things made that true: bars that fill about half as fast, skills that hit harder for it, and a guard that only a break takes down.
 
@@ -87,6 +89,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 - Frame rate and sound on real phones.
 
 ## Changelog
+
+### v1.5.0 (2026-12-31)
+- Tags, talents, props, friendships, relics, jobs; nightly events, wishes, booth acts, tiredness; 47 scenes, barks, the recruit spotlight and the Gala; new squad, booth, prize and result sheets; backdrops walked once instead of mirrored.
 
 ### v1.4.0 (2026-12-31)
 - Recorded music and voices with the synth as a fallback; hurt and dizzy poses, knockback, weapon sounds, slow motion; painted icons; a murmur that follows the crowd.

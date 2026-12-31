@@ -101,10 +101,16 @@ export const AREAS = [
 
 /** Prize Counter: tickets for a treat that lasts one battle. */
 export const TREATS = {
-    apple: { name: 'Caramel Apples', cost: 8, text: '+15% attack for the squad in the next battle.', icon: 'apple' },
-    lemon: { name: 'Fizzy Lemonade', cost: 8, text: 'Everyone starts the next battle with half a mana bar.', icon: 'lemon' },
-    ribbon: { name: 'Lucky Ribbon', cost: 12, text: '+50% gold from the next battle you win.', icon: 'rosette' },
+    apple: { name: 'Caramel Apples', text: '+15% attack for the squad in the next battle.', icon: 'apple' },
+    lemon: { name: 'Fizzy Lemonade', text: 'Everyone starts the next battle with half a mana bar.', icon: 'lemon' },
+    ribbon: { name: 'Lucky Ribbon', text: '+50% gold from the next battle you win.', icon: 'rosette' },
+    pie: { name: 'Custard Pies', text: 'Every wave starts with a pie: foes come in slowed and a little hurt.', icon: 'pie' },
+    cocoa: { name: 'Hot Cocoa', text: 'The squad heals twice as much between waves.', icon: 'hp' },
+    whistle: { name: 'Bella\'s Spare Whistle', text: 'Break bars fill 40% faster in the next battle.', icon: 'note' },
+    sparkler: { name: 'Sparklers', text: 'Encore combos hold for twice as long.', icon: 'burst' },
 };
+/** The first treat for a battle is cheap, the next ones less so. */
+export const treatCost = (G) => 8 + 6 * Object.keys(G.treats).length;
 
 export const areaOf = (stage) => Math.floor((stage - 1) / 5) % AREAS.length;
 
@@ -150,3 +156,22 @@ export const PAIRS = {
     pie: { by: ['pip', null], name: 'Pie in the Face', text: 'Pip, then anyone: a confused crowd takes 30% more.' },
 };
 export const pairOf = (a, b) => Object.keys(PAIRS).find((k) => PAIRS[k].by[0] === a && a !== b && (PAIRS[k].by[1] === b || !PAIRS[k].by[1]));
+
+/** What is special about tonight. Each gives something and takes something, so the usual staffing is not always the best. */
+export const EVENTS = {
+    moon: { name: 'Full Moon', icon: 'moon', text: 'The Tarot tent pays three times over. The lion is asleep: the Show Ring stays shut.', pay: { tarot: 3 }, shut: ['ring'] },
+    rich: { name: 'Rich Visitors', icon: 'gold', text: 'They win twice as often at the Wheel, and spend 40% more everywhere. They arrive in a bad mood.', pay: { all: 1.4 }, luck: true, mood: 25 },
+    kids: { name: 'Children\'s Night', icon: 'floss', text: 'Cotton candy and the lion pay double. Nobody here is allowed near the Wheel.', pay: { candy: 2, ring: 2 }, shut: ['wheel'] },
+    judge: { name: 'The Inspector', icon: 'book', text: 'Send the crowd home at 85% mood or better and he hands over 15 tickets. He pays for nothing himself, so gold is down 20%.', pay: { all: .8 }, goal: 85 },
+    rain: { name: 'A Little Rain', icon: 'star4', text: 'A third of the crowd stays home. Those who come are grateful: twice as many tips.', crowd: .67, tips: 2 },
+    parade: { name: 'Parade Day', icon: 'popper', text: 'Half as many guests again, all of them tired and grumpy.', crowd: 1.5, mood: 30 },
+    swap: { name: 'Understudies\' Night', icon: 'squad', text: 'Everyone wants to see something new: girls away from their own booth earn double, girls at their own booth nothing extra.', swap: true },
+    fuse: { name: 'Blown Fuse', icon: 'key', text: 'There is only power for four booths. Each of them pays half as much again.', pay: { all: 1.5 }, limit: 4 },
+    critics: { name: 'The Critics', icon: 'crown', text: 'A Great or Perfect act counts double tonight. A missed one costs the crowd its mood.', acts: 2 },
+    market: { name: 'Night Market', icon: 'gift', text: 'Guests pay in kind: tickets and materials instead of half the gold.', pay: { all: .5 }, kind: true },
+};
+/** Nothing special on the first two nights; after that something always is, and never the same twice running. */
+export function eventFor(day, last) { if (day < 3) return null; const K = Object.keys(EVENTS), i = (day * 7 + Math.floor(day / 3)) % K.length; return K[i] === last ? K[(i + 3) % K.length] : K[i]; }
+
+/** The one-tap act each girl does when the lights find her booth. */
+export const ACTS = { bella: 'Hit the high note!', sylvie: 'Loose the arrow!', mimi: 'Jump, now!', pip: 'Throw the pie!', luna: 'Turn the card!', roxy: 'Stop the wheel!', choco: 'Pull the lever!' };

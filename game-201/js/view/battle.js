@@ -4,9 +4,10 @@ import { LANE } from '../config.js';
 import { MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
 import { img, sprite, icon, frame } from './assets.js';
 import { CONFETTI } from './fx.js';
+import { glow } from './night.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-export const sizeOf = (u) => (u.side === 0 ? (u.kind === 'cub' ? 92 : u.kind === 'cart' ? 150 : 152) : MONS[u.kind].size * (u.elite ? 1.45 : 1) * (u.scale || 1));
+export const sizeOf = (u) => (u.side === 0 ? (u.kind === 'cub' ? (u.small ? 68 : 92) : u.kind === 'cart' ? 150 : 152) : MONS[u.kind].size * (u.elite ? 1.45 : 1) * (u.scale || 1));
 
 /** A wide painting tiled for ever, every other copy mirrored so the seams meet. */
 export function tileBg(ctx, name, x, y, w, h, W) {
@@ -24,7 +25,7 @@ const IMPACT = { bella: 'burst', sylvie: 'burst', mimi: 'boom', cub: 'boom', pip
 
 export class BattleView {
     constructor(fx) { this.fx = fx; this.cam = { x: 0, w: 1100 }; this.vis = {}; this.dice = []; this.cut = null; this.scroll = 0; }
-    reset() { this.vis = {}; this.dice = []; this.cut = null; this.snap = true; }
+    reset() { this.vis = {}; this.dice = []; this.cut = null; this.words = null; this.snap = true; }
 
     onEvent(e, B) {
         const fx = this.fx, v = this.vis[e.id];
@@ -122,7 +123,11 @@ export class BattleView {
         // the painting: its track (about three quarters down) lies under the squad's feet
         const bh = Math.max(H * 1.04, (H - ground) / .25), bw = bh * 1900 / 806, by = clamp(ground - bh * .76, H - bh, 0);
         this.scroll += ((B ? B.scroll : 0) - this.scroll) * Math.min(1, dt * 12);
-        tileBg(ctx, 'bg-' + area.id, -(this.cam.x * s * .35 + this.scroll * s * .9 + bw * .2) + ox * .5, by + oy * .5, bw, bh, W);
+        // One walk crosses the painting once, so its mirrored neighbour (and the twin windmills) stays out of sight. Every other stage walks it the other way round.
+        const all = B ? 150 * (1.4 + 2.4 * (B.list.length - 1)) : 1, room = Math.max(0, bw - W - 24), go = clamp(this.scroll / all, 0, 1), flip = stage % 2 === 0, off = 12 + room * (.06 + .88 * go) + clamp(this.cam.x * s * .1, -10, 10);
+        ctx.save(); if (flip) { ctx.translate(W, 0); ctx.scale(-1, 1); }
+        tileBg(ctx, 'bg-' + area.id, -(flip ? room + 24 - off : off) + ox * .5, by + oy * .5, bw, bh, W); ctx.restore();
+        if (stage > 20) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(40,16,96,.62)'); g.addColorStop(.6, 'rgba(120,40,110,.4)'); g.addColorStop(1, 'rgba(255,120,60,.22)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { const x = ((i * .137 + time * .006 * (1 + i % 3)) % 1.1 - .05) * W, y = top + free * (.08 + .3 * ((i * .37) % 1)) + Math.sin(time + i) * 6; glow(ctx, x, y, 34, '#ffb04a', .5); ctx.fillStyle = '#ffd08a'; ctx.beginPath(); ctx.roundRect(x - 5, y - 7, 10, 14, 4); ctx.fill(); } }        // the endless road is walked at dusk
 
         for (const z of B?.zones || []) this.cloud(ctx, z, P, time);
         this.fx.draw(ctx, P, true);
@@ -133,7 +138,19 @@ export class BattleView {
         this.allBars(ctx, top);
         this.hoops(ctx, P, dt); this.roll(ctx, P, dt);
         this.fx.draw(ctx, P);
+        this.bubble(ctx, units, P, dt, box);
         if (this.cut) this.cutIn(ctx, dt, box);
+    }
+
+    /** A bubble over somebody's head. */
+    say(kind, str) { this.words = { kind, str, t: 0 }; }
+    bubble(ctx, units, P, dt, box) {
+        const w = this.words; if (!w) return; w.t += dt; if (w.t > 2.6) { this.words = null; return; }
+        const u = units.find((q) => q.kind === w.kind), v = u && this.vis[u.id]; if (!v) return;
+        const [x, y, s] = P(v.x, u.y, v.h * 1.28), z = Math.max(14, 17 * s), k = Math.min(1, w.t * 8) * Math.min(1, (2.6 - w.t) * 5);
+        ctx.save(); ctx.globalAlpha = k; ctx.font = `600 ${z}px Fredoka, system-ui, sans-serif`; const tw = ctx.measureText(w.str).width + z * 1.6, h = z * 2, l = clamp(x - tw / 2, 8, box.W - tw - 8), t = Math.max(box.top + 6, y - h);
+        ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3a1a46'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(l, t, tw, h, z); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 8, t + h - 2); ctx.lineTo(x, t + h + 11); ctx.lineTo(x + 8, t + h - 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 8, t + h); ctx.lineTo(x, t + h + 11); ctx.lineTo(x + 8, t + h); ctx.stroke();
+        ctx.fillStyle = '#3b1f3f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(w.str, l + tw / 2, t + h / 2 + 1); ctx.restore();
     }
 
     /** Before a battle: the squad at their places, and tonight's trouble waiting opposite. */

@@ -3,7 +3,9 @@
 import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, pairOf } from './data.js';
 import { act, upgradeCost, draftCost, trainCost } from './game.js';
 import { COST } from '../config.js';
+import { TALENTS, PROPS, onSale, worn } from './troupe.js';
 import { girlStats } from './battle.js';
+import { sweep, shut, tonight } from './carnival.js';
 
 /** style: tap encores (hold them for a combo or a boss's wind-up; `mash` taps at once; without `tap` they go off by themselves) and tips; match booths to girls; run the carnival; spend */
 export const makeBot = (o = {}) => ({ tap: true, match: true, carnival: true, spend: true, ...o });
@@ -17,10 +19,16 @@ function bestSquad(G) {
 
 /** One decision, called between steps. */
 export function botAct(G, bot) {
+    if (G.offer) { act(G, { t: 'relic', id: G.offer[0] }); return; }
+    if ((G.phase === 'day' || G.phase === 'night') && !G.draft && bot.spend) {
+        for (const g in G.girls) for (const k of [2, 3]) if (G.girls[g].star >= k && !G.girls[g].tal?.[k]) act(G, { t: 'talent', girl: g, tier: k, id: TALENTS[g][k][0][0] });
+        for (const p in G.props) if (!G.props[p]) { const who = G.squad.find((g) => g && !worn(G, g).some((q) => PROPS[q].slot === PROPS[p].slot)); if (who) act(G, { t: 'equip', prop: p, girl: who }); }
+    }
     if (G.phase === 'day') {
         const want = bestSquad(G);
         want.forEach((g, i) => { if (g && G.squad[i] !== g) act(G, { t: 'slot', slot: i, girl: g }); });
-        if (bot.spend && G.tickets >= 30) act(G, { t: 'treat', id: G.tickets > 45 ? 'apple' : 'lemon' });
+        if (bot.spend) { const p = onSale(G).find((q) => G.tickets >= PROPS[q].cost + 8); if (p) act(G, { t: 'buy', prop: p }); }
+        if (bot.spend && G.tickets >= 20) act(G, { t: 'treat', id: G.stage % 5 === 0 ? 'whistle' : 'apple' });
         act(G, { t: 'fight' });
     } else if (G.phase === 'battle') {
         if (G.auto === !!bot.tap) act(G, { t: 'auto-encore', on: !bot.tap });
@@ -35,7 +43,12 @@ export function botAct(G, bot) {
             act(G, { t: 'encore', girl: (follow || first).kind });
         }
     } else if (G.phase === 'result') act(G, { t: 'dusk' });
-    else if (G.phase === 'open') { if (bot.tap && G.night.tips.length) act(G, { t: 'tip', id: G.night.tips[0].id }); }
+    else if (G.phase === 'open') {
+        if (!bot.tap) return;
+        const N = G.night; if (N.tips.length) act(G, { t: 'tip', id: N.tips[0].id });
+        const w = N.guests.find((g) => g.wish); if (w) act(G, { t: 'wish', id: w.id });
+        if (N.act && N.act.t > .5 && Math.abs(sweep(N.act) - .5) < .1) act(G, { t: 'act' });
+    }
     else if (G.phase === 'night') {
         if (G.draft) {
             const c = G.draft.cards, fresh = c.findIndex((g) => !G.girls[g]);
@@ -48,12 +61,14 @@ export function botAct(G, bot) {
             const ups = BOOTH_IDS.filter((b) => G.girls[BOOTHS[b].girl]).map((b) => [b, upgradeCost(G, b)]).filter(([, k]) => k).sort((a, b) => a[1].gold - b[1].gold);
             for (const [b] of ups) if (act(G, { t: 'upgrade', booth: b })) return;
             if (need && G.drafts < 1 && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }
+            if (G.tickets > 50 && G.cloth < 6) act(G, { t: 'trade' });
             const low = G.squad.filter(Boolean).map((g) => [g, trainCost(G, g)]).filter(([, k]) => k && k <= G.gold).sort((a, b) => a[1] - b[1])[0];
             if (low) { act(G, { t: 'train', girl: low[0] }); return; }
             if (need && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }
         }
         if (bot.carnival && !G.opened) {
-            if (bot.match) act(G, { t: 'auto' });
+            if (bot.match && tonight(G).swap) { for (const b of BOOTH_IDS) act(G, { t: 'assign', booth: b, girl: null }); const g = Object.keys(G.girls); BOOTH_IDS.forEach((b, i) => { const q = g[i]; if (q && BOOTHS[b].girl !== q) act(G, { t: 'assign', booth: b, girl: q }); }); }
+            else if (bot.match) act(G, { t: 'auto' });
             else { const g = Object.keys(G.girls); BOOTH_IDS.forEach((b, i) => { const q = g[i % g.length]; if (i < g.length && BOOTHS[b].girl !== q) act(G, { t: 'assign', booth: b, girl: q }); }); }
             if (act(G, { t: 'open' })) return;
         }

@@ -1,12 +1,13 @@
 /**
  * simtest.mjs: headless checks of Twilight Midway's simulation. No browser.
  *
- *   node game-201/dev/simtest.mjs            ONLY=purity,data,rules,skills,night,determinism,bot   SEEDS=6   VERBOSE=1
+ *   node game-201/dev/simtest.mjs            ONLY=purity,data,rules,skills,troupe,night,determinism,bot   SEEDS=6   VERBOSE=1
  *
  * purity       js/sim, js/rng.js and js/config.js never touch the DOM, storage, Math.random or the clock
  * data         every girl, booth, monster and land is complete, and has its painted sheet with every pose it needs
  * rules        squad, phases, rewards, drafts, stars, upgrades, treats, morale; nothing can be bought twice or for free
  * skills       each of the seven ultimates does what its card says, and an Encore is worth 20% more
+ * troupe       tags, talents, props, friendship, tiredness, jobs, relics, scenes
  * night        guests come, pay and leave; matching doubles the takings; the stage lifts its neighbours
  * determinism  same seed, same game; a save in the middle of a battle or a carnival plays on identically
  * bot          whole campaigns with per-step invariants; the balance table; playing well beats playing badly
@@ -25,6 +26,7 @@ const Ba = await import('../js/sim/battle.js');
 const Ca = await import('../js/sim/carnival.js');
 const Bt = await import('../js/sim/bot.js');
 const { VOICES } = await import('../js/voices.js');
+const Tr = await import('../js/sim/troupe.js'), St = await import('../js/story.js');
 const { ATLAS } = await import('../js/view/atlas.js');
 
 let fails = 0, checks = 0;
@@ -112,7 +114,7 @@ if (want('rules')) {
     act(L, { t: 'fight' }); run(L, 300, () => L.phase === 'result');
     ok(!L.result.won && L.stage === 20 && L.result.gold > 0, 'a lost battle still pays a little, and the stage waits');
     ok(!Object.keys(L.morale).length && !Object.keys(L.treats).length, 'morale and treats last one battle');
-    const E = all(Gm.newGame(4), 3, 45); E.stage = 20; E.best = 19; E.auto = true; E.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(E, { t: 'fight' }); run(E, 300, () => E.phase === 'result');
+    const E = all(Gm.newGame(4), 3, 60); E.stage = 20; E.best = 19; E.auto = true; E.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(E, { t: 'fight' }); run(E, 300, () => E.phase === 'result');
     ok(E.result.won && E.gala && E.result.gala && E.stage === 21, 'beating the Duke brings the Grand Gala, and the road goes on');
 }
 
@@ -153,6 +155,26 @@ if (want('skills')) {
 }
 
 /** The choices in an Encore: waiting, doubling, chaining, pairs, and a boss to break. */
+function troupe() {
+    const T = Tr;
+    ok(D.GIRL_IDS.every((g) => T.tagsOf(g).length >= 1 && [2, 3].every((k) => T.TALENTS[g][k].length === 2)), 'every girl has a tag and four talents');
+    { const G = all(Gm.newGame(1), 3, 5); G.squad = ['bella', 'mimi', 'luna', 'sylvie']; const a = Ba.girlStats(G, 'bella', 0).max; G.squad = ['bella', null, null, 'sylvie']; ok(a / Ba.girlStats(G, 'bella', 0).max > 1.19, 'three Headliners are 20% healthier'); }
+    { const G = all(Gm.newGame(1), 2, 5); ok(act(G, { t: 'talent', girl: 'pip', tier: 2, id: 'pie' }) && G.tickets === 4, 'the first choice of an act is free'); ok(!act(G, { t: 'talent', girl: 'pip', tier: 3, id: 'blur' }), 'the second needs three stars'); ok(!act(G, { t: 'talent', girl: 'pip', tier: 2, id: 'glue' }), 'a change of mind costs tickets'); G.tickets = 10; ok(act(G, { t: 'talent', girl: 'pip', tier: 2, id: 'glue' }) && G.tickets === 0, 'ten of them'); }
+    { const G = all(Gm.newGame(1)); G.props = { feather: null, tophat: null, stick: null }; const c = Ba.girlStats(G, 'roxy', 2).crit; ok(act(G, { t: 'equip', prop: 'feather', girl: 'roxy' }) && Math.abs(Ba.girlStats(G, 'roxy', 2).crit - c - .07) < 1e-9, 'a feather helps'); act(G, { t: 'equip', prop: 'tophat', girl: 'roxy' }); ok(G.props.feather === null && G.props.tophat === 'roxy', 'one hat at a time'); ok(!act(G, { t: 'equip', prop: 'comet', girl: 'roxy' }), 'nothing you do not have'); G.tickets = 99; const s = T.onSale(G); ok(s.length === 2 && act(G, { t: 'buy', prop: s[0] }) && !act(G, { t: 'buy', prop: s[1] }), 'one prop a day'); }
+    { const G = all(Gm.newGame(1)); G.tickets = 99; const c0 = D.treatCost(G); act(G, { t: 'treat', id: 'apple' }); ok(D.treatCost(G) > c0, 'a second treat costs more'); }
+    { const G = all(Gm.newGame(2), 1, 1); for (const g of ['bella', 'mimi', 'sylvie', 'luna']) G.girls[g].lv = 20; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); G.auto = true; run(G, 300, () => G.phase === 'result'); ok(G.girls.pip.lv >= 17, 'nobody on the bench falls far behind'); ok(G.girls.bella.bond === 1 && !G.girls.pip.bond, 'friendship grows by fighting'); ok(G.tasks.find((q) => q.id === 'win').n === 1, 'and today\'s job is done'); }
+    { const G = toNight(all(Gm.newGame(3))); G.squad = ['bella', 'mimi', null, null]; for (let i = 0; i < 2; i++) { act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); G.opened = false; } ok(G.girls.bella.tired && !G.girls.pip.tired, 'fighting and working two nights running is tiring'); G.morale = { bella: 1 }; const m = Ba.girlStats(G, 'bella', 0).max; G.girls.bella.tired = false; ok(Ba.girlStats(G, 'bella', 0).max > m, 'which halves her morale'); act(G, { t: 'assign', booth: 'stage', girl: null }); act(G, { t: 'open' }); G.girls.bella.tired = true; run(G, 90, () => G.phase !== 'open'); ok(!G.girls.bella.tired, 'a night off helps'); }
+    { const G = all(Gm.newGame(5), 3, 60); G.stage = 25; G.best = 24; G.gala = true; G.auto = true; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); run(G, 400, () => G.phase === 'result'); ok(G.result.won && G.offer?.length === 3 && new Set(G.offer).size === 3 && !act(G, { t: 'dusk' }), 'past the Gala a boss brings a choice of three relics'); const a = Ba.girlStats(G, 'bella', 0); act(G, { t: 'relic', id: G.offer[0] }); const b = Ba.girlStats(G, 'bella', 0); ok(!G.offer && (b.max > a.max || b.atk > a.atk || b.crit > a.crit || b.int < a.int || b.manaGain > a.manaGain || b.guard < a.guard) && act(G, { t: 'dusk' }), 'which stays'); }
+    { const S = St.allScenes(); ok(new Set(S.map((s) => s.id)).size === S.length && S.every((s) => s.lines.length && s.lines.every(([g, m, x]) => D.GIRLS[g] && m >= 0 && m < 4 && x.length > 5 && x.length < 170)), `${S.length} scenes, each line fits its box`); ok(D.GIRL_IDS.every((g) => St.BARKS[g] && St.BOWS[g] && St.TITLES[g] && (g === 'bella' || g === 'sylvie' || S.some((s) => s.id === 'join-' + g))), 'everybody has something to say'); }
+}
+/** The special nights, the act and the wishes. */
+function events() {
+    for (const k in D.EVENTS) { const G = toNight(all(Gm.newGame(6), 2, 8)); G.show = k; const E = D.EVENTS[k]; act(G, { t: 'auto' }); ok(!(E.shut || []).some((b) => G.assign[b]) && D.BOOTH_IDS.filter((b) => G.assign[b]).length <= (E.limit || 7), `${E.name}: staffing keeps to it`); if (E.shut) ok(!act(G, { t: 'assign', booth: E.shut[0], girl: 'bella' }), `${E.name}: a shut booth stays shut`); const said = Ca.expected(G); ok(act(G, { t: 'open' }), `${E.name}: opens`); run(G, 90, () => G.phase !== 'open'); ok(Math.abs(G.night.served / said - 1) < .22 && G.night.gold > 0, `${E.name}: ${said} promised, ${G.night.served} came`); }
+    ok([1, 2].every((d) => !D.eventFor(d)) && Array.from({ length: 40 }, (_, i) => D.eventFor(i + 3, i ? D.eventFor(i + 2) : null)).every((k, i, a) => k && k !== a[i - 1]), 'two plain nights, then never the same twice running');
+    const act1 = (when) => { const G = toNight(all(Gm.newGame(7))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 20, () => G.night.act); run(G, 4, () => when(Math.abs(Ca.sweep(G.night.act) - .5))); act(G, { t: 'act' }); return G.events.find((e) => e.type === 'acted'); };
+    ok(act1((d) => d < .03)?.q === 3 && act1((d) => d > .4)?.q === 0, 'the middle is Perfect, the edge is not');
+    const G = toNight(all(Gm.newGame(8))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 40, () => G.night.guests.some((g) => g.wish)); const g = G.night.guests.find((q) => q.wish), b = g?.wish; ok(g && act(G, { t: 'wish', id: g.id }) && g.go === b && !act(G, { t: 'wish', id: g.id }), 'a wish is granted once, and she goes there');
+}
 function encores(arena, foes, lost) {
     const mana = (G, k, n = 100) => { const u = G.battle.units.find((q) => q.kind === k); u.mana = n; return u; };
     { const [G, u] = arena('sylvie'); u.mana = 100; run(G, 5); ok(G.ults === 0 && u.mana > 100, 'a full bar waits for the player, and keeps filling'); run(G, 60); ok(u.mana === C.ENCORE.max, 'up to a double'); act(G, { t: 'encore', girl: 'sylvie' }); ok(u.mana === 0 && G.events.some((e) => e.type === 'ult' && e.dbl), 'which takes it all'); }
@@ -181,8 +203,11 @@ function encores(arena, foes, lost) {
     { const G = on(4); ok(act(G, { t: 'retreat' }) && G.phase === 'result' && !G.result.won, 'a retreat ends the battle as a loss'); }
 }
 
+if (want('troupe')) { section('troupe'); troupe(); }
+
 if (want('night')) {
     section('night');
+    events();
     const night = (setup) => { let sum = 0, tk = 0, st = 0, tips = 0, v = 0; for (let s = 1; s <= 8; s++) { const G = toNight(all(Gm.newGame(s * 31))); G.stage = 5; setup(G); act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); ok(G.phase === 'night' && G.opened && !G.night.guests.length, 'the carnival closes and everyone goes home'); sum += G.night.gold; tk += G.night.tickets; st += G.night.star; v += G.night.served; } return { gold: sum / 8, tk: tk / 8, st: st / 8, v: v / 8 }; };
     const full = night((G) => act(G, { t: 'auto' }));
     const wrong = night((G) => D.BOOTH_IDS.forEach((b, i) => act(G, { t: 'assign', booth: b, girl: D.BOOTHS[D.BOOTH_IDS[(i + 1) % 7]].girl })));
@@ -239,7 +264,7 @@ if (want('bot')) {
                 if (i % 30 === 0) {
                     if ([G.gold, G.tickets, G.star, G.cloth].some((v) => !Number.isInteger(v) || v < 0)) bad = 'a purse is broken ' + [G.gold, G.tickets, G.star, G.cloth];
                     if (G.battle?.units.some((u) => !Number.isFinite(u.x) || !Number.isFinite(u.hp) || u.x < -400 || u.hp > u.max)) bad = 'a unit is broken';
-                    if (G.battle?.units.length > 26) bad = 'too many units';
+                    if (G.battle?.units.length > 50) bad = 'too many units';
                 }
                 if (bad) break;
             }

@@ -164,8 +164,11 @@ def more(g, rows, picks, ref, sly):
         head = xs[ys < top + .42 * tall]
         cx = (head.min() + head.max()) / 2
         part = crop[max(0, top - 6):top + h].copy()
-        im = small(part, 254 / h)
-        x = round(130 - cx * 254 / h)
+        cols = np.nonzero((part[..., 3] > 60).any(axis=0))[0]
+        side = max(cx - cols.min(), cols.max() - cx)               # long hair has to fit as well
+        z = min(254 / h, 1.16 * 130 / side if g == 'sylvie' else 129 / side, 254 / h)
+        im = small(part, z)
+        x = round(130 - cx * z)
         cell = Image.new('RGBA', (260, 260))
         cell.paste(im, (x, 260 - im.height))
         strip.paste(cell, (k * 260, 0))

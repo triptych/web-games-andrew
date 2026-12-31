@@ -27,7 +27,7 @@ export class View {
     get box() { return { W: this.w, H: this.h, top: this.top, bottom: this.bottom }; }
     onEvents(G, events) {
         for (const e of events) {
-            if (['battle', 'dusk', 'dawn'].includes(e.type)) { this.fx.clear(); this.battle.reset(); this.fade = 1; }
+            if (['battle', 'dusk', 'dawn'].includes(e.type)) { this.fx.clear(); this.battle.reset(); this.fade = 1; if (e.type !== 'battle') { this.wipe = 0; this.wipeTo = e.type; } }
             if (G.battle || ['ko', 'hit', 'won', 'drop'].includes(e.type)) this.battle.onEvent(e, G.battle);
             this.night.onEvent(e);
         }
@@ -48,7 +48,19 @@ export class View {
         else if (scene === 'night') this.night.draw(ctx, G, dt, time, this.box);
         else this.battle.draw(ctx, G, dt, time, this.box);
         if (this.fade > 0) { ctx.fillStyle = `rgba(28,14,48,${this.fade})`; ctx.fillRect(0, 0, this.w, this.h); this.fade = Math.max(0, this.fade - dt * 2.2); }
+        if (this.wipe !== undefined && this.wipe < 1) this.sky(dt, time);
     }
+
+    /** Dusk and dawn: the evening sky comes down like a curtain and the lamps light one by one, or the morning rises. */
+    sky(dt, time) {
+        const { ctx, w: W, h: H } = this, night = this.wipeTo === 'dusk'; this.wipe = Math.min(1, this.wipe + dt / (this.fx.calm ? .5 : 1.25));
+        const k = this.wipe, e = k * k * (3 - 2 * k), y = night ? -H * 1.25 + e * H * 2.5 : H * 1.25 - e * H * 2.5, g = ctx.createLinearGradient(0, y, 0, y + H * 1.25), C = night ? ['#1b1238', '#4a2a80', '#d8607a', '#ffb06a'] : ['#ffe9a8', '#ffc58a', '#9fdcff', '#6cc0f5'];
+        C.forEach((c, i) => g.addColorStop(i / 3, c)); ctx.save(); ctx.globalAlpha = Math.min(1, Math.sin(k * Math.PI) * 2.4); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        if (night) for (let i = 0; i < 9; i++) { const on = k * 1.5 > i / 9 + .12, x = W * (i + .5) / 9, yy = H * .4 + Math.sin(i / 8 * Math.PI) * H * .06; ctx.fillStyle = on ? '#fff0c0' : '#5a4a7a'; if (on) glow(ctx, x, yy, 46, '#ffc85a', .9); ctx.beginPath(); ctx.arc(x, yy, 8, 0, 7); ctx.fill(); }
+        else glow(ctx, W / 2, H * (1 - e * .75), Math.min(W, H) * .5, '#ffe27a', .9);
+        ctx.restore();
+    }
+    sparkle() { this.fx.burst('bit', 550, .5, 260, 40, { v: 420, up: 120, size: 15, life: 2, colors: CONFETTI }); }
 
     /** The whole cast waving in front of the lit tents. */
     title(dt, time) {

@@ -107,6 +107,10 @@ export class Audio {
     tone(f, dur, type = 'triangle', vol = .2, delay = 0, to) { this.voice(f, this.ctx.currentTime + delay, dur, type, vol, [this.sfx], { to }); }
     air(dur, vol, f, q = 1, to, delay = 0) { this.hiss(this.ctx.currentTime + delay, dur, vol, f, q, this.sfx, to); }
     chime(notes, gap = .07, vol = .16, dur = .4, type = 'triangle') { notes.forEach((n, i) => this.tone(N(n), dur, type, vol, i * gap)); }
+    /** A syllable for the talking boxes: each girl has her own pitch. */
+    blip(g, big) { if (!this.can('blip', .05)) return; const f = { bella: 520, sylvie: 430, mimi: 560, pip: 700, luna: 390, roxy: 350, choco: 620 }[g] || 500; this.tone(f * (.94 + Math.random() * .14), .05, 'triangle', big ? .16 : .06); if (big) this.chime([76, 83, 88], .07, .1); }
+    drum() { if (!this.can('drum', .4)) return; for (let i = 0; i < 16; i++) this.air(.05, .1 + i * .02, 320, .9, 0, i * .044); this.air(.5, .4, 5200, .5, 0, .72); }
+    cheer(g) { this.fanfare(); setTimeout(() => this.say(g, 4, true), 500); }
     ui(kind) {
         if (!this.can('ui', .03)) return;
         if (kind === 'open') this.tone(520, .1, 'triangle', .13, 0, 780); else if (kind === 'close') this.tone(700, .09, 'triangle', .12, 0, 460); else if (kind === 'no') { this.tone(220, .12, 'square', .06); this.tone(180, .16, 'square', .06, .1); } else this.tone(660, .07, 'triangle', .14, 0, 880);
@@ -142,7 +146,7 @@ export class Audio {
                 'tip-up': () => this.can('tipup', .3) && this.tone(1200, .18, 'sine', .035, 0, 1600),
                 open: () => this.fanfare(), closed: () => this.chime([84, 79, 76, 72], .13, .13, .7, 'sine'),
                 upgrade: () => { for (let i = 0; i < 3; i++) this.air(.05, .4, 2200, 3, 0, i * .12); this.chime([72, 76, 79, 84, 88], .07, .13, .5); }, assign: () => this.chime(e.match ? [76, 83] : [72], .06, .13), squad: () => this.ui('click'),
-                draft: () => { this.air(.5, .14, 800, .7, 3600); this.chime([72, 74, 76, 79, 81, 84], .07, .1, .6, 'sine'); }, joined: () => { this.fanfare(); setTimeout(() => this.say(e.girl, 4, true), 900); }, starup: () => this.chime([79, 83, 86, 91, 95, 98], .07, .14, .8), copy: () => this.chime([76, 79, 83], .07, .13), keepsake: () => this.chime([84, 89], .07, .13), treat: () => this.chime([81, 85, 88], .06, .13),
+                draft: () => { this.air(.5, .14, 800, .7, 3600); this.chime([72, 74, 76, 79, 81, 84], .07, .1, .6, 'sine'); }, starshow: () => { for (let i = 0; i < e.n; i++) this.tone(N(76 + i * 5), .5, 'triangle', .2, i * .22); this.chime([88, 91, 95, 100], .06, .12, .8); }, act: () => this.chime([83, 88], .08, .12), acted: () => (e.q ? this.chime([[76, 79], [76, 81, 84], [79, 84, 88, 91, 96]][e.q - 1], .06, .15) : this.ui('no')), granted: () => this.chime([84, 88, 93], .06, .13), task: () => this.chime([79, 84, 88], .07, .14), bond: () => this.chime([72, 79, 84, 88], .09, .13, .7, 'sine'), talent: () => this.chime([76, 81, 86], .06, .13), equip: () => this.chime([84, 79], .05, .12), bought: () => this.chime([84, 88, 91], .06, .13), relic: () => this.fanfare(), trade: () => this.chime([79, 76], .06, .12), keepsake: () => this.chime([84, 89], .07, .13), treat: () => this.chime([81, 85, 88], .06, .13),
             }[e.type];
             if (S && this.ctx?.state === 'running') S();
         }
