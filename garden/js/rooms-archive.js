@@ -210,7 +210,7 @@ function globeTex(seed, sea = '#3a6a9a', land = '#c8b070') {
         x.fillStyle = sea;
         x.fillRect(0, 0, w, h);
         const img = x.getImageData(0, 0, w, h);
-        const L = new THREE.Color(land), d = img.data;
+        const L = new THREE.Color(land).convertLinearToSRGB(), d = img.data;   // canvas pixels are sRGB
         for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
             const lon = (i / w) * TAU, lat = (j / h - 0.5) * Math.PI;
             const n = fbm2(Math.cos(lon) * 1.6 + ox, Math.sin(lon) * 1.6 + lat * 1.4, 5);
@@ -350,6 +350,11 @@ export function buildMaps(ctx) {
         frame.add(pic);
         frame.add(new THREE.Mesh(new THREE.BoxGeometry(1.75, 1.15, 0.04), ctx.mats.gold));
         ctx.add(frame);
+        ctx.hit(pic, { label: `${m.title} · look closer`, range: 5, onClick: () => {
+            audio.page();
+            const t = m.towns, note = ['The ink is still wet.', 'Someone has drawn a small duck in the margin.', 'The scale bar reads “about a morning”.', 'It is slightly larger than it was yesterday.'][s % 4];
+            ctx.say(t.length > 1 ? `${m.title}: sail for ${t[0].name}, follow the red road, and ✕ is just past ${t[t.length - 1].name}. ${note}` : `${m.title}. Nobody has walked it yet. ${note}`, 6000);
+        } });
     }
     ctx.geo('darkWood', lathe([[0, 0], [0.32, 0], [0.38, 0.4], [0.32, 0.8], [0, 0.8]], 16), 3.7, 0, 0.4);
     for (const y of [0.15, 0.65]) ctx.geo('iron', new THREE.TorusGeometry(0.35, 0.02, 6, 24).rotateX(Math.PI / 2), 3.7, y, 0.4);

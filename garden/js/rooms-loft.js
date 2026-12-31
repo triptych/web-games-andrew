@@ -261,7 +261,8 @@ export function buildHarp(ctx) {
         if (quiet) return;
         lastPlayed.push(beams.indexOf(b));
         if (lastPlayed.length > 9) lastPlayed.shift();
-        if (lastPlayed.length === 9 && lastPlayed.every((v, k) => v === k) && auto < 0) {
+        // all nine in a row, from either end
+        if (lastPlayed.length === 9 && (lastPlayed.every((v, k) => v === k) || lastPlayed.every((v, k) => v === 8 - k)) && auto < 0) {
             auto = 0;
             lastPlayed = [];
             setTimeout(() => ctx.say('You played every string in order. The harp is so pleased it plays you a little something back.', 5000), 400);
@@ -359,7 +360,7 @@ export function buildTeaParty(ctx) {
         { kind: 'owl', a: Math.PI * 0.8 },
         { kind: 'rabbit', a: Math.PI },
         { kind: 'robot', a: Math.PI * 1.2 },
-        { kind: 'you', a: 0 },
+        { kind: 'you', a: 0.62 },   // to one side, so the table can be seen from the door
     ];
     const pastel = ['#ffb0c8', '#bfe8d8', '#ffe0a0', '#c8b8ff'];
     const cups = [];
@@ -376,7 +377,7 @@ export function buildTeaParty(ctx) {
         ctx.geo(key, new THREE.SphereGeometry(0.08, 10, 8), bx + Math.cos(s.face) * 0.3, 1.38, bz - Math.sin(s.face) * 0.3);
         ctx.geo(key, new THREE.SphereGeometry(0.08, 10, 8), bx - Math.cos(s.face) * 0.3, 1.38, bz + Math.sin(s.face) * 0.3);
         for (const [lx, lz] of [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]]) ctx.geo('darkWood', new THREE.CylinderGeometry(0.03, 0.03, 0.48, 6), s.x + lx, 0.24, s.z + lz);
-        if (s.kind !== 'you') ctx.collide(s.x, s.z, 0.45);
+        ctx.collide(s.x, s.z, s.kind === 'you' ? 0.32 : 0.45);
         // a cup and saucer at each place
         const cx = C.x + Math.sin(s.a) * 0.85, cz = C.z + Math.cos(s.a) * 0.85;
         ctx.geo('white', new THREE.CylinderGeometry(0.13, 0.11, 0.015, 20), cx, TH + 0.02, cz);
@@ -536,6 +537,28 @@ export function buildTeaParty(ctx) {
             audio.bell(81, 0, 0.03);
         },
     });
+    // your own cup, once it has something in it, and the cakes
+    const mine = cups[3];
+    let sips = 0, cakes = 0;
+    ctx.proxy(0.36, 0.3, 0.36, mine.home.x, TH + 0.12, mine.home.z, {
+        label: () => (mine.fill > 0.5 ? 'Your cup · take a sip' : 'Your cup · empty, for now'),
+        range: 6,
+        onClick: () => {
+            if (mine.fill <= 0.5) return ctx.say('Your cup is empty. The teapot in the middle looks willing.', 3800);
+            if (mine.sip > 0) return;
+            mine.sip = 1;
+            audio.clink();
+            ctx.say(['It tastes of toast, thunder and somebody else’s birthday.', 'It is exactly the right temperature. It is always exactly the right temperature.', 'Hints of brass, honey and Thursday.'][sips++ % 3], 4500);
+        },
+    });
+    ctx.proxy(0.5, 0.7, 0.5, C.x - 0.35, TH + 0.4, C.z - 0.1, {
+        label: 'The cake stand · take one',
+        range: 6,
+        onClick: () => {
+            audio.bell(86, 0, 0.03);
+            ctx.say(['You take a pink one. The gap it leaves is filled by another pink one. Nobody remarks on it.', 'A lemon one. The Rabbit nods: good choice.', 'You have had three. The Owl has stopped counting, out of politeness.'][Math.min(cakes++, 2)], 4800);
+        },
+    });
     const streamN = 16;
     const stream = motes(streamN, 0xa0582a, 0.05, 0.95);
     ctx.add(stream);
@@ -613,6 +636,15 @@ export function buildTeaParty(ctx) {
                 c.steam.position.y = 0.2 + ((t * 0.3) % 1) * 0.1;
                 const bot = bots.find((b) => b.s === c.seat);
                 c.cup.position.copy(c.home);
+                if (c.sip > 0) {
+                    // up it comes, a sip, and down again
+                    c.sip = Math.max(0, c.sip - dt / 1.8);
+                    const up = Math.sin(c.sip * Math.PI);
+                    c.cup.position.y += up * 0.45;
+                    c.cup.position.x += Math.sin(c.seat.a) * up * 0.35;
+                    c.cup.position.z += Math.cos(c.seat.a) * up * 0.35;
+                    c.fill = Math.max(0.3, c.fill - dt * 0.45);
+                }
                 if (bot && bot.toast > 0) {
                     c.cup.position.y += bot.toast * 0.35;
                     c.cup.position.x -= Math.sin(c.seat.a) * bot.toast * 0.25;

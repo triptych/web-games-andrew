@@ -63,6 +63,13 @@ export function bookTitle(aisle, k) {
     return { title, author, note };
 }
 
+const CATS = [
+    'The cat opens one eye, files you under “acceptable”, and goes back to sleep.',
+    'The cat purrs like a very small printing press.',
+    'The cat has been here since Aisle 1. It took the short way.',
+    'The cat stretches, turns round once, and lies back down on your place in the queue.',
+];
+
 const MILESTONES = {
     5: 'Aisle 5. The reading room is behind you somewhere. The Stacks are ahead of you everywhere.',
     12: 'Aisle 12. A sign reads: “Please do not feed the books.”',
@@ -155,6 +162,24 @@ export function buildLibrary(ctx) {
         ctx.hit(books, { label: 'A book · click to take it down', range: 5, active: () => Math.abs(bay.s - lastS) <= 1, onClick: (h) => readBook(books, h.instanceId, bay.s, `aisle ${bay.s + 1}`, bay) });
         const bell = bay.feature.getObjectByName('bell');
         ctx.hit(bell.getObjectByName('pull'), { label: 'A bell-pull · “Ring for the reading room”', range: 4, onClick: () => ringHome() });
+        // the furniture answers too
+        const near = () => Math.abs(bay.s - lastS) <= 1;
+        const part = (name) => bay.feature.getObjectByName(name);
+        for (const m of part('cat').children) ctx.hit(m, { label: 'A library cat · scratch its ears', range: 4, active: near, onClick: () => {
+            audio.purr();
+            ctx.say(CATS[bay.s % CATS.length], 4500);
+        } });
+        for (const m of part('lectern').children) ctx.hit(m, { label: 'An open book · read where it lies open', range: 4, active: near, onClick: () => {
+            const b = bookTitle(bay.s * 31 + 7, 1);
+            audio.page();
+            ctx.say(`Left open at chapter ${2 + (bay.s % 11)} of “${b.title}”. ${b.note}`, 5500);
+        } });
+        const ball = part('globe').children[1];
+        ctx.hit(ball, { label: 'A plain blue globe · spin it', range: 4, active: near, onClick: () => {
+            bay.spin = 8;
+            audio.whoosh();
+            ctx.say('All sea. Whoever made this one had not got round to the land.', 4000);
+        } });
         bays.push(bay);
     }
 
@@ -177,7 +202,8 @@ export function buildLibrary(ctx) {
         lifted = null;
     }
 
-    let farthest = 0, said = new Set();
+    let lastAir = -1;
+    const said = new Set();
     function ringHome() {
         audio.bell(74, 0, 0.06);
         audio.bell(81, 0.3, 0.05);
@@ -200,6 +226,8 @@ export function buildLibrary(ctx) {
         bay.books.instanceMatrix.needsUpdate = true;
         bay.books.computeBoundingSphere();
         bay.books.computeBoundingBox();
+        // (a plaque reads backwards when its furniture is flipped to the other wall)
+        bay.g.getObjectByName('bellSign').scale.x = furniture(s).side;
         if (bay.books.instanceColor) bay.books.instanceColor.needsUpdate = true;
         // the sign on the arch
         const c = bay.signTex.image, x = c.getContext('2d');
@@ -220,30 +248,48 @@ export function buildLibrary(ctx) {
         bay.signTex.needsUpdate = true;
         // what else is in this bay
         const f = bay.feature;
-        const pick = rr();
+        const { what, side, cat } = furniture(s);
         for (const ch of f.children) ch.visible = false;
         f.getObjectByName('candles').visible = true;
-        if (s % 10 === 9) f.getObjectByName('bell').visible = true;
-        else if (pick < 0.18) f.getObjectByName('ladder').visible = true;
-        else if (pick < 0.32) {
-            f.getObjectByName('chair').visible = true;
-            f.getObjectByName('cat').visible = rr() < 0.5;
-        } else if (pick < 0.44) f.getObjectByName('lectern').visible = true;
-        else if (pick < 0.56) f.getObjectByName('swarm').visible = true;
-        else if (pick < 0.62) f.getObjectByName('globe').visible = true;
-        const side = rr() < 0.5 ? -1 : 1;
+        if (what) f.getObjectByName(what).visible = true;
+        if (cat) f.getObjectByName('cat').visible = true;
         f.scale.x = side;
         bay.lampHue = hue;
         bay.g.getObjectByName('lamp').material.emissive.setHSL((0.08 + hue * 0.1) % 1, 0.8, 0.55);
     }
 
-    let lastS = -99;
+    /** What stands in bay `s`, and on which side: seeded, so it can be asked before the bay is laid. */
+    const known = new Map();
+    function furniture(s) {
+        if (known.has(s)) return known.get(s);
+        const rr = rng('furniture' + s), pick = rr();
+        const what = s % 10 === 9 ? 'bell' : pick < 0.18 ? 'ladder' : pick < 0.32 ? 'chair' : pick < 0.44 ? 'lectern' : pick < 0.56 ? 'swarm' : pick < 0.62 ? 'globe' : null;
+        const f = { what, side: rr() < 0.5 ? -1 : 1, cat: what === 'chair' && rr() < 0.6 };
+        known.set(s, f);
+        return f;
+    }
+
+    let lastS = -99, hudAisle = 0;
     const flame = bays.map((b) => b.g.getObjectByName('flames'));
     return {
         walk: (lx, lz, m) => lz < Z0 + 0.6 && Math.abs(lx) < HW - Math.max(m, 0.35) + (m < 0 ? 0.6 : 0),
+        /** What stands in the aisle near here, to be walked round and not through. */
+        solid(lx, lz) {
+            if (lz > Z0) return null;
+            const s = Math.floor((Z0 - lz) / L), f = furniture(s);
+            if (f.what !== 'chair' && f.what !== 'lectern' && f.what !== 'globe') return null;
+            return { x: f.side * (HW - 0.8), z: Z0 - s * L - 3, r: f.what === 'chair' ? 0.45 : 0.28 };
+        },
+        /** A long way down the Stacks is walked along the middle of the carpet, clear of the furniture. */
+        via(from, to) {
+            if (Math.min(from.z, to.z) > Z0 || Math.abs(from.z - to.z) < 2.5) return [];
+            const dir = Math.sign(to.z - from.z);
+            return [from.z < Z0 ? from.z + dir : Z0 - 0.5, to.z < Z0 ? to.z - dir : Z0 - 0.5].map((z) => ({ x: 0, z }));
+        },
         enter() {},
         leave() {
             if (lifted) putBack();
+            lastAir = -1;
         },
         update(dt, t) {
             const p = ctx.player();
@@ -260,20 +306,28 @@ export function buildLibrary(ctx) {
                     if (free) layBay(free, s);
                 }
                 for (const b of bays) if (b.s === -1) b.g.visible = false;
-                if (cur > farthest) farthest = cur;
                 const aisle = cur + 1;
+                if (known.size > 400) known.clear();
                 if (MILESTONES[aisle] && !said.has(aisle)) {
                     said.add(aisle);
                     ctx.say(MILESTONES[aisle], 6000);
                 }
-                if (aisle > 1) document.getElementById('hud-zone').textContent = `The Stacks · Aisle ${aisle.toLocaleString('en')}`;
+            }
+            // the corner of the screen counts the aisles, and lets go of them when you come back out
+            const hud = ctx.here && depth > 0.5 ? cur + 1 : 0;
+            if (hud !== hudAisle) {
+                hudAisle = hud;
+                if (ctx.here) document.getElementById('hud-zone').textContent = hud ? `The Stacks · Aisle ${hud.toLocaleString('en')}` : ctx.def.title;
             }
             // the deeper you go, the closer the dark
             const k = smoothstep(-1, 7, depth);
             tower.scene.fog.density = lerp(0.012, 0.06, k);
             tower.scene.fog.color.setRGB(lerp(0.07, 0.1, k), lerp(0.047, 0.06, k), lerp(0.078, 0.035, k));
             tower.scene.background.copy(tower.scene.fog.color);
-            audio.setAir(0.05 + k * 0.12);
+            const air = Math.round((0.05 + k * 0.12) * 100) / 100;
+            if (air !== lastAir) audio.setAir((lastAir = air));
+            // deep in, the fog closes a few bays off: nothing past it needs drawing
+            for (const b of bays) b.g.visible = b.s >= 0 && b.s <= cur + (k > 0.99 ? 6 : POOL);
             // two lights walk with you down the aisle
             if (depth > 1) {
                 const pf = ctx.toFloor(0, p.z - 2.2);
@@ -289,6 +343,10 @@ export function buildLibrary(ctx) {
             }
             for (const b of bays) {
                 if (b.s < 0) continue;
+                if (b.spin > 0.05) {
+                    b.spin = damp(b.spin, 0, 0.7, dt);
+                    b.g.getObjectByName('globe').children[1].rotation.y += b.spin * dt;
+                }
                 const sw = b.g.getObjectByName('swarm');
                 if (sw.visible) sw.children.forEach((bk, i) => {
                     const a = t * 0.7 + i * 1.3;
@@ -519,6 +577,7 @@ function stackTemplate(ctx, bookMat) {
     bellTop.position.set(HW - 0.5, 3.9, -3);
     bell.add(bellTop);
     const bellSign = plaqueMesh('Ring for the', 'reading room', 0.5);
+    bellSign.name = 'bellSign';
     bellSign.position.set(HW - 0.5, 1.7, -2.6);
     bellSign.rotation.y = -Math.PI / 2;
     bell.add(bellSign);
