@@ -611,7 +611,7 @@ async function fishing() {
     const closeIn = await out();
     check(farOut > 10.5 && closeIn < 9.6 && closeIn > 8, `the down arrow casts close in (${closeIn.toFixed(1)} m, against ${farOut.toFixed(1)} m)`);
     await page.waitForFunction(() => window.__garden.fishing.t > 1, null, { timeout: 60000 });
-    const early = await now(() => { const f = window.__garden.fishing; f.waitFor = f.t + 0.05; f._press(); return { s: f.state, more: f.waitFor - f.t }; });
+    const early = await now(() => { const f = window.__garden.fishing; f.waitFor = f.t + 0.05; f._press(); const more = f.waitFor - f.t; f.waitFor = 1e9; return { s: f.state, more }; });   // (and no bite after it: with a fish on, the cast button below rightly does nothing)
     check(early.s === 'wait' && early.more > 2, 'a strike before the bite scares it off for a couple of seconds');
     await page.keyboard.press('b');
     const book = await now(() => ({ open: !document.getElementById('fish-book').hidden, rows: document.querySelectorAll('#fish-book-list .unmet').length, tip: document.querySelector('#fish-book-list small').textContent }));
