@@ -13,6 +13,8 @@ export const TRIM = {
     tea: [0x4a2a5a, 0xc8a04a, '#9aff5a', [0xb56bff, 0xffc24a, 0x8aff8a]], moon: [0x2a3a8a, 0xff7a2a, '#ff4a3a', [0xff8a3a, 0x7ab8ff, 0xffffff]], dragon: [0x7a2a20, 0xffb42a, '#ff7a1a', [0xff5a2a, 0xffd23a, 0xb56bff]], lucky: [0xb01a2a, 0xffc93a, '#ff3a2a', [0xff3a4a, 0xffd23a, 0xffffff]],
 };
 
+/** How far down the wide backglass its lettering is centred, so a narrow phone never cuts the name. */
+const TITLE = { sunny: 0.5, camp: 0.51, koi: 0.47, rink: 0.51, snow: 0.5, deep: 0.5, tea: 0.5, moon: 0.5, dragon: 0.46, lucky: 0.58 };
 /** Rails are brushed, not mirror-polished: a mirror this long catches the key light and the bloom smears it. */
 const railM = () => plastic(0xb4bccb, { rough: 0.42, metal: 0.9, env: 1.1 });
 export class Table {
@@ -65,11 +67,11 @@ export class Table {
     setGlass(h) {
         this.gh = h; this.glass.visible = h > 0.6; this.glass.scale.y = h; this.pick(); this.glass.position.y = 2.06 + h / 2; const full = 2.06 + h + 0.24, w = 8.86; this.top = full; this.boxBody.scale.y = full / 5; this.boxBody.position.y = full / 2 - 0.05; this.crop();
         for (let i = 0; i < this.bulbN; i++) { const P = 2 * h + w, t = (i / (this.bulbN - 1)) * P; let x, y; if (t < h) { x = -w / 2; y = 2.03 + t; } else if (t < h + w) { x = -w / 2 + t - h; y = 2.03 + h + 0.08; } else { x = w / 2; y = 2.03 + P - t; } this.o.position.set(x, y, 0.1); this.o.scale.setScalar(0.075); this.o.updateMatrix(); this.bulbs.setMatrixAt(i, this.o.matrix); this.bulbs.setColorAt(i, this.c.set(0)); } this.bulbs.instanceMatrix.needsUpdate = true;
-        const a = 0.36, reach = full + (this.topped ? 1.5 : 0), z = Math.sin(a) * reach; this.corners = [[-4.3, -7.9, 0.3], [4.75, -7.9, 0.3], [-4.2, 6.5 + Math.cos(a) * reach, 0.1 + z], [4.75, 6.5 + Math.cos(a) * reach, 0.1 + z]];
+        const a = 0.36, reach = full + (this.topped && !this.upright ? 1.5 : 0), z = Math.sin(a) * reach; this.corners = [[-4.3, -7.9, 0.3], [4.75, -7.9, 0.3], [-4.2, 6.5 + Math.cos(a) * reach, 0.1 + z], [4.75, 6.5 + Math.cos(a) * reach, 0.1 + z]];
     }
     /** Wide art for a short backbox, tall art for a tall one. */
     pick() { const t = this.gh < 3.1 ? this.wide || this.tall : this.tall || this.wide; if (t && this.glassM.map !== t) { this.glassM.map = t; this.glassM.color.set(0xffffff); this.glassM.needsUpdate = true; } }
-    crop() { const t = this.glassM.map; if (!t) return; const want = 8.5 / this.gh, have = t === this.wide ? 1280 / 318 : 1024 / 572; if (want > have) { t.repeat.set(1, have / want); t.offset.set(0, (1 - have / want) * 0.93); } else { t.repeat.set(want / have, 1); t.offset.set((1 - want / have) / 2, 0); } t.needsUpdate = true; }
+    crop() { const t = this.glassM.map; if (!t) return; const want = 8.5 / this.gh, have = t === this.wide ? 1280 / 318 : 1024 / 572; if (want > have) { const q = have / want; t.repeat.set(1, q); t.offset.set(0, Math.max(0, Math.min(1 - q, 1 - (TITLE[this.id] ?? 0.5) - q / 2))); } else { t.repeat.set(want / have, 1); t.offset.set((1 - want / have) / 2, 0); } t.needsUpdate = true; }
     /** Dress the cabinet as another machine. */
     async dress(m) {
         const T = TRIM[m.id]; this.id = m.id; this.wood.color.set(T[0]); this.trim.color.set(T[1]); this.flipSkin(this.flipC); this.wire.color.set(T[1]); this.wire.emissive.set(T[1]); this.wire.emissiveIntensity = 0.12; this.hues = T[3]; this.board.tint(T[2]); this.board.label = '';
