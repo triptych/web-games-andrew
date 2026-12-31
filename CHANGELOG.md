@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
   - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
 
+- **Lucky Tilt** (game-197) v1.8.0: closer ball runs, and prizes that do something.
+  - **Ball runs**: on phones the camera [leans in on the flippers](game-197/js/view/view.js) when the ball comes down. On desktop the flippers never leave the picture. Held sideways, a phone shows what to shoot.
+  - **Aim**: a clean flip that nearly had a lit shot [gets it](game-197/js/sim/ball.js), a different shot from the last pays more, and hitting an unlit one ends a quick streak.
+  - **Prizes**: every ball but Steel now has a small trait. The daily machine ignores them.
+  - **Clearer**: missions keep a word beside their number, turntables have a ring that pulses when a spin would match, and keyboards get their keys printed on the buttons.
+  - **Winning**: the machine celebrates before the results come in.
 - **Lucky Tilt** (game-197) v1.7.0: a plunger you can aim.
   - **Plunger**: while you hold it the marked lane glows, [a dotted path shows where the ball would go](game-197/js/view/view.js), the scoreboard shows the pull and says when to let go, and the spring creaks.
   - **Wide screens**: the small scoreboard stays on for the whole ball run, and the plunger panel says what to do.
