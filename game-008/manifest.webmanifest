@@ -1,10 +1,11 @@
 {
   "name": "Centipede Tower Defense",
-  "short_name": "Centipede Tow…",
+  "short_name": "Centipede TD",
   "description": "Arcade shooting and tower-defense strategy combined! Shoot descending centipede segments from your spaceship, place and upgrade 6 unique tower types on designated slots, and survive 20 escalating…",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "orientation": "landscape",
   "background_color": "#000000",
   "theme_color": "#000000",
   "categories": [
