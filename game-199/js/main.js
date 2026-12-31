@@ -1,18 +1,216 @@
-import * as THREE from 'https://esm.sh/three@0.170.0';import * as C from 'https://esm.sh/cannon-es@0.20.0';import {BALLS,STEP,SHOTS_PER_WALL} from './config.js';import {clamp,shotVelocity,wallLayout,scoreForBrick,passedBoundary} from './logic.js';
-const $=id=>document.getElementById(id),canvas=$('game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x112339);const camera=new THREE.PerspectiveCamera(53,1,.1,100);camera.position.set(0,14,19);camera.lookAt(0,1,-12);const renderer=new THREE.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;scene.add(new THREE.HemisphereLight(0xc8eeff,0x27354a,2));const sun=new THREE.DirectionalLight(0xffdfad,2.5);sun.position.set(-5,15,5);scene.add(sun);
-const world=new C.World({gravity:new C.Vec3(0,-12,0)});world.defaultContactMaterial.friction=.25;world.defaultContactMaterial.restitution=.25;world.solver.iterations=12;
-function box(w,h,d,x,y,z,color,mass=0){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color}));mesh.position.set(x,y,z);scene.add(mesh);const body=new C.Body({mass,shape:new C.Box(new C.Vec3(w/2,h/2,d/2))});body.position.set(x,y,z);world.addBody(body);return{mesh,body}}
-box(12,.5,40,0,-.25,-12,0x41647d);for(const s of [-1,1])box(.3,1.1,40,s*6,.55,-12,0x55a6bb);for(let i=-4;i<=4;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.025,.012,36),new THREE.MeshBasicMaterial({color:0x7698ac}));line.position.set(i*1.25,.01,-12);scene.add(line)}
-const guide=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,9),new THREE.MeshBasicMaterial({color:0xffd68a}));const aim=new THREE.Group();aim.position.set(0,.08,3);guide.position.z=-4.5;aim.add(guide);scene.add(aim);
-let bricks=[],balls=[],debris=[],level=1,score=0,shots=5,combo=1,phase='ready',time=0,chargeAt=null,hook=0,best=0;try{best=Number(localStorage.getItem('strikebreak.best'))||0}catch{}
-function remove(o){world.removeBody(o.body);scene.remove(o.mesh);o.mesh.geometry.dispose();o.mesh.material.dispose()}
-function hud(msg){$('score').textContent=score.toLocaleString();$('stats').textContent='Wall '+level+' · Bricks '+bricks.filter(b=>b.hp>0).length+' · Balls '+shots+' · Combo ×'+combo+' · Best '+best;$('bowl').disabled=phase!=='ready';aim.visible=phase==='ready';if(msg)$('message').textContent=msg}
-function wall(){[...bricks,...balls,...debris].forEach(remove);bricks=[];balls=[];debris=[];for(const d of wallLayout(level)){const o=box(1.33,.98,.9,d.x,d.y,d.z,[0x6de0d1,0xffbf70,0xc1a1ef,0x75baf2][d.color],1);Object.assign(o,d,{original:d.hp});bricks.push(o)}shots=SHOTS_PER_WALL;combo=1;phase='ready';chargeAt=null;hud('Line up your shot')}
-function damage(b,n){if(b.hp<=0)return;b.hp=Math.max(0,b.hp-n);if(b.hp){b.mesh.material.color.multiplyScalar(.65);return}score+=scoreForBrick(combo,b.original);combo=Math.min(5,combo+1);if(score>best){best=score;try{localStorage.setItem('strikebreak.best',best)}catch{}}b.mesh.visible=false;world.removeBody(b.body);hud('CRASH!')}
-function projectile(type,x,y,z,vx,vz,child=false){const s=BALLS[type],r=s.radius*(child?.7:1);const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,24,16),new THREE.MeshStandardMaterial({color:s.color,roughness:.3}));scene.add(mesh);const body=new C.Body({mass:s.mass*(child?.55:1),shape:new C.Sphere(r),linearDamping:.08});body.position.set(x,y,z);body.velocity.set(vx,0,vz);body.angularVelocity.set(-vz/r,0,vx/r);world.addBody(body);const p={mesh,body,type,used:child,hits:new Set()};balls.push(p);return p}
-function fire(){if(phase!=='ready')return;chargeAt=null;phase='flying';time=0;shots--;combo=1;hook=Number($('hook').value);const type=$('ball').value,v=shotVelocity(Number($('angle').value),Number($('power').value)/100,type);projectile(type,0,BALLS[type].radius+.02,3,v.x,v.z);hud('Ball away!')}
-function end(){balls.forEach(remove);balls=[];if(bricks.every(b=>!b.hp)){level++;wall();hud('STRIKE! Next wall');return}if(shots===0){phase='over';hud('Game over — restart to play again')}else{phase='ready';hud('Line up your next shot')}}
-function tick(){if(phase==='flying'){time+=STEP;for(const p of [...balls]){const v=p.body.velocity;v.x+=hook*.003*Math.abs(v.z)*STEP;for(const b of bricks){if(!b.hp||p.hits.has(b))continue;const a=p.body.position,q=b.body.position,r=p.body.shapes[0].radius;if(Math.abs(a.x-q.x)<.67+r&&Math.abs(a.y-q.y)<.5+r&&Math.abs(a.z-q.z)<.45+r){p.hits.add(b);damage(b,p.type==='heavy'?2:1);if(p.type==='blast'&&!p.used){p.used=true;for(const n of bricks)if(n!==b&&n.hp&&n.body.position.distanceTo(q)<2.8)damage(n,1)}if(p.type==='split'&&!p.used){p.used=true;for(const s of [-1,1])projectile('split',a.x+s*.7,a.y,a.z,v.x+s*8,v.z*.9,true)}}}}}
-world.step(STEP);for(const b of bricks){if(b.hp&&(b.body.position.y<-.8||b.body.position.z< -25||Math.abs(b.body.position.x)>6.2||b.body.position.y<b.y-.65))damage(b,b.hp)}for(const o of [...bricks,...balls]){o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion)}if(phase==='flying'&&(time>9||bricks.every(b=>!b.hp)||(time>2&&balls.every(p=>passedBoundary(p.body.position.x,p.body.position.z)||p.body.velocity.length()<.8))))end()}
-function startCharge(){if(phase==='ready'&&chargeAt===null)chargeAt=performance.now()}function release(){if(chargeAt!==null)fire()}$('bowl').addEventListener('pointerdown',e=>{$('bowl').setPointerCapture(e.pointerId);startCharge()});$('bowl').addEventListener('pointerup',release);$('bowl').addEventListener('pointercancel',()=>chargeAt=null);$('bowl').addEventListener('click',e=>{if(e.detail===0)fire()});$('reset').onclick=()=>{level=1;score=0;wall()};window.addEventListener('blur',()=>chargeAt=null);window.addEventListener('keydown',e=>{if(e.target.matches('input,select,button'))return;if(e.code==='Space'){e.preventDefault();startCharge()}if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();$('angle').value=clamp(Number($('angle').value)+(e.key==='ArrowLeft'?-2:2),-35,35)}if(e.key==='a'||e.key==='d')$('hook').value=clamp(Number($('hook').value)+(e.key==='a'?-10:10),-100,100);if(/^[1-4]$/.test(e.key))$('ball').selectedIndex=Number(e.key)-1;if(e.key==='r')$('reset').click()});window.addEventListener('keyup',e=>{if(e.code==='Space')release()});
-let last=performance.now(),acc=0;function frame(t){acc+=Math.min(.05,(t-last)/1000);last=t;while(acc>=STEP){tick();acc-=STEP}if(chargeAt!==null&&t-chargeAt>120)$('power').value=Math.round(20+80*(1-Math.abs(((t-chargeAt)/900)%2-1)));aim.rotation.y=-Number($('angle').value)*Math.PI/180;const w=canvas.clientWidth,h=canvas.clientHeight;if(w&&h&&(canvas.width!==Math.floor(w*renderer.getPixelRatio())||canvas.height!==Math.floor(h*renderer.getPixelRatio()))){renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}renderer.render(scene,camera);requestAnimationFrame(frame)}wall();requestAnimationFrame(frame);
+// Strikebreak: boot, the frame loop, and everything between the player and the simulation.
+//
+// ?debug=1 exposes window.__sb for the dev/ harnesses; &fast=N runs N times the simulation per frame.
+
+import { STEP, MAX_FRAME, VERSION, SAVE_KEY, BALL_IDS, CHARGE } from './config.js';
+import { newGame, step, bowl, setAim, setHook, setBall, nextWall, alley, wallInfo, WALLS } from './sim/game.js';
+import { chargeAt } from './sim/lane.js';
+import { botThrow } from './sim/bot.js';
+import { View } from './view/view.js';
+import { Audio } from './audio.js';
+import { Input } from './input.js';
+import { UI } from './ui.js';
+import { settings as store, loadProgress, saveProgress, eraseProgress, keepGame, takeGame } from './save.js';
+import { setupCloudSave } from '../../lib/core/cloud-ui.js';
+
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search), DEBUG = q.get('debug') === '1', FAST = DEBUG ? Math.max(1, Math.min(40, +(q.get('fast') || 1))) : 1;
+
+const S = store.load();
+let P = loadProgress();
+const audio = new Audio({ sfx: S.sfx, music: S.music }), input = new Input(), view = new View($('view')), ui = new UI();
+view.calm = S.calm;
+
+let G = newGame({ wall: 1 }), mode = 'title', acc = 0, time = 0, last = performance.now(), demoT = 1, endT = 0, slow = 0, wasRunning = false;
+let hold = null;                                // { t, latched } while the power meter is swinging
+let auto = false;
+const seen = {};
+const seed = () => (Date.now() % 1e9) | 0;
+const cloud = setupCloudSave({
+    game: 'game-199', keys: [SAVE_KEY, SAVE_KEY + '.settings'], version: VERSION, poll: true,
+    flush: () => persist(), summary: (s) => `${s.totalStars || 0} stars, ${s.cleared || 0} walls down`,
+});
+
+// ------------------------------------------------------------------ moving between screens
+function persist() { if (mode === 'play') keepGame(P, G); else saveProgress(P); }
+
+function start(g) {
+    for (const k in seen) delete seen[k];
+    G = g; mode = 'play'; acc = 0; hold = null; endT = 0; slow = 0;
+    ui.closeAll(); ui.play(true); input.clear(); dress(); showTip();
+    if (!g.over) keepGame(P, G);
+}
+function dress() { view.setAlley(G); audio.setAlley(alley(G).id); }
+function showTip() { ui.tip(S.tips && G.mode === 'tour' && G.used === 0 && G.phase === 'aim' ? wallInfo(G).tip : ''); }
+
+function toTitle() {
+    if (mode === 'play') persist();
+    mode = 'title'; hold = null; ui.closeAll(); ui.play(false); ui.tip('');
+    G = newGame({ wall: 1 }); demoT = 1; dress();
+    ui.title(P, !!P.game); ui.open('title');
+}
+function pause() { if (mode !== 'play' || ui.top()) return; hold = null; persist(); ui.open('pause'); }
+
+function act(a) {
+    audio.ui(a === 'back' ? 'back' : 'click');
+    if (a === 'continue') { const g = takeGame(P); if (g) start(g); else { P.game = null; saveProgress(P); ui.title(P, false); ui.toast('That game could not be read.'); } }
+    else if (a === 'map') { if (mode !== 'title') toTitle(); ui.map(P); ui.open('map'); }
+    else if (a === 'endless') start(newGame({ mode: 'endless', seed: seed() }));
+    else if (a === 'howto' || a === 'settings') ui.open(a);
+    else if (a === 'cloud') cloud.open();
+    else if (a === 'back' || a === 'resume') { ui.back(); if (mode === 'play') $('btn-pause').blur(); }
+    else if (a === 'retry') start(newGame(G.mode === 'endless' ? { mode: 'endless', seed: seed() } : { wall: G.wall }));
+    else if (a === 'next') start(newGame({ wall: Math.min(WALLS.length - 1, G.wall + 1) }));
+    else if (a === 'quit') { toTitle(); cloud.autosave({ force: true }); }
+}
+document.addEventListener('click', (e) => {
+    const b = e.target.closest?.('button'); if (!b) return;
+    if (b.dataset.act) act(b.dataset.act);
+    else if (b.dataset.wall) { audio.ui('click'); start(newGame({ wall: +b.dataset.wall })); }
+    else if (b.dataset.ball && mode === 'play') { setBall(G, b.dataset.ball); b.blur(); }
+});
+$('btn-pause').addEventListener('click', pause);
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => audio.init(), { capture: true });
+
+// ------------------------------------------------------------------ settings
+$('set-sfx').value = S.sfx; $('set-music').value = S.music; $('set-calm').checked = S.calm; $('set-tips').checked = S.tips;
+for (const id of ['set-sfx', 'set-music', 'set-calm', 'set-tips']) $(id).addEventListener('input', () => {
+    Object.assign(S, { sfx: +$('set-sfx').value, music: +$('set-music').value, calm: $('set-calm').checked, tips: $('set-tips').checked });
+    store.save(S); audio.setVolumes(S.sfx, S.music); view.calm = S.calm; if (mode === 'play') showTip();
+});
+$('set-sfx').addEventListener('change', () => audio.ui('click'));
+let eraseT = 0;
+$('set-erase').addEventListener('click', () => {
+    if (performance.now() - eraseT > 4000) { eraseT = performance.now(); $('set-erase').textContent = 'Tap again to erase every star'; setTimeout(() => { $('set-erase').textContent = 'Erase progress'; }, 4000); return; }
+    eraseT = 0; $('set-erase').textContent = 'Erase progress'; eraseProgress(); P = loadProgress(); mode = 'title'; toTitle(); ui.toast('Progress erased.');
+});
+
+// ------------------------------------------------------------------ aiming and bowling
+const playing = () => mode === 'play' && !ui.top() && G.phase === 'aim' && !G.over;
+let aimId = null;
+const aimAt = (e) => { const x = view.pointAt(e.clientX, e.clientY); if (x !== null) { setAim(G, x); ui.tip(''); } };      // the tip is read by now, and may cover the wall
+$('view').addEventListener('pointerdown', (e) => {
+    if (!playing() || aimId !== null) return;
+    e.preventDefault(); aimId = e.pointerId; try { $('view').setPointerCapture(aimId); } catch { /* synthetic */ } aimAt(e);
+});
+$('view').addEventListener('pointermove', (e) => { if (e.pointerId === aimId && playing()) aimAt(e); });
+for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) $('view').addEventListener(ev, (e) => { if (e.pointerId === aimId) aimId = null; });
+$('hook').addEventListener('input', (e) => { let v = +e.target.value; if (Math.abs(v) < 10) { v = 0; e.target.value = 0; } setHook(G, v / 100); });
+$('hook').addEventListener('pointerup', (e) => e.target.blur());
+
+/** Press: the meter swings while held. A press shorter than a sixth of a second leaves it swinging until the next one. */
+function press() {
+    if (!playing()) return;
+    if (hold?.latched) { release(true); return; }
+    if (!hold) hold = { t: 0, at: performance.now(), latched: false };
+}
+function release(now = false) {
+    if (!hold) return;
+    if (!now && !hold.latched && performance.now() - hold.at < 160) { hold.latched = true; return; }
+    if (hold.latched && !now) return;
+    const power = chargeAt(hold.t); hold = null;
+    if (playing() && bowl(G, power)) { ui.tip(''); keepGame(P, G); }
+}
+const btn = $('btn-bowl');
+btn.addEventListener('pointerdown', (e) => { if (e.button) return; e.preventDefault(); try { btn.setPointerCapture(e.pointerId); } catch { /* synthetic */ } press(); });
+btn.addEventListener('pointerup', () => release());
+btn.addEventListener('pointercancel', () => { if (!hold?.latched) hold = null; });
+btn.addEventListener('contextmenu', (e) => e.preventDefault());
+btn.addEventListener('click', (e) => { if (e.detail === 0) { if (hold) release(true); else { press(); if (hold) hold.latched = true; } } });     // Enter, or a screen reader's tap
+input.onBlur = () => { hold = null; };
+
+function keys() {
+    const k = input.next(); if (!k) return;
+    if (document.querySelector('dialog[open]')) return;
+    const { key, down, pad } = k, top = ui.top();
+    if (top) {
+        if (!down) return;
+        if (key === 'ArrowDown' || key === 'ArrowRight') ui.move(1); else if (key === 'ArrowUp' || key === 'ArrowLeft') ui.move(-1);
+        else if (key === 'PadA' && pad) document.activeElement?.click?.();
+        else if (key === 'Escape' && top !== 'title' && top !== 'result') act('back');
+        return;
+    }
+    if (mode !== 'play') return;
+    if (key === 'Space' || key === 'PadA') { if (down) press(); else release(); }
+    else if (!down) return;
+    else if (key === 'Escape' || key === 'KeyP') pause();
+    else if (key === 'KeyR') act('retry');
+    else if (/^(Digit|Numpad)[1-4]$/.test(key)) setBall(G, BALL_IDS[+key.slice(-1) - 1]);
+    else if (key === 'PadX') { for (let i = 1, at = BALL_IDS.indexOf(G.ball); i <= 4; i++) if (setBall(G, BALL_IDS[(at + i) % 4])) break; }
+}
+
+// ------------------------------------------------------------------ what the simulation says
+function events() {
+    if (!G.events.length) return;
+    const ev = G.events.splice(0);
+    for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
+    view.onEvents(G, ev);
+    if (mode === 'title') return;
+    audio.onEvents(G, ev);
+    for (const e of ev) {
+        if (e.type === 'break') { ui.pop(view.project(e.x, e.y + 0.5, e.z), `+${e.pts}`); if (e.last && !S.calm) slow = 0.7; }
+        else if (e.type === 'bowl' && e.pure) ui.banner('Pure!');
+        else if (e.type === 'gutter') ui.banner('Oops');
+        else if (e.type === 'gift') ui.toast(`Pip hands you a ${{ heavy: 'Crusher', blast: 'Blast', split: 'Splitter' }[e.id]}.`);
+        else if (e.type === 'ready') { if (G.shots === 1) ui.toast('Last ball. Make it count.'); keepGame(P, G); }
+        else if (e.type === 'won') won();
+        else if (e.type === 'lost') lost();
+    }
+}
+function won() {
+    ui.banner(G.used === 1 ? 'Strike!' : G.used === 2 ? 'Spare!' : 'Wall down!');
+    if (G.mode === 'tour') { P.stars[G.wall] = Math.max(P.stars[G.wall] || 0, G.stars); P.scores[G.wall] = Math.max(P.scores[G.wall] || 0, G.score); P.game = null; saveProgress(P); cloud.autosave(); }
+    else { record(); keepGame(P, G); }
+    endT = 1.4;
+}
+function record() { const r = G.score > P.best; if (r) P.best = G.score; P.bestWall = Math.max(P.bestWall, G.wall); return r; }
+function lost() { G.record = G.mode === 'endless' ? record() || G.score === P.best : false; if (G.mode === 'tour') P.fails[G.wall] = (P.fails[G.wall] || 0) + 1; P.game = null; saveProgress(P); cloud.autosave(); endT = 0.9; }
+function finish() {
+    if (G.phase === 'won' && G.mode === 'endless') { nextWall(G); dress(); keepGame(P, G); return; }
+    hold = null; ui.play(false);
+    ui.result(G, { won: G.phase === 'won', record: !!G.record, more: G.mode === 'tour' && (P.fails[G.wall] || 0) >= 3 });
+}
+
+// ------------------------------------------------------------------ the frame
+function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.max(0, Math.min(MAX_FRAME, (now - last) / 1000)); last = now; time += dt;
+    input.poll(); keys();
+    const running = mode === 'title' || (mode === 'play' && !ui.top() && !document.querySelector('dialog[open]'));
+    if (running && !wasRunning) input.queue.length = 0;       // the press that closed a menu does not also bowl
+    wasRunning = running;
+    if (running) {
+        if (mode === 'play') {
+            if (input.aim) setAim(G, G.aim + input.aim * dt * 4.5);
+            if (input.hook) setHook(G, G.hook + input.hook * dt * 1.4);
+            if (hold) hold.t += dt;
+            if (auto && G.phase === 'aim') botThrow(G);
+        } else if (G.over) { if ((demoT -= dt) < 0) { G = newGame({ wall: (G.wall + 1) % 4 }); demoT = 1.2; } }
+        else if (G.phase === 'aim' && (demoT -= dt) < 0) { botThrow(G); demoT = 1.5; }
+        let rate = FAST; if (slow > 0) { slow -= dt; rate *= 0.35; }
+        acc += dt * rate;
+        for (let n = 0; acc >= STEP && n < 12 * FAST; n++) { step(G); acc -= STEP; }
+        if (acc > STEP * 4) acc = 0;
+        if (endT > 0 && (endT -= dt * Math.min(FAST, 4)) <= 0) { events(); finish(); }
+    }
+    events();
+    const b = G.balls[0];
+    audio.roll(running && mode === 'play' && b && !b.done && b.y < 1 ? Math.hypot(b.vx, b.vz) : 0);
+    const power = hold ? chargeAt(hold.t) : null;
+    if (mode === 'play') ui.hud(G, power);
+    view.resize(); view.setFree(ui.free(view.w, view.h, mode === 'play' && !$('deck').hidden));
+    view.frame(G, running ? dt : 0, { aiming: mode === 'play' && !ui.top(), power });
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); if (mode === 'play') persist(); } });
+addEventListener('pagehide', () => { if (mode === 'play') persist(); });
+
+toTitle();
+requestAnimationFrame((t) => { last = t; frame(t); });
+
+if (DEBUG) window.__sb = {
+    get G() { return G; }, get P() { return P; }, get mode() { return mode; }, get hold() { return hold; }, seen, view, ui, audio, input, settings: S, CHARGE,
+    start: (wall = 0) => start(newGame({ wall })), endless: (s = 1) => start(newGame({ mode: 'endless', seed: s })),
+    auto(on = true) { auto = on; }, throw: (power = 0.95) => { ui.tip(''); return bowl(G, power); }, botThrow: () => { ui.tip(''); return botThrow(G); },
+    aim: (x, h = 0) => { setAim(G, x); setHook(G, h); }, ball: (id) => setBall(G, id),
+    ff(sec) { for (let t = 0; t < sec && !G.over; t += STEP) step(G); }, win() { G.bricks.length = 0; G.phase = 'crash'; }, open: (id) => act(id),
+};

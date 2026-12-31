@@ -2416,6 +2416,16 @@ h1 {
     box-shadow: 0 0 14px #ffc46b88;
 }
 
+.game-preview.strikebreak,
+.carousel-slide-bg.strikebreak {
+    background: radial-gradient(circle at 50% 74%, #e8fbf6 0 3%, #2fb8ab 4% 13%, transparent 14%), repeating-linear-gradient(0deg, #0000 0 22px, #5a1f12 22px 25px) 0 0 / 100% 46% no-repeat, linear-gradient(180deg, #e8703a 0 46%, #ff4fa3 46% 48%, #3b2562 48%, #120c28);
+}
+.game-card.strikebreak .play-button {
+    background: linear-gradient(135deg, #ffc83d, #ff8a3a);
+    color: #33200a;
+    box-shadow: 0 0 14px #ff4fa388;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

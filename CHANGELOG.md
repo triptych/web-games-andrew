@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Strikebreak** (game-199) v1.0.0: [bowling meets Breakout](game-199/index.html), rebuilt from its one-file prototype on the layout the other games use.
+  - **Walls**: [thirty](game-199/js/sim/walls.js) in five alleys. Bricks, steel, planks, pins and dynamite are [rigid bodies](game-199/js/sim/game.js), so what loses its footing comes down. Ice hooks harder, the temple has pillars, the moon has moving gates and little gravity.
+  - **Throwing**: touch the brick you want, bend the path with the hook, hold the button and let go near the top. [The dotted line is the same sum the ball follows](game-199/js/sim/lane.js). Crusher, Blast and Splitter balls are handed out per wall.
+  - **Around it**: three stars a wall, strike and spare bonuses, an Endless mode, tips from Foreman Pip, Continue, Cloud Save, keyboard and gamepad, a calm camera.
+  - **Phones**: the controls sit under the lane, or beside it when held sideways, and the camera frames the lane in what is left.
+  - The alleys, bricks, balls, Pip and the logo were [painted with fal](game-199/dev/art/README.md); every sound is [made in code](game-199/js/audio.js). A Pocket Garden character, [sim tests](game-199/dev/simtest.mjs), [browser tests](game-199/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-199-strikebreak).
+  - **Changed from the prototype**: it loads three.js as the other games do and brings its physics library along, so nothing comes from esm.sh. Its best score carries over to Endless.
+
 - **Garden of Games** v1.24.0: a design and repair pass on every ride and activity on the island, one area at a time (requested by the owner).
   - **Violet Line**: leaving the train threw an error that froze the whole garden; the stair stopped walkers; anyone still aboard was carried straight home. Adds a button to doze through the ride and [crystals to wake](garden/js/rotunda.js) in the Rotunda.
   - **Robot Foundry**: places are found by time and not by frames, so slow machines find them too; clicks no longer warp you to the exit. Adds an overtime lever and a jump to the way out.

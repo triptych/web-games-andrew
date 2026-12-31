@@ -34,6 +34,18 @@ Most games in this repo were built by a single large model working through the w
 6. A **browser test** drives the real page with real keys and real touches, waits on state (never on the clock), and fails on any console error. Then someone **looks at the screenshots**.
 7. Each thing that goes wrong after release becomes **a symptom, a cause and a test that fails without the fix**, written down here.
 
+### game-199 Strikebreak
+
+[Strikebreak](../../game-199/) is a physics bowling game: rigid bodies on the sim/view split, with a one-file prototype to rebuild.
+
+- **Measure whether a control matters.** The power meter looked right, felt right and changed nothing: 40 throws broke 7.83 bricks on average at every power, because the shove's fixed reach stopped short of the next column. [simtest.mjs](../../game-199/dev/simtest.mjs) now demands that weak < medium < full.
+- **Build the rigid-body world afresh for each throw.** A physics engine's hidden state (sleep timers, contacts) can't be saved. [game.js](../../game-199/js/sim/game.js) `wake` rebuilds it from the brick list, so save and load are exact and nothing runs between throws.
+- **Draw the aim with the integrator that moves the ball.** Rolling up the lane is a small sum of its own ([lane.js](../../game-199/js/sim/lane.js)), and the engine takes over at the bricks. The player points at a spot and the angle is solved for the hook, which suits a finger better than an angle slider.
+- **Wake everything at the first knock.** Sleeping bricks stay up in the air when their neighbour is removed.
+- **Prove that hand-made walls stand.** Jolt each one awake and count the bricks. Then check each floor brick can be hit: three walls had one hidden behind a pillar.
+- **Frame the scene in the space the controls leave.** [view.js](../../game-199/js/view/view.js) `aimCamera` fits the lane to a free rectangle and moves the optical centre there with `setViewOffset`, so one camera serves portrait, landscape and desktop.
+- **A sheet's cells take their shape from the sheet.** 4 × 3 cells on a 16:9 picture are each 4:3, so a brick face needs no stretching.
+
 ### game-198 A dating sim that can be proved
 
 [Night School for Magic](../../game-198/) is a DOM visual novel with four canvas mini-games on the sim/view split. It reuses game-133's scene runner and game-170's portrait method.
