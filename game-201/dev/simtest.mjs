@@ -57,6 +57,8 @@ if (want('data')) {
         ok(ATLAS[g + '-2']?.hurt && ATLAS[g + '-2']?.down && has(g + '-2') && has('face-' + g) && fs.existsSync(path.join(ROOT, 'audio', `v-${g}.mp3`)) && VOICES[g]?.length === 5, `${g}: hurt, dizzy, four faces and five lines`);
     }
     for (const m of Object.keys(D.MONS)) ok(ATLAS[m]?.idle && ATLAS[m]?.hit && has(m), `${m}: painted, idle and attacking`);
+    for (const m of ['slime', 'goblin', 'bee', 'grump', 'acorn', 'owl', 'golem', 'pup', 'wisp']) ok(ATLAS[m + '-2']?.walk && ATLAS[m + '-2']?.hurt && has(m + '-2'), `${m}: walking and hurt`);
+    for (const a of D.AREAS) ok(ATLAS[a.boss + '-2']?.rage && ATLAS[a.boss + '-2']?.down && has(a.boss + '-2') && has('tall-' + a.id), `${a.boss}: winding up and beaten; ${a.id}: a tall backdrop`);
     for (const b of D.BOOTH_IDS) ok(ATLAS['booth-' + b]?.v1 && ATLAS['booth-' + b]?.v2 && has('booth-' + b), `${b}: painted, simple and grand`);
     for (const a of D.AREAS) ok(has('bg-' + a.id), `${a.id}: painted land`);
     const met = new Set();

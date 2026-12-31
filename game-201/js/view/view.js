@@ -1,6 +1,6 @@
 // The Canvas 2D view. Reads G every frame and turns the sim's events into effects; never changes G.
 
-import { img, sprite, loadTitle, loadRest } from './assets.js';
+import { img, sprite, loadTitle, loadRest, loadTall } from './assets.js';
 import { Fx, CONFETTI } from './fx.js';
 import { BattleView } from './battle.js';
 import { NightView, glow } from './night.js';
@@ -22,6 +22,7 @@ export class View {
         Object.assign(this, { w, h, dpr }); this.night.dpr = dpr;
         this.canvas.style.width = w + 'px'; this.canvas.style.height = h + 'px';
         this.canvas.width = Math.round(w * dpr); this.canvas.height = Math.round(h * dpr);
+        if (w < h * .85) loadTall();
         this.onresize?.();
     }
     get box() { return { W: this.w, H: this.h, top: this.top, bottom: this.bottom }; }

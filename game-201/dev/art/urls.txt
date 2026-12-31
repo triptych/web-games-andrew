@@ -45,3 +45,15 @@ pg-badge https://v3b.fal.media/files/b/0ab8ab39/yDOJsZA3uASoZ4D70iGG2_00ad48b290
 pg-postcard https://v3b.fal.media/files/b/0ab8ab39/0NKFGyF3-lneorkBlo3bM_a0d5792b267a4a55a2055eaea067666c.png
 pg-icon https://v3b.fal.media/files/b/0ab8ab39/be8GUznXIN6BF8MWluCri_a2caf74dfe4e413789f69649b2da368e.png
 pg-selfie https://v3b.fal.media/files/b/0ab8abdc/xQ2ht08_KhZB3_02gb9Di_4d4143825a5242438306338f44a9dbc8.png
+mobs2-meadow https://v3b.fal.media/files/b/0ab8ae82/oip0gYoIyMCuiWJPV6M5e_ad770455d1644836bf27b7fe36a6d97a.png
+mobs2-forest https://v3b.fal.media/files/b/0ab8ae82/MsrGOHjaZSOmAIhDUooA5_18a6961cbbfc4e59b922a03ab8308e3b.png
+mobs2-ruins https://v3b.fal.media/files/b/0ab8ae82/9ubWOcMigcUl9wx66kuZF_9099b54a548d4cfda8e9dc637792bf4c.png
+boss2-jelly https://v3b.fal.media/files/b/0ab8ae82/XxP8q9cN2DKBPfyTaLTNF_9e2de26ba2c442d097b3885145893a76.png
+boss2-toad https://v3b.fal.media/files/b/0ab8ae82/Y2X7xkfJfvXW5PiDVFgAI_8203544bf6b14893b5ed686ed0eb0f74.png
+boss2-clock https://v3b.fal.media/files/b/0ab8ae83/QUOKE3SqDOImVwjFRzppW_2896c8b72a7043279487cdc9c7e44898.png
+boss2-duke https://v3b.fal.media/files/b/0ab8ae82/rqDdv0TZXmhQCXnJEZuRW_a1d7c333ad0f4879a004207beeb71ac5.png
+tall-meadow https://v3b.fal.media/files/b/0ab8ae82/vzfGLigG_Q95chBVvtxpM_2c7a5dbfa09b49a59b05d28f7970aa5b.png
+tall-forest https://v3b.fal.media/files/b/0ab8ae83/b9h_vatDMnjPfudYEH-0p_3c7d17537ea7424f9d592b7a9cba689d.png
+tall-ruins https://v3b.fal.media/files/b/0ab8ae83/gmBR7DYfcqP8Rs9q8-eeD_66a1a6bb4a374797ab0d240b272d3c27.png
+tall-candy https://v3b.fal.media/files/b/0ab8ae83/LLPc7pWxlIu0EdezToJbU_18e0fb958bff44d0a3a2aeef191a4152.png
+tall-midway https://v3b.fal.media/files/b/0ab8ae83/HU4TFN5kNypJe73dZUjDA_955ca95e0370482986719b336e4fac0e.png

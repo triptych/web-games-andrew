@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.6.0: monsters with more to say.
+  - **New poses**: nine monsters walk and flinch, and all four bosses wind up their big move and sit down dizzy when they are beaten.
+  - **Tall backdrops** for phones held upright: the four lands and the midway, painted for that shape instead of enlarged.
+
 - **Twilight Midway** (game-201) v1.5.0: a troupe to build, nights to plan, and people to meet.
   - **Building a troupe**: act tags that pay when girls share them, a choice of two talents at two and at three stars, sixteen hats and props, and friendships that grow. The bench keeps up with the squad.
   - **Special nights**: ten events with something to gain and something to lose, guests with wishes, and a timing act for each booth. Fighting and working two days running makes a girl tired.

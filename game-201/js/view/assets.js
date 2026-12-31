@@ -19,8 +19,12 @@ export function loadRest(onProgress) {
     let n = 0;
     return Promise.all(REST.map((k) => load(k).then(() => onProgress?.(++n / REST.length))));
 }
+/** The tall backdrops, only for a screen held upright. */
+let tall = null;
+export const loadTall = () => (tall ??= Promise.all(['meadow', 'forest', 'ruins', 'candy', 'midway'].map((n) => load('tall-' + n))));
 export const img = (name) => IMG[name] || null;
 export const frame = (name, pose) => ATLAS[name]?.[pose] || null;
+export const can = (name, pose) => !!(frame(name, pose) || frame(name + '-2', pose));
 
 /** The same sheet with a flat colour laid over the figure (a hit flash, a booth with its lights off). Made once. */
 export function tinted(name, color, alpha) {

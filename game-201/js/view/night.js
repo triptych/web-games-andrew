@@ -57,9 +57,11 @@ export class NightView {
         this.x += (this.tx - this.x) * (1 - Math.exp(-dt * 7));
         const P = (x, y, h) => [(x - this.x) * s + W / 2, ground + (y - .5) * (W < H ? 150 : 70) * s - h * s, s];
         // one painting for the whole midway (it has a moon in it, so it must not repeat): it slides as far as it can
+        const up = W < H * .85 && img('tall-midway');
         const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, WIDTH - 2 * half);
         ctx.fillStyle = '#1b1238'; ctx.fillRect(0, 0, W, H);
-        if (im) ctx.drawImage(im, -(bw - W) * clamp((this.x - half) / room * .96 + .02, 0, 1), by, bw, bh);
+        if (up) { const k = Math.max(W * 1.5 / up.width, (ground - 60 * s) / (.585 * up.height), (H - ground + 60 * s) / (.415 * up.height)), w = up.width * k; ctx.drawImage(up, -(w - W) * clamp((this.x - half) / room * .96 + .02, 0, 1), ground - 60 * s - .585 * up.height * k, w, up.height * k); }
+        else if (im) ctx.drawImage(im, -(bw - W) * clamp((this.x - half) / room * .96 + .02, 0, 1), by, bw, bh);
         for (const [i, l] of this.lan.entries()) {                        // paper lanterns drifting up
             const x = ((l[0] * 1.2 + time * .004 * (1 + l[2])) % 1.2 - .1) * W, y = H * .55 * (1 - ((l[1] + time * .012 * (.5 + l[2])) % 1)), z = (8 + 10 * l[2]) * Math.max(.8, s);
             glow(ctx, x, y, z * 2.6, '#ffb04a', .3); ctx.fillStyle = 'rgba(255,190,110,.9)'; ctx.beginPath(); ctx.roundRect(x - z * .36, y - z * .5, z * .72, z, z * .24); ctx.fill();

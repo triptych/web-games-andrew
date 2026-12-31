@@ -90,6 +90,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.6.0 (2026-12-31)
+- Walk and hurt poses for nine monsters, wind-up and beaten poses for the bosses, tall backdrops for upright phones; the last foe of a wave falls before it is cleared away.
+
 ### v1.5.0 (2026-12-31)
 - Tags, talents, props, friendships, relics, jobs; nightly events, wishes, booth acts, tiredness; 47 scenes, barks, the recruit spotlight and the Gala; new squad, booth, prize and result sheets; backdrops walked once instead of mirrored.
 

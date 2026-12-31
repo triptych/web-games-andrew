@@ -216,6 +216,27 @@ def mobs(raw, rows, ids, flips=()):
         pack(m, [('idle', *anchored(*fig[i], s, m + '.idle' in flips)), ('hit', *anchored(*fig[j], s, m + '.hit' in flips))])
 
 
+def mobs2(raw, rows, ids, walk, hurt, flips=(), first='mobs'):
+    """More poses of the same monsters, on a sheet of their own, at the size of the first sheet (equal painted area)."""
+    old = {m: Image.open(os.path.join(OUT, m + '.webp')) for m in ids}
+    fig = figures(key(raw), rows, loose=False)
+    n = rows[0]
+    for c, m in enumerate(ids):
+        a = np.asarray(old[m])
+        x, _, w, h, _, _ = OLD[m]['idle']
+        was = (a[:h, x:x + w, 3] > 60).sum()
+        s = (was / fig[walk * n + c][1].sum()) ** .5
+        pack(m + '-2', [(p, *anchored(*fig[r * n + c], s, f'{m}.{p}' in flips)) for p, r in (('walk', walk), ('hurt', hurt))])
+
+
+def boss2(b, grow, flips=()):
+    fig = figures(key('boss2-' + b), [2], reach=.05)
+    a = np.asarray(Image.open(os.path.join(OUT, f'boss-{b}.webp')))
+    x, _, w, h, _, _ = OLD['boss-' + b]['idle']
+    s = ((a[:h, x:x + w, 3] > 60).sum() * grow / fig[0][1].sum()) ** .5
+    pack(f'boss-{b}-2', [('rage', *anchored(*fig[0], s, 'rage' in flips)), ('down', *anchored(*fig[1], s, 'down' in flips))])
+
+
 def guests():
     out = []
     for r in ('guests-1', 'guests-2'):
@@ -290,6 +311,9 @@ def photos():
     photo('bg-title', 'bg-title', (1920, 1072), 82)
     photo('bg-gala', 'bg-gala', (1680, 938), 80)
     photo('bg-recruit', 'bg-recruit', (1280, 714), 78)
+    for b in ('meadow', 'forest', 'ruins', 'candy'):
+        photo('tall-' + b, 'tall-' + b, (1080, 1935), 78)
+    photo('tall-midway', 'tall-midway', (1200, 1607), 78)
     for g in ('bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'):
         photo('por-' + g, 'por-' + g, (464, 576), 84)
 
@@ -320,6 +344,25 @@ def jobs():
         yield f, ()
 
 
+def second():
+    yield mobs2, ('mobs2-meadow', [3, 3], ['slime', 'goblin', 'bee'], 0, 1, ('slime.walk', 'bee.walk'))
+    yield mobs2, ('mobs2-forest', [3, 3, 3], ['grump', 'acorn', 'owl'], 0, 2, ('acorn.hurt',))
+    yield mobs2, ('mobs2-ruins', [3, 3], ['golem', 'pup', 'wisp'], 0, 1, ('golem.walk', 'golem.hurt', 'pup.walk', 'pup.hurt'))
+    for b, k in (('jelly', 1.25), ('toad', 1.12), ('clock', 1.12), ('duke', 1.15)):
+        yield boss2, (b, k)
+
+
+OLD = {}
+
+
+def run2(q):
+    i, OLD_ = q
+    OLD.update(OLD_)
+    f, args = list(second())[i]
+    f(*args)
+    return dict(ATLAS)
+
+
 def run(i):
     f, args = list(jobs())[i]
     f(*args)
@@ -329,6 +372,9 @@ def run(i):
 def main():
     with Pool(min(4, os.cpu_count() or 1), maxtasksperchild=1) as p:
         for part in p.map(run, range(len(list(jobs()))), chunksize=1):
+            ATLAS.update(part)
+        first = dict(ATLAS)
+        for part in p.map(run2, [(i, first) for i in range(len(list(second())))], chunksize=1):          # these are sized after the first sheets
             ATLAS.update(part)
     with open(os.path.join(GAME, 'js', 'view', 'atlas.js'), 'w') as f:
         f.write('// Written by dev/art/export.py. Each pose is [x, y, w, h, anchorX, anchorY] in art/<name>.webp; the anchor is where the feet stand.\n')

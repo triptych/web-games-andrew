@@ -21,6 +21,8 @@ python3 game-201/dev/art/export.py
 | `cub`, `guests-1`, `guests-2`, `icons` | the lion cub and flaming hoop; eight guests in two steps; sixteen icons | 1K to 2K |
 | `booth-*` | a booth, simple and grand, side by side | 16:9, 2K |
 | `bg-*`, `logo` | four lands, the midway, the title, the recruit tent, the lettering | 21:9 or 16:9 |
+| `mobs2-*`, `boss2-*` | walking and hurt; winding up and beaten (`fal-ai/nano-banana-2/edit` from the first sheets) | 2K |
+| `tall-*` | the four lands and the midway for upright phones, repainted from `bg-*` | 9:16 and 3:4, 2K |
 | `more-*` | the girls again: hurt, dizzy, happy, worried, cross and one more | 3:2, 2K |
 | `icons-2`, `bg-gala` | 24 interface icons; the curtain call | 2K |
 | `pg-*` | launcher icon and the Pocket Garden pictures | see `avatar/avatar.json` |

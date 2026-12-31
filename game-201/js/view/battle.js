@@ -2,7 +2,7 @@
 
 import { LANE } from '../config.js';
 import { MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
-import { img, sprite, icon, frame } from './assets.js';
+import { img, sprite, icon, frame, can } from './assets.js';
 import { CONFETTI } from './fx.js';
 import { glow } from './night.js';
 
@@ -23,6 +23,9 @@ export function tileBg(ctx, name, x, y, w, h, W) {
 /** What lands on a foe when a girl's ordinary hit does: painted, and gone in a blink. */
 const IMPACT = { bella: 'burst', sylvie: 'burst', mimi: 'boom', cub: 'boom', pip: 'pie', luna: 'cardstar', roxy: 'cardheart', choco: 'sugar' };
 
+/** Where the ground lies in each tall painting, as a share of its height. */
+const GROUND = { meadow: .765, forest: .665, ruins: .735, candy: .642 };
+
 export class BattleView {
     constructor(fx) { this.fx = fx; this.cam = { x: 0, w: 1100 }; this.vis = {}; this.dice = []; this.cut = null; this.scroll = 0; }
     reset() { this.vis = {}; this.dice = []; this.cut = null; this.words = null; this.snap = true; }
@@ -34,7 +37,7 @@ export class BattleView {
             case 'hit':
                 if (v && !(v.cool > 0)) { v.flash = .1; v.cool = .45; }
                 this.number(e, v, h);
-                if (v) { v.kick = (e.side === 0 ? -1 : 1) * (e.big ? 30 : e.crit ? 18 : 9); if (e.side === 0 && (e.big || e.n > v.max * .06)) v.ouch = .34; }
+                if (v) { v.kick = (e.side === 0 ? -1 : 1) * (e.big ? 30 : e.crit ? 18 : 9); if (e.big || e.crit || e.n > v.max * (e.side ? .12 : .06)) v.ouch = .34; }
                 if (IMPACT[e.by]) fx.add({ kind: IMPACT[e.by], x: e.x + (e.side ? -18 : 18), y: e.y, h: h + 6, g: 0, life: .2, size: e.crit ? 74 : 50, rot: Math.random() * 2 - 1 });
                 fx.burst('spark', e.x, e.y, h, e.crit ? 4 : 2, { v: 190, up: 20, g: 60, life: .3, size: e.crit ? 18 : 12, p: { color: e.side === 0 ? '#ffb0a0' : '#ffe9a0' } });
                 if (e.crit && e.big) { fx.kick(5); fx.hold(.045); }
@@ -111,8 +114,10 @@ export class BattleView {
         let units; this.rolling = B?.mode === 'march';
         if (B) units = B.units.filter((u) => u.hp > 0 || this.vis[u.id]?.dead < .5 || (GIRLS[u.kind] && B.mode !== 'march'));
         else units = this.camp(G);
-        const xs = units.filter((u) => u.hp > 0 && u.x < LANE.spawn + 60).map((u) => u.x);
-        for (const u of units) if (u.big && u.hp > 0 && u.side === 1) xs.push(u.x + sizeOf(u) * .3);
+        // the sim forgets a wave as soon as it is beaten; the picture lets the last of them fall first
+        if (B) for (const id in this.vis) { const q = this.vis[id]; if (q.u?.side === 1 && q.u.hp <= 0 && !q.u.fled && q.dead < .5 && !units.includes(q.u)) units.push(q.u); }
+        const xs = units.filter((u) => (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60).map((u) => u.x);
+        for (const u of units) if (u.big && (u.hp > 0 || u.boss) && u.side === 1) xs.push(u.x + sizeOf(u) * .3);
         if (B?.mode === 'march') xs.push(150, W < H ? 480 : 560);
         this.aim(xs.length ? xs : [200, 700], W, free, dt, Math.max(160, ...units.map((u) => sizeOf(u) + (MONS[u.kind]?.fly || 0))));
         const s = W / this.cam.w, ground = top + free * (free < 420 ? .86 : W < H ? .68 : .8), depth = Math.min(W < H ? 150 : 80, free * .16 / s);
@@ -125,8 +130,10 @@ export class BattleView {
         this.scroll += ((B ? B.scroll : 0) - this.scroll) * Math.min(1, dt * 12);
         // One walk crosses the painting once, so its mirrored neighbour (and the twin windmills) stays out of sight. Every other stage walks it the other way round.
         const all = B ? 150 * (1.4 + 2.4 * (B.list.length - 1)) : 1, room = Math.max(0, bw - W - 24), go = clamp(this.scroll / all, 0, 1), flip = stage % 2 === 0, off = 12 + room * (.06 + .88 * go) + clamp(this.cam.x * s * .1, -10, 10);
+        const up = W < H * .85 && img('tall-' + area.id), gr = GROUND[area.id];
         ctx.save(); if (flip) { ctx.translate(W, 0); ctx.scale(-1, 1); }
-        tileBg(ctx, 'bg-' + area.id, -(flip ? room + 24 - off : off) + ox * .5, by + oy * .5, bw, bh, W); ctx.restore();
+        if (up) { const k = Math.max(W * 1.35 / up.width, ground / (gr * up.height), (H - ground) / ((1 - gr) * up.height)) * 1.01, w = up.width * k, spare = w - W, x = spare * (.06 + .88 * go) + clamp(this.cam.x * s * .1, -8, 8); ctx.drawImage(up, -(flip ? spare - x : x), ground - gr * up.height * k + oy * .5, w, up.height * k); }
+        else tileBg(ctx, 'bg-' + area.id, -(flip ? room + 24 - off : off) + ox * .5, by + oy * .5, bw, bh, W); ctx.restore();
         if (stage > 20) { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(40,16,96,.62)'); g.addColorStop(.6, 'rgba(120,40,110,.4)'); g.addColorStop(1, 'rgba(255,120,60,.22)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); for (let i = 0; i < 9; i++) { const x = ((i * .137 + time * .006 * (1 + i % 3)) % 1.1 - .05) * W, y = top + free * (.08 + .3 * ((i * .37) % 1)) + Math.sin(time + i) * 6; glow(ctx, x, y, 34, '#ffb04a', .5); ctx.fillStyle = '#ffd08a'; ctx.beginPath(); ctx.roundRect(x - 5, y - 7, 10, 14, 4); ctx.fill(); } }        // the endless road is walked at dusk
 
         for (const z of B?.zones || []) this.cloud(ctx, z, P, time);
@@ -163,14 +170,20 @@ export class BattleView {
 
     unit(ctx, u, P, dt, time, camp) {
         const v = this.vis[u.id] || (this.vis[u.id] = { x: u.x, max: u.max, kick: 0, ouch: 0, seed: Math.random() * 6, flash: 0, dead: 0, h: sizeOf(u), pt: 0, pose: '' });
-        const size = (v.h = sizeOf(u)), d = MONS[u.kind];
+        v.u = u; const size = (v.h = sizeOf(u)), d = MONS[u.kind];
         if (v.pose !== u.pose) { v.pose = u.pose; v.pt = 0; } v.pt += dt;
         v.flash = Math.max(0, v.flash - dt); v.cool = Math.max(0, (v.cool || 0) - dt); v.gap = (v.gap ?? 9) + dt;
         v.x += (u.x - v.x) * Math.min(1, dt * (Math.abs(u.x - v.x) > 200 ? 30 : 18));
         if (u.cart) { const [px, py, s] = P(v.x, u.y, 0), rock = this.rolling ? Math.sin(time * 9) * .025 : 0; ctx.save(); ctx.globalAlpha = .26; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, py, 62 * s, 13 * s, 0, 0, 7); ctx.fill(); ctx.restore(); if (u.hp > 0) { sprite(ctx, 'booth-candy', 'v1', px, py, size * s, { rot: rock, tint: v.flash > 0 ? ['#ffffff', .4] : null }); this.tags.push({ u, x: px, y: py - size * 1.02 * s, s, w: 66 * s, h: 17 * s }); } return; }
         let pose = u.pose, x = v.x, lift = d?.fly || 0, rot = 0, sx = 1, sy = 1, alpha = 1;
         const t = time * 1 + v.seed, dir = u.face;
-        if (u.side === 1) pose = u.pose === 'hit' || u.pose === 'wind' && d.shot ? 'hit' : 'idle';
+        if (u.side === 1) {
+            pose = u.pose === 'hit' || u.pose === 'wind' && d.shot ? 'hit' : 'idle';
+            if (u.pose === 'walk' && Math.sin(t * 9) > 0 && can(u.kind, 'walk')) pose = 'walk';
+            if (u.tell > 0 && can(u.kind, 'rage')) pose = 'rage';
+            if ((v.ouch > 0 || u.stun > 0) && can(u.kind, 'hurt') && u.pose !== 'hit') pose = 'hurt';
+            if ((u.broken > 0 || u.hp <= 0) && can(u.kind, 'down')) pose = 'down'; else if (u.hp <= 0 && can(u.kind, 'hurt')) pose = 'hurt';
+        }
         else if (u.kind === 'cub') pose = { walk: 'walk', leap: 'leap', hit: 'hit', joy: 'joy' }[u.pose] || 'idle';
         if (d?.fly) lift += Math.sin(t * 3) * 7;
         if (u.pose === 'walk') { const b = Math.abs(Math.sin(t * 9)); lift += b * 11; rot = Math.sin(t * 9) * .05; if (u.side === 0 && Math.sin(t * 9) > 0) pose = 'idle'; if (b < .12 && Math.random() < dt * 14) this.fx.dust(x - dir * 14, u.y, 1); }
@@ -187,6 +200,7 @@ export class BattleView {
         if (u.stun > 0) rot = Math.sin(t * 14) * .05;
         if (u.stun > 0 && GIRLS[u.kind]) { pose = 'down'; rot = 0; }
         if (u.hp <= 0 && GIRLS[u.kind]) { v.dead += dt; const k = Math.min(1, v.dead * 3); pose = k < 1 ? 'hurt' : 'down'; lift = Math.sin(k * Math.PI) * 46; x -= 26 * k; rot = 0; sx = sy = 1; }       // she sits down and sees stars, and stays there
+        else if (u.hp <= 0 && u.boss && can(u.kind, 'down')) { v.dead += dt * .32; alpha = Math.min(1, (.5 - v.dead) * 5); rot = 0; }      // he has earned a moment on the floor
         else if (u.hp <= 0) { v.dead += dt; alpha = Math.max(0, 1 - v.dead * 2); rot = dir * -1.1 * Math.min(1, v.dead * 3); lift += 40 * Math.sin(Math.min(1, v.dead * 2.4) * Math.PI); }
         const [px, py, s] = P(x, u.y, lift), [, gy] = P(x, u.y, 0);
         ctx.save(); ctx.globalAlpha = .26 * alpha; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, gy, size * .33 * s * (1 - lift / 500), size * .085 * s, 0, 0, 7); ctx.fill(); ctx.restore();
