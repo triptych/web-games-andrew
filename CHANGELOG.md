@@ -36,6 +36,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
   - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
 
+- **Lucky Tilt** (game-197) v1.4.0: a phone panel that tells you more and never moves.
+  - **Panel**: the mission sits beside [how hungry the toy is](game-197/js/ui/hud.js), which becomes Showtime when it is full. Lamps under the balls show how far your combo has powered the next ball.
+  - **Tips** lie over the mission, never over the board. The first Showtime is marked with a pulsing ring.
+  - **Ball runs** use more of a phone's screen.
+  - **Sheets**: on phones the winning sheet asks for your initials on a second page. The shop's tabs fit, and the settings' choices are finger-sized.
 - **Lucky Tilt** (game-197) v1.3.0: a bigger board on phones, and thumbs that can't tilt it by accident.
   - **Phones**: while you swap, [the board fills the width](game-197/js/view/view.js) and the flippers come back into view with the launch. A full toy's button sits by the thumb.
   - **Endings**: each ball run ends with its tally on the scoreboard. Winning counts the score up, stamps the stars one by one and shows how far the next one is.

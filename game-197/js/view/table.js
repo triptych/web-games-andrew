@@ -65,7 +65,7 @@ export class Table {
     setGlass(h) {
         this.gh = h; this.glass.visible = h > 0.6; this.glass.scale.y = h; this.pick(); this.glass.position.y = 2.06 + h / 2; const full = 2.06 + h + 0.24, w = 8.86; this.top = full; this.boxBody.scale.y = full / 5; this.boxBody.position.y = full / 2 - 0.05; this.crop();
         for (let i = 0; i < this.bulbN; i++) { const P = 2 * h + w, t = (i / (this.bulbN - 1)) * P; let x, y; if (t < h) { x = -w / 2; y = 2.03 + t; } else if (t < h + w) { x = -w / 2 + t - h; y = 2.03 + h + 0.08; } else { x = w / 2; y = 2.03 + P - t; } this.o.position.set(x, y, 0.1); this.o.scale.setScalar(0.075); this.o.updateMatrix(); this.bulbs.setMatrixAt(i, this.o.matrix); this.bulbs.setColorAt(i, this.c.set(0)); } this.bulbs.instanceMatrix.needsUpdate = true;
-        const a = 0.36, reach = full + (this.topped ? 1.5 : 0), z = Math.sin(a) * reach; this.corners = [[-4.3, -8, 0.3], [4.75, -8, 0.3], [-4.2, 6.5 + Math.cos(a) * reach, 0.1 + z], [4.75, 6.5 + Math.cos(a) * reach, 0.1 + z]];
+        const a = 0.36, reach = full + (this.topped ? 1.5 : 0), z = Math.sin(a) * reach; this.corners = [[-4.3, -7.9, 0.3], [4.75, -7.9, 0.3], [-4.2, 6.5 + Math.cos(a) * reach, 0.1 + z], [4.75, 6.5 + Math.cos(a) * reach, 0.1 + z]];
     }
     /** Wide art for a short backbox, tall art for a tall one. */
     pick() { const t = this.gh < 3.1 ? this.wide || this.tall : this.tall || this.wide; if (t && this.glassM.map !== t) { this.glassM.map = t; this.glassM.color.set(0xffffff); this.glassM.needsUpdate = true; } }

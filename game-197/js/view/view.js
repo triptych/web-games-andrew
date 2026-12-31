@@ -284,6 +284,7 @@ export class View {
     /** The board and everything above it, the backglass included: what a phone shows while you swap. */
     closeUp() { const [, , [, y, z]] = this.table.corners; return [[-4.02, -4.5, 0.3], [4.12, -4.5, 0.3], [-4.0, y, z], [4.3, y, z]]; }
     layout(pad, portrait, close = false, glide = false, run = false) {
+        if (portrait) pad = { ...pad, b: pad.b - (run ? 14 : 0) };
         const s = this.stage, small = s.h < 500 && !portrait; let gh = 2.1; if (small) gh = 0.3; if (portrait) { gh = 1.7; const far = (g, c) => { this.table.setGlass(g); s.frame(pad, c ? this.closeUp() : this.table.corners); return s.dist; }, a = far(1.7), b = far(1.7, true); for (let g = 5; g > 1.6; g -= 0.3) if (far(g) < a * 1.012 && far(g, true) < b * 1.012) { gh = g; break; } }
 if (this.table.gh !== gh || portrait) this.table.setGlass(gh); s.where = () => this.table.edges(); s.edges = null; const c = this.table.corners.map((p) => [...p]); this.pan = 0;
         if (close && !portrait) { if (small) c[0][1] = c[1][1] = -4.4; else { c[2] = [-4, 8.35, 0.9]; c[3] = [4.55, 8.35, 0.9]; c[0][1] = c[1][1] = -6.35; } if (small) { c[2] = [-3.8, 6.15, 0.6]; c[3] = [4.3, 6.15, 0.6]; } }
