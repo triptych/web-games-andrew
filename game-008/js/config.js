@@ -1,6 +1,7 @@
 // ============================================================
 // Game 008 — Centipede Tower Defense: Configuration
 // ============================================================
+export const GAME_VERSION = 'v2.0.0';
 
 // --- Canvas / Game dimensions ---
 export const GAME_WIDTH  = 1280;
