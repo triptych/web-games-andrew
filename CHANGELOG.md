@@ -36,6 +36,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
   - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
 
+- **Lucky Tilt** (game-197) v1.7.0: a plunger you can aim.
+  - **Plunger**: while you hold it the marked lane glows, [a dotted path shows where the ball would go](game-197/js/view/view.js), the scoreboard shows the pull and says when to let go, and the spring creaks.
+  - **Wide screens**: the small scoreboard stays on for the whole ball run, and the plunger panel says what to do.
+  - **Fixed**: held sideways, a phone showed jackpots behind the ball-power lamps and hid the initials after a losing high score.
 - **Lucky Tilt** (game-197) v1.6.0: menus that belong to the machine, and an ending worth watching.
   - **Winning** on a phone happens on the machine: its scoreboard counts up while the toy celebrates above the sheet. Last call shows the points as they land.
   - **Menus** take [the machine's colours](game-197/style.css), missions are printed cards everywhere, and the prize counter is a glass case.

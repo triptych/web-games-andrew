@@ -66,6 +66,7 @@ export class Board {
         } else if (bot.length > COLS) { const w = bot + '   ', p = Math.floor(this.t * 5) % w.length; bot = (w + w).slice(p, p + COLS); } else bot = centre(bot);
         if (this.grow && !(m && m.t < 0.8)) bot = centre(this.grow);
         this.stage = Math.max(0, (this.stage || 0) - dt); if (this.anim) { const a = this.anim, p = Math.floor((a.T - a.t) * 14), F = ['-', '/', '+', '*', '+', '-', ' ', ' ']; a.t -= dt; if (a.t <= 0) this.anim = null; else if (a.kind === 'march') { const line = (d) => Array.from({ length: COLS }, (_, i) => F[(((d ? i : COLS - i) + p) % 8 + 8) % 8]).join(''); top = line(1); if (!m) bot = line(0); } else { const f = Math.floor((a.T - a.t) * 20); if (f !== this.maskF) { this.maskF = f; this.mask = [0, 1].map((y) => Array.from({ length: COLS }, (_, x) => SHOWS[a.id](f / 20, x, y))); this.dirty = true; } } } if (this.mask && this.anim?.kind !== 'show') { this.mask = null; this.dirty = true; }
+        if (this.power) { const { k, goal, pct, hit } = this.power, at = (v) => Math.max(0, Math.min(COLS - 1, Math.floor(v * COLS))), n = at(k), q = at(goal); top = centre(hit ? 'LET GO NOW' : `PULL ${pct}`); bot = Array.from({ length: COLS }, (_, i) => (i === n ? '*' : Math.abs(i - q) < 2 ? '+' : i < n ? '-' : ' ')).join(''); }
         this.set(0, top); this.set(1, bot); if (this.dirty) { this.dirty = false; this.draw(); return true; } return false;
     }
     draw() {
