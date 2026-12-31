@@ -3184,7 +3184,7 @@ const games = [
         description: "Bowling meets Breakout. At the end of the lane stands a brick wall, and you have five balls to bring it down. Aim, bend the ball with a hook, let go at the top of the meter, and watch real physics do the rest: knock out what the others stand on, and planks, pins and dynamite come down together. Thirty walls in five alleys, from a neon bowling hall through a wrecking yard, a frozen lake and a temple to the moon, with Crusher, Blast and Splitter balls, pillars and moving gates, three stars a wall, and an Endless mode.",
         icon: '🎳',
         folder: 'game-199',
-        version: '1.0.0',
+        version: '1.1.0',
         cssClass: 'strikebreak',
         genre: 'arcade',
         tags: [

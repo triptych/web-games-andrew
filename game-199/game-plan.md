@@ -50,5 +50,7 @@ See [dev/README.md](dev/README.md).
 - A daily wall with one shared seed; recorded crashes and voices for Pip.
 
 ## Changelog
+### v1.1.0 (2026-12-31)
+- A trailer ([js/trailer.js](js/trailer.js), [how it was made](dev/trailer/README.md)), offered on the first visit, then from the title or, if you set it, at every start.
 ### v1.0.0 (2026-12-31)
 - First listed release: the prototype (0.1.0) rebuilt on the sim/view layout.

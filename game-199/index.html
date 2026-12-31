@@ -74,10 +74,28 @@
                 <button data-act="map" id="btn-play" class="btn primary">Play</button>
                 <button data-act="endless" class="btn">Endless <small id="endless-best"></small></button>
                 <div class="pair"><button data-act="howto" class="btn">How to play</button><button data-act="settings" class="btn">Settings</button></div>
-                <button data-act="cloud" class="btn quiet">☁️ Cloud Save</button>
+                <div class="pair"><button data-act="trailer" class="btn quiet">▶ Trailer</button><button data-act="cloud" class="btn quiet">☁️ Cloud Save</button></div>
             </nav>
             <p class="version" id="version"></p>
         </div>
+    </div>
+
+    <div id="intro" class="screen" hidden>
+        <div class="sheet">
+            <h2>Before the first ball</h2>
+            <button data-act="trailer" class="btn poster" aria-label="Watch the trailer, 35 seconds"><img src="trailer/poster.webp" alt="" width="960" height="536"><i aria-hidden="true">▶</i></button>
+            <p>Pip has a short film for you. 35 seconds, with sound.</p>
+            <div class="sheet-foot"><button class="btn" data-act="back">Skip</button><button class="btn primary" data-act="trailer">Watch</button></div>
+        </div>
+    </div>
+
+    <div id="trailer" class="screen" hidden>
+        <h2 class="sr">Trailer</h2>
+        <div id="film">
+            <video id="film-video" playsinline preload="none" poster="trailer/poster.webp" width="1280" height="720" aria-label="Trailer: Foreman Pip, once a bowling pin, brings down walls in a bowling hall, a wrecking yard and on the moon"><track kind="captions" srclang="en" label="English" src="trailer/captions.vtt" default></video>
+            <p id="film-cap" aria-hidden="true"></p>
+        </div>
+        <div id="film-bar"><button class="btn" id="film-pause">Pause</button><button class="btn primary" data-act="back">Skip</button></div>
     </div>
 
     <div id="map" class="screen" hidden>
@@ -115,6 +133,7 @@
             <label class="row">Music <input type="range" id="set-music" min="0" max="1" step="0.05"></label>
             <label class="row">Calm camera, no shaking <input type="checkbox" id="set-calm"></label>
             <label class="row">Tips from Pip <input type="checkbox" id="set-tips"></label>
+            <label class="row">Offer the trailer at every start <input type="checkbox" id="set-intro"></label>
             <button id="set-erase" class="btn danger">Erase progress</button>
             <div class="sheet-foot"><button class="btn primary" data-act="back">Done</button></div>
         </div>
