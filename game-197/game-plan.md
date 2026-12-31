@@ -45,6 +45,8 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Balls have traits** (`TRAIT` in `js/config.js`): small ones, and none in the daily machine, so its scores compare.
 - **The lean.** On a phone `view.lean` brings the camera in while every ball is below the board. `field` checks the flippers stay whole.
 - **The pull shows in three places.** `pullLight()` lights the marked lane and the one the ball would reach now, draws the path, and gives the scoreboard its gauge (`board.power`); the button's spring follows `--p`.
+- **Wide screens don't chase the ball.** A run shows the whole table from the scoreboard to the flippers, so nothing is cut and nothing is shown twice. The small scoreboard is for short screens and close-ups.
+- **The coach** (`guide()`): early warning from `incoming()`, a closing ring, and a near-stop at the first two good flips. Each message stays at least 0.6 s.
 - **The small scoreboard has its own place** on wide screens, low on the right. Nothing may move to make room for it or lie over it (`field` checks both).
 - **Cards and plates.** `tint()` sets `--m1`, `--m2` and `--m3` from the machine's `TRIM`; missions are cream instruction cards, the other panels apron plates.
 - **The phone's panel stands still.** Mission left, appetite right, and the appetite's place becomes Showtime. Tips cover the mission, never the board (`field` in `browsertest` measures it).

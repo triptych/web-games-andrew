@@ -35,7 +35,7 @@ export const MACHINES = [
         toy: { name: 'Bruno', does: 'sets off four firefly lanes' }, mode: 'lanes', tokens: ['campfires', 'lanterns', 'tents', 'canoes', 'berries', 'marshmallows'],
         blurb: 'Two banks of drop targets and a bear who is very serious about marshmallows.',
         trick: 'fire', ballTip: 'Hit Bruno and the ball catches fire for a while.', map: ['#.....#', '.......', '.......', 'D..B..E', 'D.....E', 'D.....E', '..#.#..', '..#.#..'],
-        missions: [{ name: 'PITCH THE TENTS', goals: [{ k: 'bank', n: 2 }] }, { name: 'TREE LIGHTS', goals: [{ k: 'color', c: 1, n: 33 }, { k: 'color', c: 2, n: 33 }] }, { name: 'MIDNIGHT FEAST', goals: [{ k: 'bank', n: 7 }, { k: 'orbit', n: 3 }] }],
+        missions: [{ name: 'PITCH THE TENTS', goals: [{ k: 'bank', n: 2 }] }, { name: 'TREE LIGHTS', goals: [{ k: 'color', c: 1, n: 33 }, { k: 'color', c: 2, n: 33 }] }, { name: 'MIDNIGHT FEAST', goals: [{ k: 'bank', n: 6 }, { k: 'orbit', n: 2 }] }],
     },
     {
         id: 'koi', news: ['lamps', 'lamps to light and letters to collect under the tokens.'], luck: 0.12, live: 0.97, pay: 0.96, low: 'pond', feats: ['letters3', 'swallow3', 'run30'], stars: [45e6, 62e6], name: 'Koi Pond', year: 1983, swaps: 11, colors: [0, 1, 2, 3, 5], feed: 0, need: 13, word: 'KOI',
