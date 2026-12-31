@@ -59,9 +59,10 @@ export class Board {
         if (m) {
             m.t += dt; const s = centre(m.text);
             if (m.fx === 'scroll') { const p = Math.floor(m.t * 13), w = ' '.repeat(COLS) + m.text + ' '.repeat(COLS); bot = w.slice(p, p + COLS); if (p > m.text.length + COLS) this.cur = null; }
+            else if (m.fx === 'still') { bot = s; if (m.t > m.hold) this.cur = null; }
             else if (m.fx === 'flash') { bot = calm || Math.floor(m.t * 5) % 2 === 0 || m.t > 0.9 ? s : ''; if (m.t > m.hold) this.cur = null; }
             else { const n = Math.floor(m.t * 34); bot = n < COLS ? s.slice(0, n) + (n % 2 ? '*' : '+') : s; if (m.t > m.hold) this.cur = null; }
-            if (m.top && (this.score === 0 || m.t < Math.min(0.75, m.hold * 0.5))) top = centre(m.top);          // the label first, then the score again
+            if (m.top && (m.fx === 'still' || this.score === 0 || m.t < Math.min(0.75, m.hold * 0.5))) top = centre(m.top);          // the label first, then the score again
         } else if (bot.length > COLS) { const w = bot + '   ', p = Math.floor(this.t * 5) % w.length; bot = (w + w).slice(p, p + COLS); } else bot = centre(bot);
         if (this.grow && !(m && m.t < 0.8)) bot = centre(this.grow);
         this.stage = Math.max(0, (this.stage || 0) - dt); if (this.anim) { const a = this.anim, p = Math.floor((a.T - a.t) * 14), F = ['-', '/', '+', '*', '+', '-', ' ', ' ']; a.t -= dt; if (a.t <= 0) this.anim = null; else if (a.kind === 'march') { const line = (d) => Array.from({ length: COLS }, (_, i) => F[(((d ? i : COLS - i) + p) % 8 + 8) % 8]).join(''); top = line(1); if (!m) bot = line(0); } else { const f = Math.floor((a.T - a.t) * 20); if (f !== this.maskF) { this.maskF = f; this.mask = [0, 1].map((y) => Array.from({ length: COLS }, (_, x) => SHOWS[a.id](f / 20, x, y))); this.dirty = true; } } } if (this.mask && this.anim?.kind !== 'show') { this.mask = null; this.dirty = true; }

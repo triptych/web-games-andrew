@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
   - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
 
+- **Lucky Tilt** (game-197) v1.6.0: menus that belong to the machine, and an ending worth watching.
+  - **Winning** on a phone happens on the machine: its scoreboard counts up while the toy celebrates above the sheet. Last call shows the points as they land.
+  - **Menus** take [the machine's colours](game-197/style.css), missions are printed cards everywhere, and the prize counter is a glass case.
+  - **Toys** look at the match you just made, flinch as the ball passes, and wind up harder before a show.
+  - **Ball power** fills the next lamp as a combo grows, and phones say what it takes. Confetti tumbles.
+  - **Fixed**: on wide screens a card covered the score during ball runs, and the mission card jumped in big combos. On a phone held sideways the match draw could not be seen.
 - **Lucky Tilt** (game-197) v1.5.0: instruction cards in each machine's colours, and dead ends removed.
   - **Look**: missions are [printed cards and the panels apron plates](game-197/style.css), tinted to match the cabinet. No machine's name is cut off on a phone.
   - **Losing** pays a few tickets, more for each mission finished. Wizard cards show the real, harder missions.

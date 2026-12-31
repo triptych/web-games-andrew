@@ -42,6 +42,7 @@ The ball rides up the lane and over the arch, and drops where the plunger's stre
 - **Encore.** Finish the last mission with balls or swaps to spare and the game asks: last call now, or play on for score with every shot lit. An encore can't be lost.
 - **Errands.** While the ball is out, the run card, the scoreboard and a teal light on the table show what the ball can do for the mission (`errand()` in `js/sim/ball.js`).
 - **Slow machines and slow lines.** `Stage.tune` steps down shadows, edges and bloom before pixels, and undoes steps that didn't help. `View.set` waits six seconds at most for art; the pictures follow when they come.
+- **The small scoreboard has its own place** on wide screens, low on the right. Nothing may move to make room for it or lie over it (`field` checks both).
 - **Cards and plates.** `tint()` sets `--m1`, `--m2` and `--m3` from the machine's `TRIM`; missions are cream instruction cards, the other panels apron plates.
 - **The phone's panel stands still.** Mission left, appetite right, and the appetite's place becomes Showtime. Tips cover the mission, never the board (`field` in `browsertest` measures it).
 - **Shared corners.** On a phone the flipper pads sit where Nudge and the plunger are between balls. A corner tap within a second of the drain, or in the same burst of tapping, counts as more flipping and does nothing. During a run Nudge acts on finger-down, because a second finger makes no click.
