@@ -91,11 +91,13 @@ const parts = {
         await t.until(p, () => __tm.G.battle.mode === 'fight', 'the first wave arrives');
         await ev(p, () => { __tm.G.battle.units.forEach((u) => { if (u.side) { u.hp = u.max = 9e4; u.atk = 0; } }); __tm.G.battle.units[0].mana = 100; });
         await t.until(p, () => document.querySelector('.face').classList.contains('ready') || __tm.G.ults > 0, 'a full bar lights her portrait');
-        await ev(p, () => { __tm.G.battle.units[0].mana = 100; __tm.G.battle.units[0].ready = -99; });
+        await ev(p, () => { __tm.G.battle.units[0].mana = 100; });
         let n = await ev(p, () => __tm.G.encores); await p.mouse.click(...await ev(p, () => { const r = document.querySelector('.face').getBoundingClientRect(); return [r.left + 30, r.top + 30]; }));
         await t.until(p, (n) => __tm.G.encores === n + 1, 'a click on it is one Encore', n);
         await ev(p, () => { __tm.G.battle.units[1].mana = 100; __tm.G.battle.units[1].ready = -99; });
         await p.keyboard.press('2'); await t.until(p, (n) => __tm.G.encores === n + 2, 'and so is the 2 key', n);
+        t.ok(await ev(p, () => !document.getElementById('combo').hidden && __tm.G.battle.combo.n === 2), 'two close together light the spotlight meter');
+        await p.keyboard.press('z'); await t.until(p, () => __tm.G.auto && /Auto/.test(document.querySelector('[data-go=auto]').textContent), 'Z hands the Encores over'); await p.keyboard.press('z');
         await p.keyboard.press('x'); await t.until(p, () => __tm.settings.speed === 2 && /2x/.test(document.querySelector('[data-go=speed]').textContent), 'X doubles the speed');
         await t.shot(p, 'battle');
         await p.keyboard.press('Escape'); await t.until(p, () => !document.getElementById('menu').hidden, 'Escape opens the menu');
@@ -139,10 +141,13 @@ const parts = {
         const p = await open(1100, 700, { fast: 1 });
         await p.click('#btn-gates');
         for (const [i, s] of [1, 6, 11, 16].entries()) {
-            await ev(p, (s) => { __tm.start(s); __tm.everyone(3, 14 + s); const G = __tm.G; G.stage = s + 4; G.best = s + 3; G.squad = [['bella', 'mimi', 'sylvie', 'luna'], ['pip', 'bella', 'roxy', 'choco'], ['mimi', 'pip', 'luna', 'choco'], ['bella', 'mimi', 'roxy', 'luna']][(s - 1) / 5]; __tm.act({ t: 'fight' }); __tm.until((g) => !g.battle || (g.battle.wave === 2 && g.battle.mode === 'fight' && g.battle.t > 6)); __tm.autoplay(true); }, s);
+            await ev(p, (s) => { __tm.start(s); __tm.everyone(3, 14 + s); const G = __tm.G; G.stage = s + 4; G.best = s + 3; G.squad = [['bella', 'mimi', 'sylvie', 'luna'], ['pip', 'bella', 'roxy', 'choco'], ['mimi', 'pip', 'luna', 'choco'], ['bella', 'mimi', 'roxy', 'luna']][(s - 1) / 5]; __tm.act({ t: 'fight' }); __tm.until((g) => !g.battle || (g.battle.wave === g.battle.list.length - 1 && g.battle.mode === 'fight' && g.battle.t > 6)); __tm.autoplay(true); }, s);
             await p.waitForTimeout(3500); await t.shot(p, 'boss-' + (i + 1));
             t.ok(await ev(p, () => __tm.G.phase !== 'day'), `land ${i + 1}: the boss fight plays`); await ev(p, () => __tm.autoplay(false));
         }
+        await ev(p, () => { __tm.start(5); __tm.everyone(3, 12); const G = __tm.G; G.stage = 5; G.best = 4; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; __tm.act({ t: 'fight' }); __tm.until((g) => g.battle.mode === 'enter'); });
+        await t.until(p, () => !document.getElementById('enter').hidden && /King Jelly/.test(document.getElementById('enter').textContent), 'the boss has a name card'); await t.shot(p, 'enter');
+        await p.click('#enter'); await t.until(p, () => document.getElementById('enter').hidden && !document.getElementById('boss').hidden && __tm.G.battle.mode === 'fight', 'a click sends it away, and his bar is up');
         const day = await ev(p, () => { __tm.start(77); return __tm.until((G) => G.gala && G.phase === 'result', 3e6); });
         await t.until(p, () => /Grand Gala/.test(document.getElementById('result-body').textContent), `the bot reaches the Grand Gala (day ${day})`); await t.shot(p, 'gala');
         await ev(p, () => { __tm.ui.go('dusk'); __tm.everyone(3, 20); for (const b in __tm.G.booths) __tm.G.booths[b] = 5; __tm.act({ t: 'auto' }); __tm.act({ t: 'open' }); __tm.ff(12); });
@@ -161,7 +166,7 @@ const parts = {
             await fit('day');
             await ev(p, () => { __tm.everyone(1, 4); __tm.G.squad = ['bella', 'mimi', 'sylvie', 'luna']; __tm.G.gold = 2000; __tm.G.cloth = 30; __tm.G.star = 20; });
             await tap('[data-go=fight]'); await t.until(p, () => __tm.G.battle?.mode === 'fight', at + 'battle'); await fit('battle');
-            await ev(p, () => { __tm.G.battle.units.forEach((u) => { if (u.side) { u.hp = u.max = 9e4; u.atk = 0; } }); const u = __tm.G.battle.units[3]; u.mana = 100; u.ready = -99; });
+            await ev(p, () => { __tm.G.battle.units.forEach((u) => { if (u.side) { u.hp = u.max = 9e4; u.atk = 0; } }); const u = __tm.G.battle.units[3]; u.mana = 100; });
             await tap('.face:nth-child(4)'); await t.until(p, () => __tm.G.encores === 1, at + 'a tap on a portrait is exactly one Encore'); await t.shot(p, `phone-battle-${w}x${h}`);
             await ev(p, () => { const B = __tm.G.battle; B.units = B.units.filter((u) => !u.side); }); await t.until(p, () => __tm.G.battle?.mode === 'march', at + 'the squad walks on'); await ev(p, () => { __tm.G.battle.timer = 6; __tm.G.battle.units[0].mana = 100; });
             await tap('.face:nth-child(1)'); await t.until(p, () => document.querySelector('.face.wait') && __tm.G.battle.want.bella, at + 'an early tap is kept'); await ev(p, () => { __tm.G.battle.timer = .1; }); await t.until(p, () => __tm.G.encores === 2, at + 'and fires when the wave comes');

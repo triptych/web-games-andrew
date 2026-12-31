@@ -1,11 +1,11 @@
 // An auto-player for the tests, the balance table and the debug hook. It only ever uses act() and step().
 
-import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS } from './data.js';
+import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, pairOf } from './data.js';
 import { act, upgradeCost, draftCost, trainCost } from './game.js';
 import { COST } from '../config.js';
 import { girlStats } from './battle.js';
 
-/** style: tap encores and tips; match booths to girls; run the carnival; spend */
+/** style: tap encores (hold them for a combo or a boss's wind-up; `mash` taps at once; without `tap` they go off by themselves) and tips; match booths to girls; run the carnival; spend */
 export const makeBot = (o = {}) => ({ tap: true, match: true, carnival: true, spend: true, ...o });
 
 function bestSquad(G) {
@@ -23,7 +23,17 @@ export function botAct(G, bot) {
         if (bot.spend && G.tickets >= 30) act(G, { t: 'treat', id: G.tickets > 45 ? 'apple' : 'lemon' });
         act(G, { t: 'fight' });
     } else if (G.phase === 'battle') {
-        if (bot.tap) for (const u of G.battle.units) if (u.side === 0 && u.mana >= 100 && u.hp > 0) act(G, { t: 'encore', girl: u.kind });
+        if (G.auto === !!bot.tap) act(G, { t: 'auto-encore', on: !bot.tap });
+        if (!bot.tap || G.battle.mode !== 'fight') return;
+        const B = G.battle, mine = B.units.filter((u) => u.side === 0 && !u.pet && u.hp > 0), up = mine.filter((u) => u.mana >= 100), boss = B.units.find((u) => u.boss && u.hp > 0);
+        if (!up.length) return;
+        // play freely, in pairs where there is one, but save up when the boss is about to wind up
+        const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, tell = boss && (boss.tell > 0 || boss.clock > 0), soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
+        const go = bot.mash || tell || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak;
+        if (go && (bot.mash || B.t - B.combo.t > .3)) {
+            const first = up.find((u) => pairOf(u.kind, up.find((q) => q !== u)?.kind)) || up[0], follow = chain && B.last && up.find((u) => pairOf(B.last, u.kind));
+            act(G, { t: 'encore', girl: (follow || first).kind });
+        }
     } else if (G.phase === 'result') act(G, { t: 'dusk' });
     else if (G.phase === 'open') { if (bot.tap && G.night.tips.length) act(G, { t: 'tip', id: G.night.tips[0].id }); }
     else if (G.phase === 'night') {

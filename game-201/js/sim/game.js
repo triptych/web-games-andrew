@@ -4,7 +4,7 @@
 import { COST, DUPES, MAX_BOOTH, MAX_STAR, STAGES } from '../config.js';
 import { rnd } from '../rng.js';
 import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS } from './data.js';
-import { startBattle, stepBattle, encore } from './battle.js';
+import { startBattle, stepBattle, encore, hurry } from './battle.js';
 import { openCarnival, stepCarnival, takeTip } from './carnival.js';
 
 export function newGame(seed = 1) {
@@ -18,7 +18,7 @@ export function newGame(seed = 1) {
         assign: Object.fromEntries(BOOTH_IDS.map((b) => [b, null])),
         morale: {}, treats: {}, draft: null, drafts: 0, opened: false,
         battle: null, night: null, result: null,
-        ults: 0, encores: 0, recruits: 0, wins: 0, earned: 0,
+        ults: 0, encores: 0, finales: 0, pairs: {}, auto: false, recruits: 0, wins: 0, earned: 0,
         events: [],
     };
 }
@@ -41,7 +41,8 @@ function giveXp(G, id, n) {
 
 function finish(G) {
     const B = G.battle, won = B.mode === 'won', s = B.stage, first = won && s > G.best, boss = s % 5 === 0;
-    const r = { won, stage: s, first, boss, gold: 0, tickets: 0, star: 0, cloth: 0, xp: 0, hurt: { ...B.hurt }, up: [] };
+    const r = { won, stage: s, first, boss, gold: 0, tickets: 0, star: 0, cloth: 0, xp: 0, hurt: { ...B.hurt }, took: { ...B.took }, healed: { ...B.healed }, combo: B.best, breaks: B.breaks, up: [] };
+    if (won && B.rules.includes('cart') && B.units.some((u) => u.cart && u.hp > 0)) r.cart = true;
     r.gold = Math.round(((won ? 45 + 13 * s : 14 + 4 * s) + B.gold) * (won && G.treats.ribbon ? 1.5 : 1));
     r.tickets = won ? 3 + (boss ? 5 : 0) : 1;
     r.star = won ? 3 + (first ? 1 : 0) + (boss ? 4 : 0) : 1;
@@ -51,6 +52,7 @@ function finish(G) {
     const before = Object.fromEntries(Object.entries(G.girls).map(([k, o]) => [k, o.lv]));
     for (const id of Object.keys(G.girls)) giveXp(G, id, Math.round(r.xp * (G.squad.includes(id) ? 1 : .6)));
     r.up = Object.keys(G.girls).filter((k) => G.girls[k].lv > before[k]);
+    if (r.cart) { r.tickets += 5; r.cloth += 3; }
     G.gold += r.gold; G.tickets += r.tickets; G.star += r.star; G.cloth += r.cloth; G.earned += r.gold;
     if (won) { G.wins++; G.best = Math.max(G.best, s); G.stage = s + 1; }
     if (first && s === STAGES) { G.gala = true; r.gala = true; }
@@ -89,6 +91,11 @@ export function act(G, c) {
             if (G.phase !== 'day' || !G.squad.some(Boolean)) return false;
             startBattle(G); return true;
         case 'encore': return G.phase === 'battle' && encore(G, c.girl);
+        case 'auto-encore': G.auto = !!c.on; return true;
+        case 'hurry': return G.phase === 'battle' && hurry(G);
+        case 'retreat':                                                 // counts as a lost battle, without the bruises
+            if (G.phase !== 'battle') return false;
+            G.battle.mode = 'lost'; G.battle.timer = 0; finish(G); return true;
         case 'dusk':
             if (G.phase !== 'result') return false;
             G.phase = 'night'; G.opened = false; G.night = null; return say(G, 'dusk');
@@ -161,7 +168,7 @@ export function act(G, c) {
 
 export function step(G, dt) {
     G.t += dt;
-    if (G.phase === 'battle') { stepBattle(G, dt); if (G.battle.mode !== 'fight' && G.battle.mode !== 'march' && G.battle.timer <= 0) finish(G); }
+    if (G.phase === 'battle') { stepBattle(G, dt); if (['won', 'lost'].includes(G.battle.mode) && G.battle.timer <= 0) finish(G); }
     else if (G.phase === 'open') stepCarnival(G, dt);
 }
 
@@ -169,6 +176,7 @@ export function serialize(G) { const { events, ...rest } = G; return JSON.parse(
 export function deserialize(d) {
     if (!d || d.v !== 1 || !d.girls || !d.booths) throw new Error('unknown save version');
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
-    if (G.battle) G.battle.want ??= {};                       // a battle saved by 1.1 or older
+    G.pairs ??= {}; G.finales ??= 0; G.auto ??= false;                       // saves from before 1.3
+    if (G.battle && !G.battle.list) { G.battle = null; G.phase = 'day'; }     // a battle by the old rules starts again
     return G;
 }

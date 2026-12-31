@@ -58,10 +58,12 @@ if (want('data')) {
     const met = new Set();
     for (let s = 1; s <= C.STAGES; s++) {
         const w = D.waves(s);
-        ok(w.length === 3 && w.every((x) => x.length && x.length <= 6 && x.every(([k]) => D.MONS[k])), `stage ${s}: three waves`);
-        ok(w[2].some(([k, e]) => e || D.MONS[k].boss), `stage ${s}: ends in a mini-boss`);
+        ok(w.length === (D.rulesOf(s).includes('rush') ? 5 : 3) && w.every((x) => x.length && x.length <= 7 && x.every(([k]) => D.MONS[k])), `stage ${s}: its waves`);
+        ok(w.at(-1).some(([k, e]) => e || D.MONS[k].boss), `stage ${s}: ends in a mini-boss`);
         w.flat().forEach(([k]) => met.add(k));
     }
+    for (let a = 0; a < 4; a++) { const r = [1, 2, 3, 4].flatMap((i) => D.rulesOf(a * 5 + i)); ok(r.length >= 3 && new Set(r).size === r.length, `land ${a + 1}: no rule comes twice`); }
+    for (let s = 21; s < 60; s++) { const r = D.rulesOf(s); ok(new Set(r).size === r.length && r.every((k) => D.RULES[k]) && (s % 5 === 0 || r.length === 2), `stage ${s}: two rules on the endless road`); }
     ok(met.size === Object.keys(D.MONS).length, 'every painted monster turns up somewhere');
 }
 
@@ -87,7 +89,7 @@ if (want('rules')) {
     const i = G.draft.cards.findIndex((g) => !G.girls[g]), who = G.draft.cards[i];
     ok(act(G, { t: 'pick', i }) && G.girls[who] && G.squad.includes(who) && !G.draft, 'she joins, and takes an empty place in the squad');
     const n = toNight(all(Gm.newGame(5)));
-    for (const [d, want] of [[1, 1], [1, 2], [1, 2], [1, 2], [1, 3]]) { n.draft = { cards: ['mimi', 'pip', 'luna'], star: false }; act(n, { t: 'pick', i: 0 }); ok(n.girls.mimi.star === want, `after another Mimi she has ${want} stars`); }
+    for (const [d, want] of [[1, 1], [1, 2], [1, 2], [1, 2], [1, 2], [1, 3]]) { n.draft = { cards: ['mimi', 'pip', 'luna'], star: false }; act(n, { t: 'pick', i: 0 }); ok(n.girls.mimi.star === want, `after another Mimi she has ${want} stars`); }
     n.draft = { cards: ['mimi', 'pip', 'luna'], star: false }; const g0 = n.gold; act(n, { t: 'pick', i: 0 });
     ok(n.gold === g0 + 120 && n.girls.mimi.star === 3, 'a copy past three stars is worth gold');
     n.gold = 0; ok(!act(n, { t: 'upgrade', booth: 'dart' }), 'no gold, no upgrade');
@@ -108,7 +110,7 @@ if (want('rules')) {
     act(L, { t: 'fight' }); run(L, 300, () => L.phase === 'result');
     ok(!L.result.won && L.stage === 20 && L.result.gold > 0, 'a lost battle still pays a little, and the stage waits');
     ok(!Object.keys(L.morale).length && !Object.keys(L.treats).length, 'morale and treats last one battle');
-    const E = all(Gm.newGame(4), 3, 45); E.stage = 20; E.best = 19; E.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(E, { t: 'fight' }); run(E, 300, () => E.phase === 'result');
+    const E = all(Gm.newGame(4), 3, 45); E.stage = 20; E.best = 19; E.auto = true; E.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(E, { t: 'fight' }); run(E, 300, () => E.phase === 'result');
     ok(E.result.won && E.gala && E.result.gala && E.stage === 21, 'beating the Duke brings the Grand Gala, and the road goes on');
 }
 
@@ -142,9 +144,39 @@ if (want('skills')) {
     ok(jack && low && jd / jack > ld / low * 1.5, 'roxy: and it hits far harder');
     [G] = cast('choco', (G) => { G.battle.units[0].hp = 10; });
     ok(foes(G).some((f) => f.slow > 0) && lost(G) > 0 && G.battle.units[0].hp > 10, 'choco: slows, fizzes and heals');
-    const dmg = (tap) => { let d = 0; for (let i = 0; i < 10; i++) { const [G, u] = arena('sylvie'); G.rs = i; u.mana = 100; if (tap) act(G, { t: 'encore', girl: 'sylvie' }); run(G, tap ? 1.4 : 4); d += G.events.filter((e) => e.type === 'hit' && e.fx === 'gold-arrow').reduce((a, e) => a + e.n, 0); } return d; };
+    const dmg = (tap) => { let d = 0; for (let i = 0; i < 10; i++) { const [G, u] = arena('sylvie'); G.rs = i; G.auto = !tap; u.mana = 100; if (tap) act(G, { t: 'encore', girl: 'sylvie' }); run(G, tap ? 1.4 : 3); d += G.events.filter((e) => e.type === 'hit' && e.fx === 'gold-arrow').reduce((a, e) => a + e.n, 0); } return d; };
     const r = dmg(true) / dmg(false);
-    ok(r > 1.14 && r < 1.26, `an Encore is worth 20% more (${r.toFixed(2)}x), and an untouched bar goes off by itself`);
+    ok(r > 1.14 && r < 1.26, `an Encore is worth 20% more than Auto (${r.toFixed(2)}x)`);
+    encores(arena, foes, lost);
+}
+
+/** The choices in an Encore: waiting, doubling, chaining, pairs, and a boss to break. */
+function encores(arena, foes, lost) {
+    const mana = (G, k, n = 100) => { const u = G.battle.units.find((q) => q.kind === k); u.mana = n; return u; };
+    { const [G, u] = arena('sylvie'); u.mana = 100; run(G, 5); ok(G.ults === 0 && u.mana > 100, 'a full bar waits for the player, and keeps filling'); run(G, 60); ok(u.mana === C.ENCORE.max, 'up to a double'); act(G, { t: 'encore', girl: 'sylvie' }); ok(u.mana === 0 && G.events.some((e) => e.type === 'ult' && e.dbl), 'which takes it all'); }
+    { const [G, u] = arena('sylvie'); u.mana = 160; act(G, { t: 'encore', girl: 'sylvie' }); ok(u.mana === 60, 'a tap in between wastes nothing'); }
+    { const [G] = arena('mimi'); mana(G, 'mimi'); mana(G, 'bella'); act(G, { t: 'encore', girl: 'mimi' }); run(G, 1); act(G, { t: 'encore', girl: 'bella' }); const n = G.events.filter((e) => e.type === 'ult').map((e) => e.n); ok(n.join() === '1,2' && G.pairs.pride === 1, 'two close together are a combo, and Mimi then Bella is a pair move'); const cub = G.battle.units.find((q) => q.kind === 'cub'); ok(cub.shield > cub.max * .5, 'which shields the cub'); }
+    { const [G] = arena('mimi'); mana(G, 'mimi'); mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); run(G, 1); act(G, { t: 'encore', girl: 'mimi' }); ok(!G.pairs.pride, 'the other way round it is not'); run(G, 4); mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); ok(G.battle.combo.n === 1, 'and a combo goes cold'); }
+    { const G = all(Gm.newGame(8)); G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); run(G, 20, () => G.battle.mode === 'fight'); foes(G).forEach((f) => { f.hp = f.max = 1e6; }); for (const k of G.squad) { mana(G, k); act(G, { t: 'encore', girl: k }); run(G, .4); } ok(G.finales === 1 && G.battle.combo.n === 4, 'four in a row are a Grand Finale'); mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); ok(G.battle.combo.n === 1, 'and the next one starts over'); }
+    const hit = (link) => { let d = 0; for (let i = 0; i < 12; i++) { const [G] = arena('sylvie'); G.rs = i * 31; mana(G, 'bella'); mana(G, 'sylvie'); act(G, { t: 'encore', girl: 'bella' }); run(G, link ? .5 : 3.2); act(G, { t: 'encore', girl: 'sylvie' }); run(G, 1.4); d += G.events.filter((e) => e.type === 'hit' && e.fx === 'gold-arrow').reduce((a, e) => a + e.n, 0); } return d; };
+    ok(Math.abs(hit(true) / hit(false) - C.ENCORE.combo[1]) < .07, 'a linked Encore is stronger');
+    // bosses
+    const boss = (stage, hp = 1e6) => { const G = all(Gm.newGame(stage), 3, 20); G.stage = stage; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); G.battle.wave = 2; G.battle.timer = 0; run(G, .1); ok(G.battle.mode === 'enter' && act(G, { t: 'hurry' }), `stage ${stage}: he makes an entrance, and can be hurried`); run(G, .1); ok(G.battle.mode === 'fight', 'then it starts'); const b = G.battle.units.find((u) => u.boss); if (hp) b.hp = b.max = hp; G.battle.units.forEach((u) => { if (!u.side) u.hp = u.max = 1e6; }); return [G, b]; };
+    { const [G, b] = boss(5); b.sp = .01; run(G, .1); ok(b.tell > 2, 'he winds up'); const brk = b.brk; mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); ok(b.brk - brk >= C.BREAK.encore * C.BREAK.window, 'an Encore in that moment breaks four times as much'); mana(G, 'mimi', 200); act(G, { t: 'encore', girl: 'mimi' }); ok(b.broken > 4.9 && b.stun > 4.9 && !G.battle.queue.some((q) => q.act === 'slam') && G.battle.breaks === 1, 'and two of them break him: stunned, his move cancelled'); G.events = []; run(G, 3); ok(!G.events.some((e) => e.type === 'slam'), 'it never comes'); }
+    { const [G, b] = boss(5); b.sp = .01; run(G, 3); ok(G.events.some((e) => e.type === 'slam'), 'left alone, it does'); }
+    const half = (stage) => { const [G, b] = boss(stage); b.hp = b.max / 2 + 1; run(G, 4); return [G, b]; };
+    { const [G] = half(5); const k = G.battle.units.filter((u) => u.boss); ok(k.length === 2 && k[0].max === k[1].max, 'King Jelly becomes two kings'); }
+    { const [G, b] = half(10); const m = G.battle.units.filter((u) => u.heals); ok(m.length === 3 && G.events.some((e) => e.type === 'mend') && b.phase === 2, 'Old Man Toadstool plants three healers'); }
+    { const [G, b] = half(15); ok(b.clock > 0 && b.clock < 10, 'Grandfather Clockwork winds his clock'); b.brk = 59; mana(G, 'bella'); act(G, { t: 'encore', girl: 'bella' }); ok(b.clock === 0 && b.broken > 0, 'which breaking him stops'); const [H, c] = half(15); c.stun = c.broken = 0; run(H, 12, () => H.events.some((e) => e.type === 'strike12')); ok(H.events.some((e) => e.type === 'strike12') || H.battle.breaks > 0, 'or it strikes'); }
+    { const [G, b] = half(20); const a = G.battle.units.find((u) => u.sealed); ok(a && a.mana === 0 && b.seal === a.id && !act(G, { t: 'encore', girl: a.kind }), 'Duke Gobstopper steals a mana bar'); b.brk = 59.9; mana(G, G.battle.units.find((u) => !u.side && !u.pet && !u.sealed).kind); act(G, { t: 'encore', girl: G.battle.units.find((u) => !u.side && !u.pet && !u.sealed).kind }); ok(!a.sealed, 'and has to give it back'); }
+    // rules of the road
+    const on = (stage) => { const G = all(Gm.newGame(stage * 3), 3, 12); G.stage = stage; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; act(G, { t: 'fight' }); return G; };
+    { const G = on(2); G.battle.wave = 1; G.battle.timer = 0; run(G, .1); const t = G.battle.units.find((u) => u.thief); ok(!!t, 'a treasure goblin comes'); const g = G.battle.gold; t.hp = 1; t.x = 400; run(G, 3, () => G.events.some((e) => e.type === 'caught')); ok(G.events.some((e) => e.type === 'caught') && G.battle.gold > g + 40, 'catching him pays'); const H = on(2); H.battle.wave = 1; H.battle.timer = 0; run(H, .1); H.battle.units.forEach((u) => { if (u.side) u.hp = u.max = 1e6; }); run(H, 13); ok(H.events.some((e) => e.type === 'fled'), 'or he gets away'); }
+    { const G = on(3); G.battle.wave = 1; G.battle.timer = 0; run(G, .1); ok(G.battle.units.filter((u) => u.side && u.x < 100).length === 2, 'an ambush comes from behind'); }
+    { const G = on(4); ok(G.battle.list.length === 5, 'a rush is five waves'); }
+    { const G = on(6); ok(G.battle.units.find((u) => u.kind === 'sylvie').range < 400, 'fog shortens every shot'); }
+    { const G = on(7); run(G, 300, () => G.phase === 'result'); ok(G.result.won && G.result.cart && G.result.tickets > 6, 'a cart brought through pays'); }
+    { const G = on(4); ok(act(G, { t: 'retreat' }) && G.phase === 'result' && !G.result.won, 'a retreat ends the battle as a loss'); }
 }
 
 if (want('night')) {
@@ -187,7 +219,7 @@ if (want('determinism')) {
 
 if (want('bot')) {
     section('bot');
-    const styles = { good: {}, 'no taps': { tap: false }, mismatched: { match: false, tap: false }, 'no carnival': { carnival: false, tap: false } };
+    const styles = { good: {}, 'no taps': { tap: false }, masher: { mash: true }, mismatched: { match: false, tap: false }, 'no carnival': { carnival: false, tap: false } };
     const DAYS = 45, avg = {}, T0 = {};
     for (const [name, o] of Object.entries(styles)) {
         const seeds = name === 'good' ? SEEDS : Math.max(3, SEEDS >> 1);
@@ -205,7 +237,7 @@ if (want('bot')) {
                 if (i % 30 === 0) {
                     if ([G.gold, G.tickets, G.star, G.cloth].some((v) => !Number.isInteger(v) || v < 0)) bad = 'a purse is broken ' + [G.gold, G.tickets, G.star, G.cloth];
                     if (G.battle?.units.some((u) => !Number.isFinite(u.x) || !Number.isFinite(u.hp) || u.x < -400 || u.hp > u.max)) bad = 'a unit is broken';
-                    if (G.battle?.units.length > 24) bad = 'too many units';
+                    if (G.battle?.units.length > 26) bad = 'too many units';
                 }
                 if (bad) break;
             }

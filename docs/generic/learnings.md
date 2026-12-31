@@ -48,6 +48,7 @@ Most games in this repo were built by a single large model working through the w
 - **Measure what a button is worth.** A full bar waited 2.4 s for a tap before firing by itself, which cost an idle player a third of all skills: tapping won every campaign and not tapping won none. 1.6 s made it a bonus. [simtest.mjs](../../game-201/dev/simtest.mjs) plays four styles, and [balance.mjs](../../game-201/dev/balance.mjs) finds the level every squad of four needs.
 - **Follow a purse to the end.** Every girl had three stars by day 5 and the bot died rich. A sink that scales (rehearsals), and a price that rises within one night, fixed both.
 - **`innerHTML` drops the keyboard's place.** Sheets that redraw after each purchase now find the same button again by its `data-` command and focus it.
+- **To punish mashing, make the resource scarce.** Combos, boss windows and a guard did nothing while bars refilled every six seconds: a bot that tapped at once got every combo by accident. Halving the refill and raising the power is what made timing matter. Measure it with two bots at the same level, one careless and one careful.
 - **Cut the film before animating it.** [cut.py](../../game-201/dev/trailer/cut.py) moves slowly over a painting until its clip exists, so timing, voice and music were settled for the price of the stills. Then hold a clip's first frame to put its big moment on the beat.
 
 ### game-200 Parlor of Curios

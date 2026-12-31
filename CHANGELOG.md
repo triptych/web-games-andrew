@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.3.0: battles worth thinking about.
+  - **Encores are a choice**: a full bar waits for you and fills on to a double. Encores close together build a combo up to a Grand Finale, and four pair moves are there to be found. Auto plays them for you, without the bonus.
+  - **Real bosses**: each has an entrance, a health bar, a break bar and a second phase of his own. Break him during his wind-up and his big move is off.
+  - **Danger from the first week**, and fourteen stages with a rule of their own: ambushes, treasure goblins, fog, a cart to escort. The camp shows the rule and every wave before you set out.
+  - **Phones held upright** get a closer camera with the fight in the middle of the screen.
+  - Portraits show what a tap does, there is a 3x speed after the first boss, and you can retreat.
+
 - **Twilight Midway** (game-201) v1.2.0: the first answers to a review.
   - **Recruiting**: each card says what she does, and what your squad is missing. A tap opens her card; a second one chooses her.
   - **An early Encore counts**: a tap between waves is kept and fires when the next wave arrives.

@@ -6,7 +6,7 @@ export const GIRLS = {
         name: 'Bella', job: 'The Ringleader', role: 'Frontline Leader', row: 'front', weapon: 'Baton & Whistle', color: '#d8314a',
         hp: 640, atk: 34, int: 1.1, range: 105, crit: .06, spd: 130, shot: null, booth: 'stage',
         short: 'Shields and speeds up the whole squad', does: 'guard',
-        skill: 'Grand Opening!', skillText: 'Blows her golden whistle: the squad attacks 30% faster for 6 s and gets a small shield, while her baton smacks everything nearby.',
+        skill: 'Grand Opening!', skillText: 'Blows her golden whistle: the squad attacks 30% faster for 8 s and gets a small shield, while her baton smacks everything nearby.',
         morale: { key: 'hp', v: .15, text: '+15% max HP' }, line: 'Ladies, gentlemen and slimes!',
     },
     sylvie: {
@@ -86,10 +86,10 @@ export const MONS = {
     gummy: { name: 'Gummy Bruiser', hp: 370, atk: 22, int: 1.4, range: 95, spd: 65, size: 128, text: 'Soft to the touch. The gloves are not.' },
     ginger: { name: 'Gingersnap Bandit', hp: 210, atk: 23, int: 1.0, range: 110, spd: 135, size: 122, text: 'Fast, crumbly, and quite sure that you cannot catch him.' },
     bat: { name: 'Licorice Bat', hp: 160, atk: 22, int: 1.5, range: 420, spd: 110, size: 100, fly: 46, shot: 'mint', text: 'Fires peppermints. They are fresh, and they sting.' },
-    'boss-jelly': { name: 'King Jelly', hp: 1150, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, special: 8, adds: 'slime', text: 'Slams the front line and splits off little slimes. Has never paid for a picnic.' },
-    'boss-toad': { name: 'Old Man Toadstool', hp: 1500, atk: 28, int: 1.7, range: 140, spd: 42, size: 240, boss: true, special: 8, spores: true, text: 'His spores slow the whole squad down. He was here first.' },
-    'boss-clock': { name: 'Grandfather Clockwork', hp: 1750, atk: 31, int: 1.9, range: 150, spd: 42, size: 262, boss: true, special: 7, stun: true, text: 'A punch from him stops the clock: the girls near him are stunned.' },
-    'boss-duke': { name: 'Duke Gobstopper', hp: 1550, atk: 24, int: 1.7, range: 160, spd: 45, size: 262, boss: true, special: 8, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad with one lollipop and calls in his bandits.' },
+    'boss-jelly': { name: 'King Jelly', hp: 5000, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, epi: 'He Who Has Never Paid for a Picnic', special: 9, adds: 'slime', text: 'Slams the front line and calls little slimes. Half beaten, he splits into two kings.' },
+    'boss-toad': { name: 'Old Man Toadstool', hp: 4500, atk: 28, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 9, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.' },
+    'boss-clock': { name: 'Grandfather Clockwork', hp: 5400, atk: 31, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 9, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.' },
+    'boss-duke': { name: 'Duke Gobstopper', hp: 4500, atk: 24, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 9, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.' },
 };
 
 export const AREAS = [
@@ -108,12 +108,45 @@ export const TREATS = {
 
 export const areaOf = (stage) => Math.floor((stage - 1) / 5) % AREAS.length;
 
-/** The three waves of a stage: [[monster, elite?], …]. The last one always brings a mini-boss. */
-export function waves(stage) {
-    const A = AREAS[areaOf(stage)], n = (stage - 1) % 5, [a, b, c] = A.mobs;
-    const more = Math.min(3, Math.floor((stage - 1) / 5));
-    const w1 = [a, a, ...(n > 0 ? [b] : []), ...(more > 1 && n > 2 ? [c] : [])];
-    const w2 = [a, b, ...(n > 1 ? [c] : []), ...(n > 3 ? [b] : [])];
-    const w3 = n === 4 ? [[A.boss, false], ...(more ? [[c, false]] : [])] : [[A.mobs[n % 3], true], [a, false], ...(n > 1 ? [[c, false]] : [])];
-    return [w1.map((k) => [k, false]), w2.map((k) => [k, false]), w3];
+/** Most stages have a rule of their own; the camp shows it before the fight. No land repeats one. */
+export const RULES = {
+    treasure: { name: 'Treasure Goblin', icon: 'gold', text: 'A goblin with a sack turns up in wave 2. Catch him within 12 seconds and the gold is yours.' },
+    ambush: { name: 'Ambush', icon: 'tip', text: 'In wave 2, two of them come from behind. Who is guarding the back?' },
+    rush: { name: 'Rush', icon: 'spark', text: 'Five small waves instead of three. Bars filled early carry over.' },
+    fog: { name: 'Thick Fog', icon: 'star4', text: 'Nobody sees far: everything thrown or shot has 30% less range.' },
+    cart: { name: 'Escort', icon: 'floss', text: 'Bring the candy cart through in one piece for extra tickets and materials.' },
+    elite: { name: 'Big Trouble', icon: 'heart', text: 'A big one leads the first wave as well.' },
+    wind: { name: 'Strong Wind', icon: 'note', text: 'Everything thrown or shot does 25% less damage. Clubs and batons don\'t mind.' },
+    echo: { name: 'Warm Crowd', icon: 'heart', text: 'They are cheering from the hills: mana fills 40% faster.' },
+    frost: { name: 'Cold Snap', icon: 'star4', text: 'Everybody attacks 20% slower, and skills hit 20% harder.' },
+};
+const ROAD = [null, 'treasure', 'ambush', 'rush', null, 'fog', 'cart', 'elite', 'treasure', null, 'wind', 'rush', 'ambush', 'echo', null, 'frost', 'cart', 'wind', 'elite', null];
+/** The rules of a stage: none or one up to the Gala, two on the endless road. */
+export function rulesOf(stage) {
+    if (stage <= ROAD.length) return ROAD[stage - 1] ? [ROAD[stage - 1]] : [];
+    const K = Object.keys(RULES), a = (stage * 5) % K.length, b = (a + 1 + (stage % (K.length - 1))) % K.length;
+    return stage % 5 === 0 ? [K[a]].filter((k) => !['treasure', 'rush', 'ambush', 'elite'].includes(k)) : [K[a], K[b]];
 }
+
+/** The waves of a stage: [[monster, elite?, tag?], …]. The last one always brings a big one or a boss. */
+export function waves(stage) {
+    const A = AREAS[areaOf(stage)], n = (stage - 1) % 5, [a, b, c] = A.mobs, R = rulesOf(stage), has = (r) => R.includes(r);
+    const more = Math.min(3, Math.floor((stage - 1) / 5));
+    const w1 = [a, a, ...(n > 0 ? [b] : []), ...(more > 1 && n > 2 ? [c] : [])].map((k) => [k, false]);
+    const w2 = [a, b, ...(n > 1 ? [c] : []), ...(n > 3 ? [b] : [])].map((k) => [k, false]);
+    const w3 = n === 4 ? [[A.boss, false], ...(more ? [[c, false]] : [])] : [[A.mobs[n % 3], true], [a, false], ...(n > 1 ? [[c, false]] : [])];
+    if (has('elite')) w1.splice(0, 2, [b, true]);
+    if (has('ambush')) w2.push([a, false, 'behind'], [a, false, 'behind']);
+    if (has('treasure')) w2.push(['goblin', false, 'thief']);
+    if (has('rush')) return [w1.slice(0, 2), w1.slice(2).concat([[a, false]]), w2.slice(0, 2), w2.slice(2).concat([[b, false]]), w3];
+    return [w1, w2, w3];
+}
+
+/** Two Encores in the right order, close together. Finding them is half the fun, so the game only lists the ones you have seen. */
+export const PAIRS = {
+    caramel: { by: ['choco', 'roxy'], name: 'Caramel Blast', text: 'Choco, then Roxy: the die hits half as hard again.' },
+    pride: { by: ['mimi', 'bella'], name: 'Lion\'s Share', text: 'Mimi, then Bella: the cub is healed and heavily shielded.' },
+    starlit: { by: ['luna', 'sylvie'], name: 'Starlit Arrows', text: 'Luna, then Sylvie: every arrow goes on into the next foe.' },
+    pie: { by: ['pip', null], name: 'Pie in the Face', text: 'Pip, then anyone: a confused crowd takes 30% more.' },
+};
+export const pairOf = (a, b) => Object.keys(PAIRS).find((k) => PAIRS[k].by[0] === a && a !== b && (PAIRS[k].by[1] === b || !PAIRS[k].by[1]));

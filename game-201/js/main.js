@@ -18,6 +18,7 @@ const $ = (id) => document.getElementById(id);
 const settings = loadSettings(), audio = new Audio(), canvas = $('view'), view = new View(canvas), input = new Input(canvas);
 let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), saveT = 0, bot = null, botN = 0;
 const seen = {};
+$('enter').addEventListener('click', () => act({ t: 'hurry' }));
 
 audio.setVolumes(settings.sfx, settings.music); view.fx.calm = settings.calm;
 const act = (c) => { const ok = simAct(G, c); return ok; };
@@ -58,7 +59,7 @@ $('btn-gates').addEventListener('click', () => {
 $('reset-yes').addEventListener('click', () => { clearSave(); start(newGame((Date.now() % 1e9) | 0)); });
 for (const b of document.querySelectorAll('[data-act]')) b.addEventListener('click', () => {
     audio.ui('click');
-    if (b.dataset.act === 'cloud') cloud.open(); else if (b.dataset.act === 'film') playFilm(null); else { save(); cloud.autosave({ force: true }); toTitle(); }
+    if (b.dataset.act === 'retreat') { ui.closeAll(); act({ t: 'retreat' }); } else if (b.dataset.act === 'cloud') cloud.open(); else if (b.dataset.act === 'film') playFilm(null); else { save(); cloud.autosave({ force: true }); toTitle(); }
 });
 
 /** The buttons on the deck, and their keys. */
@@ -68,7 +69,8 @@ function go(what, arg) {
         if (what === 'booths' && arg) $('bh-' + arg)?.scrollIntoView({ block: 'start' });
         return;
     }
-    if (what === 'speed') { settings.speed = settings.speed === 1 ? 2 : 1; saveSettings(settings); audio.ui('click'); ui.refresh(true); return; }
+    if (what === 'auto') { act({ t: 'auto-encore', on: !G.auto }); audio.ui('click'); ui.toast(G.auto ? 'Auto: they use their skills by themselves, without the Encore bonus.' : 'Encores are yours again.'); ui.refresh(true); return; }
+    if (what === 'speed') { settings.speed = settings.speed >= (G.best >= 5 ? 3 : 2) ? 1 : settings.speed + 1; saveSettings(settings); audio.ui('click'); ui.refresh(true); return; }
     if (what === 'dusk') { if (act({ t: 'dusk' })) { ui.close('result'); view.night.look(1190); view.night.x = 1190; } }
     else if (!act({ t: what })) { audio.ui('no'); if (what === 'open') { ui.toast('Put at least one girl in a booth first.'); ui.open('booths'); } return; }
     ui.refresh(true); save();
@@ -77,6 +79,7 @@ function go(what, arg) {
 // ------------------------------------------------------------------ input
 input.onPan = (dx) => { if (mode === 'play' && !ui.top()) view.night.pan(-dx / (view.night.layout(view.box).s || 1)); };
 input.onTap = (x, y) => {
+    if (mode === 'play' && !ui.top() && G.battle?.mode === 'enter') { act({ t: 'hurry' }); return; }
     if (mode !== 'play' || ui.top() || (G.phase !== 'night' && G.phase !== 'open')) return;
     const h = view.hit(x, y, G);
     if (h?.tip) act({ t: 'tip', id: h.tip });
@@ -94,6 +97,8 @@ function press(p) {
     if (mode !== 'play') return;
     if (k === 'Escape' || k === 'KeyP') { audio.ui('open'); ui.open('menu'); }
     else if (k === 'KeyX') { if (G.phase === 'battle' || G.phase === 'open') go('speed'); }
+    else if (k === 'KeyZ') { if (G.phase === 'battle') go('auto'); }
+    else if ((k === 'Enter' || k === 'Space') && G.battle?.mode === 'enter') act({ t: 'hurry' });
     else if (/^(Digit|Numpad)[1-4]$/.test(k)) { if (G.phase === 'battle') ui.encore($('party').children[+k.slice(-1) - 1]?.dataset.face); }
     else if (k === 'Enter' && !p.button) $('bar').querySelector('.primary')?.click();
 }

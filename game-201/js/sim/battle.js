@@ -1,12 +1,12 @@
 // The day: an auto-battle on one lane. Pure. Units refer to each other by id, so a battle saves as plain data.
 
-import { LANE, ENCORE } from '../config.js';
+import { LANE, ENCORE, BREAK } from '../config.js';
 import { rnd, range, int, pick } from '../rng.js';
-import { GIRLS, MONS, waves } from './data.js';
+import { GIRLS, MONS, waves, rulesOf, pairOf } from './data.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 /** Half of a big monster's width: fighters stop at its edge, not inside it. */
-export const bulk = (u) => (u.side === 1 ? Math.max(0, MONS[u.kind].size * (u.elite ? 1.45 : 1) * .34 - 30) : 0);
+export const bulk = (u) => (u.side === 1 ? Math.max(0, MONS[u.kind].size * (u.elite ? 1.45 : 1) * (u.scale || 1) * .34 - 30) : 0);
 const reach = (u, t) => u.range + bulk(t) + bulk(u);
 const SLOT = [[LANE.front, .3], [LANE.front - 30, .78], [LANE.back, .12], [LANE.back - 30, .6]];    // x, depth 0..1
 
@@ -14,8 +14,11 @@ export const levelMul = (lv) => 1 + .08 * (lv - 1);
 export const starMul = (s) => 1 + .25 * (s - 1);
 /** Monsters grow quickly while the squad is learning, then steadily, then without end after the Gala. */
 const grow = (stage, a, b, c) => Math.pow(a, Math.min(stage, 12) - 1) * Math.pow(b, Math.max(0, Math.min(stage, 20) - 12)) * Math.pow(c, Math.max(0, stage - 20));
-export const foeHp = (stage) => grow(stage, 1.2, 1.07, 1.12);
-export const foeAtk = (stage) => grow(stage, 1.17, 1.04, 1.1);
+const TOUGH = [1, 1.1, 1.2, 1.25, 1.2];
+export const foeHp = (stage) => grow(stage, 1.2, 1.055, 1.12) * (TOUGH[stage - 1] ?? 1.2);
+/** The first week has to bite: without this nobody was ever in danger before stage 7. */
+const BITE = [1.5, 1.9, 2.3, 2.6, 2.1, 1.9, 1.6, 1.4, 1.35, 1.35, 1.35];
+export const foeAtk = (stage) => grow(stage, 1.14, 1.025, 1.1) * (BITE[stage - 1] ?? 1.32);
 
 /** A girl's numbers for a battle: level, stars, last night's morale and the row she stands in. */
 export function girlStats(G, id, slot = -1) {
@@ -29,35 +32,42 @@ export function girlStats(G, id, slot = -1) {
 }
 
 export function startBattle(G) {
-    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, scroll: 0, gold: 0, hurt: {}, want: {} };
+    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0 };
+    const fog = B.rules.includes('fog'), slow = B.rules.includes('frost') ? 1.2 : 1;
     G.squad.forEach((id, slot) => {
         if (!id) return;
         const d = GIRLS[id], s = girlStats(G, id, slot), [x, y] = SLOT[slot];
         B.units.push({
-            id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: s.max, ...s, range: d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
+            id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: s.max, ...s, int: s.int * slow, manaGain: s.manaGain * (B.rules.includes('echo') ? 1.4 : 1), range: fog && d.range > 200 ? d.range * .7 : d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
             mana: G.treats.lemon ? 50 : 0, ready: 0, cd: range(G, .1, .5), shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'walk', pt: 0,
         });
     });
+    if (B.rules.includes('cart')) { const max = Math.round(420 * foeAtk(G.stage) / BITE[Math.min(10, G.stage - 1)]); B.units.push({ id: B.nid++, kind: 'cart', pet: 1e6, cart: true, side: 0, slot: -1, x: 60, home: 240, y: .5, face: 1, hp: max, max, atk: 0, int: 9, crit: 0, guard: 1, range: 0, spd: 0, shot: null, mana: 0, manaGain: 0, cd: 9, shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'idle', pt: 0 }); }
     G.phase = 'battle';
     G.events.push({ type: 'battle', stage: G.stage });
 }
 
 function spawnWave(G) {
-    const B = G.battle, list = waves(B.stage)[B.wave];
-    list.forEach(([kind, elite], i) => {
-        const x = LANE.spawn + i * 75 + (MONS[kind].range > 200 ? 120 : 0);
-        addFoe(G, kind, x, list.length === 1 ? .5 : .1 + .8 * ((i * .618 + .2) % 1), elite);
+    const B = G.battle, list = B.list[B.wave];
+    list.forEach(([kind, elite, tag], i) => {
+        const x = tag === 'behind' ? 40 - i * 40 : LANE.spawn + i * 75 + (MONS[kind].range > 200 ? 120 : 0);
+        const u = addFoe(G, kind, x, list.length === 1 ? .5 : .1 + .8 * ((i * .618 + .2) % 1), elite);
+        if (tag === 'behind') u.face = 1;
+        if (tag === 'thief') { u.thief = 12; u.x = LANE.spawn - 330; u.hp = u.max = Math.round(u.max * 1.9); }
     });
-    G.events.push({ type: 'wave', n: B.wave + 1, boss: list[0][1] || !!MONS[list[0][0]].boss, elite: !!list[0][1], name: MONS[list[0][0]].name });
+    G.events.push({ type: 'wave', n: B.wave + 1, of: B.list.length, boss: !!MONS[list[0][0]].boss, kind: list[0][0], elite: !!list[0][1], name: MONS[list[0][0]].name });
 }
 function addFoe(G, kind, x, y, elite) {
     const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? 3 : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1);
     const max = Math.round(d.hp * h);
-    B.units.push({
-        id: B.nid++, kind, side: 1, slot: -1, x, y, face: -1, hp: max, max, atk: d.atk * a, int: d.int, crit: .05, guard: 1, range: d.range * (elite ? 1.2 : 1), spd: d.spd, shot: d.shot || null,
+    const u = {
+        id: B.nid++, kind, side: 1, slot: -1, x, y, face: -1, hp: max, max, atk: d.atk * a, int: d.int * (B.rules.includes('frost') ? 1.2 : 1), crit: .05, guard: 1, range: d.range * (elite ? 1.2 : 1) * (d.range > 200 && B.rules.includes('fog') ? .7 : 1), spd: d.spd, shot: d.shot || null,
         big: !!(elite || d.boss), elite: !!elite, mana: 0, manaGain: 0, cd: range(G, .3, 1), sp: d.special ? d.special * .6 : elite ? 6 : 0,
         shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'idle', pt: 0,
-    });
+    };
+    if (d.boss) Object.assign(u, { boss: true, brk: 0, brkMax: BREAK.full, broken: 0, tell: 0, phase: 1 });
+    B.units.push(u);
+    return u;
 }
 
 const alive = (B, side) => B.units.filter((u) => u.side === side && u.hp > 0);
@@ -69,22 +79,37 @@ export function hurt(G, src, t, mult, o = {}) {
     if (t.hp <= 0) return 0;
     const B = G.battle, crit = o.crit || rnd(G) < src.crit;
     let d = src.atk * mult * range(G, .93, 1.07) * (crit ? 1.7 : 1) * (t.guard || 1);
+    if (t.broken > 0) d *= BREAK.hurt; else if (t.boss && src.side === 0 && (o.big || o.fx === 'gold-arrow' || o.fx === 'fizz' || o.fx === 'club')) { d *= BREAK.guard; o.dull = true; }
     if (t.shield > 0) { const s = Math.min(t.shield, d); t.shield -= s; d -= s; }
     d = Math.max(1, Math.round(d));
     t.hp = Math.max(0, t.hp - d);
     if (src.side === 0) B.hurt[src.owner || src.kind] = (B.hurt[src.owner || src.kind] || 0) + d;
-    if (t.side === 0 && !t.pet) gain(t, 4);
-    say(G, 'hit', t, { n: d, crit, big: !!o.big, by: src.kind, fx: o.fx || null });
-    if (t.hp <= 0) { say(G, 'ko', t, { big: !!t.big }); if (t.side === 1) { const g = Math.round((t.big ? 14 : 4) * (1 + .07 * B.stage)); B.gold += g; say(G, 'drop', t, { n: g }); } }
+    if (t.side === 0 && !t.pet) { gain(t, 4); B.took ??= {}; B.took[t.kind] = (B.took[t.kind] || 0) + d; }
+    if (t.boss && src.side === 0 && t.hp > 0) { crack(G, t, BREAK.hit); if (t.phase === 1 && t.hp <= t.max / 2) { t.phase = 2; B.queue.push({ t: .05, act: 'phase', by: t.id }); } }
+    say(G, 'hit', t, { n: d, crit, big: !!o.big, by: src.kind, fx: o.fx || null, dull: !!o.dull });
+    if (t.hp <= 0) { say(G, 'ko', t, { big: !!t.big }); if (t.side === 1) { const g = Math.round((t.big ? 14 : 4) * (1 + .07 * B.stage)); B.gold += g; say(G, 'drop', t, { n: g }); if (t.thief) { const n = 40 + 14 * B.stage; B.gold += n; say(G, 'caught', t, { n }); } } if (t.boss) free(G, t); }
     return d;
 }
-function heal(G, t, n) {
+/** Fill a boss's break bar. Full: his big move is off, he is stunned, and everything hurts him more. */
+function crack(G, t, n) {
+    if (t.hp <= 0 || t.broken > 0) return;
+    t.brk += n;
+    if (t.brk < t.brkMax) return;
+    const B = G.battle;
+    B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === t.id));
+    Object.assign(t, { brk: 0, broken: BREAK.stun, stun: BREAK.stun, tell: 0, rewind: t.clock > 0 ? 16 : t.rewind, clock: 0, sp: Math.max(t.sp, 5) }); B.breaks++;
+    free(G, t); say(G, 'break', t);
+}
+/** Give back a stolen mana bar. */
+function free(G, t) { if (!t.seal) return; const a = G.battle.units.find((u) => u.id === t.seal); t.seal = 0; if (a) { a.sealed = false; say(G, 'freed', a); } }
+function heal(G, t, n, by) {
     if (t.hp <= 0) return;
     n = Math.round(Math.min(n, t.max - t.hp));
     t.hp += n;
+    if (by && t.side === 0) { const B = G.battle; B.healed ??= {}; B.healed[by.kind] = (B.healed[by.kind] || 0) + n; }
     say(G, 'heal', t, { n });
 }
-function gain(u, n) { if (u.side === 0 && !u.pet) u.mana = Math.min(100, u.mana + n * u.manaGain); }
+function gain(u, n) { if (u.side === 0 && !u.pet && !u.sealed) u.mana = Math.min(ENCORE.max, u.mana + n * ENCORE.pace * u.manaGain); }
 
 /** Who a unit goes for: confused ones turn on their own side, divers pick the furthest, the rest the nearest. */
 function target(G, u) {
@@ -107,7 +132,7 @@ function strike(G, u) {
     pose(u, 'hit', .26);
     if (!t) return;
     gain(u, 13);
-    const mult = u.kind === 'roxy' ? range(G, .6, 1.6) : 1;
+    const mult = (u.kind === 'roxy' ? range(G, .6, 1.6) : 1) * (u.shot && B.rules.includes('wind') ? .75 : 1);
     if (u.shot) {
         const dur = clamp(Math.abs(t.x - u.x) / 900, .12, .6);
         B.shots.push({ id: B.nid++, by: u.id, tgt: t.id, look: u.shot, x0: u.x, y0: u.y, x: u.x, t: 0, dur, mult });
@@ -120,17 +145,18 @@ function strike(G, u) {
 
 // ------------------------------------------------------------------ the seven signature skills
 const SKILLS = {
-    bella(G, u, k) {
+    bella(G, u, k, pair) {
         const B = G.battle;
-        for (const a of alive(B, 0)) { a.haste = 6; a.shield = Math.max(a.shield, a.max * .12 * k); say(G, 'buff', a); }
+        if (pair === 'pride') for (const c of alive(B, 0)) if (c.kind === 'cub') { c.hp = c.max; c.shield = c.max * .8; }
+        for (const a of alive(B, 0)) { a.haste = 8; a.shield = Math.max(a.shield, a.max * .1 * k); say(G, 'buff', a); }
         for (const f of alive(B, 1)) if (Math.abs(f.x - u.x) < 210) hurt(G, u, f, 1.7 * k, { big: true, fx: 'star' });
     },
-    sylvie(G, u, k) { for (let i = 0; i < 6; i++) G.battle.queue.push({ t: .12 * i, act: 'arrow', by: u.id, k }); },
+    sylvie(G, u, k, pair) { for (let i = 0; i < 6; i++) G.battle.queue.push({ t: .12 * i, act: 'arrow', by: u.id, k, on: pair === 'starlit' }); },
     mimi(G, u, k) {
         const B = G.battle, front = nearest(B, u);
         const old = B.units.find((p) => p.pet && p.owner === 'mimi' && p.hp > 0);
         if (old) old.hp = 0;
-        const x = front ? front.x - 70 : u.x + 160, max = Math.round(u.max * .8 * k);
+        const x = front ? front.x - 70 : u.x + 160, max = Math.round(u.max * .6 * k);
         const cub = { id: B.nid++, kind: 'cub', pet: 12, owner: 'mimi', side: 0, slot: -1, x, y: .5, face: 1, hp: max, max, atk: u.atk * .8, int: .9, crit: u.crit, guard: .85, range: 95, spd: 190, shot: null, mana: 0, manaGain: 0, cd: .7, shield: 0, haste: u.haste, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'leap', pt: .6 };
         B.units.push(cub);
         G.events.push({ type: 'hoop', x: u.x + 90, y: u.y, to: x });
@@ -157,25 +183,43 @@ const SKILLS = {
     choco(G, u, k) {
         const B = G.battle, t = nearest(B, u), x = t ? t.x + 40 : u.x + 300;
         B.zones.push({ id: B.nid++, x, r: 230, t: 5, tick: 0, by: u.id, k });
-        for (const a of alive(B, 0)) heal(G, a, u.atk * 1.1 * k);
+        for (const a of alive(B, 0)) heal(G, a, u.atk * 1.1 * k, u);
         G.events.push({ type: 'cloud', x, r: 230 });
     },
 };
 function nearest(B, u) { let b = null; for (const f of alive(B, 1)) if (!b || Math.abs(f.x - u.x) < Math.abs(b.x - u.x)) b = f; return b; }
 
-function cast(G, u, encore) {
-    u.mana = 0; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
+/** tapped = the player's own Encore. A bar full twice over makes it a double one. */
+function cast(G, u, tapped) {
+    const B = G.battle, dbl = tapped && u.mana >= ENCORE.max, encore = tapped;
+    let k = ENCORE.power * (tapped ? (dbl ? ENCORE.double : ENCORE.bonus) : 1), pair = null, n = 0;
+    if (tapped) {
+        const C = B.combo, linked = B.t - C.t <= ENCORE.link;
+        n = C.n = linked && C.n < ENCORE.combo.length ? C.n + 1 : 1; C.t = B.t; B.best = Math.max(B.best, n);
+        k *= ENCORE.combo[n - 1];
+        if (linked && B.last) pair = pairOf(B.last, u.kind);
+        B.last = u.kind;
+        if (pair === 'caramel') k *= 1.5; else if (pair === 'pie') k *= 1.3;
+        if (pair) { G.pairs[pair] = (G.pairs[pair] || 0) + 1; }
+        if (n === ENCORE.combo.length) G.finales = (G.finales || 0) + 1;
+    }
+    if (B.rules.includes('frost')) k *= 1.2;
+    for (const f of alive(B, 1)) if (f.boss) crack(G, f, (tapped ? (dbl ? BREAK.double : BREAK.encore) : BREAK.auto) * (f.tell > 0 || f.clock > 0 ? BREAK.window : 1));
+    u.mana -= dbl ? ENCORE.max : 100; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
     pose(u, 'ult', .95);
     G.ults++; if (encore) G.encores++;
-    say(G, 'ult', u, { encore, star: u.star, name: GIRLS[u.kind].skill });
-    SKILLS[u.kind](G, u, (encore ? ENCORE.bonus : 1) * (1 + .1 * (u.star - 1)));
+    say(G, 'ult', u, { encore, dbl, n, pair, star: u.star, name: GIRLS[u.kind].skill });
+    SKILLS[u.kind](G, u, k * (1 + .1 * (u.star - 1)), pair);
 }
+
+/** A tap during a boss's entrance: he gets on with it. */
+export function hurry(G) { const B = G.battle; if (B?.mode !== 'enter') return false; B.timer = 0; for (const u of B.units) if (u.boss) u.x = Math.min(u.x, 860); return true; }
 
 /** The player's tap on a full bar. Between waves it waits, and goes off as the next wave arrives. */
 export function encore(G, kind) {
     const u = G.battle?.units.find((q) => q.kind === kind && q.side === 0 && q.hp > 0);
     if (!u || u.mana < 100 || G.battle.want[kind]) return false;
-    if (G.battle.mode === 'march' || (G.battle.mode === 'fight' && u.stun > 0)) { G.battle.want[kind] = true; say(G, 'queued', u); return true; }
+    if (['march', 'enter'].includes(G.battle.mode) || (G.battle.mode === 'fight' && u.stun > 0)) { G.battle.want[kind] = true; say(G, 'queued', u); return true; }
     if (G.battle.mode !== 'fight') return false;
     cast(G, u, true);
     return true;
@@ -187,12 +231,12 @@ function queued(G, q) {
         const foes = alive(B, 1);
         if (!foes.length || u.hp <= 0) return;
         const t = foes.reduce((a, b) => (b.hp < a.hp ? b : a));
-        B.shots.push({ id: B.nid++, by: u.id, tgt: t.id, look: 'gold-arrow', x0: u.x, y0: u.y, x: u.x, t: 0, dur: .22, mult: .8 * q.k, crit: true });
+        B.shots.push({ id: B.nid++, by: u.id, tgt: t.id, look: 'gold-arrow', x0: u.x, y0: u.y, x: u.x, t: 0, dur: .22, mult: .8 * q.k, crit: true, on: q.on });
         say(G, 'shoot', u, { look: 'gold-arrow' });
     } else if (q.act === 'card') {
         const card = q.card;
         let t = u;
-        if (card === 'sun') { const al = alive(B, 0); if (al.length) { t = al.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a)); heal(G, t, u.atk * 5 * q.k); } }
+        if (card === 'sun') { const al = alive(B, 0); if (al.length) { t = al.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a)); heal(G, t, u.atk * 5 * q.k, u); } }
         else if (card === 'star') { t = nearest(B, u); if (t) hurt(G, u, t, 2.7 * q.k, { big: true, fx: 'star' }); }
         else for (const a of alive(B, 0)) if (a !== u) gain(a, 20 * q.k);
         G.events.push({ type: 'card', card, i: q.i, x: (t || u).x, y: (t || u).y, id: u.id });
@@ -200,13 +244,32 @@ function queued(G, q) {
         const jack = q.roll > 3, r = jack ? 300 : 210;
         for (const f of alive(B, 1)) if (Math.abs(f.x - q.x) < r) hurt(G, u, f, (jack ? 1.9 : 1.2 + .25 * q.roll) * q.k, { crit: jack, big: true, fx: 'boom' });
         if (jack) { const g = Math.round((8 + 3 * q.roll) * (1 + .08 * B.stage)); B.gold += g; G.events.push({ type: 'jackpot', x: q.x, y: q.y, n: g, roll: q.roll }); } else G.events.push({ type: 'roll', x: q.x, y: q.y, roll: q.roll });
+    } else if (q.act === 'phase') { if (u && u.hp > 0) phaseTwo(G, u);
     } else if (q.act === 'slam') {
         if (!u || u.hp <= 0) return;
+        u.tell = 0;
         const d = MONS[u.kind];
-        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? 1 : 1.5, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
+        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? 1.7 : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
         if (d.adds && alive(B, 1).length < 4) for (let i = 0; i < (d.sweep ? 1 : 2); i++) addFoe(G, d.adds, u.x + 60 + i * 50, .2 + .6 * i, false);
         G.events.push({ type: 'slam', x: u.x - 100, y: u.y, kind: u.kind });
     }
+}
+
+/** Half beaten, every boss has a new idea. */
+function phaseTwo(G, u) {
+    const B = G.battle;
+    say(G, 'phase', u);
+    if (u.kind === 'boss-jelly') {
+        const hp = Math.round(u.hp * .62), two = addFoe(G, u.kind, u.x + 150, .85, false);
+        for (const k of [u, two]) Object.assign(k, { hp, max: hp, scale: .68, phase: 2, atk: u.atk, brkMax: BREAK.full * .6, brk: 0 });
+        u.y = .2; two.atk = u.atk = u.atk * .68; two.sp = u.sp + 3.5;
+    } else if (u.kind === 'boss-toad') for (let i = 0; i < 3; i++) { const m = addFoe(G, 'grump', u.x + [-70, 90, 190][i], [.95, .05, .8][i], false); m.hp = m.max = Math.round(u.max * .07); Object.assign(m, { heals: u.id, spd: 0, scale: .62 }); }
+    else if (u.kind === 'boss-clock') u.clock = 10;
+    else if (u.kind === 'boss-duke') steal(G, u);
+}
+function steal(G, u) {
+    const a = alive(G.battle, 0).filter((q) => !q.pet && !q.sealed).sort((p, q) => q.mana - p.mana)[0];
+    if (a) { a.sealed = true; a.mana = 0; u.seal = a.id; u.sealT = 14; say(G, 'sealed', a); }
 }
 
 export function stepBattle(G, dt) {
@@ -214,7 +277,7 @@ export function stepBattle(G, dt) {
     B.t += dt;
     for (const u of B.units) {
         if (u.pt > 0) { u.pt -= dt; }
-        for (const k of ['haste', 'slow', 'conf', 'stun']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
+        for (const k of ['haste', 'slow', 'conf', 'stun', 'broken', 'tell']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
     }
 
     if (B.mode === 'march') {
@@ -222,11 +285,22 @@ export function stepBattle(G, dt) {
         B.scroll += 150 * dt;
         for (const u of alive(B, 0)) {
             const d = u.home - u.x;
+            if (u.cart) { u.x += clamp(d, -120 * dt, 120 * dt); continue; }
             if (u.pet) { u.pet -= dt; if (u.pet <= 0) { u.hp = 0; say(G, 'poof', u); } continue; }
             u.x += clamp(d, -260 * dt, 260 * dt); u.face = 1;
             pose(u, 'walk', .1);
         }
-        if (B.timer <= 0) { spawnWave(G); B.mode = 'fight'; }
+        if (B.timer <= 0) {
+            spawnWave(G); B.mode = 'fight';
+            const b = B.units.find((u) => u.boss);
+            if (b) { B.mode = 'enter'; B.timer = 2.6; b.x = LANE.spawn - 60; say(G, 'enter', b); }
+        }
+        return;
+    }
+    if (B.mode === 'enter') {                                                                  // he takes his time; a tap hurries him
+        B.timer -= dt;
+        for (const u of B.units) if (u.boss) { u.x = Math.max(780, u.x - 130 * dt); pose(u, B.timer < 1.5 && B.timer > .7 ? 'hit' : 'idle', .1); } else if (u.side === 0 && u.pt <= 0) pose(u, 'idle', .1);
+        if (B.timer <= 0) B.mode = 'fight';
         return;
     }
     if (B.mode !== 'fight') { B.timer -= dt; return; }
@@ -242,11 +316,13 @@ export function stepBattle(G, dt) {
     for (const s of B.shots) {
         s.t += dt;
         const t = B.units.find((u) => u.id === s.tgt);
+        if (!t) { s.done = true; continue; }
         s.x = s.x0 + (t.x - s.x0) * Math.min(1, s.t / s.dur);
         if (s.t >= s.dur) {
             s.done = true;
             const by = B.units.find((u) => u.id === s.by);
-            if (t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0) t.mana = Math.max(0, t.mana - 6); }
+            if (t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0) t.mana = Math.max(0, t.mana - 6);
+                if (s.on) { const o = alive(B, 1).filter((f) => f !== t).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0]; if (o) hurt(G, by, o, s.mult * .6, { crit: true, fx: 'gold-arrow' }); } }
         }
     }
     B.shots = B.shots.filter((s) => !s.done);
@@ -254,17 +330,28 @@ export function stepBattle(G, dt) {
     for (const u of [...B.units]) {
         if (u.hp <= 0) continue;
         if (u.pet) { u.pet -= dt; if (u.pet <= 0) { u.hp = 0; say(G, 'poof', u); continue; } }
+        if (u.cart) continue;
+        if (u.thief) {                                                                         // he only wants to get away with it
+            u.thief -= dt; u.face = Math.sin(u.thief * 2) > 0 ? 1 : -1; if (u.pt <= 0) pose(u, 'idle', .1);
+            if (u.thief <= 0) { u.hp = 0; u.fled = true; say(G, 'fled', u); }
+            continue;
+        }
+        if (u.heals) { const b = byId(B, u.heals); if (b) { b.hp = Math.min(b.max, b.hp + b.max * .006 * dt); u.puff = (u.puff || 0) - dt; if (u.puff <= 0) { u.puff = 1.6; say(G, 'mend', b, { from: u.id }); } } continue; }
+        if (u.clock > 0 && !(u.stun > 0)) { const was = Math.ceil(u.clock); u.clock -= dt; if (Math.ceil(u.clock) !== was) say(G, 'tick', u, { n: Math.ceil(u.clock) }); if (u.clock <= 0) { u.clock = 0; u.rewind = 16; for (const a of alive(B, 0)) if (!a.pet) { hurt(G, u, a, 1.3, { big: true, fx: 'boom' }); a.stun = 2.6; } say(G, 'strike12', u); } }
+        else if (u.rewind > 0) { u.rewind -= dt; if (u.rewind <= 0) { u.clock = 10; say(G, 'wound', u); } }
+        if (u.seal) { u.sealT -= dt; if (u.sealT <= 0) { free(G, u); u.again = 9; } } else if (u.again > 0) { u.again -= dt; if (u.again <= 0) steal(G, u); }
         if (u.stun > 0) { pose(u, 'idle', .05); u.wind = 0; continue; }
         if (u.side === 0 && B.want[u.kind] && u.mana >= 100) { delete B.want[u.kind]; cast(G, u, true); continue; }
         gain(u, 3 * dt);
         if (u.mana >= 100) {
             if (!u.ready) say(G, 'ready', u);
             u.ready += dt;
-            if (u.ready > ENCORE.window) { cast(G, u, false); continue; }
+            if (G.auto && u.ready > ENCORE.auto) { cast(G, u, false); continue; }
         }
         const pace = (u.haste > 0 ? 1.3 : 1) * (u.slow > 0 ? .5 : 1);
         u.cd -= dt * pace;
-        if (u.sp > 0) { u.sp -= dt; if (u.sp <= 0) { const d = MONS[u.kind]; if (d.boss) { u.sp = d.special; B.queue.push({ t: .9, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, 1.2); pose(u, 'hit', 1.2); say(G, 'telegraph', u); } else { u.sp = 7; u.haste = 3; say(G, 'buff', u); } } }
+        if (u.sp > 0) { u.sp -= dt; if (u.sp <= 0) { const d = MONS[u.kind]; if (d.boss) { u.sp = d.special; if (u.clock > 0) { u.sp = 2; continue; } u.tell = BREAK.tell; B.queue.push({ t: BREAK.tell, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, BREAK.tell + .4); pose(u, 'hit', BREAK.tell + .2); say(G, 'telegraph', u); } else { u.sp = 7; u.haste = 3; say(G, 'buff', u); } } }
+        if (u.tell > 0) continue;
         if (u.wind > 0) { u.wind -= dt; if (u.wind <= 0) strike(G, u); continue; }
         if (u.pose === 'ult' && u.pt > 0) continue;
         const t = target(G, u);
@@ -276,7 +363,7 @@ export function stepBattle(G, dt) {
         else if (u.pt <= 0) pose(u, 'idle', .1);
     }
     // friends don't stand inside each other, whatever their depth
-    for (const a of B.units) for (const b of B.units) if (a.id < b.id && a.hp > 0 && b.hp > 0 && a.side === b.side) {
+    for (const a of B.units) for (const b of B.units) if (a.id < b.id && a.hp > 0 && b.hp > 0 && a.side === b.side && !a.cart && !b.cart && !a.heals && !b.heals && !a.thief && !b.thief) {
         const d = b.x - a.x, gap = a.side ? 62 + (bulk(a) + bulk(b)) * .8 : LANE.gap;
         if (Math.abs(d) < gap) { const p = Math.min(140 * dt, (gap - Math.abs(d)) * 4 * dt) * (d < 0 || (!d && a.y > b.y) ? -1 : 1); a.x -= p; b.x += p; }
     }
@@ -286,11 +373,11 @@ export function stepBattle(G, dt) {
         B.shots = []; B.queue = []; B.zones = []; B.want = {};
         for (const u of B.units) if (u.pose !== 'ult') pose(u, 'joy', 1);
         B.units = B.units.filter((u) => u.side === 0);
-        if (B.wave < 2) {
+        if (B.wave < B.list.length - 1) {
             B.wave++; B.mode = 'march'; B.timer = 2.4;
             for (const u of alive(B, 0)) if (!u.pet) heal(G, u, u.max * .12);
             G.events.push({ type: 'cleared', n: B.wave });
         } else { B.mode = 'won'; B.timer = 2.2; G.events.push({ type: 'won' }); }
     } else if (!alive(B, 0).some((u) => !u.pet)) { B.mode = 'lost'; B.timer = 1.8; G.events.push({ type: 'lost' }); }
-    else if (B.t > 240) { B.mode = 'lost'; B.timer = 1.8; G.events.push({ type: 'lost', late: true }); }
+    else if (B.t > 300) { B.mode = 'lost'; B.timer = 1.8; G.events.push({ type: 'lost', late: true }); }
 }

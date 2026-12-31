@@ -76,7 +76,9 @@ The brief first asked for one HTML file with everything drawn in code. It was ch
 
 ## Balance
 
-From `simtest.mjs` (six seeds, or three): tapping Encores and matching booths reaches the Gala on day 20 without losing. Never tapping gets there around day 29. Mismatching every booth gets to stage 19 in 45 days, and never opening the carnival to stage 16.
+From `simtest.mjs` (six seeds, or three): good play reaches the Gala around day 20 and loses a battle or none on the way. On Auto it takes until about day 32, with a dozen losses. Mismatching every booth gets to stage 19 in 45 days, and never opening the carnival to stage 10.
+
+Tapping at once must not be as good as choosing the moment. At equal levels against the Duke, saving Encores for his wind-up won 88% of battles, tapping at once 63%, Auto 6% (16 seeds, before the last change to boss health). Three things made that true: bars that fill about half as fast, skills that hit harder for it, and a guard that only a break takes down.
 
 ## Open
 
@@ -84,6 +86,9 @@ From `simtest.mjs` (six seeds, or three): tapping Encores and matching booths re
 - Frame rate and sound on real phones.
 
 ## Changelog
+
+### v1.3.0 (2026-12-31)
+- Encores wait, double, chain and pair up. Bosses have entrances, guards, break bars and second phases. Stage rules, a wave forecast, an Auto button, retreat, 3x speed, and a camera for upright phones.
 
 ### v1.2.0 (2026-12-31)
 - Recruit cards explain themselves and need two taps; Encores can be tapped early; the crowd forecast is true (and tested to within 10%); fighters, health bars and numbers no longer cover each other.

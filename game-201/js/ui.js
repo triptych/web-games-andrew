@@ -1,7 +1,7 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
-import { VERSION, COST, MAX_STAR, MAX_BOOTH, DUPES, STAGES } from './config.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, areaOf, waves, fills } from './sim/data.js';
+import { VERSION, ENCORE, COST, MAX_STAR, MAX_BOOTH, DUPES, STAGES } from './config.js';
+import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, areaOf, waves, fills, RULES, rulesOf, PAIRS } from './sim/data.js';
 import { girlStats } from './sim/battle.js';
 import { rate, expected, boothX, RECRUIT_X, matched } from './sim/carnival.js';
 import { upgradeCost, draftCost, trainCost, trainCap, xpFor, pool } from './sim/game.js';
@@ -13,6 +13,14 @@ const ic = (n, alt = '') => `<img src="art/ic/${n}.webp" alt="${alt}">`;
 const por = (g, alt = '') => `<img src="art/por-${g}.webp" alt="${alt}" loading="lazy">`;
 const fmt = (n) => (n >= 100000 ? (n / 1000).toFixed(0) + 'k' : n.toLocaleString('en-US'));
 const cost = (G, k) => [['gold', k.gold], ['cloth', k.cloth], ['ticket', k.tickets]].filter(([, v]) => v).map(([n, v]) => `<span class="cost ${(n === 'ticket' ? G.tickets : G[n]) < v ? 'no' : ''}">${ic(n, { gold: 'gold', cloth: 'materials', ticket: 'tickets' }[n])} ${v}</span>`).join(' ');
+
+/** What a tap does, drawn small on each portrait: guard, burst, daze, heal, blast, slow. */
+const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const DOES = {
+    guard: svg('M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z'), burst: svg('M12 1l2.6 7.6L22 6l-4.4 6L22 18l-7.4-2.6L12 23l-2.6-7.6L2 18l4.4-6L2 6l7.4 2.6z'),
+    daze: svg('M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6 3.5 3.5 0 1 1-3.5 3.5h3a.5.5 0 1 0 .5-.5V3z'), heal: svg('M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z'),
+    blast: svg('M4 4h16v16H4z'), slow: svg('M6 18a5 5 0 0 1 0-10 6 6 0 0 1 11-1 5.500 5.500 0 0 1 1 11z'),
+};
 
 export class UI {
     constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
@@ -85,7 +93,7 @@ export class UI {
     // ------------------------------------------------------------------ the frame round the picture
     measure() {
         const vis = !$('hud').hidden, hud = $('hud').getBoundingClientRect(), deck = $('deck').getBoundingClientRect();
-        this.view.top = vis ? hud.bottom : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
+        this.view.top = vis ? (!$('boss').hidden ? $('boss').getBoundingClientRect().bottom : hud.bottom) : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
         $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
     }
     show(on) { $('hud').hidden = $('deck').hidden = !on; if (!on) $('coach').hidden = true; }
@@ -101,10 +109,11 @@ export class UI {
         const night = G.phase === 'night' || G.phase === 'open';
         document.body.classList.toggle('night', night); document.body.classList.toggle('fight', G.phase === 'battle'); document.body.classList.toggle('open', G.phase === 'open');
         $('hud-daynum').textContent = `Day ${G.day}`;
-        $('hud-phase').textContent = G.phase === 'open' ? `🎪 ${Math.max(0, Math.ceil(40 - G.night.t))} s` : night ? '🌙 Night' : G.phase === 'battle' ? `⚔️ Wave ${G.battle.wave + 1}/3` : '☀️ Day';
-        const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0].join();
-        if (force || key !== this.key) { this.key = key; this.deck(); if (force) this.paint(); this.coach(); this.measure(); }
+        $('hud-phase').textContent = G.phase === 'open' ? `🎪 ${Math.max(0, Math.ceil(40 - G.night.t))} s` : night ? '🌙 Night' : G.phase === 'battle' ? `⚔️ Wave ${G.battle.wave + 1}/${G.battle.list.length}` : '☀️ Day';
+        const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto].join();
+        if (force || key !== this.key) { this.key = key; this.deck(); this.camp(G); if (force) this.paint(); this.coach(); this.measure(); }
         if (G.phase === 'battle') this.faces();
+        this.boss(G); $('btn-retreat').hidden = G.phase !== 'battle';
     }
 
     deck() {
@@ -113,8 +122,8 @@ export class UI {
         let bar = '', strip = '', party = '';
         if (G.phase === 'day') bar = b('roster', '👥', 'Squad') + b('prizes', '🎟️', 'Prizes') + b('guide', '📖', 'Foes') + b('fight', '⚔️', `Start Stage ${G.stage}`, 'primary');
         else if (G.phase === 'battle') {
-            bar = b('speed', '⏩', `${this.settings.speed}x`);
-            party = G.battle.units.filter((u) => u.slot >= 0).map((u, i) => `<button class="face" data-face="${u.kind}" aria-label="Encore: ${GIRLS[u.kind].name}">${por(u.kind)}<span class="enc">ENCORE!</span><span class="bars"><i class="hp"></i><i class="mana"></i></span></button>`).join('');
+            bar = b('auto', G.auto ? '🤖' : '👆', G.auto ? 'Auto' : 'You', G.auto ? 'lit' : '') + b('speed', '⏩', `${this.settings.speed}x`);
+            party = G.battle.units.filter((u) => u.slot >= 0).map((u, i) => `<button class="face" data-face="${u.kind}" aria-label="Encore: ${GIRLS[u.kind].name}">${por(u.kind)}<span class="enc">ENCORE!</span><kbd>${i + 1}</kbd><span class="does does-${GIRLS[u.kind].does}" title="${GIRLS[u.kind].short}">${DOES[GIRLS[u.kind].does]}</span><span class="bars"><i class="hp"></i><i class="mana"></i></span></button>`).join('');
         } else if (G.phase === 'night') {
             bar = b('booths', '🎪', 'Booths') + b('recruit', '⭐', 'Recruit' + alert) + b('prizes', '🎟️', 'Prizes') + b('roster', '👥', 'Squad') + (G.opened ? b('dawn', '☀️', 'Next Day', 'primary') : b('open', '🎉', 'Open Carnival', 'primary'));
         } else if (G.phase === 'open') bar = b('speed', '⏩', `${this.settings.speed}x speed`);
@@ -129,9 +138,39 @@ export class UI {
     faces() {
         for (const el of $('party').children) {
             const u = this.G.battle.units.find((q) => q.kind === el.dataset.face);
-            el.classList.toggle('ready', !!u && u.hp > 0 && u.mana >= 100); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
-            el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? (u.mana / 100).toFixed(3) : 0);
+            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100;
+            el.classList.toggle('ready', full); el.classList.toggle('dbl', full && dbl); el.classList.toggle('sealed', !!u?.sealed); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
+            el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? Math.min(1, u.mana / 100).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--w', u ? Math.max(0, u.mana / 100 - 1).toFixed(3) : 0);
         }
+    }
+
+    /** His bar under the purse, his name when he walks on, and the combo over the portraits. */
+    boss(G) {
+        const B = G.battle, S = B ? B.units.filter((u) => u.boss && u.hp > 0) : [], u = S[0], on = !!u && B.mode === 'fight';
+        if ($('boss').hidden === on) { $('boss').hidden = !on; this.measure(); }
+        document.body.classList.toggle('bossy', on);
+        if (on) {
+            const two = u.phase === 2, hp = S.reduce((a, q) => a + q.hp, 0), max = (this.bossMax = Math.max(this.bossMax || 0, hp)), brk = Math.max(...S.map((q) => q.brk / q.brkMax)), broken = S.some((q) => q.broken > 0), tell = S.find((q) => q.tell > 0), clock = S.find((q) => q.clock > 0), seal = S.find((q) => q.seal);
+            $('boss-name').textContent = MONS[u.kind].name + (S.length > 1 ? ' and King Jelly' : ''); $('boss-pips').textContent = two ? '●○' : '●●';
+            $('boss-hp').style.setProperty('--v', (hp / max).toFixed(3)); $('boss-brk').style.setProperty('--v', broken ? 1 : brk.toFixed(3));
+            $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!(tell || clock));
+            $('boss-tell').textContent = broken ? 'BROKEN! Double damage: Encore!' : tell ? 'Big move coming: Encore now!' : clock ? `The clock strikes in ${Math.ceil(clock.clock)}: break him!` : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? 'Get ready…' : seal ? 'He has someone\'s mana. Break him!' : '';
+        } else if (!u) this.bossMax = 0;
+        const enter = B?.mode === 'enter' && !!u;
+        if ($('enter').hidden === enter) { $('enter').hidden = !enter; if (enter) { $('enter-name').textContent = MONS[u.kind].name; $('enter-epi').textContent = MONS[u.kind].epi; } }
+        const C = B?.combo, left = C ? ENCORE.link - (B.t - C.t) : 0, show = !!C && C.n > 0 && left > 0 && B.mode === 'fight';
+        if ($('combo').hidden === show) { $('combo').hidden = !show; document.body.classList.toggle('linked', show); }
+        if (show) { $('combo-n').textContent = C.n === 4 ? 'Grand Finale!' : `Spotlight x${C.n}`; $('combo-t').textContent = C.n === 4 ? 'x2.5' : `next +${Math.round((ENCORE.combo[C.n] - 1) * 100)}%`; $('combo').style.setProperty('--v', (left / ENCORE.link).toFixed(3)); $('combo').dataset.n = C.n; }
+    }
+
+    /** Before a battle: the stage's rule, and who is coming, wave by wave. */
+    camp(G) {
+        const on = G.phase === 'day', el = $('camp');
+        el.hidden = !on; if (!on) return;
+        const R = rulesOf(G.stage), trait = (k) => { const m = MONS[k]; return m.boss ? 'boss' : m.dive ? 'dives' : m.range > 200 ? 'shoots' : ''; };
+        el.innerHTML = `<div class="rules"><b>Stage ${G.stage}</b>${R.map((r) => `<span class="rule">${ic(RULES[r].icon)}<span><b>${RULES[r].name}</b> ${RULES[r].text}</span></span>`).join('')}</div>
+            <div class="wv">${waves(G.stage).map((w, i) => `<span class="w"><em>${i + 1}</em>${Object.entries(w.reduce((a, [k, e, t]) => { const id = k + (e ? '!' : '') + (t === 'thief' ? '$' : t === 'behind' ? '<' : ''); a[id] = (a[id] || 0) + 1; return a; }, {})).map(([id, n]) => { const k = id.replace(/[!$<]/g, ''), t = /!/.test(id) ? 'big' : /\$/.test(id) ? 'sack' : /</.test(id) ? 'behind' : trait(k); return `<span class="hd" title="${MONS[k].name}"><canvas data-sprite="${k} idle"></canvas>${n > 1 ? `<b>${n}</b>` : ''}${t ? `<u>${t}</u>` : ''}</span>`; }).join('')}</span>`).join('')}</div>`;
+        for (const c of el.querySelectorAll('canvas')) this.portrait(c);
     }
 
     /** Bella explains whatever comes next, for the first few days. */
@@ -140,7 +179,9 @@ export class UI {
         let t = '';
         const A = AREAS[areaOf(G.stage)];
         if (G.day === 1 && G.phase === 'day') t = 'Welcome to the Midway! Slimes are blocking the road. Press Start Stage 1, and Sylvie and I will clear it.';
-        else if (G.day <= 2 && G.phase === 'battle' && !G.encores) t = 'We fight by ourselves. When a portrait glows gold, tap it for an Encore: a stronger signature skill!';
+        else if (G.day <= 2 && G.phase === 'battle' && !G.encores) t = 'We fight by ourselves. When a portrait glows gold, tap it for an Encore. You choose the moment!';
+        else if (G.day <= 4 && G.phase === 'battle' && G.encores && G.battle.units.some((u) => u.boss)) t = 'A boss! Save your Encores until he winds up his big move. That breaks him.';
+        else if (G.day >= 2 && G.day <= 4 && G.phase === 'battle' && !G.finales) t = 'Two Encores close together share the spotlight: the second is 35% stronger, and it builds from there.';
         else if (G.day <= 3 && G.phase === 'night' && !G.opened && n < 3 && G.star >= COST.star) t = 'Night time! You have enough Starlight for the Recruit Tent. Let\'s find someone new.';
         else if (G.day <= 3 && G.phase === 'night' && !G.opened && idle) t = 'Tap a booth and put a girl in it. In her own booth she earns double, and builds morale for tomorrow.';
         else if (G.day <= 2 && G.phase === 'night' && !G.opened) t = 'Booths are ready. Open the Carnival!';
@@ -190,6 +231,7 @@ export class UI {
                 ${free && at >= 0 && G.squad.filter(Boolean).length > 1 ? `<button class="btn" data-cmd='${JSON.stringify({ t: 'slot', slot: at, girl: null })}'>Rest</button>` : ''}</div></div></div>`;
         } else prof = `<div class="prof"><div><img class="pic" src="art/por-${g}.webp" alt="" style="filter:brightness(.12)"></div><div><h3>???<small>${d.job}</small></h3><p>${P.includes(g) ? 'She might be waiting in the Recruit Tent.' : 'Beat King Jelly and she may come looking for work.'}</p><p><b>🌙 ${BOOTHS[d.booth].name}</b> stands empty until she arrives.</p></div></div>`;
         $('roster-body').innerHTML = `<div class="form"><div class="lab">🛡️ Front: takes 12% less damage</div><div class="lab">🏹 Back: hits 6% harder</div>${[0, 1, 2, 3].map(slot).join('')}</div>${prof}
+            <h3>Pair moves (${Object.keys(G.pairs).length} of ${Object.keys(PAIRS).length} found)</h3>${Object.entries(PAIRS).map(([k, q]) => `<p class="pair ${G.pairs[k] ? '' : 'dim'}">${G.pairs[k] ? `<b>${q.name}</b> ${q.text}` : '<b>???</b> Two Encores, close together, in the right order.'}</p>`).join('')}
             <h3>The troupe (${Object.keys(G.girls).length} of ${GIRL_IDS.length})</h3><div class="girls">${GIRL_IDS.map((k) => { const q = G.girls[k]; return `<button class="gc ${q ? '' : 'no'} ${k === g ? 'sel' : ''}" data-sel="${k}" aria-label="${q ? GIRLS[k].name : 'Someone you have not met'}">${por(k)}${q ? `<em>Lv ${q.lv}</em>` : ''}<span>${q ? `${GIRLS[k].name}<br>${stars(q.star)}` : '???'}</span></button>`; }).join('')}</div>`;
     }
 
@@ -242,6 +284,7 @@ export class UI {
         $('result-body').innerHTML = `<h2 class="banner">${r.gala ? '🎆 The Grand Gala!' : r.won ? (r.boss ? '👑 Boss beaten!' : '🎉 Stage cleared!') : 'Knocked off the road'}</h2>
             <p>${r.gala ? 'The Duke has given up, and bought a season ticket. The Twilight Midway is the greatest show in the land! The road goes on for as long as you like.' : r.won ? `Stage ${r.stage} is safe. ${r.boss && r.stage < STAGES ? 'A new land lies ahead.' : 'The lamps are being lit.'}` : 'Nobody is hurt, only grumpy. Morale from the booths, a treat or a rehearsal will help. The stage will wait.'}</p>
             <div class="loot">${loot.map(([n, v]) => `<span>${ic(n)} +${v}</span>`).join('')}</div>
+            ${r.cart ? '<p>The candy cart made it through: 5 tickets and 3 materials more.</p>' : ''}
             ${Object.entries(r.hurt).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<div class="mvp">${por(g)}<span>${GIRLS[g].name}</span><div class="xp" style="--v:${n / tot}"></div><b>${fmt(n)}</b></div>`).join('')}
             <p>${r.up.length ? `Level up: <b>${r.up.map((g) => `${GIRLS[g].name} (${G.girls[g].lv})`).join(', ')}</b>` : `Everyone learned something: +${r.xp} experience.`}</p>
             <div class="sheet-foot"><button class="btn primary" id="btn-dusk">🎪 On to the carnival</button></div>`;
@@ -267,7 +310,10 @@ export class UI {
             else if (e.type === 'starup') { this.news = `${n} is now ${'★'.repeat(e.star)}!`; this.toast(`${n} earned a star: ${'★'.repeat(e.star)}`); }
             else if (e.type === 'copy') { this.news = `Another ${n}. ${e.need - e.dup} more for her next star.`; }
             else if (e.type === 'keepsake') this.news = `${n} leaves a keepsake worth ${e.gold} gold.`;
-            else if (e.type === 'wave' && e.boss) this.toast(`Mini-boss: ${e.elite ? 'Big ' : ''}${e.name}!`);
+            else if (e.type === 'wave' && e.elite) this.toast(`Big ${e.name}!`);
+            else if (e.type === 'caught') this.toast(`Caught the thief! +${e.n} gold`);
+            else if (e.type === 'fled') this.toast('The thief got away with the sack.');
+            else if (e.type === 'ult' && e.pair && G.pairs[e.pair] === 1) this.toast(`New pair move: ${PAIRS[e.pair].name}!`);
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);
             else if (e.type === 'dawn' || e.type === 'dusk') this.news = '';
         }

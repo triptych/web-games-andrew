@@ -57,6 +57,12 @@
         <button id="btn-menu" class="ibtn" aria-label="Menu">☰</button>
     </header>
 
+    <!-- by day: what the next stage brings; in a battle: the boss, the combo, and his entrance -->
+    <div id="camp" hidden></div>
+    <div id="boss" hidden role="img"><div class="bn"><b id="boss-name"></b><span id="boss-pips"></span></div><i id="boss-hp"></i><i id="boss-brk"></i><span id="boss-tell"></span></div>
+    <button id="enter" hidden aria-label="Skip the entrance"><span id="enter-name"></span><small id="enter-epi"></small></button>
+    <div id="combo" hidden><b id="combo-n"></b><span id="combo-t"></span><i></i></div>
+
     <div id="coach" hidden role="status"><img src="art/por-bella.webp" alt=""><p id="coach-text"></p><button class="ibtn" id="coach-x" aria-label="Hide this tip">✕</button></div>
 
     <footer id="deck" hidden>
@@ -121,6 +127,7 @@
             <h2>Backstage</h2>
             <nav class="menu">
                 <button class="btn primary" data-close>Back to the show</button>
+                <button class="btn" data-act="retreat" id="btn-retreat" hidden>Retreat from this battle</button>
                 <button class="btn" data-open="howto">How to Play</button>
                 <button class="btn" data-open="guide">Monster Guide</button>
                 <button class="btn" data-open="settings">Settings</button>
@@ -133,12 +140,14 @@
     <div id="howto" class="screen" hidden>
         <div class="sheet">
             <h2>How to Play</h2>
-            <p><b>☀️ By day</b> your squad of up to four fights three waves on its own. Girls in front take less damage; girls behind hit a little harder. Each attack fills the blue bar. When it glows gold, tap her portrait for an <b>Encore</b>: her signature skill, 20% stronger. If you don't, she uses it herself a moment later.</p>
+            <p><b>☀️ By day</b> your squad of up to four fights three waves on its own. Girls in front take less damage; girls behind hit a little harder. Each attack fills the blue bar. When it glows gold, tap her portrait for an <b>Encore</b>, her signature skill. You choose the moment: a bar can wait, and keeps filling to a <b>double Encore</b>.</p>
+            <p><b>🎭 The spotlight.</b> Encores close together build a combo: +35%, +80%, and a fourth brings the Grand Finale at two and a half times the strength. Some girls have secret pair moves. Would you rather just watch? Switch <b>Auto</b> on.</p>
+            <p><b>👑 Bosses</b> have a break bar. Until it is full his guard is up, and skills do less than half their damage. Encores fill it, four times as fast while he winds up his big move. Break him, and he is stunned and takes double.</p>
             <p><b>🌙 By night</b> the camp turns into a carnival. Put girls in booths and open the gates. A girl in <b>her own booth</b> earns double and builds up <b>morale</b>: a bonus for tomorrow's battle. Pop the stars and confetti that float up.</p>
             <p><b>⭐ Grow the show.</b> Recruit new girls with gold or Starlight. Extra copies give them stars. Gold and materials upgrade booths; gold also pays for rehearsals, which raise a girl's level.</p>
             <table>
                 <tr><td>1 2 3 4</td><td>Encore for that girl</td></tr>
-                <tr><td>X</td><td>Speed 1x / 2x</td></tr>
+                <tr><td>X, Z</td><td>Speed, Auto Encores</td></tr>
                 <tr><td>← →, drag, wheel</td><td>Walk along the midway</td></tr>
                 <tr><td>Enter</td><td>The big golden button</td></tr>
                 <tr><td>Esc / P</td><td>Menu, or close a sheet</td></tr>
