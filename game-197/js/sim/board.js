@@ -189,7 +189,7 @@ export function wave(G, seeds, { groups = [], by = 'match', extra = [] } = {}) {
 export function feed(G) { const M = rule(G); if (G.toy.fed >= M.need) { G.toy.fed = M.need; if (!G.toy.ready) { G.toy.ready = true; emit(G, 'ready', {}); } } }
 /** Call out the combo. Every mark it passes pays; only the biggest is announced. */
 export function calls(G) {
-    const live = G.phase === 'ball', L = live ? RUNS : COMBOS, n = live ? (G.run.zone ? G.run.hits - G.run.free0 : 0) : G.combo; let pts = 0, C = null; while (G.called < L.length && n >= L[G.called].at) { C = L[G.called++]; pts += add(G, C.pts * G.pfx); }
+    const live = G.phase === 'ball', L = live ? RUNS : COMBOS, n = live ? (G.run.zone ? G.run.hits - G.run.free0 : 0) : G.combo; let pts = 0, C = null; while (G.called < L.length && n >= L[G.called].at) { C = L[G.called++]; pts += add(G, C.pts * G.pfx); if (!live && G.called === 2) note(G, 'big'); }
     if (C) emit(G, 'call', { name: C.name, say: C.say, tier: G.called, pts, combo: n, run: live });
 }
 
@@ -205,7 +205,7 @@ export const beside = (G) => { const o = []; for (let i = 0; i < N; i++) if (G.c
 
 /** Two specials swapped together. */
 export function together(G, a, b) {
-    const A = G.cells[a], B = G.cells[b], s = [A.sp, B.sp], silver = s.filter((x) => x === 'silver').length, seeds = [], extra = []; G.combo += 2; G.fired = true; G.chain++;
+    const A = G.cells[a], B = G.cells[b], s = [A.sp, B.sp], silver = s.filter((x) => x === 'silver').length, seeds = [], extra = []; note(G, 'pair'); G.combo += 2; G.fired = true; G.chain++;
     if (silver === 2) { for (let i = 0; i < N; i++) if (G.cells[i] || isGad(G.map[i])) seeds.push([i, Math.hypot(cx(i) - cx(b), ry(i) - ry(b)) * 0.06]); A.sp = B.sp = null; extra.push({ i: b, sp: 'all', d: 0 }); emit(G, 'combo', { a, b, kind: 'all' }); G.called = COMBOS.length; G.combo = Math.max(G.combo, 46); wave(G, seeds, { by: 'combo', extra }); const pts = add(G, 4000000 * G.pfx); emit(G, 'call', { name: 'SILVER STORM', say: 'wizard', tier: 5, pts, combo: G.combo }); return; }
     else if (silver) {
         const S = A.sp === 'silver' ? A : B, O = S === A ? B : A, si = S === A ? a : b, c = O.c, L = []; S.sp = null; extra.push({ i: si, sp: 'silver', c, d: 0 });

@@ -3154,7 +3154,7 @@ const games = [
         description: "Match-3 on ten 1980s pinball machines, in three.js with art painted by fal. Line up tokens to ring pop bumpers, knock down drop targets, spin turntables and fill kickout holes, then pull the plunger and send a silver ball smashing through the board while you work the flippers. Every machine has its own backglass, gadgets and animatronic: feed Henrietta the hen and she lays bumpers, feed Gama the frog and he eats a colour. Chains, streaks and multipliers stack on a 14-segment scoreboard.",
         icon: '🐱',
         folder: 'game-197',
-        version: '1.9.0',
+        version: '1.10.0',
         cssClass: 'lucky-tilt',
         genre: 'cozy',
         tags: [

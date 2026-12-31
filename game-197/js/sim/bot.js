@@ -8,7 +8,7 @@ import { heading, bearing, pivot, entryX } from './ball.js';
 /** How good is a swap? Tokens cleared, specials made, goals moved. */
 function rate(G, { a, b }) {
     const A = G.cells[a], B = G.cells[b], goals = rule(G).missions[G.mi]?.goals.filter((g, i) => G.prog[i] < g.n) || [], wants = (k, c) => goals.some((g) => g.k === k && (c === undefined || g.c === c));
-    if (jump(G, a, b) !== b) return 26; if (A.sp && B.sp) return A.sp === 'silver' || B.sp === 'silver' ? 40 : 24; if (A.sp === 'silver' || B.sp === 'silver') return 16;
+    if (jump(G, a, b) !== b) return 26; if (A.sp && B.sp) return A.sp === 'silver' || B.sp === 'silver' ? 40 : wants('pair') ? 38 : 24; if (A.sp === 'silver' || B.sp === 'silver') return 16;
     G.cells[a] = B; G.cells[b] = A; let s = 0;
     for (const g of matches(G)) {
         const long = Math.max(g.h, g.v); s += g.cells.length + (long >= 5 ? 14 : g.h >= 3 && g.v >= 3 ? 9 : long === 4 ? 6 : 0) + (wants('color', g.c) ? 5 : 0) + (g.c === rule(G).feed ? (wants('toy') ? 5 : 1.5) : 0); if (long > 3 && wants('special')) s += 6;

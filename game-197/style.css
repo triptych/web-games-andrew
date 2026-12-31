@@ -271,3 +271,8 @@ body.running #s-shoot .px { font: 400 13px 'Bungee', sans-serif; color: #1a0d24;
 .sheet > .foot:has(.chips) { flex-wrap: wrap; } .chips { flex-basis: 100%; display: flex; gap: 6px; } .chips .xuse { flex: 1; min-height: 44px; margin: 0; padding: 4px 8px; gap: 4px; border-radius: 10px; background: #1a0f28; border: 2px solid var(--line); font-size: 12.5px; line-height: 1.1; } .chips .xuse:has(input:checked) { border-color: var(--gold); background: #3a2a14; } .chips .xuse small { font-size: 11.5px; } .chips .xuse input { width: 20px; height: 20px; flex: none; }
 body.portrait.running #s-shoot .px span { display: none; } body.portrait.running #s-shoot { line-height: 1.15; }
 body.landscape.short.running #s-shoot .px span { display: none; } body.landscape.short.running #s-shoot { padding: 5px 9px; line-height: 1.15; }
+
+/* 1.10.0 */
+#callout { z-index: 12 !important; } body.portrait.running #callout b, body.portrait.running #callout i { font-size: 13px; } body.portrait.running #callout { padding: 3px 9px; }
+body.landscape.short:not(.running) #mission:has(.goal + .goal) ~ #status #s-loadt { display: none; } body.landscape.short:not(.running) #mission:has(.goal + .goal) ~ #status #s-mult:not(:empty) ~ #s-load { display: none; }
+.hcards { gap: calc(2 * var(--p) + 12px); }

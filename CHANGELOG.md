@@ -36,6 +36,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Seven endings**: one for each partner, one for friendship, one for next term, and a guild of your own if all five of you stay close.
   - Every picture was [painted with fal](game-198/dev/art/README.md); the [music, effects and voices](game-198/dev/audio/README.md) were made with ElevenLabs. All seven characters speak their lines, with a volume slider of their own, and a [code-made score](game-198/js/synth.js) stands in for any recording that fails to load. Cloud Save, a Pocket Garden character (Odette), [sim tests](game-198/dev/simtest.mjs), [browser tests](game-198/dev/browsertest.mjs) and [notes](docs/generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).
 
+- **Lucky Tilt** (game-197) v1.10.0: toys that step forward, and missions with more to them.
+  - **Toys**: on phones a toy [steps out towards you](game-197/js/view/toys.js) for its show, and the scoreboard stays whole behind it.
+  - **Missions**: some counts of a colour have become swapping two specials together, or one combo of 14.
+  - **Specials**: when two meet, they draw together and push the rest of the board outwards. Big calls light up the room.
+  - **Desktop**: the whole table is in view while you swap as well.
+  - **Fixed**: callouts in a ball run were hidden behind a card on wide screens. Held sideways, ball power could lie on a two-goal mission.
 - **Lucky Tilt** (game-197) v1.9.0: a first ball that teaches, and a desktop that fills its screen.
   - **First ball**: the coach [warns you which side is next](game-197/js/main.js), a ring closes on that button, and time all but stops until your first flips.
   - **Desktop**: ball runs show the whole table, scoreboard included, and nothing moves. The cards stand beside the cabinet and are larger on big screens.

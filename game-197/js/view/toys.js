@@ -64,6 +64,8 @@ export class Toy {
     glance(dx, dy) { if (this.show > 0 || this.seeT > 0.5) return; this.seeT = 1.1; this.see = [Math.max(-0.75, Math.min(0.75, dx * 0.28)), Math.max(-0.15, Math.min(0.42, -dy * 0.07))]; }
     /** The ball is coming past: it flinches away from it. */
     duck(dx) { if (this.duckT > 0 || this.show > 0) return; this.duckT = 0.7; this.duckS = Math.sign(dx) || 1; this.hit = Math.max(this.hit, 0.45); }
+    /** It steps towards the player for its big moment. */
+    forward(k, t) { this.near = { k, t, T: t }; }
     say(t = 0.8) { this.talk = t; }
     /** Leave the post: points are world [x, y, z, scale], then home again. */
     travel(points, dur, back = 0.5) { this.path = { P: [[this.g.position.x, this.g.position.y, this.g.position.z, 1], ...points], t: 0, dur, back }; }
@@ -86,6 +88,7 @@ export class Toy {
         { const [q, z] = REACH[this.kind], lim = (x, m) => m * Math.tanh(x / m); w.ny = lim(w.ny, q); w.nx = lim(w.nx, 0.5); w.nz = lim(w.nz, 0.3); w.l = lim(w.l, z); w.r = lim(w.r, z); }
         const k = Math.min(1, dt * 20); for (const q in v) v[q] += (w[q] - v[q]) * (q === 'spin' && !this.show ? 1 : k);
         this.u.uHead.value.set(v.nx, v.ny, v.nz); this.u.uArm.value.set(v.l, v.r); this.p.position.y = v.y; this.p.scale.set(1 + (1 - v.s) * 0.6, v.s, 1 + (1 - v.s) * 0.6); this.p.rotation.y = v.spin + Math.sin(t * 0.7) * 0.1;
+        if (this.near) { const N = this.near; N.t -= dt; const u = 1 - N.t / N.T, q = N.t <= 0 ? 0 : N.k * Math.min(1, u * 4, (1 - u) * 5); this.p.scale.multiplyScalar(1 + q); this.p.position.y -= q * 0.25; this.p.position.z = q * 1.6; if (N.t <= 0) { this.near = null; this.p.position.z = 0; } }
         // it leans into where it is going, bounces on each step and lands with a squash
         const ox = this.g.position.x, oy = this.g.position.y;
         if (this.path) { const q = this.path; q.t += dt; if (q.t < q.dur) { const L = q.P.length - 1, u = (q.t / q.dur) * L, i = Math.min(L - 1, Math.floor(u)), f = ease.io(clamp01(u - i)); this.g.position.set(...[0, 1, 2].map((c) => lerp(q.P[i][c], q.P[i + 1][c], f))); this.g.scale.setScalar(this.scale * lerp(q.P[i][3] ?? 1, q.P[i + 1][3] ?? 1, f)); } else { const f = clamp01((q.t - q.dur) / q.back), a = q.P[q.P.length - 1], s = ease.io(f); this.g.position.set(lerp(a[0], this.home.x, s), lerp(a[1], this.home.y, s) + Math.sin(f * 3.14) * 0.6, lerp(a[2], this.home.z, s)); this.g.scale.setScalar(this.scale * lerp(a[3] ?? 1, 1, s)); if (f >= 1) { this.path = null; this.g.position.copy(this.home); this.land = 1; } } }
