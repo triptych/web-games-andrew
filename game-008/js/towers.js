@@ -158,10 +158,6 @@ export function initTowers(k) {
         }
     });
 
-    // Cancel placement on right-click or escape
-    k.onKeyPress('escape', () => {
-        if (_placementMode) exitPlacementMode();
-    });
 }
 
 // ============================================================
