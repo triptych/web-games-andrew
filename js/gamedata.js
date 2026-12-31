@@ -3192,6 +3192,21 @@ const games = [
             { emoji: '🧱', label: 'Physics' },
             { emoji: '🧊', label: 'three.js' }
         ]
+    },
+    {
+        id: 'game-200',
+        title: 'Parlor of Curios: Appraisal Night',
+        description: "Keep a candlelit curio shop for three rainy nights in 1889. Twelve patrons bring twelve strange things: a sooty glass lamp, a clockwork beehive, a porcelain cat, a locket that will not open. Turn each one over, read it with the loupe, light it from the side, strike it with a tuning fork and brush off the grime. Check what you find against the ledger, then stamp your verdict: genuine, forged or altered, and buy it, mend it or refuse it. Somebody has been scratching a little heron on the fakes, and he wants to be found. Four endings.",
+        icon: '🔎',
+        folder: 'game-200',
+        version: '1.0.0',
+        cssClass: 'parlor-of-curios',
+        genre: 'story',
+        tags: [
+            { emoji: '🔎', label: 'Deduction' },
+            { emoji: '🕯️', label: 'Victorian mystery' },
+            { emoji: '✒️', label: 'SVG' }
+        ]
     }
 ];
 

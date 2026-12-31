@@ -32,19 +32,19 @@ const SB = 'https://zhjcfwrgvwfmjhfibkjc.supabase.co';
 const ONLY = (process.env.ONLY || '').split(',').filter(Boolean);
 
 // the games: every one whose code imports the shared cloud screen
-// (or, for a single-file game such as game-180, whose page has it inlined)
+// (or, for a single-file game, whose page has it inlined, as game-180, or imports it itself, as game-200)
 const games = fs.readdirSync(ROOT).filter((d) => /^game-\d+$/.test(d)).sort().filter((g) => {
     if (ONLY.length && !ONLY.includes(g)) return false;
     const dir = path.join(ROOT, g, 'js');
-    if (!fs.existsSync(dir)) return fs.readFileSync(path.join(ROOT, g, 'index.html'), 'utf8').includes('../lib/core/cloud-ui.js, inlined');
+    if (!fs.existsSync(dir)) return fs.readFileSync(path.join(ROOT, g, 'index.html'), 'utf8').match(/\.\.\/lib\/core\/cloud-ui\.js(, inlined|'\))/);
     return fs.readdirSync(dir).some((f) => f.endsWith('.js') && fs.readFileSync(path.join(dir, f), 'utf8').includes('lib/core/cloud-ui.js'));
 });
 // games that draw the screen inside their own sheet (cloudUI.mount) and load in place have their own full cloud test
 // (game-147's dev/browsertest.mjs ONLY=cloud); here they only show that the one sign-in reaches them
 const mounted = (g) => fs.existsSync(path.join(ROOT, g, 'js')) && fs.readdirSync(path.join(ROOT, g, 'js')).some((f) => f.endsWith('.js') && fs.readFileSync(path.join(ROOT, g, 'js', f), 'utf8').includes('cloudUI.mount('));
 // SAVE_KEY from js/config.js (`export const SAVE_KEY = '…'`, or one of several in a list), else from a single-file
-// game's own source (game-180's dev/src/app.js)
-const saveKey = (g) => ['js/config.js', 'dev/src/app.js'].map((f) => path.join(ROOT, g, f)).filter((f) => fs.existsSync(f))
+// game's own source (game-180's dev/src/app.js, game-200's index.html)
+const saveKey = (g) => ['js/config.js', 'dev/src/app.js', 'index.html'].map((f) => path.join(ROOT, g, f)).filter((f) => fs.existsSync(f))
     .map((f) => fs.readFileSync(f, 'utf8').match(/\bSAVE_KEY\s*=\s*['"]([^'"]+)/)?.[1]).find(Boolean);
 
 let fails = 0;
@@ -121,6 +121,10 @@ async function openGame(ctx, g, hash = '') {
     return page;
 }
 const until = (page, fn, msg, arg, timeout = 30000) => page.waitForFunction(fn, arg, { timeout, polling: 150 }).then(() => check(true, msg), () => check(false, msg));
+// Loading a save reloads the page, sometimes before a waitForNavigation could be registered (game-200 is one small file):
+// mark the page first, then wait until a page without the mark is there.
+const markPage = (page) => page.evaluate(() => { window.__beforeReload = true; });
+const reloaded = (page) => page.waitForFunction(() => !window.__beforeReload, null, { timeout: 60000 }).catch(() => null);
 const openCloud = (page) => page.evaluate(() => document.querySelector('[data-act="cloud"]').click());
 const click = (page, sel) => page.evaluate((s) => { const b = document.querySelector(s); if (!b || b.disabled) return false; b.click(); return true; }, sel);
 
@@ -191,11 +195,13 @@ try {
         page = await openGame(ctx, g);
         await openCloud(page);
         await until(page, () => !!document.querySelector('dialog.wg-cloud [data-wgc="down"]:not([disabled])'), 'on a new device, Load from cloud is offered');
+        await markPage(page);
         // a game with something of its own already here asks for a second tap first (Lanternhollow builds a dungeon at once)
         if (await page.evaluate(() => { document.querySelector('dialog.wg-cloud [data-wgc="down"]').click(); return document.querySelector('dialog.wg-cloud [data-wgc="down"]')?.textContent.includes('Tap again'); }).catch(() => false)) {
             check(true, 'with something already on this device it asks for a second tap');
-            await Promise.all([page.waitForNavigation({ timeout: 60000 }).catch(() => null), click(page, 'dialog.wg-cloud [data-wgc="down"]')]);
-        } else await page.waitForNavigation({ timeout: 60000 }).catch(() => null);
+            await click(page, 'dialog.wg-cloud [data-wgc="down"]');
+        }
+        await reloaded(page);
         await page.waitForFunction(() => !!document.querySelector('[data-act="cloud"]'), null, { timeout: 90000 });
         check(await page.evaluate((keys) => keys.every((k) => JSON.parse(localStorage.getItem(k + '.cloudtest') || 'null')?.marker === k), prefixes), 'Load from cloud writes the save back and reloads the game');
         await until(page, () => [...document.querySelectorAll('.wg-cloud-toast')].some((t) => t.textContent.includes('Loaded your cloud save')), 'and says so once it\'s back');
@@ -247,7 +253,9 @@ try {
         // loading replaces the desktop's own game, so it asks for a second tap too
         await click(page, 'dialog.wg-cloud [data-wgc="down"]');
         check(await page.evaluate(() => document.querySelector('dialog.wg-cloud [data-wgc="down"]')?.textContent.includes('Tap again')), 'loading over the desktop\'s game asks for a second tap');
-        await Promise.all([page.waitForNavigation({ timeout: 60000 }).catch(() => null), click(page, 'dialog.wg-cloud [data-wgc="down"]')]);
+        await markPage(page);
+        await click(page, 'dialog.wg-cloud [data-wgc="down"]');
+        await reloaded(page);
         await page.waitForFunction(() => !!document.querySelector('[data-act="cloud"]'), null, { timeout: 90000 });
         check(await page.evaluate((k) => JSON.parse(localStorage.getItem(k) || 'null')?.marker === 'phone', mk), 'loading it brings the phone\'s game to the desktop');
         // the phone saves again; the desktop (in step with the older version) tries to upload: the database refuses

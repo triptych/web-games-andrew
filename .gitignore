@@ -82,3 +82,6 @@ game-198/dev/audio/raw/
 
 # Strikebreak: raw fal pictures stay out of git; see game-199/dev/art/README.md
 game-199/dev/art/raw/
+
+# Parlor of Curios: raw fal pictures stay out of git; see game-200/dev/art/README.md
+game-200/dev/art/raw/

@@ -2426,6 +2426,16 @@ h1 {
     box-shadow: 0 0 14px #ff4fa388;
 }
 
+.game-preview.parlor-of-curios,
+.carousel-slide-bg.parlor-of-curios {
+    background: radial-gradient(circle at 50% 46%, #fff6cf 0 2%, #ffb02e 3% 5%, #ffb02e55 6%, transparent 34%), linear-gradient(180deg, transparent 0 74%, #d3a64c 74% 76%, #4a2212 76%), radial-gradient(ellipse at 50% 50%, #1f6b54, #0b3126 70%);
+}
+.game-card.parlor-of-curios .play-button {
+    background: linear-gradient(135deg, #f3d88d, #b9822e);
+    color: #2a1605;
+    box-shadow: 0 0 14px #ffb02e88;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

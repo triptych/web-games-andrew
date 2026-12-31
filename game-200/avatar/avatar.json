@@ -1,0 +1,146 @@
+{
+ "id": "game-200",
+ "name": "Moon-Cat",
+ "role": "Porcelain, on the window shelf",
+ "emoji": "🐈",
+ "color": "#d3a64c",
+ "bio": "Moonrise porcelain, 1864. Used to sit on a nursery sill. Sees everything that crosses the counter, and has never once blinked, on account of being painted.",
+ "portrait": {
+  "subject": "a living white porcelain cat figurine with glossy glazed skin, big blue eyes, small blue forget-me-not flowers painted on its chest, a golden crescent moon on its forehead and one fine hairline crack by its left ear",
+  "background": "a dark candlelit Victorian curiosity shop in warm mahogany and amber, softly blurred"
+ },
+ "sprite": {
+  "art": "fal",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "a white porcelain cat walking upright on two legs, big blue eyes, small blue flowers painted on its chest, a golden crescent moon on its forehead, a dark red velvet waistcoat and a curled white tail"
+ },
+ "request": "Good evening. I am the cat on the shelf. We open at dusk, it is raining, and the Keeper has gone to find a dry chair for somebody. Would you mind the counter?",
+ "hello": [
+  "There you are, {you}. Wipe your feet. Not on the felt.",
+  "Welcome to the Parlor, {you}. I would shake hands, but I have been dropped before."
+ ],
+ "about": "PARLOR OF CURIOS is game 200. Three rainy nights in 1889, four patrons a night, and every one of them has something wrapped in a shawl. You work out what is real. I sit here and already know.",
+ "how": "Four tools: loupe, candle, tuning fork, brush. Hold them over the ringed places, or press 1 to 4. Front, Base and Open turn the piece over. Then fill in the ledger and stamp it.",
+ "tips": [
+  "Brush first, {you}. A loupe on soot only shows you bigger soot.",
+  "If the fork comes back hollow, look for something to press.",
+  "Sit people down and be kind to them. They take ten per cent off without noticing.",
+  "Fresh solder is bright, false patina has brush strokes. Both of them hate a candle.",
+  "Genuine is not the same as yours. Read the Notices before you buy anything lovely on the third night.",
+  "Polish every dirty side and your fee goes up by five coins. I was very dirty when I came in."
+ ],
+ "chat": [
+  "Three shops offered five shillings for me without unwrapping me. I remember all three of them.",
+  "The nightingale box breathes at night. I have asked it to stop.",
+  "Somebody scratches a little heron on the fakes. I think he is lonely.",
+  "I have a crack by my left ear. It takes something off the price and nothing off the cat.",
+  "The fairy lamp and I do not speak, but we have an understanding.",
+  "From this shelf you can see the evening star, between the chimney and the other chimney."
+ ],
+ "nudge": [
+  "There is somebody at the door with a parcel, {you}. They are pretending to read the sign.",
+  "The lamp is lit and the felt is brushed. All we are missing is you."
+ ],
+ "idle": [
+  "{ago} with the shutters down. I have been looking at the same teapot.",
+  "It has been {ago}, {you}. A moth came in. I appraised it."
+ ],
+ "progress": [
+  "{gold} coins in the till, {you}. I counted them by the sound.",
+  "Your insight is up to {insight}. Spend three and it will tell you where to look."
+ ],
+ "questions": [
+  {
+   "q": "A gentleman says his astrolabe is from 1590, and it has Neptune on it. What do you say?",
+   "scene": true,
+   "a": [
+    [
+     "Congratulate him on his eyesight",
+     "He thanked you, went out, and came back in a minute later looking quite different."
+    ],
+    [
+     "Ask to see 1846",
+     "He sat down. I think you were the first person to ask him a date in thirty years."
+    ],
+    [
+     "Buy it anyway",
+     "It is on the shelf next to me now. It ticks. It has no reason to tick."
+    ]
+   ]
+  },
+  {
+   "q": "Where should I sit?",
+   "a": [
+    [
+     "In the window",
+     "Good. I like to see who is pretending not to come in."
+    ],
+    [
+     "By the stove",
+     "Warm. My glaze is very happy. My crack is reserving judgement."
+    ],
+    [
+     "On the ledger",
+     "Obviously. Now nobody can write anything down. Perfect."
+    ]
+   ]
+  }
+ ],
+ "update": "The Parlor is on version {version}. They have moved the lamp. I have said nothing.",
+ "bye": [
+  "Goodnight, {you}. Mind the step, it is older than it looks.",
+  "Go home while it is still evening. They are worth keeping."
+ ],
+ "save": {
+  "keys": [
+   "parlor_of_curios_v1"
+  ],
+  "stats": {
+   "gold": [
+    "coins"
+   ],
+   "insight": [
+    "insight"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Keeper’s Loupe",
+   "motif": "🔎",
+   "note": "A badge for the counter, {you}. It has been appraised. It is genuine. I checked twice.",
+   "paint": "a brass magnifying loupe over a golden eight-pointed star on deep emerald green enamel",
+   "art": "fal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Top shelf, good side",
+   "motif": "📸",
+   "note": "My good side. The other side is also good, but it has the crack.",
+   "paint": "sitting on a shop shelf at night between a glowing ruby and amber glass fairy lamp and a brass clockwork beehive, a rainy window behind",
+   "art": "fal"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "The light in the window",
+   "motif": "🌟",
+   "note": "This is what people see just before they decide to come in. The star is above the second chimney.",
+   "paint": "a narrow Victorian street on a rainy night, one small curiosity shop with a glowing amber window full of lamps, clocks and an hourglass, gas lamps reflected in wet cobbles, a bright evening star between the clouds",
+   "art": "fal"
+  }
+ ],
+ "art": "fal"
+}
