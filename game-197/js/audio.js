@@ -74,8 +74,8 @@ export class Audio extends AudioCore {
     onInit(ctx) {
         this.voice = ctx.createGain(); this.voice.gain.value = this.voiceVol; this.voice.connect(this.master);
         this.seq = new Sequencer(this, { bpm: 120, stepsPerBeat: 4, onStep: (n, t) => this.beat(n, t) }); if (this.want) this.play(this.want);
-        for (const k of [...CALLS, ...TAKES]) fetch(`audio/voice/${k}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ctx.decodeAudioData(b)).then((b) => { this.clips[k] = b; }).catch(() => {});
-        for (const k of SFX) fetch(`audio/sfx/${k}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ctx.decodeAudioData(b)).then((b) => { this.fxb[k] = b; if (k === 'roll') this.rollOn(); }).catch(() => {});
+        // a few at a time: eighty at once would hold up the pictures of the machine being started
+        const jobs = [...SFX.map((k) => ['sfx', k, this.fxb]), ...CALLS.concat(TAKES).map((k) => ['voice', k, this.clips])], next = () => { const j = jobs.shift(); if (!j) return; const [dir, k, to] = j; fetch(`audio/${dir}/${k}.mp3`, { priority: 'low' }).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ctx.decodeAudioData(b)).then((b) => { to[k] = b; if (k === 'roll') this.rollOn(); }).catch(() => {}).finally(next); }; next(); next(); next();
     }
     setAll(s) { this.setVolumes(s.sfx, s.music); this.voiceVol = s.voice; if (this.voice) this.voice.gain.setTargetAtTime(s.voice, this.ctx.currentTime, 0.02); }
     /** The speech chip: one line at a time, louder calls cut in over quieter ones. */

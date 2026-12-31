@@ -5,7 +5,7 @@ import { FX } from './fx.js';
 import { Table, TRIM, LANE, entryX } from './table.js';
 import { Tokens } from './tokens.js';
 import { Gadgets } from './gadgets.js';
-import { Toy, FOR } from './toys.js';
+import { Toy, FOR, figure } from './toys.js';
 import { pairs, W, H, cx, ry } from '../sim/board.js';
 import { crossed, errand, toyAt } from '../sim/ball.js';
 import { BALL } from '../config.js';
@@ -47,11 +47,14 @@ export class View {
     /** Put a game on the table, standing still. */
     async set(G) {
         const m = rule(G), first = this.id !== G.m; this.G = G; this.m = m; this.queue.length = 0; this.wait = 0; this.inRun = false; this.tw.length = 0; this.fx.clear(); for (const o of [...Object.values(this.flyer || {}), ...(this.arms || []), this.drift?.g, this.drift?.m, this.tongue]) if (o) o.visible = false; this.toy && (this.toy.path = null); this.table.lay(G, m); this.gadgets.lay(G, TRIM[m.id][3]); this.tokens.sig = m.sig?.k; this.tokens.reset(G); this.st = snapshot(G); this.board.score = this.board.shown = G.score; this.trail.length = 0; this.stage.giT = 1; this.tokens.mark(this.tokens.pick, null); this.tokens.mark(this.tokens.pick2, null);
-        if (first) { this.id = G.m; this.tokens.hide = this.loading = true; for (const t of [this.toy, this.cat]) if (t) this.scene.remove(t.g); const T = toyAt(G); this.ty = [X(T.x), Y(T.y)]; this.toy = new Toy(this.scene, FOR[m.id], [this.ty[0], this.ty[1] + (m.toyAt ? 0.12 : -0.12), 0.42], m.toyAt ? 0.92 : { octopus: 0.98, fox: 1.02, cat: 1 }[FOR[m.id]] || 1.08); this.toy.g.rotation.x = 0.3; this.cat = new Toy(this.scene, m.id === 'lucky' ? 'mouse' : 'cat', [-2.72, -6.95, 0.35], 0.68); this.cat.g.rotation.x = 0.35; this.layMeter(); this.dressRoom(); await Promise.all([this.table.dress(m), this.tokens.dress(m), this.toy.ready, this.cat.ready]); this.fx.art(this.tokens.tex); this.food.material.map = this.tokens.tex; this.food.material.needsUpdate = true; if (this.id === m.id) this.tokens.hide = this.loading = false; }
+        if (first) { this.id = G.m; this.tokens.hide = this.loading = true; for (const t of [this.toy, this.cat]) if (t) this.scene.remove(t.g); const T = toyAt(G); this.ty = [X(T.x), Y(T.y)]; this.toy = new Toy(this.scene, FOR[m.id], [this.ty[0], this.ty[1] + (m.toyAt ? 0.12 : -0.12), 0.42], m.toyAt ? 0.92 : { octopus: 0.98, fox: 1.02, cat: 1 }[FOR[m.id]] || 1.08); this.toy.g.rotation.x = 0.3; this.cat = new Toy(this.scene, m.id === 'lucky' ? 'mouse' : 'cat', [-2.72, -6.95, 0.35], 0.68); this.cat.g.rotation.x = 0.35; this.layMeter(); this.dressRoom(); const G0 = G, tell = setTimeout(() => { if (this.G === G0 && this.loading) this.board.say('WARMING UP', { top: 'ONE MOMENT', hold: 30, now: true }); }, 700);
+            const art = Promise.all([this.table.dress(m), this.tokens.dress(m), this.toy.ready, this.cat.ready]).catch((e) => console.warn('[art]', e)).then(() => { if (this.id !== m.id) return; this.fx.art(this.tokens.tex); this.food.material.map = this.tokens.tex; this.food.material.needsUpdate = true; });
+            // a slow line must not stop play: after a few seconds the tokens come out plain and the pictures follow
+            await Promise.race([art, new Promise((ok) => setTimeout(ok, 6000))]); clearTimeout(tell); if (!this.stage.warmed) await (this.warming ??= this.stage.warm()); if (this.id === m.id) { this.tokens.hide = this.loading = false; } if (this.G !== G0) return; this.table.board.say(G.demo ? '' : m.missions[G.mi]?.name || '', { now: true, hold: 1.6 }); }
         this.board.idle(m.name);
     }
     /** Fetch a machine's pictures ahead of time, so starting it shows them at once. */
-    static warm(id) { for (const k of ['glass', 'wide', 'field', 'tokens']) new Image().src = `art/${k}/${id}.webp`; }
+    static warm(id) { for (const k of ['glass', 'wide', 'field', 'tokens']) new Image().src = `art/${k}/${id}.webp`; figure(FOR[id]); }
     /** Deal the tokens in from above. */
     deal() { for (const t of this.tokens.map.values()) { const y = t.y, up = this.m.up, from = up ? H + 2 + (H - y) * 0.3 : -3 - y * 0.2; t.y = from; this.tween(0.42, t.x * 0.035 + (up ? y : H - y) * 0.045, (k) => { t.y = lerp(from, y, k * k); }, () => this.land(t)); } this.wait = 0.95; }
     tween(d, delay, f, end) { this.tw.push({ t: -delay, d, f, end }); }
@@ -278,12 +281,14 @@ export class View {
     /** Is this point on a turntable's hub? */
     pickHub(px, py) { const p = this.stage.toTable(px, py); if (!p) return -1; return this.table.discs.findIndex((d) => Math.hypot(p[0] - X(d.T.c + 1), p[1] - Y(d.T.r + 1)) < 0.34); }
     /** pad: what the controls cover. close: a short screen looks at the board alone until the ball is out. */
+    /** The board and everything above it, the backglass included: what a phone shows while you swap. */
+    closeUp() { const [, , [, y, z]] = this.table.corners; return [[-4.02, -4.5, 0.3], [4.12, -4.5, 0.3], [-4.0, y, z], [4.3, y, z]]; }
     layout(pad, portrait, close = false, glide = false, run = false) {
-        const s = this.stage, small = s.h < 500 && !portrait; let gh = 2.1; if (small) gh = 0.3; if (portrait) { gh = 1.7; this.table.setGlass(gh); s.frame(pad, this.table.corners); const d0 = s.dist; for (let g = 5; g > 1.6; g -= 0.3) { this.table.setGlass(g); s.frame(pad, this.table.corners); if (s.dist < d0 * 1.012) { gh = g; break; } } }
+        const s = this.stage, small = s.h < 500 && !portrait; let gh = 2.1; if (small) gh = 0.3; if (portrait) { gh = 1.7; const far = (g, c) => { this.table.setGlass(g); s.frame(pad, c ? this.closeUp() : this.table.corners); return s.dist; }, a = far(1.7), b = far(1.7, true); for (let g = 5; g > 1.6; g -= 0.3) if (far(g) < a * 1.012 && far(g, true) < b * 1.012) { gh = g; break; } }
 if (this.table.gh !== gh || portrait) this.table.setGlass(gh); s.where = () => this.table.edges(); s.edges = null; const c = this.table.corners.map((p) => [...p]); this.pan = 0;
         if (close && !portrait) { if (small) c[0][1] = c[1][1] = -4.4; else { c[2] = [-4, 8.35, 0.9]; c[3] = [4.55, 8.35, 0.9]; c[0][1] = c[1][1] = -6.35; } if (small) { c[2] = [-3.8, 6.15, 0.6]; c[3] = [4.3, 6.15, 0.6]; } }
         // on a phone the lower playfield is idle while you swap, so the board fills the width; it comes back into view with the launch
-        if (close && portrait) { const [e] = this.table.edges(); c[0] = [-4.02, -4.5, 0.3]; c[1] = [4.12, -4.5, 0.3]; c[2] = [-4.0, e.y + 0.05, e.z]; c[3] = [4.3, e.y + 0.05, e.z]; }
+        if (close && portrait) this.closeUp().forEach((p, n) => { c[n] = p; });
         // a wide screen can't show the whole table large, so it follows the ball up and down
         if (run && !portrait && !this.calm) { const top = small ? 6.2 : 8.2, see = small ? 11.4 : 14.1; c[2] = [-4, -8 + see, 0.5]; c[3] = [4.5, -8 + see, 0.5]; this.pan = top + 8 - see; } s.frame(pad, c, glide); if (this.topper) { this.topper.home.y = this.table.top + 0.75; this.topper.g.position.y = this.topper.home.y; }
     }
