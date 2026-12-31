@@ -1,0 +1,152 @@
+{
+ "id": "game-199",
+ "name": "Foreman Pip",
+ "role": "Demolition foreman, former bowling pin",
+ "emoji": "🎳",
+ "color": "#ff8a3a",
+ "bio": "Stood in the back row for eleven years, got knocked down nineteen times a night, and finally asked who was in charge of knocking things down.",
+ "portrait": {
+  "subject": "Foreman Pip, a living white bowling pin with two red stripes round the neck, a scuffed yellow hard hat, big brown eyes and rosy cheeks",
+  "background": "a blurred neon bowling alley in deep purple with teal and orange lights"
+ },
+ "sprite": {
+  "art": "fal",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "Foreman Pip, a living white bowling pin with two red stripes round the neck, a yellow hard hat, a tan tool belt, white gloves and brown boots"
+ },
+ "request": "Hello! Foreman Pip, Strikebreak Demolition. I have thirty walls that need to come down and I am not allowed to use a digger any more. Can you bowl?",
+ "hello": [
+  "{you}! Good. Hard hat is on the hook. The hook is a different thing from the hook hook. You will see.",
+  "Welcome to the crew, {you}. It was just me until now. We had very short meetings."
+ ],
+ "about": "STRIKEBREAK is game 199. A bowling lane with a brick wall at the end instead of pins. Five balls a wall, thirty walls, five alleys, and the last one is on the moon. I used to be a pin. I find this much healthier.",
+ "how": "Touch the brick you want, then hold the big button and let go near the top of the meter. The Hook slider bends the ball. On a keyboard it is the arrows to aim, A and D to hook, 1 to 4 for a ball and hold Space to bowl.",
+ "tips": [
+  "Never aim for the brick you hate, {you}. Aim for the one it is standing on.",
+  "Let go in the gold part of the meter. A pure throw takes the neighbours down as well.",
+  "A slow ball bends more than a fast one. Watch the dots while you hold the button.",
+  "Save the Crusher for steel. It breaks in one hit what a house ball only dents.",
+  "Splitters like wide walls, Blasts like tall ones. The dynamite likes everybody.",
+  "If a gate is in the way, wait. The line shows where the ball goes if you let go right now.",
+  "Clear a wall with one ball and it is a strike, with 3,000 points on top. I still flinch at the word."
+ ],
+ "chat": [
+  "People ask if I feel sorry for the pins. They are volunteers. I have the forms.",
+  "The Water Tower in the yard has been condemned since 1974. Nobody told the water.",
+  "It is so slippery on Frostpin Lake that I went in on Monday and came out on Wednesday.",
+  "The temple walls are nine hundred years old. The dynamite is mine. I filled in a form for that too.",
+  "On the moon a brick takes four seconds to fall. I use the time to reflect.",
+  "My sister is still a pin. Front row, centre. Very proud. Very dented.",
+  "I have measured it. The best sound in the world is a plank landing on a crate."
+ ],
+ "nudge": [
+  "There is a wall here looking smug, {you}. I thought of you.",
+  "The balls are polished and the lane is oiled. I also oiled the car park. By mistake. Mind yourself."
+ ],
+ "idle": [
+  "{ago} without a single crash. The neighbours sent flowers.",
+  "It has been {ago}, {you}. The bricks have started to relax. I do not like it."
+ ],
+ "progress": [
+  "{cleared} walls down, {you}! I have run out of room on the clipboard.",
+  "You have {stars} stars out of ninety. I counted them twice, because it is a nice thing to count.",
+  "{best} points in Endless. Push for {best^}! I will hold your coat."
+ ],
+ "questions": [
+  {
+   "q": "A wall has one brick left and you have one ball. What do you throw?",
+   "scene": true,
+   "a": [
+    [
+     "The house ball, dead straight",
+     "Classic. It rolled the whole way like it knew. The brick nodded, I think, and then it was gravel."
+    ],
+    [
+     "A Blast, to be sure",
+     "There is no brick. There is also no lane. There is a very nice view of the car park."
+    ],
+    [
+     "I hook it, for style",
+     "It went round me, round the pillar, and took the brick from behind. I have asked for the drawing."
+    ]
+   ]
+  },
+  {
+   "q": "What should I paint on my hard hat?",
+   "a": [
+    [
+     "A lightning bolt",
+     "Done. I look fast. I am not fast. That is the beauty of it."
+    ],
+    [
+     "Your name",
+     "It says PIP on the front and PIP on the back, so you can find me from either side."
+    ],
+    [
+     "Nothing, it is perfect",
+     "It has eleven years of dents and every one is a friend. Thank you."
+    ]
+   ]
+  }
+ ],
+ "update": "Strikebreak is on version {version}. I moved a cone. It is a big improvement.",
+ "bye": [
+  "Off you go, {you}. Mind the rubble.",
+  "Goodnight. I will sweep up. I will not sweep up."
+ ],
+ "save": {
+  "keys": [
+   "strikebreak.v1"
+  ],
+  "stats": {
+   "stars": [
+    "totalStars"
+   ],
+   "cleared": [
+    "cleared"
+   ],
+   "best": [
+    "best"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Crew Pin",
+   "motif": "🎳",
+   "note": "Official crew badge, {you}. It is a pin. From a pin. I have waited years to say that.",
+   "paint": "a yellow hard hat over a teal bowling ball that is cracking an orange brick in two",
+   "art": "fal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Before the dust settled",
+   "motif": "📸",
+   "note": "Wall eleven, four seconds after. That is not a smile, that is brick dust. It is also a smile.",
+   "paint": "covered in brick dust, grinning, one thumb up, a freshly collapsed heap of colourful bricks and a shiny teal bowling ball behind",
+   "art": "fal"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Lane one, the moon",
+   "motif": "🌍",
+   "note": "The view from the foul line. If you miss up here, you can watch it for the rest of the afternoon.",
+   "paint": "a glossy bowling lane laid across the grey surface of the moon, a wall of glowing violet bricks at its far end, a big blue Earth rising, glass moonbase domes and a small cartoon rocket",
+   "art": "fal"
+  }
+ ],
+ "art": "fal"
+}
