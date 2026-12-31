@@ -24,6 +24,7 @@ const Gm = await import('../js/sim/game.js');
 const Ba = await import('../js/sim/battle.js');
 const Ca = await import('../js/sim/carnival.js');
 const Bt = await import('../js/sim/bot.js');
+const { VOICES } = await import('../js/voices.js');
 const { ATLAS } = await import('../js/view/atlas.js');
 
 let fails = 0, checks = 0;
@@ -51,6 +52,7 @@ if (want('data')) {
         ok(['name', 'job', 'role', 'weapon', 'skill', 'skillText', 'line', 'morale'].every((k) => d[k]), `${g}: card is complete`);
         ok(D.BOOTHS[d.booth]?.girl === g, `${g}: her booth knows her`);
         ok(['idle', 'walk', 'wind', 'hit', 'ult', 'joy'].every((p) => ATLAS[g]?.[p]) && has(g) && has('por-' + g), `${g}: six painted poses and a portrait`);
+        ok(ATLAS[g + '-2']?.hurt && ATLAS[g + '-2']?.down && has(g + '-2') && has('face-' + g) && fs.existsSync(path.join(ROOT, 'audio', `v-${g}.mp3`)) && VOICES[g]?.length === 5, `${g}: hurt, dizzy, four faces and five lines`);
     }
     for (const m of Object.keys(D.MONS)) ok(ATLAS[m]?.idle && ATLAS[m]?.hit && has(m), `${m}: painted, idle and attacking`);
     for (const b of D.BOOTH_IDS) ok(ATLAS['booth-' + b]?.v1 && ATLAS['booth-' + b]?.v2 && has('booth-' + b), `${b}: painted, simple and grand`);

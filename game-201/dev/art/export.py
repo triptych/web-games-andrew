@@ -25,7 +25,7 @@ ATLAS = {}
 
 def key(name):
     """RGBA float array with the flat background unmixed."""
-    kept = os.path.join(HERE, name + '.webp')                 # the one ElevenLabs sheet: its link expires, so it lives here
+    kept = os.path.join(HERE, name + '.webp')                 # ElevenLabs sheets: their links expire, so they live here
     im = Image.open(kept if os.path.exists(kept) else os.path.join(RAW, name + '.png'))
     if im.mode == 'RGBA' and im.getpixel((2, 2))[3] == 0:     # it came with real transparency: nothing to unmix
         return np.asarray(im).astype(np.float32)
@@ -148,8 +148,51 @@ def sheet(raw, name, rows, picks, height, ref=0, flip=(), drop=(), q=88):
     pack(name, fr, q)
 
 
+def more(g, rows, picks, ref, sly):
+    """The second sheet of a girl: hurt and dizzy at the size of her first sheet, and a strip of four faces."""
+    fig = figures(key('more-' + g), rows, reach=.05)
+    ys = np.nonzero(fig[ref][1])[0]
+    tall = ys.max() - ys.min()
+    s = 330 / tall
+    pack(g + '-2', [(p, *anchored(*fig[i], s)) for p, i in picks.items() if p in ('hurt', 'down')])
+    strip = Image.new('RGBA', (1040, 260))
+    for k, i in enumerate((picks['happy'], picks['worried'], picks['cross'], sly)):
+        crop, body = fig[i]
+        ys, xs = np.nonzero(body)
+        h = int(.6 * tall)
+        top = ys.min()
+        head = xs[ys < top + .42 * tall]
+        cx = (head.min() + head.max()) / 2
+        part = crop[max(0, top - 6):top + h].copy()
+        im = small(part, 254 / h)
+        x = round(130 - cx * 254 / h)
+        cell = Image.new('RGBA', (260, 260))
+        cell.paste(im, (x, 260 - im.height))
+        strip.paste(cell, (k * 260, 0))
+    strip.save(os.path.join(OUT, 'face-' + g + '.webp'), 'WEBP', quality=86, method=6)
+
+
+def icons2():
+    names = 'squad gift book fight tent star popper sun moon fast robot hand hp shield burst dizzy boom sugar apple lemon rosette crown hat key'.split()
+    a = key('icons-2')
+    h, w = a.shape[0] // 4, a.shape[1] // 6
+    os.makedirs(os.path.join(OUT, 'ic'), exist_ok=True)
+    fr = []
+    for i, nm in enumerate(names):
+        c = a[i // 6 * h:(i // 6 + 1) * h, i % 6 * w:(i % 6 + 1) * w]
+        ys, xs = np.nonzero(c[..., 3] > 20)
+        c = c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        im = small(c, 92 / max(c.shape[:2]))
+        cell = Image.new('RGBA', (96, 96))
+        cell.paste(im, ((96 - im.width) // 2, (96 - im.height) // 2))
+        cell.save(os.path.join(OUT, 'ic', nm + '.webp'), 'WEBP', quality=90, method=6)
+        fr.append((nm, cell, 48, 48))
+    pack('icons2', fr, 90)
+
+
 def photo(raw, name, size, q=80, crop=None):
-    im = Image.open(os.path.join(RAW, raw + '.png')).convert('RGB')
+    kept = os.path.join(HERE, raw + '.webp')
+    im = Image.open(kept if os.path.exists(kept) else os.path.join(RAW, raw + '.png')).convert('RGB')
     if crop:
         im = im.crop(tuple(round(c * (im.width if i % 2 == 0 else im.height)) for i, c in enumerate(crop)))
     os.makedirs(OUT, exist_ok=True)
@@ -242,6 +285,7 @@ def photos():
     for b in ('meadow', 'forest', 'ruins', 'candy', 'midway'):
         photo('bg-' + b, 'bg-' + b, (1900, 806))
     photo('bg-title', 'bg-title', (1920, 1072), 82)
+    photo('bg-gala', 'bg-gala', (1680, 938), 80)
     photo('bg-recruit', 'bg-recruit', (1280, 714), 78)
     for g in ('bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'):
         photo('por-' + g, 'por-' + g, (464, 576), 84)
@@ -264,7 +308,12 @@ def jobs():
         yield sheet, ('boss-' + b, 'boss-' + b, [2], dict(idle=0, hit=1), 430)
     for b in ('stage', 'ring', 'acro', 'dart', 'tarot', 'wheel', 'candy'):
         yield booth, (b,)
-    for f in (guests, recruit, icons, logo, photos):
+    M = dict(hurt=0, down=1, happy=3, worried=4, cross=5)
+    for g in ('bella', 'sylvie', 'mimi', 'roxy', 'choco'):
+        yield more, (g, [3, 3], M, 5, 2)
+    yield more, ('pip', [3, 4], dict(hurt=0, down=1, happy=3, worried=5, cross=6), 6, 2)
+    yield more, ('luna', [4, 4], dict(hurt=0, down=1, happy=4, worried=5, cross=7), 7, 2)
+    for f in (guests, recruit, icons, icons2, logo, photos):
         yield f, ()
 
 

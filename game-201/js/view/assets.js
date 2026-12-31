@@ -4,7 +4,7 @@ import { ATLAS } from './atlas.js';
 
 const IMG = {}, TINT = {};
 const TITLE = ['bg-title', 'bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'];
-const REST = [...Object.keys(ATLAS).filter((k) => !TITLE.includes(k)), 'bg-meadow', 'bg-forest', 'bg-ruins', 'bg-candy', 'bg-midway', ...TITLE.slice(1).map((g) => 'por-' + g)];
+const REST = [...Object.keys(ATLAS).filter((k) => !TITLE.includes(k)), 'bg-meadow', 'bg-forest', 'bg-ruins', 'bg-candy', 'bg-midway', 'bg-gala', ...TITLE.slice(1).map((g) => 'por-' + g)];
 
 function load(name) {
     return new Promise((done) => {
@@ -40,7 +40,8 @@ export function tinted(name, color, alpha) {
 
 /** Draw one pose standing at (x, y). `h` is the drawn height of the sheet's idle pose, so poses keep their size. */
 export function sprite(ctx, name, pose, x, y, h, o = {}) {
-    const im = o.tint ? tinted(name, o.tint[0], o.tint[1]) : IMG[name], f = frame(name, pose);
+    const sheet = !frame(name, pose) && frame(name + '-2', pose) ? name + '-2' : name;             // hurt and dizzy are on a girl's second sheet
+    const im = o.tint ? tinted(sheet, o.tint[0], o.tint[1]) : IMG[sheet], f = frame(sheet, pose);
     if (!im || !f) return;
     const base = (ATLAS[name].idle || ATLAS[name].v1 || f)[3], s = h / base;
     ctx.save();
@@ -52,7 +53,7 @@ export function sprite(ctx, name, pose, x, y, h, o = {}) {
     ctx.restore();
 }
 export function icon(ctx, name, x, y, size, rot = 0, alpha = 1) {
-    const im = IMG.icons, f = frame('icons', name);
+    const more = !frame('icons', name), im = more ? IMG.icons2 : IMG.icons, f = frame(more ? 'icons2' : 'icons', name);
     if (!im || !f) return;
     ctx.save();
     ctx.translate(x, y); if (rot) ctx.rotate(rot);

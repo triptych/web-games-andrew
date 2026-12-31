@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.4.0: music, voices and more paintings.
+  - **Six tracks**: title, road, battle, boss, carnival and Gala, each cut into a loop. If a recording does not load, the old synth plays on.
+  - **Seven voices**: every girl calls her skills, complains when she is knocked out, and says hello when she joins. Voices have their own volume.
+  - **Hits have weight**: foes are knocked back, each weapon has its own sound and splash, and a girl who falls sits down dizzy instead of fading away.
+  - **Painted icons** replace every emoji.
+
 - **Twilight Midway** (game-201) v1.3.0: battles worth thinking about.
   - **Encores are a choice**: a full bar waits for you and fills on to a double. Encores close together build a combo up to a Grand Finale, and four pair moves are there to be found. Auto plays them for you, without the bonus.
   - **Real bosses**: each has an entrance, a health bar, a break bar and a second phase of his own. Break him during his wind-up and his big move is off.

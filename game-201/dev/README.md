@@ -21,4 +21,4 @@ mkdir -p dev/node_modules && ln -s "$(npm root -g)/playwright" dev/node_modules/
 
 `?debug=1` puts `window.__tm` on the page: `G`, `mode`, `seen` (a count of every event), `view`, `ui`, `audio`, `settings`, `act(command)`, `start(seed)`, `ff(seconds)`, `until(fn)` (the bot plays until `fn(G)`), `autoplay(on)`, `everyone(star, level)`, `save()`. `&fast=N` runs N times the simulation.
 
-The paintings: [art/README.md](art/README.md). The opening film: [trailer/README.md](trailer/README.md).
+Music and voices: [audio/README.md](audio/README.md). The paintings: [art/README.md](art/README.md). The opening film: [trailer/README.md](trailer/README.md).

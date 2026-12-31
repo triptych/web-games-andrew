@@ -67,6 +67,7 @@ Lands: Breezy Meadow (King Jelly), Toadstool Forest (Old Man Toadstool), Clockwo
 | `js/sim/bot.js` | Plays the whole game through `act` |
 | `js/view/` | `assets.js` and `atlas.js` (painted sheets), `battle.js`, `night.js`, `fx.js`, `view.js` |
 | `js/ui.js` | The deck, the sheets, Bella's tips |
+| `js/voices.js` | Where each loop and each spoken line starts (written by `dev/audio/make.py`) |
 | `js/trailer.js` | The opening film: loads on demand, captions, Skip |
 | `js/main.js`, `input.js`, `audio.js`, `save.js` | Loop, input, sound, guarded storage |
 
@@ -86,6 +87,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 - Frame rate and sound on real phones.
 
 ## Changelog
+
+### v1.4.0 (2026-12-31)
+- Recorded music and voices with the synth as a fallback; hurt and dizzy poses, knockback, weapon sounds, slow motion; painted icons; a murmur that follows the crowd.
 
 ### v1.3.0 (2026-12-31)
 - Encores wait, double, chain and pair up. Bosses have entrances, guards, break bars and second phases. Stage rules, a wave forecast, an Auto button, retreat, 3x speed, and a camera for upright phones.

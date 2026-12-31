@@ -4,7 +4,7 @@ import { SAVE_KEY } from './config.js';
 import { serialize, deserialize } from './sim/game.js';
 
 const SETTINGS_KEY = SAVE_KEY + '.settings';
-const DEFAULTS = { sfx: 0.8, music: 0.5, calm: false, speed: 1, hush: '', film: false };
+const DEFAULTS = { sfx: 0.8, music: 0.5, voice: 0.8, calm: false, speed: 1, hush: '', film: false };
 
 function read(key) { try { const s = localStorage.getItem(key); return s ? JSON.parse(s) : null; } catch { return null; } }
 function write(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); return true; } catch { return false; } }

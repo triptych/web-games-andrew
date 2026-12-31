@@ -19,6 +19,9 @@ export function tileBg(ctx, name, x, y, w, h, W) {
     }
 }
 
+/** What lands on a foe when a girl's ordinary hit does: painted, and gone in a blink. */
+const IMPACT = { bella: 'burst', sylvie: 'burst', mimi: 'boom', cub: 'boom', pip: 'pie', luna: 'cardstar', roxy: 'cardheart', choco: 'sugar' };
+
 export class BattleView {
     constructor(fx) { this.fx = fx; this.cam = { x: 0, w: 1100 }; this.vis = {}; this.dice = []; this.cut = null; this.scroll = 0; }
     reset() { this.vis = {}; this.dice = []; this.cut = null; this.snap = true; }
@@ -30,6 +33,8 @@ export class BattleView {
             case 'hit':
                 if (v && !(v.cool > 0)) { v.flash = .1; v.cool = .45; }
                 this.number(e, v, h);
+                if (v) { v.kick = (e.side === 0 ? -1 : 1) * (e.big ? 30 : e.crit ? 18 : 9); if (e.side === 0 && (e.big || e.n > v.max * .06)) v.ouch = .34; }
+                if (IMPACT[e.by]) fx.add({ kind: IMPACT[e.by], x: e.x + (e.side ? -18 : 18), y: e.y, h: h + 6, g: 0, life: .2, size: e.crit ? 74 : 50, rot: Math.random() * 2 - 1 });
                 fx.burst('spark', e.x, e.y, h, e.crit ? 4 : 2, { v: 190, up: 20, g: 60, life: .3, size: e.crit ? 18 : 12, p: { color: e.side === 0 ? '#ffb0a0' : '#ffe9a0' } });
                 if (e.crit && e.big) { fx.kick(5); fx.hold(.045); }
                 if (e.fx === 'club' ) fx.burst('club', e.x, e.y, h, 2, { v: 170, up: 170, size: 34 });
@@ -37,6 +42,8 @@ export class BattleView {
                 break;
             case 'ko':
                 if (v) v.dead = .01;
+                if (e.side === 0 && GIRLS[e.kind]) { fx.slow = Math.max(fx.slow, .3); fx.text('Dizzy!', e.x, e.y, h + 70, '#ffd0d8', 30, { life: 1.3 }); }
+                if (e.big && !B?.units.some((u) => u.side && u.hp > 0)) fx.slow = MONS[e.kind]?.boss ? .7 : .3;
                 fx.dust(e.x, e.y, 7); fx.burst('tip', e.x, e.y, h, e.big ? 9 : 3, { size: 24, up: 150 });
                 if (e.big) { fx.kick(9); fx.hold(.12); fx.burst('bit', e.x, e.y, h, 40, { v: 330, up: 200, size: 14, life: 1.4, colors: CONFETTI }); }
                 break;
@@ -101,7 +108,7 @@ export class BattleView {
     draw(ctx, G, dt, time, box) {
         const { W, H, top, bottom } = box, free = H - top - bottom, B = G.battle, stage = B ? B.stage : G.stage, area = AREAS[areaOf(stage)];
         let units; this.rolling = B?.mode === 'march';
-        if (B) units = B.units.filter((u) => u.hp > 0 || this.vis[u.id]?.dead < .5);
+        if (B) units = B.units.filter((u) => u.hp > 0 || this.vis[u.id]?.dead < .5 || (GIRLS[u.kind] && B.mode !== 'march'));
         else units = this.camp(G);
         const xs = units.filter((u) => u.hp > 0 && u.x < LANE.spawn + 60).map((u) => u.x);
         for (const u of units) if (u.big && u.hp > 0 && u.side === 1) xs.push(u.x + sizeOf(u) * .3);
@@ -138,7 +145,7 @@ export class BattleView {
     }
 
     unit(ctx, u, P, dt, time, camp) {
-        const v = this.vis[u.id] || (this.vis[u.id] = { x: u.x, seed: Math.random() * 6, flash: 0, dead: 0, h: sizeOf(u), pt: 0, pose: '' });
+        const v = this.vis[u.id] || (this.vis[u.id] = { x: u.x, max: u.max, kick: 0, ouch: 0, seed: Math.random() * 6, flash: 0, dead: 0, h: sizeOf(u), pt: 0, pose: '' });
         const size = (v.h = sizeOf(u)), d = MONS[u.kind];
         if (v.pose !== u.pose) { v.pose = u.pose; v.pt = 0; } v.pt += dt;
         v.flash = Math.max(0, v.flash - dt); v.cool = Math.max(0, (v.cool || 0) - dt); v.gap = (v.gap ?? 9) + dt;
@@ -158,8 +165,12 @@ export class BattleView {
         if (d?.hop && u.pose !== 'hit') { const b = Math.abs(Math.sin(t * 4.5)); lift += b * 12; sy *= .93 + b * .13; sx *= 1.07 - b * .13; }
         if (u.pose === 'leap') lift += Math.sin(Math.min(1, v.pt / .6) * Math.PI) * 70;
         if (v.flip) { v.flip.t += dt * 2.2; const k = v.flip.t; if (k >= 1) v.flip = null; else { x = v.flip.from + (u.x - v.flip.from) * k; v.x = x; lift += Math.sin(k * Math.PI) * 170; rot = k * Math.PI * 2; pose = 'ult'; } }
+        if (Math.abs(v.kick) > .4) { x += v.kick; const q = Math.min(1, Math.abs(v.kick) / 20); sx *= 1 - .1 * q; sy *= 1 + .08 * q; v.kick *= Math.exp(-dt * 13); }
+        v.ouch = Math.max(0, v.ouch - dt); if (v.ouch > 0 && GIRLS[u.kind] && !['ult', 'hit'].includes(u.pose)) { pose = 'hurt'; lift += 6; }
         if (u.stun > 0) rot = Math.sin(t * 14) * .05;
-        if (u.hp <= 0) { v.dead += dt; alpha = Math.max(0, 1 - v.dead * 2); rot = dir * -1.1 * Math.min(1, v.dead * 3); lift += 40 * Math.sin(Math.min(1, v.dead * 2.4) * Math.PI); }
+        if (u.stun > 0 && GIRLS[u.kind]) { pose = 'down'; rot = 0; }
+        if (u.hp <= 0 && GIRLS[u.kind]) { v.dead += dt; const k = Math.min(1, v.dead * 3); pose = k < 1 ? 'hurt' : 'down'; lift = Math.sin(k * Math.PI) * 46; x -= 26 * k; rot = 0; sx = sy = 1; }       // she sits down and sees stars, and stays there
+        else if (u.hp <= 0) { v.dead += dt; alpha = Math.max(0, 1 - v.dead * 2); rot = dir * -1.1 * Math.min(1, v.dead * 3); lift += 40 * Math.sin(Math.min(1, v.dead * 2.4) * Math.PI); }
         const [px, py, s] = P(x, u.y, lift), [, gy] = P(x, u.y, 0);
         ctx.save(); ctx.globalAlpha = .26 * alpha; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, gy, size * .33 * s * (1 - lift / 500), size * .085 * s, 0, 0, 7); ctx.fill(); ctx.restore();
         if (u.pose === 'ult') this.aura(ctx, px, py - size * s * .5, size * s, GIRLS[u.kind]?.color || '#fff', time);
@@ -168,7 +179,7 @@ export class BattleView {
         // the girls are painted facing right and the monsters facing left
         sprite(ctx, u.kind, pose, px, py, size * s, { flip: (u.side === 0) !== (u.face > 0), rot, sx, sy, alpha, tint });
         if (u.shield > 0) { ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
-        if (u.conf > 0 || u.stun > 0) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
+        if (u.conf > 0 || u.stun > 0 || (u.hp <= 0 && GIRLS[u.kind])) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
         if (u.thief && u.hp > 0) { icon(ctx, 'gold', px, py - size * 1.35 * s, 44 * s, Math.sin(time * 4) * .2); ctx.save(); ctx.font = `700 ${22 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 5 * s; ctx.strokeStyle = '#3a1a46'; ctx.fillStyle = '#ffe28a'; ctx.strokeText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.fillText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.restore(); }
         if (u.hp > 0 && !camp && !u.boss) this.tags.push({ u, x: px, y: py - size * 1.06 * s - 6 * s, s, w: (u.big ? 130 : 66) * s, h: (u.big ? 34 : 17) * s });
     }

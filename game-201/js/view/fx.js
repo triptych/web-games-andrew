@@ -5,8 +5,8 @@ import { icon } from './assets.js';
 
 const R = Math.random;                        // looks only: the sim never sees these
 export class Fx {
-    constructor() { this.p = []; this.shake = 0; this.stop = 0; this.calm = false; }
-    clear() { this.p.length = 0; this.shake = this.stop = 0; }
+    constructor() { this.p = []; this.shake = 0; this.stop = 0; this.slow = 0; this.calm = false; }
+    clear() { this.p.length = 0; this.shake = this.stop = this.slow = 0; }
     add(o) { if (this.p.length >= 420) return null; const p = { t: 0, life: 1, vx: 0, vh: 0, g: 0, rot: 0, vr: 0, size: 20, ...o }; this.p.push(p); return p; }
     burst(kind, x, y, h, n, o = {}) {
         n = Math.ceil(n * (this.calm ? .35 : 1));

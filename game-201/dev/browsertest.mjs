@@ -134,6 +134,8 @@ const parts = {
         await p.keyboard.press('Escape'); await p.click('#btn-menu'); await p.click('#menu [data-open=guide]'); await p.waitForTimeout(300); await t.shot(p, 'guide'); t.ok(await ev(p, () => document.querySelectorAll('.mon.no').length > 5 && document.querySelectorAll('.mon:not(.no)').length > 1), 'the guide shows the monsters met so far'); await p.keyboard.press('Escape');
         await p.click('#menu [data-open=settings]'); await p.click('#set-reset'); await p.click('#reset-yes'); await t.until(p, () => __tm.G.day === 1 && Object.keys(__tm.G.girls).length === 2 && !__tm.ui.top(), 'starting over needs a yes, and starts over');
         await p.click('#btn-menu'); await p.click('[data-act=quit]'); await t.until(p, () => __tm.mode === 'title' && !document.getElementById('title').hidden, 'Save & Quit goes back to the title');
+        await t.until(p, () => __tm.audio.on?.track === 'title', 'the title has its music'); const m = await ev(p, async () => { const A = __tm.audio, out = {}; for (const k of ['day', 'battle', 'boss', 'carnival', 'gala']) { A.play(k); for (let i = 0; i < 60 && A.on?.track !== k; i++) await new Promise((r) => setTimeout(r, 50)); out[k] = A.on?.track === k && A.on.s.loop === (k !== 'gala') && A.on.s.buffer.duration > (A.on.s.loopEnd || 40); } for (const g of ['bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco']) out[g] = (await A.get('v-' + g))?.duration > 7; return out; });
+        t.ok(Object.values(m).every(Boolean), 'five more tracks and seven voices load and play ' + JSON.stringify(m));
         t.ok(await ev(p, () => __tm.audio.ctx && document.querySelectorAll('[id$="-title"]').length === new Set([...document.querySelectorAll('[id$="-title"]')].map((e) => e.id)).size), 'sound is on, and no id is used twice');
         t.clean(p);
     },
@@ -187,6 +189,7 @@ const parts = {
         }));
     },
     async nostorage(t) {
+        { const q = await (await browser.newContext({ serviceWorkers: 'block' })).newPage(); await q.route('**/audio/*.mp3', (r) => r.abort()); await q.goto(`${BASE}/game-201/index.html?debug=1`); await q.waitForFunction(() => window.__tm && !document.getElementById('btn-gates').disabled); await q.click('#btn-gates'); await q.waitForTimeout(600); t.ok(await ev(q, () => __tm.mode === 'play' && !__tm.audio.on && __tm.audio.failed('day') !== undefined && __tm.audio.buf['bgm-day'] == null), 'without its recordings the game plays on, with the synth'); await q.close(); }
         const p = await open(1100, 700, { blocked: true });
         await p.click('#btn-gates'); await p.click('[data-go=fight]'); await t.until(p, () => __tm.G.battle?.t > 2, 'it plays with storage blocked');
         t.ok(await ev(p, () => __tm.save() === false), 'and saving fails quietly'); t.clean(p);

@@ -1,6 +1,6 @@
 # The art
 
-Painted on 2026-12-31 with fal, `fal-ai/nano-banana-2` (portraits: `fal-ai/nano-banana-2/edit`), except the candy monsters, which ElevenLabs painted with `gpt-image-2.5-sunburst`. No sprite is drawn in code: the page only adds lights, bars, confetti and shadows.
+Painted on 2026-12-31 with fal, `fal-ai/nano-banana-2` (portraits: `fal-ai/nano-banana-2/edit`), except what ElevenLabs painted: the candy monsters (`gpt-image-2.5-sunburst`), and `more-*`, `icons-2` and `bg-gala` (`gemini-nano-banana-2.1`, with the fal sheet as the reference). No sprite is drawn in code: the page only adds lights, bars, confetti and shadows.
 
 ```bash
 sh game-201/dev/art/get.sh
@@ -10,7 +10,7 @@ sh game-201/dev/art/get.sh
 python3 game-201/dev/art/export.py
 ```
 
-`get.sh` downloads the paintings in `urls.txt` into `raw/` (not in git) while the fal links last. `export.py` (Pillow, numpy, scipy; about 45 s) cuts them out and writes `game-201/art/*.webp` and `js/view/atlas.js`. The ElevenLabs sheet is kept here as `mobs-candy.webp`, because its link expired within a day.
+`get.sh` downloads the paintings in `urls.txt` into `raw/` (not in git) while the fal links last. `export.py` (Pillow, numpy, scipy; about 45 s) cuts them out and writes `game-201/art/*.webp` and `js/view/atlas.js`. The ElevenLabs sheets are kept here as `.webp`, because their links expire within a day.
 
 | Files | What | Size asked for |
 |---|---|---|
@@ -21,6 +21,8 @@ python3 game-201/dev/art/export.py
 | `cub`, `guests-1`, `guests-2`, `icons` | the lion cub and flaming hoop; eight guests in two steps; sixteen icons | 1K to 2K |
 | `booth-*` | a booth, simple and grand, side by side | 16:9, 2K |
 | `bg-*`, `logo` | four lands, the midway, the title, the recruit tent, the lettering | 21:9 or 16:9 |
+| `more-*` | the girls again: hurt, dizzy, happy, worried, cross and one more | 3:2, 2K |
+| `icons-2`, `bg-gala` | 24 interface icons; the curtain call | 2K |
 | `pg-*` | launcher icon and the Pocket Garden pictures | see `avatar/avatar.json` |
 
 ## Prompts

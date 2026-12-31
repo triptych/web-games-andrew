@@ -10,17 +10,13 @@ import { sprite } from './view/assets.js';
 const $ = (id) => document.getElementById(id);
 const stars = (n) => `<span class="stars" aria-label="${n} stars">${'★'.repeat(n)}<u>${'★'.repeat(MAX_STAR - n)}</u></span>`;
 const ic = (n, alt = '') => `<img src="art/ic/${n}.webp" alt="${alt}">`;
+const face = (g, mood = 0) => `<i class="mood" style="background-image:url(art/face-${g}.webp);background-position:${mood * 33.333}% 0"></i>`;
 const por = (g, alt = '') => `<img src="art/por-${g}.webp" alt="${alt}" loading="lazy">`;
 const fmt = (n) => (n >= 100000 ? (n / 1000).toFixed(0) + 'k' : n.toLocaleString('en-US'));
 const cost = (G, k) => [['gold', k.gold], ['cloth', k.cloth], ['ticket', k.tickets]].filter(([, v]) => v).map(([n, v]) => `<span class="cost ${(n === 'ticket' ? G.tickets : G[n]) < v ? 'no' : ''}">${ic(n, { gold: 'gold', cloth: 'materials', ticket: 'tickets' }[n])} ${v}</span>`).join(' ');
 
-/** What a tap does, drawn small on each portrait: guard, burst, daze, heal, blast, slow. */
-const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-const DOES = {
-    guard: svg('M12 2l8 3v6c0 5-3.4 9-8 11-4.6-2-8-6-8-11V5z'), burst: svg('M12 1l2.6 7.6L22 6l-4.4 6L22 18l-7.4-2.6L12 23l-2.6-7.6L2 18l4.4-6L2 6l7.4 2.6z'),
-    daze: svg('M12 3a9 9 0 1 0 9 9h-3a6 6 0 1 1-6-6 3.5 3.5 0 1 1-3.5 3.5h3a.5.5 0 1 0 .5-.5V3z'), heal: svg('M12 21C5 15.500 2 12 2 8a5 5 0 0 1 10-1.500A5 5 0 0 1 22 8c0 4-3 7.500-10 13z'),
-    blast: svg('M4 4h16v16H4z'), slow: svg('M6 18a5 5 0 0 1 0-10 6 6 0 0 1 11-1 5.500 5.500 0 0 1 1 11z'),
-};
+/** What a tap does, as a small painting on each portrait. */
+const DOES = { guard: 'shield', burst: 'burst', daze: 'dizzy', heal: 'hp', blast: 'boom', slow: 'sugar' };
 
 export class UI {
     constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
@@ -44,11 +40,11 @@ export class UI {
             else if (b.dataset.sel) { audio.ui('click'); this.sel = b.dataset.sel; this.paint(); document.querySelector('.prof')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             else if (b.dataset.slot) { audio.ui('click'); const i = +b.dataset.slot; if (this.aim === i) { this.aim = -1; } else if (this.aim >= 0) { const g = this.G.squad[this.aim]; if (g) this.send({ t: 'slot', slot: i, girl: g }); this.aim = -1; } else this.aim = i; if (this.G.squad[i]) this.sel = this.G.squad[i]; this.paint(); }
         });
-        const s = settings, S = $('set-sfx'), M = $('set-music'), C = $('set-calm');
-        S.value = s.sfx; M.value = s.music; C.checked = s.calm;
-        const ch = () => { Object.assign(s, { sfx: +S.value, music: +M.value, calm: C.checked }); onSettings(s); };
-        for (const el of [S, M, C]) { el.addEventListener('input', ch); el.addEventListener('change', ch); }
-        S.addEventListener('change', () => audio.ui('click'));
+        const s = settings, S = $('set-sfx'), M = $('set-music'), C = $('set-calm'), V = $('set-voice');
+        S.value = s.sfx; M.value = s.music; C.checked = s.calm; V.value = s.voice;
+        const ch = () => { Object.assign(s, { sfx: +S.value, music: +M.value, calm: C.checked, voice: +V.value }); onSettings(s); };
+        for (const el of [S, M, C, V]) { el.addEventListener('input', ch); el.addEventListener('change', ch); }
+        S.addEventListener('change', () => audio.ui('click')); V.addEventListener('change', () => audio.say('bella', 1, true));
         $('set-reset').addEventListener('click', () => this.open('confirm'));
         $('btn-menu').addEventListener('click', () => { audio.ui('open'); this.open('menu'); });
         $('coach-x').addEventListener('click', () => { s.hush = this.tip; onSettings(s); $('coach').hidden = true; });
@@ -109,7 +105,7 @@ export class UI {
         const night = G.phase === 'night' || G.phase === 'open';
         document.body.classList.toggle('night', night); document.body.classList.toggle('fight', G.phase === 'battle'); document.body.classList.toggle('open', G.phase === 'open');
         $('hud-daynum').textContent = `Day ${G.day}`;
-        $('hud-phase').textContent = G.phase === 'open' ? `🎪 ${Math.max(0, Math.ceil(40 - G.night.t))} s` : night ? '🌙 Night' : G.phase === 'battle' ? `⚔️ Wave ${G.battle.wave + 1}/${G.battle.list.length}` : '☀️ Day';
+        $('hud-phase').textContent = G.phase === 'open' ? `${Math.max(0, Math.ceil(40 - G.night.t))} s` : night ? 'Night' : G.phase === 'battle' ? `Wave ${G.battle.wave + 1}/${G.battle.list.length}` : 'Day';
         const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto].join();
         if (force || key !== this.key) { this.key = key; this.deck(); this.camp(G); if (force) this.paint(); this.coach(); this.measure(); }
         if (G.phase === 'battle') this.faces();
@@ -117,17 +113,17 @@ export class UI {
     }
 
     deck() {
-        const G = this.G, b = (id, icon, label, cls = '', dis = false) => `<button class="btn ${cls}" data-go="${id}" ${dis ? 'disabled' : ''}><span class="ic" aria-hidden="true">${icon}</span>${label}</button>`;
-        const alert = (G.star >= COST.star || G.gold >= draftCost(G)) ? ' ✨' : '';
+        const G = this.G, b = (id, icon, label, cls = '', dis = false) => `<button class="btn ${cls}" data-go="${id}" ${dis ? 'disabled' : ''}><span class="ic" aria-hidden="true">${ic(icon)}</span>${label}</button>`;
+        const alert = (G.star >= COST.star || G.gold >= draftCost(G)) ? '<em class="dot" aria-label="ready"></em>' : '';
         let bar = '', strip = '', party = '';
-        if (G.phase === 'day') bar = b('roster', '👥', 'Squad') + b('prizes', '🎟️', 'Prizes') + b('guide', '📖', 'Foes') + b('fight', '⚔️', `Start Stage ${G.stage}`, 'primary');
+        if (G.phase === 'day') bar = b('roster', 'squad', 'Squad') + b('prizes', 'gift', 'Prizes') + b('guide', 'book', 'Foes') + b('fight', 'fight', `Start Stage ${G.stage}`, 'primary');
         else if (G.phase === 'battle') {
-            bar = b('auto', G.auto ? '🤖' : '👆', G.auto ? 'Auto' : 'You', G.auto ? 'lit' : '') + b('speed', '⏩', `${this.settings.speed}x`);
-            party = G.battle.units.filter((u) => u.slot >= 0).map((u, i) => `<button class="face" data-face="${u.kind}" aria-label="Encore: ${GIRLS[u.kind].name}">${por(u.kind)}<span class="enc">ENCORE!</span><kbd>${i + 1}</kbd><span class="does does-${GIRLS[u.kind].does}" title="${GIRLS[u.kind].short}">${DOES[GIRLS[u.kind].does]}</span><span class="bars"><i class="hp"></i><i class="mana"></i></span></button>`).join('');
+            bar = b('auto', G.auto ? 'robot' : 'hand', G.auto ? 'Auto' : 'You', G.auto ? 'lit' : '') + b('speed', 'fast', `${this.settings.speed}x`);
+            party = G.battle.units.filter((u) => u.slot >= 0).map((u, i) => `<button class="face" data-face="${u.kind}" aria-label="Encore: ${GIRLS[u.kind].name}">${por(u.kind)}<span class="enc">ENCORE!</span><kbd>${i + 1}</kbd><span class="does does-${GIRLS[u.kind].does}" title="${GIRLS[u.kind].short}">${ic(DOES[GIRLS[u.kind].does])}</span><span class="bars"><i class="hp"></i><i class="mana"></i></span></button>`).join('');
         } else if (G.phase === 'night') {
-            bar = b('booths', '🎪', 'Booths') + b('recruit', '⭐', 'Recruit' + alert) + b('prizes', '🎟️', 'Prizes') + b('roster', '👥', 'Squad') + (G.opened ? b('dawn', '☀️', 'Next Day', 'primary') : b('open', '🎉', 'Open Carnival', 'primary'));
-        } else if (G.phase === 'open') bar = b('speed', '⏩', `${this.settings.speed}x speed`);
-        if (G.phase === 'night' || G.phase === 'open') strip = BOOTH_IDS.map((k) => `<button class="chip ${G.assign[k] ? 'on' : ''} ${matched(G, k) ? 'match' : ''}" data-look="${k}" aria-label="${BOOTHS[k].name}${G.assign[k] ? ', run by ' + GIRLS[G.assign[k]].name : ', empty'}">${G.assign[k] ? por(G.assign[k]) : '+'}</button>`).join('') + `<button class="chip" data-look="recruit" aria-label="Recruit Tent">⭐</button>`;
+            bar = b('booths', 'tent', 'Booths') + b('recruit', 'star', 'Recruit' + alert) + b('prizes', 'gift', 'Prizes') + b('roster', 'squad', 'Squad') + (G.opened ? b('dawn', 'sun', 'Next Day', 'primary') : b('open', 'popper', 'Open Carnival', 'primary'));
+        } else if (G.phase === 'open') bar = b('speed', 'fast', `${this.settings.speed}x speed`);
+        if (G.phase === 'night' || G.phase === 'open') strip = BOOTH_IDS.map((k) => `<button class="chip ${G.assign[k] ? 'on' : ''} ${matched(G, k) ? 'match' : ''}" data-look="${k}" aria-label="${BOOTHS[k].name}${G.assign[k] ? ', run by ' + GIRLS[G.assign[k]].name : ', empty'}">${G.assign[k] ? por(G.assign[k]) : '+'}</button>`).join('') + `<button class="chip" data-look="recruit" aria-label="Recruit Tent">${ic('star')}</button>`;
         $('bar').innerHTML = bar; $('strip').innerHTML = strip; $('party').innerHTML = party; $('strip').hidden = !strip; $('party').hidden = !party;
         for (const el of $('bar').children) el.addEventListener('click', () => this.go(el.dataset.go));
         for (const el of $('strip').children) el.addEventListener('click', () => { const k = el.dataset.look; this.view.night.look(k === 'recruit' ? RECRUIT_X : boothX(k)); this.audio.ui('click'); if (this.G.phase === 'night') this.go(k === 'recruit' ? 'recruit' : 'booths', k); });
@@ -221,16 +217,16 @@ export class UI {
             prof = `<div class="prof" style="--c:${d.color}"><div><img class="pic" src="art/por-${g}.webp" alt="${d.name}"><canvas data-sprite="${g} ult"></canvas></div><div>
                 <h3>${d.name} ${stars(o.star)}<small>${d.job} · Level ${o.lv}</small></h3>
                 <div class="xp" style="--v:${o.xp / xpFor(o.lv)}" title="Experience"></div>
-                <p><b>☀️ ${d.role}</b> · ${d.weapon}</p>
-                <div class="stat"><span>❤️ ${s.max}</span><span>⚔️ ${Math.round(s.atk)}</span><span>⏱️ ${s.int.toFixed(2)} s</span><span>🎯 ${Math.round(s.crit * 100)}%</span></div>
+                <p><b>${ic('sun')} ${d.role}</b> · ${d.weapon}</p>
+                <div class="stat"><span>${ic('hp')} ${s.max}</span><span>${ic('fight')} ${Math.round(s.atk)}</span><span>${ic('fast')} ${s.int.toFixed(2)} s</span><span>${ic('burst')} ${Math.round(s.crit * 100)}%</span></div>
                 <p><b>${d.skill}</b> ${d.skillText}</p>
-                <p><b>🌙 ${BOOTHS[d.booth].name}</b> Her own booth earns double and gives her ${d.morale.text} for the next battle.${m ? ` <span class="tag">Morale ${Math.round(m * 100)}%</span>` : ''}</p>
+                <p><b>${ic('moon')} ${BOOTHS[d.booth].name}</b> Her own booth earns double and gives her ${d.morale.text} for the next battle.${m ? ` <span class="tag">Morale ${Math.round(m * 100)}%</span>` : ''}</p>
                 <p class="dim">${o.star < MAX_STAR ? `Copies for the next star: ${o.dup} of ${DUPES[o.star]}` : 'Every star earned!'}</p>
                 <div class="btns"><button class="btn" data-cmd='${JSON.stringify({ t: 'train', girl: g })}' ${free && tc && G.gold >= tc ? '' : 'disabled'}>${tc ? `Rehearse ${ic('gold', 'gold')} ${tc}` : `Level ${trainCap(G)} is the most for now`}</button>
                 ${free ? [0, 1, 2, 3].filter((i) => i !== at).map((i) => ({ i, k: G.squad[i] })).filter(({ i, k }) => (at >= 0 ? true : !k || this.aim === i || !G.squad.includes(null))).slice(0, 4).map(({ i, k }) => `<button class="btn" data-cmd='${JSON.stringify({ t: 'slot', slot: i, girl: g })}'>${i < 2 ? 'Front' : 'Back'} ${i % 2 + 1}${k ? ` <small>swap ${GIRLS[k].name}</small>` : ''}</button>`).join('') : ''}
                 ${free && at >= 0 && G.squad.filter(Boolean).length > 1 ? `<button class="btn" data-cmd='${JSON.stringify({ t: 'slot', slot: at, girl: null })}'>Rest</button>` : ''}</div></div></div>`;
-        } else prof = `<div class="prof"><div><img class="pic" src="art/por-${g}.webp" alt="" style="filter:brightness(.12)"></div><div><h3>???<small>${d.job}</small></h3><p>${P.includes(g) ? 'She might be waiting in the Recruit Tent.' : 'Beat King Jelly and she may come looking for work.'}</p><p><b>🌙 ${BOOTHS[d.booth].name}</b> stands empty until she arrives.</p></div></div>`;
-        $('roster-body').innerHTML = `<div class="form"><div class="lab">🛡️ Front: takes 12% less damage</div><div class="lab">🏹 Back: hits 6% harder</div>${[0, 1, 2, 3].map(slot).join('')}</div>${prof}
+        } else prof = `<div class="prof"><div><img class="pic" src="art/por-${g}.webp" alt="" style="filter:brightness(.12)"></div><div><h3>???<small>${d.job}</small></h3><p>${P.includes(g) ? 'She might be waiting in the Recruit Tent.' : 'Beat King Jelly and she may come looking for work.'}</p><p><b>${ic('moon')} ${BOOTHS[d.booth].name}</b> stands empty until she arrives.</p></div></div>`;
+        $('roster-body').innerHTML = `<div class="form"><div class="lab">${ic('shield')} Front: takes 12% less damage</div><div class="lab">${ic('arrow')} Back: hits 6% harder</div>${[0, 1, 2, 3].map(slot).join('')}</div>${prof}
             <h3>Pair moves (${Object.keys(G.pairs).length} of ${Object.keys(PAIRS).length} found)</h3>${Object.entries(PAIRS).map(([k, q]) => `<p class="pair ${G.pairs[k] ? '' : 'dim'}">${G.pairs[k] ? `<b>${q.name}</b> ${q.text}` : '<b>???</b> Two Encores, close together, in the right order.'}</p>`).join('')}
             <h3>The troupe (${Object.keys(G.girls).length} of ${GIRL_IDS.length})</h3><div class="girls">${GIRL_IDS.map((k) => { const q = G.girls[k]; return `<button class="gc ${q ? '' : 'no'} ${k === g ? 'sel' : ''}" data-sel="${k}" aria-label="${q ? GIRLS[k].name : 'Someone you have not met'}">${por(k)}${q ? `<em>Lv ${q.lv}</em>` : ''}<span>${q ? `${GIRLS[k].name}<br>${stars(q.star)}` : '???'}</span></button>`; }).join('')}</div>`;
     }
@@ -244,7 +240,7 @@ export class UI {
                 return `<section class="bh ${g ? 'lit' : ''}" id="bh-${b}"><canvas data-sprite="booth-${b} ${lv >= 3 ? 'v2' : 'v1'}"></canvas><div><h3>${d.name} <span class="dim">Lv ${lv}</span></h3><p>${d.text}</p>
                 <p>${g ? `${r.synergy ? '<span class="tag">Her own booth: x2 and morale</span>' : '<span class="tag off">Standing in</span>'}${r.stage ? ' <span class="tag">Next to the stage +20%</span>' : ''} about <b>${r.gold.toFixed(r.gold < 10 ? 1 : 0)}</b> gold a visit` : '<span class="tag off">Closed: nobody works here</span>'}</p></div>
                 <div class="staff">${owned.map((q) => `<button class="wk ${q === d.girl ? 'hers' : ''} ${q === g ? 'on' : ''} ${at(q) ? 'busy' : ''}" data-cmd='${JSON.stringify({ t: 'assign', booth: b, girl: q === g ? null : q })}' ${night ? '' : 'disabled'} aria-label="${q === g ? 'Send ' + GIRLS[q].name + ' home' : 'Put ' + GIRLS[q].name + ' here'}${q === d.girl ? ' (her own booth)' : ''}">${por(q)}</button>`).join('')}</div>
-                <div class="up">${k ? `<button class="btn" data-cmd='${JSON.stringify({ t: 'upgrade', booth: b })}' ${can ? '' : 'disabled'}>Upgrade to ${lv + 1}${lv + 1 === 3 ? ' ✨' : ''}</button> ${cost(G, k)}` : '<span class="tag">Top level!</span>'}</div></section>`;
+                <div class="up">${k ? `<button class="btn" data-cmd='${JSON.stringify({ t: 'upgrade', booth: b })}' ${can ? '' : 'disabled'}>Upgrade to ${lv + 1}${lv + 1 === 3 ? ' ' + ic('crown') : ''}</button> ${cost(G, k)}` : '<span class="tag">Top level!</span>'}</div></section>`;
             }).join('')}`;
     }
 
@@ -256,13 +252,13 @@ export class UI {
         if (D && this.eye !== null) {                                    // one card, up close: a slip of the finger never costs a draft
             const g = D.cards[this.eye], { d, o, need, tag } = what(g);
             $('recruit-body').innerHTML = `<div class="closeup" style="--c:${d.color}">${por(g, d.name)}<div><h3>${d.name}<small>${d.job} · ${d.role}</small></h3><em class="${o ? 'dup' : ''}">${tag}</em>${need}
-                <p><b>☀️ ${d.skill}</b> ${d.skillText}</p><p><b>🌙 ${BOOTHS[d.booth].name}</b> ${BOOTHS[d.booth].text}</p><p>Her own booth gives her ${d.morale.text} for the next battle.</p></div></div>
+                <p><b>${ic('sun')} ${d.skill}</b> ${d.skillText}</p><p><b>${ic('moon')} ${BOOTHS[d.booth].name}</b> ${BOOTHS[d.booth].text}</p><p>Her own booth gives her ${d.morale.text} for the next battle.</p></div></div>
                 <div class="offer"><button class="btn" data-eye="-">Look at the others</button><button class="btn primary" data-cmd='${JSON.stringify({ t: 'pick', i: this.eye })}'>Choose ${d.name}</button></div>`;
             return;
         }
         $('recruit-body').innerHTML = D ? `<p class="plate">Three performers step into the light. Tap one to meet her.</p><div class="cards">${D.cards.map((g, i) => {
             const { d, o, need, tag } = what(g);
-            return `<button class="card" data-eye="${i}" data-girl="${g}" style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span class="does">${d.short}</span><span class="more">🌙 ${BOOTHS[d.booth].name}</span>${need}<em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
+            return `<button class="card" data-eye="${i}" data-girl="${g}" style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span class="does">${d.short}</span><span class="more">${ic('moon')} ${BOOTHS[d.booth].name}</span>${need}<em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
             <div class="offer"><button class="btn" data-cmd='{"t":"reroll"}' ${G.tickets >= COST.reroll ? '' : 'disabled'}>Three others ${ic('ticket', 'tickets')} ${COST.reroll}</button></div>`
             : `<div class="stagebox"><p>${this.news || 'Who will step into the light tonight?'}</p></div><div class="offer">
             <button class="btn primary" data-cmd='{"t":"draft","star":true}' ${G.star >= COST.star ? '' : 'disabled'}>${ic('star4', 'Starlight')} ${COST.star} Starlight draft<small>always someone new, while there is anyone new</small></button>
@@ -270,7 +266,7 @@ export class UI {
     }
 
     draw_prizes(G) {
-        $('prizes-body').innerHTML = Object.entries(TREATS).map(([id, t]) => `<div class="treat"><span aria-hidden="true">${t.icon}</span><div><b>${t.name}</b><p>${t.text}</p></div><button class="btn" data-cmd='${JSON.stringify({ t: 'treat', id })}' ${!G.treats[id] && G.tickets >= t.cost ? '' : 'disabled'}>${G.treats[id] ? 'Packed!' : `${ic('ticket', 'tickets')} ${t.cost}`}</button></div>`).join('');
+        $('prizes-body').innerHTML = Object.entries(TREATS).map(([id, t]) => `<div class="treat"><span aria-hidden="true">${ic(t.icon)}</span><div><b>${t.name}</b><p>${t.text}</p></div><button class="btn" data-cmd='${JSON.stringify({ t: 'treat', id })}' ${!G.treats[id] && G.tickets >= t.cost ? '' : 'disabled'}>${G.treats[id] ? 'Packed!' : `${ic('ticket', 'tickets')} ${t.cost}`}</button></div>`).join('');
     }
 
     draw_guide(G) {
@@ -281,19 +277,19 @@ export class UI {
     draw_result(G) {
         const r = G.result; if (!r) return;
         const tot = Math.max(1, ...Object.values(r.hurt)), loot = [['gold', r.gold], ['ticket', r.tickets], ['star4', r.star], ['cloth', r.cloth]].filter(([, n]) => n);
-        $('result-body').innerHTML = `<h2 class="banner">${r.gala ? '🎆 The Grand Gala!' : r.won ? (r.boss ? '👑 Boss beaten!' : '🎉 Stage cleared!') : 'Knocked off the road'}</h2>
+        $('result-body').innerHTML = `<h2 class="banner">${r.gala ? ic('crown') + ' The Grand Gala!' : r.won ? (r.boss ? ic('crown') + ' Boss beaten!' : ic('popper') + ' Stage cleared!') : 'Knocked off the road'}</h2>
             <p>${r.gala ? 'The Duke has given up, and bought a season ticket. The Twilight Midway is the greatest show in the land! The road goes on for as long as you like.' : r.won ? `Stage ${r.stage} is safe. ${r.boss && r.stage < STAGES ? 'A new land lies ahead.' : 'The lamps are being lit.'}` : 'Nobody is hurt, only grumpy. Morale from the booths, a treat or a rehearsal will help. The stage will wait.'}</p>
             <div class="loot">${loot.map(([n, v]) => `<span>${ic(n)} +${v}</span>`).join('')}</div>
             ${r.cart ? '<p>The candy cart made it through: 5 tickets and 3 materials more.</p>' : ''}
             ${Object.entries(r.hurt).sort((a, b) => b[1] - a[1]).map(([g, n]) => `<div class="mvp">${por(g)}<span>${GIRLS[g].name}</span><div class="xp" style="--v:${n / tot}"></div><b>${fmt(n)}</b></div>`).join('')}
             <p>${r.up.length ? `Level up: <b>${r.up.map((g) => `${GIRLS[g].name} (${G.girls[g].lv})`).join(', ')}</b>` : `Everyone learned something: +${r.xp} experience.`}</p>
-            <div class="sheet-foot"><button class="btn primary" id="btn-dusk">🎪 On to the carnival</button></div>`;
+            <div class="sheet-foot"><button class="btn primary" id="btn-dusk">${ic('tent')} On to the carnival</button></div>`;
         $('btn-dusk').onclick = () => this.go('dusk');
     }
     draw_summary(G) {
         const N = G.night; if (!N) return;
         const best = Object.entries(N.by).sort((a, b) => b[1] - a[1])[0], joy = N.served ? N.moodSum / N.served : 0;
-        $('summary-body').innerHTML = `<h2 class="banner">🎪 Lights out!</h2><p>${N.served} guests, ${N.visits} visits, and the crowd went home ${joy > 88 ? 'singing' : joy > 74 ? 'smiling' : 'content'}.</p>
+        $('summary-body').innerHTML = `<h2 class="banner">${ic('tent')} Lights out!</h2><p>${N.served} guests, ${N.visits} visits, and the crowd went home ${joy > 88 ? 'singing' : joy > 74 ? 'smiling' : 'content'}.</p>
             <div class="loot"><span>${ic('gold')} +${N.gold}</span><span>${ic('ticket')} +${N.tickets}</span>${N.star ? `<span>${ic('star4')} +${N.star}</span>` : ''}</div>
             ${best ? `<p>Best booth: <b>${BOOTHS[best[0]].name}</b> with ${best[1]} gold.${N.tipGold ? ` You caught ${N.tipGold} gold in tips.` : ''}</p>` : ''}
             <p>${Object.keys(G.morale).length ? `Morale for tomorrow: ${Object.keys(G.morale).map((g) => `<span class="tag">${GIRLS[g].name} ${GIRLS[g].morale.text}</span>`).join(' ')}` : 'Nobody worked her own booth, so there is no morale for tomorrow.'}</p>

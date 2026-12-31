@@ -1,5 +1,8 @@
-// All sound is made here with Web Audio: effects that answer the sim's events, and two chiming loops,
+// Effects are made here with Web Audio and answer the sim's events. Music and voices are recordings (audio/, see
+// dev/audio/make.py), fetched after the art. Until a track is there, or if it never comes, two synthesized loops play:
 // a bright march for the day and a music-box waltz for the night.
+
+import { PAD, LOOPS, VOICES } from './voices.js';
 
 const N = (m) => 440 * 2 ** ((m - 69) / 12);
 // one bar per entry: [bass, chord…]; melodies are scale steps, 0 = rest
@@ -7,7 +10,7 @@ const DAY = { bpm: 116, beats: 4, chords: [[48, 64, 67, 72], [45, 64, 69, 72], [
 const NIGHT = { bpm: 132, beats: 3, chords: [[45, 60, 64, 69], [45, 60, 64, 69], [50, 62, 65, 69], [50, 62, 65, 69], [43, 62, 67, 71], [43, 62, 65, 71], [48, 60, 64, 67], [40, 62, 64, 68]], tune: [76, 0, 0, 0, 81, 0, 0, 0, 84, 0, 83, 0, 81, 0, 0, 0, 77, 0, 0, 0, 76, 0, 77, 0, 74, 0, 0, 0, 79, 0, 0, 0, 77, 0, 74, 0, 76, 0, 79, 0, 84, 0, 0, 0, 80, 0, 83, 0] };
 
 export class Audio {
-    constructor() { this.ctx = null; this.sfxVol = .8; this.musicVol = .5; this.theme = 'night'; this.step = 0; this.next = 0; this.last = {}; }
+    constructor() { this.ctx = null; this.sfxVol = .8; this.musicVol = .5; this.voiceVol = .8; this.theme = 'night'; this.track = 'title'; this.buf = {}; this.busy = {}; this.on = null; this.talk = 0; this.step = 0; this.next = 0; this.last = {}; }
     init() {
         if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume?.(); return; }
         const AC = window.AudioContext || window.webkitAudioContext;
@@ -16,15 +19,47 @@ export class Audio {
         comp.threshold.value = -16; comp.ratio.value = 4; comp.connect(c.destination);
         this.sfx = c.createGain(); this.sfx.gain.value = this.sfxVol; this.sfx.connect(comp);
         this.music = c.createGain(); this.music.gain.value = this.musicVol * .55; this.music.connect(comp);
+        this.talkOut = c.createGain(); this.talkOut.gain.value = this.voiceVol; this.talkOut.connect(comp);
         const len = c.sampleRate * 1.6, ir = c.createBuffer(2, len, c.sampleRate);
         for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len) ** 2.6; }
         this.verb = c.createConvolver(); this.verb.buffer = ir; const wet = c.createGain(); wet.gain.value = .3; this.verb.connect(wet); wet.connect(this.music);
         this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const nd = this.noise.getChannelData(0); for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
         this.next = c.currentTime + .1;
         this.timer = setInterval(() => this.pump(), 90);
+        this.crowd = c.createGain(); this.crowd.gain.value = 0; const hum = c.createBufferSource(), f = c.createBiquadFilter(); hum.buffer = this.noise; hum.loop = true; f.type = 'bandpass'; f.frequency.value = 520; f.Q.value = .8; hum.connect(f); f.connect(this.crowd); this.crowd.connect(this.sfx); hum.start();
+        this.play(this.track, true);
     }
-    setVolumes(s, m) { this.sfxVol = s; this.musicVol = m; if (!this.ctx) return; this.sfx.gain.setTargetAtTime(s, this.ctx.currentTime, .02); this.music.gain.setTargetAtTime(m * .55, this.ctx.currentTime, .02); }
-    setTheme(t) { if (t === this.theme) return; this.theme = t; this.step = 0; if (this.ctx) this.next = Math.max(this.next, this.ctx.currentTime + .25); }
+    /** Fetch and decode once. A failure is remembered, and the synth goes on. */
+    get(name) {
+        if (this.buf[name] || !this.ctx) return Promise.resolve(this.buf[name]);
+        return (this.busy[name] ??= fetch(`audio/${name}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status)))).then((b) => new Promise((ok, no) => this.ctx.decodeAudioData(b, ok, no))).then((b) => (this.buf[name] = b)).catch(() => null));
+    }
+    /** Crossfade to a track: title, day, battle, boss, carnival or gala. Only the current one and the next are kept decoded. */
+    play(track, force) {
+        if (track === this.track && !force) return;
+        this.track = track; this.theme = { title: 'night', carnival: 'night', gala: 'night', day: 'day', battle: 'battle', boss: 'battle' }[track] || 'day';
+        if (!this.ctx) return;
+        const old = this.on; this.on = null;
+        if (old) { const t = this.ctx.currentTime; old.g.gain.cancelScheduledValues(t); old.g.gain.setTargetAtTime(0, t, .28); old.s.stop(t + 1.6); }
+        this.get('bgm-' + track).then((b) => {
+            if (!b || this.track !== track || this.on) return;
+            const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b;
+            if (LOOPS[track]) { s.loop = true; s.loopStart = PAD; s.loopEnd = PAD + LOOPS[track]; }
+            g.gain.setValueAtTime(.0001, c.currentTime); g.gain.setTargetAtTime(1.7, c.currentTime, .35); s.connect(g); g.connect(this.music); s.start(0, LOOPS[track] ? PAD : 0); this.on = { s, g, track };
+            for (const k of Object.keys(this.buf)) if (k.startsWith('bgm-') && k !== 'bgm-' + track && Object.keys(this.buf).filter((q) => q.startsWith('bgm-')).length > 3) { delete this.buf[k]; delete this.busy[k]; }
+        });
+    }
+    /** One of a girl's five lines: 0 her skill, 1 and 2 more Encores, 3 hurt, 4 joining. Nobody talks over anybody, except a skill. */
+    say(girl, line, sure) {
+        if (!this.ctx || this.ctx.state !== 'running' || this.voiceVol <= 0 || !VOICES[girl]) return;
+        const t = this.ctx.currentTime; if (!sure && t < this.talk) return;
+        const [at, len] = VOICES[girl][line]; this.talk = t + len + (sure ? 0 : 2.5);
+        this.get('v-' + girl).then((b) => { if (!b || this.ctx.currentTime - t > .6) return; this.spoke?.stop(); const s = this.spoke = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.talkOut); s.start(0, at, len); });
+    }
+    warm(girls) { for (const g of girls) if (g) this.get('v-' + g); }
+    /** The murmur of the midway: how many are there, and how happy they are. */
+    hum(n, mood) { if (this.crowd) this.crowd.gain.setTargetAtTime(n ? Math.min(.055, .012 + n * .0009) * (.6 + mood / 140) : 0, this.ctx.currentTime, .6); }
+    setVolumes(s, m, v = 0) { this.sfxVol = s; this.musicVol = m; this.voiceVol = v; if (!this.ctx) return; this.talkOut.gain.setTargetAtTime(v, this.ctx.currentTime, .02); this.sfx.gain.setTargetAtTime(s, this.ctx.currentTime, .02); this.music.gain.setTargetAtTime(m * .55, this.ctx.currentTime, .02); }
 
     voice(f, t, dur, type, vol, out, { to, attack = .006 } = {}) {
         const c = this.ctx, o = c.createOscillator(), g = c.createGain();
@@ -43,11 +78,13 @@ export class Audio {
         if (c.state !== 'running') return;
         if (this.next < c.currentTime) this.next = c.currentTime + .05;
         while (this.next < c.currentTime + .28) {
-            if (this.musicVol > 0) this.note(this.next);
+            if (this.musicVol > 0 && !this.on && !(this.busy['bgm-' + this.track] && !this.failed(this.track))) this.note(this.next);
             const T = this.theme === 'night' ? NIGHT : DAY, fast = this.theme === 'battle' ? 1.16 : 1;
             this.next += 60 / T.bpm / 2 / fast; this.step++;
         }
     }
+    /** Still coming? Then stay quiet for a moment instead of playing one bar of something else. */
+    failed(track) { const k = 'bgm-' + track; if (this.buf[k]) return false; this.since ??= {}; this.since[k] ??= this.ctx.currentTime; return this.ctx.currentTime - this.since[k] > 4; }
     note(t) {
         const night = this.theme === 'night', T = night ? NIGHT : DAY, per = T.beats * 2, i = this.step % (T.chords.length * per), bar = Math.floor(i / per), k = i % per, ch = T.chords[bar], out = [this.music, this.verb], turn = Math.floor(this.step / (T.chords.length * per)) % 3;
         if (night) {
@@ -77,13 +114,19 @@ export class Audio {
     onEvents(events) {
         for (const e of events) {
             const S = {
-                hit: () => this.can('hit', .045) && (this.tone(e.crit ? 330 : 240, .1, 'square', e.crit ? .1 : .055, 0, 90), this.air(.06, e.crit ? .3 : .16, 1500), e.crit && this.tone(1320, .12, 'triangle', .09, .02)),
-                ko: () => this.can('ko', .06) && (this.tone(560, .24, 'triangle', .17, 0, 120), e.big && (this.tone(110, .5, 'sine', .42, 0, 40), this.air(.45, .4, 500, .6, 120))),
+                hit: () => {
+                    if (!this.can('hit', .045)) return;
+                    const v = e.crit ? 1.7 : 1, W = { bella: () => { this.tone(520, .07, 'triangle', .1 * v, 0, 260); this.air(.05, .15 * v, 2100, 1.4); }, sylvie: () => { this.air(.05, .24 * v, 3200, 3); this.tone(300, .08, 'triangle', .1 * v, 0, 120); }, mimi: () => { this.tone(760, .16, 'sine', .07 * v, 0, 540); this.air(.04, .1 * v, 1500); }, cub: () => { this.air(.08, .22 * v, 700, 1.4, 300); this.tone(170, .1, 'sawtooth', .05 * v, 0, 80); }, pip: () => { this.tone(210, .09, 'sine', .22 * v, 0, 420); this.tone(620, .05, 'square', .03 * v); }, luna: () => this.tone(1180, .22, 'sine', .07 * v, 0, 1600), roxy: () => { this.air(.04, .2 * v, 4200, 2); this.tone(430, .06, 'square', .05 * v, 0, 250); }, choco: () => { this.air(.12, .14 * v, 1100, .8, 500); this.tone(330, .12, 'sine', .1 * v, 0, 210); } }[e.by];
+                    if (W) W(); else { this.tone(190, .12, 'triangle', .16, 0, 70); this.air(.07, .18, 900); }
+                    if (e.crit) this.tone(1320, .12, 'triangle', .09, .02);
+                },
+                ko: () => this.can('ko', .06) && (this.tone(560, .24, 'triangle', .17, 0, 120), e.side === 0 && this.say(e.kind, 3), e.big && (this.tone(110, .5, 'sine', .42, 0, 40), this.air(.45, .4, 500, .6, 120))),
                 shoot: () => this.can('shoot', .05) && (/arrow/.test(e.look) ? (this.air(.13, .32, 2600, 2.4, 900), this.tone(420, .06, 'triangle', .08, 0, 240)) : /card|hex|flame/.test(e.look) ? this.tone(980, .16, 'sine', .08, 0, 1560) : this.tone(420, .12, 'sine', .11, 0, 720)),
                 swing: () => this.can('swing', .07) && this.air(.09, .13, 900, 1.4, 1900),
                 heal: () => e.n && this.can('heal', .12) && this.chime([79, 84], .06, .09),
                 ready: () => this.can('ready', .1) && this.chime([84, 91], .07, .12),
-                ult: () => { if (!this.can('ult', .05)) return; const base = { bella: 72, mimi: 69, pip: 76, sylvie: 74, luna: 71, roxy: 67, choco: 79 }[e.kind] || 72; this.chime([base, base + 4, base + 7, base + 12], .055, .15); if (e.kind === 'bella') { this.tone(2100, .5, 'square', .05, 0, 2300); this.tone(2160, .5, 'square', .05, .02, 2360); } if (e.encore) this.chime([base + 12, base + 16, base + 19, base + 24], .06, .1, .5); },
+                ult: () => { if (!this.can('ult', .05)) return; const base = { bella: 72, mimi: 69, pip: 76, sylvie: 74, luna: 71, roxy: 67, choco: 79 }[e.kind] || 72; this.chime([base, base + 4, base + 7, base + 12], .055, .15); if (e.kind === 'bella') { this.tone(2100, .5, 'square', .05, 0, 2300); this.tone(2160, .5, 'square', .05, .02, 2360); } if (e.encore) { this.chime([base + 12, base + 16, base + 19, base + 24], .06, .1, .5); this.say(e.kind, e.n > 1 || e.dbl ? 1 + (Math.random() * 2 | 0) : 0, true); } if (e.n === 4) this.fanfare(); },
+                break: () => { this.air(.5, .5, 3000, .5, 300); this.tone(90, .6, 'sine', .55, 0, 36); this.chime([84, 88, 91, 96], .05, .16, .6); }, phase: () => { this.tone(70, .9, 'sawtooth', .14, 0, 40); this.chime([60, 63, 66, 69], .1, .14, .4); }, enter: () => { this.tone(60, 1.2, 'sawtooth', .2, 0, 34); this.air(.9, .4, 260, .6, 90); this.tone(98, .5, 'square', .09, .5, 92); }, tick: () => this.tone(e.n % 2 ? 1500 : 1200, .04, 'square', .07), strike12: () => { for (let i = 0; i < 3; i++) this.tone(196, 1.4, 'triangle', .3, i * .22, 190); }, sealed: () => this.tone(700, .5, 'sine', .14, 0, 180), freed: () => this.chime([76, 83], .06, .12), caught: () => this.chime([84, 88, 91, 96, 100], .05, .14), fled: () => this.tone(500, .4, 'triangle', .1, 0, 160), pair: () => 0,
                 card: () => this.chime(e.card === 'sun' ? [76, 83] : e.card === 'star' ? [88, 81, 76] : [71, 78, 83], .06, .12, .5, 'sine'),
                 die: () => { for (let i = 0; i < 5; i++) { this.tone(300 + 60 * i, .05, 'square', .06, i * .13); this.air(.04, .2, 1200, 2, 0, i * .13); } },
                 roll: () => { this.tone(120, .3, 'sine', .4, 0, 50); this.air(.25, .3, 700, .7); },
@@ -99,7 +142,7 @@ export class Audio {
                 'tip-up': () => this.can('tipup', .3) && this.tone(1200, .18, 'sine', .035, 0, 1600),
                 open: () => this.fanfare(), closed: () => this.chime([84, 79, 76, 72], .13, .13, .7, 'sine'),
                 upgrade: () => { for (let i = 0; i < 3; i++) this.air(.05, .4, 2200, 3, 0, i * .12); this.chime([72, 76, 79, 84, 88], .07, .13, .5); }, assign: () => this.chime(e.match ? [76, 83] : [72], .06, .13), squad: () => this.ui('click'),
-                draft: () => { this.air(.5, .14, 800, .7, 3600); this.chime([72, 74, 76, 79, 81, 84], .07, .1, .6, 'sine'); }, joined: () => this.fanfare(), starup: () => this.chime([79, 83, 86, 91, 95, 98], .07, .14, .8), copy: () => this.chime([76, 79, 83], .07, .13), keepsake: () => this.chime([84, 89], .07, .13), treat: () => this.chime([81, 85, 88], .06, .13),
+                draft: () => { this.air(.5, .14, 800, .7, 3600); this.chime([72, 74, 76, 79, 81, 84], .07, .1, .6, 'sine'); }, joined: () => { this.fanfare(); setTimeout(() => this.say(e.girl, 4, true), 900); }, starup: () => this.chime([79, 83, 86, 91, 95, 98], .07, .14, .8), copy: () => this.chime([76, 79, 83], .07, .13), keepsake: () => this.chime([84, 89], .07, .13), treat: () => this.chime([81, 85, 88], .06, .13),
             }[e.type];
             if (S && this.ctx?.state === 'running') S();
         }

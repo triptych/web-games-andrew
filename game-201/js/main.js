@@ -16,20 +16,20 @@ const FAST = DEBUG ? Math.max(1, Math.min(40, +(params.get('fast') || 1))) : 1;
 const $ = (id) => document.getElementById(id);
 
 const settings = loadSettings(), audio = new Audio(), canvas = $('view'), view = new View(canvas), input = new Input(canvas);
-let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), saveT = 0, bot = null, botN = 0;
+let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), saveT = 0, warmed = null, bot = null, botN = 0;
 const seen = {};
 $('enter').addEventListener('click', () => act({ t: 'hurry' }));
 
-audio.setVolumes(settings.sfx, settings.music); view.fx.calm = settings.calm;
+audio.setVolumes(settings.sfx, settings.music, settings.voice); view.fx.calm = settings.calm;
 const act = (c) => { const ok = simAct(G, c); return ok; };
-const ui = new UI({ act, audio, settings, view, go, skipFilm: () => closeFilm(), onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music); view.fx.calm = s.calm; } });
+const ui = new UI({ act, audio, settings, view, go, skipFilm: () => closeFilm(), onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.fx.calm = s.calm; } });
 const cloud = setupCloudSave({ game: 'game-201', keys: SAVE_KEY, version: VERSION, flush: save, summary: (s) => { const d = s?.data || s; return d?.day ? `Day ${d.day} · stage ${d.stage} · ${Object.keys(d.girls || {}).length} girls` : 'A carnival'; } });
 function save() { if (mode === 'play') return saveGame(G); return false; }
 
 // ------------------------------------------------------------------ title
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.init(), { capture: true });
 function toTitle() {
-    ui.closeAll(); ui.show(false); mode = 'title'; audio.setTheme('night');
+    ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title');
     const g = loadGame();
     $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls` : '';
     ui.open('title');
@@ -46,7 +46,7 @@ const film = new Trailer({ onEnd: () => closeFilm(), onFail: () => { const n = a
 function playFilm(then) { after = then; audio.setVolumes(0, 0); ui.open('trailer'); film.play(Math.max(settings.sfx, settings.music)); }
 function closeFilm() {
     if (!film.on) return;
-    film.stop(); audio.setVolumes(settings.sfx, settings.music); ui.close('trailer');
+    film.stop(); audio.setVolumes(settings.sfx, settings.music, settings.voice); ui.close('trailer');
     const n = after; after = null; if (n) n();
 }
 $('btn-film').hidden = !film.can;
@@ -122,14 +122,19 @@ function frame(now) {
         if (input.walk) view.night.pan(input.walk * dt * 900);
         if (view.fx.stop > 0 && FAST === 1) view.fx.stop -= dt;
         else {
-            acc += dt * FAST * (G.phase === 'battle' || G.phase === 'open' ? settings.speed : 1);
+            view.fx.slow = Math.max(0, view.fx.slow - dt); acc += dt * FAST * (view.fx.slow > 0 && FAST === 1 ? .28 : 1) * (G.phase === 'battle' || G.phase === 'open' ? settings.speed : 1);
             let n = 0;
             while (acc >= STEP && n++ < 12 * FAST) { if (bot && botN++ % 6 === 0) botAct(G, bot); step(G, STEP); acc -= STEP; if (ui.top()) break; }
         }
         saveT += dt; if (saveT > 12) { saveT = 0; save(); cloud.autosave(); }
     } else acc = 0;
     flush();
-    if (mode === 'play') { audio.setTheme(G.phase === 'battle' ? 'battle' : G.phase === 'night' || G.phase === 'open' ? 'night' : 'day'); ui.refresh(); }
+    if (mode === 'play') {
+        const B = G.battle, N = G.phase === 'open' && !ui.top() ? G.night.guests : [];
+        audio.play(B ? (B.units.some((u) => u.boss && u.hp > 0) ? 'boss' : 'battle') : G.phase === 'open' ? 'carnival' : G.phase === 'night' ? 'title' : 'day');
+        audio.hum(N.length, N.reduce((a, g) => a + g.mood, 0) / (N.length || 1)); if (B && B !== warmed) { warmed = B; audio.warm(G.squad); }
+        ui.refresh();
+    }
     view.frame(G, mode, dt, time);
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });

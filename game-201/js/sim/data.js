@@ -101,9 +101,9 @@ export const AREAS = [
 
 /** Prize Counter: tickets for a treat that lasts one battle. */
 export const TREATS = {
-    apple: { name: 'Caramel Apples', cost: 8, text: '+15% attack for the squad in the next battle.', icon: '🍎' },
-    lemon: { name: 'Fizzy Lemonade', cost: 8, text: 'Everyone starts the next battle with half a mana bar.', icon: '🍋' },
-    ribbon: { name: 'Lucky Ribbon', cost: 12, text: '+50% gold from the next battle you win.', icon: '🎀' },
+    apple: { name: 'Caramel Apples', cost: 8, text: '+15% attack for the squad in the next battle.', icon: 'apple' },
+    lemon: { name: 'Fizzy Lemonade', cost: 8, text: 'Everyone starts the next battle with half a mana bar.', icon: 'lemon' },
+    ribbon: { name: 'Lucky Ribbon', cost: 12, text: '+50% gold from the next battle you win.', icon: 'rosette' },
 };
 
 export const areaOf = (stage) => Math.floor((stage - 1) / 5) % AREAS.length;
