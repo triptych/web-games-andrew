@@ -8531,3 +8531,13 @@ For a single-file game, test its file URL directly as well as the launcher redir
 - **Print the ground under a deck.** Three decks hung in the air because the cliff began before the planks did. A list of heights every half metre showed it at once.
 - **Find z-fighting with geometry, not by eye.** Compare triangles that face the same way within 4 mm of one plane and measure the overlap. It lists places a still picture hides.
 - **`THREE.Color` holds linear values.** Writing `color.r * 255` into a canvas darkens it: write sRGB bytes.
+
+### Garden of Games 1.24: play every ride to its end
+
+- **Ask for the next frame first.** With `requestAnimationFrame` as the last line of the loop, one error in any room froze the whole garden. Asked for first, with the frame in a `try`, it costs one frame ([main.js](../../garden/js/main.js) `loop`).
+- **A swallowed failure in a test hides the worst bug.** A `.catch(() => {})` round the last wait of the train test hid the fact that nobody could get off.
+- **Slow test frames jump gaps that players fall into.** At 2 fps a step is long enough to clear a 10 cm hole in a floor. Step the controller at 1/60 s when you test a walk.
+- **Count time and not frames.** A counter that adds 1/60 a frame runs at a thirtieth of the speed on a slow machine.
+- **Flood fill a generated place.** Furniture had sealed one room in six in Gearfall, and no screenshot showed it ([gearfall-ways.mjs](../../garden/dev/gearfall-ways.mjs)).
+- **Warm the renderer before you count geometry.** Shapes are uploaded when first drawn, so whatever drifts into view looks like a leak.
+- **A place needs something to do and a way to find it.** Most areas scored 6 for that one reason. A short list to complete, with a clue for each entry, fixed more than new scenery did.
