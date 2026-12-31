@@ -1,0 +1,1 @@
+export const VERSION='0.1.0';export const STEP=1/120;export const LANE_HALF=5.7;export const SHOTS_PER_WALL=5;export const BALLS={classic:{radius:.55,mass:4,speed:1,color:0xe9f1ff},heavy:{radius:.69,mass:10,speed:.87,color:0xac7bea},blast:{radius:.56,mass:4.4,speed:.97,color:0xffa450},split:{radius:.53,mass:3.4,speed:1,color:0x62c6fa}};

@@ -1,0 +1,3 @@
+# Strikebreak — game 199
+
+A neon bowling lane meets Breakout. Clear stacked brick walls with five shots per level. Three.js renders the arena; cannon-es simulates balls, gravity and falling bricks. Four ball types: Classic, Crusher, Blast, Splitter. Aim, hook and power are adjustable. No build step; serve over HTTP. CDN dependencies require internet. Run npm test in this directory. Prototype: future work includes campaign, ball inventory, sound, accessibility and balancing. Browser smoke testing and launcher artwork remain outstanding.
