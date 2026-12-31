@@ -96,7 +96,7 @@ for i in range(round(CUTS[-1][2] * FPS)):
 
 # ---------------------------------------------------------------- picture
 inputs, graph = [], []
-ZOOM = {'play-battle': 1.32}         # the game's own picture is wide; the film goes in on the fighters
+ZOOM = {}                             # e.g. {'play-battle': 1.3} goes in closer on a shot; mind the words at the edges
 for i, (f, a, d) in enumerate(files):
     inputs += ['-ss', a, '-t', d, '-i', f]
     z = ZOOM.get(CUTS[i][0], 1)
