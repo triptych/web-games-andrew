@@ -4,7 +4,7 @@ import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, MASTER_COST, pairOf, fills 
 import { act, haggleCost, upgradeCost, draftCost, trainCost } from './game.js';
 import { COST, MAX_BOOTH, CRAFT } from '../config.js';
 import { TALENTS, PROPS, onSale, worn, gownCost, willTire } from './troupe.js';
-import { girlStats, window4, atTwelve } from './battle.js';
+import { girlStats, window4, atTwelve, cue } from './battle.js';
 import { ACT, starAt, shut, tonight } from './carnival.js';
 
 /** style: tap encores (hold them for a combo or a boss's wind-up; `mash` taps at once; without `tap` they go off by themselves) and tips; match booths to girls; run the carnival; spend */
@@ -40,13 +40,9 @@ export function botAct(G, bot) {
         if (!bot.tap || G.battle.mode !== 'fight') return;
         const B = G.battle, mine = B.units.filter((u) => u.side === 0 && !u.pet && u.hp > 0), up = mine.filter((u) => u.mana >= 100), boss = B.units.find((u) => u.boss && u.hp > 0);
         if (!up.length) return;
+        if (B.hard && !boss && !bot.mash) { const can = up.filter((q) => cue(B, q) !== 'hold'), u = can.find((q) => cue(B, q) === 'now') || can.find((q) => B.last && B.t - B.combo.t < 2.3 && pairOf(B.last, q.kind)) || can[0]; if (u) act(G, { t: 'encore', girl: u.kind }); return; }          // between bosses: does what the portraits say
         // play freely, in pairs where there is one, but save up when the boss is about to wind up
         const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, big = B.units.find((u) => u.elite && u.hp > 0 && u.tell > 0), blind = bot.blind && boss?.tell > 0, tell = blind || (boss && window4(boss) > 1) || (big && big.tell < (B.hard ? CRAFT.perfect - .1 : 1.6)), song = B.song && !(B.hush > 0), trap = !bot.blind && !bot.mash && boss && boss.tell > 0 && window4(boss) === 0, soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
-        if (!bot.mash && !bot.blind && !boss && B.hard) {                                         // the two questions of an ordinary fight: who first, and when
-            if (B.charm) { const right = up.find((u) => GIRLS[u.kind].does === B.charm.does); if (right) act(G, { t: 'encore', girl: right.kind }); if (right || B.charm.t > 1) return; }
-            if (big && !tell) return;
-            const E = !big && B.units.find((u) => u.elite && u.hp > 0 && !(u.broken > 0) && !(u.stun > 0)); if (E && up.length < 2 && E.sp < 1.5) return;
-        }
         const free = !boss && B.hard, go = bot.mash || free || tell || (song && !boss) || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak || (!bot.blind && boss?.mark && atTwelve(boss) && up.some((u) => u.id === boss.mark));
         if (trap && !(boss.mark && atTwelve(boss) && up.some((u) => u.id === boss.mark))) return;
         if (go && (bot.mash || B.t - B.combo.t > .3)) {

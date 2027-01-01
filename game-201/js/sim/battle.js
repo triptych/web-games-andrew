@@ -1,6 +1,6 @@
 // The day: an auto-battle on one lane. Pure. Units refer to each other by id, so a battle saves as plain data.
 
-import { LANE, ENCORE, BREAK, CRAFT, TWELVE, EARLY, GENTLE, KEEN } from '../config.js';
+import { tiredFoes, LANE, ENCORE, BREAK, CRAFT, TWELVE, EARLY, GENTLE, KEEN } from '../config.js';
 import { rnd, range, int, pick } from '../rng.js';
 import { extras, talent } from './troupe.js';
 import { GIRLS, MONS, waves, rulesOf, pairOf } from './data.js';
@@ -38,14 +38,14 @@ export function girlStats(G, id, slot = -1) {
 export function keen(G) { const s = G.stage, S = G.squad.filter(Boolean); if (G.story || s < KEEN.from || s > KEEN.to) return 1; const lv = S.reduce((a, g) => a + G.girls[g].lv, 0) / S.length; return Math.min(KEEN.cap, 1 + KEEN.per * Math.max(0, lv - s)); }
 
 export function startBattle(G) {
-    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, keen: keen(G), scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0, fool: { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 }, song: rulesOf(G.stage).includes('choir'), charm: null, hard: G.stage >= CRAFT.from };
+    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, weary: tiredFoes(G.lost), keen: keen(G), scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0, fool: { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 }, song: rulesOf(G.stage).includes('choir'), charm: null, hard: G.stage >= CRAFT.from };
     const fog = B.rules.includes('fog'), slow = B.rules.includes('frost') ? 1.2 : 1;
     G.squad.forEach((id, slot) => {
         if (!id) return;
         const d = GIRLS[id], s = girlStats(G, id, slot), [x, y] = SLOT[slot], tired = G.girls[id].tired;
         B.units.push({
             id: B.nid++, kind: id, side: 0, slot, x: x - 260, home: x, y, face: 1, hp: Math.round(s.max * (tired ? .85 : 1)), gown: G.girls[id].gown === 1, ...s, int: s.int * slow, manaGain: s.manaGain * (B.rules.includes('echo') ? 1.4 : 1) * (G.stage <= EARLY.until ? EARLY.fill : 1), range: fog && d.range > 200 ? d.range * .7 : d.range, spd: d.spd, shot: d.shot, star: G.girls[id].star,
-            mana: Math.max(G.treats.lemon ? 50 : 0, EARLY.mana[G.stage - 1] || 0), ready: 0, cd: range(G, .1, .5), shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'walk', pt: 0,
+            mana: Math.max(G.treats.lemon ? 50 : 0, B.hard && B.rules.includes('elite') ? (G.stage < 10 ? 15 : CRAFT.head) : 0, EARLY.mana[G.stage - 1] || 0), ready: 0, cd: range(G, .1, .5), shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'walk', pt: 0,
         });
     });
     if (B.rules.includes('cart')) { const max = Math.round(420 * foeAtk(G.stage) / BITE[Math.min(10, G.stage - 1)]); B.units.push({ id: B.nid++, kind: 'cart', pet: 1e6, cart: true, side: 0, slot: -1, x: 60, home: 240, y: .5, face: 1, hp: max, max, atk: 0, int: 9, crit: 0, guard: 1, range: 0, spd: 0, shot: null, mana: 0, manaGain: 0, cd: 9, shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'idle', pt: 0 }); }
@@ -64,13 +64,13 @@ function spawnWave(G) {
     // one of them has a bubble charm: it shelters them all until the right girl's Encore pops it
     if (B.hard && !B.song && B.stage % 5 && B.wave % 2 && B.wave < B.list.length - 1) {
         const mine = alive(B, 0).filter((u) => u.slot >= 0), F = alive(B, 1).filter((f) => !f.thief && f.x > 300), f = F.length && pick(G, F), g = mine.sort((a, b) => a.mana - b.mana)[0];                    // always the one who is furthest from ready: that is the question
-        if (f && g) { B.charm = { by: f.id, does: GIRLS[g.kind].does, t: CRAFT.charm }; for (const u of mine) if (GIRLS[u.kind].does === B.charm.does) u.mana = Math.min(ENCORE.max, u.mana + CRAFT.keen); say(G, 'charm', f, { does: B.charm.does }); }
+        if (f && g) { B.charm = { by: f.id, does: GIRLS[g.kind].does, t: CRAFT.charm }; for (const u of mine) if (GIRLS[u.kind].does === B.charm.does) u.mana = Math.min(ENCORE.max, u.mana + CRAFT.keen); say(G, 'charm', f, { does: B.charm.does }); for (const k in B.want) if (GIRLS[k].does !== B.charm.does) delete B.want[k]; }          // nobody's Encore is fed to it unasked: her bar stays full
     }
     if (G.treats.pie) { const s = B.units.find((u) => u.side === 0 && !u.pet && u.hp > 0); for (const f of alive(B, 1)) { f.slow = 4; if (s) hurt(G, s, f, .8, { fx: 'club' }); } }
     G.events.push({ type: 'wave', n: B.wave + 1, of: B.list.length, boss: !!MONS[list[0][0]].boss, kind: list[0][0], elite: !!list[0][1], name: MONS[list[0][0]].name });
 }
 function addFoe(G, kind, x, y, elite) {
-    const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? (B.hard ? CRAFT.big : 3) : 1) * (B.soft ? GENTLE.hp : 1) * (B.hard && B.stage % 5 ? CRAFT.tough : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1) * (B.soft ? GENTLE.atk : 1) * (B.keen || 1) * (B.hard && B.stage % 5 ? CRAFT.bite : 1);
+    const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? (B.hard ? CRAFT.big : 3) : 1) * (B.soft ? GENTLE.hp : 1) * B.weary * (B.hard && B.stage % 5 && !G.auto ? CRAFT.tough : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1) * (B.soft ? GENTLE.atk : 1) * B.weary * (B.keen || 1) * (B.hard && B.stage % 5 && !G.auto ? CRAFT.bite : 1);
     const max = Math.round(d.hp * h);
     const u = {
         id: B.nid++, kind, side: 1, slot: -1, x, y, face: -1, hp: max, max, atk: d.atk * a, int: d.int * (B.rules.includes('frost') ? 1.2 : 1), crit: .05, guard: 1, range: d.range * (elite ? 1.2 : 1) * (d.range > 200 && B.rules.includes('fog') ? .7 : 1), spd: d.spd, shot: d.shot || null,
@@ -94,15 +94,22 @@ export function cue(B, u) {
     if (!B.hard) return B.units.some((q) => q.elite && q.hp > 0 && q.tell > 0) ? 'now' : '';
     if (B.charm) return GIRLS[u.kind].does === B.charm.does ? 'now' : 'hold';
     const f = B.units.find((q) => q.elite && q.hp > 0 && q.tell > 0);
-    return f ? (f.tell <= CRAFT.perfect ? 'now' : 'hold') : '';
+    if (f) return f.tell <= CRAFT.perfect ? 'now' : 'hold';
+    // he is about to: the last full bar is kept back for him
+    return soonBig(B) && B.units.filter((q) => !q.side && q.slot >= 0 && q.hp > 0 && q.mana >= 100).length < 2 ? 'hold' : '';
 }
+/** A Big one on his feet who will wind up within a few seconds. */
+const soonBig = (B) => B.hard && B.units.some((q) => q.elite && q.hp > 0 && !(q.broken > 0) && !(q.stun > 0) && !(q.tell > 0) && q.sp < CRAFT.warn);
 export const safe4 = (f, u) => f.tell > 0 && !f.feint && atTwelve(f) && (f.mark ? f.mark === u.id : !(f.tricks?.includes('bluff') && f.turn > 1));
 /** And the same for the plate, in words. */
 function craftOf(B) {
     const c = B.charm, f = B.units.find((q) => q.elite && q.hp > 0 && q.tell > 0);
     if (c) { const N = B.units.filter((q) => !q.side && q.slot >= 0 && q.hp > 0 && GIRLS[q.kind].does === c.does).sort((a, b) => b.mana - a.mana), n = N[0] && GIRLS[N[0].kind].name; return n ? (N[0].mana >= 100 ? ['now', `A bubble! ${n} pops it!`] : ['want', `A bubble! Wait for ${n}…`]) : ['wait', '']; }
+    const ready = B.units.some((q) => !q.side && q.slot >= 0 && q.hp > 0 && q.mana >= 100 && !(q.stun > 0));
+    if (f && !ready) return ['wait', 'Nobody is ready. Brace!'];
     if (f) return !B.hard ? ['now', 'Big move coming: Encore now!'] : f.tell <= CRAFT.perfect ? ['now', 'NOW! Encore!'] : ['wait', 'Wait for the gold ring…'];
-    return B.units.some((q) => q.elite && q.broken > 0 && q.hp > 0) ? ['done', 'He is down! Double damage!'] : ['wait', ''];
+    if (B.units.some((q) => q.elite && q.broken > 0 && q.hp > 0)) return ['done', 'He is down! Double damage!'];
+    return soonBig(B) ? ['wait', ready ? 'Get ready… keep one Encore!' : 'Get ready…'] : ['wait', ''];
 }
 /** What the boss asks of the player, in one place: the plate, its colour and the tests all follow this. */
 export function orderOf(B) {
@@ -326,6 +333,7 @@ export function encore(G, kind) {
     if (!u || u.mana < 100 || G.battle.want[kind]) return false;
     if (['march', 'enter'].includes(G.battle.mode) || (G.battle.mode === 'fight' && u.stun > 0)) { G.battle.want[kind] = true; say(G, 'queued', u); return true; }
     if (G.battle.mode !== 'fight') return false;
+    if (G.battle.charm && GIRLS[kind].does !== G.battle.charm.does && G.battle.charm.t > CRAFT.charm - .7) return false;          // a tap already on its way as the bubble appeared does not count
     cast(G, u, true);
     return true;
 }
@@ -367,10 +375,10 @@ function queued(G, q) {
         if (u.mark) { const a = byId(B, u.mark); u.mark = 0; if (a && !a.sealed) {
             heal(G, u, u.max * BREAK.laugh * Math.min(1, a.mana / 100)); B.fool.emptied++; say(G, 'emptied', a, { n: a.mana }); a.mana = u.kind === 'boss-duke' ? 0 : a.mana / 2;
         } }
-        if (u.elite) { const far = B.hard && d.range > 200, L = alive(B, 0).filter((a) => a.slot >= 0), X = far && L.length ? Math.max(...L.map((a) => a.x)) : u.x;          // one who shoots throws it at the front line
-            for (const a of alive(B, 0)) if (Math.abs(a.x - X) < 260) hurt(G, u, a, B.stage === 4 ? 3.4 : B.stage < 10 ? 2.2 : CRAFT.slam, { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: far ? X : u.x - 60, y: u.y, kind: u.kind }); return; }
+        if (u.elite) { if (B.hard) B.fool.big = (B.fool.big || 0) + 1; const far = B.hard && d.range > 200, L = alive(B, 0).filter((a) => a.slot >= 0), X = far && L.length ? Math.max(...L.map((a) => a.x)) : u.x;          // one who shoots throws it at the front line
+            for (const a of alive(B, 0)) if (Math.abs(a.x - X) < 260) hurt(G, u, a, B.stage === 4 ? 3.4 : B.stage < 10 ? 2.2 : CRAFT.slam * (G.auto ? .4 : 1), { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: far ? X : u.x - 60, y: u.y, kind: u.kind }); return; }
         if (d.boss) B.fool.slam++;
-        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? BREAK.sweep * (fed ? 1.9 : 1) : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
+        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? BREAK.sweep * (fed ? BREAK.fed : 1) : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
         if (d.adds && alive(B, 1).length < 4) for (let i = 0; i < (d.sweep ? 1 : 2); i++) addFoe(G, d.adds, u.x + 60 + i * 50, .2 + .6 * i, false);
         G.events.push({ type: 'slam', x: u.x - 100, y: u.y, kind: u.kind });
     }

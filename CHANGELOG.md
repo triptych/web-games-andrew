@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.16.0: fair warning. Seventh round of the critic (8.9 out of 10).
+  - **The bubble never drinks an Encore you could not have saved**: one asked for between waves, or tapped as the bubble appears, stays on her bar.
+  - **A warning before the Big one**: "Get ready… keep one Encore!" a few seconds ahead, and the last full bar says READY. The plate no longer shouts NOW! at a squad with nothing left. After a loss Bella says how often his slam landed.
+  - **Doing what the portraits say pays**: about 20 points more wins in ordinary fights than tapping at once.
+  - **Stage 19** starts with bars partly filled, so its first Big one can be answered.
+  - **Nobody is stuck for ever**: foes who beat you twice running get a little more tired each time. Auto Encores face gentler Big ones.
+  - **Small screens**: the Encore banner sits below the plate, Bella's tip stands in the corner sideways, the Squad page shows all nine girls sideways, and nobody hides anybody on the title.
+  - **Fixed**: tonight's card steps aside while a new lantern string lights up.
+
 - **Twilight Midway** (game-201) v1.15.0: when, and who first. Ordinary fights ask questions too. Sixth round of the critic (8.9 out of 10).
   - **When?** From stage 6 the big one in every stage shrugs off an Encore that comes too soon. Play it while the ring round his feet is gold and he falls over, takes double damage, stuns his friends and fills the squad's bars. Big ones who shoot wind up too, and no longer shake out mana.
   - **Who first?** In the middle waves somebody may hold a bubble charm. It shelters the whole wave and drinks every Encore but one kind: the girl with the pink frame pops it and stuns them all.

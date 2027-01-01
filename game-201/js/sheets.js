@@ -17,6 +17,7 @@ function lesson(r) {
     if (f.clang) return `Nobody is hurt, only grumpy. ${n(f.clang, 'One Encore', '# Encores')} hit a shut guard. Wait for the hand to pass twelve: the portraits say NOW!`;
     if (f.shelter > 1) return `Nobody is hurt, only grumpy. The bubble drank ${f.shelter} Encores. Play the girl with the pink frame first: the others can wait for the pop.`;
     if (f.soon > 1) return `Nobody is hurt, only grumpy. ${n(f.soon, 'One Encore', '# Encores')} came too soon. Wait until the big one's ring turns gold, and he falls over.`;
+    if (f.big > 1) return `Nobody is hurt, only grumpy. The big one's slam landed ${f.big === 2 ? 'twice' : f.big + ' times'}. Keep one Encore back for him, and play it when his ring turns gold.`;
     if (r.foe && f.slam > 2) return `Nobody is hurt, only grumpy. His big move landed ${f.slam} times. Save your Encores until he winds up, and break him.`;
     return 'Nobody is hurt, only grumpy. Morale, a treat, a talent or a rehearsal will help. The stage will wait.';
 }
@@ -114,7 +115,7 @@ export const Sheets = {
         const mvp = best[0], bar = (o, k, cls) => `<i class="${cls}" style="--v:${(o?.[k] || 0) / Math.max(1, ...Object.values(o || { a: 1 }))}"></i>`;
         const why = mvp && (r.healed?.[mvp] > r.hurt[mvp] ? 'kept everyone on their feet' : r.took?.[mvp] >= Math.max(...Object.values(r.took || {})) && G.squad.indexOf(mvp) < 2 ? 'stood in front of everything' : 'stole the show');
         $('result-body').innerHTML = `<h2 class="banner">${r.won ? (r.boss ? ic('crown') + ' Boss beaten!' : ic('popper') + ' Stage cleared!') : 'Knocked off the road'}</h2>
-            <p>${r.won ? `Stage ${r.stage} is safe. ${r.boss && r.stage < STAGES ? 'A new land lies ahead.' : 'The lamps are being lit.'}` : lesson(r)}</p>
+            <p>${r.won ? `Stage ${r.stage} is safe. ${r.boss && r.stage < STAGES ? 'A new land lies ahead.' : 'The lamps are being lit.'}` : lesson(r)}${!r.won && r.tired ? ' <b>They are getting tired too:</b> next time will be a little easier.' : ''}</p>
             <div class="loot">${loot.map(([n, v], i) => `<span style="--d:${i * .16}s">${ic(n)} +<b data-count="${v}">${v}</b></span>`).join('')}</div>${r.cart ? '<p>The candy cart made it through: 5 tickets and 3 materials more.</p>' : ''}${r.prop ? `<p class="found">${ic(PROPS[r.prop].icon)} <b>${PROPS[r.prop].name}</b> was in the boss's pocket: ${statText(PROPS[r.prop].st)}. Give it to someone in Squad.</p>` : ''}
             ${G.offer ? `<div id="relics"><h3>A relic of the road: choose one</h3><div class="treats">${G.offer.map((k) => `<button class="opt" ${cmd({ t: 'relic', id: k })}>${ic(RELICS[k].icon)}<b>${RELICS[k].name}</b><span>${RELICS[k].text}, for good</span></button>`).join('')}</div></div>` : ''}
             ${this.held.length ? `<p class="news">${this.held.map((t) => `<span class="tag">${t}</span>`).join(' ')}</p>` : ''}

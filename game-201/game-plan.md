@@ -90,6 +90,18 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.16.0 (2027-01-01)
+
+Seventh round of the critic (8.9 out of 10).
+
+- **The bubble never drinks an Encore you could not have saved**: one asked for between waves, or tapped as the bubble appears, stays on her bar.
+- **A warning before the Big one**: "Get ready… keep one Encore!" a few seconds ahead, and the last full bar says READY. The plate no longer shouts NOW! at a squad with nothing left. After a loss Bella says how often his slam landed.
+- **Doing what the portraits say pays**: about 20 points more wins in ordinary fights than tapping at once.
+- **Stage 19** starts with bars partly filled, so its first Big one can be answered.
+- **Nobody is stuck for ever**: foes who beat you twice running get a little more tired each time. Auto Encores face gentler Big ones.
+- **Small screens**: the Encore banner sits below the plate, Bella's tip stands in the corner sideways, the Squad page shows all nine girls sideways, and nobody hides anybody on the title.
+- **Fixed**: tonight's card steps aside while a new lantern string lights up.
+
 ### v1.15.0 (2027-01-01)
 
 Sixth round of the critic (8.9 out of 10).

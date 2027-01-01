@@ -333,7 +333,7 @@ export class BattleView {
     cutIn(ctx, dt, { W, H, top, bottom }) {
         const c = this.cut, im = img('por-' + c.kind);
         c.t += dt; if (c.t > 1.05) { this.cut = null; return; }
-        const k = Math.min(1, c.t / .16) * Math.min(1, (1.05 - c.t) / .2), h = Math.min(W < H ? 116 : 84, (H - top - bottom) * (W < H ? .24 : .17)), y = W < H ? top + 6 : H - bottom - h - 10, slide = (1 - k) * -W * .5;
+        const k = Math.min(1, c.t / .16) * Math.min(1, (1.05 - c.t) / .2), h = Math.min(W < H ? 116 : 84, (H - top - bottom) * (W < H ? .24 : .17)), y = W < H ? top + (document.body.classList.contains('bossy') ? 6 : 52) : H - bottom - h - 10, slide = (1 - k) * -W * .5;
         ctx.save(); ctx.globalAlpha = k; ctx.translate(slide, y); ctx.transform(1, 0, -.18, 1, 0, 0);
         const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, GIRLS[c.kind].color); g.addColorStop(.6, 'rgba(60,20,70,.85)'); g.addColorStop(1, 'rgba(60,20,70,0)');
         ctx.fillStyle = g; ctx.fillRect(-40, 0, W + 80, h); ctx.fillStyle = '#ffe28a'; ctx.fillRect(-40, 0, W + 80, 4); ctx.fillRect(-40, h - 4, W + 80, 4);

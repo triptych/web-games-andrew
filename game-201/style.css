@@ -322,3 +322,9 @@ td:first-child { color: var(--wine); font-weight: 600; white-space: nowrap; padd
     #roster .form { grid-template-columns: repeat(4, 1fr); gap: 6px; } #roster .form .slot { aspect-ratio: 1.9; } #roster .form .slot > img { height: 100%; object-position: 50% 30%; } #roster .form .lab { font-size: 12px; } #roster .form + .dim { display: none; }
     #roster .girls { grid-template-columns: repeat(9, 1fr); gap: 4px; }
 }
+.hanging.night #camp { visibility: hidden; }
+@media (max-height: 480px) {
+    .title-in { grid-template-columns: 1fr 1fr; column-gap: 12px; align-items: center; } .title-in > * { grid-column: 1 / -1; } #title #btn-gates { grid-column: 1; justify-self: end; margin-top: 4px; } #title #btn-story { grid-column: 2; justify-self: start; margin: 4px 0 0; }
+    .fight #coach { top: auto; bottom: calc(8px + var(--safe-b)) !important; left: calc(8px + var(--safe-l)); transform: none; width: 190px; align-items: flex-start; } .fight #coach > img { display: none; } .fight #coach p { font-size: 12.5px; line-height: 1.2; padding-left: 4px; }
+    #roster .tabs { padding-block: 4px; } #roster .tabs h2 { font-size: 20px; } #roster .form .slot { aspect-ratio: 2.3; } #roster .form ~ p:has(.tagchip) { white-space: nowrap; overflow: hidden; margin: 4px 0; } #roster .girls { margin: 4px 0; } #roster .gc { aspect-ratio: 1; }
+}

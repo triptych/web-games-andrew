@@ -102,6 +102,7 @@ export class UI {
 
     // ------------------------------------------------------------------ the frame round the picture
     measure() {
+        document.body.classList.toggle('hanging', !!this.view.night.hang);
         const vis = !$('hud').hidden, hud = $('hud').getBoundingClientRect(), deck = $('deck').getBoundingClientRect();
         this.view.top = vis ? (!$('boss').hidden ? $('boss').getBoundingClientRect().bottom : hud.bottom) : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
         $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
@@ -221,7 +222,7 @@ export class UI {
         if (G.phase === 'open') { this.openAt ??= performance.now(); if (performance.now() - this.openAt > 7000) t = ''; } else this.openAt = null;
         if (G.phase === 'battle' && G.stage <= 4 && G.encores && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big one is winding up! Any Encore stops him.';
         if (G.phase === 'battle' && G.battle.charm && (G.tally.pop || 0) + (G.battle.pops || 0) < 2) t = 'That bubble shelters them all, and it drinks any other Encore. The girl with the pink frame pops it.';
-        else if (G.phase === 'battle' && G.battle.hard && (G.tally.floor || 0) + (G.battle.perfect || 0) < 2 && !G.battle.units.some((u) => u.boss) && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big ones out here are stubborn! Wait until his ring turns gold, then play an Encore.';
+        else if (G.phase === 'battle' && G.battle.hard && (G.tally.floor || 0) + (G.battle.perfect || 0) < 2 && !G.battle.units.some((u) => u.boss) && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'Always keep one Encore for the big one! Wait until his ring turns gold, then play it.';
         if (this.hint) t = this.hint.text; else if (G.story) t = '';                  // nobody needs telling what to press
         this.tip = t;
         $('coach').hidden = !t || this.settings.hush === t; if (t) $('coach-text').textContent = t;

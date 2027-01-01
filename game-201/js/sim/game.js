@@ -1,7 +1,7 @@
 // The whole game as plain data. act() takes a command (from the screens, the bot or a test), step() runs time.
 // Pure: no DOM, no renderer, no Math.random, no clock.
 
-import { HAGGLE, COST, DUPES, MAX_BOOTH, MAX_STAR, STAGES } from '../config.js';
+import { tiredFoes, HAGGLE, COST, DUPES, MAX_BOOTH, MAX_STAR, STAGES } from '../config.js';
 import { rnd } from '../rng.js';
 import { garland, GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS, treatCost, eventFor, EVENTS, MASTERY, MASTER_COST, SECOND, GUEST_JOBS, guestFor, plots } from './data.js';
 import { TALENTS, PROPS, RELICS, TASKS, onSale, tasksFor, bondRank, gownCost, willTire } from './troupe.js';
@@ -46,7 +46,8 @@ function giveXp(G, id, n) {
 function finish(G) {
     const B = G.battle, won = B.mode === 'won', s = B.stage, first = won && s > G.best, boss = s % 5 === 0;
     if (B.pops) note(G, 'pop', B.pops); if (B.perfect) note(G, 'floor', B.perfect);
-    const r = { won, stage: s, first, boss, gold: 0, tickets: 0, star: 0, cloth: 0, xp: 0, hurt: { ...B.hurt }, took: { ...B.took }, healed: { ...B.healed }, combo: B.best, breaks: B.breaks, fool: { ...B.fool }, foe: B.units.find((u) => u.boss)?.kind || null, up: [] };
+    G.lost = won ? 0 : (G.lost || 0) + 1;
+    const r = { won, stage: s, tired: tiredFoes(G.lost) < 1, first, boss, gold: 0, tickets: 0, star: 0, cloth: 0, xp: 0, hurt: { ...B.hurt }, took: { ...B.took }, healed: { ...B.healed }, combo: B.best, breaks: B.breaks, fool: { ...B.fool }, foe: B.units.find((u) => u.boss)?.kind || null, up: [] };
     if (won && B.rules.includes('cart') && B.units.some((u) => u.cart && u.hp > 0)) r.cart = true;
     r.gold = Math.round(((won ? 45 + 13 * s : 14 + 4 * s) + B.gold) * (won && G.treats.ribbon ? 1.5 : 1));
     r.tickets = won ? 3 + (boss ? 5 : 0) : 1;
@@ -272,6 +273,7 @@ export function deserialize(d) {
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
     for (const b of BOOTH_IDS) { G.booths[b] ??= 1; G.assign[b] ??= null; }                 // booths that came with later versions
     if (G.battle) G.battle.fool ??= { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 };
+    if (G.battle) G.battle.weary ??= 1;
     G.lights ??= 0; G.haggled ??= 0; G.guest ??= null; G.job ??= null; G.story ??= false; G.master ??= {}; G.who ??= null; if (G.night?.act && !G.night.act.kind) G.night.act = null; if (G.night) G.night.left ??= 0;
     if (G.show && EVENTS[G.show]?.who !== undefined) G.who ??= Object.keys(G.girls)[0];
     G.pairs ??= {}; G.finales ??= 0; G.auto ??= false;                       // saves from before 1.3
