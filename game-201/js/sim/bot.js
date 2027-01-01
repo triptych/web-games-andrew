@@ -4,7 +4,7 @@ import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, MASTER_COST, pairOf, fills 
 import { act, haggleCost, upgradeCost, draftCost, trainCost } from './game.js';
 import { COST, MAX_BOOTH } from '../config.js';
 import { TALENTS, PROPS, onSale, worn, gownCost, willTire } from './troupe.js';
-import { girlStats, window4 } from './battle.js';
+import { girlStats, window4, atTwelve } from './battle.js';
 import { ACT, starAt, shut, tonight } from './carnival.js';
 
 /** style: tap encores (hold them for a combo or a boss's wind-up; `mash` taps at once; without `tap` they go off by themselves) and tips; match booths to girls; run the carnival; spend */
@@ -42,8 +42,8 @@ export function botAct(G, bot) {
         if (!up.length) return;
         // play freely, in pairs where there is one, but save up when the boss is about to wind up
         const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, big = B.units.find((u) => u.elite && u.hp > 0 && u.tell > 0), blind = bot.blind && boss?.tell > 0, tell = blind || (boss && window4(boss) > 1) || (big && big.tell < 1.6), song = B.song && !(B.hush > 0), trap = !bot.blind && !bot.mash && boss && boss.tell > 0 && window4(boss) === 0, soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
-        const go = bot.mash || tell || (song && !boss) || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak || (!bot.blind && boss?.mark && up.some((u) => u.id === boss.mark));
-        if (trap && !(boss.mark && up.some((u) => u.id === boss.mark))) return;
+        const go = bot.mash || tell || (song && !boss) || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak || (!bot.blind && boss?.mark && atTwelve(boss) && up.some((u) => u.id === boss.mark));
+        if (trap && !(boss.mark && atTwelve(boss) && up.some((u) => u.id === boss.mark))) return;
         if (go && (bot.mash || B.t - B.combo.t > .3)) {
             const first = (!bot.blind && !bot.mash && boss?.mark && up.find((u) => u.id === boss.mark)) || up.find((u) => pairOf(u.kind, up.find((q) => q !== u)?.kind)) || up[0], follow = chain && B.last && up.find((u) => pairOf(B.last, u.kind));
             act(G, { t: 'encore', girl: (follow || first).kind });
@@ -72,6 +72,7 @@ export function botAct(G, bot) {
             const star = G.squad.find((g) => g && G.girls[g].star > 2 && !G.girls[g].gown) || Object.keys(G.girls).find((g) => G.girls[g].star > 2 && !G.girls[g].gown);
             if (star && G.gold >= gownCost(G) && act(G, { t: 'gown', girl: star })) return;
             for (const b of BOOTH_IDS) if (G.booths[b] >= MAX_BOOTH && !G.master[b] && G.gold > MASTER_COST.gold + 800 && act(G, { t: 'master', booth: b })) return;
+            if (G.phase === 'night' && act(G, { t: 'garland' })) return;
             const low = G.squad.filter(Boolean).map((g) => [g, trainCost(G, g)]).filter(([, k]) => k && k <= G.gold).sort((a, b) => a[1] - b[1])[0];
             if (low) { act(G, { t: 'train', girl: low[0] }); return; }
             if (need && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }

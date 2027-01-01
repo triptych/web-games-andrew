@@ -81,8 +81,29 @@ function addFoe(G, kind, x, y, elite) {
 const TRICK = { 'boss-toad': 'bluff', 'boss-clock': 'twelve', 'boss-duke': 'greed' };
 function tricksOf(kind, stage) { const T = TRICK[kind] ? [TRICK[kind]] : [], K = Object.values(TRICK).filter((k) => !T.includes(k)); if (stage > 20) T.push(K[(stage / 5 | 0) % K.length]); return T; }
 /** Is this the moment? Five for a real wind-up, nothing for a bluff or while the Duke has his eye on a full bar that is still there, and Clockwork's guard only opens at twelve. */
+/** Inside one of the two openings as the hand passes twelve. A boss without a clock is always open. */
+export const atTwelve = (f) => { if (!f.tricks?.includes('twelve')) return true; const t = TWELVE.tell - f.tell; return TWELVE.open.some(([a, b]) => t >= a && t <= b); };
+/** Would her Encore be right at this moment of his wind-up? False too while nobody could know, because he may be bluffing. */
+export const safe4 = (f, u) => f.tell > 0 && !f.feint && atTwelve(f) && (f.mark ? f.mark === u.id : !(f.tricks?.includes('bluff') && f.turn > 1));
+/** What the boss asks of the player, in one place: the plate, its colour and the tests all follow this. */
+export function orderOf(B) {
+    const S = B.units.filter((u) => u.boss && u.hp > 0), f = S.find((q) => q.tell > 0), clock = S.find((q) => q.clock > 0);
+    if (S.some((q) => q.broken > 0)) return ['done', 'BROKEN! Double damage: Encore!'];
+    if (f?.mark) {
+        const u = B.units.find((q) => q.id === f.mark), n = GIRLS[u?.kind]?.name || 'someone', full = u?.mana >= 100, clk = f.tricks.includes('twelve'), on = atTwelve(f);
+        if (!clk) return ['want', full ? `He wants ${n}'s mana. Play her first!` : `He wants ${n}'s mana. Hold on, or play a pair!`];
+        return on ? ['now', full ? `TWELVE! ${n} now!` : 'TWELVE! A pair move now!'] : ['want', full ? `He wants ${n}. Play her AT twelve!` : `He wants ${n}. Wait for twelve…`];
+    }
+    if (f?.tricks?.includes('bluff') && f.turn > 1) return ['ask', f.tricks.includes('twelve') ? 'Lantern lit? Then wait for twelve!' : 'Does he mean it? Look at his lantern!'];
+    if (f?.tricks?.includes('twelve')) return atTwelve(f) ? ['now', 'TWELVE! Encore now!'] : ['wait', 'Not yet. Wait for the hand to pass twelve…'];
+    if (f) return ['now', 'Big move coming: Encore now!'];
+    if (clock) return ['now', `The clock strikes in ${Math.ceil(clock.clock)}: break him!`];
+    if (S.some((q) => q.sp < 3.5 && !(q.stun > 0))) return ['wait', 'Get ready…'];
+    return S.some((q) => q.seal) ? ['want', "He has someone's mana. Break him!"] : ['wait', ''];
+}
+
 export function window4(f) {
-    if (f.tell > 0) { if (f.feint || f.mark) return 0; if (f.tricks?.includes('twelve')) { const t = TWELVE.tell - f.tell; return TWELVE.open.some(([a, b]) => t >= a && t <= b) ? BREAK.window : 0; } return BREAK.window; }
+    if (f.tell > 0) { if (f.feint || f.mark) return 0; return atTwelve(f) ? BREAK.window : 0; }
     return f.clock > 0 ? BREAK.window : 1;
 }
 
@@ -343,13 +364,14 @@ function steal(G, u) {
 function windUp(G, u) {
     const B = G.battle, d = MONS[u.kind], has = (k) => u.tricks?.includes(k);
     if (u.clock > 0) { u.sp = 2; return; }
+    if (B.units.some((q) => q !== u && q.boss && q.hp > 0 && q.tell > 0)) { u.sp = 1; return; }          // two kings take turns: one question at a time
     if (u.elite && !alive(B, 0).some((a) => Math.abs(a.x - u.x) < 300)) { u.sp = 1; return; }          // nobody near enough to scare
     { const near = alive(B, 0).filter((a) => !a.pet && !(a.dove > 0)).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0]; if (near) u.face = Math.sign(near.x - u.x) || u.face; }          // he looks at the squad when he means to hit it
     u.sp = d.special || 8; u.turn = (u.turn || 0) + 1;
     u.feint = has('bluff') && u.turn > 1 && !u.last && (u.turn === 2 || rnd(G) < .5); u.last = u.feint;
     const t = has('twelve') ? TWELVE.tell : BREAK.tell;
-    if (has('greed')) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed && q.mana > 25).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
-    u.tell = t; B.queue.push({ t, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, t + .4); pose(u, 'hit', t + .2); say(G, 'telegraph', u, { feint: u.feint });
+    if (has('greed') && !u.feint) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed && q.mana > 25).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
+    u.tell = t; B.queue.push({ t, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, t + .4); pose(u, 'hit', t + .2); say(G, 'telegraph', u, { feint: u.feint, clock: has('twelve') });
 }
 
 export function stepBattle(G, dt) {
@@ -415,7 +437,7 @@ export function stepBattle(G, dt) {
         if (u.dove > 0) u.dove -= dt;
         if (u.tell > 0 && u.tricks?.includes('twelve')) { const on = window4(u) > 1; if (on && !u.rang) say(G, 'twelve', u); u.rang = on; }
         if (u.pet) { u.pet -= dt; if (u.pet <= 0) { u.hp = 0; say(G, 'poof', u); continue; } }
-        if (u.cart) continue;
+        if (u.cart) { const S = B.units.filter((q) => q.slot >= 0 && q.hp > 0 && !(q.dove > 0)); if (S.length) u.x += clamp(Math.max(60, Math.min(...S.map((q) => q.x)) - 110) - u.x, -90 * dt, 90 * dt); continue; }          // it rolls along behind the back row
         if (u.thief) {                                                                         // he only wants to get away with it
             u.thief -= dt; u.face = Math.sin(u.thief * 2) > 0 ? 1 : -1; if (u.pt <= 0) pose(u, 'idle', .1);
             if (u.thief <= 0) { u.hp = 0; u.fled = true; say(G, 'fled', u); }

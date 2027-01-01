@@ -147,7 +147,7 @@ td:first-child { color: var(--wine); font-weight: 600; white-space: nowrap; padd
 #logo { width: min(470px, 86vw, 56vh); filter: drop-shadow(0 6px 14px rgba(20, 0, 40, .6)); animation: sway 5s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotate(-.9deg) translateY(-3px); } to { transform: rotate(.9deg) translateY(3px); } }
 #btn-gates { margin-top: 18px; box-shadow: 0 4px 0 var(--plum), 0 0 34px rgba(255, 190, 70, .65); }
-#title-save { color: #fff0cf; text-shadow: 0 1px 6px #1b0a30, 0 0 3px #1b0a30; margin: 12px 0 -8px; min-height: 1.3em; font-weight: 500; }
+#title-save:not(:empty) { background: rgba(38, 14, 50, .78); border-radius: 99px; padding: 3px 14px; width: fit-content; margin-inline: auto; } #title-save { color: #fff0cf; text-shadow: 0 1px 6px #1b0a30, 0 0 3px #1b0a30; margin: 12px auto -4px; min-height: 1.3em; font-weight: 500; }
 .version { position: fixed; right: calc(10px + var(--safe-r)); top: calc(10px + var(--safe-t)); color: rgba(255, 244, 220, .8); font-size: 12px; }
 
 #btn-story { display: block; margin: 12px auto 0; font-size: 17px; padding: 6px 22px; } #btn-story small { font-size: 13px; }
@@ -303,3 +303,13 @@ td:first-child { color: var(--wine); font-weight: 600; white-space: nowrap; padd
 
 /* one of a girl's four faces: happy, worried, cross, sly */
 .mood { display: block; width: 96px; aspect-ratio: 1; background-size: 400% 100%; background-repeat: no-repeat; flex: none; }
+
+/* the smallest phones: the faces, the waves and the buttons all fit without scrolling to look for them */
+@media (max-width: 760px) and (min-height: 481px) {
+    .offer { position: sticky; bottom: -2px; z-index: 3; background: linear-gradient(transparent, rgba(32, 12, 54, .96) 22%); padding: 14px 0 6px; }
+    .closeup > div { display: contents; } .closeup > div > h3 { align-self: start; margin: 0; } .closeup > img { grid-row: 1 / 4; max-height: 168px; object-fit: cover; object-position: 50% 10%; } .closeup em, .closeup .need { justify-self: start; align-self: start; margin: 0; } .closeup .need { grid-column: 2; }
+    body:has(.screen:not([hidden]) #scene-box) #story-pill, body:has(#scene:not([hidden])) #story-pill { visibility: hidden; }
+}
+@media (max-width: 400px) and (min-height: 481px) { .wv { flex-wrap: nowrap; gap: 3px; } .hd { width: 31px; height: 40px; } .hd canvas { width: 31px; height: 31px; } .w { padding: 3px 1px 3px 13px; } .w em { left: 3px; font-size: 11px; } .hd u { font-size: 9.5px; padding: 0 2px; } }
+
+#roster .prof { scroll-margin-top: 74px; }

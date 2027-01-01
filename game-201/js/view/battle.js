@@ -1,7 +1,7 @@
 // Draws the day: the lane, the squad, the monsters and everything that flies between them. Reads G, never writes it.
 
 import { LANE, BREAK, TWELVE } from '../config.js';
-import { window4 } from '../sim/battle.js';
+import { atTwelve } from '../sim/battle.js';
 import { MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
 import { img, sprite, icon, frame, can, dressed } from './assets.js';
 import { CONFETTI } from './fx.js';
@@ -58,7 +58,7 @@ export class BattleView {
             case 'heal': if (e.n) { fx.text('+' + e.n, e.x, e.y, h + 50, '#9dffb0', 26); fx.burst('heart', e.x, e.y, h, 3, { v: 60, g: -60, size: 20 }); } break;
             case 'buff': fx.ring(e.x, e.y, 6, 80, '#ffe28a'); fx.burst('note', e.x, e.y, h + 20, 2, { v: 70, g: -30, size: 24 }); break;
             case 'ready': fx.ring(e.x, e.y, 6, 70, '#8fd4ff', .6); break;
-            case 'telegraph': fx.text('!', e.x, e.y, h * 1.9 + 30, '#ff5a5a', 70, { life: 1.6 }); break;
+            case 'telegraph': if (!e.clock) fx.text('!', e.x, e.y, h * 1.9 + 30, '#ff5a5a', 70, { life: 1.6 }); break;
             case 'stopped': fx.text('STOPPED!', e.x, e.y, h * 1.7, '#9dffb0', 48, { life: 1.5, slot: 1 }); fx.burst('spark', e.x, e.y, h, 18, { v: 300, up: 110, size: 20 }); fx.ring(e.x, e.y, h, 170, '#9dffb0', .6); fx.kick(8); fx.hold(.12); break;
             case 'bluff': if (v) v.laugh = 1.3; fx.text('Heh! Only joking!', e.x, e.y, h * 1.9, '#ffd0f0', 34, { life: 1.6, slot: 1 }); break;
             case 'twelve': fx.text('DING!', e.x, e.y, h * 2, '#ffef9a', 50, { life: .8, slot: 1 }); fx.ring(e.x, e.y, h * 1.5, 150, '#ffe066', .6); break;
@@ -70,9 +70,9 @@ export class BattleView {
             case 'laughed': fx.text('Ha! Fooled you!', e.x, e.y, h * 1.9, '#9dffb0', 38, { life: 1.5, slot: 1 }); fx.burst('heart', e.x, e.y, h, 7, { v: 120, g: -40, size: 26 }); break;
             case 'clang': fx.text('CLANG!', e.x, e.y, h * 1.7, '#c9d2e6', 46, { life: 1.1, slot: 1 }); fx.burst('spark', e.x, e.y, h, 12, { v: 260, up: 60, size: 15, p: { color: '#c9d2e6' } }); fx.kick(6); break;
             case 'starved': fx.text('Too late!', e.x, e.y, h * 1.7, '#9dffb0', 44, { life: 1.2, slot: 1 }); break;
-            case 'eyes': fx.text('He wants her mana!', e.x, e.y, h + 80, '#ff9fff', 26, { life: 1.6 }); fx.ring(e.x, e.y, 60, 90, '#ff9fff', .8); break;
+            case 'eyes': fx.text('He wants her mana!', e.x, e.y, h + 80, '#ff9fff', 26, { life: 1.3, eyes: true }); fx.ring(e.x, e.y, 60, 90, '#ff9fff', .8); break;
             case 'emptied': fx.text('Gone!', e.x, e.y, h + 80, '#ff9fff', 30, { life: 1.3 }); fx.burst('spark', e.x, e.y, h, 12, { v: 160, up: 60, p: { color: '#c04aff' } }); break;
-            case 'break': fx.text('BREAK!', e.x, e.y, h * 1.5, '#fff27a', 62, { life: 1.7, slot: 1 }); fx.burst('spark', e.x, e.y, h, 26, { v: 380, up: 120, size: 24, life: 1.1 }); fx.glow(e.x, e.y, h, 380, '#ffe066', .7); fx.kick(12); fx.hold(.18); break;
+            case 'break': fx.p = fx.p.filter((p) => !p.eyes); fx.text('BREAK!', e.x, e.y, h * 1.5, '#fff27a', 62, { life: 1.7, slot: 1 }); fx.burst('spark', e.x, e.y, h, 26, { v: 380, up: 120, size: 24, life: 1.1 }); fx.glow(e.x, e.y, h, 380, '#ffe066', .7); fx.kick(12); fx.hold(.18); break;
             case 'phase': fx.kick(10); fx.hold(.12); fx.ring(e.x, e.y, h, 330, '#ff6a8a', .8); fx.glow(e.x, e.y, h, 340, '#ff5a7a', .8); fx.text({ 'boss-jelly': 'He splits in two!', 'boss-toad': 'Mushrooms! They heal him!', 'boss-clock': 'The clock is ticking!', 'boss-duke': 'Mine! All mine!' }[e.kind], e.x, e.y, h * 2 + 20, '#ffd0d8', 32, { life: 2.2, vh: 30, g: 20, slot: 1 }); break;
             case 'enter': fx.kick(8); break;
             case 'tick': if (e.n < 6) fx.text(String(e.n), e.x, e.y, h * 2.1, '#ffef9a', 54); break;
@@ -118,21 +118,21 @@ export class BattleView {
 
     /** Where the camera looks: everyone alive, eased. */
     aim(xs, W, H, dt, tall, front) {
-        const up = W < H, most0 = this.wide ? 610 : 540, lo = Math.min(...xs) - (up ? 64 : 95), hi = up ? Math.min(lo + most0, front ?? Math.max(...xs) + 60) : Math.max(...xs) + 115, min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), most = up ? most0 : 1300, w = up ? clamp(hi - lo, 400, most) : clamp(hi - lo, Math.min(min, 1500), Math.max(most, Math.min(min, 1500))), mid = up ? lo + w / 2 : (lo + hi) / 2;      // upright, the squad never leaves the picture: foes walk into it from the right
-        const x = mid - w / 2, k = this.snap ? 1 : 1 - Math.exp(-dt * (up ? 4.5 : 2.6));
+        const up = W < H, most0 = this.wide ? 610 : 540, lo = Math.min(...xs) - (up ? 64 : 95), hi = up ? Math.min(lo + most0, front ?? Math.max(...xs) + 60) : Math.max(...xs) + 115, min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), most = up ? most0 : 1300, w = up ? Math.max(clamp(hi - lo, 400, most), this.still ? W * (tall + 50) / (H * .68) : 0) : clamp(hi - lo, Math.min(min, 1500), Math.max(most, Math.min(min, 1500))), mid = up ? lo + w / 2 : (lo + hi) / 2;      // upright, the squad never leaves the picture: foes walk into it from the right
+        const x = mid - w / 2, k = this.snap ? 1 : 1 - Math.exp(-dt * (up ? (lo + 34 < this.cam.x ? 13 : 4.5) : 2.6));
         this.snap = false;
         this.cam.x += (x - this.cam.x) * k; this.cam.w += (w - this.cam.w) * k;
     }
 
     draw(ctx, G, dt, time, box) {
-        const { W, H, top, bottom } = box, free = H - top - bottom, B = G.battle, stage = B ? B.stage : G.stage, area = AREAS[areaOf(stage)];
-        this.tall = W < H; let units; this.rolling = B?.mode === 'march';
+        const { W, H, top, bottom } = box, free = (this.roof = top, H - top - bottom), B = G.battle, stage = B ? B.stage : G.stage, area = AREAS[areaOf(stage)];
+        this.tall = W < H; this.still = !G.battle; let units; this.rolling = B?.mode === 'march';
         if (B) units = B.units.filter((u) => u.hp > 0 || this.vis[u.id]?.dead < .5 || (GIRLS[u.kind] && B.mode !== 'march'));
         else units = this.camp(G);
         // the sim forgets a wave as soon as it is beaten; the picture lets the last of them fall first
         if (B) for (const id in this.vis) { const q = this.vis[id]; if (q.u?.side === 1 && q.u.hp <= 0 && !q.u.fled && q.dead < .5 && !units.includes(q.u)) units.push(q.u); }
         if (this.tall) this.closeUp(units);
-        this.wide = this.tall && units.some((u) => u.dove > 0 && u.hp > 0);
+        this.wide = this.tall && units.some((u) => u.hp > 0 && (u.dove > 0 || (u.boss && u.tell > 0)));
         const xs = units.filter((u) => (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60 && (!this.tall || !u.side || !B || u.x > this.back)).map((u) => this.at(u)[0]);
         for (const u of units) if (u.big && (u.hp > 0 || u.boss) && u.side === 1) xs.push(this.at(u)[0] + sizeOf(u) * .3);
         if (B?.mode === 'march') xs.push(...(this.tall ? [] : [150, 560]));
@@ -202,7 +202,11 @@ export class BattleView {
         this.close = {}; const G = units.filter((u) => !u.side && u.slot >= 0), on = G.filter((u) => u.hp > 0 && !(u.dove > 0)); if (!on.length) return;
         const F = Math.max(...on.map((u) => u.x)), n = [0, 0];
         const b0 = units.find((u) => u.boss && u.hp > 0);
-        for (const u of [...G].sort((a, b) => b.x - a.x)) { if (u.dove > 0) { this.close[u.id] = [Math.min(u.x, b0 ? b0.x - .12 * (b0.x - F) + sizeOf(b0) * .42 : F + 430), u.y]; continue; } const back = u.slot > 1 ? 1 : 0, x = F - 74 * n[back]++ - 36 * back; this.close[u.id] = [Math.max(u.x, x), back ? -.42 + u.y * .25 : .35 + u.y * .6]; }
+        for (const u of [...G].sort((a, b) => b.x - a.x)) { if (u.dove > 0) { this.close[u.id] = [Math.max(F - 190, Math.min(u.x, b0 ? b0.x - .12 * (b0.x - F) + sizeOf(b0) * .42 : F + 430)), u.y]; continue; } const back = u.slot > 1 ? 1 : 0, x = F - 74 * n[back]++ - 36 * back; this.close[u.id] = [Math.max(u.x, x), back ? -.42 + u.y * .25 : .35 + u.y * .6]; }
+        const cart = units.find((u) => u.cart && u.hp > 0); if (cart) this.close[cart.id] = [Math.min(...on.map((u) => this.close[u.id][0])) - 46, -.95];
+        // whoever fights behind the front line stays at the side of the one he is nearest to
+        const near = [...G.filter((u) => u.hp > 0), ...(cart ? [cart] : [])];
+        for (const u of units) if (u.side && u.x <= F) { const q = near.reduce((a, c) => (Math.abs(c.x - u.x) < Math.abs(a.x - u.x) ? c : a)); this.close[u.id] = [Math.max(F - 330, this.close[q.id][0] + u.x - q.x), u.y]; }
         for (const u of units) if (u.side && u.x > F) this.close[u.id] = [u.x - .12 * (u.x - F), u.y];
     }
 
@@ -246,14 +250,14 @@ export class BattleView {
         ctx.save(); ctx.globalAlpha = .26 * alpha; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, gy, size * .33 * s * (1 - lift / 500), size * .085 * s, 0, 0, 7); ctx.fill(); ctx.restore();
         if (u.pose === 'ult') this.aura(ctx, px, py - size * s * .5, size * s, GIRLS[u.kind]?.color || '#fff', time);
         const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', u.boss ? .2 : .42] : u.broken > 0 ? null : u.slow > 0 && !u.boss ? ['#ff9fd6', .32] : u.tell > 0 && !u.boss ? ['#ff3a2a', .22] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
-        if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = window4(u) > 1 || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
+        if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = atTwelve(u) || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
         if (u.bound > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, u.bound * 2) * .85; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.4 * s; for (let i = -1; i < 2; i += .66) { ctx.beginPath(); ctx.moveTo(px + i * size * .34 * s, py - size * (.5 + .2 * Math.abs(i)) * s); ctx.quadraticCurveTo(px + i * size * .2 * s + Math.sin(time * 9 + i * 3) * 7 * s, py - size * 1.3 * s, px + i * size * .1 * s, py - size * 1.3 * s - 260 * s); ctx.stroke(); } ctx.restore(); }
         if (u.burn > 0 && u.hp > 0 && Math.random() < dt * 9) this.fx.add({ kind: 'spark', x: x + (Math.random() - .5) * size * .5, y: uy, h: size * .3, vh: 90, g: -40, life: .6, size: 13, color: ['#ff8a3a', '#ffd24a'][Math.random() * 2 | 0] });
         // who he is pretending to be: a lantern that is lit when he means it and out when he doesn't, and a clock with a hand you can follow
         if (u.boss && u.hp > 0 && u.tricks) {
-            const T = u.tell > 0, has = (k) => u.tricks.includes(k), Y = py - size * 1.16 * s, Z = Math.max(64 * s, 44);
-            if (T && has('twelve')) { const t0 = TWELVE.tell - u.tell, X = has('bluff') && u.turn > 1 ? px + Z * .62 : px, on = window4(u) > 1, z = Z * 1.25 * (on ? 1.16 : 1); if (on) glow(ctx, X, Y, z * .9, '#ffe066', .8); icon(ctx, 'dial', X, Y, z); icon(ctx, 'clockhand', X, Y, z * .95, (t0 - 1.2) / 1.5 * Math.PI * 2); }
-            if (T && has('bluff') && u.turn > 1) { const X = has('twelve') ? px - Z * .62 : px; if (!u.feint) glow(ctx, X, Y, Z * 1.1, '#ff9a3a', .9); icon(ctx, 'deadlamp', X, Y, Z * 1.25, Math.sin(time * 5) * .08); if (!u.feint) { glow(ctx, X, Y + Z * .15, Z * .5, '#ffe27a', 1); glow(ctx, X, Y + Z * .15, Z * .3, '#fff6c8', 1); } }
+            const T = u.tell > 0, has = (k) => u.tricks.includes(k), Z = Math.max(64 * s, 44), high = py - size * 1.16 * s, low = (this.roof || 0) + Z * .85, Y = Math.max(high, low), off = Y > high + 4 ? size * .5 * s : 0;
+            if (T && has('twelve')) { const t0 = TWELVE.tell - u.tell, X = has('bluff') && u.turn > 1 ? px + off + Z * .62 : px + off, on = atTwelve(u), z = Z * 1.25 * (on ? 1.16 : 1); if (on) glow(ctx, X, Y, z * .9, '#ffe066', .8); icon(ctx, 'dial', X, Y, z); icon(ctx, 'clockhand', X, Y, z * .95, (t0 - 1.2) / 1.5 * Math.PI * 2); }
+            if (T && has('bluff') && u.turn > 1) { const X = has('twelve') ? px + off - Z * .62 : px + off; if (!u.feint) glow(ctx, X, Y, Z * 1.1, '#ff9a3a', .9); icon(ctx, 'deadlamp', X, Y, Z * 1.25, Math.sin(time * 5) * .08); if (!u.feint) { glow(ctx, X, Y + Z * .15, Z * .5, '#ffe27a', 1); glow(ctx, X, Y + Z * .15, Z * .3, '#fff6c8', 1); } }
         }
         // the girls are painted facing right and the monsters facing left
         sprite(ctx, dressed(u.kind, u.gown), pose, px, py, size * s, { flip: ((u.side === 0) !== (u.face > 0)) , rot, sx, sy, alpha, tint });

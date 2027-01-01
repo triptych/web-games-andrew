@@ -53,8 +53,8 @@ export function takings(G) {
     const w = open.map((b) => (1 + .25 * G.booths[b]) * (matched(G, b) ? 1.4 : 1)), all = w.reduce((a, b) => a + b, 0), visits = expected(G) * (Math.min(2.75, open.length * .93) + (open.includes('puppet') ? .2 : 0));
     return Math.round(visits * open.reduce((a, b, i) => a + rate(G, b).gold * w[i], 0) / all * .885 * early(G));
 }
-/** The first nights pay less: nobody has heard of the place yet. */
-const early = (G) => (G.day < 5 ? .78 : 1);
+/** The first nights pay less: nobody has heard of the place yet. Every string of lanterns after the Gala brings a little more. */
+const early = (G) => (G.day < 5 ? .78 : 1) * (1 + .02 * (G.lights || 0));
 
 export function openCarnival(G) {
     const WIDTH = width(G);

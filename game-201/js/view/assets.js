@@ -1,10 +1,11 @@
 // The painted art. Loading never throws: a picture that fails is simply not drawn, and the game plays on.
 
 import { ATLAS } from './atlas.js';
+import { GIRL_IDS } from '../sim/data.js';
 
 const IMG = {}, TINT = {};
 const TITLE = ['bg-title', 'bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'];
-const REST = [...Object.keys(ATLAS).filter((k) => !TITLE.includes(k) && !k.endsWith('-g')), 'bg-meadow', 'bg-forest', 'bg-ruins', 'bg-candy', 'bg-midway', ...TITLE.slice(1).map((g) => 'por-' + g)];
+const REST = [...Object.keys(ATLAS).filter((k) => !TITLE.includes(k) && !k.endsWith('-g')), 'bg-meadow', 'bg-forest', 'bg-ruins', 'bg-candy', 'bg-midway', ...GIRL_IDS.map((g) => 'por-' + g)];
 
 function load(name) {
     return new Promise((done) => {

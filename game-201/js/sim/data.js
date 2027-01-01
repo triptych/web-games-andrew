@@ -160,6 +160,8 @@ export const RULES = {
     echo: { name: 'Warm Crowd', icon: 'heart', text: 'They are cheering from the hills: mana fills 40% faster.' },
     frost: { name: 'Cold Snap', icon: 'star4', text: 'Everybody attacks 20% slower, and skills hit 20% harder.' },
 };
+/** After the Gala: one more string of lanterns over the midway, each dearer than the last and each worth 2% more gold, for good. */
+export const garland = (G) => (G.best >= 20 ? { cloth: 20 + 8 * (G.lights || 0), tickets: 30 + 20 * (G.lights || 0) } : null);
 const ROAD = [null, 'treasure', 'ambush', 'rush', null, 'choir', 'cart', 'elite', 'fog', null, 'wind', 'rush', 'ambush', 'echo', null, 'frost', 'cart', 'wind', 'elite', null];
 /** The rules of a stage: none or one up to the Gala, two on the endless road. */
 export function rulesOf(stage) {

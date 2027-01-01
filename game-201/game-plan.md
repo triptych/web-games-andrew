@@ -90,6 +90,16 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.14.0 (2027-01-01)
+
+Fifth round of the critic (8.6 out of 10).
+
+- **Escorts on upright phones**: the candy cart rolls along behind the back row, and the picture stays on the girls and whoever they are fighting. A boss is always in view while he winds up.
+- **Bosses with two tricks** give one order that can be trusted: whom to play and when. Duke Gobstopper no longer asks for anybody while he bluffs, and two kings take turns.
+- **Lanterns for the midway**: after the Gala, strings of lanterns to hang at night, each dearer than the last, each worth 2% more gold for good.
+- **The smallest phones**: the squad page comes to the girl you tap, the Recruit Tent keeps its buttons in view, and the list of waves takes one row above the squad.
+- **Fixed**: Mei and Anaya had no portrait in their Encore banner; Clockwork's dial hid behind the boss bar and the "!"; news piled up over an open page; the nightly page listed a girl once per copy; the save line on the title was hard to read.
+
 ### v1.13.0 (2027-01-01)
 
 Fourth round of the critic (8.4 out of 10).

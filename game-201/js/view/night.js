@@ -73,7 +73,7 @@ export class NightView {
             const x = ((l[0] * 1.2 + time * .004 * (1 + l[2])) % 1.2 - .1) * W, y = H * .55 * (1 - ((l[1] + time * .012 * (.5 + l[2])) % 1)), z = (8 + 10 * l[2]) * Math.max(.8, s);
             glow(ctx, x, y, z * 2.6, '#ffb04a', .3); ctx.fillStyle = 'rgba(255,190,110,.9)'; ctx.beginPath(); ctx.roundRect(x - z * .36, y - z * .5, z * .72, z, z * .24); ctx.fill();
         }
-        this.bulbs(ctx, W, box.top, s, time);
+        this.bulbs(ctx, W, box.top, s, time); this.garlands(ctx, G, P, W, s, time);
         this.recruit(ctx, P, time);
         for (const b of plots(G)) if (Math.abs(boothX(b) - this.x) < half + 260) this.booth(ctx, G, b, P, dt, time);
         if (G.guest) this.star(ctx, G, P, time);
@@ -106,6 +106,15 @@ export class NightView {
             for (let k = 1; k < 8; k++) { const u = k / 8, x = a + 260 * u, yy = y + 2 * u * (1 - u) * 62 + 5, on = .72 + .28 * Math.sin(time * 2 + k * 1.7 + i); glow(ctx, x, yy, 17, ['#ffc85a', '#ff9a6a', '#ffe08a'][(k + i + 30) % 3], .5 * on); ctx.fillStyle = '#fff0c0'; ctx.beginPath(); ctx.arc(x, yy, 3.4, 0, 7); ctx.fill(); }
         }
         ctx.restore();
+    }
+    /** The strings of lanterns bought after the Gala, each over its own stretch of the midway, and then a second row. */
+    garlands(ctx, G, P, W, s, time) {
+        const n = Math.min(24, G.lights || 0), span = this.world / 8;
+        for (let i = 0; i < n; i++) {
+            const x0 = ((i * 3) % 8) * span, row = i >> 3, h = 372 + row * 26, [a, y] = P(x0 + 20, .1, h), [b] = P(x0 + span - 20, .1, h); if (b < -60 || a > W + 60) continue;
+            const dip = 46 * s, sway = Math.sin(time * 1.1 + i) * 4 * s; ctx.save(); ctx.strokeStyle = 'rgba(50,20,50,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a, y); ctx.quadraticCurveTo((a + b) / 2 + sway, y + dip * 2, b, y); ctx.stroke(); ctx.restore();
+            for (let k = 1; k < 6; k++) { const u = k / 6, x = a + (b - a) * u + sway * .5, yy = y + 4 * u * (1 - u) * dip + 15 * s; glow(ctx, x, yy, 34 * s, '#ffb04a', .45); icon(ctx, 'lantern', x, yy, 34 * s, Math.sin(time * 1.4 + k + i) * .1); }
+        }
     }
     recruit(ctx, P, time) {
         const [x, y, s] = P(this.world - 170, .1, 0);

@@ -3,7 +3,7 @@
 
 import { HAGGLE, COST, DUPES, MAX_BOOTH, MAX_STAR, STAGES } from '../config.js';
 import { rnd } from '../rng.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS, treatCost, eventFor, EVENTS, MASTERY, MASTER_COST, SECOND, GUEST_JOBS, guestFor, plots } from './data.js';
+import { garland, GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS, treatCost, eventFor, EVENTS, MASTERY, MASTER_COST, SECOND, GUEST_JOBS, guestFor, plots } from './data.js';
 import { TALENTS, PROPS, RELICS, TASKS, onSale, tasksFor, bondRank, gownCost, willTire } from './troupe.js';
 import { startBattle, stepBattle, encore, hurry } from './battle.js';
 import { openCarnival, stepCarnival, takeTip, touchAct, grant, rate, takings, shut, tonight } from './carnival.js';
@@ -17,7 +17,7 @@ export function newGame(seed = 1) {
         squad: ['bella', null, 'sylvie', null],                         // two in front, two behind
         booths: Object.fromEntries(BOOTH_IDS.map((b) => [b, 1])),
         assign: Object.fromEntries(BOOTH_IDS.map((b) => [b, null])),
-        morale: {}, treats: {}, props: {}, relics: [], offer: null, show: null, lastShow: null, bought: false, rested: [], tasks: tasksFor(1).map((id) => ({ id, n: 0 })), tally: {}, seen: [],  master: {}, who: null, guest: null, job: null, haggled: 0, draft: null, drafts: 0, opened: false,
+        morale: {}, treats: {}, props: {}, relics: [], offer: null, show: null, lastShow: null, bought: false, rested: [], tasks: tasksFor(1).map((id) => ({ id, n: 0 })), tally: {}, seen: [],  master: {}, who: null, guest: null, job: null, haggled: 0, lights: 0, draft: null, drafts: 0, opened: false,
         battle: null, night: null, result: null,
         story: false, ults: 0, encores: 0, finales: 0, pairs: {}, auto: false, recruits: 0, wins: 0, earned: 0,
         events: [],
@@ -154,6 +154,10 @@ export function act(G, c) {
             const k = haggleCost(G); if (!free(G) || !k || G.gold < k) return false;
             G.gold -= k; G.cloth += HAGGLE.cloth; G.haggled++; return say(G, 'trade');
         }
+        case 'garland': {
+            const k = garland(G); if (G.phase !== 'night' || !k || G.cloth < k.cloth || G.tickets < k.tickets) return false;
+            G.cloth -= k.cloth; G.tickets -= k.tickets; G.lights = (G.lights || 0) + 1; return say(G, 'garland', { n: G.lights });
+        }
         case 'upgrade': {
             const k = G.phase === 'night' && BOOTHS[c.booth] && upgradeCost(G, c.booth);
             if (!k || !plots(G).includes(c.booth) || G.gold < k.gold || G.cloth < k.cloth || G.tickets < k.tickets) return false;
@@ -267,7 +271,7 @@ export function deserialize(d) {
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
     for (const b of BOOTH_IDS) { G.booths[b] ??= 1; G.assign[b] ??= null; }                 // booths that came with later versions
     if (G.battle) G.battle.fool ??= { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 };
-    G.haggled ??= 0; G.guest ??= null; G.job ??= null; G.story ??= false; G.master ??= {}; G.who ??= null; if (G.night?.act && !G.night.act.kind) G.night.act = null; if (G.night) G.night.left ??= 0;
+    G.lights ??= 0; G.haggled ??= 0; G.guest ??= null; G.job ??= null; G.story ??= false; G.master ??= {}; G.who ??= null; if (G.night?.act && !G.night.act.kind) G.night.act = null; if (G.night) G.night.left ??= 0;
     if (G.show && EVENTS[G.show]?.who !== undefined) G.who ??= Object.keys(G.girls)[0];
     G.pairs ??= {}; G.finales ??= 0; G.auto ??= false;                       // saves from before 1.3
     G.props ??= {}; G.relics ??= []; G.offer ??= null; G.show ??= null; if (G.night && !G.night.acts) { G.night = null; if (G.phase === 'open') { G.phase = 'night'; G.opened = true; } } G.rested ??= []; G.tally ??= {}; G.seen ??= G.day > 1 ? ['d1', 'd2', 'd3'] : []; G.tasks ??= tasksFor(G.day).map((id) => ({ id, n: 0 }));

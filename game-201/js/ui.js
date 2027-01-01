@@ -4,7 +4,7 @@ import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
 import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, GUESTS, GUEST_JOBS, eventText, treatCost, MASTER_COST, plots } from './sim/data.js';
 import { TASKS, PROPS, RELICS, lit, TAGS, gownCost } from './sim/troupe.js';
 import { drawAct } from './acts.js';
-import { window4 } from './sim/battle.js';
+import { window4, orderOf, safe4, atTwelve } from './sim/battle.js';
 import { boothX, recruitX, matched, shut, SHOW, GUEST_X } from './sim/carnival.js';
 import { draftCost, trainCost } from './sim/game.js';
 import { sprite, dressed } from './view/assets.js';
@@ -38,7 +38,7 @@ export class UI {
             else if (b.dataset.booth) { audio.ui('click'); this.booth = this.booth === b.dataset.booth ? null : b.dataset.booth; this.paint(); }
             else if (b.dataset.eye) { audio.ui('click'); this.eye = b.dataset.eye === '-' ? null : +b.dataset.eye; this.paint(); $('recruit-body').querySelector('.primary')?.focus({ preventScroll: true }); }
             else if (b.dataset.cmd) this.send(JSON.parse(b.dataset.cmd));
-            else if (b.dataset.sel) { audio.ui('click'); this.sel = b.dataset.sel; this.wear = null; if (this.aim >= 0 && this.G.girls[this.sel]) { this.send({ t: 'slot', slot: this.aim, girl: this.sel }); this.aim = -1; } this.paint(); }
+            else if (b.dataset.sel) { audio.ui('click'); this.sel = b.dataset.sel; this.wear = null; this.bring = this.aim < 0; if (this.aim >= 0 && this.G.girls[this.sel]) { this.send({ t: 'slot', slot: this.aim, girl: this.sel }); this.aim = -1; } this.paint(); }
             else if (b.dataset.slot) { audio.ui('click'); const i = +b.dataset.slot; if (this.aim === i) { this.aim = -1; } else if (this.aim >= 0) { const g = this.G.squad[this.aim]; if (g) this.send({ t: 'slot', slot: i, girl: g }); this.aim = -1; } else this.aim = i; if (this.G.squad[i]) this.sel = this.G.squad[i]; this.paint(); }
         });
         const s = settings, S = $('set-sfx'), M = $('set-music'), C = $('set-calm'), V = $('set-voice');
@@ -100,7 +100,7 @@ export class UI {
         const i = list.indexOf(document.activeElement); list[(i + dir + list.length) % list.length].focus();
     }
     /** In front of a boss news waits for the results; the middle of the picture belongs to the fight. */
-    toast(t, now) { if (!now && (this.holding || this.G?.battle?.units.some((u) => u.boss))) { if (!this.held.includes(t)) this.held.push(t); return; } const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => el.remove(), 2600); }
+    toast(t, now) { if (!now && (this.holding || this.G?.battle?.units.some((u) => u.boss))) { if (!this.held.includes(t)) this.held.push(t); return; } const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').append(el); while ($('toasts').children.length > (this.stack.length ? 1 : 3)) $('toasts').firstChild.remove(); setTimeout(() => el.remove(), 2600); }
 
     // ------------------------------------------------------------------ the frame round the picture
     measure() {
@@ -108,6 +108,7 @@ export class UI {
         this.view.top = vis ? (!$('boss').hidden ? $('boss').getBoundingClientRect().bottom : hud.bottom) : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
         $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
         document.body.style.setProperty('--pill', `${Math.round(this.view.h - ($('coach').hidden ? deck.top : $('coach').getBoundingClientRect().top) + 8)}px`);
+        if (vis && this.G?.phase === 'day' && !$('camp').hidden && innerHeight > innerWidth) { this.view.top = $('camp').getBoundingClientRect().bottom + 6; if (!$('coach').hidden) this.view.bottom = this.view.h - $('coach').getBoundingClientRect().top; }     // upright, the camp stands below the list of waves
         this.view.card = vis && this.G?.phase === 'night' && !$('camp').hidden ? $('camp').getBoundingClientRect().bottom : 0;
     }
     show(on) { $('hud').hidden = $('deck').hidden = !on; if (!on) $('coach').hidden = true; }
@@ -153,7 +154,7 @@ export class UI {
     faces() {
         for (const el of $('party').children) {
             const u = this.G.battle.units.find((q) => q.kind === el.dataset.face);
-            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, now = full && this.G.battle.units.some((q) => q.side && q.hp > 0 && ((q.elite && q.tell > 0) || (q.boss && window4(q) > 1 && !(q.tell > 0 && q.tricks.includes('bluff') && q.turn > 1))));
+            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, now = full && this.G.battle.units.some((q) => q.side && q.hp > 0 && ((q.elite && q.tell > 0) || (q.boss && (q.tell > 0 ? safe4(q, u) : window4(q) > 1))));
             el.classList.toggle('now', now); el.classList.toggle('mark', !!u && this.G.battle.units.some((q) => q.mark === u.id));
             el.classList.toggle('ready', full); el.classList.toggle('dbl', full && dbl); el.classList.toggle('sealed', !!u?.sealed); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
             el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? Math.min(1, u.mana / 100).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--w', u ? Math.max(0, u.mana / 100 - 1).toFixed(3) : 0);
@@ -166,14 +167,11 @@ export class UI {
         if ($('boss').hidden === on) { $('boss').hidden = !on; this.measure(); }
         document.body.classList.toggle('bossy', on);
         if (on) {
-            const two = u.phase === 2, hp = S.reduce((a, q) => a + q.hp, 0), max = (this.bossMax = Math.max(this.bossMax || 0, hp)), brk = Math.max(...S.map((q) => q.brk / q.brkMax)), broken = S.some((q) => q.broken > 0), tell = S.find((q) => q.tell > 0), clock = S.find((q) => q.clock > 0), seal = S.find((q) => q.seal);
+            const two = u.phase === 2, hp = S.reduce((a, q) => a + q.hp, 0), max = (this.bossMax = Math.max(this.bossMax || 0, hp)), brk = Math.max(...S.map((q) => q.brk / q.brkMax)), broken = S.some((q) => q.broken > 0), tell = S.find((q) => q.tell > 0), clock = S.find((q) => q.clock > 0);
             $('boss-name').textContent = MONS[u.kind].name + (S.length > 1 ? ' the First and the Second' : ''); $('boss-pips').textContent = two ? '●○' : '●●';
             $('boss-hp').style.setProperty('--v', (hp / max).toFixed(3)); $('boss-brk').style.setProperty('--v', broken ? 1 : brk.toFixed(3));
-            $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!((tell && (window4(tell) > 1 || tell.feint)) || clock));
-            // one rule gives both the words and the colour: whom he wants, then whether he means it, then the clock
-            const W = tell ? window4(tell) : 0, say = broken ? ['done', 'BROKEN! Double damage: Encore!'] : tell?.mark ? ['want', `He wants ${GIRLS[B.units.find((q) => q.id === tell.mark)?.kind]?.name || 'someone'}'s mana. ${(B.units.find((q) => q.id === tell.mark)?.mana || 0) >= 100 ? 'Play her first!' : 'Hold on, or play a pair!'}`]
-                : tell && tell.tricks.includes('bluff') && tell.turn > 1 ? ['ask', tell.tricks.includes('twelve') ? 'Lantern lit? Then wait for twelve!' : 'Does he mean it? Look at his lantern!'] : tell?.tricks.includes('twelve') ? (W > 1 ? ['now', 'TWELVE! Encore now!'] : ['wait', 'Not yet. Wait for the hand to pass twelve…'])
-                : tell ? ['now', 'Big move coming: Encore now!'] : clock ? ['now', `The clock strikes in ${Math.ceil(clock.clock)}: break him!`] : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? ['wait', 'Get ready…'] : seal ? ['want', 'He has someone\'s mana. Break him!'] : ['wait', ''];
+            $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!((tell && (atTwelve(tell) || tell.feint)) || clock));
+            const say = orderOf(B);
             if ($('boss-tell').textContent !== say[1]) $('boss-tell').textContent = say[1]; $('boss-tell').className = say[0];
         } else if (!u) this.bossMax = 0;
         const enter = B?.mode === 'enter' && !!u;
@@ -298,6 +296,7 @@ export class UI {
             else if (e.type === 'mastered') this.mastered(e.booth);
             else if (e.type === 'relic') this.toast(`${RELICS[e.id].name}: ${RELICS[e.id].text}.`);
             else if (e.type === 'acted') this.toast(e.missed ? `${(GIRLS[e.girl] || MONS[e.girl]).name} waited for you...` : `${SHOW.word[e.q]}${!e.q ? '' : e.booth === 'all' ? ' Every booth gains by it' : ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while`}`);
+            else if (e.type === 'garland') this.toast(`String ${e.n} is up: +${e.n * 2}% gold every night.`);
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);
         }
         this.holding = false;
