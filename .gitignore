@@ -86,3 +86,10 @@ game-199/dev/trailer/raw/
 
 # Parlor of Curios: raw fal pictures stay out of git; see game-200/dev/art/README.md
 game-200/dev/art/raw/
+
+# Twilight Midway: the original paintings, clips and recordings ARE in git (their links expire); only what
+# dev/trailer/cut.py and capture.mjs make again from them stays out
+game-201/dev/trailer/raw/f-*/
+game-201/dev/trailer/raw/still-*
+game-201/dev/trailer/raw/play-*
+game-201/dev/trailer/raw/m.wav

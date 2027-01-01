@@ -2436,6 +2436,17 @@ h1 {
     box-shadow: 0 0 14px #ffb02e88;
 }
 
+/* Twilight Midway: a striped tent under a crescent moon, string lights across an indigo dusk */
+.game-preview.twilight-midway,
+.carousel-slide-bg.twilight-midway {
+    background: radial-gradient(circle at 78% 24%, transparent 0 7%, #ffe9b0 7.4% 9.4%, transparent 10%), radial-gradient(circle, #ffd36e 0 2px, transparent 3px) 0 30% / 34px 100% repeat-x, linear-gradient(180deg, transparent 78%, #6b3f3a 78%), conic-gradient(from 150deg at 50% 26%, #d8314a 0 10deg, #fff4dc 10deg 20deg, #d8314a 20deg 30deg, #fff4dc 30deg 40deg, #d8314a 40deg 50deg, #fff4dc 50deg 60deg, transparent 60deg), linear-gradient(180deg, #1b1238, #54307e 60%, #c2607a);
+}
+.game-card.twilight-midway .play-button {
+    background: linear-gradient(135deg, #ffe07a, #ffb52e);
+    color: #3a1a46;
+    box-shadow: 0 0 14px #ffc53d99;
+}
+
 footer {
     text-align: center;
     padding: 30px 0;

@@ -9,6 +9,122 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.16.0: fair warning. Seventh round of the critic (8.9 out of 10).
+  - **The bubble never drinks an Encore you could not have saved**: one asked for between waves, or tapped as the bubble appears, stays on her bar.
+  - **A warning before the Big one**: "Get ready… keep one Encore!" a few seconds ahead, and the last full bar says READY. The plate no longer shouts NOW! at a squad with nothing left. After a loss Bella says how often his slam landed.
+  - **Doing what the portraits say pays**: about 20 points more wins in ordinary fights than tapping at once.
+  - **Stage 19** starts with bars partly filled, so its first Big one can be answered.
+  - **Nobody is stuck for ever**: foes who beat you twice running get a little more tired each time. Auto Encores face gentler Big ones.
+  - **Small screens**: the Encore banner sits below the plate, Bella's tip stands in the corner sideways, the Squad page shows all nine girls sideways, and nobody hides anybody on the title.
+  - **Fixed**: tonight's card steps aside while a new lantern string lights up.
+
+- **Twilight Midway** (game-201) v1.15.0: when, and who first. Ordinary fights ask questions too. Sixth round of the critic (8.9 out of 10).
+  - **When?** From stage 6 the big one in every stage shrugs off an Encore that comes too soon. Play it while the ring round his feet is gold and he falls over, takes double damage, stuns his friends and fills the squad's bars. Big ones who shoot wind up too, and no longer shake out mana.
+  - **Who first?** In the middle waves somebody may hold a bubble charm. It shelters the whole wave and drinks every Encore but one kind: the girl with the pink frame pops it and stuns them all.
+  - **Portraits and plate agree**: READY while an Encore would be wasted, a question mark while nobody can know, NOW! when it is right. Ordinary fights have the plate too.
+  - **Duke Gobstopper** turns to whoever has done most when every bar is low, so an empty squad is no shelter.
+  - **Lantern strings**: the first hangs over the Main Stage; the view goes there and the lanterns light one by one, each with its bell.
+  - **Fixed**: the list of waves on stage 4 ran off small phones; with two kings, a broken one hid what the other wanted; the golden button for staffing marks whichever choice brings more; news covered tonight's card and a pair move's banner; sideways, the Squad page shows the girls at once.
+
+- **Twilight Midway** (game-201) v1.14.0: escorts you can watch, and orders you can trust. Fifth round of the critic (8.6 out of 10).
+  - **Escorts on upright phones**: the candy cart rolls along behind the back row, and the picture stays on the girls and whoever they are fighting. A boss is always in view while he winds up.
+  - **Bosses with two tricks** give one order that can be trusted: whom to play and when. Duke Gobstopper no longer asks for anybody while he bluffs, and two kings take turns.
+  - **Lanterns for the midway**: after the Gala, strings of lanterns to hang at night, each dearer than the last, each worth 2% more gold for good.
+  - **The smallest phones**: the squad page comes to the girl you tap, the Recruit Tent keeps its buttons in view, and the list of waves takes one row above the squad.
+  - **Fixed**: Mei and Anaya had no portrait in their Encore banner; Clockwork's dial hid behind the boss bar and the "!"; news piled up over an open page; the nightly page listed a girl once per copy; the save line on the title was hard to read.
+
+- **Twilight Midway** (game-201) v1.13.0: every tell is true. Fourth round of the critic (8.4 out of 10).
+  - **Bosses tell the truth**: they turn to the squad before a big move. Old Man Toadstool's lantern goes out and he winks when he is only joking, and Grandfather Clockwork has a clock with a hand to follow. With two tricks at once, one rule gives the words and the colour.
+  - **Duke Gobstopper** wants the fullest mana bar whether or not it is full, and hits much harder once he has drunk it. Play her first, or a pair move.
+  - **Upright phones**: the squad never leaves the picture. Foes walk in from the right, with an arrow until they can be seen.
+  - **Lessons**: the guide shows each boss's trick, and a lost boss fight says what went wrong.
+  - **The Mushroom Choir** on stage 6: foes shrug off hits while they sing, until an Encore hushes them.
+  - **Story Mode** has one daybook a night, just before dawn, and none when there is only one line to tell.
+  - **Carnival**: a grey Upgrade offers the missing materials for gold, forecasts say what they leave out, and the closing page shows what you added. King Jelly pours lemonade and the Duke spins a lollipop.
+  - **The Gala on phones**: a slim panel sideways, and a stroll along the whole cast upright.
+  - **Fixed**: the boss bar left on the title after quitting, toasts over a page that has just opened, and a guest star's question lost on a busy evening.
+
+- **Twilight Midway** (game-201) v1.12.0: two new girls for the later lands.
+  - **Mei, the Lantern Maker**, joins once Old Man Toadstool is beaten. Five of her lanterns float over the foes and burst one after another, and she brings a lantern and firework stall where more guests make a wish.
+  - **Anaya, the Puppeteer** from Rajasthan, joins once Grandfather Clockwork is beaten. Her golden strings tie foes up and drag the furthest one in, and she brings a puppet theatre that keeps everybody a little longer.
+  - Each has her own act, voice, story, talents, Gala costume and place at the Gala, and together they have a pair move to find.
+
+- **Twilight Midway** (game-201) v1.11.0: old enemies, new friends. The other half of the critic's third round.
+  - **Guest stars**: beaten bosses come back for a night now and then, and you say what they do: stand at the gate, do a turn of their own, or carry things.
+  - **The Grand Gala is live**: your own troupe on a painted stage, in the costumes you bought, each doing her piece when she bows.
+  - **A first week that can go wrong**: stages 3 to 7 notice a squad that is ahead of the road, and stage 4's Big one is worth stopping. The first nights pay less, and materials can be had for gold.
+  - **Staffing at a glance**: both buttons say what the night should bring and who will be tired. Two of the weariest rest at most, so the street stays lit. Mastering a booth gets its moment.
+
+- **Twilight Midway** (game-201) v1.10.0: reading a boss decides the fight. Third round of the critic (8.2 out of 10), first half.
+  - **Bosses**: fall for Old Man Toadstool's bluff and he laughs himself better; Encores bounce off Grandfather Clockwork outside twelve; whoever Duke Gobstopper wants has to go first. A break in a real opening lasts 7 seconds. In the same fights, reading the boss wins 71% and firing at every wind-up 53%.
+  - **Upright phones**: the whole squad and the boss fit in the picture, and the booth in the middle of the midway steps forward.
+  - **The boss's instruction** has a plate of its own, coloured by what it means.
+  - **Story Mode** keeps moving: rehearsals and late callers share one page, and Bella says why she picks somebody. The title offers to continue the story or to take it over.
+  - **Fixed**: the Story Mode button and a missing way back on the title, a tip that came back for days, "her own booth" sending girls elsewhere, news over headings, acts running two or three times as fast at higher speeds, and more.
+
+- **Twilight Midway** (game-201) v1.9.1: the three candy monsters walk and flinch too, painted with ElevenLabs. Every monster now has all its poses.
+- **Twilight Midway** (game-201) v1.9.0: **Story Mode** for anyone who would rather watch. A second button on the title starts it, and Settings switches it on or off for any save.
+  - The show runs itself: battles with well-timed Encores, hiring, staffing, upgrades, the carnival's acts, and the story, each page up long enough to read.
+  - Foes are gentler, so nobody gets stuck. Touch anything to join in; the show goes on after a few quiet seconds, and **Take over** stops it until **Resume**.
+
+- **Twilight Midway** (game-201) v1.8.0: something to chase. The other half of the critic's second round.
+  - **Seven acts, seven games**: the third beat, a balloon in the sight, Biscuit and his hoop, a pie to aim, a star card to follow, a wheel to stop, a cone to fill. Three a night, worth up to three times the takings.
+  - **Gala costumes** for every girl at three stars, painted in all her poses, and **booth mastery** past the top level. Third stars take longer.
+  - **Staffing matters**: tired girls start with 15% less health, each booth has an understudy who earns half as much again, and spies or a fan club may have their eye on somebody.
+  - Everything new is explained once, when it first turns up. The Gala's light finds each girl as she bows.
+  - Two more battle tracks for the second half of the road, stings for a break and a Grand Finale, and three lines for every shout.
+
+- **Twilight Midway** (game-201) v1.7.0: a clear stage. Second round of a critic's notes (7.7 out of 10), first half.
+  - **A first week with teeth**: the first Encore glows after 6 seconds instead of 21, foes bite harder, and any Encore stops a Big one who is winding up.
+  - **Bosses that spoil a habit**: Old Man Toadstool bluffs, Grandfather Clockwork can only be broken as his hand passes twelve, Duke Gobstopper empties the fullest mana bar. On the endless road each borrows a trick from another.
+  - **Nothing covers the moment**: nobody stands in front of a boss, news waits for the results, one big word at a time, tips step aside.
+  - **Phones held upright**: the camera keeps the front line and its target in view, and two or three booths fit side by side. A 5 MB opening film for small screens in place of 9.
+  - **Fixed**: the relic choice was hidden under a greyed-out button, a broken picture on Rush, a wrong label on Understudies' Night, jobs nobody could do, and Bella's sly face was a cross one.
+
+- **Twilight Midway** (game-201) v1.6.0: monsters with more to say.
+  - **New poses**: nine monsters walk and flinch, and all four bosses wind up their big move and sit down dizzy when they are beaten.
+  - **Tall backdrops** for phones held upright: the four lands and the midway, painted for that shape instead of enlarged.
+
+- **Twilight Midway** (game-201) v1.5.0: a troupe to build, nights to plan, and people to meet.
+  - **Building a troupe**: act tags that pay when girls share them, a choice of two talents at two and at three stars, sixteen hats and props, and friendships that grow. The bench keeps up with the squad.
+  - **Special nights**: ten events with something to gain and something to lose, guests with wishes, and a timing act for each booth. Fighting and working two days running makes a girl tired.
+  - **Stories**: 47 short scenes, a word or two in the middle of a fight, and a Grand Gala with a bow from everyone. Every scene can be skipped.
+  - **Big moments**: a new girl steps into a spotlight, stars are stamped on, results arrive one after another with a star of the battle.
+  - **Coins with a use**: three jobs a day, seven treats, tickets for materials.
+  - **The endless road** after the Gala is walked at dusk, with two rules a stage and a choice of relics.
+  - Squad and booth sheets made for a thumb, drag and drop, and an evening sky that comes down between day and night.
+
+- **Twilight Midway** (game-201) v1.4.0: music, voices and more paintings.
+  - **Six tracks**: title, road, battle, boss, carnival and Gala, each cut into a loop. If a recording does not load, the old synth plays on.
+  - **Seven voices**: every girl calls her skills, complains when she is knocked out, and says hello when she joins. Voices have their own volume.
+  - **Hits have weight**: foes are knocked back, each weapon has its own sound and splash, and a girl who falls sits down dizzy instead of fading away.
+  - **Painted icons** replace every emoji.
+
+- **Twilight Midway** (game-201) v1.3.0: battles worth thinking about.
+  - **Encores are a choice**: a full bar waits for you and fills on to a double. Encores close together build a combo up to a Grand Finale, and four pair moves are there to be found. Auto plays them for you, without the bonus.
+  - **Real bosses**: each has an entrance, a health bar, a break bar and a second phase of his own. Break him during his wind-up and his big move is off.
+  - **Danger from the first week**, and fourteen stages with a rule of their own: ambushes, treasure goblins, fog, a cart to escort. The camp shows the rule and every wave before you set out.
+  - **Phones held upright** get a closer camera with the fight in the middle of the screen.
+  - Portraits show what a tap does, there is a 3x speed after the first boss, and you can retreat.
+
+- **Twilight Midway** (game-201) v1.2.0: the first answers to a review.
+  - **Recruiting**: each card says what she does, and what your squad is missing. A tap opens her card; a second one chooses her.
+  - **An early Encore counts**: a tap between waves is kept and fires when the next wave arrives.
+  - **A real crowd**: the promised number of guests now comes, eight are waiting at the gate, and the Main Stage is worth its upgrades.
+  - **Room to read a fight**: fighters stand apart and stop at the edge of a big foe. Health bars never cover each other, quick hits add up to one number, and words stay on the screen.
+
+- **Twilight Midway** (game-201) v1.1.0: an opening film.
+  - **The film**: 34 seconds, narrated by Bella: she lights the first lantern, the troupe clears the road by day and puts on a show by night. [Animated paintings cut with real play](game-201/dev/trailer/README.md), with music and captions.
+  - **When**: a new player sees it once, after Open the Gates, with Skip on screen from the start. After that it waits in the menu as Watch the Opening. Returning players download nothing.
+
+- **Twilight Midway** (game-201) v1.0.0: [battle by day, carnival by night](game-201/index.html).
+  - **By day** a squad of up to four fights three waves on its own, ending in a mini-boss. A full bar waits a moment for your tap: an Encore is the same signature skill, 20% stronger. Seven skills, from a lion cub through a flaming hoop to a giant loaded die.
+  - **By night** girls work the carnival. In her own booth each earns double and builds morale for the next battle. Guests stop, spend and send up stars to catch.
+  - **Growing the show**: drafts of three, copies that give stars, rehearsals for levels, booths with five levels and a gilded look, treats at the Prize Counter, and a Grand Gala after stage 20.
+  - **Painted art**: [fal](game-201/dev/art/README.md) painted the cast, monsters, booths, guests and lands; ElevenLabs painted three candy monsters. Each portrait was painted from that girl's own battle sheet, so the two match.
+  - A march, a battle beat and a music-box waltz made with Web Audio, Cloud Save, and calm effects that follow the system's reduced-motion setting.
+  - [Sim and browser tests](game-201/dev/README.md), a Pocket Garden character, [a design document](game-201/game-plan.md) and [notes](docs/generic/learnings.md#game-201-twilight-midway).
+
 - **Parlor of Curios: Appraisal Night** (game-200) v1.0.0: [a candlelit appraisal mystery](game-200/index.html) in a single HTML file, as asked for: no libraries, and no files to load.
   - **Twelve curios** over three nights, each drawn in SVG from the front, underneath and inside. Five have a hidden catch.
   - **Four tools**: a loupe that magnifies and shows engraving, a candle that shows brushwork and buried runes, a tuning fork with a different note for each material, and a brush that rubs the grime away.

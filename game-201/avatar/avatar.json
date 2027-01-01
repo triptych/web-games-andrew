@@ -1,0 +1,150 @@
+{
+ "id": "game-201",
+ "name": "Bella",
+ "role": "Ringleader of the Midway",
+ "emoji": "🎪",
+ "color": "#d8314a",
+ "bio": "Runs a carnival by night and a monster expedition by day, with the same whistle. Has never once been late for a parade.",
+ "portrait": {
+  "subject": "a cheerful carnival ringmistress with golden blonde hair in two big curly drill twintails, ruby-red eyes, a small tilted black top hat with a red ribbon, a crimson tailcoat with gold braid, a cream ruffled blouse and a gold whistle on a cord",
+  "background": "a twilight indigo sky with soft golden string lights and a red-and-cream striped tent, softly blurred"
+ },
+ "sprite": {
+  "art": "fal",
+  "w": 32,
+  "h": 40,
+  "rows": [
+   "s",
+   "se",
+   "e",
+   "ne",
+   "n"
+  ],
+  "frames": 3,
+  "subject": "a cheerful carnival ringmistress with golden blonde hair in two big curly drill twintails, ruby-red eyes, a small tilted black top hat with a red ribbon, a crimson tailcoat with gold braid, a cream ruffled blouse, black shorts, white tights and brown boots"
+ },
+ "request": "Ladies, gentlemen and slimes! Bella here, from the Twilight Midway. The lamps are lit and we are one ringleader's assistant short. Is it you?",
+ "hello": [
+  "{you}! Welcome to the troupe. Hats are optional. Confetti is not.",
+  "There you are, {you}! Mind the ropes, mind the lion, and try the cotton candy."
+ ],
+ "about": "TWILIGHT MIDWAY is game 201. By day four of us fight our way down the road. By night the camp turns into a carnival and everyone minds a booth. What we earn at night makes us stronger in the morning.",
+ "how": "We fight by ourselves. When a portrait glows gold, tap it (or press 1 to 4) for an Encore. At night, tap a booth to put a girl in it, then Open Carnival. Drag to walk along the midway, and pop the stars.",
+ "tips": [
+  "Put every girl in her OWN booth, {you}. She earns double, and she wakes up stronger.",
+  "Staff my Main Stage first. It draws the crowd, and the booths on both sides earn 20% more.",
+  "Don't wait on a glowing portrait. An Encore hits 20% harder, and her next one starts filling sooner.",
+  "Starlight drafts always bring someone new until you've met everybody. Save gold drafts for stars.",
+  "Gold left over? Rehearse! It is in the Squad sheet, and it is the quickest way past a stubborn boss.",
+  "Big boss tomorrow? Pack Caramel Apples and Fizzy Lemonade at the Prize Counter."
+ ],
+ "chat": [
+  "King Jelly has a moustache. Nobody knows what it is attached to.",
+  "Roxy bet Luna she couldn't guess what card she was holding. Luna is now running Roxy's laundry rota.",
+  "Mimi's cub went through the hoop nine times last night. We only asked for one.",
+  "Pip put a pie on my chair. I sat on it with great dignity.",
+  "Sylvie popped every balloon on the wall and then apologised to them.",
+  "Choco says the cotton candy is only a little bit explosive. I have moved the tent."
+ ],
+ "nudge": [
+  "The road is full of slimes and the string lights are untangled for once. Shall we, {you}?",
+  "I can hear the crowd at the gate, {you}. Somebody has to open it!"
+ ],
+ "idle": [
+  "It's been {ago}, {you}! The guests keep asking when the show starts. I keep juggling.",
+  "{ago} without a parade. Even the golems are bored."
+ ],
+ "progress": [
+  "Day {day} already, {you}! Remember when it was two of us and a slime?",
+  "Stage {stage} is next on the road. I've polished the whistle.",
+  "{gold} gold in the cash box! That's a booth upgrade looking at us."
+ ],
+ "questions": [
+  {
+   "q": "Duke Gobstopper wants to buy the carnival. He is offering a wagon of toffee. What do I tell him?",
+   "scene": true,
+   "a": [
+    [
+     "Never!",
+     "I told him, and I blew the whistle for good measure. His monocle fell in the toffee."
+    ],
+    [
+     "What sort of toffee?",
+     "Salted. Choco is \"testing\" it. We still said no, but we said it slowly."
+    ],
+    [
+     "Sell him a season ticket",
+     "Brilliant. He is in the front row. He is CRYING at the lion cub."
+    ]
+   ]
+  },
+  {
+   "q": "Who should open the show tonight?",
+   "a": [
+    [
+     "Pip",
+     "Good choice. I'll fetch a mop."
+    ],
+    [
+     "Luna",
+     "She says she knew you'd say that. She's already in costume."
+    ],
+    [
+     "You, Bella!",
+     "Oh! Well. If you insist. I have only rehearsed it four hundred times."
+    ]
+   ]
+  }
+ ],
+ "update": "New posters are up, {you}! The Midway is now on version {version}. Come and see what's changed.",
+ "bye": [
+  "Goodnight, {you}! Last one out blows out the lanterns.",
+  "Take a bow, {you}. Same time tomorrow?"
+ ],
+ "save": {
+  "keys": [
+   "twilight-midway.v1"
+  ],
+  "stats": {
+   "gold": [
+    "data.gold"
+   ],
+   "day": [
+    "data.day"
+   ],
+   "stage": [
+    "data.stage"
+   ]
+  }
+ },
+ "gifts": [
+  {
+   "id": "badge",
+   "kind": "badge",
+   "name": "Midway Troupe Pin",
+   "motif": "🎪",
+   "note": "It's official, {you}: you're in the troupe! Wear it on your left. The lion licks the right.",
+   "paint": "a red-and-cream striped big-top tent under a golden crescent moon and a golden whistle on deep indigo enamel",
+   "art": "fal"
+  },
+  {
+   "id": "selfie",
+   "kind": "selfie",
+   "name": "Star of the show",
+   "motif": "📸",
+   "note": "Taken after the last parade. He would not let go of my shoulder. I did not ask him to.",
+   "paint": "winking, cuddling a baby lion cub in an orange bow, a plain twilight indigo sky with soft blurred golden lights and confetti behind them",
+   "art": "fal"
+  },
+  {
+   "id": "postcard",
+   "kind": "postcard",
+   "name": "Lights on the hill",
+   "motif": "🎡",
+   "note": "This is us from the windmill, {you}. If you squint, the tiny dot waving is me.",
+   "paint": "a night carnival on a meadow hill seen from above at twilight, striped red-and-cream tents, a glowing ferris wheel, strings of golden lights along a midway, paper lanterns drifting up past a big moon, a windmill in the distance",
+   "art": "fal"
+  }
+ ],
+ "art": "fal"
+}

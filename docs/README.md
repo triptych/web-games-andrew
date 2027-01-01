@@ -27,6 +27,7 @@ This directory is the **canonical reference for AI-assisted development** in thi
 - **Butterbog (game-188):** [painting over the simulation's own path, cutting sheets by blob, and a live panel that never swaps a button mid-tap](generic/learnings.md#game-188-butterbog-paint-over-the-simulations-own-path-and-a-panel-that-never-swaps-a-button-mid-tap).
 - **Kaiju Kitbash (game-194):** [picking nested meshes in different modes](generic/learnings.md#game-194-mode-aware-picking).
 - **Web92 (game-195):** [testing a standalone HTML game](generic/learnings.md#game-195-standalone-browser-tests).
+- **Twilight Midway (game-201):** [pose sheets cut and aligned at the feet, unmixing a flat key into soft alpha, and measuring what a tap is worth](generic/learnings.md#game-201-twilight-midway).
 - **Parlor of Curios (game-200):** [a magnifying lens made with `<use>`, brushing stored as grid cells, and Tab as a game key without a focus trap](generic/learnings.md#game-200-parlor-of-curios).
 - **Strikebreak (game-199):** [rigid bodies that save exactly, a control that turned out to do nothing, and a camera that fits the space the buttons leave](generic/learnings.md#game-199-strikebreak).
 - **Night School for Magic (game-198):** [a visual novel's script checked against its art, portraits that change face without a jump, and what "uncluttered lower third" does to an image model](generic/learnings.md#game-198-a-dating-sim-that-can-be-proved).

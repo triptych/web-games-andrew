@@ -34,6 +34,25 @@ Most games in this repo were built by a single large model working through the w
 6. A **browser test** drives the real page with real keys and real touches, waits on state (never on the clock), and fails on any console error. Then someone **looks at the screenshots**.
 7. Each thing that goes wrong after release becomes **a symptom, a cause and a test that fails without the fix**, written down here.
 
+### game-201 Twilight Midway
+
+[Twilight Midway](../../game-201/) is an auto-battler and a carnival tycoon on one pure sim, with about sixty paintings.
+
+- **One picture per character, all the poses in it.** "The SAME girl in 6 poses, 3 columns x 2 rows" kept face, hair and costume the same across idle, walk, wind-up, strike, skill and cheer, seven times out of seven. Paint the profile portrait afterwards with `nano-banana-2/edit` from that sheet, and the card matches the figure on the field.
+- **Count the figures; don't trust the grid.** Asked for 3 + 3 poses the model drew 4 + 3 or 4 + 4 for three of the girls, and three rows of monsters for two. [export.py](../../game-201/dev/art/export.py) finds the biggest blobs, sorts them into the rows you tell it, and joins loose bits (coins, confetti, a floating orb) to the nearest figure.
+- **Anchor every pose at the feet.** Trimmed poses have different widths, so a character drawn by its box slides about as she attacks. The atlas stores where the feet stand, and one scale per sheet.
+- **Unmix the key, only where it touches background.** `alpha = 1 - greenness` keeps glows and hair edges soft. Do it only in regions connected to pure key colour, or a green slime inside a blue king turns into a hole.
+- **Ask another provider for a transparent sheet.** fal's filter twice declined three candy monsters. ElevenLabs' `gpt-image-2.5-sunburst` painted them, and returned real transparency although the prompt asked for flat green. Check the corner's alpha before keying.
+- **Keep a painting with a moon in it from tiling.** Mirrored copies hide the seam in a meadow, but the night had two moons. The midway slides one painting across its whole width instead.
+- **Additive light sums to white.** Four Encores, hit flashes and sparks at once erased the boss. Draw glows with `screen`, allow two at a time, and give hit flashes a cooldown. Each looked fine alone; only a boss fight at full tilt showed it.
+- **Measure what a button is worth.** A full bar waited 2.4 s for a tap before firing by itself, which cost an idle player a third of all skills: tapping won every campaign and not tapping won none. 1.6 s made it a bonus. [simtest.mjs](../../game-201/dev/simtest.mjs) plays four styles, and [balance.mjs](../../game-201/dev/balance.mjs) finds the level every squad of four needs.
+- **Follow a purse to the end.** Every girl had three stars by day 5 and the bot died rich. A sink that scales (rehearsals), and a price that rises within one night, fixed both.
+- **`innerHTML` drops the keyboard's place.** Sheets that redraw after each purchase now find the same button again by its `data-` command and focus it.
+- **To punish mashing, make the resource scarce.** Combos, boss windows and a guard did nothing while bars refilled every six seconds: a bot that tapped at once got every combo by accident. Halving the refill and raising the power is what made timing matter. Measure it with two bots at the same level, one careless and one careful.
+- **Play past the end.** Tests stopped at the Gala, so nobody saw that the "endless" road was a wall eight stages later. Let the bot go on for as many days again.
+- **A backdrop mirrored to tile looks like a face.** Walk across the painting once per battle instead (scale the scroll to its width), and flip it on every other stage.
+- **Cut the film before animating it.** [cut.py](../../game-201/dev/trailer/cut.py) moves slowly over a painting until its clip exists, so timing, voice and music were settled for the price of the stills. Then hold a clip's first frame to put its big moment on the beat.
+
 ### game-200 Parlor of Curios
 
 [Parlor of Curios](../../game-200/) is a hidden-clue game in one HTML file, with SVG curios and painted patrons.
