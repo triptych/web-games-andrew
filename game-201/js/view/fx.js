@@ -43,7 +43,7 @@ export class Fx {
             if (p.kind === 'text') {
                 const pop = 1 + .5 * Math.max(0, 1 - p.t * 7), z = p.size * s * pop;
                 ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${z}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-                { const half = ctx.measureText(p.str).width / 2 + 8, b = this.box; if (b) { x = Math.max(half, Math.min(b.W - half, x)); y = Math.max(b.top + z * .6 + 4, y); } }     // words stay on the screen and off the purse
+                { const half = ctx.measureText(p.str).width / 2 + 8, b = this.box; if (b) { x = Math.max(half, Math.min(b.W - half, x)); y = Math.max(b.top + z * .75 + 10, y); } }     // words stay on the screen and off the purse
                 ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(3, z * .22); ctx.strokeStyle = 'rgba(48,18,52,.92)'; ctx.strokeText(p.str, x, y); ctx.fillStyle = p.color; ctx.fillText(p.str, x, y); ctx.restore();
             } else if (p.kind === 'ring') {
                 ctx.save(); ctx.globalAlpha = a * .8; ctx.strokeStyle = p.color; ctx.lineWidth = 7 * s * (1 - k) + 1; ctx.beginPath(); const e = 1 - (1 - k) ** 3; ctx.ellipse(x, y, p.r * e * s, p.r * e * s * (p.h > 20 ? 1 : .34), 0, 0, 7); ctx.stroke(); ctx.restore();

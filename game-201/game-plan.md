@@ -90,6 +90,20 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.13.0 (2027-01-01)
+
+Fourth round of the critic (8.4 out of 10).
+
+- **Bosses tell the truth**: they turn to the squad before a big move. Old Man Toadstool's lantern goes out and he winks when he is only joking, and Grandfather Clockwork has a clock with a hand to follow. With two tricks at once, one rule gives the words and the colour.
+- **Duke Gobstopper** wants the fullest mana bar whether or not it is full, and hits much harder once he has drunk it. Play her first, or a pair move.
+- **Upright phones**: the squad never leaves the picture. Foes walk in from the right, with an arrow until they can be seen.
+- **Lessons**: the guide shows each boss's trick, and a lost boss fight says what went wrong.
+- **The Mushroom Choir** on stage 6: foes shrug off hits while they sing, until an Encore hushes them.
+- **Story Mode** has one daybook a night, just before dawn, and none when there is only one line to tell.
+- **Carnival**: a grey Upgrade offers the missing materials for gold, forecasts say what they leave out, and the closing page shows what you added. King Jelly pours lemonade and the Duke spins a lollipop.
+- **The Gala on phones**: a slim panel sideways, and a stroll along the whole cast upright.
+- **Fixed**: the boss bar left on the title after quitting, toasts over a page that has just opened, and a guest star's question lost on a busy evening.
+
 ### v1.12.0 (2027-01-01)
 - Mei (after stage 10) and Anaya (after stage 15), with two booths that appear when the road has come that far (`plots(G)`, `width(G)`), two skills, two acts (`rise`, `copy`), a fifth pair move.
 

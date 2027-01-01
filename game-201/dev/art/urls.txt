@@ -77,3 +77,5 @@ faces-mei https://v3b.fal.media/files/b/0ab8b1da/rFsYAJ8W3H57PpG4njfY6_1398b8086
 faces-anaya https://v3b.fal.media/files/b/0ab8b1da/zRGZLSBQmFK1JEjEM-7wj_9efbd6885efc4b30954e412fc5884217.png
 por-mei https://v3b.fal.media/files/b/0ab8b1da/2pLVDKMZ7u8bKpaaGGtaO_2dbfa7dde63549768db9162a60989983.png
 por-anaya https://v3b.fal.media/files/b/0ab8b1db/txOL_o2ZfYcdTJFmzTF5B_b5a72bb05aaf44759228e2dfea97e708.png
+boss3-toad https://v3b.fal.media/files/b/0ab8b2ca/mCQoKoJh03i_JpdIPFdnP_a65fdda6235e484f86427bd3b225b5a2.png
+icons-5 https://v3b.fal.media/files/b/0ab8b2ca/K-zHzi-079-fvhe-jYZJv_d68afc0463ec490dafa05a3eeef940ca.png

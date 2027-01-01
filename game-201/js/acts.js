@@ -21,7 +21,7 @@ export function drawAct(c, a, W, H, time) {
         if (im && f) { const h = H * .8; c.drawImage(im, f[0], f[1], f[2], f[3], hoop - h * .28, H * .08, h * .56, h); }
         sprite(c, 'cub', up > 0 && up < 1 ? 'leap' : Math.sin(a.t * 16) > 0 ? 'walk' : 'idle', x, H * .9 - Math.sin(up * Math.PI) * H * .3, H * .52);
     } else if (a.kind === 'wheel') {
-        icon(c, 'prize', W / 2, mid + 3, H * .98, k * T); c.fillStyle = '#ffe066'; c.strokeStyle = '#3a1a46'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 - 11, 0); c.lineTo(W / 2 + 11, 0); c.lineTo(W / 2, H * .17); c.closePath(); c.fill(); c.stroke();
+        icon(c, a.girl === 'boss-duke' ? 'lollipop' : 'prize', W / 2, mid + 3, H * .98, k * T); c.fillStyle = '#ffe066'; c.strokeStyle = '#3a1a46'; c.lineWidth = 3; c.beginPath(); c.moveTo(W / 2 - 11, 0); c.lineTo(W / 2 + 11, 0); c.lineTo(W / 2, H * .17); c.closePath(); c.fill(); c.stroke();
     } else if (a.kind === 'aim') {
         const l = H * .8, w = W - l * 1.9; line(c, l, mid - 11, w, 22, 'rgba(30,10,44,.7)');
         for (const [r, q] of [[.2, 'rgba(255,200,90,.4)'], [.12, '#ffb03a'], [.055, '#ffe066']]) { const x0 = clamp(a.goal - r, 0, 1), x1 = clamp(a.goal + r, 0, 1); line(c, l + w * x0, mid - 11, w * (x1 - x0), 22, q); }
@@ -29,7 +29,8 @@ export function drawAct(c, a, W, H, time) {
         icon(c, 'pie', l * .5 - (a.on ? k * 12 : 0), mid, H * (a.on ? .7 : .62 + .05 * Math.sin(time * 7)), a.on ? -.3 : 0); icon(c, 'target', W - l * .46, mid, H * .8);
     } else if (a.kind === 'fill') {
         const x = W * .3, full = clamp(k, 0, 1.1), l = W * .48, w = W * .46;
-        icon(c, 'cone', x, H * .68, H * .62); if (k > .02) icon(c, 'floss', x, H * (.52 - .2 * full), H * (.2 + .72 * full), Math.sin(time * 9) * .05);
+        if (a.girl === 'boss-jelly') { const z = H * 1.02; icon(c, 'glass', x, mid, z); c.save(); c.beginPath(); c.rect(x - z / 2, mid + z * .42 - z * .86 * Math.min(1, full), z, z); c.clip(); icon(c, 'lemonade', x, mid, z); c.restore(); }
+        else icon(c, 'cone', x, H * .68, H * .62); if (k > .02 && a.girl !== 'boss-jelly') icon(c, 'floss', x, H * (.52 - .2 * full), H * (.2 + .72 * full), Math.sin(time * 9) * .05);
         line(c, l, mid - 12, w, 24, 'rgba(30,10,44,.7)'); line(c, l + w * .53, mid - 12, w * .37, 24, 'rgba(255,200,90,.45)'); line(c, l + w * .8, mid - 12, w * .1, 24, '#ffe066'); line(c, l + 2, mid - 8, Math.max(16, (w * .9 - 4) * full), 16, k > 1 ? '#ff5a5a' : '#ff9fd0');
     } else if (a.kind === 'rise') {
         line(c, 14, mid - 2, W - 28, 4, 'rgba(255,224,102,.75)'); [[.9, .22], [-.75, .5], [.5, .78]].forEach(([v, x], i) => { const y = mid + (1 - k) * v * H * .95, hot = Math.abs(k - 1) < .05; icon(c, 'lantern', W * x, y, H * .62 * (hot ? 1.12 : 1), Math.sin(a.t * 3 + i) * .08); });

@@ -17,8 +17,8 @@ export const Shows = {
     maybeTalk(G) {
         const key = G.day + G.phase + G.opened;
         if (this.talkKey !== key) { this.talkKey = key; this.said = 0; this.quiet = performance.now() + 700; }
-        if (!this.stories || this.said > 1 || performance.now() < this.quiet) return;
-        const s = nextScene(G);
+        if (!this.stories || performance.now() < this.quiet) return;
+        const s = this.said > 1 ? null : nextScene(G);
         if (s) { this.said++; this.talk(s); }
         else if (G.phase === 'night' && !G.opened && G.guest && !G.job && !G.draft && this.askedStar !== G.day) { this.askedStar = G.day; this.open('star'); }
     },
@@ -109,8 +109,10 @@ export const Shows = {
     /** The painting moves closer to whoever is bowing, and the light finds her. */
     spot(g) {
         const el = $('gala-pic'), W = innerWidth, H = innerHeight, w = Math.max(W, H * 1680 / 938), h = w * 938 / 1680, X = SPOT[g]; this.bowing = g; this.bowAt = performance.now();
-        const k = X ? Math.max(1.35, H / h * 1.35) : 1.04, x = Math.min(0, Math.max(W - w * k, W / 2 - (X ?? .5) * w * k)), y = Math.min(0, Math.max(H - h * k, (X ? .36 : .5) * H - (X ? .66 : .5) * h * k));
-        Object.assign(el.style, { width: w + 'px', height: h + 'px', transform: `translate(${x}px, ${y}px) scale(${k})`, transition: this.settings.calm ? 'none' : '' }); el.classList.toggle('lit', !!X); if (X) el.style.setProperty('--x', X * 100 + '%');
+        const flat = H < 480, up = W < H, all = !X && up;                 // sideways phones: lift the stage above a slim panel; upright: stroll along the whole line
+        const k = X ? Math.max(flat ? 1.1 : 1.35, H / h * 1.35) : flat ? 1.12 : 1.04, x = all ? (this.strolled = !this.strolled) ? -w * k * .1 : W - w * k * .9 : Math.min(0, Math.max(W - w * k, W / 2 - (X ?? .5) * w * k)), y = Math.min(0, Math.max(H - h * k, (X ? (flat ? .42 : .36) : flat ? .3 : .5) * H - (X || flat ? .66 : .5) * h * k));
+        if (all && !this.settings.calm) { clearTimeout(this.stroll); this.stroll = setTimeout(() => { if (this.galaOn && !SPOT[this.bowing]) { const b = this.bowing; this.spot(null); this.bowing = b; } }, 5600); }
+        Object.assign(el.style, { width: w + 'px', height: h + 'px', transform: `translate(${x}px, ${y}px) scale(${k})`, transition: this.settings.calm ? 'none' : all ? 'transform 5.5s ease-in-out' : '' }); el.classList.toggle('lit', !!X); if (X) el.style.setProperty('--x', X * 100 + '%');
     },
     endGala() { this.galaOn = false; this.bowing = null; this.showing = null; this.close('gala'); this.refresh(true); },
 };

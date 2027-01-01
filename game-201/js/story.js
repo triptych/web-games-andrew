@@ -19,7 +19,7 @@ const CAMP = [
     { id: 's8', at: 'night', when: (G) => G.stage >= 8, lines: [
         ['bella', 1, 'The forest is so quiet at night. Even the owls are listening to us.'], ['sylvie', 3, 'They are waiting for the fireworks. One of them has bought a ticket.']] },
     { id: 's10', at: 'day', when: (G) => G.stage === 10, lines: [
-        ['sylvie', 1, 'Old Man Toadstool was here before the trees were. He does not like noise.'], ['bella', 1, 'We are a CARNIVAL.'], ['sylvie', 3, 'And he bluffs. When he means it he faces you. When he is joking he turns his back: keep your Encore.'], ['sylvie', 2, 'When he plants his mushrooms, pull them up first. They mend him.']] },
+        ['sylvie', 1, 'Old Man Toadstool was here before the trees were. He does not like noise.'], ['bella', 1, 'We are a CARNIVAL.'], ['sylvie', 3, 'And he bluffs. When he means it, his lantern burns. When he is only joking it goes out: keep your Encore.'], ['sylvie', 2, 'When he plants his mushrooms, pull them up first. They mend him.']] },
     { id: 's11', at: 'night', when: (G) => G.best >= 10, lines: [
         ['bella', 0, 'He said we could keep the lamps on until ten. TEN! That is practically an invitation.'], ['sylvie', 0, 'He is sitting at the back of the Tarot tent, pretending to be a stool.']] },
     { id: 'mei0', at: 'night', when: (G) => G.best >= 10 && !G.girls.mei, lines: [

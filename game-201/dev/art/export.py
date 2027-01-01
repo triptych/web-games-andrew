@@ -234,6 +234,24 @@ def icons3():
     pack('icons3', fr, 90)
 
 
+def icons5():
+    names = {'clockhand': 0, 'dial': 1, 'glass': 2, 'lemonade': 4, 'lollipop': 6, 'deadlamp': 7}
+    fig = figures(key('icons-5'), [4, 4], loose=False)
+    fr = []
+    for nm, i in names.items():
+        c = fig[i][0].copy()
+        if nm == 'clockhand':                                      # gold on gold cannot be read: the hand is deep red
+            c[..., :3] = np.clip(c[..., :3] * np.array([.85, .22, .25]), 0, 255).astype(c.dtype)
+        ys, xs = np.nonzero(c[..., 3] > 20)
+        c = c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        im = small(c, 158 / (max(c.shape[:2]) * (2 if nm == 'clockhand' else 1)))
+        cell = Image.new('RGBA', (160, 160))                       # the hand turns about its hub, so that lies in the middle
+        cell.paste(im, ((160 - im.width) // 2, 80 - round(im.height * .88) if nm == 'clockhand' else (160 - im.height) // 2))
+        cell.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, 'ic', nm + '.webp'), 'WEBP', quality=90, method=6)
+        fr.append((nm, cell, 80, 80))
+    pack('icons5', fr, 90)
+
+
 def icons4():
     """A lantern and the little Prince, cut out of bigger paintings."""
     fr = []
@@ -291,12 +309,12 @@ def mobs2(raw, rows, ids, walk, hurt, flips=(), loose=False):
         pack(m + '-2', [(p, *anchored(*fig[r * n + c], s, f'{m}.{p}' in flips)) for p, r in (('walk', walk), ('hurt', hurt))])
 
 
-def boss2(b, grow, flips=()):
-    fig = figures(key('boss2-' + b), [2], reach=.05)
+def boss2(b, grow, flips=(), raw='boss2-', names=('rage', 'down'), to='-2'):
+    fig = figures(key(raw + b), [2], reach=.05)
     a = np.asarray(Image.open(os.path.join(OUT, f'boss-{b}.webp')))
     x, _, w, h, _, _ = OLD['boss-' + b]['idle']
     s = ((a[:h, x:x + w, 3] > 60).sum() * grow / fig[0][1].sum()) ** .5
-    pack(f'boss-{b}-2', [('rage', *anchored(*fig[0], s, 'rage' in flips)), ('down', *anchored(*fig[1], s, 'down' in flips))])
+    pack(f'boss-{b}{to}', [(names[0], *anchored(*fig[0], s, 'rage' in flips)), (names[1], *anchored(*fig[1], s, 'down' in flips))])
 
 
 def guests():
@@ -412,7 +430,7 @@ def jobs():
         yield photo, ('por-' + g, 'por-' + g, (464, 576), 84)
     for b in ('lantern', 'puppet'):
         yield booth, (b,)
-    for f in (guests, recruit, icons, icons2, icons3, icons4, logo, photos):
+    for f in (guests, recruit, icons, icons2, icons3, icons4, icons5, logo, photos):
         yield f, ()
 
 
@@ -423,6 +441,7 @@ def second():
     yield mobs2, ('mobs2-candy', [3, 3], ['gummy', 'ginger', 'bat'], 0, 1, (), True)
     for b, k in (('jelly', 1.25), ('toad', 1.12), ('clock', 1.12), ('duke', 1.15)):
         yield boss2, (b, k)
+    yield boss2, ('toad', 1.12, (), 'boss3-', ('bluff', 'laugh'), '-3')
 
 
 OLD = {}

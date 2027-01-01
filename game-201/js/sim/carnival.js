@@ -58,8 +58,8 @@ const early = (G) => (G.day < 5 ? .78 : 1);
 
 export function openCarnival(G) {
     const WIDTH = width(G);
-    G.phase = 'open';
-    G.night = { t: 0, spawn: .2, guests: [], tips: [], nid: 1, gold: 0, tickets: 0, star: 0, visits: 0, tipGold: 0, moodSum: 0, served: 0, by: {}, spin: 0, act: null, hot: {}, acts: BOOTH_IDS.filter((b) => G.assign[b] && !shut(G, b)), left: SHOW.acts + (G.guest && G.job === 'show' ? 1 : 0), next: SHOW.first, best: 0, granted: 0, cloth: 0, drift: 3, count: int(G, 0, 7) };
+    G.phase = 'open'; const plan = takings(G);
+    G.night = { plan, t: 0, spawn: .2, guests: [], tips: [], nid: 1, gold: 0, tickets: 0, star: 0, visits: 0, tipGold: 0, moodSum: 0, served: 0, by: {}, spin: 0, act: null, hot: {}, acts: BOOTH_IDS.filter((b) => G.assign[b] && !shut(G, b)), left: SHOW.acts + (G.guest && G.job === 'show' ? 1 : 0), next: SHOW.first, best: 0, granted: 0, cloth: 0, drift: 3, count: int(G, 0, 7) };
     for (let i = 0; i < NIGHT.early; i++) newGuest(G, (WIDTH * (i + .5)) / NIGHT.early + range(G, -90, 90));     // nobody opens to an empty street
     G.events.push({ type: 'open' });
 }

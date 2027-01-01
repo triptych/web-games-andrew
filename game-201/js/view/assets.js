@@ -28,7 +28,8 @@ export const onArt = (fn) => { told = fn; };
 export const dressed = (kind, on) => { const n = kind + '-g'; if (!on || !ATLAS[n]) return kind; if (!IMG[n] && !asked.has(n)) { asked.add(n); load(n).then((ok) => ok && told()); } return IMG[n] ? n : kind; };
 export const img = (name) => IMG[name] || null;
 export const frame = (name, pose) => ATLAS[name]?.[pose] || null;
-export const can = (name, pose) => !!(frame(name, pose) || frame(name + '-2', pose));
+const SHEETS = ['', '-2', '-3'];
+export const can = (name, pose) => SHEETS.some((s) => frame(name + s, pose));
 
 /** The same sheet with a flat colour laid over the figure (a hit flash, a booth with its lights off). Made once. */
 export function tinted(name, color, alpha) {
@@ -48,7 +49,7 @@ export function tinted(name, color, alpha) {
 
 /** Draw one pose standing at (x, y). `h` is the drawn height of the sheet's idle pose, so poses keep their size. */
 export function sprite(ctx, name, pose, x, y, h, o = {}) {
-    const sheet = !frame(name, pose) && frame(name + '-2', pose) ? name + '-2' : name;             // hurt and dizzy are on a girl's second sheet
+    const sheet = name + (SHEETS.find((s) => frame(name + s, pose)) ?? '');             // hurt and dizzy are on a girl's second sheet
     const im = o.tint ? tinted(sheet, o.tint[0], o.tint[1]) : IMG[sheet], f = frame(sheet, pose);
     if (!im || !f) return;
     const base = (ATLAS[name].idle || ATLAS[name].v1 || f)[3], s = h / base;
@@ -61,7 +62,7 @@ export function sprite(ctx, name, pose, x, y, h, o = {}) {
     ctx.restore();
 }
 export function icon(ctx, name, x, y, size, rot = 0, alpha = 1) {
-    const S = ['icons', 'icons2', 'icons3', 'icons4'].find((q) => frame(q, name)), im = IMG[S], f = S && frame(S, name);
+    const S = ['icons', 'icons2', 'icons3', 'icons4', 'icons5'].find((q) => frame(q, name)), im = IMG[S], f = S && frame(S, name);
     if (!im || !f) return;
     ctx.save();
     ctx.translate(x, y); if (rot) ctx.rotate(rot);

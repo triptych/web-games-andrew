@@ -72,6 +72,7 @@ export class UI {
         if (this.top() === id) return;
         if (id === 'settings') { $('set-story').checked = !!this.G?.story; $('set-story').closest('.row').hidden = $('hud').hidden; }
         if (id === 'booths') this.booth = null; if (id === 'roster') this.wear = null;
+        $('toasts').replaceChildren();                                                            // old news never covers a new page
         this.stack = this.stack.filter((s) => s !== id).concat(id);
         $(id).hidden = false; $(id).style.zIndex = 50 + this.stack.length;
         this.aim = -1; this.paint();
@@ -169,8 +170,11 @@ export class UI {
             $('boss-name').textContent = MONS[u.kind].name + (S.length > 1 ? ' the First and the Second' : ''); $('boss-pips').textContent = two ? '●○' : '●●';
             $('boss-hp').style.setProperty('--v', (hp / max).toFixed(3)); $('boss-brk').style.setProperty('--v', broken ? 1 : brk.toFixed(3));
             $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!((tell && (window4(tell) > 1 || tell.feint)) || clock));
-            const want = !broken && !!tell?.mark, hot = !broken && !!tell && !want && (window4(tell) > 1 || tell.feint); $('boss-tell').className = broken ? 'done' : want ? 'want' : hot || clock ? 'now' : 'wait';
-            $('boss-tell').textContent = broken ? 'BROKEN! Double damage: Encore!' : tell ? (tell.tricks.includes('twelve') && window4(tell) < 4 ? 'Not yet. Wait for the hand to pass twelve…' : tell.tricks.includes('twelve') ? 'TWELVE! Encore now!' : tell.tricks.includes('bluff') && tell.turn > 1 ? 'Is he bluffing? Look which way he leans!' : tell.mark ? `He wants ${GIRLS[B.units.find((q) => q.id === tell.mark)?.kind]?.name || 'someone'}'s mana. Play her first!` : 'Big move coming: Encore now!') : clock ? `The clock strikes in ${Math.ceil(clock.clock)}: break him!` : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? 'Get ready…' : seal ? 'He has someone\'s mana. Break him!' : '';
+            // one rule gives both the words and the colour: whom he wants, then whether he means it, then the clock
+            const W = tell ? window4(tell) : 0, say = broken ? ['done', 'BROKEN! Double damage: Encore!'] : tell?.mark ? ['want', `He wants ${GIRLS[B.units.find((q) => q.id === tell.mark)?.kind]?.name || 'someone'}'s mana. ${(B.units.find((q) => q.id === tell.mark)?.mana || 0) >= 100 ? 'Play her first!' : 'Hold on, or play a pair!'}`]
+                : tell && tell.tricks.includes('bluff') && tell.turn > 1 ? ['ask', tell.tricks.includes('twelve') ? 'Lantern lit? Then wait for twelve!' : 'Does he mean it? Look at his lantern!'] : tell?.tricks.includes('twelve') ? (W > 1 ? ['now', 'TWELVE! Encore now!'] : ['wait', 'Not yet. Wait for the hand to pass twelve…'])
+                : tell ? ['now', 'Big move coming: Encore now!'] : clock ? ['now', `The clock strikes in ${Math.ceil(clock.clock)}: break him!`] : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? ['wait', 'Get ready…'] : seal ? ['want', 'He has someone\'s mana. Break him!'] : ['wait', ''];
+            if ($('boss-tell').textContent !== say[1]) $('boss-tell').textContent = say[1]; $('boss-tell').className = say[0];
         } else if (!u) this.bossMax = 0;
         const enter = B?.mode === 'enter' && !!u;
         if ($('enter').hidden === enter) { $('enter').hidden = !enter; if (enter) { $('enter-name').textContent = MONS[u.kind].name; $('enter-epi').textContent = MONS[u.kind].epi; } }

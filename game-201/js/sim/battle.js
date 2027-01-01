@@ -38,7 +38,7 @@ export function girlStats(G, id, slot = -1) {
 export function keen(G) { const s = G.stage, S = G.squad.filter(Boolean); if (G.story || s < KEEN.from || s > KEEN.to) return 1; const lv = S.reduce((a, g) => a + G.girls[g].lv, 0) / S.length; return Math.min(KEEN.cap, 1 + KEEN.per * Math.max(0, lv - s)); }
 
 export function startBattle(G) {
-    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, keen: keen(G), scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0 };
+    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, keen: keen(G), scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0, fool: { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 }, song: rulesOf(G.stage).includes('choir') };
     const fog = B.rules.includes('fog'), slow = B.rules.includes('frost') ? 1.2 : 1;
     G.squad.forEach((id, slot) => {
         if (!id) return;
@@ -96,6 +96,7 @@ export function hurt(G, src, t, mult, o = {}) {
     const B = G.battle, crit = o.crit || rnd(G) < src.crit;
     let d = src.atk * mult * range(G, .93, 1.07) * (crit ? 1.7 : 1) * (t.guard || 1);
     if (src.gummed > 0) d *= .7;
+    if (B.song && !(B.hush > 0) && t.side === 1) { d *= .55; o.dull = true; }
     if (t.bound > 0 && t.cross) d *= 1.25;
     if (t.broken > 0) d *= BREAK.hurt; else if (t.boss && src.side === 0 && (o.big || o.fx === 'gold-arrow' || o.fx === 'fizz' || o.fx === 'club')) { d *= BREAK.guard; o.dull = true; }
     if (t.shield > 0) { const s = Math.min(t.shield, d); t.shield -= s; d -= s; }
@@ -245,17 +246,18 @@ function cast(G, u, tapped) {
         if (n === ENCORE.combo.length) G.finales = (G.finales || 0) + 1;
     }
     if (B.rules.includes('frost')) k *= 1.2;
-    if (tapped && alive(B, 1).some((f) => f.boss && f.mark !== u.id && window4(f) === 0)) k *= BREAK.dull;                        // thrown at a shut guard, most of it is wasted
+    if (tapped && alive(B, 1).some((f) => f.boss && f.mark !== u.id && !(f.mark && pair) && window4(f) === 0)) k *= BREAK.dull;                        // thrown at a shut guard, most of it is wasted
     for (const f of alive(B, 1)) if (f.boss) {
-        if (f.mark === u.id) { f.mark = 0; say(G, 'starved', f); }                                                      // the very bar he wanted, gone: now he is open
+        if (f.mark === u.id || (f.mark && pair)) { f.mark = 0; say(G, 'starved', f); }                                                      // the very bar he wanted, gone: now he is open
         const w = window4(f);
         crack(G, f, (tapped ? (dbl ? BREAK.double : BREAK.encore) : BREAK.auto) * w, w > 1);
-        if (tapped && w === 0 && f.feint) { heal(G, f, f.max * BREAK.laugh); say(G, 'laughed', f); f.fooled = true; }                       // fell for it: he enjoys that
-        else if (tapped && w === 0) { u.fine = BREAK.clang; say(G, 'clang', f); if (f.mark) { const s = B.queue.find((q) => q.act === 'slam' && q.by === f.id); if (s && s.t > .45) { s.t = .45; f.tell = .45; } u.stun = 2; } }                                          // his guard was shut: it costs her part of the next bar
+        if (tapped && w === 0 && f.feint) { heal(G, f, f.max * BREAK.laugh); B.fool.laughed++; say(G, 'laughed', f); f.fooled = true; }                       // fell for it: he enjoys that
+        else if (tapped && w === 0) { u.fine = BREAK.clang; B.fool.clang++; if (f.mark) B.fool.swat++; say(G, 'clang', f); if (f.mark) { const s = B.queue.find((q) => q.act === 'slam' && q.by === f.id); if (s && s.t > .2) { s.t = .2; f.tell = .2; } u.stun = 2; } }                                          // his guard was shut: it costs her part of the next bar
     }
         else if (tapped && f.elite && f.tell > 0) {                                                  // a Big one winding up: any Encore stops him
             f.tell = 0; f.stun = 3; f.sp = 9; B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === f.id)); B.stops = (B.stops || 0) + 1; say(G, 'stopped', f);
         }
+    if (tapped && B.song) { if (!(B.hush > 0)) G.events.push({ type: 'hushed', x: u.x + 200, y: .5 }); B.hush = 8; }
     u.mana = Math.max(0, u.mana - (dbl ? ENCORE.max : 100)) - (u.fine || 0); u.fine = 0; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
     pose(u, 'ult', .95);
     G.ults++; if (encore) G.encores++;
@@ -308,13 +310,14 @@ function queued(G, q) {
     } else if (q.act === 'slam') {
         if (!u || u.hp <= 0) return;
         u.tell = 0;
-        const d = MONS[u.kind], fed = !!u.mark;
+        const d = MONS[u.kind], fed = u.mark && B.units.find((q) => q.id === u.mark)?.mana >= 60;
         if (u.feint) { u.feint = false; u.sp = u.fooled ? .25 : 2.6; u.fooled = false; say(G, 'bluff', u); return; }            // and if they fell for it, the real one comes at once
         if (u.mark) { const a = byId(B, u.mark); u.mark = 0; if (a && !a.sealed) {
-            heal(G, u, u.max * BREAK.laugh); say(G, 'emptied', a, { n: a.mana }); a.mana = u.kind === 'boss-duke' ? 0 : a.mana / 2;
+            heal(G, u, u.max * BREAK.laugh * Math.min(1, a.mana / 100)); B.fool.emptied++; say(G, 'emptied', a, { n: a.mana }); a.mana = u.kind === 'boss-duke' ? 0 : a.mana / 2;
         } }
         if (u.elite) { for (const a of alive(B, 0)) if (Math.abs(a.x - u.x) < 260) hurt(G, u, a, B.stage === 4 ? 3.4 : B.stage < 8 ? 2.2 : 1.5, { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: u.x - 60, y: u.y, kind: u.kind }); return; }
-        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? BREAK.sweep * (fed ? 1.5 : 1) : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
+        if (d.boss) B.fool.slam++;
+        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? BREAK.sweep * (fed ? 1.9 : 1) : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
         if (d.adds && alive(B, 1).length < 4) for (let i = 0; i < (d.sweep ? 1 : 2); i++) addFoe(G, d.adds, u.x + 60 + i * 50, .2 + .6 * i, false);
         G.events.push({ type: 'slam', x: u.x - 100, y: u.y, kind: u.kind });
     }
@@ -341,16 +344,18 @@ function windUp(G, u) {
     const B = G.battle, d = MONS[u.kind], has = (k) => u.tricks?.includes(k);
     if (u.clock > 0) { u.sp = 2; return; }
     if (u.elite && !alive(B, 0).some((a) => Math.abs(a.x - u.x) < 300)) { u.sp = 1; return; }          // nobody near enough to scare
+    { const near = alive(B, 0).filter((a) => !a.pet && !(a.dove > 0)).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0]; if (near) u.face = Math.sign(near.x - u.x) || u.face; }          // he looks at the squad when he means to hit it
     u.sp = d.special || 8; u.turn = (u.turn || 0) + 1;
     u.feint = has('bluff') && u.turn > 1 && !u.last && (u.turn === 2 || rnd(G) < .5); u.last = u.feint;
     const t = has('twelve') ? TWELVE.tell : BREAK.tell;
-    if (has('greed')) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed && q.mana >= 100).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
+    if (has('greed')) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed && q.mana > 25).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
     u.tell = t; B.queue.push({ t, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, t + .4); pose(u, 'hit', t + .2); say(G, 'telegraph', u, { feint: u.feint });
 }
 
 export function stepBattle(G, dt) {
     const B = G.battle;
     B.t += dt;
+    if (B.hush > 0) { B.hush -= dt; if (B.hush <= 0 && alive(B, 1).length) G.events.push({ type: 'sing' }); }
     for (const u of B.units) {
         if (u.pt > 0) { u.pt -= dt; }
         for (const k of ['haste', 'slow', 'conf', 'stun', 'broken', 'tell', 'safe', 'gummed', 'bound', 'burn']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
@@ -397,7 +402,7 @@ export function stepBattle(G, dt) {
         if (s.t >= s.dur) {
             s.done = true;
             const by = B.units.find((u) => u.id === s.by);
-            if (t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0) t.mana = Math.max(0, t.mana - 6);
+            if (by && t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0) t.mana = Math.max(0, t.mana - 6);
                 if (s.gold && by.kind === 'sylvie') { if (t.hp <= 0 && talent(G, 'sylvie', 'refund')) gain(by, 25 / ENCORE.pace); if (t.boss && talent(G, 'sylvie', 'chink')) crack(G, t, 2.5); }
                 if (s.on) { const o = alive(B, 1).filter((f) => f !== t).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0]; if (o) hurt(G, by, o, s.mult * .6, { crit: true, fx: 'gold-arrow' }); } }
         }

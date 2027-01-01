@@ -1,6 +1,6 @@
 // Twilight Midway: constants shared by the sim, the view and the tests.
 
-export const VERSION = '1.12.0';
+export const VERSION = '1.13.0';
 export const SAVE_KEY = 'twilight-midway.v1';
 
 export const STEP = 1 / 60;               // fixed simulation step (s)
@@ -11,7 +11,7 @@ export const NIGHT = { secs: 40, slot: 340, max: 60, early: 8 };         // carn
 // A tap is worth `bonus`; a bar held until it is full twice over is a double Encore. Encores within `link` seconds of each other build a combo.
 export const ENCORE = { bonus: 1.2, double: 2.1, max: 200, link: 2.5, combo: [1, 1.35, 1.8, 2.5], auto: .4, pace: .58, power: 1.6 };      // pace: how fast bars fill; power: what a skill is worth for that
 // Until he is broken a boss's guard is up, and skills only do `guard` of their damage. Bosses have a break bar. Encores fill it, five times as fast while he winds up his big move.
-export const BREAK = { full: 60, hit: .1, auto: 1.5, encore: 3, double: 7, window: 12, stun: 5, hurt: 2.5, guard: .24, tell: 2.2, sure: 7, laugh: .1, clang: 80, dull: .2, sweep: 3 };      // sure: how long he is down when it was done in a real opening; laugh, clang, dull: the price of falling for a trick
+export const BREAK = { full: 60, hit: .1, auto: 1.5, encore: 3, double: 7, window: 12, stun: 5, hurt: 2.5, guard: .24, tell: 2.2, sure: 7, laugh: .1, clang: 80, dull: .2, sweep: 2.8 };      // sure: how long he is down when it was done in a real opening; laugh, clang, dull: the price of falling for a trick
 // Grandfather Clockwork's guard only opens as his hand passes twelve: twice in each wind-up (seconds since it began).
 export const TWELVE = { tell: 3.4, open: [[.7, 1.7], [2.2, 3.2]] };
 // The first stages start with part of a bar, so the first Encore glows within seconds.

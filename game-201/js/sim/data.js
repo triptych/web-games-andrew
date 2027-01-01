@@ -119,10 +119,10 @@ export const MONS = {
     gummy: { name: 'Gummy Bruiser', hp: 370, atk: 22, int: 1.4, range: 95, spd: 65, size: 128, text: 'Soft to the touch. The gloves are not.' },
     ginger: { name: 'Gingersnap Bandit', hp: 210, atk: 23, int: 1.0, range: 110, spd: 135, size: 122, text: 'Fast, crumbly, and quite sure that you cannot catch him.' },
     bat: { name: 'Licorice Bat', hp: 160, atk: 22, int: 1.5, range: 420, spd: 110, size: 100, fly: 46, shot: 'mint', text: 'Fires peppermints. They are fresh, and they sting.' },
-    'boss-jelly': { name: 'King Jelly', hp: 5000, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, epi: 'He Who Has Never Paid for a Picnic', special: 9, adds: 'slime', text: 'Slams the front line and calls little slimes. Half beaten, he splits into two kings.' },
-    'boss-toad': { name: 'Old Man Toadstool', hp: 4500, atk: 30, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 6, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.' },
-    'boss-clock': { name: 'Grandfather Clockwork', hp: 5000, atk: 29, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 6.5, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.' },
-    'boss-duke': { name: 'Duke Gobstopper', hp: 4100, atk: 17, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 5, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.' },
+    'boss-jelly': { name: 'King Jelly', hp: 5000, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, epi: 'He Who Has Never Paid for a Picnic', special: 9, adds: 'slime', text: 'Slams the front line and calls little slimes. Half beaten, he splits into two kings.', trick: ['burst', 'No tricks. Hit him with everything while he winds up.'] },
+    'boss-toad': { name: 'Old Man Toadstool', hp: 4900, atk: 33, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 6, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.', trick: ['deadlamp', 'He bluffs. When his lantern goes out he is only joking: hold your Encores, or he laughs himself better.'] },
+    'boss-clock': { name: 'Grandfather Clockwork', hp: 6100, atk: 34, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 6.5, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.', trick: ['dial', 'His guard opens only as the hand passes twelve, twice in each wind-up. Wait for the bell.'] },
+    'boss-duke': { name: 'Duke Gobstopper', hp: 6800, atk: 24, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 6, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.', trick: ['lollipop', 'He wants the fullest bar. Play her first, or a pair move. Anyone else\'s Encore bounces off, and he grabs at once.'] },
 };
 
 export const AREAS = [
@@ -152,6 +152,7 @@ export const RULES = {
     treasure: { name: 'Treasure Goblin', icon: 'gold', text: 'A goblin with a sack turns up in wave 2. Catch him within 12 seconds and the gold is yours.' },
     ambush: { name: 'Ambush', icon: 'tip', text: 'In wave 2, two of them come from behind. Who is guarding the back?' },
     rush: { name: 'Rush', icon: 'spark', text: 'Five small waves instead of three. Bars filled early carry over.' },
+    choir: { name: 'The Mushroom Choir', icon: 'note', text: 'While they sing, everything hurts them 45% less. Any Encore stops the song for 8 seconds.' },
     fog: { name: 'Thick Fog', icon: 'star4', text: 'Nobody sees far: everything thrown or shot has 30% less range.' },
     cart: { name: 'Escort', icon: 'floss', text: 'Bring the candy cart through in one piece for extra tickets and materials.' },
     elite: { name: 'Big Trouble', icon: 'heart', text: 'A big one leads the first wave as well.' },
@@ -159,7 +160,7 @@ export const RULES = {
     echo: { name: 'Warm Crowd', icon: 'heart', text: 'They are cheering from the hills: mana fills 40% faster.' },
     frost: { name: 'Cold Snap', icon: 'star4', text: 'Everybody attacks 20% slower, and skills hit 20% harder.' },
 };
-const ROAD = [null, 'treasure', 'ambush', 'rush', null, 'fog', 'cart', 'elite', 'treasure', null, 'wind', 'rush', 'ambush', 'echo', null, 'frost', 'cart', 'wind', 'elite', null];
+const ROAD = [null, 'treasure', 'ambush', 'rush', null, 'choir', 'cart', 'elite', 'fog', null, 'wind', 'rush', 'ambush', 'echo', null, 'frost', 'cart', 'wind', 'elite', null];
 /** The rules of a stage: none or one up to the Gala, two on the endless road. */
 export function rulesOf(stage) {
     if (stage <= ROAD.length) return ROAD[stage - 1] ? [ROAD[stage - 1]] : [];
@@ -213,7 +214,7 @@ export function eventFor(day, last) { if (day < 3) return null; const K = Object
 
 /** Bosses don't hold a grudge. Once beaten, each comes back now and then for a night, and is asked to do one of three things. */
 export const GUESTS = {
-    'boss-jelly': { kind: 'fill', act: 'Hold: fill him with lemonade, but not too full!', hello: 'I have bought a ticket. It is the first thing I ever paid for.' },
+    'boss-jelly': { kind: 'fill', act: 'Hold: pour his lemonade, but not over the top!', hello: 'I have bought a ticket. It is the first thing I ever paid for.' },
     'boss-toad': { kind: 'cards', act: 'Which card is he hiding the star under?', hello: 'I was here first. I may as well be here tonight.' },
     'boss-clock': { kind: 'beat', act: 'Tap as he strikes three!', hello: 'I am four minutes early. I do apologise.' },
     'boss-duke': { kind: 'wheel', act: 'Stop his lollipop with the gold at the top!', hello: 'I merely wish to see how it SHOULD be done.' },

@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.13.0: every tell is true. Fourth round of the critic (8.4 out of 10).
+  - **Bosses tell the truth**: they turn to the squad before a big move. Old Man Toadstool's lantern goes out and he winks when he is only joking, and Grandfather Clockwork has a clock with a hand to follow. With two tricks at once, one rule gives the words and the colour.
+  - **Duke Gobstopper** wants the fullest mana bar whether or not it is full, and hits much harder once he has drunk it. Play her first, or a pair move.
+  - **Upright phones**: the squad never leaves the picture. Foes walk in from the right, with an arrow until they can be seen.
+  - **Lessons**: the guide shows each boss's trick, and a lost boss fight says what went wrong.
+  - **The Mushroom Choir** on stage 6: foes shrug off hits while they sing, until an Encore hushes them.
+  - **Story Mode** has one daybook a night, just before dawn, and none when there is only one line to tell.
+  - **Carnival**: a grey Upgrade offers the missing materials for gold, forecasts say what they leave out, and the closing page shows what you added. King Jelly pours lemonade and the Duke spins a lollipop.
+  - **The Gala on phones**: a slim panel sideways, and a stroll along the whole cast upright.
+  - **Fixed**: the boss bar left on the title after quitting, toasts over a page that has just opened, and a guest star's question lost on a busy evening.
+
 - **Twilight Midway** (game-201) v1.12.0: two new girls for the later lands.
   - **Mei, the Lantern Maker**, joins once Old Man Toadstool is beaten. Five of her lanterns float over the foes and burst one after another, and she brings a lantern and firework stall where more guests make a wish.
   - **Anaya, the Puppeteer** from Rajasthan, joins once Grandfather Clockwork is beaten. Her golden strings tie foes up and drag the furthest one in, and she brings a puppet theatre that keeps everybody a little longer.

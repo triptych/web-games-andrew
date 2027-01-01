@@ -41,8 +41,8 @@ export function botAct(G, bot) {
         const B = G.battle, mine = B.units.filter((u) => u.side === 0 && !u.pet && u.hp > 0), up = mine.filter((u) => u.mana >= 100), boss = B.units.find((u) => u.boss && u.hp > 0);
         if (!up.length) return;
         // play freely, in pairs where there is one, but save up when the boss is about to wind up
-        const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, big = B.units.find((u) => u.elite && u.hp > 0 && u.tell > 0), blind = bot.blind && boss?.tell > 0, tell = blind || (boss && window4(boss) > 1) || (big && big.tell < 1.6), trap = !bot.blind && !bot.mash && boss && boss.tell > 0 && window4(boss) === 0, soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
-        const go = bot.mash || tell || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak || (!bot.blind && boss?.mark && up.some((u) => u.id === boss.mark));
+        const chain = B.t - B.combo.t < 2.3 && B.combo.n < 4, big = B.units.find((u) => u.elite && u.hp > 0 && u.tell > 0), blind = bot.blind && boss?.tell > 0, tell = blind || (boss && window4(boss) > 1) || (big && big.tell < 1.6), song = B.song && !(B.hush > 0), trap = !bot.blind && !bot.mash && boss && boss.tell > 0 && window4(boss) === 0, soon = boss && !tell && !(boss.broken > 0) && (boss.sp < 4 || boss.brk > 40), weak = mine.some((u) => u.hp < u.max * .3);
+        const go = bot.mash || tell || (song && !boss) || boss?.broken > 0 || (!soon && (up.length >= 2 || chain)) || up.some((u) => u.mana >= 195) || weak || (!bot.blind && boss?.mark && up.some((u) => u.id === boss.mark));
         if (trap && !(boss.mark && up.some((u) => u.id === boss.mark))) return;
         if (go && (bot.mash || B.t - B.combo.t > .3)) {
             const first = (!bot.blind && !bot.mash && boss?.mark && up.find((u) => u.id === boss.mark)) || up.find((u) => pairOf(u.kind, up.find((q) => q !== u)?.kind)) || up[0], follow = chain && B.last && up.find((u) => pairOf(B.last, u.kind));
@@ -83,6 +83,7 @@ export function botAct(G, bot) {
             else { const g = Object.keys(G.girls); BOOTH_IDS.forEach((b, i) => { const q = g[i % g.length]; if (i < g.length && BOOTHS[b].girl !== q) act(G, { t: 'assign', booth: b, girl: q }); }); }
             if (act(G, { t: 'open' })) return;
         }
+        if (bot.hold) return 'dawn';                                     // Story Mode turns this page itself
         act(G, { t: 'dawn' });
     }
 }

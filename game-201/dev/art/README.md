@@ -22,6 +22,7 @@ python3 game-201/dev/art/export.py
 | `booth-*` | a booth, simple and grand, side by side | 16:9, 2K |
 | `bg-*`, `logo` | four lands, the midway, the title, the recruit tent, the lettering | 21:9 or 16:9 |
 | `mobs2-*`, `boss2-*` | walking and hurt; winding up and beaten (`fal-ai/nano-banana-2/edit` from the first sheets) | 2K |
+| `boss3-toad`, `icons-5` | Toadstool bluffing and laughing; clock face and hand, lemonade, lollipop, unlit lantern (`fal-ai/nano-banana-2/edit`) | 2K |
 | `bg-stage` | `bg-gala` without the girls, so that the troupe can stand there in person | 16:9, 2K |
 | `girl-mei`, `girl-anaya`, `faces-*`, `booth-lantern`, `booth-puppet` | the two who join later, all eight poses on one sheet, and four faces each | 16:9, 2K |
 | `tall-*` | the four lands and the midway for upright phones, repainted from `bg-*` | 9:16 and 3:4, 2K |

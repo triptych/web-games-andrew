@@ -8,7 +8,7 @@ const AT_ONCE = ['result', 'summary', 'scene', 'reveal', 'recruit', 'gala', 'day
 
 export class Director {
     constructor({ ui, act, go }) {
-        Object.assign(this, { ui, act, go }); this.bot = makeBot(); this.paused = false; this.wait = 1.5; this.hands = 0; this.n = 0; this.key = '';
+        Object.assign(this, { ui, act, go }); this.bot = makeBot({ hold: true }); this.book = null; this.paused = false; this.wait = 1.5; this.hands = 0; this.n = 0; this.key = '';
         const touch = (e) => { if (!e.isTrusted || e.target?.closest?.('#story-pill')) return; this.hands = HANDS; };
         window.addEventListener('pointerdown', touch, { capture: true }); window.addEventListener('keydown', touch, { capture: true });
         document.getElementById('story-pill').addEventListener('click', () => { this.paused = !this.paused; this.hands = 0; this.wait = .4; ui.audio.ui(this.paused ? 'close' : 'open'); this.pill(); });
@@ -43,16 +43,21 @@ export class Director {
     }
     /** Rehearsals, and every caller after the night's first, go on one page instead of one page each. */
     evening(G) {
-        const night = G.day + ' ' + G.stage, book = { up: {}, calls: [] }; if (this.night !== night) { this.night = night; this.hired = false; }
+        if (this.night !== G.day) { this.night = G.day; this.hired = false; this.book = { up: {}, calls: [] }; }
+        const book = this.book;
         for (let i = 0; i < 80; i++) {
-            const n = G.events.length, lv = Object.fromEntries(Object.entries(G.girls).map(([g, o]) => [g, o.lv])); botAct(G, this.bot);
+            const n = G.events.length, lv = Object.fromEntries(Object.entries(G.girls).map(([g, o]) => [g, o.lv])), end = botAct(G, this.bot) === 'dawn';
+            if (end) {                                                     // the last thing before the sun comes up: what went on tonight, if it was more than one line
+                const lines = Object.keys(book.up).length + book.calls.length; this.book = { up: {}, calls: [] };
+                if (lines > 1) { this.ui.book(book); return; }
+                this.act({ t: 'dawn' }); return;
+            }
             const E = G.events.slice(n), up = E.find((e) => e.type === 'level' && e.trained), call = E.find((e) => ['joined', 'starup', 'copy', 'keepsake'].includes(e.type));
             if (up) { up.quiet = true; (book.up[up.girl] ??= [lv[up.girl], 0])[1] = up.lv; continue; }
             if (call && this.hired) { call.quiet = true; book.calls.push({ ...call }); continue; }
             if (G.draft) { if (this.hired) { for (const e of E) e.quiet = true; continue; } this.hired = true; this.ui.open('recruit'); }
             break;
         }
-        if (book.calls.length || Object.keys(book.up).length) this.ui.book(book);
     }
     /** How long each page stays up. */
     pause(G, top) {
