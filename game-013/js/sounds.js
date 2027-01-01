@@ -16,9 +16,22 @@ export function initAudio() {
     masterGain.connect(audioCtx.destination);
 }
 
-export function setSoundEnabled(val) { _enabled = val; }
-export function isSoundEnabled()     { return _enabled; }
-export function toggleSound()        { _enabled = !_enabled; return _enabled; }
+export function setSoundEnabled(enabled) {
+    _enabled = Boolean(enabled);
+    if (!_enabled) {
+        stopAmbientMusic();
+    }
+}
+
+export function isSoundEnabled() { return _enabled; }
+
+export function toggleSound() {
+    _enabled = !_enabled;
+    if (!_enabled) {
+        stopAmbientMusic();
+    }
+    return _enabled;
+}
 
 // --- Internal helpers ---
 
@@ -33,6 +46,10 @@ function _osc(type, freq, duration, vol = 0.3, startDelay = 0) {
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
     osc.connect(gain);
     gain.connect(masterGain);
+    osc.onended = () => {
+        try { osc.disconnect(); } catch (_) {}
+        try { gain.disconnect(); } catch (_) {}
+    };
     osc.start(t);
     osc.stop(t + duration + 0.01);
 }
@@ -49,6 +66,10 @@ function _sweep(type, freqStart, freqEnd, duration, vol = 0.3, startDelay = 0) {
     gain.gain.exponentialRampToValueAtTime(0.001, t + duration);
     osc.connect(gain);
     gain.connect(masterGain);
+    osc.onended = () => {
+        try { osc.disconnect(); } catch (_) {}
+        try { gain.disconnect(); } catch (_) {}
+    };
     osc.start(t);
     osc.stop(t + duration + 0.01);
 }
@@ -98,14 +119,15 @@ export function playDayEnd() {
 // Ambient background music loop (gentle arpeggiated chords)
 // ============================================================
 
-let _ambientNodes = [];   // oscillators & gains kept for mute/stop
+const _ambientNodes = new Set(); // active source nodes only (never GainNodes)
+let _ambientTimerId = null;
 let _ambientRunning = false;
 
 // Pentatonic-ish chord tones (A minor pentatonic + octave)
 const AMBIENT_NOTES = [220, 261.6, 329.6, 392, 440, 523.3, 659.3, 784];
 
 function _scheduleAmbientNote(freq, startTime, duration, vol) {
-    if (!audioCtx) return;
+    if (!audioCtx || !_enabled) return;
     const osc  = audioCtx.createOscillator();
     const gain = audioCtx.createGain();
     osc.type = 'sine';
@@ -116,14 +138,24 @@ function _scheduleAmbientNote(freq, startTime, duration, vol) {
     gain.gain.linearRampToValueAtTime(0, startTime + duration);
     osc.connect(gain);
     gain.connect(masterGain);
+
+    _ambientNodes.add(osc);
+    osc.onended = () => {
+        _ambientNodes.delete(osc);
+        try { osc.disconnect(); } catch (_) {}
+        try { gain.disconnect(); } catch (_) {}
+    };
+
     osc.start(startTime);
     osc.stop(startTime + duration + 0.01);
-    _ambientNodes.push(osc, gain);
 }
 
-// Each "measure" is ~4 s; we schedule 2 measures ahead then recurse
+// Each "measure" is ~4 s; we schedule ahead then recurse
 function _scheduleAmbientMeasure(startTime) {
-    if (!_ambientRunning || !audioCtx) return;
+    if (!_ambientRunning || !audioCtx || !_enabled) {
+        _ambientTimerId = null;
+        return;
+    }
     const noteGap  = 0.55;     // seconds between notes
     const duration = 1.2;
     // Pick a random 4-note ascending pattern from the scale
@@ -139,19 +171,33 @@ function _scheduleAmbientMeasure(startTime) {
     const nextStart  = startTime + measureLen;
     // Schedule the next measure slightly before it's needed
     const delay = (nextStart - audioCtx.currentTime - 0.3) * 1000;
-    setTimeout(() => _scheduleAmbientMeasure(nextStart), Math.max(0, delay));
+    _ambientTimerId = setTimeout(() => {
+        _ambientTimerId = null;
+        _scheduleAmbientMeasure(nextStart);
+    }, Math.max(0, delay));
 }
 
 export function startAmbientMusic() {
-    if (_ambientRunning || !audioCtx) return;
+    if (_ambientRunning || !audioCtx || !_enabled) return;
     _ambientRunning = true;
     _scheduleAmbientMeasure(audioCtx.currentTime + 0.1);
 }
 
 export function stopAmbientMusic() {
     _ambientRunning = false;
-    _ambientNodes.forEach(n => { try { n.stop(0); } catch(_) {} });
-    _ambientNodes = [];
+    if (_ambientTimerId !== null) {
+        clearTimeout(_ambientTimerId);
+        _ambientTimerId = null;
+    }
+    _ambientNodes.forEach((node) => {
+        try {
+            if (typeof node.stop === 'function') {
+                node.stop(0);
+            }
+        } catch (_) {}
+        try { node.disconnect(); } catch (_) {}
+    });
+    _ambientNodes.clear();
 }
 
 export function isAmbientPlaying() { return _ambientRunning; }

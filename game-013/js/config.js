@@ -2,13 +2,14 @@
 // Petal & Purse — Configuration
 // ============================================================
 
+// --- Version ---
+export const GAME_VERSION = 'v2.0.0';
+
 // --- Canvas ---
 export const GAME_WIDTH  = 1280;
 export const GAME_HEIGHT = 720;
 
 // --- Starting resources ---
-export const STARTING_SCORE = 0;
-export const STARTING_LIVES = 3;
 export const STARTING_GOLD  = 15;
 
 // --- Color palette (soft, cozy) ---
@@ -77,6 +78,10 @@ export const SEEDS = {
         color: [160, 200, 255],
     },
 };
+
+// --- Upgrade progression order ---
+export const POT_ORDER = ['clay', 'glazed', 'terracotta', 'ceramic', 'golden'];
+export const SOIL_ORDER = ['basic', 'rich', 'enchanted', 'mystic'];
 
 // --- Shop: pot definitions ---
 export const POTS = {
@@ -160,9 +165,9 @@ export const GROW_STAGES = [0, 0.25, 0.55, 0.85, 1.0];
 // priceMod: multiplier on sell value (applied to SEEDS.sellValue)
 export const SEASONS = [
     { name: 'Spring', emoji: '🌸', durationDays: 7, speedMod: 1.2, priceMod: 1.1, color: [255, 160, 190] },
-    { name: 'Summer', emoji: '☀️',  durationDays: 7, speedMod: 1.0, priceMod: 1.0, color: [255, 210, 60]  },
+    { name: 'Summer', emoji: '☀',  durationDays: 7, speedMod: 1.0, priceMod: 1.0, color: [255, 210, 60]  },
     { name: 'Autumn', emoji: '🍂', durationDays: 7, speedMod: 0.9, priceMod: 0.9, color: [200, 130, 60]  },
-    { name: 'Winter', emoji: '❄️',  durationDays: 7, speedMod: 0.6, priceMod: 0.8, color: [160, 200, 255] },
+    { name: 'Winter', emoji: '❄',  durationDays: 7, speedMod: 0.6, priceMod: 0.8, color: [160, 200, 255] },
 ];
 
 // --- Decorations (bought once; passive bonus to all harvests) ---
