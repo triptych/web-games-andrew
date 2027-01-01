@@ -1,8 +1,8 @@
 // Draws the night: the midway, its booths and their keepers, the guests, and the tips that float up. Reads G only.
 
 import { GRAND } from '../config.js';
-import { BOOTHS, BOOTH_IDS } from '../sim/data.js';
-import { WIDTH, boothX, RECRUIT_X, matched, shut } from '../sim/carnival.js';
+import { BOOTHS, BOOTH_IDS, MONS } from '../sim/data.js';
+import { WIDTH, boothX, GUEST_X, RECRUIT_X, matched, shut } from '../sim/carnival.js';
 import { img, sprite, icon, frame, tinted, dressed } from './assets.js';
 import { CONFETTI } from './fx.js';
 
@@ -26,7 +26,8 @@ export class NightView {
             if (e.tickets) fx.burst('ticket', e.x, .5, 130, e.tickets, { v: 70, up: 140, size: 34, life: 1.1 });
             if (e.star) { fx.burst('star4', e.x, .5, 130, 1, { v: 20, up: 130, g: 60, size: 46, life: 1.5 }); fx.glow(e.x, .5, 140, 120, '#b79bff', .9); }
         } else if (e.type === 'granted') { fx.burst('heart', e.x, .5, 110, 8, { v: 130, g: -40, size: 26 }); fx.text('Wish granted!', e.x, .5, 170, '#ffd0e8', 26, { life: 1.3 }); }
-        else if (e.type === 'act') { this.tx = this.away > 0 ? this.tx : e.booth ? boothX(e.booth) : this.tx; }
+        else if (e.type === 'act') { this.tx = this.away > 0 ? this.tx : e.booth === 'all' ? GUEST_X : e.booth ? boothX(e.booth) : this.tx; }
+        else if (e.type === 'job') { this.tx = GUEST_X; fx.burst('tip', GUEST_X, .6, 170, 9, { v: 220, up: 150, size: 28 }); }
         else if (e.type === 'acted') { fx.text(['Oops!', 'Good!', 'Great!', 'PERFECT!'][e.q], e.x, .5, 260, ['#c9bfe0', '#fff', '#9dffb0', '#ffe066'][e.q], [30, 34, 42, 56][e.q], { life: 1.5, slot: 1 }); if (e.q) { fx.burst('bit', e.x, .5, 200, 14 * e.q, { v: 280, up: 170, size: 13, life: 1.6, colors: CONFETTI }); fx.burst('tip', e.x, .5, 190, 3 * e.q, { v: 180, up: 180, size: 26 }); } }
         else if (e.type === 'tip') {
             if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
@@ -51,6 +52,7 @@ export class NightView {
         if (G.phase === 'open') { const g = G.night.guests.filter((q) => q.wish).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (g && Math.abs(g.x - x) < Math.max(52, 30 / s) && h > -150 && h < 200) return { wish: g.id }; }
         if (h < -70 || h > 370) return null;
         if (Math.abs(x - RECRUIT_X) < 160) return { recruit: true };
+        if (G.guest && Math.abs(x - GUEST_X) < 75 && h < 200) return { star: true };
         const b = BOOTH_IDS.find((q) => Math.abs(boothX(q) - x) < 150);
         return b ? { booth: b } : null;
     }
@@ -73,6 +75,7 @@ export class NightView {
         this.bulbs(ctx, W, box.top, s, time);
         this.recruit(ctx, P, time);
         for (const b of BOOTH_IDS) if (Math.abs(boothX(b) - this.x) < half + 260) this.booth(ctx, G, b, P, dt, time);
+        if (G.guest) this.star(ctx, G, P, time);
         const N = G.night, L = (N?.guests || []).map((g) => ({ y: g.y, g })).sort((a, b) => a.y - b.y);
         for (const { g } of L) this.guest(ctx, g, P, time, dt);
         if (N) for (const t of N.tips) this.tip(ctx, t, P, time);
@@ -86,6 +89,14 @@ export class NightView {
         }
     }
 
+    /** Tonight's guest star, on the open ground between two booths. */
+    star(ctx, G, P, time) {
+        const on = G.phase === 'open' && G.night?.act?.girl === G.guest, beat = (time % 5) / 5, hop = on ? Math.abs(Math.sin(time * 7)) * 14 : 0, pose = on ? (Math.sin(time * 5) > 0 ? 'hit' : 'idle') : beat > .8 ? 'hit' : 'idle';
+        const [x, y, s] = P(GUEST_X, .62, hop), [, gy] = P(GUEST_X, .62, 0), br = Math.sin(time * 2.6) * .016;
+        if (x < -200 || x > 5000) return; shadow(ctx, x, gy, 62 * s, 12 * s); glow(ctx, x, y - 90 * s, 150 * s, '#ffcf7a', .28);
+        sprite(ctx, G.guest, pose, x, y, 168 * s, { sy: 1 + br, sx: 1 - br, flip: Math.sin(time * .5) > .4 }); sign(ctx, MONS[G.guest].name, x, y - 192 * s, s);
+        if (!G.job && G.phase === 'night' && !G.opened) { const k = 1 + .12 * Math.sin(time * 6); icon(ctx, 'masks', x, y - 236 * s, 46 * s * k); }
+    }
     bulbs(ctx, W, top, s, time) {
         const n = Math.ceil(W / 260) + 1, off = (this.x * s * .8) % 260;
         ctx.save(); ctx.strokeStyle = 'rgba(40,18,50,.8)'; ctx.lineWidth = 2;

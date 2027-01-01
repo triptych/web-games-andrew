@@ -3,8 +3,12 @@
 import { GIRLS, GIRL_IDS, BOOTHS, EVENTS } from './sim/data.js';
 import { PERKS, GOWNS, statText } from './sim/troupe.js';
 import { nextScene, BOWS, TITLES } from './story.js';
+import { sprite, icon, dressed } from './view/assets.js';
+import { MASTERY } from './sim/data.js';
 import { $, stars, ic, por, face, fmt, pips } from './bits.js';
 
+/** Where each girl stands on the stage, as a share of its width, and what flies up when she bows. */
+const SPOT = { sylvie: .2, pip: .3, roxy: .4, bella: .5, luna: .605, mimi: .71, choco: .81 }, PIECE = { sylvie: 'arrow', pip: 'pie', roxy: 'die', bella: 'note', luna: 'cardstar', mimi: 'heart', choco: 'floss' };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export const Shows = {
@@ -16,6 +20,7 @@ export const Shows = {
         if (!this.stories || this.said > 1 || performance.now() < this.quiet) return;
         const s = nextScene(G);
         if (s) { this.said++; this.talk(s); }
+        else if (G.phase === 'night' && !G.opened && G.guest && !G.job && !G.draft && this.askedStar !== G.day) { this.askedStar = G.day; this.open('star'); }
     },
     talk(s) { this.scene = s; this.line = 0; this.act({ t: 'seen', id: s.id }); this.open('scene'); this.speak(); },
     speak() {
@@ -55,10 +60,18 @@ export const Shows = {
         box.querySelector('button')?.focus({ preventScroll: true });
     },
 
+    /** A booth has learned everything there is to learn. */
+    async mastered(b) {
+        const tag = (this.showing = {}), box = $('reveal-in'); box.className = 'mastery'; box.style.setProperty('--c', '#ffc53d'); box.innerHTML = '<div class="beam"></div>'; this.open('reveal'); this.audio.drum();
+        await wait(this.settings.calm ? 80 : 720); if (this.showing !== tag) return;
+        box.innerHTML = `<div class="beam on"></div><div class="rays"></div><canvas data-sprite="booth-${b} v2"></canvas><h2>Mastered!</h2><p class="job">${BOOTHS[b].name}</p><div class="two one"><p>${ic('trophy')} <b>${MASTERY[b].name}</b> ${MASTERY[b].text}</p></div><p class="quote">The trophy goes up over the door, for everyone to see.</p><button class="btn primary big" data-close>Wonderful!</button>`;
+        this.paint(); this.view.sparkle?.(); this.audio.fanfare(); box.querySelector('button').focus({ preventScroll: true });
+    },
+
     // ------------------------------------------------------------------ the Grand Gala
     async gala(G, again) {
         const tag = (this.showing = {}), el = $('gala-in'), on = () => this.showing === tag && this.top() === 'gala', calm = this.settings.calm;
-        this.audio.play('gala', true); this.galaOn = true; this.open('gala'); this.spot(null);
+        this.audio.play('gala', true); this.galaOn = true; this.open('gala'); this.spot(null); this.cast(G);
         const T = G.tally, medal = G.galaDay <= 21 ? ['Golden', '#ffd24a'] : G.galaDay <= 27 ? ['Silver', '#dfe6f2'] : ['Bronze', '#e0a06a'];
         const show = (html, cls = '') => { el.className = cls; el.innerHTML = html; this.paint(); };
         const beat = async (s) => { this.hurried = false; for (let t = 0; t < s * 20 && on() && !this.hurried; t++) await wait(50); return on(); };
@@ -70,18 +83,35 @@ export const Shows = {
             show(`<div class="bow" style="--c:${d.color}">${face(g, 0)}<canvas data-sprite="${g} ult"></canvas><h3>${d.name}</h3><p class="quote">“${BOWS[g]}”</p><p class="nums">${best.map(([n, t]) => `<span>${fmt(n)} ${t}</span>`).join('')}</p></div>`, 'one'); this.audio.blip(g, true);
             if (!(await beat(4.2))) return;
         }
-        this.spot(null);
+        this.spot(null); this.bowing = 'all';
         show(`<div class="medal" style="--c:${medal[1]}"><b>${medal[0]} Season</b><span>${G.galaDay} days</span></div><p class="nums"><span>${fmt(T.encore || 0)} Encores</span><span>${G.finales || 0} Grand Finales</span><span>${Object.keys(G.pairs).length} of 4 pair moves</span><span>${T.jackpot || 0} jackpots</span><span>${T.wish || 0} wishes granted</span><span>${fmt(T.pay || 0)} happy customers</span></p>`, 'sum'); if (!(await beat(8))) return;
-        show('<p class="credits"><b>Twilight Midway</b><br>Paintings by fal and ElevenLabs<br>Music and voices by ElevenLabs<br>Played by you</p><h2>The road goes on</h2><button class="btn primary big" data-close>Back to the midway</button>', 'end');
+        show('<p class="credits"><b>Twilight Midway</b> · Paintings by fal and ElevenLabs · Music and voices by ElevenLabs · Played by you</p>', 'roll'); if (!(await beat(5))) return;
+        show('<h2>The road goes on</h2><button class="btn primary big" data-close>Back to the midway</button>', 'end');
         el.querySelector('button').focus({ preventScroll: true });
         if (!again) this.view.fx.clear();
     },
+    /** The troupe itself on the stage, in whatever each of them wears now. Whoever bows steps forward and does her piece. */
+    cast(G) {
+        const c = $('gala-cast'), x = c.getContext('2d'), W = c.width, H = c.height, who = Object.keys(SPOT).filter((g) => G.girls[g]); let last = 0;
+        const draw = (now) => {
+            if (!this.galaOn) return; requestAnimationFrame(draw); if (now - last < 30) return; last = now;
+            const t = now / 1000; x.clearRect(0, 0, W, H);
+            for (const g of who.sort((a, b) => (a === this.bowing) - (b === this.bowing))) {
+                const on = this.bowing === g, k = on ? Math.min(1, (now - this.bowAt) / 500) : 0, beat = on ? ((now - this.bowAt) / 1000) % 2.6 : 0, p = SPOT[g] * 9, all = this.bowing === 'all';
+                const pose = on ? (beat < .5 ? 'walk' : beat < 1.5 ? 'ult' : 'joy') : all ? 'joy' : Math.sin(t * .9 + p) > .93 ? 'joy' : 'idle', hop = pose === 'joy' ? Math.abs(Math.sin(t * 6 + (all ? p : 0))) * 20 : 0, br = Math.sin(t * 3 + p) * .016;
+                const X = SPOT[g] * W, Y = H * (.832 + .012 * Math.sin(p * 2)) + 14 * k; x.fillStyle = 'rgba(40,14,30,.35)'; x.beginPath(); x.ellipse(X, Y, 62 - hop, 11, 0, 0, 7); x.fill();
+                sprite(x, dressed(g, G.girls[g].gown === 1), pose, X, Y - hop, 262 * (1 + .07 * k), { sy: 1 + br, sx: 1 - br, flip: SPOT[g] > .55 });
+                if (on && !this.settings.calm) for (let i = 0; i < 7; i++) { const q = (t * .45 + i / 7) % 1; icon(x, PIECE[g], X + Math.sin(i * 2.4) * (40 + 110 * q), Y - 120 - 250 * q, 40 * Math.sin(q * Math.PI), q * 3 + i, 1 - q); }
+            }
+        };
+        requestAnimationFrame(draw);
+    },
     /** The painting moves closer to whoever is bowing, and the light finds her. */
     spot(g) {
-        const el = $('gala-pic'), W = innerWidth, H = innerHeight, w = Math.max(W, H * 1680 / 938), h = w * 938 / 1680, X = { sylvie: .195, pip: .297, roxy: .398, bella: .503, luna: .617, mimi: .722, choco: .822 }[g];
+        const el = $('gala-pic'), W = innerWidth, H = innerHeight, w = Math.max(W, H * 1680 / 938), h = w * 938 / 1680, X = SPOT[g]; this.bowing = g; this.bowAt = performance.now();
         const k = X ? Math.max(1.35, H / h * 1.35) : 1.04, x = Math.min(0, Math.max(W - w * k, W / 2 - (X ?? .5) * w * k)), y = Math.min(0, Math.max(H - h * k, (X ? .36 : .5) * H - (X ? .66 : .5) * h * k));
         Object.assign(el.style, { width: w + 'px', height: h + 'px', transform: `translate(${x}px, ${y}px) scale(${k})`, transition: this.settings.calm ? 'none' : '' }); el.classList.toggle('lit', !!X); if (X) el.style.setProperty('--x', X * 100 + '%');
     },
-    endGala() { this.galaOn = false; this.showing = null; this.close('gala'); this.refresh(true); },
+    endGala() { this.galaOn = false; this.bowing = null; this.showing = null; this.close('gala'); this.refresh(true); },
 };
 export { GIRL_IDS, EVENTS, TITLES, por };

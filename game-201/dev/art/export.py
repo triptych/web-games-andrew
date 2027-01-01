@@ -332,6 +332,7 @@ def photos():
         photo('bg-' + b, 'bg-' + b, (1900, 806))
     photo('bg-title', 'bg-title', (1920, 1072), 82)
     photo('bg-gala', 'bg-gala', (1680, 938), 80)
+    photo('bg-stage', 'bg-stage', (1680, 938), 82)
     photo('bg-recruit', 'bg-recruit', (1280, 714), 78)
     for b in ('meadow', 'forest', 'ruins', 'candy'):
         photo('tall-' + b, 'tall-' + b, (1080, 1935), 78)

@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.11.0: old enemies, new friends. The other half of the critic's third round.
+  - **Guest stars**: beaten bosses come back for a night now and then, and you say what they do: stand at the gate, do a turn of their own, or carry things.
+  - **The Grand Gala is live**: your own troupe on a painted stage, in the costumes you bought, each doing her piece when she bows.
+  - **A first week that can go wrong**: stages 3 to 7 notice a squad that is ahead of the road, and stage 4's Big one is worth stopping. The first nights pay less, and materials can be had for gold.
+  - **Staffing at a glance**: both buttons say what the night should bring and who will be tired. Two of the weariest rest at most, so the street stays lit. Mastering a booth gets its moment.
+
 - **Twilight Midway** (game-201) v1.10.0: reading a boss decides the fight. Third round of the critic (8.2 out of 10), first half.
   - **Bosses**: fall for Old Man Toadstool's bluff and he laughs himself better; Encores bounce off Grandfather Clockwork outside twelve; whoever Duke Gobstopper wants has to go first. A break in a real opening lasts 7 seconds. In the same fights, reading the boss wins 71% and firing at every wind-up 53%.
   - **Upright phones**: the whole squad and the boss fit in the picture, and the booth in the middle of the midway steps forward.

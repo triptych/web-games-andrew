@@ -1,6 +1,6 @@
 // Twilight Midway: constants shared by the sim, the view and the tests.
 
-export const VERSION = '1.10.0';
+export const VERSION = '1.11.0';
 export const SAVE_KEY = 'twilight-midway.v1';
 
 export const STEP = 1 / 60;               // fixed simulation step (s)
@@ -18,6 +18,10 @@ export const TWELVE = { tell: 3.4, open: [[.7, 1.7], [2.2, 3.2]] };
 export const EARLY = { mana: [70, 60, 55, 50, 30], fill: 1.35, until: 4 };
 // Story Mode: how much of their usual health and strength the foes bring.
 export const GENTLE = { hp: .8, atk: .55 };
+// Stages 3 to 7 bite a little harder when the squad is ahead of the road, so that gold buys comfort and not boredom.
+export const KEEN = { from: 3, to: 7, per: .1, cap: 1.5 };
+// Materials for gold, a few times a day, each dearer than the last.
+export const HAGGLE = { cost: 90, step: 70, cloth: 3, times: 4 };
 export const MAX_STAR = 3, MAX_BOOTH = 5, GRAND = 3;                      // from GRAND on a booth wears its gilded look
 export const DUPES = [0, 2, 8];                                           // copies needed in all for one, two and three stars
 export const COST = { gold: 120, star: 10, reroll: 6 };                   // a gold draft costs this much more each time in one night

@@ -4,7 +4,7 @@
 import { makeBot, botAct, choice } from './sim/bot.js';
 
 const HANDS = 7;                       // quiet seconds before the show goes on by itself
-const AT_ONCE = ['result', 'summary', 'scene', 'reveal', 'recruit', 'gala', 'daybook'];      // screens it knows how to turn the page of
+const AT_ONCE = ['result', 'summary', 'scene', 'reveal', 'recruit', 'gala', 'daybook', 'star'];      // screens it knows how to turn the page of
 
 export class Director {
     constructor({ ui, act, go }) {
@@ -28,12 +28,14 @@ export class Director {
         this.wait = 1;
         if (top !== 'recruit') ui.hintPick = null;
         if (top === 'scene') { if (ui.typing) this.wait = .3; else ui.nextLine(); }
+        else if (top === 'star') { if (!G.job) { this.act({ t: 'job', id: G.cloth < 8 ? 'lift' : 'show' }); ui.refresh(true); this.wait = 1.6; } else ui.closeTop(); }
         else if (top === 'reveal' || top === 'summary' || top === 'daybook') ui.closeTop();
         else if (top === 'gala') { if (document.querySelector('#gala-in.end')) ui.closeTop(); }
         else if (top === 'result') { if (G.offer) { botAct(G, this.bot); ui.refresh(true); this.wait = 1.6; } else this.go('dusk'); }
         else if (top === 'recruit') { if (!G.draft) ui.closeTop(); else if (!ui.hintPick) { ui.hintPick = choice(G); ui.paint(); this.wait = 2; } else { ui.hintPick = null; botAct(G, this.bot); ui.refresh(true); } }
         else if (G.phase === 'day' || G.phase === 'night') {
             if (G.draft) { this.hired = true; ui.open('recruit'); return; }
+            if (G.phase === 'night' && G.guest && !G.job && !G.opened) { ui.askedStar = G.day; ui.open('star'); return; }
             const from = G.phase + G.day;
             if (G.phase === 'night') this.evening(G); else botAct(G, this.bot);
             ui.refresh(true); this.wait = .85; if (!G.draft && from !== G.phase + G.day) this.wait = 1.2;
@@ -55,7 +57,7 @@ export class Director {
     /** How long each page stays up. */
     pause(G, top) {
         if (top === 'scene') { const s = this.ui.scene, t = s?.lines[this.ui.line]?.[2] || ''; return 1.8 + t.length * .055; }
-        return { result: 5, summary: 4.5, reveal: 3.8, recruit: G.draft ? 3 : 1, daybook: 4.6, gala: 6 }[top] ?? (G.phase === 'day' ? 3 : G.opened ? 1.6 : 1.8);
+        return { result: 5, summary: 4.5, reveal: 3.8, recruit: G.draft ? 3 : 1, daybook: 4.6, star: 4, gala: 6 }[top] ?? (G.phase === 'day' ? 3 : G.opened ? 1.6 : 1.8);
     }
     pill(G = this.ui.G) {
         const el = document.getElementById('story-pill'), on = !!G?.story && !['title', 'trailer', 'gala'].includes(this.ui.top()), t = this.paused ? 'You are playing' : this.hands > 0 ? 'Over to you…' : 'Story Mode';

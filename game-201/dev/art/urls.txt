@@ -66,3 +66,4 @@ gala-roxy https://v3b.fal.media/files/b/0ab8af8b/RtgrCiGJJiVVtxA_cn5bW_e518869d3
 gala-choco https://v3b.fal.media/files/b/0ab8af8b/hCWgTPe2EYFGwxmD6mfzi_60c5441f41e141108f72e261cff1f823.png
 smirk-bella https://v3b.fal.media/files/b/0ab8af8a/YAP6JJyKmMyz8BLEREGoW_032d3af5049c49f38e062d6b361cfc31.png
 icons-3 https://v3b.fal.media/files/b/0ab8af98/y1WWmFQvjEzNNGeP5KmCA_f583e1ab63374601abcdd3cf6fbba3eb.png
+bg-stage https://v3b.fal.media/files/b/0ab8b193/yRQFfjxi3B9tgS0WaAndy_76258ec703dd458381633c897ecfe3f4.png

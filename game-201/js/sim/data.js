@@ -100,9 +100,9 @@ export const MONS = {
     ginger: { name: 'Gingersnap Bandit', hp: 210, atk: 23, int: 1.0, range: 110, spd: 135, size: 122, text: 'Fast, crumbly, and quite sure that you cannot catch him.' },
     bat: { name: 'Licorice Bat', hp: 160, atk: 22, int: 1.5, range: 420, spd: 110, size: 100, fly: 46, shot: 'mint', text: 'Fires peppermints. They are fresh, and they sting.' },
     'boss-jelly': { name: 'King Jelly', hp: 5000, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, epi: 'He Who Has Never Paid for a Picnic', special: 9, adds: 'slime', text: 'Slams the front line and calls little slimes. Half beaten, he splits into two kings.' },
-    'boss-toad': { name: 'Old Man Toadstool', hp: 4700, atk: 30, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 6, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.' },
-    'boss-clock': { name: 'Grandfather Clockwork', hp: 5300, atk: 29, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 6.5, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.' },
-    'boss-duke': { name: 'Duke Gobstopper', hp: 4200, atk: 17, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 5, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.' },
+    'boss-toad': { name: 'Old Man Toadstool', hp: 4500, atk: 30, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 6, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.' },
+    'boss-clock': { name: 'Grandfather Clockwork', hp: 5000, atk: 29, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 6.5, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.' },
+    'boss-duke': { name: 'Duke Gobstopper', hp: 4100, atk: 17, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 5, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.' },
 };
 
 export const AREAS = [
@@ -190,6 +190,20 @@ export const EVENTS = {
 /** Nothing special on the first two nights; after that something always is, and never the same twice running. */
 export function eventFor(day, last) { if (day < 3) return null; const K = Object.keys(EVENTS), i = (day * 7 + Math.floor(day / 3)) % K.length; return K[i] === last ? K[(i + 3) % K.length] : K[i]; }
 
+/** Bosses don't hold a grudge. Once beaten, each comes back now and then for a night, and is asked to do one of three things. */
+export const GUESTS = {
+    'boss-jelly': { kind: 'fill', act: 'Hold: fill him with lemonade, but not too full!', hello: 'I have bought a ticket. It is the first thing I ever paid for.' },
+    'boss-toad': { kind: 'cards', act: 'Which card is he hiding the star under?', hello: 'I was here first. I may as well be here tonight.' },
+    'boss-clock': { kind: 'beat', act: 'Tap as he strikes three!', hello: 'I am four minutes early. I do apologise.' },
+    'boss-duke': { kind: 'wheel', act: 'Stop his lollipop with the gold at the top!', hello: 'I merely wish to see how it SHOULD be done.' },
+};
+export const GUEST_JOBS = {
+    greet: { name: 'Stand at the gate', icon: 'squad', text: 'Everybody wants to see him: a third more guests.' },
+    show: { name: 'Do a turn', icon: 'masks', text: 'A fourth act tonight, and every booth gains by it.' },
+    lift: { name: 'Carry things', icon: 'cloth', text: 'He is very strong: 8 materials by closing time.' },
+};
+/** Every third night after the first boss, whoever is next in line. */
+export function guestFor(day, best) { const K = AREAS.slice(0, Math.min(4, Math.floor(best / 5))).map((a) => a.boss); return K.length && day % 3 === 1 ? K[Math.floor(day / 3) % K.length] : null; }
 /** The one-tap act each girl does when the lights find her booth. */
 export const ACTS = {
     bella: { kind: 'beat', text: 'Tap on the third beat!' }, sylvie: { kind: 'drift', text: 'Tap when the balloon is in the sight!' }, mimi: { kind: 'jump', text: 'Tap as Biscuit reaches the hoop!' }, pip: { kind: 'aim', text: 'Hold to aim, let go to throw!' },

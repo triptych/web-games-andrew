@@ -1,12 +1,12 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
 import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
-import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, eventText, treatCost, MASTER_COST } from './sim/data.js';
+import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, GUESTS, GUEST_JOBS, eventText, treatCost, MASTER_COST } from './sim/data.js';
 import { TASKS, PROPS, RELICS, lit, TAGS, gownCost } from './sim/troupe.js';
 import { drawAct } from './acts.js';
 import { window4 } from './sim/battle.js';
-import { boothX, RECRUIT_X, matched, shut, SHOW } from './sim/carnival.js';
-import { draftCost } from './sim/game.js';
+import { boothX, RECRUIT_X, matched, shut, SHOW, GUEST_X } from './sim/carnival.js';
+import { draftCost, trainCost } from './sim/game.js';
 import { sprite, dressed } from './view/assets.js';
 import { $, ic, por, face, fmt } from './bits.js';
 import { Sheets } from './sheets.js';
@@ -123,7 +123,7 @@ export class UI {
         document.body.classList.toggle('night', night); document.body.classList.toggle('fight', G.phase === 'battle'); document.body.classList.toggle('open', G.phase === 'open');
         $('hud-daynum').textContent = `Day ${G.day}`;
         $('hud-phase').textContent = G.phase === 'open' ? `${Math.max(0, Math.ceil(40 - G.night.t))} s` : night ? 'Night' : G.phase === 'battle' ? `Wave ${G.battle.wave + 1}/${G.battle.list.length}` : 'Day';
-        const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto, G.battle?.units.some((u) => u.elite && u.tell > 0), G.phase === 'open' && this.openAt && performance.now() - this.openAt > 7000].join();
+        const key = [G.phase, G.day, G.stage, G.opened, G.squad, JSON.stringify(G.assign), G.star >= COST.star, G.gold >= draftCost(G), !!G.draft, G.guest, G.job, this.settings.speed, G.battle?.units.filter((u) => u.slot >= 0).length, G.encores > 0, G.auto, G.battle?.units.some((u) => u.elite && u.tell > 0), G.phase === 'open' && this.openAt && performance.now() - this.openAt > 7000].join();
         if (force || key !== this.key) { this.key = key; this.deck(); this.camp(G); if (force) this.paint(); this.coach(); this.measure(); }
         if (G.phase === 'battle') this.faces();
         document.body.classList.toggle('quiet', this.stack.length > 0 || !!G.night?.act || !!(G.battle && this.view.battle.cut));
@@ -182,7 +182,7 @@ export class UI {
     /** The lights find a booth: a marker sweeps, a tap stops it. */
     actPanel(G) {
         const a = G.phase === 'open' ? G.night.act : null, el = $('act');
-        if (el.hidden === !!a) { el.hidden = !a; if (a) { $('act-face').innerHTML = face(a.girl, 0); $('act-text').textContent = ACTS[a.girl].text; el.setAttribute('aria-label', ACTS[a.girl].text); el.style.setProperty('--c', GIRLS[a.girl].color); } }
+        if (el.hidden === !!a) { el.hidden = !a; if (a) { const star = GUESTS[a.girl], say = star ? star.act : ACTS[a.girl].text; $('act-face').innerHTML = star ? `<canvas data-sprite="${a.girl} hit"></canvas>` : face(a.girl, 0); if (star) this.portrait($('act-face').firstChild); $('act-text').textContent = say; el.setAttribute('aria-label', say); el.style.setProperty('--c', star ? '#7a3bd0' : GIRLS[a.girl].color); } }
         if (a) { const c = $('act-pic'), w = c.clientWidth, h = c.clientHeight; if (w) { if (c.width !== w * 2 || c.height !== h * 2) { c.width = w * 2; c.height = h * 2; } const x = c.getContext('2d'); x.setTransform(2, 0, 0, 2, 0, 0); drawAct(x, a, w, h, performance.now() / 1000); } el.style.setProperty('--left', (1 - a.t / SHOW.secs).toFixed(3)); el.classList.toggle('held', a.on); }
         for (const c of $('strip').children) { const k = c.dataset.look; c.classList.toggle('tip', G.phase === 'open' && k !== 'recruit' && G.night.tips.some((t) => Math.abs(t.x - boothX(k)) < 170)); c.classList.toggle('hot', !!G.night?.hot?.[k] && G.phase === 'open'); c.classList.toggle('shut', k !== 'recruit' && shut(G, k)); }
     }
@@ -190,9 +190,9 @@ export class UI {
     /** Before a battle: the stage's rule, and who is coming, wave by wave. */
     camp(G) {
         const on = G.phase === 'day', el = $('camp');
-        const E = EVENTS[G.show], night = G.phase === 'night' && !G.opened && !!E;
+        const E = EVENTS[G.show], night = G.phase === 'night' && !G.opened && (!!E || !!G.guest);
         el.hidden = !on && !night;
-        if (night) { el.innerHTML = `<div class="rules"><span class="rule">${ic(E.icon)}<span><b>${E.name}</b> ${eventText(G)}</span></span></div>`; return; }
+        if (night) { el.innerHTML = `<div class="rules">${E ? `<span class="rule">${ic(E.icon)}<span><b>${E.name}</b> ${eventText(G)}</span></span>` : ''}${G.guest ? `<button class="jobs" data-open="star">${ic('masks')} ${MONS[G.guest].name}: ${G.job ? GUEST_JOBS[G.job].name.toLowerCase() : 'what should he do?'}</button>` : ''}</div>`; return; }
         if (!on) return;
         const R = rulesOf(G.stage), trait = (k) => { const m = MONS[k]; return m.boss ? 'boss' : m.dive ? 'dives' : m.range > 200 ? 'shoots' : ''; };
         el.innerHTML = `<div class="rules"><b>Stage ${G.stage}</b><button class="jobs" data-open="prizes">${ic('gift')} Jobs ${G.tasks.filter((q) => q.n >= TASKS[q.id].need).length}/3</button>${R.map((r) => `<span class="rule">${ic(RULES[r].icon)}<span><b>${RULES[r].name}</b> ${RULES[r].text}</span></span>`).join('')}</div>
@@ -235,6 +235,7 @@ export class UI {
             ['jobs', day && G.day > 1, 'Three small jobs a day pay a little extra. Here they are.', '#camp .jobs'],
             ['tired', night && !G.opened && tired.length, `${tired.join(' and ')} ${tired.length > 1 ? 'are' : 'is'} tired: 15% less health in the next battle. A day or a night off puts it right.`, '#bar [data-go=booths]'],
             ['tags', day && L, `${TAGS[L]?.name}: girls who belong together make the whole squad stronger. Tap a tag in Squad to read it.`, '#bar [data-go=roster]'],
+            ['rehearse', (day || night) && G.gold >= 500 && G.squad.some((g) => g && trainCost(G, g)), `A full purse! Rehearse in Squad: ${Math.min(...G.squad.map((g) => (g && trainCost(G, g)) || 9999))} gold buys a level.`, '#bar [data-go=roster]'],
             ['treat', day && G.day > 2 && G.tickets >= treatCost(G), 'Tickets buy treats for the next battle at the Prize Counter.', '#bar [data-go=prizes]'],
             ['talent', (day || night) && names.some((g) => G.girls[g].star > 1 && !G.girls[g].tal?.[2]), 'Two stars! She can choose a new way to do her act, in Squad.', '#bar [data-go=roster]'],
             ['gown', (day || night) && names.some((g) => G.girls[g].star > 2 && !G.girls[g].gown) && G.gold >= gownCost(G), 'Three stars and a full purse: have her Gala costume made, in Squad.', '#bar [data-go=roster]'],
@@ -290,9 +291,9 @@ export class UI {
             else if (e.type === 'task') this.toast(`Job done: ${TASKS[e.id].text}`);
             else if (e.type === 'bond') this.toast(`${GIRLS[e.girl].name} and you: friendship ${e.rank}!`);
             else if (e.type === 'bought') this.toast(`${PROPS[e.prop].name} is yours. Give it to someone in Squad.`);
-            else if (e.type === 'mastered') this.toast(`${BOOTHS[e.booth].name} mastered!`);
+            else if (e.type === 'mastered') this.mastered(e.booth);
             else if (e.type === 'relic') this.toast(`${RELICS[e.id].name}: ${RELICS[e.id].text}.`);
-            else if (e.type === 'acted') this.toast(e.missed ? `${GIRLS[e.girl].name} waited for you...` : `${SHOW.word[e.q]}${e.q ? ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while` : ''}`);
+            else if (e.type === 'acted') this.toast(e.missed ? `${(GIRLS[e.girl] || MONS[e.girl]).name} waited for you...` : `${SHOW.word[e.q]}${!e.q ? '' : e.booth === 'all' ? ' Every booth gains by it' : ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while`}`);
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);
         }
         this.holding = false;

@@ -98,7 +98,8 @@ input.onTap = (x, y) => {
     const h = view.hit(x, y, G);
     if (h?.tip) act({ t: 'tip', id: h.tip });
     else if (h?.wish) act({ t: 'wish', id: h.wish });
-    else if (h && G.phase === 'night') go(h.recruit ? 'recruit' : 'booths', h.booth);
+    else if (h?.star && G.phase === 'night' && !G.opened) { audio.ui('open'); ui.open('star'); }
+    else if (h && !h.star && G.phase === 'night') go(h.recruit ? 'recruit' : 'booths', h.booth);
 };
 input.onUp = (k) => { if (mode === 'play' && G.night?.act?.on && ['Space', 'Enter'].includes(k)) act({ t: 'act', up: true }); };
 function press(p) {
@@ -128,7 +129,7 @@ function flush() {
     const ev = G.events.splice(0);
     for (const e of ev) seen[e.type] = (seen[e.type] || 0) + 1;
     view.onEvents(G, ev); audio.onEvents(ev); ui.onEvents(G, ev);
-    if (ev.some((e) => ['result', 'closed', 'dusk', 'dawn', 'joined', 'starup', 'copy', 'upgrade', 'draft', 'talent', 'equip', 'bought', 'relic', 'treat', 'gown', 'mastered'].includes(e.type))) { save(); cloud.autosave(); }
+    if (ev.some((e) => ['result', 'closed', 'dusk', 'dawn', 'joined', 'starup', 'copy', 'upgrade', 'draft', 'talent', 'equip', 'bought', 'relic', 'treat', 'gown', 'mastered', 'job'].includes(e.type))) { save(); cloud.autosave(); }
 }
 function frame(now) {
     requestAnimationFrame(frame);

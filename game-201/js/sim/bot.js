@@ -1,7 +1,7 @@
 // An auto-player for the tests, the balance table and the debug hook. It only ever uses act() and step().
 
 import { BOOTHS, BOOTH_IDS, GIRLS, GIRL_IDS, TREATS, MASTER_COST, pairOf, fills } from './data.js';
-import { act, upgradeCost, draftCost, trainCost } from './game.js';
+import { act, haggleCost, upgradeCost, draftCost, trainCost } from './game.js';
 import { COST, MAX_BOOTH } from '../config.js';
 import { TALENTS, PROPS, onSale, worn, gownCost, willTire } from './troupe.js';
 import { girlStats, window4 } from './battle.js';
@@ -68,6 +68,7 @@ export function botAct(G, bot) {
             for (const [b] of ups) if (act(G, { t: 'upgrade', booth: b })) return;
             if (need && G.drafts < 1 && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }
             if (G.tickets > 50 && G.cloth < 6) act(G, { t: 'trade' });
+            if (G.cloth < 4 && haggleCost(G) && G.gold > haggleCost(G) + 250 && act(G, { t: 'haggle' })) return;
             const star = G.squad.find((g) => g && G.girls[g].star > 2 && !G.girls[g].gown) || Object.keys(G.girls).find((g) => G.girls[g].star > 2 && !G.girls[g].gown);
             if (star && G.gold >= gownCost(G) && act(G, { t: 'gown', girl: star })) return;
             for (const b of BOOTH_IDS) if (G.booths[b] >= MAX_BOOTH && !G.master[b] && G.gold > MASTER_COST.gold + 800 && act(G, { t: 'master', booth: b })) return;
@@ -75,6 +76,7 @@ export function botAct(G, bot) {
             if (low) { act(G, { t: 'train', girl: low[0] }); return; }
             if (need && G.gold >= draftCost(G) + 60) { act(G, { t: 'draft' }); return; }
         }
+        if (G.guest && !G.job && !G.opened) act(G, { t: 'job', id: G.cloth < 8 ? 'lift' : 'show' });
         if (bot.carnival && !G.opened) {
             if (bot.match && tonight(G).swap) { for (const b of BOOTH_IDS) act(G, { t: 'assign', booth: b, girl: null }); const g = Object.keys(G.girls); BOOTH_IDS.forEach((b, i) => { const q = g[i]; if (q && BOOTHS[b].girl !== q) act(G, { t: 'assign', booth: b, girl: q }); }); }
             else if (bot.match) act(G, { t: 'auto', rest: G.squad.filter((g) => g && willTire(G, g)).length > 2 && (G.stage + 1) % 5 === 0 });
