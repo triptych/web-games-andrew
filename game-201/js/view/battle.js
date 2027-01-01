@@ -1,8 +1,8 @@
 // Draws the day: the lane, the squad, the monsters and everything that flies between them. Reads G, never writes it.
 
-import { LANE, BREAK, TWELVE } from '../config.js';
+import { LANE, BREAK, CRAFT, TWELVE } from '../config.js';
 import { atTwelve } from '../sim/battle.js';
-import { MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
+import { DOES, MONS, AREAS, GIRLS, PAIRS, areaOf, waves } from '../sim/data.js';
 import { img, sprite, icon, frame, can, dressed } from './assets.js';
 import { CONFETTI } from './fx.js';
 import { glow } from './night.js';
@@ -59,9 +59,14 @@ export class BattleView {
             case 'buff': fx.ring(e.x, e.y, 6, 80, '#ffe28a'); fx.burst('note', e.x, e.y, h + 20, 2, { v: 70, g: -30, size: 24 }); break;
             case 'ready': fx.ring(e.x, e.y, 6, 70, '#8fd4ff', .6); break;
             case 'telegraph': if (!e.clock) fx.text('!', e.x, e.y, h * 1.9 + 30, '#ff5a5a', 70, { life: 1.6 }); break;
-            case 'stopped': fx.text('STOPPED!', e.x, e.y, h * 1.7, '#9dffb0', 48, { life: 1.5, slot: 1 }); fx.burst('spark', e.x, e.y, h, 18, { v: 300, up: 110, size: 20 }); fx.ring(e.x, e.y, h, 170, '#9dffb0', .6); fx.kick(8); fx.hold(.12); break;
+            case 'stopped': if (e.fine) { fx.glow(e.x, e.y, h, 360, '#ffe066', .8); fx.burst('gold', e.x, e.y, h, 18, { v: 320, up: 200, size: 24, life: 1.1 }); } fx.text(e.fine ? 'PERFECT!' : 'STOPPED!', e.x, e.y, h * 1.7, '#9dffb0', 48, { life: 1.5, slot: 1 }); fx.burst('spark', e.x, e.y, h, 18, { v: 300, up: 110, size: 20 }); fx.ring(e.x, e.y, h, 170, '#9dffb0', .6); fx.kick(8); fx.hold(.12); break;
             case 'bluff': if (v) v.laugh = 1.3; fx.text('Heh! Only joking!', e.x, e.y, h * 1.9, '#ffd0f0', 34, { life: 1.6, slot: 1 }); break;
             case 'twelve': fx.text('DING!', e.x, e.y, h * 2, '#ffef9a', 50, { life: .8, slot: 1 }); fx.ring(e.x, e.y, h * 1.5, 150, '#ffe066', .6); break;
+            case 'toosoon': fx.text('Too soon!', e.x, e.y, h * 1.7, '#c8bfe0', 34, { life: 1, slot: 1 }); break;
+            case 'charm': fx.text('A bubble charm!', e.x, e.y, h * 1.7, '#ffb8f0', 30, { life: 1.4 }); fx.ring(e.x, e.y, h * .6, 200, '#ffb8f0', .7); break;
+            case 'sheltered': fx.text('The bubble drank it!', e.x, e.y, h * 1.8, '#c8bfe0', 30, { life: 1.3, slot: 1 }); fx.ring(e.x, e.y, h * .6, 150, '#c8bfe0', .5); break;
+            case 'popped': if (!e.clean) { fx.text('Pop.', e.x, e.y, h * 1.5, '#ffd8f4', 30, { life: .9 }); fx.ring(e.x, e.y, h * .6, 140, '#ffb8f0', .5); break; } fx.text('POP!', e.x, e.y, h * 1.6, '#ff9fe8', 62, { life: 1.5, slot: 1 }); fx.burst('floss', e.x, e.y, h * .6, 18, { v: 340, up: 140, size: 34, life: 1 }); fx.glow(e.x, e.y, h * .6, 420, '#ff9fe8', .8); fx.ring(e.x, e.y, 20, 460, '#ffd0f4', .7); fx.kick(10); fx.hold(.12); break;
+            case 'faded': fx.text('The bubble is gone', e.x, e.y, h * 1.5, '#e8d8f4', 24, { life: 1 }); break;
             case 'hushed': fx.text('Hush!', e.x, e.y, 210, '#fff2c0', 40, { life: 1.1, slot: 1 }); break;
             case 'sing': fx.text('They sing again!', 760, .5, 230, '#e0c8ff', 28, { life: 1.3 }); break;
             case 'lanterns': for (let i = 0; i < e.n; i++) fx.add({ kind: 'lantern', x: e.x + 20 + i * 8, y: e.y, h: 90, vx: 150 + i * 46, vh: 210 - i * 8, g: 120, life: .7 + .2 * i, size: 46 }); break;
@@ -126,7 +131,7 @@ export class BattleView {
 
     draw(ctx, G, dt, time, box) {
         const { W, H, top, bottom } = box, free = (this.roof = top, H - top - bottom), B = G.battle, stage = B ? B.stage : G.stage, area = AREAS[areaOf(stage)];
-        this.tall = W < H; this.still = !G.battle; let units; this.rolling = B?.mode === 'march';
+        this.tall = W < H; this.still = !G.battle; this.hard = !!G.battle?.hard; this.charm = G.battle?.charm || null; let units; this.rolling = B?.mode === 'march';
         if (B) units = B.units.filter((u) => u.hp > 0 || this.vis[u.id]?.dead < .5 || (GIRLS[u.kind] && B.mode !== 'march'));
         else units = this.camp(G);
         // the sim forgets a wave as soon as it is beaten; the picture lets the last of them fall first
@@ -169,7 +174,7 @@ export class BattleView {
         for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side !== 0) this.shot(ctx, q, B, P, time);
         if (B?.song && !(B.hush > 0) && B.mode === 'fight' && Math.random() < dt * 7) { const F = units.filter((u) => u.side && u.hp > 0), u = F[Math.random() * F.length | 0]; if (u) this.fx.add({ kind: 'note', x: this.at(u)[0] + (Math.random() - .5) * 60, y: this.at(u)[1], h: sizeOf(u) * 1.05, vh: 60, g: -10, vx: (Math.random() - .5) * 30, life: 1.3, size: 30 }); }
         // somebody on the way who cannot be seen yet: an arrow at the edge
-        if (this.tall && B?.mode === 'fight') { const F = units.filter((u) => u.side && u.hp > 0 && P(this.at(u)[0], .5, 0)[0] > W - 6); if (F.length) { const y = ground - 70 * s, k = 1 + .1 * Math.sin(time * 9); ctx.save(); ctx.translate(W - 26, y); ctx.scale(k, k); ctx.fillStyle = 'rgba(160,30,50,.92)'; ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(7, 0); ctx.lineTo(-5, 8); ctx.fill(); ctx.restore(); } }
+        if (this.tall && B?.mode === 'fight') { const F = units.filter((u) => u.side && u.hp > 0 && P(this.at(u)[0], .5, 0)[0] > W - 6); if (F.length) { const y = ground - 70 * s, k = 1 + .1 * Math.sin(time * 9); ctx.save(); ctx.translate(W - 26, y); ctx.scale(k, k); ctx.fillStyle = 'rgba(160,30,50,.92)'; ctx.strokeStyle = '#ffd98a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 18, 0, 7); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-5, -8); ctx.lineTo(7, 0); ctx.lineTo(-5, 8); ctx.fill(); ctx.restore(); if (this.charm && F.some((u) => u.id === this.charm.by)) { ctx.save(); ctx.fillStyle = '#fff6ff'; ctx.strokeStyle = '#ff7adf'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(W - 30, y - 50, 24, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); icon(ctx, DOES[this.charm.does], W - 30, y - 50, 36); } } }
         this.allBars(ctx, top);
         this.hoops(ctx, P, dt); this.roll(ctx, P, dt);
         this.fx.draw(ctx, P);
@@ -250,7 +255,7 @@ export class BattleView {
         ctx.save(); ctx.globalAlpha = .26 * alpha; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, gy, size * .33 * s * (1 - lift / 500), size * .085 * s, 0, 0, 7); ctx.fill(); ctx.restore();
         if (u.pose === 'ult') this.aura(ctx, px, py - size * s * .5, size * s, GIRLS[u.kind]?.color || '#fff', time);
         const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', u.boss ? .2 : .42] : u.broken > 0 ? null : u.slow > 0 && !u.boss ? ['#ff9fd6', .32] : u.tell > 0 && !u.boss ? ['#ff3a2a', .22] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
-        if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = atTwelve(u) || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
+        if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = u.elite ? !this.hard || u.tell <= CRAFT.perfect : atTwelve(u) || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
         if (u.bound > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, u.bound * 2) * .85; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.4 * s; for (let i = -1; i < 2; i += .66) { ctx.beginPath(); ctx.moveTo(px + i * size * .34 * s, py - size * (.5 + .2 * Math.abs(i)) * s); ctx.quadraticCurveTo(px + i * size * .2 * s + Math.sin(time * 9 + i * 3) * 7 * s, py - size * 1.3 * s, px + i * size * .1 * s, py - size * 1.3 * s - 260 * s); ctx.stroke(); } ctx.restore(); }
         if (u.burn > 0 && u.hp > 0 && Math.random() < dt * 9) this.fx.add({ kind: 'spark', x: x + (Math.random() - .5) * size * .5, y: uy, h: size * .3, vh: 90, g: -40, life: .6, size: 13, color: ['#ff8a3a', '#ffd24a'][Math.random() * 2 | 0] });
         // who he is pretending to be: a lantern that is lit when he means it and out when he doesn't, and a clock with a hand you can follow
@@ -264,6 +269,11 @@ export class BattleView {
         if (u.shield > (v.sh || 0) + 1) v.shT = 1; v.sh = u.shield; v.shT = Math.max(0, (v.shT || 0) - dt);          // the bubble shows for a moment; after that the health bar has a white edge
         if (u.shield > 0 && v.shT > 0) { ctx.save(); ctx.globalAlpha = .5 * Math.min(1, v.shT * 2); ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
         if (u.conf > 0 || u.stun > 0 || (u.hp <= 0 && GIRLS[u.kind])) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
+        if (this.charm && u.side === 1 && u.hp > 0) {                     // the sheltering bubble: big round the one who holds it, thin round the others, and over him what pops it
+            const own = this.charm.by === u.id, rr = size * (own ? .78 : .6) * s * (1 + .03 * Math.sin(time * 4 + u.id)), cy = py - size * .48 * s, g = ctx.createRadialGradient(px - rr * .3, cy - rr * .35, rr * .1, px, cy, rr); ctx.save(); ctx.globalAlpha = own ? .9 : .4;
+            g.addColorStop(0, 'rgba(255,255,255,.34)'); g.addColorStop(.55, 'rgba(255,190,240,.1)'); g.addColorStop(.86, 'rgba(170,210,255,.26)'); g.addColorStop(1, 'rgba(255,150,230,.55)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px, cy, rr, 0, 7); ctx.fill(); ctx.strokeStyle = own ? '#ffd0f6' : 'rgba(255,208,246,.7)'; ctx.lineWidth = (own ? 3.5 : 1.6) * s; ctx.stroke(); ctx.restore();
+            if (own) { const z = Math.max(46, 54 * s), Y = Math.max((this.roof || 0) + z * .9, cy - rr - z * .62) + Math.sin(time * 5) * 3; ctx.save(); ctx.fillStyle = '#fff6ff'; ctx.strokeStyle = '#ff7adf'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(px, Y, z * .56, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); icon(ctx, DOES[this.charm.does], px, Y, z * .8); }
+        }
         if (u.thief && u.hp > 0) { icon(ctx, 'gold', px, py - size * 1.35 * s, 44 * s, Math.sin(time * 4) * .2); ctx.save(); ctx.font = `700 ${22 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 5 * s; ctx.strokeStyle = '#3a1a46'; ctx.fillStyle = '#ffe28a'; ctx.strokeText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.fillText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.restore(); }
         if (u.hp > 0 && !camp && !u.boss) this.tags.push({ u, x: px, y: py - size * 1.06 * s - 6 * s, s, w: (u.big ? 130 : 66) * s, h: (u.big ? 34 : 17) * s });
     }

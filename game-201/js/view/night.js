@@ -33,6 +33,7 @@ export class NightView {
             if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
         } else if (e.type === 'open') for (const b of BOOTH_IDS.slice(0, this.world / 340 - 1)) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
         else if (e.type === 'upgrade') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('tip', x, .5, 180, 14, { v: 260, up: 160, size: 30, life: 1.2 }); fx.glow(x, .5, 160, 300, '#ffd84a', .8); fx.text('Level ' + e.lv, x, .5, 330, '#ffe28a', 40, { life: 1.6 }); }
+        else if (e.type === 'garland') { const x = this.spanOf(e.n - 1); this.tx = x; this.away = 4; this.hang = { i: e.n - 1, t: -.7 }; fx.text(`String ${e.n}: +${e.n * 2}% gold every night`, x, .5, 230, '#ffe28a', 30, { life: 3.4, vh: 8, g: 0 }); }
         else if (e.type === 'mastered') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('trophy', x, .5, 200, 6, { v: 220, up: 170, size: 40, life: 1.4 }); fx.glow(x, .5, 160, 340, '#ffd84a', .9); fx.text('Mastered!', x, .5, 330, '#ffe28a', 44, { life: 1.8 }); }
         else if (e.type === 'assign' && e.booth) { this.tx = boothX(e.booth); if (e.girl) { this.pop[e.booth] = 1.4; if (e.match) fx.burst('heart', boothX(e.booth), .5, 160, 7, { v: 120, g: -30, size: 28 }); } }
     }
@@ -73,7 +74,7 @@ export class NightView {
             const x = ((l[0] * 1.2 + time * .004 * (1 + l[2])) % 1.2 - .1) * W, y = H * .55 * (1 - ((l[1] + time * .012 * (.5 + l[2])) % 1)), z = (8 + 10 * l[2]) * Math.max(.8, s);
             glow(ctx, x, y, z * 2.6, '#ffb04a', .3); ctx.fillStyle = 'rgba(255,190,110,.9)'; ctx.beginPath(); ctx.roundRect(x - z * .36, y - z * .5, z * .72, z, z * .24); ctx.fill();
         }
-        this.bulbs(ctx, W, box.top, s, time); this.garlands(ctx, G, P, W, s, time);
+        this.bulbs(ctx, W, box.top, s, time); if (this.hang) { const a = this.hang.t; this.hang.t += dt; for (let k = 1; k < 6; k++) if (a < k * .28 && this.hang.t >= k * .28) this.ping?.(k); if (this.hang.t > 4) this.hang = null; } this.garlands(ctx, G, P, W, s, time);
         this.recruit(ctx, P, time);
         for (const b of plots(G)) if (Math.abs(boothX(b) - this.x) < half + 260) this.booth(ctx, G, b, P, dt, time);
         if (G.guest) this.star(ctx, G, P, time);
@@ -108,12 +109,14 @@ export class NightView {
         ctx.restore();
     }
     /** The strings of lanterns bought after the Gala, each over its own stretch of the midway, and then a second row. */
-    garlands(ctx, G, P, W, s, time) {
+    /** The first string hangs over the Main Stage, the next ones to its right and left in turn. */
+    spanOf(i) { const span = this.world / 8, at = Math.floor(boothX('stage') / span), L = [...Array(8).keys()].sort((a, b) => Math.abs(a - at) - Math.abs(b - at) || b - a); return (L[i % 8] + .5) * span; }
+    garlands(ctx, G, P, W, s, time, dt) {
         const n = Math.min(24, G.lights || 0), span = this.world / 8;
         for (let i = 0; i < n; i++) {
-            const x0 = ((i * 3) % 8) * span, row = i >> 3, h = 372 + row * 26, [a, y] = P(x0 + 20, .1, h), [b] = P(x0 + span - 20, .1, h); if (b < -60 || a > W + 60) continue;
+            const x0 = this.spanOf(i) - span / 2, new1 = this.hang?.i === i ? this.hang.t : 99, row = i >> 3, h = (this.up ? 520 : 372) + row * 26, [a, y] = P(x0 + 20, .1, h), [b] = P(x0 + span - 20, .1, h); if (b < -60 || a > W + 60) continue;
             const dip = 46 * s, sway = Math.sin(time * 1.1 + i) * 4 * s; ctx.save(); ctx.strokeStyle = 'rgba(50,20,50,.75)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(a, y); ctx.quadraticCurveTo((a + b) / 2 + sway, y + dip * 2, b, y); ctx.stroke(); ctx.restore();
-            for (let k = 1; k < 6; k++) { const u = k / 6, x = a + (b - a) * u + sway * .5, yy = y + 4 * u * (1 - u) * dip + 15 * s; glow(ctx, x, yy, 34 * s, '#ffb04a', .45); icon(ctx, 'lantern', x, yy, 34 * s, Math.sin(time * 1.4 + k + i) * .1); }
+            for (let k = 1; k < 6; k++) { const u = k / 6, x = a + (b - a) * u + sway * .5, yy = y + 4 * u * (1 - u) * dip + 15 * s; const lit = clamp((new1 - k * .28) * 4, 0, 1), flash = new1 < 9 ? Math.max(0, 1 - Math.abs(new1 - k * .28 - .15) * 4) : 0; ctx.save(); if (!lit) ctx.globalAlpha = .45; else glow(ctx, x, yy, (34 + 60 * flash) * s, '#ffb04a', .45 + .5 * flash); icon(ctx, 'lantern', x, yy, (34 + 16 * flash) * s, Math.sin(time * 1.4 + k + i) * .1); ctx.restore(); }
         }
     }
     recruit(ctx, P, time) {

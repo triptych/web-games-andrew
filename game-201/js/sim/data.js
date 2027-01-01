@@ -162,6 +162,8 @@ export const RULES = {
 };
 /** After the Gala: one more string of lanterns over the midway, each dearer than the last and each worth 2% more gold, for good. */
 export const garland = (G) => (G.best >= 20 ? { cloth: 20 + 8 * (G.lights || 0), tickets: 30 + 20 * (G.lights || 0) } : null);
+/** What a tap does, as a small painting on each portrait. */
+export const DOES = { guard: 'shield', burst: 'burst', daze: 'dizzy', heal: 'hp', blast: 'boom', slow: 'sugar' };
 const ROAD = [null, 'treasure', 'ambush', 'rush', null, 'choir', 'cart', 'elite', 'fog', null, 'wind', 'rush', 'ambush', 'echo', null, 'frost', 'cart', 'wind', 'elite', null];
 /** The rules of a stage: none or one up to the Gala, two on the endless road. */
 export function rulesOf(stage) {

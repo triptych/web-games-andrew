@@ -90,6 +90,17 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.15.0 (2027-01-01)
+
+Sixth round of the critic (8.9 out of 10).
+
+- **When?** From stage 6 the big one in every stage shrugs off an Encore that comes too soon. Play it while the ring round his feet is gold and he falls over, takes double damage, stuns his friends and fills the squad's bars. Big ones who shoot wind up too, and no longer shake out mana.
+- **Who first?** In the middle waves somebody may hold a bubble charm. It shelters the whole wave and drinks every Encore but one kind: the girl with the pink frame pops it and stuns them all.
+- **Portraits and plate agree**: READY while an Encore would be wasted, a question mark while nobody can know, NOW! when it is right. Ordinary fights have the plate too.
+- **Duke Gobstopper** turns to whoever has done most when every bar is low, so an empty squad is no shelter.
+- **Lantern strings**: the first hangs over the Main Stage; the view goes there and the lanterns light one by one, each with its bell.
+- **Fixed**: the list of waves on stage 4 ran off small phones; with two kings, a broken one hid what the other wanted; the golden button for staffing marks whichever choice brings more; news covered tonight's card and a pair move's banner; sideways, the Squad page shows the girls at once.
+
 ### v1.14.0 (2027-01-01)
 
 Fifth round of the critic (8.6 out of 10).

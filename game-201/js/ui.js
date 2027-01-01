@@ -1,10 +1,10 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
 import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
-import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, GUESTS, GUEST_JOBS, eventText, treatCost, MASTER_COST, plots } from './sim/data.js';
+import { DOES, GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, GUESTS, GUEST_JOBS, eventText, treatCost, MASTER_COST, plots } from './sim/data.js';
 import { TASKS, PROPS, RELICS, lit, TAGS, gownCost } from './sim/troupe.js';
 import { drawAct } from './acts.js';
-import { window4, orderOf, safe4, atTwelve } from './sim/battle.js';
+import { window4, orderOf, safe4, atTwelve, cue } from './sim/battle.js';
 import { boothX, recruitX, matched, shut, SHOW, GUEST_X } from './sim/carnival.js';
 import { draftCost, trainCost } from './sim/game.js';
 import { sprite, dressed } from './view/assets.js';
@@ -13,8 +13,6 @@ import { Sheets } from './sheets.js';
 import { Shows } from './shows.js';
 import { BARKS } from './story.js';
 
-/** What a tap does, as a small painting on each portrait. */
-const DOES = { guard: 'shield', burst: 'burst', daze: 'dizzy', heal: 'hp', blast: 'boom', slow: 'sugar' };
 
 export class UI {
     constructor({ act, audio, settings, onSettings, view, go, skipFilm }) {
@@ -109,6 +107,7 @@ export class UI {
         $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
         document.body.style.setProperty('--pill', `${Math.round(this.view.h - ($('coach').hidden ? deck.top : $('coach').getBoundingClientRect().top) + 8)}px`);
         if (vis && this.G?.phase === 'day' && !$('camp').hidden && innerHeight > innerWidth) { this.view.top = $('camp').getBoundingClientRect().bottom + 6; if (!$('coach').hidden) this.view.bottom = this.view.h - $('coach').getBoundingClientRect().top; }     // upright, the camp stands below the list of waves
+        $('toasts').style.top = vis && this.G?.phase === 'night' && !$('camp').hidden ? `${$('camp').getBoundingClientRect().bottom + 8}px` : '';
         this.view.card = vis && this.G?.phase === 'night' && !$('camp').hidden ? $('camp').getBoundingClientRect().bottom : 0;
     }
     show(on) { $('hud').hidden = $('deck').hidden = !on; if (!on) $('coach').hidden = true; }
@@ -154,8 +153,8 @@ export class UI {
     faces() {
         for (const el of $('party').children) {
             const u = this.G.battle.units.find((q) => q.kind === el.dataset.face);
-            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, now = full && this.G.battle.units.some((q) => q.side && q.hp > 0 && ((q.elite && q.tell > 0) || (q.boss && (q.tell > 0 ? safe4(q, u) : window4(q) > 1))));
-            el.classList.toggle('now', now); el.classList.toggle('mark', !!u && this.G.battle.units.some((q) => q.mark === u.id));
+            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, B = this.G.battle, K = B.units.find((q) => q.boss && q.hp > 0 && q.tell > 0) || B.units.find((q) => q.boss && q.hp > 0), c = !full ? '' : K ? (K.tell > 0 ? (safe4(K, u) ? 'now' : !K.mark && K.tricks.includes('bluff') && K.turn > 1 ? 'ask' : 'hold') : window4(K) > 1 || K.broken > 0 ? 'now' : '') : cue(B, u);
+            for (const k of ['now', 'hold', 'ask']) el.classList.toggle(k, c === k); el.classList.toggle('mark', !!u && this.G.battle.units.some((q) => q.mark === u.id) || (!!B.charm && !!u && u.hp > 0 && cue(B, u) === 'now'));
             el.classList.toggle('ready', full); el.classList.toggle('dbl', full && dbl); el.classList.toggle('sealed', !!u?.sealed); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
             el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? Math.min(1, u.mana / 100).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--w', u ? Math.max(0, u.mana / 100 - 1).toFixed(3) : 0);
         }
@@ -174,6 +173,7 @@ export class UI {
             const say = orderOf(B);
             if ($('boss-tell').textContent !== say[1]) $('boss-tell').textContent = say[1]; $('boss-tell').className = say[0];
         } else if (!u) this.bossMax = 0;
+        const note = B?.mode === 'fight' && !u ? orderOf(B) : ['wait', '']; if ($('order').textContent !== note[1]) $('order').textContent = note[1]; $('order').className = note[0];
         const enter = B?.mode === 'enter' && !!u;
         if ($('enter').hidden === enter) { $('enter').hidden = !enter; if (enter) { $('enter-name').textContent = MONS[u.kind].name; $('enter-epi').textContent = MONS[u.kind].epi; } }
         const C = B?.combo, left = C ? ENCORE.link - (B.t - C.t) : 0, show = !!C && C.n > 0 && left > 0 && B.mode === 'fight';
@@ -220,6 +220,8 @@ export class UI {
         else if (G.phase === 'day' && G.stage % 5 === 0 && G.stage <= STAGES) t = `${MONS[A.boss].name} is waiting at the end of this one. A treat from the Prize Counter might help.`;
         if (G.phase === 'open') { this.openAt ??= performance.now(); if (performance.now() - this.openAt > 7000) t = ''; } else this.openAt = null;
         if (G.phase === 'battle' && G.stage <= 4 && G.encores && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big one is winding up! Any Encore stops him.';
+        if (G.phase === 'battle' && G.battle.charm && (G.tally.pop || 0) + (G.battle.pops || 0) < 2) t = 'That bubble shelters them all, and it drinks any other Encore. The girl with the pink frame pops it.';
+        else if (G.phase === 'battle' && G.battle.hard && (G.tally.floor || 0) + (G.battle.perfect || 0) < 2 && !G.battle.units.some((u) => u.boss) && G.battle.units.some((u) => u.elite && u.tell > 0)) t = 'The big ones out here are stubborn! Wait until his ring turns gold, then play an Encore.';
         if (this.hint) t = this.hint.text; else if (G.story) t = '';                  // nobody needs telling what to press
         this.tip = t;
         $('coach').hidden = !t || this.settings.hush === t; if (t) $('coach-text').textContent = t;
@@ -282,10 +284,9 @@ export class UI {
             if (e.type === 'result') this.open('result');
             else if (e.type === 'closed') this.open('summary');
             else if (['joined', 'starup', 'copy', 'keepsake', 'gown'].includes(e.type)) { if (e.type === 'joined') this.sel = e.girl; this.eye = null; this.reveal(G, e); }
-            else if (e.type === 'wave' && e.elite) this.toast(`Big ${e.name}!`);
             else if (e.type === 'caught') this.toast(`Caught the thief! +${e.n} gold`);
             else if (e.type === 'fled') this.toast('The thief got away with the sack.');
-            else if (e.type === 'ult' && e.pair && G.pairs[e.pair] === 1) this.toast(`New pair move: ${PAIRS[e.pair].name}!`);
+            else if (e.type === 'ult' && e.pair && G.pairs[e.pair] === 1) setTimeout(() => this.toast(`New pair move: ${PAIRS[e.pair].name}!`), 1500);          // after her banner
             else if (e.type === 'ko' && e.side === 0 && GIRLS[e.kind]) this.bark(any(), 'fall', true);
             else if (e.type === 'ko' && e.side === 1 && Math.random() < .3) this.bark(any(), 'ko');
             else if (e.type === 'enter') this.bark(any(), 'boss', true);
@@ -296,7 +297,7 @@ export class UI {
             else if (e.type === 'mastered') this.mastered(e.booth);
             else if (e.type === 'relic') this.toast(`${RELICS[e.id].name}: ${RELICS[e.id].text}.`);
             else if (e.type === 'acted') this.toast(e.missed ? `${(GIRLS[e.girl] || MONS[e.girl]).name} waited for you...` : `${SHOW.word[e.q]}${!e.q ? '' : e.booth === 'all' ? ' Every booth gains by it' : ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while`}`);
-            else if (e.type === 'garland') this.toast(`String ${e.n} is up: +${e.n * 2}% gold every night.`);
+            else if (e.type === 'garland') { this.closeAll(); this.audio.say(Object.keys(G.girls)[e.n % Object.keys(G.girls).length], 1, true); }
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);
         }
         this.holding = false;

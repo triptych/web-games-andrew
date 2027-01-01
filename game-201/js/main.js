@@ -19,6 +19,7 @@ const FAST = DEBUG ? Math.max(1, Math.min(40, +(params.get('fast') || 1))) : 1;
 const $ = (id) => document.getElementById(id);
 
 const settings = loadSettings(), audio = new Audio(), canvas = $('view'), view = new View(canvas), input = new Input(canvas);
+view.night.ping = (k) => audio.ctx && audio.chime([72 + [0, 4, 7, 12, 16][k - 1], 84 + [0, 4, 7, 12, 16][k - 1]], .04, .16, .7);      // one lantern lights, one bell
 let G = null, mode = 'title', acc = 0, time = 0, last = performance.now(), saveT = 0, warmed = null, bot = null, botN = 0;
 const seen = {};
 $('enter').addEventListener('click', () => act({ t: 'hurry' }));
@@ -36,7 +37,7 @@ function save() { if (mode === 'play') return saveGame(G); return false; }
 // ------------------------------------------------------------------ title
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.init(), { capture: true });
 function toTitle() {
-    ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title'); document.body.classList.remove('fight', 'open', 'night', 'bossy', 'linked', 'quiet'); for (const id of ['boss', 'enter', 'combo', 'act', 'camp']) $(id).hidden = true;
+    ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title'); document.body.classList.remove('fight', 'open', 'night', 'bossy', 'linked', 'quiet'); $('order').textContent = ''; for (const id of ['boss', 'enter', 'combo', 'act', 'camp']) $(id).hidden = true;
     const g = loadGame();
     $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of ${GIRL_IDS.length} girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}${g.story ? ' · Story Mode' : ''}` : '';
     view.met = g ? ['mei', 'anaya'].filter((q) => g.girls[q]) : []; ui.open('title'); director.pill(G); names(g);

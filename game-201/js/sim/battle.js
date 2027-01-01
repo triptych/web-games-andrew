@@ -1,6 +1,6 @@
 // The day: an auto-battle on one lane. Pure. Units refer to each other by id, so a battle saves as plain data.
 
-import { LANE, ENCORE, BREAK, TWELVE, EARLY, GENTLE, KEEN } from '../config.js';
+import { LANE, ENCORE, BREAK, CRAFT, TWELVE, EARLY, GENTLE, KEEN } from '../config.js';
 import { rnd, range, int, pick } from '../rng.js';
 import { extras, talent } from './troupe.js';
 import { GIRLS, MONS, waves, rulesOf, pairOf } from './data.js';
@@ -38,7 +38,7 @@ export function girlStats(G, id, slot = -1) {
 export function keen(G) { const s = G.stage, S = G.squad.filter(Boolean); if (G.story || s < KEEN.from || s > KEEN.to) return 1; const lv = S.reduce((a, g) => a + G.girls[g].lv, 0) / S.length; return Math.min(KEEN.cap, 1 + KEEN.per * Math.max(0, lv - s)); }
 
 export function startBattle(G) {
-    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, keen: keen(G), scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0, fool: { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 }, song: rulesOf(G.stage).includes('choir') };
+    const B = G.battle = { t: 0, stage: G.stage, wave: 0, mode: 'march', timer: 1.4, units: [], shots: [], zones: [], queue: [], nid: 1, soft: !!G.story, keen: keen(G), scroll: 0, gold: 0, hurt: {}, want: {}, list: waves(G.stage), rules: rulesOf(G.stage), combo: { n: 0, t: -9 }, last: null, best: 0, breaks: 0, fool: { laughed: 0, clang: 0, swat: 0, emptied: 0, slam: 0 }, song: rulesOf(G.stage).includes('choir'), charm: null, hard: G.stage >= CRAFT.from };
     const fog = B.rules.includes('fog'), slow = B.rules.includes('frost') ? 1.2 : 1;
     G.squad.forEach((id, slot) => {
         if (!id) return;
@@ -61,15 +61,20 @@ function spawnWave(G) {
         if (tag === 'behind') u.face = 1;
         if (tag === 'thief') { u.thief = 12; u.x = LANE.spawn - 330; u.hp = u.max = Math.round(u.max * 1.9); }
     });
+    // one of them has a bubble charm: it shelters them all until the right girl's Encore pops it
+    if (B.hard && !B.song && B.stage % 5 && B.wave % 2 && B.wave < B.list.length - 1) {
+        const mine = alive(B, 0).filter((u) => u.slot >= 0), F = alive(B, 1).filter((f) => !f.thief && f.x > 300), f = F.length && pick(G, F), g = mine.sort((a, b) => a.mana - b.mana)[0];                    // always the one who is furthest from ready: that is the question
+        if (f && g) { B.charm = { by: f.id, does: GIRLS[g.kind].does, t: CRAFT.charm }; for (const u of mine) if (GIRLS[u.kind].does === B.charm.does) u.mana = Math.min(ENCORE.max, u.mana + CRAFT.keen); say(G, 'charm', f, { does: B.charm.does }); }
+    }
     if (G.treats.pie) { const s = B.units.find((u) => u.side === 0 && !u.pet && u.hp > 0); for (const f of alive(B, 1)) { f.slow = 4; if (s) hurt(G, s, f, .8, { fx: 'club' }); } }
     G.events.push({ type: 'wave', n: B.wave + 1, of: B.list.length, boss: !!MONS[list[0][0]].boss, kind: list[0][0], elite: !!list[0][1], name: MONS[list[0][0]].name });
 }
 function addFoe(G, kind, x, y, elite) {
-    const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? 3 : 1) * (B.soft ? GENTLE.hp : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1) * (B.soft ? GENTLE.atk : 1) * (B.keen || 1);
+    const B = G.battle, d = MONS[kind], h = foeHp(B.stage) * (elite ? (B.hard ? CRAFT.big : 3) : 1) * (B.soft ? GENTLE.hp : 1) * (B.hard && B.stage % 5 ? CRAFT.tough : 1), a = foeAtk(B.stage) * (elite ? 1.3 : 1) * (B.soft ? GENTLE.atk : 1) * (B.keen || 1) * (B.hard && B.stage % 5 ? CRAFT.bite : 1);
     const max = Math.round(d.hp * h);
     const u = {
         id: B.nid++, kind, side: 1, slot: -1, x, y, face: -1, hp: max, max, atk: d.atk * a, int: d.int * (B.rules.includes('frost') ? 1.2 : 1), crit: .05, guard: 1, range: d.range * (elite ? 1.2 : 1) * (d.range > 200 && B.rules.includes('fog') ? .7 : 1), spd: d.spd, shot: d.shot || null,
-        big: !!(elite || d.boss), elite: !!elite, mana: 0, manaGain: 0, cd: range(G, .3, 1), sp: d.special ? d.special * .6 : elite && B.stage > 1 ? 4.5 : 0,
+        big: !!(elite || d.boss), elite: !!elite, mana: 0, manaGain: 0, cd: range(G, .3, 1), sp: d.special ? d.special * .6 : elite && B.stage > 1 ? (B.hard && !B.wave ? 8 : 4.5) : 0,
         shield: 0, haste: 0, slow: 0, conf: 0, stun: 0, wind: 0, tgt: 0, pose: 'idle', pt: 0,
     };
     if (d.boss) Object.assign(u, { boss: true, brk: 0, brkMax: BREAK.full, broken: 0, tell: 0, phase: 1, tricks: tricksOf(kind, B.stage), turn: 0 }); else if (elite) u.tell = 0;
@@ -84,11 +89,25 @@ function tricksOf(kind, stage) { const T = TRICK[kind] ? [TRICK[kind]] : [], K =
 /** Inside one of the two openings as the hand passes twelve. A boss without a clock is always open. */
 export const atTwelve = (f) => { if (!f.tricks?.includes('twelve')) return true; const t = TWELVE.tell - f.tell; return TWELVE.open.some(([a, b]) => t >= a && t <= b); };
 /** Would her Encore be right at this moment of his wind-up? False too while nobody could know, because he may be bluffing. */
+/** Between bosses: should she play now, hold, or go first? For the portraits. */
+export function cue(B, u) {
+    if (!B.hard) return B.units.some((q) => q.elite && q.hp > 0 && q.tell > 0) ? 'now' : '';
+    if (B.charm) return GIRLS[u.kind].does === B.charm.does ? 'now' : 'hold';
+    const f = B.units.find((q) => q.elite && q.hp > 0 && q.tell > 0);
+    return f ? (f.tell <= CRAFT.perfect ? 'now' : 'hold') : '';
+}
 export const safe4 = (f, u) => f.tell > 0 && !f.feint && atTwelve(f) && (f.mark ? f.mark === u.id : !(f.tricks?.includes('bluff') && f.turn > 1));
+/** And the same for the plate, in words. */
+function craftOf(B) {
+    const c = B.charm, f = B.units.find((q) => q.elite && q.hp > 0 && q.tell > 0);
+    if (c) { const N = B.units.filter((q) => !q.side && q.slot >= 0 && q.hp > 0 && GIRLS[q.kind].does === c.does).sort((a, b) => b.mana - a.mana), n = N[0] && GIRLS[N[0].kind].name; return n ? (N[0].mana >= 100 ? ['now', `A bubble! ${n} pops it!`] : ['want', `A bubble! Wait for ${n}…`]) : ['wait', '']; }
+    if (f) return !B.hard ? ['now', 'Big move coming: Encore now!'] : f.tell <= CRAFT.perfect ? ['now', 'NOW! Encore!'] : ['wait', 'Wait for the gold ring…'];
+    return B.units.some((q) => q.elite && q.broken > 0 && q.hp > 0) ? ['done', 'He is down! Double damage!'] : ['wait', ''];
+}
 /** What the boss asks of the player, in one place: the plate, its colour and the tests all follow this. */
 export function orderOf(B) {
     const S = B.units.filter((u) => u.boss && u.hp > 0), f = S.find((q) => q.tell > 0), clock = S.find((q) => q.clock > 0);
-    if (S.some((q) => q.broken > 0)) return ['done', 'BROKEN! Double damage: Encore!'];
+    if (!f && S.some((q) => q.broken > 0)) return ['done', 'BROKEN! Double damage: Encore!'];
     if (f?.mark) {
         const u = B.units.find((q) => q.id === f.mark), n = GIRLS[u?.kind]?.name || 'someone', full = u?.mana >= 100, clk = f.tricks.includes('twelve'), on = atTwelve(f);
         if (!clk) return ['want', full ? `He wants ${n}'s mana. Play her first!` : `He wants ${n}'s mana. Hold on, or play a pair!`];
@@ -99,6 +118,7 @@ export function orderOf(B) {
     if (f) return ['now', 'Big move coming: Encore now!'];
     if (clock) return ['now', `The clock strikes in ${Math.ceil(clock.clock)}: break him!`];
     if (S.some((q) => q.sp < 3.5 && !(q.stun > 0))) return ['wait', 'Get ready…'];
+    if (!S.length) return craftOf(B);
     return S.some((q) => q.seal) ? ['want', "He has someone's mana. Break him!"] : ['wait', ''];
 }
 
@@ -118,6 +138,7 @@ export function hurt(G, src, t, mult, o = {}) {
     let d = src.atk * mult * range(G, .93, 1.07) * (crit ? 1.7 : 1) * (t.guard || 1);
     if (src.gummed > 0) d *= .7;
     if (B.song && !(B.hush > 0) && t.side === 1) { d *= .55; o.dull = true; }
+    if (B.charm?.by === t.id) { d *= CRAFT.shelter; o.dull = true; }
     if (t.bound > 0 && t.cross) d *= 1.25;
     if (t.broken > 0) d *= BREAK.hurt; else if (t.boss && src.side === 0 && (o.big || o.fx === 'gold-arrow' || o.fx === 'fizz' || o.fx === 'club')) { d *= BREAK.guard; o.dull = true; }
     if (t.shield > 0) { const s = Math.min(t.shield, d); t.shield -= s; d -= s; }
@@ -267,6 +288,13 @@ function cast(G, u, tapped) {
         if (n === ENCORE.combo.length) G.finales = (G.finales || 0) + 1;
     }
     if (B.rules.includes('frost')) k *= 1.2;
+    if (B.charm) {
+        const f = byId(B, B.charm.by);
+        if (GIRLS[u.kind].does === B.charm.does) {
+            const foul = B.charm.foul; B.charm = null; say(G, 'popped', f || u, { clean: tapped && !foul });
+            if (tapped && !foul) { B.pops = (B.pops || 0) + 1; for (const q of alive(B, 1)) { q.stun = Math.max(q.stun, CRAFT.daze); hurt(G, u, q, CRAFT.pop * ENCORE.power, { big: true, fx: 'boom' }); } for (const a of alive(B, 0)) if (a !== u) gain(a, CRAFT.gift / ENCORE.pace); }
+        } else if (tapped) { k *= CRAFT.shelter; B.charm.foul = true; B.fool.shelter = (B.fool.shelter || 0) + 1; for (const q of alive(B, 1)) heal(G, q, q.max * CRAFT.drink); say(G, 'sheltered', f || u); }
+    }
     if (tapped && alive(B, 1).some((f) => f.boss && f.mark !== u.id && !(f.mark && pair) && window4(f) === 0)) k *= BREAK.dull;                        // thrown at a shut guard, most of it is wasted
     for (const f of alive(B, 1)) if (f.boss) {
         if (f.mark === u.id || (f.mark && pair)) { f.mark = 0; say(G, 'starved', f); }                                                      // the very bar he wanted, gone: now he is open
@@ -276,7 +304,10 @@ function cast(G, u, tapped) {
         else if (tapped && w === 0) { u.fine = BREAK.clang; B.fool.clang++; if (f.mark) B.fool.swat++; say(G, 'clang', f); if (f.mark) { const s = B.queue.find((q) => q.act === 'slam' && q.by === f.id); if (s && s.t > .2) { s.t = .2; f.tell = .2; } u.stun = 2; } }                                          // his guard was shut: it costs her part of the next bar
     }
         else if (tapped && f.elite && f.tell > 0) {                                                  // a Big one winding up: any Encore stops him
-            f.tell = 0; f.stun = 3; f.sp = 9; B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === f.id)); B.stops = (B.stops || 0) + 1; say(G, 'stopped', f);
+            const fine = f.tell <= CRAFT.perfect;
+            if (B.hard && !fine) { B.fool.soon = (B.fool.soon || 0) + 1; say(G, 'toosoon', f); continue; }                  // from the forest on he has to be caught at the very last moment
+            if (fine) { f.broken = CRAFT.floor; B.perfect = (B.perfect || 0) + 1; for (const q of alive(B, 1)) if (q !== f) q.stun = Math.max(q.stun, CRAFT.daze); for (const a of alive(B, 0)) if (!a.cart) { heal(G, a, a.max * CRAFT.cheer); if (a !== u) gain(a, CRAFT.gift / ENCORE.pace); } }
+            f.tell = 0; f.stun = fine ? CRAFT.floor : 3; f.sp = 9; B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === f.id)); B.stops = (B.stops || 0) + 1; say(G, 'stopped', f, { fine });
         }
     if (tapped && B.song) { if (!(B.hush > 0)) G.events.push({ type: 'hushed', x: u.x + 200, y: .5 }); B.hush = 8; }
     u.mana = Math.max(0, u.mana - (dbl ? ENCORE.max : 100)) - (u.fine || 0); u.fine = 0; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
@@ -336,7 +367,8 @@ function queued(G, q) {
         if (u.mark) { const a = byId(B, u.mark); u.mark = 0; if (a && !a.sealed) {
             heal(G, u, u.max * BREAK.laugh * Math.min(1, a.mana / 100)); B.fool.emptied++; say(G, 'emptied', a, { n: a.mana }); a.mana = u.kind === 'boss-duke' ? 0 : a.mana / 2;
         } }
-        if (u.elite) { for (const a of alive(B, 0)) if (Math.abs(a.x - u.x) < 260) hurt(G, u, a, B.stage === 4 ? 3.4 : B.stage < 8 ? 2.2 : 1.5, { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: u.x - 60, y: u.y, kind: u.kind }); return; }
+        if (u.elite) { const far = B.hard && d.range > 200, L = alive(B, 0).filter((a) => a.slot >= 0), X = far && L.length ? Math.max(...L.map((a) => a.x)) : u.x;          // one who shoots throws it at the front line
+            for (const a of alive(B, 0)) if (Math.abs(a.x - X) < 260) hurt(G, u, a, B.stage === 4 ? 3.4 : B.stage < 10 ? 2.2 : CRAFT.slam, { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: far ? X : u.x - 60, y: u.y, kind: u.kind }); return; }
         if (d.boss) B.fool.slam++;
         for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? BREAK.sweep * (fed ? 1.9 : 1) : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
         if (d.adds && alive(B, 1).length < 4) for (let i = 0; i < (d.sweep ? 1 : 2); i++) addFoe(G, d.adds, u.x + 60 + i * 50, .2 + .6 * i, false);
@@ -364,19 +396,20 @@ function steal(G, u) {
 function windUp(G, u) {
     const B = G.battle, d = MONS[u.kind], has = (k) => u.tricks?.includes(k);
     if (u.clock > 0) { u.sp = 2; return; }
-    if (B.units.some((q) => q !== u && q.boss && q.hp > 0 && q.tell > 0)) { u.sp = 1; return; }          // two kings take turns: one question at a time
-    if (u.elite && !alive(B, 0).some((a) => Math.abs(a.x - u.x) < 300)) { u.sp = 1; return; }          // nobody near enough to scare
+    if (B.units.some((q) => q !== u && q.boss && q.hp > 0 && (q.tell > 0 || q.broken > 0))) { u.sp = 1; return; }          // two kings take turns: one question at a time
+    if (u.elite && !(B.hard && d.range > 200) && !alive(B, 0).some((a) => Math.abs(a.x - u.x) < 300)) { u.sp = 1; return; }          // nobody near enough to scare
     { const near = alive(B, 0).filter((a) => !a.pet && !(a.dove > 0)).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x))[0]; if (near) u.face = Math.sign(near.x - u.x) || u.face; }          // he looks at the squad when he means to hit it
     u.sp = d.special || 8; u.turn = (u.turn || 0) + 1;
     u.feint = has('bluff') && u.turn > 1 && !u.last && (u.turn === 2 || rnd(G) < .5); u.last = u.feint;
     const t = has('twelve') ? TWELVE.tell : BREAK.tell;
-    if (has('greed') && !u.feint) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed && q.mana > 25).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
+    if (has('greed') && !u.feint) { const L = alive(B, 0).filter((q) => !q.pet && !q.sealed), a = L.filter((q) => q.mana > 50).sort((p, q) => q.mana - p.mana)[0] || L.sort((p, q) => (B.hurt[q.kind] || 0) - (B.hurt[p.kind] || 0))[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
     u.tell = t; B.queue.push({ t, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, t + .4); pose(u, 'hit', t + .2); say(G, 'telegraph', u, { feint: u.feint, clock: has('twelve') });
 }
 
 export function stepBattle(G, dt) {
     const B = G.battle;
     B.t += dt;
+    if (B.charm) { B.charm.t -= dt; if (B.charm.t <= 0 || !byId(B, B.charm.by) || !alive(B, 0).some((u) => u.slot >= 0 && GIRLS[u.kind].does === B.charm.does)) { const f = byId(B, B.charm.by); B.charm = null; if (f) say(G, 'faded', f); } }
     if (B.hush > 0) { B.hush -= dt; if (B.hush <= 0 && alive(B, 1).length) G.events.push({ type: 'sing' }); }
     for (const u of B.units) {
         if (u.pt > 0) { u.pt -= dt; }
@@ -424,7 +457,7 @@ export function stepBattle(G, dt) {
         if (s.t >= s.dur) {
             s.done = true;
             const by = B.units.find((u) => u.id === s.by);
-            if (by && t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0) t.mana = Math.max(0, t.mana - 6);
+            if (by && t.hp > 0) { hurt(G, by, t, s.mult, { crit: s.crit, fx: s.look }); if (s.look === 'floss') t.slow = Math.max(t.slow, 1.8); if (s.look === 'hex' && t.side === 0 && !by.elite) t.mana = Math.max(0, t.mana - 6);
                 if (s.gold && by.kind === 'sylvie') { if (t.hp <= 0 && talent(G, 'sylvie', 'refund')) gain(by, 25 / ENCORE.pace); if (t.boss && talent(G, 'sylvie', 'chink')) crack(G, t, 2.5); }
                 if (s.on) { const o = alive(B, 1).filter((f) => f !== t).sort((a, b) => Math.abs(a.x - t.x) - Math.abs(b.x - t.x))[0]; if (o) hurt(G, by, o, s.mult * .6, { crit: true, fx: 'gold-arrow' }); } }
         }

@@ -45,6 +45,7 @@ function giveXp(G, id, n) {
 
 function finish(G) {
     const B = G.battle, won = B.mode === 'won', s = B.stage, first = won && s > G.best, boss = s % 5 === 0;
+    if (B.pops) note(G, 'pop', B.pops); if (B.perfect) note(G, 'floor', B.perfect);
     const r = { won, stage: s, first, boss, gold: 0, tickets: 0, star: 0, cloth: 0, xp: 0, hurt: { ...B.hurt }, took: { ...B.took }, healed: { ...B.healed }, combo: B.best, breaks: B.breaks, fool: { ...B.fool }, foe: B.units.find((u) => u.boss)?.kind || null, up: [] };
     if (won && B.rules.includes('cart') && B.units.some((u) => u.cart && u.hp > 0)) r.cart = true;
     r.gold = Math.round(((won ? 45 + 13 * s : 14 + 4 * s) + B.gold) * (won && G.treats.ribbon ? 1.5 : 1));
