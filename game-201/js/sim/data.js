@@ -51,12 +51,26 @@ export const GIRLS = {
         skill: 'Sugar Storm!', skillText: 'A sticky pink cloud settles on the enemy line for 5 s, halving their speed and fizzing them, and gives the squad a sweet little heal.',
         morale: { key: 'hp', v: .12, text: '+12% max HP' }, line: 'It is only a little bit explosive.', after: 5,
     },
+    mei: {
+        name: 'Mei', job: 'The Lantern Maker', role: 'Backline Firework Artist', row: 'back', weapon: 'Lanterns & Firecrackers', color: '#1f8f96',
+        hp: 390, atk: 40, int: 1.3, range: 430, crit: .08, spd: 120, shot: 'spark', booth: 'lantern',
+        short: 'Five lanterns that burst and burn', does: 'blast',
+        skill: 'Sky Full of Lanterns!', skillText: 'Five lanterns float up, drift over the enemy line and burst one after another. Whoever stands beneath them keeps burning for 3 s.',
+        morale: { key: 'atk', v: .12, text: '+12% attack' }, line: 'Every lantern carries a wish. Some of them go bang.', after: 10,
+    },
+    anaya: {
+        name: 'Anaya', job: 'The Puppeteer', role: 'Frontline Trickster', row: 'front', weapon: 'Kathputli Puppets', color: '#c2338f',
+        hp: 540, atk: 33, int: 1.05, range: 160, crit: .08, spd: 130, shot: null, booth: 'puppet',
+        short: 'Ties up three foes and shields a friend', does: 'daze',
+        skill: 'Strings Attached!', skillText: 'Golden strings tie up the three nearest foes for 2.6 s and drag the furthest one to the front. Whoever is weakest gets a strong shield. A boss only slows down and hits softer.',
+        morale: { key: 'hp', v: .12, text: '+12% max HP' }, line: 'The Prince says hello. He is shy, so I do the talking.', after: 15,
+    },
 };
 export const GIRL_IDS = Object.keys(GIRLS);
 /** What a squad can be short of, and who brings it. */
 export const NEEDS = [
-    { text: 'You have no healer', by: ['luna', 'choco'] }, { text: 'You have nobody to hold the front', by: ['bella', 'mimi'] },
-    { text: 'You have nothing that hits a crowd', by: ['roxy', 'choco', 'pip', 'mimi'] }, { text: 'Nobody can slow or confuse them', by: ['choco', 'pip'] },
+    { text: 'You have no healer', by: ['luna', 'choco'] }, { text: 'You have nobody to hold the front', by: ['bella', 'mimi', 'anaya'] },
+    { text: 'You have nothing that hits a crowd', by: ['roxy', 'choco', 'pip', 'mimi', 'mei'] }, { text: 'Nobody can slow or confuse them', by: ['choco', 'pip', 'anaya'] },
 ];
 export const fills = (G, g) => NEEDS.find((n) => n.by.includes(g) && !n.by.some((q) => G.girls[q]));
 
@@ -69,10 +83,14 @@ export const BOOTHS = {
     ring: { name: 'Animal Show Ring', girl: 'mimi', gold: 1.32, ticket: .32, tickets: 2, mood: 6, text: 'Leaping lion tricks that pay out in tickets.' },
     acro: { name: 'Acrobatics & Comedy', girl: 'pip', gold: 1.72, mood: 14, tip: .3, text: 'Keeps the crowd laughing, so more Tip Stars float up.' },
     tarot: { name: 'Tarot & Crystal', girl: 'luna', gold: 1.98, star: .08, mood: 5, text: 'Gold, and now and then a drop of Starlight Essence.' },
+    lantern: { name: 'Lanterns & Fireworks', girl: 'mei', gold: 2.5, mood: 10, after: 10, text: 'Good gold, and twice as many guests make a wish.' },
+    puppet: { name: 'Puppet Theatre', girl: 'anaya', gold: 2.2, ticket: .16, mood: 9, after: 15, text: 'Tickets and gold, and everybody stays for one booth more.' },
 };
 export const BOOTH_IDS = Object.keys(BOOTHS);
+/** The plots on the midway: the last two are only marked out once the road has come that far. */
+export const plots = (G) => BOOTH_IDS.filter((b) => G.best >= (BOOTHS[b].after || 0));
 /** Who else is good at it: half as much again, so that a night off costs less. */
-export const SECOND = { candy: 'mimi', wheel: 'pip', dart: 'roxy', stage: 'luna', ring: 'sylvie', acro: 'bella', tarot: 'choco' };
+export const SECOND = { candy: 'mimi', wheel: 'pip', dart: 'roxy', stage: 'luna', ring: 'sylvie', acro: 'bella', tarot: 'choco', lantern: 'anaya', puppet: 'mei' };
 /** Past its top level a booth can be mastered, once. */
 export const MASTERY = {
     candy: { name: 'Rainbow Floss', text: 'Every guest arrives in a better mood.' },
@@ -82,6 +100,8 @@ export const MASTERY = {
     ring: { name: 'Biscuit\'s Fan Club', text: 'Every ticket payout has two more in it.' },
     acro: { name: 'Curtain Call', text: 'Tips are worth twice as much.' },
     tarot: { name: 'Second Sight', text: 'Starlight turns up twice as often.' },
+    lantern: { name: 'Thousand Lights', text: 'A wish granted here pays three times over.' },
+    puppet: { name: 'The Prince\'s Encore', text: 'Every visit here lifts the mood twice as much.' },
 };
 export const MASTER_COST = { gold: 3500, cloth: 20, tickets: 20 };
 
@@ -166,6 +186,7 @@ export const PAIRS = {
     caramel: { by: ['choco', 'roxy'], name: 'Caramel Blast', text: 'Choco, then Roxy: the die hits half as hard again.' },
     pride: { by: ['mimi', 'bella'], name: 'Lion\'s Share', text: 'Mimi, then Bella: the cub is healed and heavily shielded.' },
     starlit: { by: ['luna', 'sylvie'], name: 'Starlit Arrows', text: 'Luna, then Sylvie: every arrow goes on into the next foe.' },
+    festival: { by: ['anaya', 'mei'], name: 'Tied to the Sky', text: 'Anaya, then Mei: the lanterns burst 40% harder over foes who cannot run.' },
     pie: { by: ['pip', null], name: 'Pie in the Face', text: 'Pip, then anyone: a confused crowd takes 30% more.' },
 };
 export const pairOf = (a, b) => Object.keys(PAIRS).find((k) => PAIRS[k].by[0] === a && a !== b && (PAIRS[k].by[1] === b || !PAIRS[k].by[1]));
@@ -208,4 +229,5 @@ export function guestFor(day, best) { const K = AREAS.slice(0, Math.min(4, Math.
 export const ACTS = {
     bella: { kind: 'beat', text: 'Tap on the third beat!' }, sylvie: { kind: 'drift', text: 'Tap when the balloon is in the sight!' }, mimi: { kind: 'jump', text: 'Tap as Biscuit reaches the hoop!' }, pip: { kind: 'aim', text: 'Hold to aim, let go to throw!' },
     luna: { kind: 'cards', text: 'Follow the star card, then tap it!' }, roxy: { kind: 'wheel', text: 'Stop it with the gold at the top!' }, choco: { kind: 'fill', text: 'Hold to fill it, let go before it spills!' },
+    mei: { kind: 'rise', text: 'Tap when all three lanterns are level!' }, anaya: { kind: 'copy', text: 'Watch his steps, then tap the same three!' },
 };

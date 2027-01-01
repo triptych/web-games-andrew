@@ -31,6 +31,13 @@ export function drawAct(c, a, W, H, time) {
         const x = W * .3, full = clamp(k, 0, 1.1), l = W * .48, w = W * .46;
         icon(c, 'cone', x, H * .68, H * .62); if (k > .02) icon(c, 'floss', x, H * (.52 - .2 * full), H * (.2 + .72 * full), Math.sin(time * 9) * .05);
         line(c, l, mid - 12, w, 24, 'rgba(30,10,44,.7)'); line(c, l + w * .53, mid - 12, w * .37, 24, 'rgba(255,200,90,.45)'); line(c, l + w * .8, mid - 12, w * .1, 24, '#ffe066'); line(c, l + 2, mid - 8, Math.max(16, (w * .9 - 4) * full), 16, k > 1 ? '#ff5a5a' : '#ff9fd0');
+    } else if (a.kind === 'rise') {
+        line(c, 14, mid - 2, W - 28, 4, 'rgba(255,224,102,.75)'); [[.9, .22], [-.75, .5], [.5, .78]].forEach(([v, x], i) => { const y = mid + (1 - k) * v * H * .95, hot = Math.abs(k - 1) < .05; icon(c, 'lantern', W * x, y, H * .62 * (hot ? 1.12 : 1), Math.sin(a.t * 3 + i) * .08); });
+    } else if (a.kind === 'copy') {
+        const X = (p) => W * (p + .5) / 3, show = Math.floor((a.t - .25) / .6), on = a.t > .25 && show < 3 && (a.t - .25) % .6 < .48 ? a.seq[show] : null, turn = a.t >= ACT.copy.ready, last = a.got[a.got.length - 1];
+        for (let p = 0; p < 3; p++) { c.fillStyle = on === p ? 'rgba(255,224,102,.55)' : turn ? 'rgba(255,255,255,.2)' : 'rgba(255,255,255,.08)'; c.beginPath(); c.ellipse(X(p), H * .86, W * .13, H * .12, 0, 0, T); c.fill(); if (turn) { c.strokeStyle = `rgba(255,224,102,${.5 + .4 * Math.sin(time * 8)})`; c.lineWidth = 3; c.stroke(); } }
+        const at = on ?? (turn ? last ?? 1 : 1), hop = on !== null ? Math.abs(Math.sin(a.t * 11)) * H * .12 : 0; c.strokeStyle = 'rgba(255,240,200,.8)'; c.lineWidth = 2; for (const o of [-12, 12]) { c.beginPath(); c.moveTo(X(at) + o, H * .5 - hop); c.lineTo(X(at) + o * .4, 0); c.stroke(); } icon(c, 'puppet', X(at), H * .5 - hop, H * .8, on !== null ? Math.sin(a.t * 11) * .2 : 0);
+        for (let i = 0; i < 3; i++) { c.fillStyle = i < a.got.length ? '#9dffb0' : 'rgba(255,255,255,.3)'; c.beginPath(); c.arc(W - 46 + i * 15, 9, 5, 0, T); c.fill(); }
     } else {
         // where each card is: two pairs change places, one after the other
         const at = [0, 1, 2], moves = a.swaps.map((s, i) => [s, clamp((a.t - 1 - i * .75) / .65, 0, 1)]), X = (p) => W * (p + .5) / 3;

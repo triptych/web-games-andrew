@@ -10,7 +10,7 @@ import { Trailer } from './trailer.js';
 import { loadSettings, saveSettings, saveGame, loadGame, clearSave } from './save.js';
 import { newGame, act as simAct, step } from './sim/game.js';
 import { makeBot, botAct } from './sim/bot.js';
-import { areaOf } from './sim/data.js';
+import { areaOf, GIRL_IDS } from './sim/data.js';
 import { onArt } from './view/assets.js';
 import { setupCloudSave } from '../../lib/core/cloud-ui.js';
 
@@ -38,8 +38,8 @@ for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => a
 function toTitle() {
     ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title'); document.body.classList.remove('fight', 'open', 'night', 'bossy', 'linked', 'quiet');
     const g = loadGame();
-    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}${g.story ? ' · Story Mode' : ''}` : '';
-    ui.open('title'); director.pill(G); names(g);
+    $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of ${GIRL_IDS.length} girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}${g.story ? ' · Story Mode' : ''}` : '';
+    view.met = g ? ['mei', 'anaya'].filter((q) => g.girls[q]) : []; ui.open('title'); director.pill(G); names(g);
 }
 /** What the two ways in are called depends on what the save is. */
 function names(g) {
@@ -177,6 +177,6 @@ if (DEBUG) {
         until(fn, n = 2e6) { const b = makeBot(); for (let i = 0; i < n && !fn(G); i++) { if (i % 6 === 0) botAct(G, b); step(G, STEP); G.events.length = 0; } view.battle.reset(); view.fx.clear(); ui.closeAll(); ui.refresh(true); if (G.phase === 'result') ui.open('result'); return G.day; },
         /** Run the sim (no bot) for some seconds; events reach the screens and the effects as usual. */
         ff(sec) { for (let t = 0; t < sec && !ui.top(); t += STEP) { step(G, STEP); if (G.events.length) flush(); view.fx.step(STEP); } ui.refresh(true); },
-        everyone(star = 1, lv = 5) { for (const g of ['bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco']) G.girls[g] = { lv, xp: 0, star, dup: 0 }; ui.refresh(true); },
+        everyone(star = 1, lv = 5) { for (const g of ['bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco', ...(G.best >= 10 ? ['mei'] : []), ...(G.best >= 15 ? ['anaya'] : [])]) G.girls[g] = { lv, xp: 0, star, dup: 0 }; ui.refresh(true); },
     };
 }

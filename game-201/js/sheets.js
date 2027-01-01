@@ -1,7 +1,7 @@
 // The sheets: squad, booths, recruiting, prizes, monsters, results and takings. Each draw_<id>(G) fills one; they are methods of UI.
 
 import { HAGGLE, COST, MAX_STAR, MAX_BOOTH, DUPES, STAGES, GRAND } from './config.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, treatCost, waves, fills, PAIRS, EVENTS, MASTERY, MASTER_COST, eventText, GUESTS, GUEST_JOBS } from './sim/data.js';
+import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, MONS, AREAS, TREATS, treatCost, waves, fills, PAIRS, EVENTS, MASTERY, MASTER_COST, eventText, GUESTS, GUEST_JOBS, plots } from './sim/data.js';
 import { TAGS, tagsOf, lit, TALENTS, PROPS, statText, onSale, worn, BONDS, bondRank, PERKS, RELICS, TASKS, GOWNS, gownCost, willTire } from './sim/troupe.js';
 import { girlStats } from './sim/battle.js';
 import { rate, expected, shut, tonight } from './sim/carnival.js';
@@ -31,9 +31,9 @@ export const Sheets = {
                 <h4>Hat and prop</h4><div class="wears">${wear('hat', 'No hat')}${wear('prop', 'No prop')}</div>${pick}
                 <h4>Friendship ${pips(r, 5, 'hearts')} <small>${r < 5 ? `${BONDS[r] - (o.bond || 0)} more battles or nights at her booth` : 'Friends for ever'}</small></h4><p class="dim">${PERKS.slice(2).map((t, i) => `<span class="${r > i + 1 ? 'got' : ''}">${t}</span>`).join(' · ')}</p></section>`;
             foot = `<button class="btn" ${cmd({ t: 'slot', slot: at, girl: null })} ${free && at >= 0 && G.squad.filter(Boolean).length > 1 ? '' : 'disabled'}>Rest</button><button class="btn primary" ${cmd({ t: 'train', girl: g })} ${free && tc && G.gold >= tc ? '' : 'disabled'}>${tc ? `Rehearse ${ic('gold', 'gold')} ${tc}` : `Level ${trainCap(G)} is the most for now`}</button>`;
-        } else prof = `<section class="prof"><header><i class="shade">${por(g)}</i><div><h3>???</h3><p>${d.job}</p><p>${pool(G).includes(g) ? 'She might be waiting in the Recruit Tent.' : 'Beat King Jelly and she may come looking for work.'}</p></div></header></section>`;
+        } else prof = `<section class="prof"><header><i class="shade">${por(g)}</i><div><h3>???</h3><p>${d.job}</p><p>${pool(G).includes(g) ? 'She might be waiting in the Recruit Tent.' : `She may come looking for work once ${MONS[AREAS[d.after / 5 - 1].boss].name} is beaten.`}</p></div></header></section>`;
         $('roster-body').innerHTML = `<div class="form"><div class="lab">${ic('shield')} Front: takes 20% less</div><div class="lab">${ic('arrow')} Back: hits 15% harder</div>${[0, 1, 2, 3].map(slot).join('')}</div>
-            <p class="dim">${this.aim >= 0 ? 'Now tap another place, or a girl below.' : 'Tap a place, then a girl. Dragging works too.'}</p><p>${near.map((t) => tag(t, t in L)).join(' ')}</p>${this.tag ? `<p class="tagline"><b>${TAGS[this.tag].name}</b>: ${TAGS[this.tag].girls.map((q) => (G.girls[q] ? GIRLS[q].name : '???')).join(', ')}. ${TAGS[this.tag].v.map((v, i) => `${['Two', 'Three'][i]} of them in the squad: +${Math.round(v * 100)}% ${TAGS[this.tag].text} for everyone`).join('. ')}.</p>` : ''}
+            <p class="dim">${this.aim >= 0 ? 'Now tap another place, or a girl below.' : 'Tap a place, then a girl. Dragging works too.'}</p><p>${near.map((t) => tag(t, t in L)).join(' ')}</p>${this.tag ? `<p class="tagline"><b>${TAGS[this.tag].name}</b>: ${TAGS[this.tag].girls.map((q) => (G.girls[q] ? GIRLS[q].name : '???')).join(', ')}. ${TAGS[this.tag].v.map((v, i) => `${['Two', 'Three or more'][i]} of them in the squad: +${Math.round(v * 100)}% ${TAGS[this.tag].text} for everyone`).join('. ')}.</p>` : ''}
             <div class="girls">${GIRL_IDS.map((k) => { const q = G.girls[k]; return `<button class="gc ${q ? '' : 'no'} ${k === g ? 'sel' : ''} ${G.squad.includes(k) ? 'in' : ''}" data-sel="${k}" aria-label="${q ? GIRLS[k].name : 'Someone you have not met'}">${por(k)}${q ? `<em>${q.lv}</em>` : ''}${q && free && trainCost(G, k) && G.gold >= trainCost(G, k) ? '<i class="plus" title="She can rehearse">+1</i>' : ''}<span>${q ? GIRLS[k].name : '?'}</span></button>`; }).join('')}</div>${prof}
             ${G.relics.length ? `<h3>Relics of the road</h3><p>${[...new Set(G.relics)].map((k) => `<span class="tag">${ic(RELICS[k].icon)} ${RELICS[k].name}${G.relics.filter((q) => q === k).length > 1 ? ' x' + G.relics.filter((q) => q === k).length : ''}</span>`).join(' ')}</p>` : ''}`;
         $('roster-foot').innerHTML = foot; $('roster-foot').hidden = !foot;
@@ -43,7 +43,7 @@ export const Sheets = {
     // ------------------------------------------------------------------ the booths, a thumb-sized row each
     draw_booths(G) {
         const night = G.phase === 'night', owned = Object.keys(G.girls), at = (g) => BOOTH_IDS.find((b) => G.assign[b] === g), E = EVENTS[G.show], open = BOOTH_IDS.filter((b) => G.assign[b]).length;
-        const own = BOOTH_IDS.map((b) => BOOTHS[b].girl).filter((g) => G.girls[g]), tired = (L) => L.filter((g) => willTire(G, g)).length;
+        const own = plots(G).map((b) => BOOTHS[b].girl).filter((g) => G.girls[g]), tired = (L) => L.filter((g) => willTire(G, g)).length;
         const promise = (rest) => { const p = preview(G, rest); return `<small>about ${fmt(p.gold)} gold, ${p.tired ? p.tired + ' tired' : 'all fresh'}</small>`; };
         const row = (b) => {
             const d = BOOTHS[b], lv = G.booths[b], g = G.assign[b], r = rate(G, b), k = upgradeCost(G, b), can = k && night && G.gold >= k.gold && G.cloth >= k.cloth && G.tickets >= k.tickets, no = shut(G, b);
@@ -53,7 +53,7 @@ export const Sheets = {
                 ${!k && G.master[b] ? `<span class="mastered">${ic('trophy')}<b>${MASTERY[b].name}</b></span>` : !k ? `<button class="btn up" ${cmd({ t: 'master', booth: b })} ${night && Object.entries(MASTER_COST).every(([q, v]) => G[q] >= v) ? '' : 'disabled'} aria-label="Master ${d.name}: ${MASTERY[b].text}"><span>Master ${ic('trophy')}</span>${cost(G, MASTER_COST)}</button>` : `<button class="btn up" ${cmd({ t: 'upgrade', booth: b })} ${can ? '' : 'disabled'} aria-label="Upgrade ${d.name}">${k ? `<span>Upgrade${lv + 1 === GRAND ? ' ' + ic('crown') : ''}</span>${cost(G, k)}` : ''}</button>`}${pick}${!k ? `<p class="mline">${G.master[b] ? '' : `<b>${MASTERY[b].name}:</b> `}${MASTERY[b].text}</p>` : ''}</section>`;
         };
         $('booths-body').innerHTML = `${E ? `<div class="event">${ic(E.icon)}<p><b>Tonight: ${E.name}</b> ${eventText(G)}</p></div>` : ''}<p>About <b>${expected(G)}</b> guests tonight.${G.assign.stage ? '' : ' Without an act on the Main Stage the crowd stays small.'}${E?.limit ? ` <b>${open} of ${E.limit}</b> booths have power.` : ''}</p>
-            <div class="row2"><button class="btn primary" ${cmd({ t: 'auto' })} ${night ? '' : 'disabled'}>${E?.swap ? 'Everyone somewhere new' : 'Everyone to her own booth'}${night ? promise(false) : ''}</button><button class="btn" ${cmd({ t: 'auto', rest: true })} ${night && !E?.swap && tired(own) ? '' : 'disabled'}>Let the weary rest${night && !E?.swap && tired(own) ? promise(true) : '<small>nobody is weary</small>'}</button></div>${BOOTH_IDS.map(row).join('')}`;
+            <div class="row2"><button class="btn primary" ${cmd({ t: 'auto' })} ${night ? '' : 'disabled'}>${E?.swap ? 'Everyone somewhere new' : 'Everyone to her own booth'}${night ? promise(false) : ''}</button><button class="btn" ${cmd({ t: 'auto', rest: true })} ${night && !E?.swap && tired(own) ? '' : 'disabled'}>Let the weary rest${night && !E?.swap && tired(own) ? promise(true) : '<small>nobody is weary</small>'}</button></div>${plots(G).map(row).join('')}`;
     },
 
     // ------------------------------------------------------------------ recruiting

@@ -1,11 +1,11 @@
 // The DOM layer: the purse, the deck of buttons, and every sheet. It reads G and sends commands through `act`.
 
 import { VERSION, ENCORE, COST, MAX_BOOTH, STAGES } from './config.js';
-import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, GUESTS, GUEST_JOBS, eventText, treatCost, MASTER_COST } from './sim/data.js';
+import { GIRLS, BOOTHS, BOOTH_IDS, MONS, AREAS, areaOf, waves, RULES, rulesOf, PAIRS, EVENTS, ACTS, GUESTS, GUEST_JOBS, eventText, treatCost, MASTER_COST, plots } from './sim/data.js';
 import { TASKS, PROPS, RELICS, lit, TAGS, gownCost } from './sim/troupe.js';
 import { drawAct } from './acts.js';
 import { window4 } from './sim/battle.js';
-import { boothX, RECRUIT_X, matched, shut, SHOW, GUEST_X } from './sim/carnival.js';
+import { boothX, recruitX, matched, shut, SHOW, GUEST_X } from './sim/carnival.js';
 import { draftCost, trainCost } from './sim/game.js';
 import { sprite, dressed } from './view/assets.js';
 import { $, ic, por, face, fmt } from './bits.js';
@@ -141,10 +141,10 @@ export class UI {
         } else if (G.phase === 'night') {
             bar = b('booths', 'tent', 'Booths') + b('recruit', 'star', 'Recruit' + alert) + b('prizes', 'gift', 'Prizes') + b('roster', 'squad', 'Squad') + (G.opened ? b('dawn', 'sun', 'Next Day', 'primary') : b('open', 'popper', 'Open Carnival', 'primary'));
         } else if (G.phase === 'open') bar = b('speed', 'fast', `${this.settings.speed}x speed`);
-        if (G.phase === 'night' || G.phase === 'open') strip = BOOTH_IDS.map((k) => `<button class="chip ${G.assign[k] ? 'on' : ''} ${matched(G, k) ? 'match' : ''}" data-look="${k}" aria-label="${BOOTHS[k].name}${G.assign[k] ? ', run by ' + GIRLS[G.assign[k]].name : ', empty'}">${G.assign[k] ? por(G.assign[k]) : `<canvas data-sprite="booth-${k} v1"></canvas>`}</button>`).join('') + `<button class="chip" data-look="recruit" aria-label="Recruit Tent">${ic('star')}</button>`;
+        if (G.phase === 'night' || G.phase === 'open') strip = plots(G).map((k) => `<button class="chip ${G.assign[k] ? 'on' : ''} ${matched(G, k) ? 'match' : ''}" data-look="${k}" aria-label="${BOOTHS[k].name}${G.assign[k] ? ', run by ' + GIRLS[G.assign[k]].name : ', empty'}">${G.assign[k] ? por(G.assign[k]) : `<canvas data-sprite="booth-${k} v1"></canvas>`}</button>`).join('') + `<button class="chip" data-look="recruit" aria-label="Recruit Tent">${ic('star')}</button>`;
         $('bar').innerHTML = bar; $('strip').innerHTML = strip; $('party').innerHTML = party; $('strip').hidden = !strip; for (const c of $('strip').querySelectorAll('canvas')) this.portrait(c); $('party').hidden = !party;
         for (const el of $('bar').children) el.addEventListener('click', () => this.go(el.dataset.go));
-        for (const el of $('strip').children) el.addEventListener('click', () => { const k = el.dataset.look; this.view.night.look(k === 'recruit' ? RECRUIT_X : boothX(k)); this.audio.ui('click'); if (this.G.phase === 'night') this.go(k === 'recruit' ? 'recruit' : 'booths', k); });
+        for (const el of $('strip').children) el.addEventListener('click', () => { const k = el.dataset.look; this.view.night.look(k === 'recruit' ? recruitX(G) : boothX(k)); this.audio.ui('click'); if (this.G.phase === 'night') this.go(k === 'recruit' ? 'recruit' : 'booths', k); });
         // an Encore answers the finger going down, not up; Enter and Space still work through click
         for (const el of $('party').children) { const f = () => this.encore(el.dataset.face); el.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); }); el.addEventListener('click', (e) => { if (!e.detail) f(); }); }
     }

@@ -1,18 +1,18 @@
 // Draws the night: the midway, its booths and their keepers, the guests, and the tips that float up. Reads G only.
 
 import { GRAND } from '../config.js';
-import { BOOTHS, BOOTH_IDS, MONS } from '../sim/data.js';
-import { WIDTH, boothX, GUEST_X, RECRUIT_X, matched, shut } from '../sim/carnival.js';
+import { BOOTHS, BOOTH_IDS, MONS, plots } from '../sim/data.js';
+import { width, boothX, GUEST_X, recruitX, matched, shut } from '../sim/carnival.js';
 import { img, sprite, icon, frame, tinted, dressed } from './assets.js';
 import { CONFETTI } from './fx.js';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const GLOW = { candy: '#ff9fd0', wheel: '#ff6a4a', dart: '#ffcf5a', stage: '#ffb03a', ring: '#ffa040', acro: '#ff9fe0', tarot: '#8f7bff' };
+const GLOW = { candy: '#ff9fd0', wheel: '#ff6a4a', dart: '#ffcf5a', stage: '#ffb03a', ring: '#ffa040', acro: '#ff9fe0', tarot: '#8f7bff', lantern: '#ff8a4a', puppet: '#ffb04a' };
 /** The painted wheels' hubs, as shares of the sprite: x, y, radius (in heights). */
 const WHEEL = { v1: [.4986, .5465, .1395], v2: [.4975, .5896, .125] };
 
 export class NightView {
-    constructor(fx) { this.fx = fx; this.x = boothX('stage'); this.tx = this.x; this.spin = 0; this.pop = {}; this.walk = {}; this.lan = Array.from({ length: 14 }, () => [Math.random(), Math.random(), Math.random()]); }
+    constructor(fx) { this.fx = fx; this.world = 2720; this.x = boothX('stage'); this.tx = this.x; this.spin = 0; this.pop = {}; this.walk = {}; this.lan = Array.from({ length: 14 }, () => [Math.random(), Math.random(), Math.random()]); }
     look(x) { this.tx = x; }
     pan(dx) { this.tx += dx; this.x += dx; this.away = 6; }                 // somebody walking by hand is left alone for a while
 
@@ -31,7 +31,7 @@ export class NightView {
         else if (e.type === 'acted') { fx.text(['Oops!', 'Good!', 'Great!', 'PERFECT!'][e.q], e.x, .5, 260, ['#c9bfe0', '#fff', '#9dffb0', '#ffe066'][e.q], [30, 34, 42, 56][e.q], { life: 1.5, slot: 1 }); if (e.q) { fx.burst('bit', e.x, .5, 200, 14 * e.q, { v: 280, up: 170, size: 13, life: 1.6, colors: CONFETTI }); fx.burst('tip', e.x, .5, 190, 3 * e.q, { v: 180, up: 180, size: 26 }); } }
         else if (e.type === 'tip') {
             if (e.kind === 'tip') { fx.burst('spark', e.x, .5, 190 + e.h, 10, { v: 170, g: 60 }); fx.text('+' + e.n, e.x, .5, 210 + e.h, '#ffe28a', 32); } else { fx.burst('bit', e.x, .5, 200 + e.h, 50, { v: 330, up: 120, size: 14, life: 1.7, colors: CONFETTI }); if (e.n) fx.burst('ticket', e.x, .5, 200, 1, { up: 120, size: 40, life: 1.2 }); }
-        } else if (e.type === 'open') for (const b of BOOTH_IDS) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
+        } else if (e.type === 'open') for (const b of BOOTH_IDS.slice(0, this.world / 340 - 1)) fx.burst('bit', boothX(b), .5, 330, 26, { v: 300, up: 160, size: 13, life: 2, colors: CONFETTI });
         else if (e.type === 'upgrade') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('tip', x, .5, 180, 14, { v: 260, up: 160, size: 30, life: 1.2 }); fx.glow(x, .5, 160, 300, '#ffd84a', .8); fx.text('Level ' + e.lv, x, .5, 330, '#ffe28a', 40, { life: 1.6 }); }
         else if (e.type === 'mastered') { const x = boothX(e.booth); this.tx = x; this.pop[e.booth] = 2; fx.burst('trophy', x, .5, 200, 6, { v: 220, up: 170, size: 40, life: 1.4 }); fx.glow(x, .5, 160, 340, '#ffd84a', .9); fx.text('Mastered!', x, .5, 330, '#ffe28a', 44, { life: 1.8 }); }
         else if (e.type === 'assign' && e.booth) { this.tx = boothX(e.booth); if (e.girl) { this.pop[e.booth] = 1.4; if (e.match) fx.burst('heart', boothX(e.booth), .5, 160, 7, { v: 120, g: -30, size: 28 }); } }
@@ -40,7 +40,7 @@ export class NightView {
     layout({ W, H, top, bottom }) {
         const up = W < H, free = H - top - bottom, s = clamp(Math.min(free / 505, W / (up ? 740 : 430)), .45, 1.5), ground = top + free * (free < 420 ? .8 : up ? .66 : .72);
         const sx = up ? s * .86 : s, half = W / sx / 2;                 // upright, the booths stand closer together, and the one in the middle steps forward
-        this.tx = clamp(this.tx, Math.min(half - 30, WIDTH / 2), Math.max(WIDTH - half + 30, WIDTH / 2));
+        this.tx = clamp(this.tx, Math.min(half - 30, this.world / 2), Math.max(this.world - half + 30, this.world / 2));
         return { s, sx, ground, half };
     }
     /** World x to screen x and scale. Upright, whatever is in the middle is a good third larger and its neighbours make room. */
@@ -51,20 +51,21 @@ export class NightView {
         if (G.night) for (const t of [...G.night.tips].reverse()) if (Math.hypot(t.x + Math.sin(t.t * 2 + t.sway) * 16 - x, 190 + t.h - h) < Math.max(46, 34 / s)) return { tip: t.id };
         if (G.phase === 'open') { const g = G.night.guests.filter((q) => q.wish).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (g && Math.abs(g.x - x) < Math.max(52, 30 / s) && h > -150 && h < 200) return { wish: g.id }; }
         if (h < -70 || h > 370) return null;
-        if (Math.abs(x - RECRUIT_X) < 160) return { recruit: true };
+        if (Math.abs(x - this.world + 170) < 160) return { recruit: true };
         if (G.guest && Math.abs(x - GUEST_X) < 75 && h < 200) return { star: true };
-        const b = BOOTH_IDS.find((q) => Math.abs(boothX(q) - x) < 150);
+        const b = plots(G).find((q) => Math.abs(boothX(q) - x) < 150);
         return b ? { booth: b } : null;
     }
 
     draw(ctx, G, dt, time, box) {
+        this.world = width(G);
         const { W, H } = box, { s, sx, ground, half } = this.layout(box);
         this.card = box.card || 0; this.up = W < H; this.away = Math.max(0, (this.away || 0) - dt);
         this.x += (this.tx - this.x) * (1 - Math.exp(-dt * 7));
         const P = (x, y, h) => { const [X, z] = this.lens(x, box, { s, sx }); return [X, ground + (y - .5) * (W < H ? 190 : 70) * s - h * z, z]; };
         // one painting for the whole midway (it has a moon in it, so it must not repeat): it slides as far as it can
         const up = W < H * .85 && img('tall-midway');
-        const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, WIDTH - 2 * half);
+        const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, this.world - 2 * half);
         ctx.fillStyle = '#1b1238'; ctx.fillRect(0, 0, W, H);
         if (up) { const k = Math.max(W * 1.5 / up.width, (ground - 60 * s) / (.585 * up.height), (H - ground + 60 * s) / (.415 * up.height)), w = up.width * k; ctx.drawImage(up, -(w - W) * clamp((this.x - half) / room * .96 + .02, 0, 1), ground - 60 * s - .585 * up.height * k, w, up.height * k); }
         else if (im) ctx.drawImage(im, -(bw - W) * clamp((this.x - half) / room * .96 + .02, 0, 1), by, bw, bh);
@@ -74,7 +75,7 @@ export class NightView {
         }
         this.bulbs(ctx, W, box.top, s, time);
         this.recruit(ctx, P, time);
-        for (const b of BOOTH_IDS) if (Math.abs(boothX(b) - this.x) < half + 260) this.booth(ctx, G, b, P, dt, time);
+        for (const b of plots(G)) if (Math.abs(boothX(b) - this.x) < half + 260) this.booth(ctx, G, b, P, dt, time);
         if (G.guest) this.star(ctx, G, P, time);
         const N = G.night, L = (N?.guests || []).map((g) => ({ y: g.y, g })).sort((a, b) => a.y - b.y);
         for (const { g } of L) this.guest(ctx, g, P, time, dt);
@@ -107,7 +108,7 @@ export class NightView {
         ctx.restore();
     }
     recruit(ctx, P, time) {
-        const [x, y, s] = P(RECRUIT_X, .1, 0);
+        const [x, y, s] = P(this.world - 170, .1, 0);
         shadow(ctx, x, y, 150 * s, 18 * s); glow(ctx, x, y - 110 * s, 230 * s, '#b98bff', .28 + .05 * Math.sin(time * 1.6));
         sprite(ctx, 'booth-recruit', 'v1', x, y, 320 * s);
         glow(ctx, x, y - 70 * s, 90 * s, '#ffd27a', .4 + .1 * Math.sin(time * 2.3)); sign(ctx, 'Recruit Tent', x, Math.max(y - 338 * s, this.card + 16), s);
@@ -162,6 +163,8 @@ export class NightView {
         else if (b === 'tarot') for (let i = 0; i < 3; i++) { const a = t * 1.1 + i * 2.1, [px, py] = P(bx - 78 + Math.cos(a) * 58, .1, 96 + Math.sin(a * 1.3) * 14); icon(ctx, ['cardheart', 'cardstar', 'cardmoon'][i], px, py, (26 + 6 * Math.sin(a)) * s, Math.sin(a) * .3); }
         else if (b === 'dart' && busy && beat < .3 && beat > .1) { const k = (beat - .1) / .2, [px, py] = P(bx - 30 + 70 * k, .1, 62 + 60 * k); icon(ctx, 'arrow', px, py, 34 * s, .1); if (k > .9 && Math.random() < .3) this.fx.burst('bit', bx + 45, .1, 128, 7, { v: 110, size: 9, colors: CONFETTI }); }
         else if (b === 'stage' && Math.random() < dt * 2.4) this.fx.add({ kind: 'note', x: bx + (Math.random() - .5) * 160, y: .1, h: 120, vh: 46, vx: (Math.random() - .5) * 30, life: 1.7, size: 26, rot: (Math.random() - .5) * .6 });
+        else if (b === 'lantern' && Math.random() < dt * 1.5) this.fx.add({ kind: 'lantern', x: bx + (Math.random() - .5) * 130, y: .1, h: 190, vh: 44, g: -4, vx: (Math.random() - .5) * 16, life: 2.6, size: 32 });
+        else if (b === 'puppet') for (const i of [0, 1]) { const [px, py] = P(bx + 8 + i * 62, .1, 104 + Math.abs(Math.sin(t * 3.4 + i * 1.6)) * 13); ctx.save(); ctx.strokeStyle = 'rgba(255,240,200,.7)'; ctx.lineWidth = 1.4 * s; for (const o of [-9, 9]) { ctx.beginPath(); ctx.moveTo(px + o * s, py); ctx.lineTo(px + o * .5 * s, py - 62 * s); ctx.stroke(); } ctx.restore(); icon(ctx, 'puppet', px, py, 46 * s, Math.sin(t * 3.4 + i) * .22); }
         else if (b === 'candy' && Math.random() < dt * 1.6) this.fx.add({ kind: 'floss', x: bx - 30, y: .1, h: 80, vh: 34, vx: 20, life: 1.6, size: 30 });
     }
     guest(ctx, g, P, time, dt) {

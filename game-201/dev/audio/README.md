@@ -10,4 +10,4 @@ Made with ElevenLabs on 2026-12-31. `make.py` (ffmpeg, numpy, scipy; about 20 s)
 
 Asking for "a seamless loop" does not give one. `make.py` looks for two moments that sound alike, crossfades the piece between them into itself, and leaves a little music on both sides so that the padding of an mp3 is never heard.
 
-Voices: Bella is Ayla, Sylvie is Elowen, Mimi is Milly, Pip is Lulu Lollipop, Luna is K, Roxy is Emma, Choco is Libby. All are from the ElevenLabs voice library.
+Voices: Bella is Ayla, Sylvie is Elowen, Mimi is Milly, Pip is Lulu Lollipop, Luna is K, Roxy is Emma, Choco is Libby, Mei is Yu (a native speaker of Cantonese), Anaya is Mahira J (Indian English). All are from the ElevenLabs voice library.

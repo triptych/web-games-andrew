@@ -180,6 +180,25 @@ def more(g, rows, picks, ref, sly):
     strip.save(os.path.join(OUT, 'face-' + g + '.webp'), 'WEBP', quality=86, method=6)
 
 
+def faces(g, bust):
+    """Happy, worried, cross and sly from a sheet made for it (its top row). bust: how much of a whole figure is painted."""
+    fig = figures(key('faces-' + g), [4, 4], loose=False)[:4]
+    strip = Image.new('RGBA', (1040, 260))
+    for k, (crop, body) in enumerate(fig):
+        ys, xs = np.nonzero(body)
+        tall = (ys.max() - ys.min()) / bust
+        h, top = int(.58 * tall), ys.min()
+        head = xs[ys < top + .36 * tall]
+        cx = (head.min() + head.max()) / 2
+        part = crop[max(0, top - 6):top + h]
+        z = min(254 / h, 1.12 * 130 / max(cx - head.min(), head.max() - cx))
+        im = small(part, z)
+        cell = Image.new('RGBA', (260, 260))
+        cell.paste(im, (round(130 - cx * z), 260 - im.height))
+        strip.paste(cell, (k * 260, 0))
+    strip.save(os.path.join(OUT, 'face-' + g + '.webp'), 'WEBP', quality=86, method=6)
+
+
 def icons2():
     names = 'squad gift book fight tent star popper sun moon fast robot hand hp shield burst dizzy boom sugar apple lemon rosette crown hat key'.split()
     a = key('icons-2')
@@ -213,6 +232,27 @@ def icons3():
         cell.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, 'ic', nm + '.webp'), 'WEBP', quality=90, method=6)
         fr.append((nm, cell, 80, 80))
     pack('icons3', fr, 90)
+
+
+def icons4():
+    """A lantern and the little Prince, cut out of bigger paintings."""
+    fr = []
+    for nm, raw, box in (('lantern', 'booth-lantern', (.113, .196, .168, .29)), ('puppet', 'girl-anaya', (.178, .31, .232, .475))):
+        a = key(raw)
+        h, w = a.shape[:2]
+        c = a[int(box[1] * h):int(box[3] * h), int(box[0] * w):int(box[2] * w)]
+        lab, n = nd.label(c[..., 3] > 60)
+        big = 1 + int(np.argmax(nd.sum_labels(np.ones_like(lab), lab, range(1, n + 1))))
+        c = c.copy()
+        c[..., 3] = np.where(nd.binary_dilation(lab == big, iterations=3), c[..., 3], 0)
+        ys, xs = np.nonzero(c[..., 3] > 20)
+        c = c[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        im = small(c, 126 / max(c.shape[:2]))
+        cell = Image.new('RGBA', (128, 128))
+        cell.paste(im, ((128 - im.width) // 2, (128 - im.height) // 2))
+        cell.resize((96, 96), Image.LANCZOS).save(os.path.join(OUT, 'ic', nm + '.webp'), 'WEBP', quality=90, method=6)
+        fr.append((nm, cell, 64, 64))
+    pack('icons4', fr, 90)
 
 
 def photo(raw, name, size, q=80, crop=None):
@@ -365,7 +405,14 @@ def jobs():
     yield more, ('luna', [4, 4], dict(hurt=0, down=1, happy=4, worried=5, cross=7), 7, 2)
     for g in ('bella', 'sylvie', 'mimi', 'pip', 'luna', 'roxy', 'choco'):
         yield sheet, ('gala-' + g, g + '-g', [4, 4], {**SIX, 'hurt': 6, 'down': 7}, 330)
-    for f in (guests, recruit, icons, icons2, icons3, logo, photos):
+    for g, bust in (('mei', 1), ('anaya', .62)):
+        yield sheet, ('girl-' + g, g, [4, 4], {**SIX, 'hurt': 6, 'down': 7}, 330)
+        yield sheet, ('gala-' + g, g + '-g', [4, 4], {**SIX, 'hurt': 6, 'down': 7}, 330)
+        yield faces, (g, bust)
+        yield photo, ('por-' + g, 'por-' + g, (464, 576), 84)
+    for b in ('lantern', 'puppet'):
+        yield booth, (b,)
+    for f in (guests, recruit, icons, icons2, icons3, icons4, logo, photos):
         yield f, ()
 
 

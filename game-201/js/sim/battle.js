@@ -96,6 +96,7 @@ export function hurt(G, src, t, mult, o = {}) {
     const B = G.battle, crit = o.crit || rnd(G) < src.crit;
     let d = src.atk * mult * range(G, .93, 1.07) * (crit ? 1.7 : 1) * (t.guard || 1);
     if (src.gummed > 0) d *= .7;
+    if (t.bound > 0 && t.cross) d *= 1.25;
     if (t.broken > 0) d *= BREAK.hurt; else if (t.boss && src.side === 0 && (o.big || o.fx === 'gold-arrow' || o.fx === 'fizz' || o.fx === 'club')) { d *= BREAK.guard; o.dull = true; }
     if (t.shield > 0) { const s = Math.min(t.shield, d); t.shield -= s; d -= s; }
     d = Math.max(1, Math.round(d));
@@ -160,7 +161,7 @@ function strike(G, u) {
     }
 }
 
-// ------------------------------------------------------------------ the seven signature skills
+// ------------------------------------------------------------------ the signature skills
 const SKILLS = {
     bella(G, u, k, pair) {
         const has = (id) => talent(G, 'bella', id), far = has('finish') ? 330 : 210;
@@ -213,6 +214,19 @@ const SKILLS = {
         for (const a of alive(B, 0)) heal(G, a, u.atk * (talent(G, 'choco', 'sweet') ? 2.75 : 1.1) * k, u);
         G.events.push({ type: 'cloud', x, r });
     },
+    mei(G, u, k, pair) {
+        const n = talent(G, 'mei', 'seven') ? 7 : 5;
+        for (let i = 0; i < n; i++) G.battle.queue.push({ t: .5 + .24 * i, act: 'lantern', by: u.id, k: k * (talent(G, 'mei', 'bright') ? 1.35 : 1) * (i === n - 1 && talent(G, 'mei', 'rocket') ? 3 : 1), i, tied: pair === 'festival' });
+        G.events.push({ type: 'lanterns', x: u.x, y: u.y, n });
+    },
+    anaya(G, u, k) {
+        const B = G.battle, has = (id) => talent(G, 'anaya', id), F = alive(B, 1).filter((f) => f.x < LANE.w + 200).sort((a, b) => Math.abs(a.x - u.x) - Math.abs(b.x - u.x)), secs = 2.6 * (has('tight') ? 1.5 : 1);
+        const far = F.filter((f) => !f.boss && !f.heals).pop(), tie = F.slice(0, has('five') ? 5 : 3); if (far && !tie.includes(far)) tie.push(far);
+        for (const f of tie) { hurt(G, u, f, 1.5 * k, { big: true, fx: 'star' }); if (f.hp <= 0) continue; f.bound = secs; if (f.boss) { f.slow = Math.max(f.slow, secs); f.gummed = secs * 1.6; } else f.stun = Math.max(f.stun, secs * (f.big ? .6 : 1)); f.cross = has('cross'); say(G, 'tie', f); }
+        if (far && far.hp > 0 && far.x > u.x + 150) far.x = u.x + 140;
+        const al = alive(B, 0).filter((a) => !a.pet), weak = al.reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a), u);
+        for (const a of has('honour') ? al : [weak]) { a.shield = Math.max(a.shield, a.max * .22 * k / ENCORE.power * (1 + .1 * (u.star - 1))); say(G, 'buff', a); }
+    },
 };
 function nearest(B, u) { let b = null; for (const f of alive(B, 1)) if (!b || Math.abs(f.x - u.x) < Math.abs(b.x - u.x)) b = f; return b; }
 
@@ -226,7 +240,7 @@ function cast(G, u, tapped) {
         k *= ENCORE.combo[n - 1];
         if (linked && B.last) pair = pairOf(B.last, u.kind);
         B.last = u.kind;
-        if (pair === 'caramel') k *= 1.5; else if (pair === 'pie') k *= 1.3;
+        if (pair === 'caramel') k *= 1.5; else if (pair === 'festival') k *= 1.4; else if (pair === 'pie') k *= 1.3;
         if (pair) { G.pairs[pair] = (G.pairs[pair] || 0) + 1; }
         if (n === ENCORE.combo.length) G.finales = (G.finales || 0) + 1;
     }
@@ -284,6 +298,12 @@ function queued(G, q) {
         const jack = q.roll > 3, r = jack ? 300 : 210;
         for (const f of alive(B, 1)) if (Math.abs(f.x - q.x) < r) hurt(G, u, f, (jack ? 1.9 : 1.2 + .25 * q.roll) * q.k, { crit: jack, big: true, fx: 'boom' });
         if (jack) { const g = Math.round((8 + 3 * q.roll) * (1 + .08 * B.stage) * (talent(G, 'roxy', 'bank') ? 3 : 1)); if (talent(G, 'roxy', 'streak')) gain(u, 50 / ENCORE.pace); B.jacks = (B.jacks || 0) + 1; B.gold += g; G.events.push({ type: 'jackpot', x: q.x, y: q.y, n: g, roll: q.roll }); } else G.events.push({ type: 'roll', x: q.x, y: q.y, roll: q.roll });
+    } else if (q.act === 'lantern') {
+        const F = alive(B, 1).filter((f) => f.x < LANE.w + 200); if (!F.length) return;
+        const T = q.tied && F.some((f) => f.bound > 0) ? F.filter((f) => f.bound > 0) : F, t = T[q.i % T.length], x = t.x;
+        for (const f of F) if (Math.abs(f.x - x) < 130 + bulk(f)) { hurt(G, u, f, 1.25 * q.k, { big: true, fx: 'boom' }); f.burn = 3; f.burnBy = u.id; f.burnK = q.k; }
+        if (talent(G, 'mei', 'wish')) for (const a of alive(B, 0)) if (a !== u) gain(a, 4 / ENCORE.pace);
+        G.events.push({ type: 'lantern', x, y: t.y });
     } else if (q.act === 'phase') { if (u && u.hp > 0) phaseTwo(G, u);
     } else if (q.act === 'slam') {
         if (!u || u.hp <= 0) return;
@@ -333,7 +353,7 @@ export function stepBattle(G, dt) {
     B.t += dt;
     for (const u of B.units) {
         if (u.pt > 0) { u.pt -= dt; }
-        for (const k of ['haste', 'slow', 'conf', 'stun', 'broken', 'tell', 'safe', 'gummed']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
+        for (const k of ['haste', 'slow', 'conf', 'stun', 'broken', 'tell', 'safe', 'gummed', 'bound', 'burn']) if (u[k] > 0) u[k] = Math.max(0, u[k] - dt);
     }
 
     if (B.mode === 'march') {
@@ -386,6 +406,7 @@ export function stepBattle(G, dt) {
 
     for (const u of [...B.units]) {
         if (u.hp <= 0) { if (!u.side && u.slot >= 0) u.x += clamp(u.home - u.x, -170 * dt, 170 * dt); continue; }      // a dizzy girl shuffles back out of the way
+        if (u.burn > 0) { u.burnT = (u.burnT || 0) - dt; if (u.burnT <= 0) { u.burnT = .5; const by = B.units.find((q) => q.id === u.burnBy); if (by) hurt(G, by, u, .16 * u.burnK, { fx: 'fizz' }); if (u.hp <= 0) continue; } }
         if (u.dove > 0) u.dove -= dt;
         if (u.tell > 0 && u.tricks?.includes('twelve')) { const on = window4(u) > 1; if (on && !u.rang) say(G, 'twelve', u); u.rang = on; }
         if (u.pet) { u.pet -= dt; if (u.pet <= 0) { u.hp = 0; say(G, 'poof', u); continue; } }

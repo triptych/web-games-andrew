@@ -4,11 +4,11 @@ import { GIRLS, GIRL_IDS } from './data.js';
 
 /** Two or three girls who share a tag strengthen everybody in the squad. */
 export const TAGS = {
-    dare: { name: 'Daredevils', girls: ['pip', 'roxy', 'sylvie'], stat: 'crit', v: [.08, .16], text: 'crit' },
-    mystic: { name: 'Mystics', girls: ['luna', 'roxy', 'choco'], stat: 'mana', v: [.15, .3], text: 'mana gain' },
+    dare: { name: 'Daredevils', girls: ['pip', 'roxy', 'sylvie', 'mei'], stat: 'crit', v: [.08, .16], text: 'crit' },
+    mystic: { name: 'Mystics', girls: ['luna', 'roxy', 'choco', 'mei'], stat: 'mana', v: [.15, .3], text: 'mana gain' },
     critter: { name: 'Critter Club', girls: ['mimi', 'sylvie', 'choco'], stat: 'atk', v: [.08, .16], text: 'attack' },
-    star: { name: 'Headliners', girls: ['bella', 'mimi', 'luna'], stat: 'hp', v: [.1, .2], text: 'max HP' },
-    ring: { name: 'Ring Crew', girls: ['bella', 'pip'], stat: 'aspd', v: [.1], text: 'attack speed' },
+    star: { name: 'Headliners', girls: ['bella', 'mimi', 'luna', 'anaya'], stat: 'hp', v: [.1, .2], text: 'max HP' },
+    ring: { name: 'Ring Crew', girls: ['bella', 'pip', 'anaya'], stat: 'aspd', v: [.1, .16], text: 'attack speed' },
 };
 export const tagsOf = (g) => Object.keys(TAGS).filter((t) => TAGS[t].girls.includes(g));
 /** The tags a squad has lit: { id: count - 1 } */
@@ -23,6 +23,8 @@ export const TALENTS = {
     luna: { 2: [['four', 'Fourth Card', 'She draws four cards.'], ['sunny', 'Marked Deck', 'The first card is always the Sun.']], 3: [['tide', 'High Tide', 'The Moon gives twice as much mana.'], ['shower', 'Star Shower', 'The Star strikes three foes.']] },
     roxy: { 2: [['loaded', 'Loaded Dice', 'She never rolls a 1 or a 2.'], ['double', 'Double or Nothing', 'A 1 or 2 is a dud; anything else hits 50% harder.']], 3: [['bank', 'House Money', 'A jackpot pays three times the gold.'], ['streak', 'Hot Streak', 'A jackpot gives her back half a bar.']] },
     choco: { 2: [['wide', 'Big Batch', 'The cloud is wider and lasts 8 seconds.'], ['sweet', 'Extra Sweet', 'The heal is two and a half times as big.']], 3: [['fizz', 'Popping Candy', 'The cloud fizzes twice as hard.'], ['gum', 'Chewing Gum', 'Foes in the cloud hit 30% softer.']] },
+    mei: { 2: [['seven', 'Two for Luck', 'Seven lanterns instead of five.'], ['bright', 'Thick Paper', 'Each lantern bursts 35% harder.']], 3: [['wish', 'Everybody\'s Wish', 'Each lantern gives the squad 4 mana.'], ['rocket', 'Last One Is a Rocket', 'The last lantern hits three times as hard.']] },
+    anaya: { 2: [['five', 'Ten Fingers', 'She ties up five foes.'], ['tight', 'Tight Knots', 'The strings hold half as long again.']], 3: [['cross', 'Crossed Strings', 'Foes on a string take 25% more damage.'], ['honour', 'The Prince\'s Honour', 'Everybody gets the shield.']] },
 };
 export const talent = (G, g, id) => !!G.girls[g]?.tal && Object.values(G.girls[g].tal).includes(id);
 
@@ -55,6 +57,7 @@ export const worn = (G, g) => Object.keys(G.props).filter((p) => G.props[p] === 
 export const GOWNS = {
     bella: { name: 'White Tie and Tails', st: { hp: .15 } }, sylvie: { name: 'Midnight Huntress', st: { crit: .08 } }, mimi: { name: 'Royal Tamer', st: { hp: .15 } }, pip: { name: 'Golden Harlequin', st: { aspd: .12 } },
     luna: { name: 'Moonlight Gown', st: { mana: .18 } }, roxy: { name: 'Crimson Velvet', st: { atk: .12 } }, choco: { name: 'Sugarplum Ball Dress', st: { mana: .18 } },
+    mei: { name: 'Festival Silk', st: { atk: .12 } }, anaya: { name: 'Peacock Lehenga', st: { hp: .15 } },
 };
 export const gownCost = (G) => 3000 + 500 * Object.values(G.girls).filter((o) => o.gown).length;
 export const willTire = (G, g) => G.squad.includes(g) && (G.girls[g]?.run || 0) >= 1;

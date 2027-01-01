@@ -90,6 +90,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.12.0 (2027-01-01)
+- Mei (after stage 10) and Anaya (after stage 15), with two booths that appear when the road has come that far (`plots(G)`, `width(G)`), two skills, two acts (`rise`, `copy`), a fifth pair move.
+
 ### v1.11.0 (2027-01-01)
 - Critic's round 3, suggestions 6, 7, 8, 10, 11, 12: `keen()` in `battle.js`, `takings()` and `preview()` for the staffing buttons, `GUESTS`/`GUEST_JOBS`, `cast()` in `shows.js` on the new `bg-stage`.
 

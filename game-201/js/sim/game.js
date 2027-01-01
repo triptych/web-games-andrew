@@ -3,7 +3,7 @@
 
 import { HAGGLE, COST, DUPES, MAX_BOOTH, MAX_STAR, STAGES } from '../config.js';
 import { rnd } from '../rng.js';
-import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS, treatCost, eventFor, EVENTS, MASTERY, MASTER_COST, SECOND, GUEST_JOBS, guestFor } from './data.js';
+import { GIRLS, GIRL_IDS, BOOTHS, BOOTH_IDS, TREATS, treatCost, eventFor, EVENTS, MASTERY, MASTER_COST, SECOND, GUEST_JOBS, guestFor, plots } from './data.js';
 import { TALENTS, PROPS, RELICS, TASKS, onSale, tasksFor, bondRank, gownCost, willTire } from './troupe.js';
 import { startBattle, stepBattle, encore, hurry } from './battle.js';
 import { openCarnival, stepCarnival, takeTip, touchAct, grant, rate, takings, shut, tonight } from './carnival.js';
@@ -125,7 +125,7 @@ export function act(G, c) {
             G.phase = 'night'; G.show = eventFor(G.day, G.lastShow); G.lastShow = G.show;
             { const K = Object.keys(G.girls); G.who = EVENTS[G.show]?.who !== undefined ? K[(G.day * 3 + 1) % K.length] : null; } G.opened = false; G.night = null; G.guest = guestFor(G.day, G.best); G.job = null; return say(G, 'dusk', { guest: G.guest });
         case 'assign': {
-            if (G.phase !== 'night' || !BOOTHS[c.booth] || (c.girl && (!G.girls[c.girl] || shut(G, c.booth)))) return false;
+            if (G.phase !== 'night' || !plots(G).includes(c.booth) || (c.girl && (!G.girls[c.girl] || shut(G, c.booth)))) return false;
             const cap = tonight(G).limit; if (cap && c.girl && !G.assign[c.booth] && BOOTH_IDS.filter((b) => G.assign[b] && G.assign[b] !== c.girl).length >= cap) return false;
             for (const b of BOOTH_IDS) if (c.girl && G.assign[b] === c.girl) G.assign[b] = null;
             G.assign[c.booth] = c.girl || null;
@@ -135,17 +135,17 @@ export function act(G, c) {
             if (G.phase !== 'night') return false;
             const E = tonight(G);
             if (E.swap) {                                                 // everyone somewhere new: each girl goes to the next one's booth
-                const g = GIRL_IDS.filter((q) => G.girls[q]), at = (q) => BOOTHS[GIRLS[q].booth] && GIRLS[q].booth;
+                const g = GIRL_IDS.filter((q) => G.girls[q] && plots(G).includes(GIRLS[q].booth)), at = (q) => BOOTHS[GIRLS[q].booth] && GIRLS[q].booth;
                 for (const b of BOOTH_IDS) G.assign[b] = null;
                 g.forEach((q, i) => { G.assign[at(g[(i + 1) % g.length])] = q; });
                 return say(G, 'assign', { auto: true, match: false });
             }
             // at most two of the weariest rest: an empty street helps nobody
             const off = c.rest ? G.squad.filter((g) => g && willTire(G, g)).sort((a, b) => (G.girls[b].run || 0) - (G.girls[a].run || 0) || BOOTHS[GIRLS[a].booth].gold - BOOTHS[GIRLS[b].booth].gold).slice(0, Math.min(2, Object.keys(G.girls).length - 3)) : [];
-            const order = E.limit ? ['stage', 'wheel', 'dart', 'candy', 'tarot', 'acro', 'ring'] : BOOTH_IDS; let n = 0;
+            const order = E.limit ? ['stage', 'wheel', 'dart', 'candy', 'lantern', 'puppet', 'tarot', 'acro', 'ring'].filter((b) => plots(G).includes(b)) : plots(G); let n = 0;
             for (const b of order) G.assign[b] = G.girls[BOOTHS[b].girl] && !shut(G, b) && n < (E.limit || 9) && !off.includes(BOOTHS[b].girl) && !(E.who === 0 && G.who === BOOTHS[b].girl) ? (n++, BOOTHS[b].girl) : null;
             // an empty booth is worth a fresh understudy, if it pays better than where she is
-            for (const b of BOOTH_IDS) { const q = SECOND[b]; if (G.assign[b] || shut(G, b) || !G.girls[q] || (E.who === 0 && G.who === q) || off.includes(q)) continue; const at = BOOTH_IDS.find((k) => G.assign[k] === q); if (at && (!c.rest || BOOTHS[at].girl !== q)) continue; if (!at && n >= (E.limit || 9)) continue; const was = at ? rate(G, at).gold : 0; if (at) G.assign[at] = null; G.assign[b] = q; if (rate(G, b).gold <= was) { G.assign[b] = null; G.assign[at] = q; } else if (!at) n++; }
+            for (const b of plots(G)) { const q = SECOND[b]; if (G.assign[b] || shut(G, b) || !G.girls[q] || (E.who === 0 && G.who === q) || off.includes(q)) continue; const at = BOOTH_IDS.find((k) => G.assign[k] === q); if (at && (!c.rest || BOOTHS[at].girl !== q)) continue; if (!at && n >= (E.limit || 9)) continue; const was = at ? rate(G, at).gold : 0; if (at) G.assign[at] = null; G.assign[b] = q; if (rate(G, b).gold <= was) { G.assign[b] = null; G.assign[at] = q; } else if (!at) n++; }
             return say(G, 'assign', { auto: true, match: true }); }
         case 'job':                                                     // what tonight's guest star is asked to do
             if (G.phase !== 'night' || G.opened || !G.guest || !GUEST_JOBS[c.id]) return false;
@@ -156,7 +156,7 @@ export function act(G, c) {
         }
         case 'upgrade': {
             const k = G.phase === 'night' && BOOTHS[c.booth] && upgradeCost(G, c.booth);
-            if (!k || G.gold < k.gold || G.cloth < k.cloth || G.tickets < k.tickets) return false;
+            if (!k || !plots(G).includes(c.booth) || G.gold < k.gold || G.cloth < k.cloth || G.tickets < k.tickets) return false;
             G.gold -= k.gold; G.cloth -= k.cloth; G.tickets -= k.tickets; G.booths[c.booth]++; note(G, 'upgrade');
             return say(G, 'upgrade', { booth: c.booth, lv: G.booths[c.booth] });
         }
@@ -200,7 +200,7 @@ export function act(G, c) {
                 G.girls[id] = { lv, xp: 0, star: 1, dup: 0 };
                 const row = GIRLS[id].row === 'front' ? [0, 1, 2, 3] : [2, 3, 1, 0], s = row.find((i) => !G.squad[i]);
                 if (s !== undefined) G.squad[s] = id;
-                if (!G.assign[GIRLS[id].booth]) G.assign[GIRLS[id].booth] = id;
+                if (!G.assign[GIRLS[id].booth] && plots(G).includes(GIRLS[id].booth)) G.assign[GIRLS[id].booth] = id;
                 return say(G, 'joined', { girl: id });
             }
             if (o.star >= MAX_STAR) { G.gold += 120; return say(G, 'keepsake', { girl: id, gold: 120 }); }
@@ -265,6 +265,7 @@ export function serialize(G) { const { events, ...rest } = G; return JSON.parse(
 export function deserialize(d) {
     if (!d || d.v !== 1 || !d.girls || !d.booths) throw new Error('unknown save version');
     const G = { ...JSON.parse(JSON.stringify(d)), events: [] };
+    for (const b of BOOTH_IDS) { G.booths[b] ??= 1; G.assign[b] ??= null; }                 // booths that came with later versions
     G.haggled ??= 0; G.guest ??= null; G.job ??= null; G.story ??= false; G.master ??= {}; G.who ??= null; if (G.night?.act && !G.night.act.kind) G.night.act = null; if (G.night) G.night.left ??= 0;
     if (G.show && EVENTS[G.show]?.who !== undefined) G.who ??= Object.keys(G.girls)[0];
     G.pairs ??= {}; G.finales ??= 0; G.auto ??= false;                       // saves from before 1.3

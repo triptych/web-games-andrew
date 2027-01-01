@@ -70,14 +70,15 @@ export class View {
         if (im) { const k = Math.max(W / im.width, H / im.height) * 1.03, x = (W - im.width * k) / 2 + Math.sin(time * .12) * W * .008; ctx.drawImage(im, x, H - im.height * k + 2, im.width * k, im.height * k); }
         glow(ctx, W / 2, H * .7, Math.max(W, H) * .5, '#ff9a4a', .18 + .03 * Math.sin(time * 1.4));
         const small = W < 620, order = small ? ['mimi', 'pip', 'luna', 'choco', 'roxy', 'sylvie', 'bella'] : ['roxy', 'mimi', 'sylvie', 'bella', 'luna', 'pip', 'choco'];
-        const foot = H - Math.max(16, H * .035);
+        for (const g of this.met || []) { if (small) order.splice(2, 0, g); else order.splice(g === 'mei' ? 1 : order.length - 1, 0, g); }          // the two who join later stand on the title once they have
+        const N = order.length, rear = N - 3, foot = H - Math.max(16, H * .035);
         order.forEach((g, i) => {
             let x, y, h;
-            if (small) { const back = i < 4; h = Math.min(H * .2, W * .36); x = W * (back ? .14 + .24 * i : .22 + .28 * (i - 4)); y = foot - (back ? h * .62 : 0); if (g === 'bella') { x = W * .5; } if (g === 'roxy') x = W * .2; if (g === 'sylvie') x = W * .8; }
-            else { h = Math.min(H * .34, W * .17); const o = Math.abs(i - 3); x = W / 2 + (i - 3) * Math.min(W * .132, h * .98); y = foot - o * h * .035; if (i === 3) h *= 1.1; }
+            if (small) { const back = i < rear; h = Math.min(H * .2, W * .36); x = W * (back ? .12 + .76 / Math.max(1, rear - 1) * i : .22 + .28 * (i - rear)); y = foot - (back ? h * .62 : 0); if (g === 'bella') { x = W * .5; } if (g === 'roxy') x = W * .2; if (g === 'sylvie') x = W * .8; }
+            else { h = Math.min(H * .34, W * .17); const mid = (N - 1) / 2, o = Math.abs(i - mid); x = W / 2 + (i - mid) * Math.min(W * .924 / N, h * .98); y = foot - o * h * .035; if (g === 'bella') h *= 1.1; }
             const t = time * 1 + i * .9, wave = (t % 4.6) < 2.3, hop = wave ? Math.abs(Math.sin(t * 5.2)) * h * .07 : 0, br = Math.sin(t * 3.2) * .018;
             ctx.save(); ctx.fillStyle = 'rgba(18,8,34,.45)'; ctx.beginPath(); ctx.ellipse(x, y, h * .27, h * .05, 0, 0, 7); ctx.fill(); ctx.restore();
-            sprite(ctx, g, wave ? 'joy' : 'idle', x, y - hop, h, { flip: i > 3 && !small, sy: 1 + br, sx: 1 - br });
+            sprite(ctx, g, wave ? 'joy' : 'idle', x, y - hop, h, { flip: i > (N - 1) / 2 && !small, sy: 1 + br, sx: 1 - br });
         });
         if (Math.random() < dt * (this.fx.calm ? 1 : 6)) this.fx.add({ kind: 'bit', x: Math.random() * W, y: .5, h: H, vh: -40, vx: (Math.random() - .5) * 30, g: 0, life: 9, size: 9, vr: 3, color: CONFETTI[Math.random() * 6 | 0] });
         this.fx.draw(ctx, (x, y, h) => [x, H - h, 1]);

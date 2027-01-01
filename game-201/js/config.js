@@ -1,6 +1,6 @@
 // Twilight Midway: constants shared by the sim, the view and the tests.
 
-export const VERSION = '1.11.0';
+export const VERSION = '1.12.0';
 export const SAVE_KEY = 'twilight-midway.v1';
 
 export const STEP = 1 / 60;               // fixed simulation step (s)

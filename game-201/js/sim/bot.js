@@ -54,7 +54,7 @@ export function botAct(G, bot) {
         const N = G.night; if (N.tips.length) act(G, { t: 'tip', id: N.tips[0].id });
         const w = N.guests.find((g) => g.wish); if (w) act(G, { t: 'wish', id: w.id });
         const a = N.act, K = a && ACT[a.kind];
-        if (a && a.t > .4) { if (a.kind === 'cards') { if (a.t > K.ready + .3) act(G, { t: 'act', i: starAt(a) }); } else if (K.hold && !a.on) act(G, { t: 'act' }); else if (K.judge(a) > 2) act(G, { t: 'act', up: !!K.hold }); }
+        if (a && a.t > .4) { if (a.kind === 'cards') { if (a.t > K.ready + .3) act(G, { t: 'act', i: starAt(a) }); } else if (a.kind === 'copy') { if (a.t > K.ready + .25 * (a.got.length + 1)) act(G, { t: 'act', i: a.seq[a.got.length] }); } else if (K.hold && !a.on) act(G, { t: 'act' }); else if (K.judge(a) > 2) act(G, { t: 'act', up: !!K.hold }); }
     }
     else if (G.phase === 'night') {
         if (G.draft) {

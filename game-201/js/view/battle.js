@@ -22,7 +22,7 @@ export function tileBg(ctx, name, x, y, w, h, W) {
 }
 
 /** What lands on a foe when a girl's ordinary hit does: painted, and gone in a blink. */
-const IMPACT = { bella: 'burst', sylvie: 'burst', mimi: 'boom', cub: 'boom', pip: 'pie', luna: 'cardstar', roxy: 'cardheart', choco: 'sugar' };
+const IMPACT = { bella: 'burst', sylvie: 'burst', mimi: 'boom', cub: 'boom', pip: 'pie', luna: 'cardstar', roxy: 'cardheart', choco: 'sugar', mei: 'burst', anaya: 'boom' };
 
 /** Where the ground lies in each tall painting, as a share of its height. */
 const GROUND = { meadow: .765, forest: .665, ruins: .735, candy: .642 };
@@ -62,6 +62,9 @@ export class BattleView {
             case 'stopped': fx.text('STOPPED!', e.x, e.y, h * 1.7, '#9dffb0', 48, { life: 1.5, slot: 1 }); fx.burst('spark', e.x, e.y, h, 18, { v: 300, up: 110, size: 20 }); fx.ring(e.x, e.y, h, 170, '#9dffb0', .6); fx.kick(8); fx.hold(.12); break;
             case 'bluff': fx.text('Heh! Only joking!', e.x, e.y, h * 1.9, '#ffd0f0', 34, { life: 1.6, slot: 1 }); break;
             case 'twelve': fx.text('DING!', e.x, e.y, h * 2, '#ffef9a', 50, { life: .8, slot: 1 }); fx.ring(e.x, e.y, h * 1.5, 150, '#ffe066', .6); break;
+            case 'lanterns': for (let i = 0; i < e.n; i++) fx.add({ kind: 'lantern', x: e.x + 20 + i * 8, y: e.y, h: 90, vx: 150 + i * 46, vh: 210 - i * 8, g: 120, life: .7 + .2 * i, size: 46 }); break;
+            case 'lantern': fx.add({ kind: 'lantern', x: e.x, y: e.y, h: 120, vh: -60, g: 0, life: .2, size: 74 }); fx.glow(e.x, e.y, 90, 190, '#ff8a3a', .6); fx.ring(e.x, e.y, 20, 150, '#ffd08a', .45); fx.burst('spark', e.x, e.y, 90, 12, { v: 270, up: 120, size: 18, life: .8, colors: ['#ffd24a', '#ff6a4a', '#ff9fe0', '#fff2c0'] }); fx.kick(4); break;
+            case 'tie': fx.ring(e.x, e.y, h, 90, '#ffe066', .5); break;
             case 'laughed': fx.text('Ha! Fooled you!', e.x, e.y, h * 1.9, '#9dffb0', 38, { life: 1.5, slot: 1 }); fx.burst('heart', e.x, e.y, h, 7, { v: 120, g: -40, size: 26 }); break;
             case 'clang': fx.text('CLANG!', e.x, e.y, h * 1.7, '#c9d2e6', 46, { life: 1.1, slot: 1 }); fx.burst('spark', e.x, e.y, h, 12, { v: 260, up: 60, size: 15, p: { color: '#c9d2e6' } }); fx.kick(6); break;
             case 'starved': fx.text('Too late!', e.x, e.y, h * 1.7, '#9dffb0', 44, { life: 1.2, slot: 1 }); break;
@@ -235,6 +238,8 @@ export class BattleView {
         if (u.pose === 'ult') this.aura(ctx, px, py - size * s * .5, size * s, GIRLS[u.kind]?.color || '#fff', time);
         const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', u.boss ? .2 : .42] : u.broken > 0 ? null : u.slow > 0 && !u.boss ? ['#ff9fd6', .32] : u.tell > 0 && !u.boss ? ['#ff3a2a', .22] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
         if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = window4(u) > 1 || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
+        if (u.bound > 0) { ctx.save(); ctx.globalAlpha = Math.min(1, u.bound * 2) * .85; ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.4 * s; for (let i = -1; i < 2; i += .66) { ctx.beginPath(); ctx.moveTo(px + i * size * .34 * s, py - size * (.5 + .2 * Math.abs(i)) * s); ctx.quadraticCurveTo(px + i * size * .2 * s + Math.sin(time * 9 + i * 3) * 7 * s, py - size * 1.3 * s, px + i * size * .1 * s, py - size * 1.3 * s - 260 * s); ctx.stroke(); } ctx.restore(); }
+        if (u.burn > 0 && u.hp > 0 && Math.random() < dt * 9) this.fx.add({ kind: 'spark', x: x + (Math.random() - .5) * size * .5, y: uy, h: size * .3, vh: 90, g: -40, life: .6, size: 13, color: ['#ff8a3a', '#ffd24a'][Math.random() * 2 | 0] });
         // the girls are painted facing right and the monsters facing left
         sprite(ctx, dressed(u.kind, u.gown), pose, px, py, size * s, { flip: ((u.side === 0) !== (u.face > 0)) !== !!u.feint, rot, sx, sy, alpha, tint });
         if (u.shield > (v.sh || 0) + 1) v.shT = 1; v.sh = u.shield; v.shT = Math.max(0, (v.shT || 0) - dt);          // the bubble shows for a moment; after that the health bar has a white edge
@@ -277,6 +282,7 @@ export class BattleView {
         else if (q.look === 'card') { orb('#a78bff', 34); icon(ctx, 'cardstar', x, y, 40 * s, time * 11); }
         else if (q.look === 'cards') for (let i = 0; i < 3; i++) icon(ctx, 'cardheart', x - dir * i * 17 * s, y + (i - 1) * 9 * s, 32 * s, time * 13 + i);
         else if (q.look === 'floss') icon(ctx, 'floss', x, y, 50 * s, time * 6);
+        else if (q.look === 'spark') { orb('#ffb03a', 40); icon(ctx, 'burst', x, y, 34 * s, time * 15); }
         else if (q.look === 'mint') { orb('#ffd0d0', 26); ctx.save(); ctx.translate(x, y); ctx.rotate(-time * 12); for (let i = 0; i < 8; i++) { ctx.fillStyle = i & 1 ? '#fff' : '#e2324c'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 13 * s, i * Math.PI / 4, (i + 1) * Math.PI / 4); ctx.fill(); } ctx.restore(); }
         else orb({ pollen: '#ffd83a', hex: '#ff9a2a', flame: '#4ab8ff' }[q.look] || '#fff', 34);
     }

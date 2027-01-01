@@ -34,7 +34,7 @@ const ok = (c, m) => { checks++; if (!c) { fails++; console.log('  FAIL', m); } 
 const section = (n) => console.log(`\n== ${n}`);
 const DT = C.STEP, act = Gm.act;
 const run = (G, secs, until = () => false) => { for (let t = 0; t < secs && !until(); t += DT) Gm.step(G, DT); };
-const all = (G, star = 1, lv = 1) => { for (const g of D.GIRL_IDS) G.girls[g] = { lv, xp: 0, star, dup: 0 }; return G; };
+const all = (G, star = 1, lv = 1) => { G.best = Math.max(G.best, 15); for (const g of D.GIRL_IDS) G.girls[g] = { lv, xp: 0, star, dup: 0 }; return G; };
 const toNight = (G) => { G.phase = 'night'; G.opened = false; return G; };
 
 if (want('purity')) {
@@ -54,7 +54,7 @@ if (want('data')) {
         ok(['name', 'job', 'role', 'weapon', 'skill', 'skillText', 'line', 'morale'].every((k) => d[k]), `${g}: card is complete`);
         ok(D.BOOTHS[d.booth]?.girl === g, `${g}: her booth knows her`);
         ok(['idle', 'walk', 'wind', 'hit', 'ult', 'joy'].every((p) => ATLAS[g]?.[p]) && has(g) && has('por-' + g), `${g}: six painted poses and a portrait`);
-        ok(ATLAS[g + '-2']?.hurt && ATLAS[g + '-2']?.down && has(g + '-2') && has('face-' + g) && fs.existsSync(path.join(ROOT, 'audio', `v-${g}.mp3`)) && VOICES[g]?.length === 5, `${g}: hurt, dizzy, four faces and five lines`);
+        ok((ATLAS[g].hurt ? ATLAS[g].down : ATLAS[g + '-2']?.hurt && ATLAS[g + '-2']?.down && has(g + '-2')) && has('face-' + g) && fs.existsSync(path.join(ROOT, 'audio', `v-${g}.mp3`)) && VOICES[g]?.length === 5, `${g}: hurt, dizzy, four faces and five lines`);
     }
     for (const m of Object.keys(D.MONS)) ok(ATLAS[m]?.idle && ATLAS[m]?.hit && has(m), `${m}: painted, idle and attacking`);
     for (const m of ['slime', 'goblin', 'bee', 'grump', 'acorn', 'owl', 'golem', 'pup', 'wisp', 'gummy', 'ginger', 'bat']) ok(ATLAS[m + '-2']?.walk && ATLAS[m + '-2']?.hurt && has(m + '-2'), `${m}: walking and hurt`);
@@ -93,6 +93,7 @@ if (want('rules')) {
     ok(G.draft.cards.some((g) => !G.girls[g]), 'a Starlight draft has someone new');
     ok(!act(G, { t: 'dawn' }) && !act(G, { t: 'draft' }), 'the choice has to be made first');
     ok(!G.draft.cards.includes('choco'), 'Choco waits until King Jelly is beaten');
+    ok([[4, 6], [5, 7], [10, 8], [15, 9]].every(([best, n]) => Gm.pool({ ...G, best }).length === n) && [[9, 7], [10, 8], [15, 9]].every(([best, n]) => D.plots({ best }).length === n), 'Mei comes after the forest, Anaya after the ruins, and each brings her booth');
     const i = G.draft.cards.findIndex((g) => !G.girls[g]), who = G.draft.cards[i];
     ok(act(G, { t: 'pick', i }) && G.girls[who] && G.squad.includes(who) && !G.draft, 'she joins, and takes an empty place in the squad');
     const n = toNight(all(Gm.newGame(5)));
@@ -143,6 +144,10 @@ if (want('skills')) {
     ok(u.x > Math.max(...foes(G).map((f) => f.x)) && foes(G).some((f) => f.conf > 0), 'pip: lands behind them, and they are confused');
     { const [G, u] = arena('sylvie'); G.battle.mode = 'march'; G.battle.timer = 5; u.mana = 100; ok(act(G, { t: 'encore', girl: 'sylvie' }) && G.encores === 0 && !act(G, { t: 'encore', girl: 'sylvie' }), 'a tap between waves is kept, once'); G.battle.mode = 'fight'; run(G, .1); ok(G.encores === 1, 'and goes off when the fight is on'); }
     { const [G] = arena('pip'); const S = G.battle.units.filter((q) => !q.side); S.forEach((q) => { q.x = 300; }); run(G, 1.5); ok(Math.abs(S[0].x - S[1].x) > 70, 'friends make room for each other'); }
+    [G, u] = cast('mei', (G) => foes(G).forEach((f) => { f.hp = f.max = 50000; }), 2.5);
+    ok(G.events.filter((e) => e.type === 'lantern').length === 5 && foes(G).some((f) => f.burn > 0) && foes(G).every((f) => f.hp < f.max), 'mei: five lanterns burst over the line, and it burns');
+    [G, u] = cast('anaya', (G) => { foes(G)[0].x = 1000; G.battle.units[0].hp = 60; }, .1);
+    ok(foes(G).filter((f) => f.bound > 2).length >= 2 && foes(G)[0].x < 900 && G.battle.units[0].shield > 20, 'anaya: foes on strings, the furthest dragged in, the weakest shielded');
     let sun = 0, star = 0, moon = 0;
     for (let i = 0; i < 12; i++) { const [G] = arena('luna'); const u = G.battle.units.find((q) => q.kind === 'luna'); G.rs = i * 7777; u.mana = 100; G.battle.units[0].hp = 50; act(G, { t: 'encore', girl: 'luna' }); run(G, 2); const c = G.events.filter((e) => e.type === 'card'); ok(c.length === 3, 'luna: three cards'); for (const e of c) { if (e.card === 'sun') sun++; if (e.card === 'star') star++; if (e.card === 'moon') moon++; } if (c.some((e) => e.card === 'sun')) ok(G.events.some((e) => e.type === 'heal'), 'luna: Sun heals'); }
     ok(sun && star && moon, 'luna: all three cards come up');
@@ -173,7 +178,7 @@ function troupe() {
 }
 /** The special nights, the act and the wishes. */
 function events() {
-    for (const k in D.EVENTS) { const G = toNight(all(Gm.newGame(6), 2, 8)); G.show = k; const E = D.EVENTS[k]; act(G, { t: 'auto' }); ok(!(E.shut || []).some((b) => G.assign[b]) && D.BOOTH_IDS.filter((b) => G.assign[b]).length <= (E.limit || 7), `${E.name}: staffing keeps to it`); if (E.shut) ok(!act(G, { t: 'assign', booth: E.shut[0], girl: 'bella' }), `${E.name}: a shut booth stays shut`); const said = Ca.expected(G); ok(act(G, { t: 'open' }), `${E.name}: opens`); run(G, 90, () => G.phase !== 'open'); ok(Math.abs(G.night.served / said - 1) < .22 && G.night.gold > 0, `${E.name}: ${said} promised, ${G.night.served} came`); }
+    for (const k in D.EVENTS) { const G = toNight(all(Gm.newGame(6), 2, 8)); G.show = k; const E = D.EVENTS[k]; act(G, { t: 'auto' }); ok(!(E.shut || []).some((b) => G.assign[b]) && D.BOOTH_IDS.filter((b) => G.assign[b]).length <= (E.limit || 9), `${E.name}: staffing keeps to it`); if (E.shut) ok(!act(G, { t: 'assign', booth: E.shut[0], girl: 'bella' }), `${E.name}: a shut booth stays shut`); const said = Ca.expected(G); ok(act(G, { t: 'open' }), `${E.name}: opens`); run(G, 90, () => G.phase !== 'open'); ok(Math.abs(G.night.served / said - 1) < .22 && G.night.gold > 0, `${E.name}: ${said} promised, ${G.night.served} came`); }
     ok([1, 2].every((d) => !D.eventFor(d)) && Array.from({ length: 40 }, (_, i) => D.eventFor(i + 3, i ? D.eventFor(i + 2) : null)).every((k, i, a) => k && k !== a[i - 1]), 'two plain nights, then never the same twice running');
     // each girl's act: good when it is done as the panel says, and not when it isn't
     const stage1 = (g, seed = 7) => { const G = toNight(all(Gm.newGame(seed))); act(G, { t: 'assign', booth: D.GIRLS[g].booth, girl: g }); act(G, { t: 'open' }); run(G, 20, () => G.night.act); G.events = []; return G; };
@@ -181,16 +186,17 @@ function events() {
         const kind = D.ACTS[g].kind, K = Ca.ACT[kind], done = (G) => G.events.find((e) => e.type === 'acted');
         let G = stage1(g); ok(G.night.act?.kind === kind, `${g}: her own act (${kind})`);
         if (kind === 'cards') { ok(!act(G, { t: 'act', i: 0 }), 'the cards are still moving'); run(G, 2.6); act(G, { t: 'act', i: Ca.starAt(G.night.act) }); }
+        else if (kind === 'copy') { ok(!act(G, { t: 'act', i: 0 }), 'the Prince is still showing it'); run(G, 2.2); for (const i of [...G.night.act.seq]) act(G, { t: 'act', i }); }
         else if (K.hold) { act(G, { t: 'act' }); run(G, 4, () => K.judge(G.night.act) === 3); act(G, { t: 'act', up: true }); }
         else { run(G, .3); run(G, 5, () => !G.night.act || K.judge(G.night.act) === 3); act(G, { t: 'act' }); }
         ok(done(G)?.q === 3, `${g}: done well it is Perfect`);
         G = stage1(g); run(G, .3);
-        if (kind === 'cards') { run(G, 2.6); act(G, { t: 'act', i: (Ca.starAt(G.night.act) + 1) % 3 }); } else if (kind === 'fill') { act(G, { t: 'act' }); run(G, 4); } else if (K.hold) { act(G, { t: 'act' }); act(G, { t: 'act', up: true }); } else act(G, { t: 'act' });
+        if (kind === 'cards') { run(G, 2.6); act(G, { t: 'act', i: (Ca.starAt(G.night.act) + 1) % 3 }); } else if (kind === 'copy') { run(G, 2.2); act(G, { t: 'act', i: (G.night.act.seq[0] + 1) % 3 }); } else if (kind === 'fill') { act(G, { t: 'act' }); run(G, 4); } else if (K.hold) { act(G, { t: 'act' }); act(G, { t: 'act', up: true }); } else act(G, { t: 'act' });
         ok(done(G) && done(G).q === 0, `${g}: done badly it is not`);
         G = stage1(g); run(G, 6); ok(done(G)?.missed, `${g}: or not at all`);
     }
     { const G = toNight(all(Gm.newGame(3))); act(G, { t: 'auto' }); act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); ok(G.events.filter((e) => e.type === 'act').length === Ca.SHOW.acts, 'three acts a night'); }
-    { const G = toNight(all(Gm.newGame(3))); G.squad = ['bella', 'mimi', 'sylvie', 'luna']; for (const g of G.squad) G.girls[g].run = 1; act(G, { t: 'auto', rest: true }); ok(G.squad.filter((g) => !Object.values(G.assign).includes(g)).length === 2 && Object.values(G.assign).filter(Boolean).length === 5, 'a night off for the two weariest, and the street stays lit'); act(G, { t: 'auto' }); ok(D.GIRL_IDS.every((g) => G.assign[D.GIRLS[g].booth] === g), 'her own booth means her own booth'); for (const b of D.BOOTH_IDS) act(G, { t: 'assign', booth: b, girl: null }); act(G, { t: 'assign', booth: 'dart', girl: 'sylvie' }); const own = Ca.rate(G, 'dart').gold; act(G, { t: 'assign', booth: 'dart', girl: 'roxy' }); ok(Math.abs(Ca.rate(G, 'dart').gold / own - .75) < 1e-9, 'an understudy earns three quarters of it'); G.show = 'spies'; G.who = 'roxy'; ok(Ca.rate(G, 'dart').gold === 0, 'watched by spies, she earns nothing'); G.show = 'fans'; ok(Ca.rate(G, 'dart').gold > own * 2, 'with her fan club, a great deal'); ok(D.eventText(G).includes('Roxy'), 'and the card has her name on it'); }
+    { const G = toNight(all(Gm.newGame(3))); G.squad = ['bella', 'mimi', 'sylvie', 'luna']; for (const g of G.squad) G.girls[g].run = 1; act(G, { t: 'auto', rest: true }); ok(G.squad.filter((g) => !Object.values(G.assign).includes(g)).length === 2 && Object.values(G.assign).filter(Boolean).length === 7, 'a night off for the two weariest, and the street stays lit'); act(G, { t: 'auto' }); ok(D.GIRL_IDS.every((g) => G.assign[D.GIRLS[g].booth] === g), 'her own booth means her own booth'); for (const b of D.BOOTH_IDS) act(G, { t: 'assign', booth: b, girl: null }); act(G, { t: 'assign', booth: 'dart', girl: 'sylvie' }); const own = Ca.rate(G, 'dart').gold; act(G, { t: 'assign', booth: 'dart', girl: 'roxy' }); ok(Math.abs(Ca.rate(G, 'dart').gold / own - .75) < 1e-9, 'an understudy earns three quarters of it'); G.show = 'spies'; G.who = 'roxy'; ok(Ca.rate(G, 'dart').gold === 0, 'watched by spies, she earns nothing'); G.show = 'fans'; ok(Ca.rate(G, 'dart').gold > own * 2, 'with her fan club, a great deal'); ok(D.eventText(G).includes('Roxy'), 'and the card has her name on it'); }
     { const G = all(Gm.newGame(3)); G.girls.bella.tired = true; G.squad = ['bella', 'mimi', null, null]; act(G, { t: 'fight' }); const [a, b] = G.battle.units; ok(Math.abs(a.hp / a.max - .85) < .01 && b.hp === b.max, 'a tired girl starts with 15% less health'); }
     for (const rest of [false, true]) { let said = 0, got = 0; for (let s = 1; s <= 14; s++) { const G = toNight(all(Gm.newGame(s * 53), 2)); G.day = 6; G.stage = 8; G.squad = ['bella', 'mimi', 'sylvie', 'luna']; for (const g of G.squad) G.girls[g].run = 1; for (const b of D.BOOTH_IDS) G.booths[b] = 1 + s % 4; const p = Gm.preview(G, rest); ok(p.tired === (rest ? 2 : 4), 'the button knows who will be tired'); act(G, { t: 'auto', rest }); ok(Ca.takings(G) === p.gold, 'and promises what it does'); said += p.gold; act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); got += G.night.gold - G.night.tipGold; } ok(Math.abs(said / got - 1) < .15, `${rest ? 'two at rest' : 'everybody'}: ${said / 14 | 0} gold promised, ${got / 14 | 0} came`); }
     { const G = toNight(all(Gm.newGame(3))); G.gold = 9999; let n = 0; while (act(G, { t: 'haggle' })) n++; ok(n === C.HAGGLE.times && G.cloth === 2 + n * C.HAGGLE.cloth && G.gold < 9999 - n * C.HAGGLE.cost, 'materials can be had for gold, a few times a day'); }
@@ -253,9 +259,9 @@ if (want('night')) {
     console.log(`  a night at stage 5: all seven matched ${full.gold | 0} gold, ${full.tk} tickets, ${full.st} starlight, ${full.v | 0} guests · all mismatched ${wrong.gold | 0} · darts alone ${one.gold | 0} · darts and stage ${pair.gold | 0}`);
     ok(full.gold > wrong.gold * 1.7, 'matching girls to booths about doubles the takings');
     ok(pair.v > one.v * 1.2, 'the Main Stage draws a bigger crowd');
-    for (const [n, lv] of [[2, 1], [4, 3], [7, 1], [7, 5]]) {
+    for (const [n, lv] of [[2, 1], [4, 3], [7, 1], [7, 5], [9, 3]]) {
         let said = 0, came = 0;
-        for (let s = 1; s <= 12; s++) { const G = toNight(all(Gm.newGame(s * 17))); G.booths.stage = lv; for (const g of ['bella', 'sylvie', 'mimi', 'luna', 'pip', 'roxy', 'choco'].slice(0, n)) act(G, { t: 'assign', booth: D.GIRLS[g].booth, girl: g }); said += Ca.expected(G); act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); came += G.night.served; }
+        for (let s = 1; s <= 12; s++) { const G = toNight(all(Gm.newGame(s * 17))); G.booths.stage = lv; for (const g of ['bella', 'sylvie', 'mimi', 'luna', 'pip', 'roxy', 'choco', 'mei', 'anaya'].slice(0, n)) act(G, { t: 'assign', booth: D.GIRLS[g].booth, girl: g }); said += Ca.expected(G); act(G, { t: 'open' }); run(G, 90, () => G.phase !== 'open'); came += G.night.served; }
         ok(Math.abs(came / said - 1) < .1, `${n} booths, stage level ${lv}: ${(said / 12) | 0} guests promised, ${(came / 12) | 0} came`);
     }
     ok(full.st > 0 && full.tk > 3, 'tarot brings Starlight, the ring brings tickets');

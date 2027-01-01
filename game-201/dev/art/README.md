@@ -23,6 +23,7 @@ python3 game-201/dev/art/export.py
 | `bg-*`, `logo` | four lands, the midway, the title, the recruit tent, the lettering | 21:9 or 16:9 |
 | `mobs2-*`, `boss2-*` | walking and hurt; winding up and beaten (`fal-ai/nano-banana-2/edit` from the first sheets) | 2K |
 | `bg-stage` | `bg-gala` without the girls, so that the troupe can stand there in person | 16:9, 2K |
+| `girl-mei`, `girl-anaya`, `faces-*`, `booth-lantern`, `booth-puppet` | the two who join later, all eight poses on one sheet, and four faces each | 16:9, 2K |
 | `tall-*` | the four lands and the midway for upright phones, repainted from `bg-*` | 9:16 and 3:4, 2K |
 | `more-*` | the girls again: hurt, dizzy, happy, worried, cross and one more | 3:2, 2K |
 | `icons-2`, `bg-gala` | 24 interface icons; the curtain call | 2K |

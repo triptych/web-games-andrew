@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.12.0: two new girls for the later lands.
+  - **Mei, the Lantern Maker**, joins once Old Man Toadstool is beaten. Five of her lanterns float over the foes and burst one after another, and she brings a lantern and firework stall where more guests make a wish.
+  - **Anaya, the Puppeteer** from Rajasthan, joins once Grandfather Clockwork is beaten. Her golden strings tie foes up and drag the furthest one in, and she brings a puppet theatre that keeps everybody a little longer.
+  - Each has her own act, voice, story, talents, Gala costume and place at the Gala, and together they have a pair move to find.
+
 - **Twilight Midway** (game-201) v1.11.0: old enemies, new friends. The other half of the critic's third round.
   - **Guest stars**: beaten bosses come back for a night now and then, and you say what they do: stand at the gate, do a turn of their own, or carry things.
   - **The Grand Gala is live**: your own troupe on a painted stage, in the costumes you bought, each doing her piece when she bows.

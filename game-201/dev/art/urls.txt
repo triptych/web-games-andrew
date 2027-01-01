@@ -67,3 +67,13 @@ gala-choco https://v3b.fal.media/files/b/0ab8af8b/hCWgTPe2EYFGwxmD6mfzi_60c5441f
 smirk-bella https://v3b.fal.media/files/b/0ab8af8a/YAP6JJyKmMyz8BLEREGoW_032d3af5049c49f38e062d6b361cfc31.png
 icons-3 https://v3b.fal.media/files/b/0ab8af98/y1WWmFQvjEzNNGeP5KmCA_f583e1ab63374601abcdd3cf6fbba3eb.png
 bg-stage https://v3b.fal.media/files/b/0ab8b193/yRQFfjxi3B9tgS0WaAndy_76258ec703dd458381633c897ecfe3f4.png
+girl-mei https://v3b.fal.media/files/b/0ab8b1d5/gtqg6KvdleqXmBNgCZXcu_1dc341c550be4a1a855dd8de53234bab.png
+girl-anaya https://v3b.fal.media/files/b/0ab8b1d5/IeyOSX9gJifvoMiApyNsn_d96a762f9fa94185aa400ea286d2b2e1.png
+booth-lantern https://v3b.fal.media/files/b/0ab8b1d5/_k7XvZrUtTng-ePGM0tND_bace9aef293b499b89af3be2e857a0f5.png
+booth-puppet https://v3b.fal.media/files/b/0ab8b1d5/ZInLkvF9I_Iu7yMaAB6mn_84307cf05ca14405bfa4682294b36b02.png
+gala-mei https://v3b.fal.media/files/b/0ab8b1da/XPQ9JmtivWjMYQhuFR4UA_e1a9edced49148b3addaffa5924b7abc.png
+gala-anaya https://v3b.fal.media/files/b/0ab8b1da/0V3-kfZOSiB8hoKEBzdGp_e36c8a218291491b9677da2b84f9d758.png
+faces-mei https://v3b.fal.media/files/b/0ab8b1da/rFsYAJ8W3H57PpG4njfY6_1398b80865914f518b011e2cbd8c6176.png
+faces-anaya https://v3b.fal.media/files/b/0ab8b1da/zRGZLSBQmFK1JEjEM-7wj_9efbd6885efc4b30954e412fc5884217.png
+por-mei https://v3b.fal.media/files/b/0ab8b1da/2pLVDKMZ7u8bKpaaGGtaO_2dbfa7dde63549768db9162a60989983.png
+por-anaya https://v3b.fal.media/files/b/0ab8b1db/txOL_o2ZfYcdTJFmzTF5B_b5a72bb05aaf44759228e2dfea97e708.png

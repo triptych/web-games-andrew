@@ -61,7 +61,7 @@ export function sprite(ctx, name, pose, x, y, h, o = {}) {
     ctx.restore();
 }
 export function icon(ctx, name, x, y, size, rot = 0, alpha = 1) {
-    const S = ['icons', 'icons2', 'icons3'].find((q) => frame(q, name)), im = IMG[S], f = S && frame(S, name);
+    const S = ['icons', 'icons2', 'icons3', 'icons4'].find((q) => frame(q, name)), im = IMG[S], f = S && frame(S, name);
     if (!im || !f) return;
     ctx.save();
     ctx.translate(x, y); if (rot) ctx.rotate(rot);
