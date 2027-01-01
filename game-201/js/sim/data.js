@@ -100,9 +100,9 @@ export const MONS = {
     ginger: { name: 'Gingersnap Bandit', hp: 210, atk: 23, int: 1.0, range: 110, spd: 135, size: 122, text: 'Fast, crumbly, and quite sure that you cannot catch him.' },
     bat: { name: 'Licorice Bat', hp: 160, atk: 22, int: 1.5, range: 420, spd: 110, size: 100, fly: 46, shot: 'mint', text: 'Fires peppermints. They are fresh, and they sting.' },
     'boss-jelly': { name: 'King Jelly', hp: 5000, atk: 27, int: 1.7, range: 125, spd: 45, size: 235, boss: true, epi: 'He Who Has Never Paid for a Picnic', special: 9, adds: 'slime', text: 'Slams the front line and calls little slimes. Half beaten, he splits into two kings.' },
-    'boss-toad': { name: 'Old Man Toadstool', hp: 4500, atk: 28, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 9, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.' },
-    'boss-clock': { name: 'Grandfather Clockwork', hp: 5400, atk: 31, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 9, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.' },
-    'boss-duke': { name: 'Duke Gobstopper', hp: 4500, atk: 24, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 9, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.' },
+    'boss-toad': { name: 'Old Man Toadstool', hp: 4700, atk: 30, int: 1.7, range: 140, spd: 42, size: 240, boss: true, epi: 'He Was Here First', special: 6, spores: true, text: 'His spores slow the squad. Half beaten, he plants three mushrooms that heal him: pull them up first.' },
+    'boss-clock': { name: 'Grandfather Clockwork', hp: 5300, atk: 29, int: 1.9, range: 150, spd: 42, size: 262, boss: true, epi: 'Late for Nothing Since 1743', special: 6.5, stun: true, text: 'His punch stuns. Half beaten, he winds up a ten-second clock: break him before it strikes.' },
+    'boss-duke': { name: 'Duke Gobstopper', hp: 4200, atk: 17, int: 1.7, range: 160, spd: 45, size: 262, boss: true, epi: 'Sole Owner of All Fun', special: 5, sweep: true, adds: 'ginger', text: 'Sweeps the whole squad. Half beaten, he pockets one girl\'s mana until you break him.' },
 };
 
 export const AREAS = [

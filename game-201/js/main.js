@@ -29,17 +29,23 @@ const act = (c) => { const ok = simAct(G, c); return ok; };
 const ui = new UI({ act, audio, settings, view, go, skipFilm: () => closeFilm(), onSettings: (s) => { saveSettings(s); audio.setVolumes(s.sfx, s.music, s.voice); view.fx.calm = s.calm; } });
 const cloud = setupCloudSave({ game: 'game-201', keys: SAVE_KEY, version: VERSION, flush: save, summary: (s) => { const d = s?.data || s; return d?.day ? `Day ${d.day} · stage ${d.stage} · ${Object.keys(d.girls || {}).length} girls` : 'A carnival'; } });
 const director = new Director({ ui, act: (c) => act(c), go: (w) => go(w) });
-function storyMode(on) { if (!G) return; act({ t: 'story', on }); director.paused = false; director.hands = 0; director.wait = 1.5; director.pill(); if (on) G.auto = false; save(); }
+function storyMode(on) { if (!G) return; act({ t: 'story', on }); director.paused = false; director.hands = 0; director.wait = 1.5; director.pill(); if (on) G.auto = false; ui.refresh(true); save(); }
 $('set-story').addEventListener('change', (e) => { storyMode(e.target.checked); ui.toast(e.target.checked ? 'Story Mode: sit back, the show runs itself.' : 'Story Mode is off. The show is yours.', true); });
 function save() { if (mode === 'play') return saveGame(G); return false; }
 
 // ------------------------------------------------------------------ title
 for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, () => audio.init(), { capture: true });
 function toTitle() {
-    ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title');
+    ui.closeAll(); ui.show(false); mode = 'title'; audio.play('title'); document.body.classList.remove('fight', 'open', 'night', 'bossy', 'linked', 'quiet');
     const g = loadGame();
     $('title-save').textContent = g ? `Day ${g.day} · Stage ${g.stage} · ${Object.keys(g.girls).length} of 7 girls${g.best > 20 ? ` · best on the endless road: ${g.best}` : ''}${g.story ? ' · Story Mode' : ''}` : '';
-    ui.open('title');
+    ui.open('title'); director.pill(G); names(g);
+}
+/** What the two ways in are called depends on what the save is. */
+function names(g) {
+    if ($('btn-gates').disabled) return;
+    $('btn-gates').textContent = g?.story ? 'Continue the Story' : 'Open the Gates';
+    $('btn-story').innerHTML = g?.story ? '<img class="i" src="art/ic/hand.webp" alt=""> Play it myself<small>the same carnival, with you in charge</small>' : '<img class="i" src="art/ic/book.webp" alt=""> Story Mode<small>sit back: the show runs itself</small>';
 }
 function start(g) {
     G = ui.G = g; ui.closeAll(); mode = 'play'; acc = 0; input.clear(); ui.show(true); view.last = ''; view.fade = 1; view.battle.reset(); view.fx.clear();
@@ -60,7 +66,7 @@ function closeFilm() {
 $('btn-film').hidden = !film.can;
 for (const [id, story] of [['btn-gates', false], ['btn-story', true]]) $(id).addEventListener('click', () => {
     audio.init();
-    const g = loadGame(), enter = () => { start(g || newGame((Date.now() % 1e9) | 0)); if (story && !G.story) storyMode(true); };                 // the big button goes on the way the save was left
+    const g = loadGame(), enter = () => { start(g || newGame((Date.now() % 1e9) | 0)); if (story) storyMode(!g?.story); };                 // the big button goes on the way the save was left
     if (g || settings.film || !film.can || (DEBUG && params.get('film') !== '1')) return enter();
     settings.film = true; saveSettings(settings); playFilm(enter);
 });
@@ -135,7 +141,7 @@ function frame(now) {
         if (input.walk) view.night.pan(input.walk * dt * 900);
         if (view.fx.stop > 0 && FAST === 1) view.fx.stop -= dt;
         else {
-            view.fx.slow = Math.max(0, view.fx.slow - dt); acc += dt * FAST * (view.fx.slow > 0 && FAST === 1 ? .28 : 1) * (G.phase === 'battle' || G.phase === 'open' ? settings.speed : 1);
+            view.fx.slow = Math.max(0, view.fx.slow - dt); acc += dt * FAST * (view.fx.slow > 0 && FAST === 1 ? .28 : 1) * (G.night?.act ? 1 : G.phase === 'battle' || G.phase === 'open' ? settings.speed : 1);           // an act is always played at walking pace
             let n = 0;
             while (acc >= STEP && n++ < 12 * FAST) { if (bot && botN++ % 6 === 0) botAct(G, bot); director.play(G); step(G, STEP); acc -= STEP; if (ui.top()) break; }
         }
@@ -157,7 +163,7 @@ window.addEventListener('pagehide', () => save());
 toTitle();
 requestAnimationFrame((t) => { last = t; frame(t); });
 const gates = $('btn-gates');
-view.load((k) => { if (k < 1) gates.textContent = `Lighting the lamps ${Math.round(k * 100)}%`; }).then(() => { gates.disabled = $('btn-story').disabled = false; gates.textContent = 'Open the Gates'; if (ui.top() === 'title') gates.focus({ preventScroll: true }); });
+view.load((k) => { if (k < 1) gates.textContent = `Lighting the lamps ${Math.round(k * 100)}%`; }).then(() => { gates.disabled = $('btn-story').disabled = false;  names(loadGame()); if (ui.top() === 'title') gates.focus({ preventScroll: true }); });
 
 // ------------------------------------------------------------------ debug hooks (?debug=1)
 if (DEBUG) {

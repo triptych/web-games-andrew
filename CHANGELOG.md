@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Twilight Midway** (game-201) v1.10.0: reading a boss decides the fight. Third round of the critic (8.2 out of 10), first half.
+  - **Bosses**: fall for Old Man Toadstool's bluff and he laughs himself better; Encores bounce off Grandfather Clockwork outside twelve; whoever Duke Gobstopper wants has to go first. A break in a real opening lasts 7 seconds. In the same fights, reading the boss wins 71% and firing at every wind-up 53%.
+  - **Upright phones**: the whole squad and the boss fit in the picture, and the booth in the middle of the midway steps forward.
+  - **The boss's instruction** has a plate of its own, coloured by what it means.
+  - **Story Mode** keeps moving: rehearsals and late callers share one page, and Bella says why she picks somebody. The title offers to continue the story or to take it over.
+  - **Fixed**: the Story Mode button and a missing way back on the title, a tip that came back for days, "her own booth" sending girls elsewhere, news over headings, acts running two or three times as fast at higher speeds, and more.
+
 - **Twilight Midway** (game-201) v1.9.1: the three candy monsters walk and flinch too, painted with ElevenLabs. Every monster now has all its poses.
 - **Twilight Midway** (game-201) v1.9.0: **Story Mode** for anyone who would rather watch. A second button on the title starts it, and Settings switches it on or off for any save.
   - The show runs itself: battles with well-timed Encores, hiring, staffing, upgrades, the carnival's acts, and the story, each page up long enough to read.

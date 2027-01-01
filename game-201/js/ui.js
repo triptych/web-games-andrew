@@ -57,6 +57,9 @@ export class UI {
         view.onresize = () => { this.measure(); if (this.stack.length) this.paint(); };
     }
 
+    /** One page for what went on while nobody was looking: who rehearsed, and who else came by. */
+    book(B) { this.pages = B; this.open('daybook'); }
+
     send(c) {
         const ok = this.act(c);
         if (!ok) { this.audio.ui('no'); return false; }
@@ -96,13 +99,14 @@ export class UI {
         const i = list.indexOf(document.activeElement); list[(i + dir + list.length) % list.length].focus();
     }
     /** In front of a boss news waits for the results; the middle of the picture belongs to the fight. */
-    toast(t, now) { if (!now && this.G?.battle?.units.some((u) => u.boss)) { if (!this.held.includes(t)) this.held.push(t); return; } const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => el.remove(), 2600); }
+    toast(t, now) { if (!now && (this.holding || this.G?.battle?.units.some((u) => u.boss))) { if (!this.held.includes(t)) this.held.push(t); return; } const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; $('toasts').append(el); while ($('toasts').children.length > 3) $('toasts').firstChild.remove(); setTimeout(() => el.remove(), 2600); }
 
     // ------------------------------------------------------------------ the frame round the picture
     measure() {
         const vis = !$('hud').hidden, hud = $('hud').getBoundingClientRect(), deck = $('deck').getBoundingClientRect();
         this.view.top = vis ? (!$('boss').hidden ? $('boss').getBoundingClientRect().bottom : hud.bottom) : 0; this.view.bottom = vis ? this.view.h - deck.top : 0;
         $('coach').style.bottom = `${Math.round(this.view.h - deck.top + 8)}px`;
+        document.body.style.setProperty('--pill', `${Math.round(this.view.h - ($('coach').hidden ? deck.top : $('coach').getBoundingClientRect().top) + 8)}px`);
         this.view.card = vis && this.G?.phase === 'night' && !$('camp').hidden ? $('camp').getBoundingClientRect().bottom : 0;
     }
     show(on) { $('hud').hidden = $('deck').hidden = !on; if (!on) $('coach').hidden = true; }
@@ -148,7 +152,7 @@ export class UI {
     faces() {
         for (const el of $('party').children) {
             const u = this.G.battle.units.find((q) => q.kind === el.dataset.face);
-            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, now = full && this.G.battle.units.some((q) => q.side && q.hp > 0 && ((q.elite && q.tell > 0) || (q.boss && window4(q) > 1)));
+            const dbl = !!u && u.mana >= ENCORE.max, full = !!u && u.hp > 0 && u.mana >= 100, now = full && this.G.battle.units.some((q) => q.side && q.hp > 0 && ((q.elite && q.tell > 0) || (q.boss && window4(q) > 1 && !(q.tell > 0 && q.tricks.includes('bluff') && q.turn > 1))));
             el.classList.toggle('now', now); el.classList.toggle('mark', !!u && this.G.battle.units.some((q) => q.mark === u.id));
             el.classList.toggle('ready', full); el.classList.toggle('dbl', full && dbl); el.classList.toggle('sealed', !!u?.sealed); el.classList.toggle('down', !u || u.hp <= 0); el.classList.toggle('wait', !!this.G.battle.want[el.dataset.face]);
             el.querySelector('.hp').style.setProperty('--v', u ? (u.hp / u.max).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--v', u ? Math.min(1, u.mana / 100).toFixed(3) : 0); el.querySelector('.mana').style.setProperty('--w', u ? Math.max(0, u.mana / 100 - 1).toFixed(3) : 0);
@@ -165,7 +169,8 @@ export class UI {
             $('boss-name').textContent = MONS[u.kind].name + (S.length > 1 ? ' the First and the Second' : ''); $('boss-pips').textContent = two ? '●○' : '●●';
             $('boss-hp').style.setProperty('--v', (hp / max).toFixed(3)); $('boss-brk').style.setProperty('--v', broken ? 1 : brk.toFixed(3));
             $('boss').classList.toggle('broken', broken); $('boss').classList.toggle('tell', !broken && !!((tell && (window4(tell) > 1 || tell.feint)) || clock));
-            $('boss-tell').textContent = broken ? 'BROKEN! Double damage: Encore!' : tell ? (tell.tricks.includes('twelve') && window4(tell) < 4 ? 'Not yet. Wait for the hand to pass twelve…' : tell.tricks.includes('twelve') ? 'TWELVE! Encore now!' : tell.tricks.includes('bluff') && tell.turn > 1 ? 'Is he bluffing? Look which way he leans!' : tell.mark ? `He wants ${GIRLS[B.units.find((q) => q.id === tell.mark)?.kind]?.name || 'someone'}'s mana: use it!` : 'Big move coming: Encore now!') : clock ? `The clock strikes in ${Math.ceil(clock.clock)}: break him!` : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? 'Get ready…' : seal ? 'He has someone\'s mana. Break him!' : '';
+            const want = !broken && !!tell?.mark, hot = !broken && !!tell && !want && (window4(tell) > 1 || tell.feint); $('boss-tell').className = broken ? 'done' : want ? 'want' : hot || clock ? 'now' : 'wait';
+            $('boss-tell').textContent = broken ? 'BROKEN! Double damage: Encore!' : tell ? (tell.tricks.includes('twelve') && window4(tell) < 4 ? 'Not yet. Wait for the hand to pass twelve…' : tell.tricks.includes('twelve') ? 'TWELVE! Encore now!' : tell.tricks.includes('bluff') && tell.turn > 1 ? 'Is he bluffing? Look which way he leans!' : tell.mark ? `He wants ${GIRLS[B.units.find((q) => q.id === tell.mark)?.kind]?.name || 'someone'}'s mana. Play her first!` : 'Big move coming: Encore now!') : clock ? `The clock strikes in ${Math.ceil(clock.clock)}: break him!` : S.some((q) => q.sp < 3.5 && !(q.stun > 0)) ? 'Get ready…' : seal ? 'He has someone\'s mana. Break him!' : '';
         } else if (!u) this.bossMax = 0;
         const enter = B?.mode === 'enter' && !!u;
         if ($('enter').hidden === enter) { $('enter').hidden = !enter; if (enter) { $('enter-name').textContent = MONS[u.kind].name; $('enter-epi').textContent = MONS[u.kind].epi; } }
@@ -203,7 +208,7 @@ export class UI {
         if (G.day === 1 && G.phase === 'day') t = 'Welcome to the Midway! Slimes are blocking the road. Press Start Stage 1, and Sylvie and I will clear it.';
         else if (G.day <= 2 && G.phase === 'battle' && !G.encores) t = G.battle.units.some((u) => u.elite && u.tell > 0) ? 'The big one is winding up! Any Encore stops him.' : 'We fight by ourselves. When a portrait glows gold, tap it for an Encore. You choose the moment!';
         else if (G.day <= 4 && G.phase === 'battle' && G.encores && G.battle.units.some((u) => u.boss)) t = 'A boss! Save your Encores until he winds up his big move. That breaks him.';
-        else if (G.day >= 2 && G.day <= 4 && G.phase === 'battle' && !G.finales) t = 'Two Encores close together share the spotlight: the second is 35% stronger, and it builds from there.';
+        else if (G.day >= 2 && G.day <= 4 && G.phase === 'battle' && !G.finales && !G.seen.includes('combo')) t = 'Two Encores close together share the spotlight: the second is 35% stronger, and it builds from there.';
         else if (G.day <= 3 && G.phase === 'night' && !G.opened && n < 3 && G.star >= COST.star) t = 'Night time! You have enough Starlight for the Recruit Tent. Let\'s find someone new.';
         else if (G.day <= 3 && G.phase === 'night' && !G.opened && idle) t = 'Tap a booth and put a girl in it. In her own booth she earns double, and builds morale for tomorrow.';
         else if (G.day <= 2 && G.phase === 'night' && !G.opened) t = 'Booths are ready. Open the Carnival!';
@@ -266,8 +271,11 @@ export class UI {
     bark(g, what, sure) { const now = performance.now(); if (!BARKS[g] || (!sure && now < this.barkT)) return; this.barkT = now + 6000; const L = BARKS[g][what], was = this.barked?.[g + what] ?? -1, i = (was + 1 + (Math.random() * (L.length - 1) | 0)) % L.length; (this.barked ??= {})[g + what] = i; this.view.battle.say(g, L[i]); }
     onEvents(G, events) {
         const mates = () => G.battle?.units.filter((u) => u.side === 0 && u.slot >= 0 && u.hp > 0) || [], any = () => { const m = mates(); return m[Math.random() * m.length | 0]?.kind; };
+        this.holding = events.some((e) => e.type === 'result' || e.type === 'closed');               // a page is coming up: news goes on the page
         for (const e of events) {
-            if (e.type === 'battle') this.held = [];
+            if (e.quiet) continue;
+            if (e.type === 'ult' && e.n > 1 && !G.seen.includes('combo')) this.act({ t: 'seen', id: 'combo' });
+            if (e.type === 'battle' || e.type === 'open') this.held = [];
             if (e.type === 'result') this.open('result');
             else if (e.type === 'closed') this.open('summary');
             else if (['joined', 'starup', 'copy', 'keepsake', 'gown'].includes(e.type)) { if (e.type === 'joined') this.sel = e.girl; this.eye = null; this.reveal(G, e); }
@@ -287,6 +295,7 @@ export class UI {
             else if (e.type === 'acted') this.toast(e.missed ? `${GIRLS[e.girl].name} waited for you...` : `${SHOW.word[e.q]}${e.q ? ` ${BOOTHS[e.booth].name} pays x${SHOW.mult[e.q]} for a while` : ''}`);
             else if (e.type === 'upgrade') this.toast(`${BOOTHS[e.booth].name} is now level ${e.lv}${e.lv === 3 ? ': a grand new look!' : e.lv === MAX_BOOTH ? ': the very best!' : ''}`);
         }
+        this.holding = false;
     }
 
     /** Drag a portrait onto a place, or one place onto another. */

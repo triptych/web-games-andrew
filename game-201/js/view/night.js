@@ -37,13 +37,16 @@ export class NightView {
     }
 
     layout({ W, H, top, bottom }) {
-        const up = W < H, free = H - top - bottom, s = clamp(Math.min(free / 505, W / (up ? 740 : 430)), .45, 1.5), ground = top + free * (free < 420 ? .8 : up ? .62 : .72);
-        const sx = up ? s * .86 : s, half = W / sx / 2;                 // upright, the booths stand closer together, so that two or three are in view
+        const up = W < H, free = H - top - bottom, s = clamp(Math.min(free / 505, W / (up ? 740 : 430)), .45, 1.5), ground = top + free * (free < 420 ? .8 : up ? .66 : .72);
+        const sx = up ? s * .86 : s, half = W / sx / 2;                 // upright, the booths stand closer together, and the one in the middle steps forward
         this.tx = clamp(this.tx, Math.min(half - 30, WIDTH / 2), Math.max(WIDTH - half + 30, WIDTH / 2));
         return { s, sx, ground, half };
     }
+    /** World x to screen x and scale. Upright, whatever is in the middle is a good third larger and its neighbours make room. */
+    lens(x, { W, H }, L) { const d = x - this.x; if (W >= H) return [d * L.sx + W / 2, L.s]; const g = Math.exp(-((d / 250) ** 2)); return [d * L.sx + W / 2 + 42 * Math.tanh(d / 190), L.s * (1.02 + .38 * g)]; }
     hit(sx, sy, G, box) {
-        const L = this.layout(box), { s, ground } = L, x = (sx - box.W / 2) / L.sx + this.x, h = (ground - sy) / s;
+        const L = this.layout(box), { ground } = L; let lo = this.x - 1500, hi = this.x + 1500; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (this.lens(m, box, L)[0] < sx) lo = m; else hi = m; }
+        const x = (lo + hi) / 2, s = this.lens(x, box, L)[1], h = (ground - sy) / s;
         if (G.night) for (const t of [...G.night.tips].reverse()) if (Math.hypot(t.x + Math.sin(t.t * 2 + t.sway) * 16 - x, 190 + t.h - h) < Math.max(46, 34 / s)) return { tip: t.id };
         if (G.phase === 'open') { const g = G.night.guests.filter((q) => q.wish).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0]; if (g && Math.abs(g.x - x) < Math.max(52, 30 / s) && h > -150 && h < 200) return { wish: g.id }; }
         if (h < -70 || h > 370) return null;
@@ -56,7 +59,7 @@ export class NightView {
         const { W, H } = box, { s, sx, ground, half } = this.layout(box);
         this.card = box.card || 0; this.up = W < H; this.away = Math.max(0, (this.away || 0) - dt);
         this.x += (this.tx - this.x) * (1 - Math.exp(-dt * 7));
-        const P = (x, y, h) => [(x - this.x) * sx + W / 2, ground + (y - .5) * (W < H ? 150 : 70) * s - h * s, s];
+        const P = (x, y, h) => { const [X, z] = this.lens(x, box, { s, sx }); return [X, ground + (y - .5) * (W < H ? 190 : 70) * s - h * z, z]; };
         // one painting for the whole midway (it has a moon in it, so it must not repeat): it slides as far as it can
         const up = W < H * .85 && img('tall-midway');
         const bh = Math.max(H * 1.02, (H - ground) / .36, W * 1.2 * 806 / 1900), bw = bh * 1900 / 806, by = clamp(ground - bh * .67, H - bh, 0), im = img('bg-midway'), room = Math.max(1, WIDTH - 2 * half);

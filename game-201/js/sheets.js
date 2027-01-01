@@ -52,7 +52,7 @@ export const Sheets = {
                 ${!k && G.master[b] ? `<span class="mastered">${ic('trophy')}<b>${MASTERY[b].name}</b></span>` : !k ? `<button class="btn up" ${cmd({ t: 'master', booth: b })} ${night && Object.entries(MASTER_COST).every(([q, v]) => G[q] >= v) ? '' : 'disabled'} aria-label="Master ${d.name}: ${MASTERY[b].text}"><span>Master ${ic('trophy')}</span>${cost(G, MASTER_COST)}</button>` : `<button class="btn up" ${cmd({ t: 'upgrade', booth: b })} ${can ? '' : 'disabled'} aria-label="Upgrade ${d.name}">${k ? `<span>Upgrade${lv + 1 === GRAND ? ' ' + ic('crown') : ''}</span>${cost(G, k)}` : ''}</button>`}${pick}${!k ? `<p class="mline">${G.master[b] ? '' : `<b>${MASTERY[b].name}:</b> `}${MASTERY[b].text}</p>` : ''}</section>`;
         };
         $('booths-body').innerHTML = `${E ? `<div class="event">${ic(E.icon)}<p><b>Tonight: ${E.name}</b> ${eventText(G)}</p></div>` : ''}<p>About <b>${expected(G)}</b> guests tonight.${G.assign.stage ? '' : ' Without an act on the Main Stage the crowd stays small.'}${E?.limit ? ` <b>${open} of ${E.limit}</b> booths have power.` : ''}</p>
-            <div class="row2"><button class="btn primary" ${cmd({ t: 'auto' })} ${night ? '' : 'disabled'}>${E?.swap ? 'Everyone somewhere new' : 'Everyone to her own booth'}${tired(own) ? `<small>${tired(own)} will be tired</small>` : ''}</button><button class="btn" ${cmd({ t: 'auto', rest: true })} ${night && !E?.swap && tired(own) ? '' : 'disabled'}>Let the weary rest<small>understudies step in</small></button></div>${BOOTH_IDS.map(row).join('')}`;
+            <div class="row2"><button class="btn primary" ${cmd({ t: 'auto' })} ${night ? '' : 'disabled'}>${E?.swap ? 'Everyone somewhere new' : 'Everyone to her own booth'}${tired(own) ? `<small>${tired(own)} will be tired</small>` : ''}</button><button class="btn" ${cmd({ t: 'auto', rest: true })} ${night && !E?.swap && tired(own) ? '' : 'disabled'}>Let the weary rest<small>two stay home, understudies step in</small></button></div>${BOOTH_IDS.map(row).join('')}`;
     },
 
     // ------------------------------------------------------------------ recruiting
@@ -68,9 +68,9 @@ export const Sheets = {
                 <div class="offer"><button class="btn" data-eye="-">Look at the others</button><button class="btn primary" ${cmd({ t: 'pick', i: this.eye })}>Choose ${d.name}</button></div>`;
             return;
         }
-        $('recruit-body').innerHTML = D ? `<p class="plate">Three performers step into the light. Tap one to meet her.</p><div class="cards">${D.cards.map((g, i) => {
+        $('recruit-body').innerHTML = D ? `<p class="plate">${this.hintPick ? this.hintPick.why : 'Three performers step into the light. Tap one to meet her.'}</p><div class="cards">${D.cards.map((g, i) => {
             const { d, o, need, tag } = what(g);
-            return `<button class="card" data-eye="${i}" data-girl="${g}" style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span class="does">${d.short}</span><span class="more">${ic('moon')} ${BOOTHS[d.booth].name}</span>${need}<em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
+            return `<button class="card ${this.hintPick?.i === i ? 'chosen' : ''}" data-eye="${i}" data-girl="${g}" style="border-color:${d.color}">${por(g, d.name)}<b>${d.name}</b><span class="does">${d.short}</span><span class="more">${ic('moon')} ${BOOTHS[d.booth].name}</span>${need}<em class="${o ? 'dup' : ''}">${tag}</em></button>`; }).join('')}</div>
             <div class="offer"><button class="btn" ${cmd({ t: 'reroll' })} ${G.tickets >= COST.reroll ? '' : 'disabled'}>Three others ${ic('ticket', 'tickets')} ${COST.reroll}</button></div>`
             : `<div class="stagebox"><p>Who will step into the light tonight?</p></div><div class="offer">
             <button class="btn primary" ${cmd({ t: 'draft', star: true })} ${G.star >= COST.star ? '' : 'disabled'}>${ic('star4', 'Starlight')} ${COST.star} Starlight draft<small>always someone new, while there is anyone new</small></button>
@@ -97,7 +97,7 @@ export const Sheets = {
         const r = G.result; if (!r) return;
         const loot = [['gold', r.gold], ['ticket', r.tickets], ['star4', r.star], ['cloth', r.cloth]].filter(([, n]) => n), who = Object.keys(r.hurt), sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0) || 1, best = who.sort((a, b) => r.hurt[b] / sum(r.hurt) + (r.took?.[b] || 0) / sum(r.took) * .8 + (r.healed?.[b] || 0) / sum(r.healed) * .5 - (r.hurt[a] / sum(r.hurt) + (r.took?.[a] || 0) / sum(r.took) * .8 + (r.healed?.[a] || 0) / sum(r.healed) * .5));
         const mvp = best[0], bar = (o, k, cls) => `<i class="${cls}" style="--v:${(o?.[k] || 0) / Math.max(1, ...Object.values(o || { a: 1 }))}"></i>`;
-        const why = mvp && (r.healed?.[mvp] > r.hurt[mvp] ? 'kept everyone on their feet' : (r.took?.[mvp] || 0) / sum(r.took) > r.hurt[mvp] / sum(r.hurt) ? 'stood in front of everything' : 'stole the show');
+        const why = mvp && (r.healed?.[mvp] > r.hurt[mvp] ? 'kept everyone on their feet' : r.took?.[mvp] >= Math.max(...Object.values(r.took || {})) && G.squad.indexOf(mvp) < 2 ? 'stood in front of everything' : 'stole the show');
         $('result-body').innerHTML = `<h2 class="banner">${r.won ? (r.boss ? ic('crown') + ' Boss beaten!' : ic('popper') + ' Stage cleared!') : 'Knocked off the road'}</h2>
             <p>${r.won ? `Stage ${r.stage} is safe. ${r.boss && r.stage < STAGES ? 'A new land lies ahead.' : 'The lamps are being lit.'}` : 'Nobody is hurt, only grumpy. Morale, a treat, a talent or a rehearsal will help. The stage will wait.'}</p>
             <div class="loot">${loot.map(([n, v], i) => `<span style="--d:${i * .16}s">${ic(n)} +<b data-count="${v}">${v}</b></span>`).join('')}</div>${r.cart ? '<p>The candy cart made it through: 5 tickets and 3 materials more.</p>' : ''}${r.prop ? `<p class="found">${ic(PROPS[r.prop].icon)} <b>${PROPS[r.prop].name}</b> was in the boss's pocket: ${statText(PROPS[r.prop].st)}. Give it to someone in Squad.</p>` : ''}
@@ -110,6 +110,11 @@ export const Sheets = {
         $('result-body').classList.toggle('still', this.shown === r); this.shown = r;          // drawn again after a choice: nothing jumps about a second time
         $('btn-dusk').onclick = () => { if (!G.offer) return this.go('dusk'); const q = $('relics'); q.scrollIntoView({ block: 'center' }); q.classList.remove('look'); void q.offsetWidth; q.classList.add('look'); };
     },
+    draw_daybook(G) {
+        const B = this.pages || { up: {}, calls: [] }, what = (e) => (e.type === 'joined' ? 'is new here!' : e.type === 'starup' ? `has ${'★'.repeat(e.star)} now` : e.type === 'copy' ? `${e.dup} of ${e.need} for her next star` : `left ${e.gold} gold`);
+        $('daybook-body').innerHTML = `<h2>While the lamps were lit</h2>${Object.keys(B.up).length ? `<h3>They rehearsed</h3><div class="ladder">${Object.entries(B.up).map(([g, [a, b]], i) => `<span style="--d:${i * .18}s">${face(g, 0)}<b>${GIRLS[g].name}</b><em>${a} → ${b}</em></span>`).join('')}</div>` : ''}
+            ${B.calls.length ? `<h3>Also at the Recruit Tent</h3><div class="ladder">${B.calls.map((e, i) => `<span style="--d:${.3 + i * .18}s">${face(e.girl, 0)}<b>${GIRLS[e.girl].name}</b><em>${what(e)}</em></span>`).join('')}</div>` : ''}<div class="sheet-foot"><button class="btn primary" data-close>Lovely</button></div>`;
+    },
     draw_summary(G) {
         const N = G.night; if (!N) return;
         const best = Object.entries(N.by).sort((a, b) => b[1] - a[1])[0], joy = N.joy || 0, E = tonight(G);
@@ -117,6 +122,7 @@ export const Sheets = {
             <div class="loot"><span>${ic('gold')} +${N.gold}</span><span>${ic('ticket')} +${N.tickets}</span>${N.star ? `<span>${ic('star4')} +${N.star}</span>` : ''}${N.cloth ? `<span>${ic('cloth')} +${N.cloth}</span>` : ''}</div>
             ${E.goal ? `<p class="found">${N.passed ? 'The Inspector stamped your form: 15 tickets!' : `The Inspector wanted ${E.goal}%. He will be back.`}</p>` : ''}
             ${best ? `<p>Best booth: <b>${BOOTHS[best[0]].name}</b> with ${best[1]} gold.${N.tipGold ? ` Tips you caught: ${N.tipGold} gold.` : ''}${N.granted ? ` Wishes granted: ${N.granted}.` : ''}</p>` : ''}
+            ${this.held.length ? `<p class="news">${this.held.map((t) => `<span class="tag">${t}</span>`).join(' ')}</p>` : ''}
             <p>${Object.keys(G.morale).length ? `Morale for tomorrow: ${Object.keys(G.morale).map((g) => `<span class="tag">${GIRLS[g].name} ${GIRLS[g].morale.text}${G.girls[g].tired ? ' (halved: tired)' : ''}</span>`).join(' ')}` : 'Nobody worked her own booth, so there is no morale for tomorrow.'}</p>
             <div class="sheet-foot"><button class="btn primary" data-close>Count the takings</button></div>`;
     },

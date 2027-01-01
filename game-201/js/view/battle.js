@@ -33,6 +33,7 @@ export class BattleView {
 
     onEvent(e, B) {
         const fx = this.fx, v = this.vis[e.id];
+        if (this.tall && v && e.x !== undefined) e = { ...e, x: v.x, y: v.y ?? e.y };
         const h = e.id && this.vis[e.id] ? this.vis[e.id].h * .55 : 70;
         switch (e.type) {
             case 'hit':
@@ -61,6 +62,9 @@ export class BattleView {
             case 'stopped': fx.text('STOPPED!', e.x, e.y, h * 1.7, '#9dffb0', 48, { life: 1.5, slot: 1 }); fx.burst('spark', e.x, e.y, h, 18, { v: 300, up: 110, size: 20 }); fx.ring(e.x, e.y, h, 170, '#9dffb0', .6); fx.kick(8); fx.hold(.12); break;
             case 'bluff': fx.text('Heh! Only joking!', e.x, e.y, h * 1.9, '#ffd0f0', 34, { life: 1.6, slot: 1 }); break;
             case 'twelve': fx.text('DING!', e.x, e.y, h * 2, '#ffef9a', 50, { life: .8, slot: 1 }); fx.ring(e.x, e.y, h * 1.5, 150, '#ffe066', .6); break;
+            case 'laughed': fx.text('Ha! Fooled you!', e.x, e.y, h * 1.9, '#9dffb0', 38, { life: 1.5, slot: 1 }); fx.burst('heart', e.x, e.y, h, 7, { v: 120, g: -40, size: 26 }); break;
+            case 'clang': fx.text('CLANG!', e.x, e.y, h * 1.7, '#c9d2e6', 46, { life: 1.1, slot: 1 }); fx.burst('spark', e.x, e.y, h, 12, { v: 260, up: 60, size: 15, p: { color: '#c9d2e6' } }); fx.kick(6); break;
+            case 'starved': fx.text('Too late!', e.x, e.y, h * 1.7, '#9dffb0', 44, { life: 1.2, slot: 1 }); break;
             case 'eyes': fx.text('He wants her mana!', e.x, e.y, h + 80, '#ff9fff', 26, { life: 1.6 }); fx.ring(e.x, e.y, 60, 90, '#ff9fff', .8); break;
             case 'emptied': fx.text('Gone!', e.x, e.y, h + 80, '#ff9fff', 30, { life: 1.3 }); fx.burst('spark', e.x, e.y, h, 12, { v: 160, up: 60, p: { color: '#c04aff' } }); break;
             case 'break': fx.text('BREAK!', e.x, e.y, h * 1.5, '#fff27a', 62, { life: 1.7, slot: 1 }); fx.burst('spark', e.x, e.y, h, 26, { v: 380, up: 120, size: 24, life: 1.1 }); fx.glow(e.x, e.y, h, 380, '#ffe066', .7); fx.kick(12); fx.hold(.18); break;
@@ -109,7 +113,7 @@ export class BattleView {
 
     /** Where the camera looks: everyone alive, eased. */
     aim(xs, W, H, dt, tall, front) {
-        const up = W < H, lo = Math.min(...xs) - (up ? 46 : 95), hi = up ? front ?? Math.max(...xs) + 60 : Math.max(...xs) + 115, min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), most = up ? 540 : 1300, w = up ? clamp(hi - lo, 420, most) : clamp(hi - lo, Math.min(min, 1500), Math.max(most, Math.min(min, 1500))), mid = up && hi - lo > most ? hi - w / 2 : (lo + hi) / 2;      // upright, the front line and whoever they are fighting stay in the picture
+        const up = W < H, lo = Math.min(...xs) - (up ? 64 : 95), hi = up ? front ?? Math.max(...xs) + 60 : Math.max(...xs) + 115, min = Math.max(W < H ? 430 : 560, W / (H / 330), W * (tall + 60) / (H * .8)), most = up ? 540 : 1300, w = up ? clamp(hi - lo, 400, most) : clamp(hi - lo, Math.min(min, 1500), Math.max(most, Math.min(min, 1500))), mid = up && hi - lo > most ? hi - w / 2 : (lo + hi) / 2;      // upright, the front line and whoever they are fighting stay in the picture
         const x = mid - w / 2, k = this.snap ? 1 : 1 - Math.exp(-dt * (up ? 4.5 : 2.6));
         this.snap = false;
         this.cam.x += (x - this.cam.x) * k; this.cam.w += (w - this.cam.w) * k;
@@ -122,14 +126,15 @@ export class BattleView {
         else units = this.camp(G);
         // the sim forgets a wave as soon as it is beaten; the picture lets the last of them fall first
         if (B) for (const id in this.vis) { const q = this.vis[id]; if (q.u?.side === 1 && q.u.hp <= 0 && !q.u.fled && q.dead < .5 && !units.includes(q.u)) units.push(q.u); }
-        const xs = units.filter((u) => (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60).map((u) => u.x);
-        for (const u of units) if (u.big && (u.hp > 0 || u.boss) && u.side === 1) xs.push(u.x + sizeOf(u) * .3);
+        if (this.tall) this.closeUp(units);
+        const xs = units.filter((u) => (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60).map((u) => this.at(u)[0]);
+        for (const u of units) if (u.big && (u.hp > 0 || u.boss) && u.side === 1) xs.push(this.at(u)[0] + sizeOf(u) * .3);
         if (B?.mode === 'march') xs.push(150, W < H ? 480 : 560);
         // upright: keep the nearest foe (or the boss) whole and in view, and stay on him for half a second after he falls
         let front;
         if (W < H && xs.length) {
-            const F = units.filter((u) => u.side === 1 && (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60), S = units.filter((u) => !u.side && u.slot >= 0 && u.hp > 0 && !(u.dove > 0)).map((u) => u.x), line = S.length ? Math.max(...S) : 300;
-            const t = F.find((u) => u.boss) || F.sort((a, c) => Math.abs(a.x - line) - Math.abs(c.x - line))[0], edge = t ? t.x + sizeOf(t) * .5 + 34 : B ? 480 : 640;
+            const F = units.filter((u) => u.side === 1 && (u.hp > 0 || u.boss) && u.x < LANE.spawn + 60), S = units.filter((u) => !u.side && u.slot >= 0 && u.hp > 0 && !(u.dove > 0)).map((u) => this.at(u)[0]), line = S.length ? Math.max(...S) : 300;
+            const t = F.find((u) => u.boss) || F.sort((a, c) => Math.abs(a.x - line) - Math.abs(c.x - line))[0], edge = t ? this.at(t)[0] + sizeOf(t) * .5 + 30 : B ? 480 : 640;
             this.keep = Math.max(0, (this.keep || 0) - dt); if (t && (!B || t.id === this.on || this.keep <= 0)) { this.on = t.id; this.keep = .5; this.edge = edge; } front = Math.max(t || !B ? this.edge ?? edge : edge, line + 70);
         }
         this.aim(xs.length ? xs : [200, 700], W, free, dt, Math.max(160, ...units.map((u) => sizeOf(u) + (MONS[u.kind]?.fly || 0))), front);
@@ -153,7 +158,7 @@ export class BattleView {
         this.fx.draw(ctx, P, true);
         this.tags = [];
         for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side === 0) this.shot(ctx, q, B, P, time);        // the squad's own shots pass behind the squad
-        for (const u of [...units].sort((a, b) => !!b.boss - !!a.boss || a.y - b.y || a.id - b.id)) this.unit(ctx, u, P, dt, time, !B);
+        for (const u of [...units].sort((a, b) => !!b.boss - !!a.boss || this.at(a)[1] - this.at(b)[1] || a.id - b.id)) this.unit(ctx, u, P, dt, time, !B);
         for (const q of B?.shots || []) if (B.units.find((u) => u.id === q.by)?.side !== 0) this.shot(ctx, q, B, P, time);
         this.allBars(ctx, top);
         this.hoops(ctx, P, dt); this.roll(ctx, P, dt);
@@ -167,7 +172,7 @@ export class BattleView {
     bubble(ctx, units, P, dt, box) {
         const w = this.words; if (!w) return; w.t += dt; if (w.t > 2.6) { this.words = null; return; }
         const u = units.find((q) => q.kind === w.kind), v = u && this.vis[u.id]; if (!v) return;
-        const [x, y, s] = P(v.x, u.y, v.h * 1.28), z = Math.max(14, 17 * s), k = Math.min(1, w.t * 8) * Math.min(1, (2.6 - w.t) * 5);
+        const [x, y, s] = P(v.x, v.y ?? u.y, v.h * 1.28), z = Math.max(14, 17 * s), k = Math.min(1, w.t * 8) * Math.min(1, (2.6 - w.t) * 5);
         ctx.save(); ctx.globalAlpha = k; ctx.font = `600 ${z}px Fredoka, system-ui, sans-serif`; const tw = ctx.measureText(w.str).width + z * 1.6, h = z * 2, l = clamp(x - tw / 2, 8, box.W - tw - 8), t = Math.max(box.top + 6, y - h);
         ctx.fillStyle = '#fffaf0'; ctx.strokeStyle = '#3a1a46'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.roundRect(l, t, tw, h, z); ctx.fill(); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x - 8, t + h - 2); ctx.lineTo(x, t + h + 11); ctx.lineTo(x + 8, t + h - 2); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 8, t + h); ctx.lineTo(x, t + h + 11); ctx.lineTo(x + 8, t + h); ctx.stroke();
         ctx.fillStyle = '#3b1f3f'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(w.str, l + tw / 2, t + h / 2 + 1); ctx.restore();
@@ -176,18 +181,28 @@ export class BattleView {
     /** Before a battle: the squad at their places, and tonight's trouble waiting opposite. */
     camp(G) {
         const L = [[LANE.front, .3], [LANE.front - 60, .85], [LANE.back, .1], [LANE.back - 50, .65]], out = [], tall = this.tall;
-        G.squad.forEach((k, i) => { if (k) out.push({ id: 'c' + k, kind: k, side: 0, x: L[i][0], y: L[i][1], face: 1, hp: 1, max: 1, pose: 'idle', star: G.girls[k].star, gown: G.girls[k].gown === 1, calm: true }); });
+        G.squad.forEach((k, i) => { if (k) out.push({ id: 'c' + k, kind: k, side: 0, slot: i, x: L[i][0], y: L[i][1], face: 1, hp: 1, max: 1, pose: 'idle', star: G.girls[k].star, gown: G.girls[k].gown === 1, calm: true }); });
         waves(G.stage).at(-1).slice(0, 3).forEach(([k, e], i) => out.push({ id: 'f' + i + k, kind: k, side: 1, x: (tall ? 500 : 620) + i * (tall ? 95 : 130), y: MONS[k].boss ? .12 : [.5, .1, .9][i], face: -1, hp: 1, max: 1, pose: 'idle', elite: e, calm: true }));
         return out;
     }
 
+    /** Where somebody is drawn. Upright phones are narrow, so there the squad closes up: the back row stands just behind the front one, higher in the picture, and the foes a step nearer. */
+    at(u) { return (this.tall && this.close?.[u.id]) || [u.x, u.y]; }
+    closeUp(units) {
+        this.close = {}; const G = units.filter((u) => !u.side && u.slot >= 0), on = G.filter((u) => u.hp > 0 && !(u.dove > 0)); if (!on.length) return;
+        const F = Math.max(...on.map((u) => u.x)), n = [0, 0];
+        for (const u of [...G].sort((a, b) => b.x - a.x)) { if (u.dove > 0) continue; const back = u.slot > 1 ? 1 : 0, x = F - 74 * n[back]++ - 36 * back; this.close[u.id] = [Math.max(u.x, x), back ? -.42 + u.y * .25 : .35 + u.y * .6]; }
+        for (const u of units) if (u.side && u.x > F) this.close[u.id] = [u.x - .12 * (u.x - F), u.y];
+    }
+
     unit(ctx, u, P, dt, time, camp) {
-        const v = this.vis[u.id] || (this.vis[u.id] = { x: u.x, max: u.max, kick: 0, ouch: 0, seed: Math.random() * 6, flash: 0, dead: 0, h: sizeOf(u), pt: 0, pose: '' });
-        v.u = u; const size = (v.h = sizeOf(u)), d = MONS[u.kind];
+        const [ux, uy] = this.at(u);
+        const v = this.vis[u.id] || (this.vis[u.id] = { x: ux, y: uy, max: u.max, kick: 0, ouch: 0, seed: Math.random() * 6, flash: 0, dead: 0, h: sizeOf(u), pt: 0, pose: '' });
+        v.u = u; v.y = uy; const size = (v.h = sizeOf(u)), d = MONS[u.kind];
         if (v.pose !== u.pose) { v.pose = u.pose; v.pt = 0; } v.pt += dt;
         v.flash = Math.max(0, v.flash - dt); v.cool = Math.max(0, (v.cool || 0) - dt); v.gap = (v.gap ?? 9) + dt;
-        v.x += (u.x - v.x) * Math.min(1, dt * (Math.abs(u.x - v.x) > 200 ? 30 : 18));
-        if (u.cart) { const [px, py, s] = P(v.x, u.y, 0), rock = this.rolling ? Math.sin(time * 9) * .025 : 0; ctx.save(); ctx.globalAlpha = .26; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, py, 62 * s, 13 * s, 0, 0, 7); ctx.fill(); ctx.restore(); if (u.hp > 0) { sprite(ctx, 'booth-candy', 'v1', px, py, size * s, { rot: rock, tint: v.flash > 0 ? ['#ffffff', .4] : null }); this.tags.push({ u, x: px, y: py - size * 1.02 * s, s, w: 66 * s, h: 17 * s }); } return; }
+        v.x += (ux - v.x) * Math.min(1, dt * (Math.abs(ux - v.x) > 200 ? 30 : 18));
+        if (u.cart) { const [px, py, s] = P(v.x, uy, 0), rock = this.rolling ? Math.sin(time * 9) * .025 : 0; ctx.save(); ctx.globalAlpha = .26; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, py, 62 * s, 13 * s, 0, 0, 7); ctx.fill(); ctx.restore(); if (u.hp > 0) { sprite(ctx, 'booth-candy', 'v1', px, py, size * s, { rot: rock, tint: v.flash > 0 ? ['#ffffff', .4] : null }); this.tags.push({ u, x: px, y: py - size * 1.02 * s, s, w: 66 * s, h: 17 * s }); } return; }
         let pose = u.pose, x = v.x, lift = d?.fly || 0, rot = 0, sx = 1, sy = 1, alpha = 1;
         const t = time * 1 + v.seed, dir = u.face;
         if (u.side === 1) {
@@ -199,7 +214,7 @@ export class BattleView {
         }
         else if (u.kind === 'cub') pose = { walk: 'walk', leap: 'leap', hit: 'hit', joy: 'joy' }[u.pose] || 'idle';
         if (d?.fly) lift += Math.sin(t * 3) * 7;
-        if (u.pose === 'walk') { const b = Math.abs(Math.sin(t * 9)); lift += b * 11; rot = Math.sin(t * 9) * .05; if (u.side === 0 && Math.sin(t * 9) > 0) pose = 'idle'; if (b < .12 && Math.random() < dt * 14) this.fx.dust(x - dir * 14, u.y, 1); }
+        if (u.pose === 'walk') { const b = Math.abs(Math.sin(t * 9)); lift += b * 11; rot = Math.sin(t * 9) * .05; if (u.side === 0 && Math.sin(t * 9) > 0) pose = 'idle'; if (b < .12 && Math.random() < dt * 14) this.fx.dust(x - dir * 14, uy, 1); }
         else if (u.pose === 'idle') { const b = Math.sin(t * 3.4); sy = 1 + b * .022; sx = 1 - b * .016; }
         else if (u.pose === 'wind') { rot = -.09 * dir; sy = .96; sx = 1.03; }
         else if (u.pose === 'hit') { const k = Math.sin(Math.min(1, v.pt / .22) * Math.PI); x += dir * k * (u.side === 0 && GIRLS[u.kind]?.shot ? 6 : 26); rot = .06 * k * dir; sx = 1 + .06 * k; }
@@ -207,7 +222,7 @@ export class BattleView {
         else if (u.pose === 'joy') lift += Math.abs(Math.sin(t * 6)) * 24;
         if (d?.hop && u.pose !== 'hit') { const b = Math.abs(Math.sin(t * 4.5)); lift += b * 12; sy *= .93 + b * .13; sx *= 1.07 - b * .13; }
         if (u.pose === 'leap') lift += Math.sin(Math.min(1, v.pt / .6) * Math.PI) * 70;
-        if (v.flip) { v.flip.t += dt * 2.2; const k = v.flip.t; if (k >= 1) v.flip = null; else { x = v.flip.from + (u.x - v.flip.from) * k; v.x = x; lift += Math.sin(k * Math.PI) * 170; rot = k * Math.PI * 2; pose = 'ult'; } }
+        if (v.flip) { v.flip.t += dt * 2.2; const k = v.flip.t; if (k >= 1) v.flip = null; else { x = v.flip.from + (ux - v.flip.from) * k; v.x = x; lift += Math.sin(k * Math.PI) * 170; rot = k * Math.PI * 2; pose = 'ult'; } }
         if (Math.abs(v.kick) > .4) { x += v.kick; const q = Math.min(1, Math.abs(v.kick) / 20); sx *= 1 - .1 * q; sy *= 1 + .08 * q; v.kick *= Math.exp(-dt * 13); }
         v.ouch = Math.max(0, v.ouch - dt); if (v.ouch > 0 && GIRLS[u.kind] && !['ult', 'hit'].includes(u.pose)) { pose = 'hurt'; lift += 6; }
         if (u.stun > 0) rot = Math.sin(t * 14) * .05;
@@ -215,14 +230,15 @@ export class BattleView {
         if (u.hp <= 0 && GIRLS[u.kind]) { v.dead += dt; const k = Math.min(1, v.dead * 3); pose = k < 1 ? 'hurt' : 'down'; lift = Math.sin(k * Math.PI) * 46; x -= 26 * k; rot = 0; sx = sy = 1; }       // she sits down and sees stars, and stays there
         else if (u.hp <= 0 && u.boss && can(u.kind, 'down')) { v.dead += dt * .32; alpha = Math.min(1, (.5 - v.dead) * 5); rot = 0; }      // he has earned a moment on the floor
         else if (u.hp <= 0) { v.dead += dt; alpha = Math.max(0, 1 - v.dead * 2); rot = dir * -1.1 * Math.min(1, v.dead * 3); lift += 40 * Math.sin(Math.min(1, v.dead * 2.4) * Math.PI); }
-        const [px, py, s] = P(x, u.y, lift), [, gy] = P(x, u.y, 0);
+        const [px, py, s] = P(x, uy, lift), [, gy] = P(x, uy, 0);
         ctx.save(); ctx.globalAlpha = .26 * alpha; ctx.fillStyle = '#1c1030'; ctx.beginPath(); ctx.ellipse(px, gy, size * .33 * s * (1 - lift / 500), size * .085 * s, 0, 0, 7); ctx.fill(); ctx.restore();
         if (u.pose === 'ult') this.aura(ctx, px, py - size * s * .5, size * s, GIRLS[u.kind]?.color || '#fff', time);
         const tint = v.flash > 0 && !this.fx.calm ? ['#ffffff', u.boss ? .2 : .42] : u.broken > 0 ? null : u.slow > 0 && !u.boss ? ['#ff9fd6', .32] : u.tell > 0 && !u.boss ? ['#ff3a2a', .22] : u.thief ? ['#ffd23a', .3] : u.elite ? ['#ff5a3a', .14] : null;
         if (u.tell > 0) { const k = 1 - u.tell / (u.tricks?.includes('twelve') ? TWELVE.tell : BREAK.tell), now = window4(u) > 1 || u.feint; ctx.save(); ctx.lineWidth = 7 * s; for (const [r, a, c] of [[1, .35, '#ff6a5a'], [k, .9, now ? '#ffd84a' : '#b8a6d8']]) { ctx.globalAlpha = a; ctx.strokeStyle = c; ctx.beginPath(); ctx.ellipse(px, gy, 260 * s * r, 60 * s * r, 0, 0, 7); ctx.stroke(); } ctx.restore(); }
         // the girls are painted facing right and the monsters facing left
         sprite(ctx, dressed(u.kind, u.gown), pose, px, py, size * s, { flip: ((u.side === 0) !== (u.face > 0)) !== !!u.feint, rot, sx, sy, alpha, tint });
-        if (u.shield > 0) { ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
+        if (u.shield > (v.sh || 0) + 1) v.shT = 1; v.sh = u.shield; v.shT = Math.max(0, (v.shT || 0) - dt);          // the bubble shows for a moment; after that the health bar has a white edge
+        if (u.shield > 0 && v.shT > 0) { ctx.save(); ctx.globalAlpha = .5 * Math.min(1, v.shT * 2); ctx.strokeStyle = '#bff0ff'; ctx.lineWidth = 3 * s; ctx.fillStyle = 'rgba(150,225,255,.14)'; ctx.beginPath(); ctx.ellipse(px, py - size * .5 * s, size * .5 * s, size * .58 * s, 0, 0, 7); ctx.fill(); ctx.stroke(); ctx.restore(); }
         if (u.conf > 0 || u.stun > 0 || (u.hp <= 0 && GIRLS[u.kind])) for (let i = 0; i < 3; i++) { const a = time * 5 + i * 2.1; icon(ctx, 'tip', px + Math.cos(a) * size * .3 * s, py - size * 1.02 * s + Math.sin(a) * 7 * s, 20 * s); }
         if (u.thief && u.hp > 0) { icon(ctx, 'gold', px, py - size * 1.35 * s, 44 * s, Math.sin(time * 4) * .2); ctx.save(); ctx.font = `700 ${22 * s}px Fredoka, system-ui`; ctx.textAlign = 'center'; ctx.lineWidth = 5 * s; ctx.strokeStyle = '#3a1a46'; ctx.fillStyle = '#ffe28a'; ctx.strokeText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.fillText(Math.ceil(u.thief) + ' s', px + 48 * s, py - size * 1.3 * s); ctx.restore(); }
         if (u.hp > 0 && !camp && !u.boss) this.tags.push({ u, x: px, y: py - size * 1.06 * s - 6 * s, s, w: (u.big ? 130 : 66) * s, h: (u.big ? 34 : 17) * s });
@@ -244,13 +260,15 @@ export class BattleView {
         const w = (u.big ? 130 : 66) * s, h = (u.big ? 11 : 7) * s, l = x - w / 2, r = h / 2;
         const bar = (yy, hh, k, c) => { ctx.fillStyle = 'rgba(38,14,46,.82)'; ctx.beginPath(); ctx.roundRect(l - 1.5 * s, yy - 1.5 * s, w + 3 * s, hh + 3 * s, r + 1); ctx.fill(); if (k > 0) { ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect(l, yy, Math.max(hh, w * k), hh, r); ctx.fill(); } };
         bar(y, h, u.hp / u.max, u.side === 0 ? '#6fe07f' : u.big ? '#ff7a3d' : '#ff5c6c');
+        if (u.shield > 0) { ctx.strokeStyle = '#eafcff'; ctx.lineWidth = 2 * s; ctx.beginPath(); ctx.roundRect(l - 1.5 * s, y - 1.5 * s, w + 3 * s, h + 3 * s, r + 1); ctx.stroke(); }
         if (u.side === 0 && !u.pet) { bar(y + h + 3.5 * s, h * .62, Math.min(1, u.mana / 100), u.mana >= 100 ? '#ffe066' : '#6cc4ff'); }
         if (u.big) { ctx.save(); ctx.font = `700 ${17 * s}px Fredoka, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 4 * s; ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(38,14,46,.9)'; ctx.fillStyle = '#fff3d6'; const n = (u.elite ? 'Big ' : '') + MONS[u.kind].name; ctx.strokeText(n, x, y - 8 * s); ctx.fillText(n, x, y - 8 * s); ctx.restore(); }
     }
     shot(ctx, q, B, P, time) {
         const t = B.units.find((u) => u.id === q.tgt), k = Math.min(1, q.t / q.dur), arc = { arrow: 16, 'gold-arrow': 22, hoop: 40, floss: 60, mint: 26 }[q.look] ?? 20;
         const by = B.units.find((u) => u.id === q.by), h0 = by ? sizeOf(by) * .45 + (MONS[by.kind]?.fly || 0) : 60, h1 = t ? sizeOf(t) * .45 + (MONS[t.kind]?.fly || 0) : 60;
-        const [x, y, s] = P(q.x, q.y0 + ((t?.y ?? q.y0) - q.y0) * k, h0 + (h1 - h0) * k + Math.sin(k * Math.PI) * arc), dir = (t?.x ?? 0) >= q.x0 ? 1 : -1;
+        const a = this.tall && by && this.vis[by.id], z = this.tall && t && this.vis[t.id], X = a && z ? a.x + (z.x - a.x) * k : q.x, y0 = a?.y ?? q.y0;
+        const [x, y, s] = P(X, y0 + ((z?.y ?? t?.y ?? y0) - y0) * k, h0 + (h1 - h0) * k + Math.sin(k * Math.PI) * arc), dir = (t?.x ?? 0) >= q.x0 ? 1 : -1;
         const orb = (c, r) => { ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, r * s); g.addColorStop(0, '#fff'); g.addColorStop(.35, c); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - r * s, y - r * s, 2 * r * s, 2 * r * s); ctx.restore(); };
         if (q.look === 'arrow' || q.look === 'gold-arrow') {
             if (q.look === 'gold-arrow') { orb('#ffc23a', 46); ctx.save(); ctx.globalAlpha = .5; ctx.strokeStyle = '#ffe28a'; ctx.lineWidth = 5 * s; ctx.beginPath(); ctx.moveTo(x - dir * 90 * s, y); ctx.lineTo(x, y); ctx.stroke(); ctx.restore(); }
@@ -280,7 +298,7 @@ export class BattleView {
     cutIn(ctx, dt, { W, H, top, bottom }) {
         const c = this.cut, im = img('por-' + c.kind);
         c.t += dt; if (c.t > 1.05) { this.cut = null; return; }
-        const k = Math.min(1, c.t / .16) * Math.min(1, (1.05 - c.t) / .2), h = Math.min(W < H ? 116 : 84, (H - top - bottom) * (W < H ? .24 : .17)), y = W < H ? top + 8 : H - bottom - h - 10, slide = (1 - k) * -W * .5;
+        const k = Math.min(1, c.t / .16) * Math.min(1, (1.05 - c.t) / .2), h = Math.min(W < H ? 116 : 84, (H - top - bottom) * (W < H ? .24 : .17)), y = W < H ? top + 6 : H - bottom - h - 10, slide = (1 - k) * -W * .5;
         ctx.save(); ctx.globalAlpha = k; ctx.translate(slide, y); ctx.transform(1, 0, -.18, 1, 0, 0);
         const g = ctx.createLinearGradient(0, 0, W, 0); g.addColorStop(0, GIRLS[c.kind].color); g.addColorStop(.6, 'rgba(60,20,70,.85)'); g.addColorStop(1, 'rgba(60,20,70,0)');
         ctx.fillStyle = g; ctx.fillRect(-40, 0, W + 80, h); ctx.fillStyle = '#ffe28a'; ctx.fillRect(-40, 0, W + 80, 4); ctx.fillRect(-40, h - 4, W + 80, 4);

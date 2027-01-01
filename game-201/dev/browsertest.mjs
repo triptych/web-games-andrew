@@ -126,6 +126,7 @@ const parts = {
         await p.keyboard.press('Escape'); await t.until(p, () => !__tm.ui.top(), 'sheets close');
         await ev(p, () => { __tm.settings.speed = 1; }); await p.keyboard.press('Enter'); await t.until(p, () => __tm.G.phase === 'open' && __tm.G.night.guests.length > 1, 'Enter opens the carnival and guests come');
         const x0 = await ev(p, () => __tm.view.night.x); await p.keyboard.down('ArrowRight'); await t.until(p, (x) => __tm.view.night.x > x + 60, 'the right arrow walks along the midway', x0); await p.keyboard.up('ArrowRight');
+        await ev(p, () => { __tm.G.night.left = 0; __tm.G.night.act = null; });          // no act may walk off with the view meanwhile
         await p.mouse.move(700, 400); await p.mouse.down(); await p.mouse.move(900, 400, { steps: 5 }); await p.mouse.up(); await t.until(p, () => __tm.view.night.tx < 1700, 'and so does dragging');
         const got = await ev(p, () => { const G = __tm.G, v = __tm.view; v.night.x = v.night.tx = 1190; G.night.tips = [{ id: 999, x: 1190, h: 10, kind: 'tip', t: 60, sway: 0 }]; const { s, ground } = v.night.layout(v.box), r = v.canvas.getBoundingClientRect(), T = G.night.tips[0]; return [r.left + v.w / 2 + Math.sin(T.t * 2) * 16 * s, r.top + ground - 200 * s]; });
         await p.mouse.click(...got); await t.until(p, () => (__tm.seen.tip || 0) >= 1, 'a click on a floating star catches it'); await t.shot(p, 'carnival');
@@ -222,6 +223,8 @@ const parts = {
             await t.until(p, () => __tm.G.day >= 2, at + 'and the next day, with nobody touching it');
             await press('#story-pill'); await t.until(p, () => __tm.director.paused, at + 'Take over stops it'); const was = await ev(p, () => __tm.G.day); await p.waitForTimeout(1500); t.ok(await ev(p, (d) => __tm.G.day === d, was), at + 'and it waits');
             await press('#story-pill'); await t.until(p, () => __tm.G.best >= 3, at + 'Resume, and it clears stage 3'); t.ok(await ev(p, () => __tm.G.seen.includes('d1') && Object.keys(__tm.G.girls).length > 2), at + 'telling its story and hiring on the way');
+            await ev(p, () => { __tm.ui.closeAll(); __tm.G.phase = 'day'; __tm.G.draft = null; __tm.act({ t: 'fight' }); __tm.ui.open('menu'); document.querySelector('[data-act=quit]').click(); }); await p.waitForTimeout(200);
+            t.ok(await ev(p, () => document.getElementById('story-pill').hidden && !!document.getElementById('back-link').offsetWidth && /Continue the Story/.test(document.getElementById('btn-gates').textContent) && /myself/.test(document.getElementById('btn-story').textContent)), at + 'left in the middle of a battle, the title is clean and knows the save'); await press('#btn-gates'); await t.until(p, () => __tm.mode === 'play' && __tm.G.story, at + 'and goes on with the story');
             if (!touch) { await ev(p, () => { __tm.director.hands = 0; }); await p.mouse.click(640, 300); t.ok(await ev(p, () => __tm.director.hands > 0), 'a touch lends a hand'); await t.until(p, () => __tm.director.hands === 0, 'and it goes on after a while'); }
             t.clean(p);
         }));

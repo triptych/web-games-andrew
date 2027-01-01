@@ -90,6 +90,9 @@ Tapping at once must not be as good as choosing the moment. At equal levels agai
 
 ## Changelog
 
+### v1.10.0 (2027-01-01)
+- Critic's round 3 (8.2), suggestions 1 to 5, 9, 13, 14. `window4` is 0 during a trick; `dev/simtest.mjs` holds the gap between reading and firing blindly. `closeUp()` and `lens()` frame upright phones.
+
 ### v1.9.1 (2026-12-31)
 - Walk and hurt poses for the candy monsters (ElevenLabs, `gpt-image-2.5-sunburst`, from `mobs-candy.webp`).
 

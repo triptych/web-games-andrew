@@ -77,9 +77,9 @@ function addFoe(G, kind, x, y, elite) {
 /** What each boss does to spoil a habit. On the endless road each has borrowed one from another. */
 const TRICK = { 'boss-toad': 'bluff', 'boss-clock': 'twelve', 'boss-duke': 'greed' };
 function tricksOf(kind, stage) { const T = TRICK[kind] ? [TRICK[kind]] : [], K = Object.values(TRICK).filter((k) => !T.includes(k)); if (stage > 20) T.push(K[(stage / 5 | 0) % K.length]); return T; }
-/** Is this the moment? 4 for a real wind-up, less for a bluff, and Clockwork's guard only opens at twelve. */
+/** Is this the moment? Five for a real wind-up, nothing for a bluff or while the Duke has his eye on a full bar that is still there, and Clockwork's guard only opens at twelve. */
 export function window4(f) {
-    if (f.tell > 0) { if (f.feint) return .5; if (f.tricks?.includes('twelve')) { const t = TWELVE.tell - f.tell; return TWELVE.open.some(([a, b]) => t >= a && t <= b) ? BREAK.window : 1; } return BREAK.window; }
+    if (f.tell > 0) { if (f.feint || f.mark) return 0; if (f.tricks?.includes('twelve')) { const t = TWELVE.tell - f.tell; return TWELVE.open.some(([a, b]) => t >= a && t <= b) ? BREAK.window : 0; } return BREAK.window; }
     return f.clock > 0 ? BREAK.window : 1;
 }
 
@@ -105,14 +105,14 @@ export function hurt(G, src, t, mult, o = {}) {
     return d;
 }
 /** Fill a boss's break bar. Full: his big move is off, he is stunned, and everything hurts him more. */
-function crack(G, t, n) {
+function crack(G, t, n, sure) {
     if (t.hp <= 0 || t.broken > 0) return;
     t.brk += n * (G.treats.whistle ? 1.4 : 1);
     if (t.brk < t.brkMax) return;
-    const B = G.battle;
+    const B = G.battle, down = sure ? BREAK.sure : BREAK.stun;
     B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === t.id));
-    Object.assign(t, { brk: 0, broken: BREAK.stun, stun: BREAK.stun, tell: 0, feint: false, mark: 0, rewind: t.clock > 0 ? 16 : t.rewind, clock: 0, sp: Math.max(t.sp, 5) }); B.breaks++;
-    free(G, t); say(G, 'break', t);
+    Object.assign(t, { brk: 0, broken: down, stun: down, tell: 0, feint: false, mark: 0, rewind: t.clock > 0 ? 16 : t.rewind, clock: 0, sp: Math.max(t.sp, 5) }); B.breaks++;
+    free(G, t); say(G, 'break', t, { sure: !!sure });
 }
 /** Give back a stolen mana bar. */
 function free(G, t) { if (!t.seal) return; const a = G.battle.units.find((u) => u.id === t.seal); t.seal = 0; if (a) { a.sealed = false; say(G, 'freed', a); } }
@@ -228,11 +228,18 @@ function cast(G, u, tapped) {
         if (n === ENCORE.combo.length) G.finales = (G.finales || 0) + 1;
     }
     if (B.rules.includes('frost')) k *= 1.2;
-    for (const f of alive(B, 1)) if (f.boss) crack(G, f, (tapped ? (dbl ? BREAK.double : BREAK.encore) : BREAK.auto) * window4(f));
+    if (tapped && alive(B, 1).some((f) => f.boss && f.mark !== u.id && window4(f) === 0)) k *= BREAK.dull;                        // thrown at a shut guard, most of it is wasted
+    for (const f of alive(B, 1)) if (f.boss) {
+        if (f.mark === u.id) { f.mark = 0; say(G, 'starved', f); }                                                      // the very bar he wanted, gone: now he is open
+        const w = window4(f);
+        crack(G, f, (tapped ? (dbl ? BREAK.double : BREAK.encore) : BREAK.auto) * w, w > 1);
+        if (tapped && w === 0 && f.feint) { heal(G, f, f.max * BREAK.laugh); say(G, 'laughed', f); f.fooled = true; }                       // fell for it: he enjoys that
+        else if (tapped && w === 0) { u.fine = BREAK.clang; say(G, 'clang', f); if (f.mark) { const s = B.queue.find((q) => q.act === 'slam' && q.by === f.id); if (s && s.t > .45) { s.t = .45; f.tell = .45; } u.stun = 2; } }                                          // his guard was shut: it costs her part of the next bar
+    }
         else if (tapped && f.elite && f.tell > 0) {                                                  // a Big one winding up: any Encore stops him
             f.tell = 0; f.stun = 3; f.sp = 9; B.queue = B.queue.filter((q) => !(q.act === 'slam' && q.by === f.id)); B.stops = (B.stops || 0) + 1; say(G, 'stopped', f);
         }
-    u.mana -= dbl ? ENCORE.max : 100; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
+    u.mana = Math.max(0, u.mana - (dbl ? ENCORE.max : 100)) - (u.fine || 0); u.fine = 0; u.ready = 0; u.wind = 0; u.cd = Math.max(u.cd, .7);
     pose(u, 'ult', .95);
     G.ults++; if (encore) G.encores++;
     say(G, 'ult', u, { encore, dbl, n, pair, star: u.star, name: GIRLS[u.kind].skill });
@@ -278,11 +285,13 @@ function queued(G, q) {
     } else if (q.act === 'slam') {
         if (!u || u.hp <= 0) return;
         u.tell = 0;
-        const d = MONS[u.kind];
-        if (u.feint) { u.feint = false; u.sp = 2.6; say(G, 'bluff', u); return; }
-        if (u.mark) { const a = byId(B, u.mark); u.mark = 0; if (a && !a.sealed) { const n = a.mana; a.mana = u.kind === 'boss-duke' ? 0 : n / 2; if (n > 30) say(G, 'emptied', a, { n }); } }
+        const d = MONS[u.kind], fed = !!u.mark;
+        if (u.feint) { u.feint = false; u.sp = u.fooled ? .25 : 2.6; u.fooled = false; say(G, 'bluff', u); return; }            // and if they fell for it, the real one comes at once
+        if (u.mark) { const a = byId(B, u.mark); u.mark = 0; if (a && !a.sealed) {
+            heal(G, u, u.max * BREAK.laugh); say(G, 'emptied', a, { n: a.mana }); a.mana = u.kind === 'boss-duke' ? 0 : a.mana / 2;
+        } }
         if (u.elite) { for (const a of alive(B, 0)) if (Math.abs(a.x - u.x) < 260) hurt(G, u, a, B.stage < 8 ? 2.2 : 1.5, { big: true, fx: 'boom' }); G.events.push({ type: 'slam', x: u.x - 60, y: u.y, kind: u.kind }); return; }
-        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? 1.7 : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
+        for (const a of alive(B, 0)) if (d.sweep || Math.abs(a.x - u.x) < 260) { hurt(G, u, a, d.sweep ? BREAK.sweep * (fed ? 1.5 : 1) : 3, { big: true, fx: 'boom' }); if (d.stun) a.stun = 1.2; if (d.spores) a.slow = 3.5; }
         if (d.adds && alive(B, 1).length < 4) for (let i = 0; i < (d.sweep ? 1 : 2); i++) addFoe(G, d.adds, u.x + 60 + i * 50, .2 + .6 * i, false);
         G.events.push({ type: 'slam', x: u.x - 100, y: u.y, kind: u.kind });
     }
@@ -312,7 +321,7 @@ function windUp(G, u) {
     u.sp = d.special || 8; u.turn = (u.turn || 0) + 1;
     u.feint = has('bluff') && u.turn > 1 && !u.last && (u.turn === 2 || rnd(G) < .5); u.last = u.feint;
     const t = has('twelve') ? TWELVE.tell : BREAK.tell;
-    if (has('greed')) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
+    if (has('greed')) { const a = alive(B, 0).filter((q) => !q.pet && !q.sealed && q.mana >= 100).sort((p, q) => q.mana - p.mana)[0]; u.mark = a ? a.id : 0; if (a) say(G, 'eyes', a); }
     u.tell = t; B.queue.push({ t, act: 'slam', by: u.id }); u.cd = Math.max(u.cd, t + .4); pose(u, 'hit', t + .2); say(G, 'telegraph', u, { feint: u.feint });
 }
 

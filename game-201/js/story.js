@@ -19,19 +19,19 @@ const CAMP = [
     { id: 's8', at: 'night', when: (G) => G.stage >= 8, lines: [
         ['bella', 1, 'The forest is so quiet at night. Even the owls are listening to us.'], ['sylvie', 3, 'They are waiting for the fireworks. One of them has bought a ticket.']] },
     { id: 's10', at: 'day', when: (G) => G.stage === 10, lines: [
-        ['sylvie', 1, 'Old Man Toadstool was here before the trees were. He does not like noise.'], ['bella', 1, 'We are a CARNIVAL.'], ['sylvie', 2, 'When he plants his mushrooms, pull them up first. They mend him.']] },
+        ['sylvie', 1, 'Old Man Toadstool was here before the trees were. He does not like noise.'], ['bella', 1, 'We are a CARNIVAL.'], ['sylvie', 3, 'And he bluffs. When he means it he faces you. When he is joking he turns his back: keep your Encore.'], ['sylvie', 2, 'When he plants his mushrooms, pull them up first. They mend him.']] },
     { id: 's11', at: 'night', when: (G) => G.best >= 10, lines: [
         ['bella', 0, 'He said we could keep the lamps on until ten. TEN! That is practically an invitation.'], ['sylvie', 0, 'He is sitting at the back of the Tarot tent, pretending to be a stool.']] },
     { id: 's13', at: 'night', when: (G) => G.stage >= 13, lines: [
         ['bella', 1, 'All this clockwork, and nobody left to wind it. Somebody loved this place once.'], ['sylvie', 0, 'Somebody is winding it now. Listen: the golems are humming our waltz.']] },
     { id: 's15', at: 'day', when: (G) => G.stage === 15, lines: [
-        ['bella', 1, 'Grandfather Clockwork. If he finishes his ten-second count, we all stop.'], ['sylvie', 3, 'Then he had better not finish.']] },
+        ['bella', 1, 'Grandfather Clockwork. His guard only opens as the hand passes twelve. Listen for the bell.'], ['bella', 1, 'And if he finishes his ten-second count, we all stop.'], ['sylvie', 3, 'Then he had better not finish.']] },
     { id: 's16', at: 'night', when: (G) => G.best >= 15, lines: [
         ['bella', 0, 'It is snowing sugar! Everybody out! Tongues ready!'], ['sylvie', 1, 'Bella, there is a poster. "By order of Duke Gobstopper, there shall be ONE carnival." It has his face on it. Eleven times.'], ['bella', 2, 'Then he is going to need a bigger poster.']] },
     { id: 's18', at: 'night', when: (G) => G.stage >= 18, lines: [
         ['sylvie', 1, 'You are not asleep.'], ['bella', 1, 'What if the Duke is right? What if one carnival is enough, and it is not ours?'], ['sylvie', 0, 'I was going to stay one night. That was weeks ago. Go to sleep, Bella.']] },
     { id: 's20', at: 'day', when: (G) => G.stage === 20, lines: [
-        ['bella', 0, 'This is it. The Duke, his lollipop, and the last hill before the Grand Gala.'], ['sylvie', 3, 'He will steal somebody\'s thunder. He always does. Break him and take it back.'], ['bella', 0, 'Ladies. Places, please.']] },
+        ['bella', 0, 'This is it. The Duke, his lollipop, and the last hill before the Grand Gala.'], ['sylvie', 3, 'He wants whoever has the fullest bar. Play HER first, and he is left grabbing at air.'], ['bella', 0, 'Ladies. Places, please.']] },
     { id: 's21', at: 'day', when: (G) => G.stage >= 21, lines: [
         ['bella', 0, 'The same road, but look: it is evening all the way now. They have hung lanterns for us.'], ['sylvie', 3, 'The slimes have been practising, too.']] },
 ];

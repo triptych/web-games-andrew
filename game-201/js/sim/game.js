@@ -137,10 +137,12 @@ export function act(G, c) {
                 g.forEach((q, i) => { G.assign[at(g[(i + 1) % g.length])] = q; });
                 return say(G, 'assign', { auto: true, match: false });
             }
+            // at most two of the weariest rest: an empty street helps nobody
+            const off = c.rest ? G.squad.filter((g) => g && willTire(G, g)).sort((a, b) => (G.girls[b].run || 0) - (G.girls[a].run || 0) || BOOTHS[GIRLS[a].booth].gold - BOOTHS[GIRLS[b].booth].gold).slice(0, Math.min(2, Object.keys(G.girls).length - 3)) : [];
             const order = E.limit ? ['stage', 'wheel', 'dart', 'candy', 'tarot', 'acro', 'ring'] : BOOTH_IDS; let n = 0;
-            for (const b of order) G.assign[b] = G.girls[BOOTHS[b].girl] && !shut(G, b) && n < (E.limit || 9) && !(c.rest && willTire(G, BOOTHS[b].girl)) && !(E.who === 0 && G.who === BOOTHS[b].girl) ? (n++, BOOTHS[b].girl) : null;
+            for (const b of order) G.assign[b] = G.girls[BOOTHS[b].girl] && !shut(G, b) && n < (E.limit || 9) && !off.includes(BOOTHS[b].girl) && !(E.who === 0 && G.who === BOOTHS[b].girl) ? (n++, BOOTHS[b].girl) : null;
             // an empty booth is worth a fresh understudy, if it pays better than where she is
-            for (const b of BOOTH_IDS) { const q = SECOND[b]; if (G.assign[b] || shut(G, b) || !G.girls[q] || (E.who === 0 && G.who === q) || (c.rest && willTire(G, q))) continue; const at = BOOTH_IDS.find((k) => G.assign[k] === q); if (!at && n >= (E.limit || 9)) continue; const was = at ? rate(G, at).gold : 0; if (at) G.assign[at] = null; G.assign[b] = q; if (rate(G, b).gold <= was) { G.assign[b] = null; G.assign[at] = q; } else if (!at) n++; }
+            for (const b of BOOTH_IDS) { const q = SECOND[b]; if (G.assign[b] || shut(G, b) || !G.girls[q] || (E.who === 0 && G.who === q) || off.includes(q)) continue; const at = BOOTH_IDS.find((k) => G.assign[k] === q); if (at && (!c.rest || BOOTHS[at].girl !== q)) continue; if (!at && n >= (E.limit || 9)) continue; const was = at ? rate(G, at).gold : 0; if (at) G.assign[at] = null; G.assign[b] = q; if (rate(G, b).gold <= was) { G.assign[b] = null; G.assign[at] = q; } else if (!at) n++; }
             return say(G, 'assign', { auto: true, match: true }); }
         case 'upgrade': {
             const k = G.phase === 'night' && BOOTHS[c.booth] && upgradeCost(G, c.booth);
