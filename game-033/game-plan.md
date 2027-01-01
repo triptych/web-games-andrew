@@ -130,7 +130,7 @@ All Web Audio API procedural — no file assets.
 
 ## Phases
 
-### Phase 1 — Foundation (current)
+### Phase 1 — Foundation 
 - [x] Custom engine scaffold: index.html (DOM+CSS VN layer, canvas battle layer), config, events, state, sounds
 - [x] Dialogue engine: node traversal, condition evaluation, effect application
 - [x] VN renderer: backgrounds, portraits, typewriter text, choice buttons with gating
@@ -141,18 +141,18 @@ All Web Audio API procedural — no file assets.
 - [x] Save/Continue via localStorage
 - [x] HUD (level, HP, XP, bag, save, mute)
 
-### Phase 2 — More Story (current)
+### Phase 2 — More Story 
 - [x] Additional chapters: the village square (hub), the baker (Bramwell), the forest witch (Hollow)
 - [x] More affinity-gated branches and a real forecloser: choosing to send for the watch (Bramwell's "safer" option) locks out Hollow's entire wolf-hunt questline — she turns you away instead of sending you after the hedge wolf, so `hollow_sends_you`, the Silver Thimble, the Hedge Wolf battle, and the deep-affinity ending are all skipped for that playthrough
 - [x] A proper stat-point spending UI: `statsPanel.js` + a HUD badge (`#hud-statpoints-badge`) that appears whenever `state.stats.statPoints > 0`, opening a modal with +buttons wired to `state.spendStatPoint()`
 
-### Phase 3 — RPG Depth (current)
+### Phase 3 — RPG Depth 
 - [x] More enemy variety (Thornback Boar, Deep-Wood Stalker) and a scaling difficulty curve (`enemyScaleForLevel`/`scaledEnemy` in `config.js`, applied in `battle.js`)
 - [x] A second equip slot ("charm") with items that trade a bonus in one stat for a penalty in another, alongside the original flat-bonus "trinket" slot
 - [x] A brewing mechanic (`brewing.js` + `BREW_RECIPES` in `config.js`) turning material items (Dried Mintleaf, River Root, Thornback Quill, Moonpetal) into brewed consumables and a craftable charm item, gated behind a new `canBrew` story flag Mira sets
 
 ### Phase 4 — Polish (complete)
-- [x] Replace emoji stand-ins with real portrait/background art (or a distinct painterly CSS treatment) — painterly CSS treatment applied now (no image-generation tool available in this environment); prompts for real art saved to `image_prompts/` for later
+- [x] Replace emoji stand-ins with real portrait/background art (or a distinct painterly CSS treatment) — 7 wired PNG backgrounds and 10 wired character portraits are now integrated (prompts archived in `image_prompts/`)
 - [x] Multiple distinct endings reflecting major branch choices — five endings (`ending_cold`, `ending_humbled_wolf`, `ending_cautious`, `ending_triumphant`, `ending_bested`)
 - [x] Settings: text speed slider, volume slider (`settings.js` + `settingsPanel.js`)
 - [x] Accessibility pass (keyboard-only navigation through choices)
