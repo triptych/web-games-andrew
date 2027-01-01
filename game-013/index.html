@@ -35,22 +35,15 @@
     <link rel="apple-touch-icon" href="icons/icon-180.png">
     <script src="../lib/pwa.js" defer></script>
     <!-- pwa:end -->
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            background: #000;
-            overflow: hidden;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            width: 100vw;
-            height: 100vh;
-        }
-        canvas { display: block; }
-    </style>
+   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <a href="../index.html" style="position:fixed;top:8px;left:8px;z-index:99999;font-family:Arial,Helvetica,sans-serif;font-size:13px;color:#fff;background:rgba(0,0,0,0.55);padding:6px 12px;border-radius:6px;text-decoration:none;pointer-events:auto;border:1px solid rgba(255,255,255,0.25);" onmouseover="this.style.background='rgba(0,0,0,0.8)'" onmouseout="this.style.background='rgba(0,0,0,0.55)'">← Games</a>
-    <script type="module" src="js/main.js"></script>
+<nav class="game-nav" aria-label="Game navigation"><a href="../index.html" class="back-link">← Games</a></nav>
+<header id="hud" class="hud"><div class="hud-stats"><span id="hud-gold" class="hud-pill hud-gold" aria-label="Gold">💰 15g</span><span id="hud-day" class="hud-pill">Day 1</span><span id="hud-season" class="hud-pill">🌸 Spring</span><span id="hud-bag" class="hud-pill">🎒 0</span></div><div class="hud-controls"><span id="hud-version" class="version-badge">v2.0.0</span><button id="btn-mute" type="button" class="hud-btn" aria-pressed="false" aria-label="Toggle sound">🔊 Sound</button><button id="btn-pause" type="button" class="hud-btn" aria-pressed="false" aria-label="Pause game">⏸ Pause</button></div></header>
+<main id="game-stage" class="game-stage"><div class="stage-heading"><h1>Petal &amp; Purse</h1><p class="stage-subtitle">Plant seeds, grow blooms, harvest gold, and upgrade your pots &amp; soil.</p></div><section id="pot-shelf" class="pot-shelf" aria-label="Flower pots"></section><div id="action-bar" class="action-bar" role="toolbar" aria-label="Shop and game actions"><button id="btn-shop" type="button" class="action-btn action-primary">🛍️ Seed Shop <kbd>S</kbd></button><button id="btn-decos" type="button" class="action-btn">✨ Decorations <kbd>G</kbd></button><button id="btn-achievements" type="button" class="action-btn">🏆 Achievements <kbd>A</kbd></button><button id="btn-reset" type="button" class="action-btn action-danger">↺ Reset <kbd>R</kbd></button></div></main>
+<div id="popup-layer" class="popup-layer" aria-hidden="true"></div>
+<div id="modal-root"></div>
+<div id="sr-status" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>
