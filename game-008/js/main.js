@@ -1,149 +1,50 @@
 /**
- * main.js — Kaplay initialisation and scene definitions.
+ * main.js — Native Canvas 2D engine initialisation and scene definitions.
  *
  * Scenes:
  *   'splash'  — Title screen, waits for user input
  *   'game'    — Main gameplay loop
- *   'gameover'— (stub, handled by UI overlay for now)
- *
- * Library: ../../lib/kaplay/kaplay.mjs (shared root lib)
  */
 
-import kaplay from '../../lib/kaplay/kaplay.mjs';
-
-import { GAME_WIDTH, GAME_HEIGHT, COLORS } from './config.js';
-import { state }       from './state.js';
-import { events }      from './events.js';
-import { initGrid }       from './grid.js';
-import { initUI }         from './ui.js';
+import { createEngine } from './engine.js';
+import { GAME_WIDTH, GAME_HEIGHT, GAME_VERSION } from './config.js';
+import { state } from './state.js';
+import { events } from './events.js';
+import { initGrid } from './grid.js';
+import { initUI } from './ui.js';
 import { initAudio, playUiClick } from './sounds.js';
-import { initCentipede }  from './centipede.js';
-import { initPlayer }     from './player.js';
-import { initTowers }     from './towers.js';
-import { initShop, destroyShopDOM } from './shop.js';
-import { initWaves }      from './waves.js';
-import { initEnemies }    from './enemies.js';
+import { initCentipede } from './centipede.js';
+import { initPlayer } from './player.js';
+import { initTowers, isPlacementMode, exitPlacementMode } from './towers.js';
+import { initShop, isShopOpen, closeShop, destroyShopDOM } from './shop.js';
+import { initWaves } from './waves.js';
+import { initEnemies } from './enemies.js';
 
 // ============================================================
-// Kaplay initialisation
+// Screen reader live-region helper
 // ============================================================
 
-const k = kaplay({
-    width:        GAME_WIDTH,
-    height:       GAME_HEIGHT,
-    background:   COLORS.bg,
-    letterbox:    true,
-    crisp:        true,
-    pixelDensity: Math.min(window.devicePixelRatio, 2),
-    // No canvas argument — kaplay creates and appends its own canvas.
-});
+const BOSS_WAVES = new Set([5, 10, 15, 20]);
+
+function announce(msg) {
+    const el = document.getElementById('sr-status');
+    if (el) el.textContent = msg;
+}
+
+// ============================================================
+// Engine initialisation
+// ============================================================
+
+const k = createEngine(document.getElementById('game-canvas'));
 
 // ============================================================
 // SCENE: splash
 // ============================================================
 
 k.scene('splash', () => {
-    const CX = GAME_WIDTH  / 2;
+    const CX = GAME_WIDTH / 2;
     const CY = GAME_HEIGHT / 2;
-
-    // Dark background
-    k.add([
-        k.pos(0, 0),
-        k.rect(GAME_WIDTH, GAME_HEIGHT),
-        k.color(6, 6, 14),
-        k.z(0),
-    ]);
-
-    // Subtle decorative grid lines
-    for (let i = 0; i < 8; i++) {
-        k.add([
-            k.pos(0, i * (GAME_HEIGHT / 7)),
-            k.rect(GAME_WIDTH, 1),
-            k.color(20, 20, 40),
-            k.z(0),
-        ]);
-    }
-
-    // Title block
-    k.add([
-        k.pos(CX, CY - 130),
-        k.text('CENTIPEDE', { size: 80 }),
-        k.color(255, 70, 70),
-        k.anchor('center'),
-        k.z(1),
-    ]);
-    k.add([
-        k.pos(CX, CY - 52),
-        k.text('TOWER DEFENSE', { size: 38 }),
-        k.color(180, 180, 230),
-        k.anchor('center'),
-        k.z(1),
-    ]);
-
-    // Thin separator line under title
-    k.add([
-        k.pos(CX - 240, CY - 18),
-        k.rect(480, 1),
-        k.color(60, 60, 100),
-        k.z(1),
-    ]);
-
-    // How-to-play card
-    k.add([
-        k.pos(CX, CY + 20),
-        k.rect(640, 120, { radius: 8 }),
-        k.color(14, 14, 28),
-        k.outline(1, k.rgb(40, 40, 80)),
-        k.anchor('center'),
-        k.z(1),
-    ]);
-    k.add([
-        k.pos(CX, CY - 5),
-        k.text(
-            'Shoot centipede segments with your ship  \u2022  Place towers on blue slots\n' +
-            'Earn gold per kill  \u2022  Upgrade towers between waves\n' +
-            'Survive all 20 waves to win!',
-            { size: 13 }
-        ),
-        k.color(140, 140, 180),
-        k.anchor('center'),
-        k.z(2),
-    ]);
-
-    // Controls row
-    k.add([
-        k.pos(CX, CY + 100),
-        k.text('WASD / Arrows: Move     Space: Smart Bomb     P: Pause     R: Restart', { size: 11 }),
-        k.color(80, 80, 120),
-        k.anchor('center'),
-        k.z(2),
-    ]);
-
-    // Animated start prompt
-    const prompt = k.add([
-        k.pos(CX, CY + 140),
-        k.text('PRESS ANY KEY OR CLICK TO START', { size: 17 }),
-        k.color(140, 200, 255),
-        k.anchor('center'),
-        k.opacity(1),
-        k.z(2),
-    ]);
     let blinkTimer = 0;
-    prompt.onUpdate(() => {
-        blinkTimer += k.dt();
-        prompt.opacity = (Math.sin(blinkTimer * Math.PI * 1.6) + 1) / 2 * 0.7 + 0.3;
-    });
-
-    // Version tag
-    k.add([
-        k.pos(GAME_WIDTH - 12, GAME_HEIGHT - 12),
-        k.text('v1.0', { size: 10 }),
-        k.color(50, 50, 80),
-        k.anchor('botright'),
-        k.z(1),
-    ]);
-
-    // Transition to game on any key or click
     let started = false;
 
     function goToGame() {
@@ -151,20 +52,98 @@ k.scene('splash', () => {
         started = true;
         initAudio();
         playUiClick();
-        document.removeEventListener('keydown', onAnyKey);
+        announce('Game started. Wave 1 incoming.');
         k.go('game');
     }
 
-    function onAnyKey(e) {
-        if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+    // Ignore Tab, Escape, and modifier keys so keyboard navigation never launches accidentally
+    k.onAnyKey((e) => {
+        if (!e) return;
+        if (['Tab', 'Escape', 'Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
         goToGame();
-    }
+    });
 
-    document.addEventListener('keydown', onAnyKey);
-    k.onClick(goToGame);
+    k.onPointerDown(() => {
+        goToGame();
+    });
 
-    // Ensure DOM listener is cleaned up if scene changes for any reason
-    k.onSceneLeave(() => document.removeEventListener('keydown', onAnyKey));
+    k.onUpdate((dt) => {
+        blinkTimer += dt;
+    });
+
+    k.onDraw((ctx) => {
+        k.drawRect(0, 0, GAME_WIDTH, GAME_HEIGHT, '#06060e');
+
+        // Subtle decorative grid lines
+        for (let i = 0; i < 8; i++) {
+            k.drawRect(0, i * (GAME_HEIGHT / 7), GAME_WIDTH, 1, '#141428');
+        }
+
+        // Title block
+        k.drawText('CENTIPEDE', CX, CY - 130, {
+            size: 80,
+            weight: 800,
+            color: '#ff4646',
+            align: 'center',
+            baseline: 'middle',
+        });
+        k.drawText('TOWER DEFENSE', CX, CY - 52, {
+            size: 38,
+            weight: 700,
+            color: '#b4b4e6',
+            align: 'center',
+            baseline: 'middle',
+        });
+
+        // Thin separator line under title
+        k.drawRect(CX - 240, CY - 18, 480, 1, '#3c3c64');
+
+        // How-to-play card
+        k.drawRect(CX - 320, CY - 40, 640, 120, '#0e0e1c', '#282850', 1);
+        k.drawText(
+            'Shoot centipede segments with your ship  •  Place towers on blue slots',
+            CX, CY - 14,
+            { size: 14, color: '#9a9ac8', align: 'center', baseline: 'middle' }
+        );
+        k.drawText(
+            'Earn gold per kill  •  Upgrade towers between waves',
+            CX, CY + 14,
+            { size: 14, color: '#9a9ac8', align: 'center', baseline: 'middle' }
+        );
+        k.drawText(
+            'Survive all 20 waves to win!',
+            CX, CY + 42,
+            { size: 14, color: '#b8b8e0', align: 'center', baseline: 'middle' }
+        );
+
+        // Controls row
+        k.drawText(
+            'WASD / Arrows / Drag: Move   Space: Smart Bomb   P/Esc: Pause   R×2: Restart',
+            CX, CY + 102,
+            { size: 13, color: '#6b6b9c', align: 'center', baseline: 'middle' }
+        );
+
+        // Animated start prompt
+        const alpha = (Math.sin(blinkTimer * Math.PI * 1.6) + 1) / 2 * 0.7 + 0.3;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        k.drawText('PRESS ANY KEY OR CLICK TO START', CX, CY + 148, {
+            size: 18,
+            weight: 700,
+            color: '#8cc8ff',
+            align: 'center',
+            baseline: 'middle',
+        });
+        ctx.restore();
+
+        // Version tag
+        k.drawText(GAME_VERSION, GAME_WIDTH - 14, GAME_HEIGHT - 14, {
+            size: 12,
+            color: '#606090',
+            align: 'right',
+            baseline: 'bottom',
+        });
+    });
 });
 
 // ============================================================
@@ -172,56 +151,91 @@ k.scene('splash', () => {
 // ============================================================
 
 k.scene('game', () => {
-    // Reset all state for a fresh game
+    destroyShopDOM();
+    events.clearAll();
     state.reset();
+    k.setPaused(false);
 
-    // Build the grid (tiles + tower slot highlights + seed nodes)
+    // Core subsystems
     initGrid(k);
-
-    // Build the HUD panels in the side margins
     initUI(k);
-
-    // Register centipede update loop (waves.js handles actual spawning)
     initCentipede(k);
-
-    // Spawn the player ship and start its update / input loop
     initPlayer(k);
-
-    // Phase 4: tower placement, auto-fire, upgrade, sell
     initTowers(k);
-
-    // Phase 4: shop DOM panel + between-wave overlay
     initShop(k);
-
-    // Phase 5: special enemies (flea, spider, scorpion) + per-frame update
     initEnemies(k);
-
-    // Phase 5: wave sequencer — starts wave 1 after a short delay
     initWaves(k);
 
-    // --- Key bindings ---
+    // Polite screen-reader announcements
+    events.on('waveStarted', (waveNum) => {
+        if (BOSS_WAVES.has(waveNum)) {
+            announce(`Boss wave ${waveNum} started.`);
+        } else {
+            announce(`Wave ${waveNum} started.`);
+        }
+    });
+    events.on('waveComplete', (waveNum, goldEarned) => {
+        announce(`Wave ${waveNum} cleared. Earned ${goldEarned || 0} gold.`);
+    });
+    events.on('playerHit', () => {
+        announce(`Life lost. ${Math.max(0, state.lives - 1)} lives remaining.`);
+    });
+    events.on('towerPlaced', (type) => {
+        announce(`${type || 'Tower'} placed.`);
+    });
+    events.on('towerUpgraded', () => {
+        announce('Tower upgraded.');
+    });
+    events.on('towerSold', () => {
+        announce('Tower sold.');
+    });
+    events.on('gameOver', () => {
+        announce(`Game over. Final score ${state.score}. Reached wave ${state.wave}.`);
+    });
+    events.on('gameWon', () => {
+        announce(`Victory! All waves cleared. Final score ${state.score}.`);
+    });
 
-    // Restart
+    // Double-press R within 3000ms to restart
+    let lastRestartPress = 0;
     k.onKeyPress('r', () => {
-        events.clearAll();
-        k.go('game');
+        const now = Date.now();
+        if (now - lastRestartPress <= 3000) {
+            lastRestartPress = 0;
+            events.clearAll();
+            destroyShopDOM();
+            announce('Game restarted.');
+            k.go('game');
+        } else {
+            lastRestartPress = now;
+            announce('Press R again within 3 seconds to restart.');
+        }
     });
 
     // Pause toggle
     k.onKeyPress('p', () => {
-        state.isPaused = !state.isPaused;
+        const nextPaused = !k.isPaused();
+        k.setPaused(nextPaused);
+        state.isPaused = nextPaused;
+        announce(nextPaused ? 'Game paused.' : 'Game resumed.');
     });
 
-    // ESC → back to splash
+    // Single Escape priority chain:
+    // (1) exitPlacementMode() -> (2) closeShop() -> (3) toggle pause/resume.
+    // Never wipe the run on Escape.
     k.onKeyPress('escape', () => {
-        events.clearAll();
-        k.go('splash');
-    });
-
-    // Cleanup on scene leave
-    k.onSceneLeave(() => {
-        destroyShopDOM();
-        events.clearAll();
+        if (isPlacementMode()) {
+            exitPlacementMode();
+            announce('Placement mode cancelled.');
+        } else if (isShopOpen()) {
+            closeShop();
+            announce('Shop closed.');
+        } else {
+            const nextPaused = !k.isPaused();
+            k.setPaused(nextPaused);
+            state.isPaused = nextPaused;
+            announce(nextPaused ? 'Game paused.' : 'Game resumed.');
+        }
     });
 });
 
@@ -230,3 +244,4 @@ k.scene('game', () => {
 // ============================================================
 
 k.go('splash');
+k.start();
