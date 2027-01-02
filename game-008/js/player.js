@@ -25,7 +25,7 @@ import {
 import { hitCentipedeAt } from './centipede.js';
 import { hitEnemyAt } from './enemies.js';
 import { playShoot, playPlayerHit, playSmartBomb, playNodeHit, playNodeDestroy } from './sounds.js';
-import { isPlacementMode } from './towers.js';
+import { isInPlacementMode as isPlacementMode } from './towers.js';
 import { isShopOpen } from './shop.js';
 
 // ============================================================

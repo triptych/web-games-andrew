@@ -15,7 +15,7 @@ import { initUI } from './ui.js';
 import { initAudio, playUiClick } from './sounds.js';
 import { initCentipede } from './centipede.js';
 import { initPlayer } from './player.js';
-import { initTowers, isPlacementMode, exitPlacementMode } from './towers.js';
+import { initTowers, isInPlacementMode as isPlacementMode, exitPlacementMode } from './towers.js';
 import { initShop, isShopOpen, closeShop, destroyShopDOM } from './shop.js';
 import { initWaves } from './waves.js';
 import { initEnemies } from './enemies.js';
