@@ -19,7 +19,7 @@ import { QUEST_DEFS, LORE_DEFS } from './config.js';
 import { playUiClick } from './sounds.js';
 import { restoreStageFocus } from './vnRenderer.js';
 
-let $openBtn, $panel, $list, $closeBtn;
+let $openBtn, $panel, $list, $closeBtn; let _releaseTrap = null; export function trapModalFocus(modalEl) { const prev = document.activeElement; const sel = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'; const focusables = () => Array.from(modalEl.querySelectorAll(sel)).filter(el => el.offsetParent !== null); const first = focusables()[0]; if (first) first.focus(); const onKeyDown = (e) => { if (e.key !== 'Tab') return; const list = focusables(); if (!list.length) return; const firstEl = list[0], lastEl = list[list.length - 1]; if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); } else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); } }; modalEl.addEventListener('keydown', onKeyDown); return () => { modalEl.removeEventListener('keydown', onKeyDown); if (prev && typeof prev.focus === 'function') prev.focus(); }; }
 
 export function initJournal() {
     $openBtn  = document.getElementById('journal-open');
@@ -70,13 +70,13 @@ function openPanel() {
     render();
     $openBtn.classList.remove('journal-nudge');
     $panel.classList.remove('hidden');
-    $closeBtn.focus();
+    _releaseTrap = trapModalFocus($panel);
 }
 
 function closePanel() {
     playUiClick();
     $panel.classList.add('hidden');
-    restoreStageFocus();
+    if (_releaseTrap) { _releaseTrap(); _releaseTrap = null; } else { restoreStageFocus(); }
 }
 
 function sectionHeading(text) {

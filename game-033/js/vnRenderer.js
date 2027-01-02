@@ -147,6 +147,18 @@ export function restoreStageFocus() {
     if (visibleChoice) visibleChoice.focus();
     else if ($textbox) $textbox.focus();
 }
+function isDialogueKeyBlocked(target) {
+    const titleScreen = document.getElementById('title-screen');
+    if (titleScreen && !titleScreen.classList.contains('hidden') && !titleScreen.hidden) return true;
+const battleScreen = document.getElementById('battle-screen');
+if (battleScreen && !battleScreen.classList.contains('hidden') && !battleScreen.hidden) return true;
+if (document.querySelector('[role="dialog"]:not([hidden]):not(.hidden)')) return true;
+if (!target || typeof target.closest !== 'function') return false;
+if (target.id === 'vn-text') return false;
+const tag = target.tagName;
+if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+return Boolean(target.closest('button, a, input, select, textarea, [role="dialog"]'));
+}
 
 // --- Keyboard accessibility (Phase 4) ---
 // Space/Enter advance dialogue, but only when focus isn't already on an
@@ -170,6 +182,7 @@ function onKeyDown(e) {
     if (focusedIsChoice) return;
 
     if (e.key === ' ' || e.key === 'Enter') {
+if (isDialogueKeyBlocked(e.target)) return;
         e.preventDefault();
         onAdvance();
     }

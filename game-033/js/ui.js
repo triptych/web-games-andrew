@@ -8,6 +8,7 @@ import { xpToNextLevel } from './config.js';
 import { toggleSound, playUiClick } from './sounds.js';
 
 let $level, $hpFill, $hpLabel, $xpFill, $saveBtn, $muteBtn, $day, $coin;
+let savedTimerId = null;
 
 export function initUI() {
     $level   = document.getElementById('hud-level');
@@ -28,6 +29,8 @@ export function initUI() {
     $muteBtn.addEventListener('click', () => {
         const enabled = toggleSound();
         $muteBtn.textContent = enabled ? '🔊' : '🔇';
+$muteBtn.setAttribute('aria-pressed', enabled ? 'false' : 'true');
+$muteBtn.setAttribute('aria-label', enabled ? 'Mute audio' : 'Unmute audio');
     });
 
     events.on('dayChanged', renderDay);
@@ -42,7 +45,8 @@ export function initUI() {
 }
 
 function renderAll() {
-    renderHp(state.stats.hp, state.stats.maxHp);
+const maxHp = state.effectiveStats?.maxHp ?? state.stats.maxHp;
+    renderHp(state.stats.hp, maxHp);
     renderXp(state.stats.xp);
     renderDay(state.day);
     renderCoin(state.coin);
@@ -73,5 +77,6 @@ function renderXp(xp) {
 
 function flashSaved() {
     $saveBtn.textContent = 'Saved!';
-    setTimeout(() => { $saveBtn.textContent = '💾 Save'; }, 1200);
+if (savedTimerId) clearTimeout(savedTimerId);
+    savedTimerId = setTimeout(() => { $saveBtn.textContent = '💾 Save'; }, 1200);
 }

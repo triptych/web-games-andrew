@@ -29,7 +29,7 @@ let enemy = null;
 let onWinNode = null;
 let onLoseNode = null;
 let playerHp, playerMaxHp, enemyHp, enemyMaxHp;
-let busy = false;
+let busy = false; function setBattleControlsDisabled(disabled) { if (!$menu) return; $menu.querySelectorAll('button').forEach(btn => { btn.disabled = disabled; btn.setAttribute('aria-disabled', String(disabled)); }); } function syncBattleHpStatus(playerHp, playerMaxHp, enemyName, enemyHp, enemyMaxHp) { const el = document.getElementById('battle-hp-status'); if (el) el.textContent = `Player HP ${playerHp}/${playerMaxHp}. ${enemyName} HP ${enemyHp}/${enemyMaxHp}.`; }
 let pendingGuaranteedFlee = false;
 
 export function initBattle() {
@@ -57,8 +57,8 @@ function startBattle({ enemyId, onWin, onLose }) {
     pendingGuaranteedFlee = false;
 
     $screen.classList.remove('hidden');
-    logLine(`A wild ${enemy.name} appears!`);
-    buildMenu();
+    $log.innerHTML = ''; logLine(`A wild ${enemy.name} appears!`);
+    buildMenu(); setBattleControlsDisabled(false);
     draw();
 }
 
@@ -89,7 +89,7 @@ function makeBtn(label, onClick, disabled = false) {
 }
 
 function playerTurn(action, itemId = null) {
-    busy = true;
+    busy = true; setBattleControlsDisabled(true);
     const stats = state.effectiveStats;
 
     if (action === 'attack') {
@@ -137,7 +137,7 @@ function enemyTurn() {
         return;
     }
     busy = false;
-    buildMenu();
+    buildMenu(); setBattleControlsDisabled(false);
 }
 
 function onEnemyDefeated() {
@@ -157,7 +157,7 @@ function onPlayerDefeated() {
 
 function endBattle(won, fled = false) {
     $screen.classList.add('hidden');
-    if (!fled) state.setHp(Math.max(1, playerHp)); // never store 0 permanently; light-stakes cozy game
+    state.setHp(Math.max(1, playerHp)); // never store 0 permanently; light-stakes cozy game
     events.emit(won ? 'battleWon' : 'battleLost', enemy);
     const nextId = won ? onWinNode : onLoseNode;
     if (nextId) goToNode(nextId);
@@ -171,7 +171,7 @@ function logLine(text) {
     $log.scrollTop = $log.scrollHeight;
 }
 
-function draw() {
+function draw() { syncBattleHpStatus(playerHp, playerMaxHp, enemy.name, enemyHp, enemyMaxHp);
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
 

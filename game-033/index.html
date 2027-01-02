@@ -757,15 +757,15 @@
             <button id="brewing-open" class="hidden">🍵 Brew</button>
             <button id="inventory-open">🎒 Bag</button>
             <button id="hud-save">💾 Save</button>
-            <button id="hud-mute">🔊</button>
-            <button id="hud-settings" title="Settings">⚙️</button>
+            <button id="hud-mute" aria-label="Mute audio" aria-pressed="false">🔊</button>
+            <button id="hud-settings" aria-label="Open settings" title="Settings">⚙️</button>
         </div>
 
         <div id="vn-stage">
             <div id="vn-portrait" class="hidden"></div>
             <div id="vn-box">
                 <div id="vn-speaker" class="hidden"></div>
-                <div id="vn-text"></div>
+                <div id="vn-text" aria-live="polite" aria-atomic="true"></div>
                 <div id="vn-advance-hint" class="hidden">▼ click or press space to continue</div>
                 <div id="vn-choices" class="hidden"></div>
             </div>
@@ -773,18 +773,18 @@
     </div>
 
     <!-- ============ Inventory Panel ============ -->
-    <div id="inventory-panel" class="hidden">
+    <div id="inventory-panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="inventory-title">
         <div id="inventory-box">
-            <h2>Your Bag</h2>
+            <h2 id="inventory-title">Your Bag</h2>
             <div id="inventory-list"></div>
             <div class="box-foot"><button id="inventory-close">Close</button></div>
         </div>
     </div>
 
     <!-- ============ Stats Panel ============ -->
-    <div id="stats-panel" class="hidden">
+    <div id="stats-panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
         <div id="stats-box">
-            <h2>Spend Stat Points</h2>
+            <h2 id="stats-title">Spend Stat Points</h2>
             <p id="stats-points-remaining"></p>
             <div id="stats-rows"></div>
             <div class="box-foot"><button id="stats-close">Close</button></div>
@@ -792,15 +792,15 @@
     </div>
 
     <!-- ============ Brewing Panel ============ -->
-    <div id="brewing-panel" class="hidden">
+    <div id="brewing-panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="brewing-title">
         <div id="brewing-box">
-            <h2>Brewing</h2>
+            <h2 id="brewing-title">Brewing</h2>
             <div id="brewing-list"></div>
             <div class="box-foot"><button id="brewing-close">Close</button></div>
         </div>
     </div>
 
-    <!-- ============ Settings Panel ============ -->
+    <!-- ============ Journal Panel ============ -->
     <!-- Journal panel (Phase 6): quests + collected lore -->
     <div id="journal-panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="journal-title">
         <div id="journal-box">
@@ -823,18 +823,18 @@
         </div>
     </div>
 
-    <div id="settings-panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <!-- ========== Settings Panel ========== --> <div id="settings-panel" class="hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div id="settings-box">
             <h2 id="settings-title">Settings</h2>
             <a class="btn" href="https://linktr.ee/triptych" target="_blank" rel="noopener noreferrer">About author</a>
             <div class="settings-row">
                 <label for="settings-speed-slider">Text speed</label>
-                <input type="range" id="settings-speed-slider" />
+                <input type="range" id="settings-speed-slider" min="0" max="2" step="1" value="1" />
                 <span id="settings-speed-label" class="settings-row-value">Normal</span>
             </div>
             <div class="settings-row">
                 <label for="settings-volume-slider">Volume</label>
-                <input type="range" id="settings-volume-slider" />
+                <input type="range" id="settings-volume-slider" min="0" max="100" step="1" value="25" />
                 <span id="settings-volume-label" class="settings-row-value">25%</span>
             </div>
             <div class="box-foot"><button id="settings-close">Close</button></div>
@@ -843,8 +843,8 @@
 
     <!-- ============ Battle Screen ============ -->
     <div id="battle-screen" class="hidden">
-        <canvas id="battle-canvas" width="640" height="320"></canvas>
-        <div id="battle-log"></div>
+        <canvas id="battle-canvas" role="img" aria-label="Turn-based battle scene" width="640" height="320"></canvas> <p id="battle-hp-status" class="battle-hp-status" aria-live="polite"></p>
+        <div id="battle-log" aria-live="polite"></div>
         <div id="battle-menu"></div>
     </div>
 
