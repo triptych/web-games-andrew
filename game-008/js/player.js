@@ -2,6 +2,7 @@
  * player.js — Player ship: movement, auto-fire, smart bomb, lives.
  *
  * Phase 3: Playable core loop — move, shoot, kill centipede, die, smart bomb.
+ * v2.0.0: Pointer drag-follow movement (vertical offset -36) + #btn-bomb wiring.
  *
  * Public API (called from main.js):
  *   initPlayer(k)
@@ -24,17 +25,21 @@ import {
 import { hitCentipedeAt } from './centipede.js';
 import { hitEnemyAt } from './enemies.js';
 import { playShoot, playPlayerHit, playSmartBomb, playNodeHit, playNodeDestroy } from './sounds.js';
+import { isPlacementMode } from './towers.js';
+import { isShopOpen } from './shop.js';
 
 // ============================================================
 // Constants
 // ============================================================
 
-const SHIP_SPEED      = 280;   // px/s horizontal
-const VERT_SPEED      = 220;   // px/s vertical (within player zone)
-const BULLET_SPEED    = 600;   // px/s upward
-const FIRE_RATE       = 0.25;  // seconds between auto-fire shots
-const INVINCIBLE_TIME = 2.0;   // seconds of invincibility after being hit
-const FLASH_PERIOD    = 0.12;  // seconds per flash cycle (during invincibility)
+const SHIP_SPEED        = 280;   // px/s horizontal
+const VERT_SPEED        = 220;   // px/s vertical (within player zone)
+const BULLET_SPEED      = 600;   // px/s upward
+const FIRE_RATE         = 0.25;  // seconds between auto-fire shots
+const INVINCIBLE_TIME   = 2.0;   // seconds of invincibility after being hit
+const FLASH_PERIOD      = 0.12;  // seconds per flash cycle (during invincibility)
+const DRAG_Y_OFFSET     = 36;    // keep ship above finger/pointer during touch drag
+const DRAG_SMOOTH_RATE  = 16;    // exponential smoothing factor for pointer follow
 
 // ============================================================
 // Module state
@@ -56,8 +61,13 @@ let _fireTimer   = 0;
 // Active bullets: [{ ent, x, y }]
 let _bullets = [];
 
-// Movement bounds (pixel centres within the player zone)
+// Movement bounds (pixel centres within the player zone, rows 15–17)
 let _minX, _maxX, _minY, _maxY;
+
+// Pointer drag-follow state
+let _dragging    = false;
+let _dragTargetX = 0;
+let _dragTargetY = 0;
 
 // ============================================================
 // Public init — call once inside the 'game' scene
@@ -71,9 +81,10 @@ export function initPlayer(k) {
     _flashTimer  = 0;
     _fireTimer   = 0;   // fire on first update
     _bullets     = [];
+    _dragging    = false;
 
     // Movement bounds: pixel centres of the outermost tile columns/rows
-    // in the player zone.
+    // in the player zone (rows 15–17).
     _minX = GRID_OFFSET_X + TILE_SIZE / 2;
     _maxX = GRID_OFFSET_X + GRID_COLS * TILE_SIZE - TILE_SIZE / 2;
     _minY = GRID_OFFSET_Y + PLAYER_ZONE_MIN * TILE_SIZE + TILE_SIZE / 2;
@@ -82,6 +93,8 @@ export function initPlayer(k) {
     // Start: bottom-centre of the playfield
     _shipX = GAME_WIDTH / 2;
     _shipY = _maxY;
+    _dragTargetX = _shipX;
+    _dragTargetY = _shipY;
 
     _spawnShipEntities(k);
 
@@ -90,6 +103,27 @@ export function initPlayer(k) {
 
     // Life lost when a spider walks into the player
     events.on('playerHitByEnemy', () => _playerHit(k));
+
+    // Pointer drag-follow movement (skipped during tower placement or open shop)
+    k.onPointerDown((pt) => {
+        if (state.isPaused || state.isGameOver) return;
+        if (isPlacementMode() || isShopOpen()) return;
+        _dragging = true;
+        _updateDragTarget(pt);
+    });
+
+    k.onPointerMove((pt) => {
+        if (!_dragging) return;
+        if (state.isPaused || state.isGameOver || isPlacementMode() || isShopOpen()) {
+            _dragging = false;
+            return;
+        }
+        _updateDragTarget(pt);
+    });
+
+    k.onPointerUp(() => {
+        _dragging = false;
+    });
 
     // Per-frame update loop
     k.onUpdate(() => {
@@ -103,13 +137,25 @@ export function initPlayer(k) {
         _updateShipVisuals();
     });
 
-    // Smart Bomb — space or B
+    // Smart Bomb — space, B, or #btn-bomb button
     k.onKeyPress('space', () => {
         if (!state.isGameOver && !state.isPaused) _detonateSmartBomb(k);
     });
     k.onKeyPress('b', () => {
         if (!state.isGameOver && !state.isPaused) _detonateSmartBomb(k);
     });
+    const bombBtn = document.getElementById('btn-bomb');
+    if (bombBtn) {
+        bombBtn.onclick = () => {
+            if (!state.isGameOver && !state.isPaused) _detonateSmartBomb(k);
+        };
+    }
+}
+
+function _updateDragTarget(pt) {
+    if (!pt) return;
+    _dragTargetX = Math.max(_minX, Math.min(_maxX, pt.x));
+    _dragTargetY = Math.max(_minY, Math.min(_maxY, pt.y - DRAG_Y_OFFSET));
 }
 
 // ============================================================
@@ -118,7 +164,8 @@ export function initPlayer(k) {
 
 function _spawnShipEntities(k) {
     // Destroy any leftover ship from a previous scene run
-    k.destroyAll('playerShip');
+    if (k.destroyAll) k.destroyAll('playerShip');
+    if (!k.add) return;
 
     const [sr, sg, sb] = COLORS.playerShip; // cyan-blue
 
@@ -197,8 +244,19 @@ function _handleMovement(k, dt) {
     if (k.isKeyDown('up')    || k.isKeyDown('w')) dy -= 1;
     if (k.isKeyDown('down')  || k.isKeyDown('s')) dy += 1;
 
-    const newX = Math.max(_minX, Math.min(_maxX, _shipX + dx * SHIP_SPEED * dt));
-    const newY = Math.max(_minY, Math.min(_maxY, _shipY + dy * VERT_SPEED * dt));
+    let newX = _shipX;
+    let newY = _shipY;
+
+    if (dx !== 0 || dy !== 0) {
+        newX = Math.max(_minX, Math.min(_maxX, _shipX + dx * SHIP_SPEED * dt));
+        newY = Math.max(_minY, Math.min(_maxY, _shipY + dy * VERT_SPEED * dt));
+    } else if (_dragging && !isPlacementMode() && !isShopOpen()) {
+        const lerp = Math.min(1, DRAG_SMOOTH_RATE * dt);
+        newX = Math.max(_minX, Math.min(_maxX, _shipX + (_dragTargetX - _shipX) * lerp));
+        newY = Math.max(_minY, Math.min(_maxY, _shipY + (_dragTargetY - _shipY) * lerp));
+    } else {
+        return;
+    }
 
     // Block movement into a tile occupied by a node (mushroom)
     const tile = worldToTile(newX, newY);
@@ -235,14 +293,14 @@ function _fireBullet(k) {
     const bx = _shipX;
     const by = _shipY - 16; // spawn just above the ship cockpit
 
-    const ent = k.add([
+    const ent = k.add ? k.add([
         k.pos(bx, by),
         k.rect(4, 12, { radius: 1 }),
         k.color(...COLORS.playerBullet),
         k.anchor('center'),
         k.z(15),
         'playerBullet',
-    ]);
+    ]) : null;
     _bullets.push({ ent, x: bx, y: by });
 }
 
@@ -260,12 +318,12 @@ function _updateBullets(k, dt) {
         // Left the top of the screen — discard
         if (b.y < GRID_OFFSET_Y - TILE_SIZE) {
             dead.push(i);
-            if (b.ent.exists()) b.ent.destroy();
+            if (b.ent && b.ent.exists()) b.ent.destroy();
             continue;
         }
 
         // Sync visual
-        if (b.ent.exists()) {
+        if (b.ent && b.ent.exists()) {
             b.ent.pos = _k.vec2(b.x, b.y);
         }
 
@@ -278,14 +336,14 @@ function _updateBullets(k, dt) {
         // --- Centipede segment hit ---
         if (hitCentipedeAt(col, row)) {
             dead.push(i);
-            if (b.ent.exists()) b.ent.destroy();
+            if (b.ent && b.ent.exists()) b.ent.destroy();
             continue;
         }
 
         // --- Special enemy hit (flea, spider, scorpion) ---
         if (hitEnemyAt(col, row)) {
             dead.push(i);
-            if (b.ent.exists()) b.ent.destroy();
+            if (b.ent && b.ent.exists()) b.ent.destroy();
             continue;
         }
 
@@ -301,7 +359,7 @@ function _updateBullets(k, dt) {
                 playNodeHit();
             }
             dead.push(i);
-            if (b.ent.exists()) b.ent.destroy();
+            if (b.ent && b.ent.exists()) b.ent.destroy();
             continue;
         }
     }
@@ -345,7 +403,7 @@ function _playerHit(k) {
     state.lives -= 1; // state.js emits 'gameOver' when lives reach 0
 
     if (state.isGameOver) {
-        k.destroyAll('playerShip');
+        if (k.destroyAll) k.destroyAll('playerShip');
         return;
     }
 
@@ -368,17 +426,11 @@ function _updateInvincibility(dt) {
 // Smart Bomb
 // ============================================================
 
-/**
- * Kills every centipede segment on screen.
- * Segments split the centipede as normal, but we collect all positions
- * first so split children are also caught by subsequent hitCentipedeAt calls.
- */
 function _detonateSmartBomb(k) {
     if (state.smartBombs <= 0) return;
     state.smartBombs -= 1;
     playSmartBomb();
 
-    // Snapshot all segment positions before any kills (kills cause splits)
     const positions = [];
     for (const c of state.centipedes) {
         for (const seg of c.segments) {
@@ -386,8 +438,6 @@ function _detonateSmartBomb(k) {
         }
     }
 
-    // Kill each position; split centipedes inherit the same tile positions,
-    // so the remaining hitCentipedeAt calls will find and kill them too.
     for (const { col, row } of positions) {
         hitCentipedeAt(col, row);
     }
@@ -396,7 +446,7 @@ function _detonateSmartBomb(k) {
 }
 
 function _flashScreen(k) {
-    // Full-screen white flash
+    if (!k.add) return;
     const flash = k.add([
         k.pos(0, 0),
         k.rect(GAME_WIDTH, GAME_HEIGHT),
@@ -416,20 +466,16 @@ function _flashScreen(k) {
         if (flash.exists()) flash.opacity = 0.65 * (1 - t / 0.35);
     });
 
-    // Expanding shockwave rings from the ship position
     spawnShockwave(k, _shipX, _shipY, [100, 200, 255]);
     spawnShockwave(k, _shipX, _shipY, [255, 255, 255], 0.1);
 }
 
 export function spawnShockwave(k, cx, cy, color, delay = 0) {
+    if (!k.add) return;
     const DURATION   = 0.5;
     const MAX_RADIUS = 420;
     let t = -delay;
 
-    // We draw the ring by shrinking an outlined circle (using a rect approximation with outline)
-    // Kaplay doesn't have circle outline natively; use an opaque circle with a slightly smaller
-    // filled circle on top. We fake the ring by spawning two circles and masking the inner one.
-    // Simpler: just animate a circle that grows and fades.
     const ring = k.add([
         k.pos(cx, cy),
         k.circle(1),
@@ -446,7 +492,6 @@ export function spawnShockwave(k, cx, cy, color, delay = 0) {
         if (!ring.exists()) return;
         const progress = t / DURATION;
         if (progress >= 1) { ring.destroy(); return; }
-        // Grow radius, fade out
         ring.radius  = 1 + MAX_RADIUS * progress;
         ring.opacity = (1 - progress) * 0.45;
     });
